@@ -3,14 +3,13 @@ package app;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
+import app.headless.SceneArtifactValidators;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.machine.process.foam.WireCutSessionProvider;
 import materia.machine.process.foam.WireCuttingStock.WireStock;
 import materia.machine.testing.FoamCutterJobsFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
-import materia.machine.ui.SceneArtifactValidators;
-import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.SensorConfiguration;
 import materia.stock.StockAxis;
@@ -50,16 +49,16 @@ class WireCamPlayerTests {
   }
 
   public static function star(_root:String):Void play("star",
-    ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all())).load(FoamCutterJobsFixture.star()));
+    ProjectArtifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.star()));
   public static function wing(_root:String):Void play("wing",
-    ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all())).load(FoamCutterJobsFixture.wing()));
+    ProjectArtifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.wing()));
 
   /** The canonical project gate runs both selectable CAM entries in-process. */
   public static function project(_root:String):Void {
     play("star",
-      ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all())).load(FoamCutterJobsFixture.star()));
+      ProjectArtifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.star()));
     play("wing",
-      ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all())).load(FoamCutterJobsFixture.wing()));
+      ProjectArtifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.wing()));
   }
 
   /**

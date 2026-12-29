@@ -99,7 +99,7 @@ internal class ProjectSessionLifecycle {
     replace(session, {
       scene: EditorScene(session.demoContent ? null : [], nextDocument, plugins: session.plugins,
         objectKinds: session.objectKinds),
-      sensors: session.surfaces.createSensors(nextDocument),
+      sensors: session.surfaces.createDocumentState(nextDocument),
       file: null,
       ownership: null,
       document: nextDocument,

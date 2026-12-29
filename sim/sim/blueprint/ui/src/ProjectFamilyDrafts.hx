@@ -1,27 +1,37 @@
-package app.workbench;
+package materia.sim.blueprint.ui;
 
+import app.core.project.DocumentSessionSurface;
 import app.persistence.DesignProject;
 import app.persistence.ProjectFamilies;
-import app.project.ProjectDocumentSession;
+import materia.cad.ui.HxonPartProject;
 import materia.project.authoring.ProjectReader;
 import materia.project.authoring.PurePartComponent;
-import materia.sim.blueprint.ui.FamilyDraft;
 import materia.sim.blueprint.ui.FamilyDraft.FamilyDraftSlot;
 import materia.sim.blueprint.ui.FamilyDraft.FamilyPublishHost;
 import materia.sim.blueprint.ui.FamilyDraft.PublishedFamilyInfo;
 
+/** What family publishing needs of the open design project; the application's session provides it. */
+interface FamilyProjectSession {
+  public var session:DocumentSessionSurface {
+    get;
+  }
+  public function designProject():Null<DesignProject>;
+  public function isDirty():Bool;
+}
+
 /** The family publishing draft of the open part, when the design project links it. */
 class ProjectFamilyDrafts {
-  public static function of(session:ProjectDocumentSession):Null<FamilyDraft> {
-    final project = session.designProject;
-    final part = session.scene.cad.part?.current?.partDocument;
+  public static function of(host:FamilyProjectSession):Null<FamilyDraft> {
+    final session = host.session;
+    final project = host.designProject();
+    final part = session.sceneSurface.extensions.get(HxonPartProject.SCENE_KEY)?.current?.partDocument;
     if (project == null || part == null) return null;
     final link = project.links.find(item -> item.kind == Part && project.location(item) == session.path);
     if (link == null) return null;
     final slot = session.extensions.getOrCreate(FamilyDraft.DOC_KEY, () -> FamilyDraftSlot());
     var draft = slot.draft;
     if (draft == null || !draft.matches(project.path, link.id, part.source)) {
-      draft = FamilyDraft(ProjectFamilyPublishHost(session, project, link.id, link.family), link.id, part);
+      draft = FamilyDraft(ProjectFamilyPublishHost(host, project, link.id, link.family), link.id, part);
       slot.draft = draft;
     }
     return draft;
@@ -29,12 +39,15 @@ class ProjectFamilyDrafts {
 }
 
 private class ProjectFamilyPublishHost implements FamilyPublishHost {
-  public function new(final owner:ProjectDocumentSession, final project:DesignProject, final linkId:String,
+  public function new(final owner:FamilyProjectSession, final project:DesignProject, final linkId:String,
       final legacy:Null<materia.project.authoring.ProjectModel.ProjectFamily>) {}
+
+  function openPart():Null<HxonPartProject>
+    return owner.session.sceneSurface.extensions.get(HxonPartProject.SCENE_KEY);
 
   public function matches(projectKey:String, otherLinkId:String, _source:String):Bool
     return project.path == projectKey && linkId == otherLinkId
-      && owner.scene.cad.part?.current?.partDocument?.source == _source;
+      && openPart()?.current?.partDocument?.source == _source;
 
   public function isCurrent(draft:FamilyDraft):Bool return ProjectFamilyDrafts.of(owner) == draft;
   public function isDirty():Bool return owner.isDirty();
@@ -54,16 +67,16 @@ private class ProjectFamilyPublishHost implements FamilyPublishHost {
   }
 
   public function applyAndSave(nextSource:String):Void {
-    final part = owner.scene.cad.part ?? throw Exception("No open part");
+    final part = openPart() ?? throw Exception("No open part");
     final changed = switch part.applySource("Update part interface", nextSource) {
       case Ok(didChange): didChange;
       case Err(reason): throw Exception(reason);
     };
     if (changed) {
       try {
-        owner.save();
+        owner.session.save();
       } catch (saveFailure:Exception) {
-        if (owner.document.canUndo) _ = owner.document.undo();
+        if (owner.session.document.canUndo) _ = owner.session.document.undo();
         throw saveFailure;
       }
     }

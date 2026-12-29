@@ -3,12 +3,12 @@ package materia.machine.ui;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import app.headless.ProjectMaterializer.SavedRecipeReconciler;
+import app.headless.SceneArtifactValidators;
 import materia.cad.parametric.Document;
 import materia.machine.document.MachineKitRecipes;
 import materia.machine.extrusion.ExtrusionComponents;
 import materia.machine.extrusion.ExtrusionFrameSettings;
 import materia.project.SceneArtifact;
-import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
 /** Encodes, decodes and reconciles the MachineKit recipe a project document carries. */
 class RecipeDocuments {
@@ -42,7 +42,7 @@ class RecipeDocuments {
       try {
         final settings = ExtrusionFrameSettings.read(frameRecipe);
         final next = settings != null
-          ? ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all()))
+          ? ProjectArtifactLoader(SceneArtifactValidators.validation())
           .load(SceneArtifact.encode(settings.artifact())) : generated;
         MachineKitRecipes.forget(frameRecipe);
         frameRecipe.close();

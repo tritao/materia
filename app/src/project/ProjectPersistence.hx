@@ -88,7 +88,7 @@ class ProjectPersistence {
       JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
       JsonField("destination", JsonValue.Text(destination)),
       JsonField("content", JsonValue.Text(SceneCodec.encode(session.scene,
-        session.surfaces.sensorRecords(), {
+        session.surfaces.documentRecords(), {
           script: session.scriptOwnership?.record(),
           project: project?.record,
           authoredObjects: project?.authored,
@@ -194,7 +194,7 @@ class ProjectPersistence {
     final project = session.projectReference == null ? null : projectSaveData(session, absolute);
     AtomicWrite.text(absolute,
       SceneCodec.encode(session.scene,
-      session.surfaces.sensorRecords(), {
+      session.surfaces.documentRecords(), {
         script: session.scriptOwnership?.record(),
         project: project?.record,
         authoredObjects: project?.authored,

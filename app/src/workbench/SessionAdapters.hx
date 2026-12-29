@@ -13,7 +13,6 @@ import materia.machine.ui.ProcessJobCapabilities;
 import materia.machine.ui.RecipeDocuments;
 import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantAttachmentSummary;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
-import materia.sim.ui.SensorConfiguration;
 import haxeon.ui.editing.EditorDocument;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.ProjectEditCoordinator;
@@ -50,6 +49,7 @@ import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHost;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHosts;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneInstall;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneTarget;
+import materia.sim.blueprint.ui.ProjectFamilyDrafts.FamilyProjectSession;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributorMembers;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
@@ -86,21 +86,25 @@ class SessionSurfaces {
   }
 
   /**
-   * Puts the document's sensors and the surfaces that workbenches look up into `session.extensions`, again after a
+   * Puts the document's bound state and the surfaces that workbenches look up into `session.extensions`, again after a
    * replaced document.
    */
-  public function register(sensors:DocumentBoundState):Void {
-    if (sensors is SensorConfiguration) session.extensions.set(SensorConfiguration.DOC_KEY, sensors);
+  public function register(state:DocumentBoundState):Void {
+    state.bind(session);
     session.extensions.set<BimOpenHost>(BimOpenHosts.KEY, bim);
     session.extensions.set<BlueprintOpenHost>(BlueprintOpenHosts.KEY, blueprint);
     session.extensions.set<ProjectVariantSessionSurface>(ProjectVariantSessions.KEY, variants);
   }
 
-  public function createSensors(document:EditorDocument, ?data:Any, empty:Bool = false):SensorConfiguration
-    return SensorConfiguration(data, document, empty);
+  /** The state the composed extensions keep with `document`, such as its sensors. */
+  public function createDocumentState(document:EditorDocument, ?records:Any, empty:Bool = false):DocumentBoundState
+    return session.lifecycle.createDocumentState(document, records, empty);
 
-  /** The open document's sensors as scene files store them. */
-  @:borrowed public function sensorRecords():SensorRecordSource return SensorConfiguration.of(session);
+  /** That state as scene files store it, or null. */
+  public function documentRecords():Null<SensorRecordSource> {
+    final found = session.lifecycle.documentRecords(session);
+    return found == null ? null : {records: () -> found};
+  }
 
   /** Opens `source` as a part document of the session. */
   public function openPart(absolute:Null<String>, source:String):Void {
@@ -110,7 +114,7 @@ class SessionSurfaces {
       objectKinds: session.objectKinds).cad);
     try session.replaceDocument({
       scene: opened.scene.scene,
-      sensors: createSensors(owner, empty: true),
+      sensors: createDocumentState(owner, empty: true),
       file: absolute,
       ownership: null,
       document: owner,
@@ -152,7 +156,7 @@ class SessionBimAdapter implements BimOpenHost {
 }
 
 /** Installs blueprint assemblies and overlay documents. */
-class SessionBlueprintAdapter extends SessionContributorMembers implements BlueprintOpenHost {
+class SessionBlueprintAdapter extends SessionContributorMembers implements BlueprintOpenHost implements FamilyProjectSession {
   public function new(final target:ProjectDocumentSession, contributors:SessionContributors) {
     super(contributors);
   }
@@ -163,20 +167,22 @@ class SessionBlueprintAdapter extends SessionContributorMembers implements Bluep
 
   @:borrowed public function blueprintCache():CompiledBlueprintCache return target.sharedBlueprintCache;
   public function openProjectPath():Null<String> return target.designProject?.path;
+  public function designProject():Null<DesignProject> return target.designProject;
+  public function isDirty():Bool return target.isDirty();
   public function installEmptyOverlay(absolute:Null<String>):Void
     ProjectSceneInstaller.installEmptyOverlay(target, absolute);
   public function createBlueprintDocument() return ProjectDocumentSession.createDocument();
   public function installBlueprintScene(install:BlueprintSceneInstall):BlueprintSceneTarget {
     final ownerDoc = install.document;
     var next:Null<EditorScene> = null;
-    var nextSensors:Null<SensorConfiguration> = null;
+    var nextSensors:Null<DocumentBoundState> = null;
     var handedOff = false;
     try {
       next = EditorScene(install.records, ownerDoc, null, GeneratedMeshes(install.meshes), viewOnly: true,
         plugins: target.plugins,
         objectKinds: target.objectKinds);
       next.prepareCadDetails();
-      nextSensors = SensorConfiguration(null, ownerDoc);
+      nextSensors = target.surfaces.createDocumentState(ownerDoc);
       handedOff = true;
       target.replaceDocument({
         scene: next,

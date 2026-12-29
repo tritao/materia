@@ -3,9 +3,10 @@ package app.project;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import app.headless.ProjectSourceLoader;
+import app.headless.SceneArtifactValidators;
 import haxeon.platform.event.EventPump;
-import materia.machine.ui.SceneArtifactValidators;
 import materia.project.FileAccess;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import materia.project.scene.ProjectLoadControl;
@@ -57,6 +58,7 @@ class WakingLoadControl extends ProjectLoadControl {
 class ProjectLoadJob {
   public final control:WakingLoadControl;
   public final startedAt:Float;
+  final validation:SceneArtifactValidation;
   final state = Guarded(ProjectLoadJobState());
 
   #if wasm
@@ -66,7 +68,10 @@ class ProjectLoadJob {
   var workerPhase:String = "";
   #end
 
-  public function new(projectPath:String, ?variantId:String, ?loadControl:WakingLoadControl) {
+  public function new(projectPath:String, ?variantId:String, ?loadControl:WakingLoadControl,
+      ?sessionValidation:SceneArtifactValidation) {
+    final checks = sessionValidation ?? SceneArtifactValidators.validation();
+    validation = checks;
     control = loadControl ?? WakingLoadControl();
     startedAt = std.time.Clock.unixTime();
     var self = this;
@@ -86,7 +91,7 @@ class ProjectLoadJob {
       var bytes = FileAccess.read(projectPath);
       artifactBytes = bytes;
       programReader = ProjectSourceLoader.programReader(projectPath);
-      var cachedScene = ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all()),
+      var cachedScene = ProjectArtifactLoader(checks,
         PreparedSceneCaches.current(), programReader).tryLoadCached(bytes,
         control);
       if (cachedScene != null) {
@@ -120,7 +125,7 @@ class ProjectLoadJob {
       var loaded:Null<GeneratedAssemblyScene> = null;
       var problem:Null<String> = null;
       try loaded = ProjectSourceLoader.load(projectPath,
-        ValidateExtensions(SceneArtifactValidators.all()), null, self.control,
+        checks, null, self.control,
         variantId) catch (error:Exception) problem = '$error';
       self.control.phase("Waiting for the editor");
       self.state.withVoid(s -> {
@@ -171,7 +176,7 @@ class ProjectLoadJob {
       control.throwIfCancelled();
       var bytes = artifactBytes;
       if (bytes == null) throw "Missing artifact input";
-      loaded = ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all()),
+      loaded = ProjectArtifactLoader(validation,
         PreparedSceneCaches.current(), programReader).load(bytes,
         control,
         response.data,

@@ -11,9 +11,9 @@ final class SessionContributorStore {
   public static final DOC_KEY = ExtensionKey<SessionContributorStore>("project.attached-contributors",
     raw -> raw as? SessionContributorStore);
 
-  public var records:Array<AttachedDocumentRecord> = [];
+  public final records:Array<AttachedDocumentRecord>;
 
-  public function new() {}
+  public function new(records:Array<AttachedDocumentRecord>) this.records = records;
 }
 
 /** Minimal host contract for reading/updating attached overlay contributor records on a session. */
@@ -25,10 +25,9 @@ interface SessionContributorHost {
   public function attachedContributorRecords():Array<AttachedDocumentRecord>
     return session.extensions.get(SessionContributorStore.DOC_KEY)?.records ?? [];
 
-  public function setAttachedRecords(records:Array<AttachedDocumentRecord>):Void {
-    session.extensions.getOrCreate(SessionContributorStore.DOC_KEY,
-      () -> SessionContributorStore()).records = records.copy();
-  }
+  /** Stores a new slot each time, so views that read the records are built again. */
+  public function setAttachedRecords(records:Array<AttachedDocumentRecord>):Void
+    session.extensions.set(SessionContributorStore.DOC_KEY, SessionContributorStore(records.copy()));
 
   /**
    * Attach a typed runtime capability contributor (declarative or programmatic) to this session.

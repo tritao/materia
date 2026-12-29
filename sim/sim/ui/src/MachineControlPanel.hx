@@ -24,7 +24,6 @@ import haxeon.ui.widgets.controls.AngleDial;
 import haxeon.ui.widgets.controls.AngleDial.AngleDialOptions;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Checkbox;
-import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.controls.SliderGestures.SliderGestureHandlers;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
@@ -401,9 +400,9 @@ class MachineControlPanel implements Observable {
       controls.push(Keyed("angle", Row([Keyed("dial", dialColumn), Keyed("strip", strip)],
         angleStyle)));
     } else if (minimum != null && maximum != null && maximum > minimum) {
-      controls.push(Keyed("slider", Slider(id + " position (" + axis.unit + ")", axis.value, minimum, maximum,
-        Math.min(axis.step, (maximum - minimum) / 1000), preview, LayoutStyle {width = LayoutAxis.grow()},
-        enabled: editable, gestures:)));
+      controls.push(Keyed("slider", AxisSlider(id + " position (" + axis.unit + ")", axis.value,
+        {minimum: minimum, maximum: maximum, step: Math.min(axis.step, (maximum - minimum) / 1000)}, preview,
+        gestures, editable)));
     }
 
     if (axis.detents.length > 0) appendAxisDetents(host, axis, id, editable, controls);

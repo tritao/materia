@@ -1,18 +1,11 @@
 import app.headless.MateriaProjectRunner;
+import app.headless.SceneArtifactValidators;
 import app.persistence.ExampleCatalogData;
-import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.catalog.SupplierLibraries;
-import materia.process.SuctionArtifact;
-import materia.process.WeldingArtifact;
-import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.AtomicWrite;
 import materia.project.FileAccess;
 import materia.project.JsonText;
-import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedProjectCache;
-import materia.toolpath.foam.WireCuttingArtifact;
-import materia.toolpath.machining.MachiningArtifact;
-import materia.toolpath.printing.PrintingArtifact;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -78,15 +71,7 @@ class WebExampleExport {
       switch entry.kind {
         case Project(path):
           final record = asset(MateriaProjectRunner.exportArtifact(path,
-            ValidateExtensions([
-              SheetBendingArtifact.validator(),
-              WireCuttingArtifact.validator(),
-              ScrewdrivingArtifact.validator(),
-              SuctionArtifact.validator(),
-              MachiningArtifact.validator(),
-              PrintingArtifact.validator(),
-              WeldingArtifact.validator()
-            ]), entry.variantId), "", ".mtrg");
+            SceneArtifactValidators.validation(), entry.variantId), "", ".mtrg");
           files.push(fileJson(record));
           source = record.path;
         case DocumentProject(_) | DesignFile(_):

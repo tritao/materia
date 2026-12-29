@@ -1,7 +1,6 @@
 package app.session;
 
 import materia.sim.ui.SensorConfiguration;
-import materia.machine.ui.SceneArtifactValidators;
 import app.EditorApp;
 import app.chrome.ExampleCatalog;
 import app.core.project.SceneFileDialogs;
@@ -133,7 +132,7 @@ class EditorLauncher {
       : EditorApp(null, null, null, {plugins: bundle});
     if (projectPath != "" && !editor.session.tryOpenDesign(projectPath)) {
       final generated = ProjectSourceLoader.load(projectPath,
-        ValidateExtensions(SceneArtifactValidators.all()), null, null, projectVariant);
+        editor.session.artifactValidation(), null, null, projectVariant);
       editor.session.openGeneratedProject(generated, projectPath);
     }
     openSnapshotExamples(args, editor);

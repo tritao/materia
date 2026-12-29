@@ -105,7 +105,7 @@ class ProjectSceneInstaller {
     var nextSensors:DocumentBoundState;
     var createdSensors:Null<DocumentBoundState> = null;
     try {
-      nextSensors = session.surfaces.createSensors(nextDocument, empty: assemblyDefinition != null);
+      nextSensors = session.surfaces.createDocumentState(nextDocument, empty: assemblyDefinition != null);
       createdSensors = nextSensors;
     } catch (error:Exception) {
       next.dispose();
@@ -182,7 +182,7 @@ class ProjectSceneInstaller {
         objectKinds: session.objectKinds);
       createdScene = next;
       next.configureComponentFinishes(baseline);
-      nextSensors = session.surfaces.createSensors(nextDocument, SceneCodec.decodeSensorsRoot(root),
+      nextSensors = session.surfaces.createDocumentState(nextDocument, SceneCodec.decodeSensorsRoot(root),
         generated.assemblyDefinition != null);
       createdSensors = nextSensors;
     } catch (error:Exception) {
@@ -283,7 +283,7 @@ class ProjectSceneInstaller {
     try {
       next = EditorScene(records, owner, null, GeneratedMeshes(meshes), viewOnly:, plugins: session.plugins,
         objectKinds: session.objectKinds);
-      nextSensors = session.surfaces.createSensors(owner);
+      nextSensors = session.surfaces.createDocumentState(owner);
       handedOff = true;
       ProjectSessionLifecycle.replace(session, {
         scene: next,
@@ -306,7 +306,7 @@ class ProjectSceneInstaller {
     final doc = ProjectDocumentSession.createDocument();
     ProjectSessionLifecycle.replace(session, {
       scene: EditorScene([], doc, plugins: session.plugins, objectKinds: session.objectKinds),
-      sensors: session.surfaces.createSensors(doc),
+      sensors: session.surfaces.createDocumentState(doc),
       file: absolute,
       ownership: null,
       document: doc,

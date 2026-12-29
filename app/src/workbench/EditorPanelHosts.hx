@@ -23,7 +23,6 @@ import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
 import materia.sim.ui.MachineControlPanel.MachineControlHost;
 import materia.sim.ui.MachineControlPanel.MachineControlHosts;
 import materia.sim.ui.MissionController;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationWorkbench;
 import materia.sim.ui.SensorPanel.ScriptOwnershipSurface;
 import materia.sim.ui.SensorPanel.SensorPanelHost;
@@ -139,9 +138,6 @@ class SensorPanelAdapter extends ForwardingWorkbenchHost implements SensorPanelH
     super(app);
   }
 
-  public var sensors:SensorConfiguration {
-    get return SensorConfiguration.of(app.session);
-  }
   public var machineSession:MachineDocumentSurface {
     get return app.session.surfaces.machine;
   }

@@ -32,7 +32,7 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 
 /** Editable RobotKit sensor model used by Materia's sensor panel. */
-class SensorConfiguration implements Observable implements DocumentBoundState {
+class SensorConfiguration implements Observable implements DocumentBoundState implements std.Disposable {
   /** Document session extension slot of the session's sensors. */
   public static final DOC_KEY = ExtensionKey<SensorConfiguration>("sim.sensor-configuration",
     raw -> raw as? SensorConfiguration);
@@ -556,6 +556,8 @@ class SensorConfiguration implements Observable implements DocumentBoundState {
     }
     return true;
   }
+
+  public function bind(session:DocumentSessionSurface):Void session.extensions.set(DOC_KEY, this);
 
   public function dispose():Void {}
   public function context():CommandContext {

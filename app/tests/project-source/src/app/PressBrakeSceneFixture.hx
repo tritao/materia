@@ -7,15 +7,14 @@ import BendingStockPreview;
 import PressBrakePreview;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
-import materia.machine.ui.SceneArtifactValidators;
-import materia.project.SceneArtifactExtension.SceneArtifactValidation;
+import app.headless.SceneArtifactValidators;
 import materia.project.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 
 /** In-process press-brake and robotic bending-cell scene fixtures for app/MuJoCo tests. */
 class PressBrakeSceneFixture {
   static function loadBytes(bytes:Bytes):GeneratedAssemblyScene
-    return ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all()),
+    return ProjectArtifactLoader(SceneArtifactValidators.validation(),
       PreparedSceneCaches.current()).load(bytes);
 
   public static function loadPressBrake():GeneratedAssemblyScene return loadBytes(PressBrakePreview.pressBrake());

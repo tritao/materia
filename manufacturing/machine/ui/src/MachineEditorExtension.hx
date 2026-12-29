@@ -33,8 +33,7 @@ class MachineEditorExtension implements EditorExtension {
     .withWorkbenchContribution("assembly", extrusions)
     .withRenderContributor(() -> StockSimulationRenderContributor())
     .withRenderContributor(() -> ExtrusionRenderContributor())
-    .withSettingsContributor(MachiningCommands.defineSettings)
-    .withDocumentLifecycle(() -> MachiningDocumentLifecycle());
+    .withSettingsContributor(MachiningCommands.defineSettings);
 
   static function cuttingPlans():WorkbenchContribution return WorkbenchContribution(capabilities: [
     CuttingPlanCapability(SheetWorkflowPanel.createPlan),

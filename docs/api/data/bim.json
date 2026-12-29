@@ -15144,6 +15144,33 @@
        "signature": ":Float"
       },
       {
+       "name": "pressX",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Where the left button went down, and where the plan then was: a drag is measured from these."
+      },
+      {
+       "name": "pressY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressLeft",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressTop",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dragMoved",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the pointer has left the press far enough for it to be a drag and not a click."
+      },
+      {
        "name": "clearTransformGesture",
        "kind": "method",
        "signature": "():Void"

@@ -11326,6 +11326,29 @@
      ]
     },
     {
+     "name": "FamilyProjectSession",
+     "kind": "interface",
+     "file": "sim/sim/blueprint/ui/src/ProjectFamilyDrafts.hx",
+     "doc": "What family publishing needs of the open design project; the application's session provides it.",
+     "fields": [
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": "(get, never):DocumentSessionSurface"
+      },
+      {
+       "name": "designProject",
+       "kind": "method",
+       "signature": "():Null<DesignProject>"
+      },
+      {
+       "name": "isDirty",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
      "name": "FamilyPublishDraft",
      "kind": "interface",
      "file": "sim/sim/blueprint/ui/src/FamilyPublishPanel.hx",
@@ -12818,6 +12841,20 @@
      "doc": "Outcome of staging a live Manifold fast-preview source candidate."
     },
     {
+     "name": "ProjectFamilyDrafts",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/ProjectFamilyDrafts.hx",
+     "doc": "The family publishing draft of the open part, when the design project links it.",
+     "fields": [
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:FamilyProjectSession):Null<FamilyDraft>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ProjectSessionVariants",
      "kind": "class",
      "file": "sim/sim/blueprint/ui/src/ProjectSessionVariants.hx",
@@ -13323,7 +13360,8 @@
       {
        "name": "setAttachedRecords",
        "kind": "method",
-       "signature": "(records:Array<AttachedDocumentRecord>):Void"
+       "signature": "(records:Array<AttachedDocumentRecord>):Void",
+       "doc": "Stores a new slot each time, so views that read the records are built again."
       },
       {
        "name": "attachCapability",
@@ -13408,12 +13446,13 @@
       {
        "name": "records",
        "kind": "var",
-       "signature": ":Array<AttachedDocumentRecord>"
+       "signature": ":Array<AttachedDocumentRecord>",
+       "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(records:Array<AttachedDocumentRecord>)"
       }
      ]
     },
@@ -15522,6 +15561,51 @@
    "name": "materia.sim.ui",
    "types": [
     {
+     "name": "AxisSlider",
+     "kind": "class",
+     "file": "sim/sim/ui/src/AxisSlider.hx",
+     "implements": [
+      "View"
+     ],
+     "doc": "The slider of a linear axis. Page Up and Page Down move by a twentieth of the travel from where the axis is. The shared\nslider would also round to its arrow-key step, losing a position set with Shift or typed to more places.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, value:Float, range:AxisSliderRange, change:(Float) -> Void, gestures:SliderGestureHandlers, enabled:Bool)"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):ViewRoot",
+       "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
+      }
+     ]
+    },
+    {
+     "name": "AxisSliderRange",
+     "kind": "typedef",
+     "file": "sim/sim/ui/src/AxisSlider.hx",
+     "fields": [
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "The travel of an axis and the step its arrow keys move by."
+    },
+    {
      "name": "FidelityPanel",
      "kind": "class",
      "file": "sim/sim/ui/src/FidelityPanel.hx",
@@ -16787,7 +16871,8 @@
      "file": "sim/sim/ui/src/SensorConfiguration.hx",
      "implements": [
       "Observable",
-      "DocumentBoundState"
+      "DocumentBoundState",
+      "Disposable"
      ],
      "doc": "Editable RobotKit sensor model used by Materia's sensor panel.",
      "fields": [
@@ -16953,6 +17038,12 @@
        "doc": "The unit quaternion (x, y, z, w) of a roll, pitch and yaw in degrees."
       },
       {
+       "name": "bind",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "doc": "Puts this state in its slot of `session`, which disposes it with the document."
+      },
+      {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void",
@@ -16979,6 +17070,34 @@
        "signature": "(sensor:Sensor):Bool",
        "static": true,
        "doc": "Whether the sensor only marks a place: simulated cameras come from a project's declared cameras."
+      }
+     ]
+    },
+    {
+     "name": "SensorDocumentLifecycle",
+     "kind": "class",
+     "file": "sim/sim/ui/src/SensorDocumentLifecycle.hx",
+     "implements": [
+      "DocumentLifecycleContributor"
+     ],
+     "doc": "Gives every document its sensor configuration, saved beside the scene.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "createDocumentState",
+       "kind": "method",
+       "signature": "(document:EditorDocument, records:Null<Any>, empty:Bool):Null<DocumentBoundState>",
+       "doc": "The state this kit keeps with `document`, read from the `records` saved beside its scene; `empty` asks for no\ndefaults. Null when the kit keeps none."
+      },
+      {
+       "name": "documentRecords",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<JsonValue>",
+       "doc": "The records of that state to save beside the scene, or null."
       }
      ]
     },
@@ -17031,11 +17150,6 @@
      ],
      "doc": "Host surface implemented directly by `ReferenceEditorApp` for the Sensors dock panel.",
      "fields": [
-      {
-       "name": "sensors",
-       "kind": "var",
-       "signature": "(get, never):SensorConfiguration"
-      },
       {
        "name": "machineSession",
        "kind": "var",

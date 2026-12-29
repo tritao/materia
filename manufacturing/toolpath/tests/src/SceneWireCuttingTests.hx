@@ -154,9 +154,9 @@ class SceneWireCuttingTests {
   static function wireJob(item:SceneArtifactData):Null<SceneWireCutting>
     return WireCuttingArtifact.wireCutting(item.extensions);
 
-  static function withProcess(extensions:Null<Array<materia.project.SceneArtifactExtension>>,
+  static function withProcess(extensions:Null<Array<SceneArtifactExtension>>,
       printing:Null<SceneArtifactPrinting>,
-      machining:Null<SceneArtifactMachining>):Null<Array<materia.project.SceneArtifactExtension>> {
+      machining:Null<SceneArtifactMachining>):Null<Array<SceneArtifactExtension>> {
     var result = extensions;
     if (printing != null) result = SceneArtifactExtensions.put(result, PrintingArtifact.printingExtension(printing));
     if (machining != null)

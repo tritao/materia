@@ -1,6 +1,7 @@
 package app;
 
 import app.headless.ProjectArtifactLoader;
+import app.headless.SceneArtifactValidators;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyFrames;
@@ -14,7 +15,6 @@ import materia.machine.process.foam.WireGuideObserver;
 import materia.machine.testing.FoamCutterFixture;
 import materia.machine.testing.FoamCutterHeatingFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
-import materia.machine.ui.SceneArtifactValidators;
 import materia.motion.robot.WireAxisKinematics;
 import materia.process.foam.WireCutJob;
 import materia.process.foam.WireFoamThermalModel;
@@ -118,7 +118,7 @@ class WireCutPlayerTests {
     job.supply.heater = "cut-power";
     data.extensions = (data.extensions ?? []).concat([WireCuttingArtifact.wireExtension(job)]);
     final generated =
-      ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all())).load(SceneArtifact.encode(data));
+      ProjectArtifactLoader(SceneArtifactValidators.validation()).load(SceneArtifact.encode(data));
     final document = ProjectDocumentSession(false);
     document.openGeneratedProject(generated, null);
     check(WireCutJobCapability.of(document.surfaces.machine) != null,

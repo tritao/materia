@@ -127,6 +127,10 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     final viewport = perspectiveViewport;
     if (viewport != null) PresentationViewportController.closeSection(viewport, fitAll);
   }
+  /** Builds the simulation of the open document now; `simulation.error` says why it failed. */
+  public function rebuildSimulation():Bool
+    return simulation.rebuild(SensorConfiguration.of(session), scene, session.surfaces.simulation);
+
   public function isSimulationPending():Bool return simulation.pending(SensorConfiguration.of(session), scene);
   public function themeTokens():haxeon.ui.theme.ThemeTokens return appearance.theme.tokens;
   public function isDocumentBlocked():Bool return documents.blocked();

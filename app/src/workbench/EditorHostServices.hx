@@ -2,7 +2,6 @@ package app.workbench;
 
 import materia.sim.blueprint.ui.BlueprintAssemblyController;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
-import materia.sim.ui.SensorConfiguration;
 import app.EditorApp;
 import app.chrome.ProjectBrowserPanel;
 import app.core.workbench.HostServices;
@@ -30,6 +29,7 @@ import materia.sim.blueprint.ui.BlueprintAssemblyCommands;
 import materia.sim.blueprint.ui.BlueprintHostService;
 import materia.sim.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 import materia.sim.blueprint.ui.FamilyPublishPanel.FamilyPublishDraft;
+import materia.sim.blueprint.ui.ProjectFamilyDrafts;
 import materia.sim.blueprint.ui.ProjectVariantModel;
 import materia.sim.runtime.SimulationRuntime;
 import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
@@ -111,8 +111,7 @@ private class DocumentServices implements CadHostService implements BlueprintHos
       SimulationSessionController.clear(app);
       app.leaveSimulationMode();
     },
-      rebuildSimulation: () -> app.simulation.rebuild(SensorConfiguration.of(app.session), app.scene,
-      app.session.surfaces.simulation)
+      rebuildSimulation: () -> app.rebuildSimulation()
       ? Ok()
       : Err(app.simulation.error ?? "Simulation rebuild failed"),
       runPlayMode: () -> app.commands.execute(app.simulation.isRunning() ? "sim.stop" : "sim.play"),
@@ -122,7 +121,7 @@ private class DocumentServices implements CadHostService implements BlueprintHos
   }
   });
 
-  public function familyDraft():Null<FamilyPublishDraft> return ProjectFamilyDrafts.of(app.session);
+  public function familyDraft():Null<FamilyPublishDraft> return ProjectFamilyDrafts.of(app.session.surfaces.blueprint);
 
   public function printerEventPump():Null<EventPump> return app.hostContext?.events;
 

@@ -3,6 +3,7 @@ package app.project;
 import app.headless.GeneratedAssemblyScene;
 import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.project.ProjectLoadJob.WakingLoadControl;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.ProjectLoadControl;
 import materia.project.scene.RepositoryFiles;
 
@@ -12,14 +13,16 @@ class ExampleLoadJob {
   public final control:WakingLoadControl = WakingLoadControl();
   public final startedAt:Float = std.time.Clock.unixTime();
   final entry:ExampleEntry;
+  final validation:Null<SceneArtifactValidation>;
   var project:Null<ProjectLoadJob>;
   var failure:Null<String>;
   var ready:Bool = false;
   #if wasm
   var download:Null<BrowserExampleDownload>;
   #end
-  public function new(entry:ExampleEntry) {
+  public function new(entry:ExampleEntry, ?validation:SceneArtifactValidation) {
     this.entry = entry;
+    this.validation = validation;
     try {
       #if wasm
       if (BrowserExamples.has(entry.id)) download = BrowserExampleDownload(entry.id, control);
@@ -37,9 +40,9 @@ class ExampleLoadJob {
       case Project(path):
         #if wasm
         var source = BrowserExamples.has(entry.id) ? BrowserExamples.source(entry.id) : path;
-        project = ProjectLoadJob(source, null, control);
+        project = ProjectLoadJob(source, null, control, validation);
         #else
-        project = ProjectLoadJob(RepositoryFiles.resolve(path), entry.variantId, control);
+        project = ProjectLoadJob(RepositoryFiles.resolve(path), entry.variantId, control, validation);
         #end
       default:
         ready = true;

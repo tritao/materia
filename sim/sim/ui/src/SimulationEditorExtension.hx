@@ -13,5 +13,6 @@ class SimulationEditorExtension implements EditorExtension {
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("simulation",
     contributed -> SimulationWorkbench.create(contributed))
-    .withLaunchContributor(RobotLaunchContributor());
+    .withLaunchContributor(RobotLaunchContributor())
+    .withDocumentLifecycle(() -> SensorDocumentLifecycle());
 }

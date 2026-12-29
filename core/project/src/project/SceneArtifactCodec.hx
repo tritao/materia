@@ -745,7 +745,7 @@ private class SceneArtifactReader {
 
   /** The entries `SceneArtifactCodec.extensionSection` framed. */
   function readExtensions(section:Bytes):Result<Array<SceneArtifactExtension>, SceneArtifactError> {
-    final reader = new SceneArtifactReader(section);
+    final reader = SceneArtifactReader(section);
     if (!reader.has(4)) return Err(MalformedData("Scene artifact extensions are truncated"));
     final count = reader.readIntUnchecked();
     if (count < 0 || count > section.length / 8) return Err(MalformedData("Scene artifact has too many extensions"));

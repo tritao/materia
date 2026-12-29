@@ -284,7 +284,7 @@ class PrintingArtifactTests {
     rejects(() -> load(printScene(withPrint(job, null, null, null, null, [hotend]), null, true)),
       "a print job without its printer");
     // A program far past MessagePack's writer limit survives the extension framing.
-    final lines = new StringBuilder();
+    final lines = StringBuilder();
     for (_ in 0...1000000) lines.append("G1 X10 Y10 E0.5\n");
     final long:SceneArtifactPrinting = {
       source: lines.toString(),

@@ -144,14 +144,19 @@ class WeldingArtifactTests {
     final both = load(bothData).robotTools;
     check(both != null && both.length == 2, "torch beside a suction tool");
     function withTorchTool(t:SceneArtifactRobotTool, ?kind:String, ?sensor:String, clearSensor:Bool = false,
-        ?connector:String, ?w:SceneArtifactTorch, clearTorch:Bool = false):SceneArtifactRobotTool return {
-          kind: kind ?? t.kind,
-          members: t.members,
-          contact: {occurrence: t.contact.occurrence, connector: connector ?? t.contact.connector},
-          channel: t.channel,
-          sensor: clearSensor ? null : (sensor ?? t.sensor),
-          extensions: clearTorch ? null : (w == null ? t.extensions : [WeldingArtifact.torchExtension(w)])
-        };
+        ?connector:String, ?w:SceneArtifactTorch, clearTorch:Bool = false):SceneArtifactRobotTool {
+      var extensions = t.extensions;
+      if (clearTorch) extensions = null;
+      else if (w != null) extensions = [WeldingArtifact.torchExtension(w)];
+      return {
+        kind: kind ?? t.kind,
+        members: t.members,
+        contact: {occurrence: t.contact.occurrence, connector: connector ?? t.contact.connector},
+        channel: t.channel,
+        sensor: clearSensor ? null : (sensor ?? t.sensor),
+        extensions: extensions
+      };
+    }
     function withWelder(w:SceneArtifactTorch, ?wireSpeedChannel:String, ?voltageChannel:String,
         ?groundedWork:Array<String>, ?maxCurrentA:Float, ?efficiency:Float, ?wireDiameterMm:Float,
         ?stickoutMm:Float, ?maxWireSpeedMPerMin:Float, ?depositionEfficiency:Float):SceneArtifactTorch return {

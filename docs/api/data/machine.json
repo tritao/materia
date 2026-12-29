@@ -75056,28 +75056,6 @@
      ]
     },
     {
-     "name": "MachiningDocumentLifecycle",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/MachiningDocumentLifecycle.hx",
-     "implements": [
-      "DocumentLifecycleContributor"
-     ],
-     "doc": "Checks the manufacturing records of the scene artifacts a session loads.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "artifactValidators",
-       "kind": "method",
-       "signature": "():Array<SceneArtifactExtensionValidator>",
-       "doc": "The checks of the scene artifact records this kit executes."
-      }
-     ]
-    },
-    {
      "name": "MotedisCatalogPanel",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/MotedisCatalogPanel.hx",
@@ -75483,20 +75461,6 @@
       }
      ],
      "doc": "Evaluated frame state applied to the session during resize, undo, or redo."
-    },
-    {
-     "name": "SceneArtifactValidators",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/SceneArtifactValidators.hx",
-     "doc": "The extension owners whose records the editor executes: every artifact it loads is checked by these.",
-     "fields": [
-      {
-       "name": "all",
-       "kind": "method",
-       "signature": "():Array<SceneArtifactExtensionValidator>",
-       "static": true
-      }
-     ]
     },
     {
      "name": "SheetWorkflowPanel",

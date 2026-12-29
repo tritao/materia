@@ -8,6 +8,7 @@ import haxeon.ui.editing.EditorDocument;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensionValidator;
 import materia.project.scene.ProjectSceneId;
 import std.document.DocumentVariant;
+import std.json.JsonValue;
 
 /** The session as a `DocumentLifecycleContributor` sees it. */
 interface DocumentLifecycleSession extends DocumentSessionSurface {
@@ -30,6 +31,18 @@ interface DocumentLifecycleSession extends DocumentSessionSurface {
 /** State that belongs to one `EditorDocument` and is replaced with it, such as its sensors. */
 interface DocumentBoundState extends std.Disposable {
   public final document:EditorDocument;
+  /** Puts this state in its slot of `session`, which disposes it with the document. */
+  public function bind(session:DocumentSessionSurface):Void;
+}
+
+/** The state of a document when no composed extension keeps any. */
+final class NoDocumentState implements DocumentBoundState implements std.Disposable {
+  public final document:EditorDocument;
+
+  public function new(document:EditorDocument) this.document = document;
+
+  public function bind(_session:DocumentSessionSurface):Void {}
+  public function dispose():Void {}
 }
 
 /** Files that changed on disk while a document was open. */
@@ -141,8 +154,17 @@ interface DocumentLifecycleContributor {
   /** Replaces the overlay documents attached to `session`. Throws when one is invalid. */
   public function attachVariantDocuments(_session:DocumentLifecycleSession,
       _documents:Array<VariantDocumentSpec>):Void {}
-  /** The checks of the scene artifact records this kit executes. */
+  /** Further checks of scene artifact records, run after the application's built-in ones. */
   public function artifactValidators():Array<SceneArtifactExtensionValidator> return [];
+  /**
+   * The state this kit keeps with `document`, read from the `records` saved beside its scene; `empty` asks for no
+   * defaults. Null when the kit keeps none.
+   */
+  public function createDocumentState(_document:EditorDocument, _records:Null<Any>,
+      _empty:Bool):Null<DocumentBoundState>
+    return null;
+  /** The records of that state to save beside the scene, or null. */
+  public function documentRecords(_session:DocumentSessionSurface):Null<JsonValue> return null;
 }
 
 /** The lifecycle contributors of one session, asked in the order their extensions were composed. */
@@ -174,6 +196,22 @@ final class DocumentLifecycleContributors {
   public function attachVariantDocuments(session:DocumentLifecycleSession,
       documents:Array<VariantDocumentSpec>):Void {
     for (contributor in contributors) contributor.attachVariantDocuments(session, documents);
+  }
+
+  public function createDocumentState(document:EditorDocument, records:Null<Any>, empty:Bool):DocumentBoundState {
+    for (contributor in contributors) {
+      final found = contributor.createDocumentState(document, records, empty);
+      if (found != null) return found;
+    }
+    return NoDocumentState(document);
+  }
+
+  public function documentRecords(session:DocumentSessionSurface):Null<JsonValue> {
+    for (contributor in contributors) {
+      final found = contributor.documentRecords(session);
+      if (found != null) return found;
+    }
+    return null;
   }
 
   public function artifactValidators():Array<SceneArtifactExtensionValidator> {

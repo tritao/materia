@@ -1,6 +1,7 @@
 rootPackage = "materia.sim.blueprint.ui"
 dependencies = [
   "app-core",
+  "app-persistence",
   "haxeon-document",
   "haxeon-expression",
   "haxeon-schema",

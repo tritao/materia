@@ -6,6 +6,7 @@ import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleSession;
 import app.core.workbench.DocumentLifecycleContributor.OpenDocument;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectMaterializer;
+import app.headless.SceneArtifactValidators;
 import app.persistence.DesignFiles;
 import app.persistence.DesignProject;
 import app.persistence.ProjectDeltas;
@@ -199,9 +200,9 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Obse
 
   /** The open document as the kit that owns it sees it; null for a plain scene. */
   internal function openDocument():Null<OpenDocument> return lifecycle.openDocument(this);
-  /** How scene artifacts are checked: by every kit that executes their records. */
+  /** How scene artifacts are checked: the built-in validators, then those the composed extensions add. */
   internal function artifactValidation():SceneArtifactValidation
-    return ValidateExtensions(lifecycle.artifactValidators());
+    return SceneArtifactValidators.validation(lifecycle.artifactValidators());
   internal function bumpGeneration():Void generation++;
 
   internal function setGeneratedSimulationData(data:GeneratedSimulationData):Void {
@@ -237,7 +238,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Obse
     edits = ProjectEditCoordinator(document);
     scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins, objectKinds:);
     surfaces = SessionSurfaces(this);
-    surfaces.register(surfaces.createSensors(document));
+    surfaces.register(surfaces.createDocumentState(document));
   }
 
   /** Source name before applying the document's explicit label override. */

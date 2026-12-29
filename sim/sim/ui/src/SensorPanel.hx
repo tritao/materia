@@ -64,9 +64,6 @@ interface SensorPresentationSnapshot {
 
 /** Host surface implemented directly by `ReferenceEditorApp` for the Sensors dock panel. */
 interface SensorPanelHost extends FidelityPreviewHost {
-  public var sensors:SensorConfiguration {
-    get;
-  }
   public var machineSession:MachineDocumentSurface {
     get;
   }
@@ -121,7 +118,7 @@ class SensorPanel {
 
   static function buildRobotRows(host:SensorPanelHost, assembly:Null<AssemblyDefinition>,
       ownership:Null<ScriptOwnershipSurface>, machineIds:Array<String>):Array<Keyed> {
-    final sensors = host.sensors;
+    final sensors = SensorConfiguration.of(host.documentSession);
     final robotRows:Array<Keyed> = [];
     final worldIds = host.machineSimulation.world.robotIds().copy();
     final configuredIds = sensors.configuredRobotIds();
@@ -154,7 +151,7 @@ class SensorPanel {
 
   static function buildDeviceRows(host:SensorPanelHost, assembly:Null<AssemblyDefinition>,
       machineNote:String):Array<Keyed> {
-    final sensors = host.sensors;
+    final sensors = SensorConfiguration.of(host.documentSession);
     final tokens = host.themeTokens();
     final rows:Array<Keyed> = [];
     if (assembly != null) {
@@ -199,7 +196,7 @@ class SensorPanel {
 
   static function buildDeviceActions(host:SensorPanelHost, assembly:Null<AssemblyDefinition>,
       ownership:Null<ScriptOwnershipSurface>, editableSensors:Bool, machineNote:String):View {
-    final sensors = host.sensors;
+    final sensors = SensorConfiguration.of(host.documentSession);
     final canAdd = ownership == null && assembly == null && editableSensors;
     function addHelp(help:String):String return if (assembly != null) machineNote else if (ownership != null)
       "Sensors of this scene are defined by its script" else if (!editableSensors)
@@ -307,13 +304,14 @@ class SensorPanel {
     content.insert(5, Keyed("simulation-origins",
       EditorStyles.textLines(ownership.propertyOrigins(SIMULATION_TARGET, ["backend", "timestep"]))));
     content.insert(6, Keyed("robot-origins",
-      EditorStyles.textLines(["Robot pose"].concat(ownership.propertyOrigins(host.sensors.robotId,
+      EditorStyles.textLines(["Robot pose"]
+      .concat(ownership.propertyOrigins(SensorConfiguration.of(host.documentSession).robotId,
       ["position", "rotation"])))));
   }
 
   function appendSelectedSensor(host:SensorPanelHost, selected:Sensor,
       ownership:Null<ScriptOwnershipSurface>, editableSensors:Bool, content:Array<Keyed>):Void {
-    final sensors = host.sensors;
+    final sensors = SensorConfiguration.of(host.documentSession);
     if (ownership != null) {
       final sensorTarget = sensors.robotId + "/" + selected.id;
       final sensorFields = [
@@ -377,7 +375,7 @@ class SensorPanel {
   public function build(host:SensorPanelHost, context:BuildContext):View {
     final simulation = host.machineSimulation;
     final session = host.machineSession;
-    final sensors = host.sensors;
+    final sensors = SensorConfiguration.of(host.documentSession);
     final ownership = host.scriptOwnership();
     final pending = host.isSimulationPending();
     final backend = simulation.userBackendName();

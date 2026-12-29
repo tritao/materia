@@ -1,5 +1,6 @@
 package materia.machine.ui;
 
+import app.headless.SceneArtifactValidators;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.project.ProjectEditCoordinator;
 import app.headless.GeneratedAssemblyScene;
@@ -29,7 +30,6 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.material.MaterialDef;
-import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.SceneObjectData;
 
 /** Snapshot of a rectangular frame project prior to resize. */
@@ -341,7 +341,7 @@ class ExtrusionFrameEditing {
   static function generated(frame:ExtrusionFrameBuilder):{scene:GeneratedAssemblyScene, bytes:Int} {
     final bytes = SceneArtifact.encode(frame.artifact());
     return {
-      scene: ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all())).load(bytes),
+      scene: ProjectArtifactLoader(SceneArtifactValidators.validation()).load(bytes),
       bytes: bytes.length
     };
   }

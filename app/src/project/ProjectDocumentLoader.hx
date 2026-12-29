@@ -270,7 +270,7 @@ class ProjectDocumentLoader {
     var nextSensors:DocumentBoundState;
     var createdSensors:Null<DocumentBoundState> = null;
     try {
-      nextSensors = session.surfaces.createSensors(nextDocument, SceneCodec.decodeSensorsRoot(root));
+      nextSensors = session.surfaces.createDocumentState(nextDocument, SceneCodec.decodeSensorsRoot(root));
       createdSensors = nextSensors;
     } catch (error:Exception) {
       next.dispose();

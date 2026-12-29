@@ -90,6 +90,13 @@ class FloorPlanState implements Observable implements Disposable {
   @:unobservable public var panButton:Int = -1;
   @:unobservable public var panX:Float = 0;
   @:unobservable public var panY:Float = 0;
+  /** Where the left button went down, and where the plan then was: a drag is measured from these. */
+  @:unobservable public var pressX:Float = 0;
+  @:unobservable public var pressY:Float = 0;
+  @:unobservable public var pressLeft:Float = 0;
+  @:unobservable public var pressTop:Float = 0;
+  /** Whether the pointer has left the press far enough for it to be a drag and not a click. */
+  @:unobservable public var dragMoved:Bool = false;
   public function new() {}
   public function dispose():Void {
     pending.cancel();
@@ -445,6 +452,11 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         return;
       }
       if (event.button != 0) return;
+      state.pressX = event.x;
+      state.pressY = event.y;
+      state.pressLeft = bounds.x;
+      state.pressTop = bounds.y;
+      state.dragMoved = false;
       final p = bounds.viewportToLayout(event.x, event.y);
       final x = p.x - bounds.x, y = p.y - bounds.y;
       final level = editor.plan.levels[editor.floorIndex];
@@ -1037,8 +1049,17 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         }
         return;
       }
+      // Selecting on the press can change the toolbar above the plan and so move the plan under a still pointer. A
+      // click therefore edits nothing, and a drag is measured from where the plan was when the button went down.
+      if (!state.dragMoved) {
+        final dx = event.x - state.pressX;
+        final dy = event.y - state.pressY;
+        if (dx * dx + dy * dy < 9) return;
+        state.dragMoved = true;
+      }
       final p = bounds.viewportToLayout(event.x, event.y);
-      if (state.pending.queue(edit, p.x - bounds.x, p.y - bounds.y)) context.animations.track(state.pending);
+      if (state.pending.queue(edit, p.x - state.pressLeft, p.y - state.pressTop))
+        context.animations.track(state.pending);
     }
     node.on(UiEventKind.PointerMove, update);
     node.on(UiEventKind.PointerUp, event -> {
