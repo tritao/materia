@@ -9,33 +9,18 @@ import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
-import materia.sim.ui.RobotViewportOverlayLayer;
-import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
-import materia.sim.ui.RobotViewportOverlayLayer.RobotOverlayPaths;
-import materia.sim.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import materia.scene.SceneView;
 import materia.scene.Transform;
 import materia.spatial.Vec3;
 
-private class ViewportAnnotationVisibilityAdapter implements RobotAnnotationVisibility {
-  public function new(final annotations:ViewportAnnotations) {}
-
-  public function linksVisible():Bool return annotations.linksVisible();
-  public function mountVisible(robot:String, sensor:String):Bool return annotations.mountVisible(robot, sensor);
-  public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
-}
-
 /**
  * Draws the line work laid over (or under) the rendered 3D scene: world axes, picked part edges,
- * collision pairs, and the marks of a drag or an orbit. Robot and sensor overlays live in
- * `materia.sim.ui.RobotViewportOverlayLayer`. It projects through the viewport's camera and holds no view state.
+ * collision pairs, and the marks of a drag or an orbit. It projects through the viewport's camera
+ * and holds no view state.
  */
 class ViewportOverlays {
   /** The closest pairs drawn in the viewport; the toolbar counts all of them. */
   static inline final MAX_DRAWN_COLLISIONS:Int = 16;
-
-  // Kept between paints: a scan is hundreds of segments a frame.
-  final robotPaths = RobotOverlayPaths();
 
   public function new(final scene:EditorScene, final camera:PerspectiveCamera) {}
 
@@ -126,17 +111,8 @@ class ViewportOverlays {
     if (drawn) canvas.strokeTransient(path.build(), Color.rgba(1, 0.68, 0.05, 1), 3);
   }
 
-  /** Link frames, sensor mounts and lidar rays of `robots`; delegates to `RobotViewportOverlayLayer`. */
-  public function paintRobots(canvas:Canvas, _projection:Transform, robots:Array<ViewportRobotAnnotation>,
-      annotations:ViewportAnnotations, occlusionView:Null<SceneView>, width:Float, height:Float):Void {
-    final occlusion:Null<(Vec3, Float, Float, Float, Float) -> Bool> = occlusionView == null ? null
-      : (world, screenX, screenY, w, h) -> visible(occlusionView, world, screenX, screenY, w, h);
-    RobotViewportOverlayLayer.paintRobots(canvas, camera, robots, ViewportAnnotationVisibilityAdapter(annotations),
-      occlusion, {width: width, height: height}, robotPaths);
-  }
-
   /** Use the same posed, visible, sectioned scene as viewport picking. */
-  function visible(view:Null<SceneView>, world:Vec3,
+  internal function visible(view:Null<SceneView>, world:Vec3,
       screenX:Float, screenY:Float, width:Float, height:Float):Bool {
     if (view == null) return true;
     final ray = camera.screenRay(screenX, screenY, width, height);

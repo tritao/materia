@@ -454,7 +454,8 @@ part "Mini Block" #c001 {
   }
 
   static function editorScene(part:HxonPartProject):app.scene.EditorScene
-    return (part.scene as? app.workbench.SceneCadAdapter)?.scene ?? throw Exception("Expected EditorScene");
+    return ((part.scene as? materia.cad.ui.SceneCadAdapter)?.host as? app.scene.EditorScene)
+      ?? throw Exception("Expected EditorScene");
 
   public static function pickTool(part:HxonPartProject, name:String):Void {
     check(part.beginSketch() && editorScene(part).cad.sketchSetTool("tool:" + name), "pick " + name);

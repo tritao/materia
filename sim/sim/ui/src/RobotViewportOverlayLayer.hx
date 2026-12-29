@@ -51,8 +51,6 @@ class RobotViewportOverlayLayer implements ViewportOverlayLayer {
   var visibility:Null<RobotAnnotationVisibility> = null;
   var sourceRevision:String = "";
   var enabled:Bool = false;
-  /** True while the host render surface still paints robots directly after the GPU scene pass. */
-  public var delegatedToRenderSurface:Bool = false;
 
   public function new() {}
 
@@ -73,14 +71,19 @@ class RobotViewportOverlayLayer implements ViewportOverlayLayer {
     this.sourceRevision = revision;
   }
 
-  public function key():String return !enabled || delegatedToRenderSurface ? "robots:off"
-    : "robots:" + sourceRevision;
+  public function key():String return !enabled ? "robots:off" : "robots:" + sourceRevision;
 
   public function paint(canvas:Canvas, _fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
+    paintWithOcclusion(canvas, camera, width, height, null);
+  }
+
+  /** Paints link frames, sensor mounts, and LiDAR rays with an optional occlusion predicate. */
+  public function paintWithOcclusion(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float,
+      isVisible:Null<(Vec3, Float, Float, Float, Float) -> Bool>):Void {
     final activeVisibility = visibility;
-    if (!enabled || delegatedToRenderSurface || activeVisibility == null || robots.length == 0) return;
-    paintRobots(canvas, camera, robots, activeVisibility, null, {width: width, height: height}, paths);
+    if (!enabled || activeVisibility == null || robots.length == 0) return;
+    paintRobots(canvas, camera, robots, activeVisibility, isVisible, {width: width, height: height}, paths);
   }
 
   /** Link frames, sensor mounts and lidar rays of `robots`; `isVisible` hides what the scene covers, null draws all. */

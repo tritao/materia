@@ -26,10 +26,21 @@ import materia.scene.SceneView;
 import materia.scene.Transform;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
+import materia.sim.ui.RobotViewportOverlayLayer;
+import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
 import materia.sim.ui.ViewportRobotAnnotations;
+import materia.spatial.Vec3;
 import std.bytes.Bytes;
 import std.json.JsonValue;
 import std.time.Clock;
+
+private class ViewportAnnotationVisibilityAdapter implements RobotAnnotationVisibility {
+  public function new(final annotations:ViewportAnnotations) {}
+
+  public function linksVisible():Bool return annotations.linksVisible();
+  public function mountVisible(robot:String, sensor:String):Bool return annotations.mountVisible(robot, sensor);
+  public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
+}
 
 /**
  * GPU render surface lifecycle, offscreen image submission, render-thread watching,
@@ -200,8 +211,13 @@ class ViewportRenderSurface {
   public function paintSensors(vp:EditorPerspectiveViewport, canvas:Canvas, width:Float, height:Float):Void {
     if (!vp.overlaysVisible || !vp.annotations.any() || vp.annotationRobots.length == 0) return;
     final projection = vp.camera.viewProjection(width / Math.max(1.0, height));
-    vp.overlays.paintRobots(canvas, projection, vp.annotationRobots, vp.annotations,
-      occlusionView(vp, projection), width, height);
+    final view = occlusionView(vp, projection);
+    final isVisible:Null<(Vec3, Float, Float, Float, Float) -> Bool> = view == null ? null
+      : (world, screenX, screenY, w, h) -> vp.overlays.visible(view, world, screenX, screenY, w, h);
+    final layer = RobotViewportOverlayLayer.forScene(vp.scene);
+    layer.sync(true, vp.annotationRobots, ViewportAnnotationVisibilityAdapter(vp.annotations),
+      vp.annotationSourceRevision + ":" + vp.annotations.key());
+    layer.paintWithOcclusion(canvas, vp.camera, width, height, isVisible);
   }
 
   /** The displayed scene to test annotations against, or null when they show through geometry. */

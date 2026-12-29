@@ -12,7 +12,7 @@ import app.project.BrowserExamples;
 #end
 import app.EditorAppHost;
 import app.headless.ProjectSourceLoader;
-import app.project.SetupScriptRegistry;
+import materia.sim.ui.SetupScriptRegistry;
 import std.collections.ReadonlyArray;
 
 /** Opens the examples of ExampleCatalogData in the editor, and tells which of them can open here. */

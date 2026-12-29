@@ -1,6 +1,10 @@
 package app.scene;
 
-import app.workbench.SceneCadAdapter;
+import materia.cad.Shape;
+import materia.cad.parametric.TopologyFingerprint;
+import materia.cad.ui.SceneCadAdapter;
+import materia.cad.ui.SceneCadAdapter.CadGeometryBounds;
+import materia.cad.ui.SceneCadAdapter.CadSceneHost;
 import app.workbench.SceneAdapters.SceneSurfaceSlots;
 import app.workbench.SceneAdapters.SceneExtrusionAdapter;
 import app.workbench.SceneAdapters.SceneSimulationAdapter;
@@ -46,7 +50,7 @@ import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements SceneEditSurface implements SceneDetailSurface implements Observable implements std.Disposable {
+class EditorScene implements SceneEditSurface implements SceneDetailSurface implements CadSceneHost implements Observable implements std.Disposable {
   // ---- SceneRenderHost & domain capability surface adapters ----
   @:borrowed public function nativeScene():Scene return scene;
   public function objectNode(id:String):Null<NodeId> return bridge.runtime(id)?.node;
@@ -229,7 +233,7 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     model = SceneModel();
     presentation = ScenePresentation();
     objects = [];
-    cadValue = SceneCadAdapter(this);
+    cadValue = SceneCadAdapter.register(this);
     extrusionValue = SceneExtrusionAdapter(this);
     simulatedValue = SceneSimulationAdapter(this);
     SceneSurfaceSlots.register(this);
@@ -429,6 +433,29 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     return ScenePickingAndSketch.selectAtRay(this, originX, originY, originZ, directionX, directionY, directionZ);
   public function showPartEdges(id:String, indices:Array<Int>):Void
     ScenePickingAndSketch.showPartEdges(this, id, indices);
+  public function publishCadObjectGeometry(id:String, data:GeometryData, ?bounds:CadGeometryBounds):Void {
+    if (bounds != null) {
+      final item = requiredObject(id);
+      item.width = Math.max(Math.abs(bounds.width), 0.000001);
+      item.height = Math.max(Math.abs(bounds.height), 0.000001);
+      item.depth = Math.max(Math.abs(bounds.depth), 0.000001);
+    }
+    setGeometryData(runtimeFor(id).geometry, data);
+    publish();
+  }
+  public function clearFaceHover(id:String):Void presentation.faceHoverIndexes.remove(id);
+  @:borrowed public function selectedCadFaceShape():Null<Shape> return selection.selectedCadFace;
+  public function selectedCadFaceFingerprintValue():Null<TopologyFingerprint>
+    return selection.selectedCadFaceFingerprint;
+  public function setSelectedFeatureKeyState(key:Null<String>):Void selection.selectedFeatureKey = key;
+  public function setSelectedIdValue(id:String):Void selection.selectedId = id;
+  public function clearPartEdgeAndFaceState():Void selection.clearPartEdgeAndFace();
+  public function setSelectedCadFaceState(face:Shape, index:Int, x:Float, y:Float,
+      fingerprint:TopologyFingerprint):Void selection.setSelectedCadFace(face, index, x, y, fingerprint);
+  public function clearPickedFaceState():Void selection.pickedFace = null;
+  public function setSelectedCadEdgeIndexValue(index:Int):Void selection.selectedCadEdgeIndex = index;
+  public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}> return selection.pickedFaceInfo();
+  public function importStep(path:String, ?supplierId:String):Bool return extrusion.importStep(path, supplierId);
   internal function selectHit(hit:PickResult, toggle:Bool = false):String
     return ScenePickingAndSketch.selectHit(this, hit, toggle);
   public function context():CommandContext

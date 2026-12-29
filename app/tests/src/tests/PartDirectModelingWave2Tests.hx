@@ -18,7 +18,8 @@ import materia.cad.ui.PartThreadDraft;
 @:access(materia.cad.ui.PartHandles) @:access(app.scene.EditorScene)
 class PartDirectModelingWave2Tests {
   static function editorScene(part:HxonPartProject):app.scene.EditorScene
-    return (part.scene as? app.workbench.SceneCadAdapter)?.scene ?? throw Exception("Expected EditorScene");
+    return ((part.scene as? materia.cad.ui.SceneCadAdapter)?.host as? app.scene.EditorScene)
+      ?? throw Exception("Expected EditorScene");
 
   static function openPart(source:String, owner:EditorDocument):HxonPartProject
     return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.scene.EditorScene([item], doc, null,

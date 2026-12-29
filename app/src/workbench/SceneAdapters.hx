@@ -1,17 +1,10 @@
 package app.workbench;
 
 import app.scene.EditorScene;
-import materia.cad.ui.CadEditSurface;
-import materia.cad.ui.CadEditSurface.CadEditSurfaces;
-import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
-import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
+import materia.cad.ui.SceneCadAdapter;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import materia.project.scene.SceneObjectData;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import materia.sim.runtime.SceneCollision.SceneCollisionSource;
-import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import materia.spatial.ConvexHullVertices.CollisionHullResult;
 import materia.scene.ChangeSet;
 import materia.scene.GeometryData;
 import materia.scene.NodeId;
@@ -20,6 +13,10 @@ import materia.scene.Scene;
 import materia.scene.SceneSnapshot;
 import materia.scene.SceneView;
 import materia.scene.Transform;
+import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import materia.sim.runtime.SceneCollision.SceneCollisionSource;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.spatial.ConvexHullVertices.CollisionHullResult;
 import std.Observable;
 
 /** The domain surfaces of an `EditorScene`, built by their UI kits over its edit contract. */
@@ -28,8 +25,7 @@ typedef SceneExtrusionAdapter = materia.machine.ui.EditorExtrusionScene;
 /** Puts the surfaces that workbenches and render contributors look up into `scene.extensions`. */
 class SceneSurfaceSlots {
   public static function register(scene:EditorScene):Void {
-    scene.extensions.set<CadPartSceneSurface>(CadSceneSurfaces.KEY, scene.cad);
-    scene.extensions.set<CadEditSurface>(CadEditSurfaces.KEY, scene.cad);
+    SceneCadAdapter.register(scene);
     scene.extensions.set<ExtrusionSceneSurface>(ExtrusionSceneSurfaces.KEY, scene.extrusion);
   }
 }

@@ -63,8 +63,6 @@ class PresentationViewportController {
         sim.syncedPerspectiveFrame = frame;
         sim.syncedPerspectiveActive = active;
       }
-      final robotLayer = RobotViewportOverlayLayer.existing(app.scene);
-      if (robotLayer != null) robotLayer.delegatedToRenderSurface = true;
       viewport.setSimulationOverlays(app.simulationOverlaysVisible);
       final inspectedSensor = EditorWorkspaceLayout.panelVisible(app.workspace.root, "sensors")
         ? SensorConfiguration.of(app.session).selected() : null;
@@ -191,9 +189,11 @@ class PresentationViewportController {
     final activeViewport = viewport;
     app.activeDomain()?.attachViewportHandles(app.session, activeViewport, app.scene);
     final wbContext = app.session.workbenchContext(app.files);
+    final collected = app.session.workbenches().collectViewportOverlays(wbContext);
+    final robotLayer = RobotViewportOverlayLayer.existing(app.scene);
     activeViewport.overlayLayers.clear();
-    for (layer in app.session.workbenches().collectViewportOverlays(wbContext)) {
-      activeViewport.overlayLayers.add(layer);
+    for (layer in collected) {
+      if (layer != robotLayer) activeViewport.overlayLayers.add(layer);
     }
     final part = app.scene.cad.part;
     if (part != null && part.previewScheduler == null) part.previewScheduler = activeViewport.host.scheduler;

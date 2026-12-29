@@ -99,11 +99,16 @@ class SessionSurfaces {
   /** Opens `source` as a part document of the session. */
   public function openPart(absolute:Null<String>, source:String):Void {
     final owner = ProjectDocumentSession.createDocument();
-    final opened = HxonPartProject.openWith(source, owner,
-      (item, doc, meshes) -> EditorScene([item], doc, null, GeneratedMeshes(meshes), plugins: session.plugins,
-      objectKinds: session.objectKinds).cad);
+    var createdScene:Null<EditorScene> = null;
+    final opened = HxonPartProject.openWith(source, owner, (item, doc, meshes) -> {
+      final editorScene = EditorScene([item], doc, null, GeneratedMeshes(meshes), plugins: session.plugins,
+        objectKinds: session.objectKinds);
+      createdScene = editorScene;
+      return editorScene.cad;
+    });
+    final partScene = createdScene ?? throw Exception("Expected EditorScene");
     try session.replaceDocument({
-      scene: opened.scene.scene,
+      scene: partScene,
       sensors: createDocumentState(owner, empty: true),
       file: absolute,
       ownership: null,

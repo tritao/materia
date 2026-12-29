@@ -36,10 +36,14 @@ private class PartBench implements std.Disposable {
 
   public function new(source:String) {
     owner = EditorDocument("wave8-direct-ui");
-    final opened = HxonPartProject.openWith(source, owner, (item, doc, meshes) -> EditorScene([item], doc, null,
-      GeneratedMeshes(meshes)).cad);
+    var createdScene:Null<EditorScene> = null;
+    final opened = HxonPartProject.openWith(source, owner, (item, doc, meshes) -> {
+      final editorScene = EditorScene([item], doc, null, GeneratedMeshes(meshes));
+      createdScene = editorScene;
+      return editorScene.cad;
+    });
     part = opened.part;
-    scene = opened.scene.scene;
+    scene = createdScene ?? throw Exception("Expected EditorScene");
     handles = PartHandles(part, scene.cad);
   }
 

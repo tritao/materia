@@ -846,7 +846,7 @@ class HxonSketchSessionTests {
     final loaded = session.scene.cad.part ?? throw Exception("Missing formula part");
     check(loaded.current.inspectorRow("d1", "x")?.isFormula == true, "fixture has a formula coordinate");
     pickTool(loaded, "move");
-    final loadedScene = (loaded.scene as? app.workbench.SceneCadAdapter)?.scene
+    final loadedScene = ((loaded.scene as? materia.cad.ui.SceneCadAdapter)?.host as? app.scene.EditorScene)
       ?? throw Exception("Expected EditorScene");
     loadedScene.cad.sketchPointer(0, -35, 0, 0.1, true);
     loadedScene.cad.sketchPointer(2, -32, 4, 0.1);
