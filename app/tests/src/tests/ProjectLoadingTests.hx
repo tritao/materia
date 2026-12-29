@@ -7,6 +7,7 @@ import materia.cad.cache.DiskStore;
 import materia.cad.scene.CadPreviewGeometry;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedProjectCache;
 import materia.project.scene.ProjectLoadControl;
 import std.bytes.Bytes;
@@ -228,12 +229,12 @@ class ProjectLoadingTests {
       final manifest = kernelFixture(root, installation);
       final store = root + "/cache/materia/memo";
       DiskStore.useProcess(DiskStore(store, 1e9));
-      MateriaProjectRunner.loadProject(manifest);
+      MateriaProjectRunner.loadProject(manifest, SkipExtensions);
       check(stored(store, "kernel").length > 0, "the generator's kernel operations are in the store after the open");
       check(stored(store, "output").length == 1, "and so is its output");
       // The generator created the store's directories while it ran; asking whether they existed must not make its output stale.
       final again = ProjectLoadControl();
-      MateriaProjectRunner.loadProject(manifest, null, again);
+      MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, again);
       check(!hasPhase(again, "Running the project"),
         "a generator that used the kernel cache is not regenerated on the next open");
     } catch (error:Exception) {
@@ -314,7 +315,8 @@ class ProjectLoadingTests {
         .unwrap();
       final store = root + "/cache/materia/memo";
       DiskStore.useProcess(DiskStore(store, 1e9));
-      function open():String return Present.of(MateriaProjectRunner.loadProject(manifest).recipeDocument);
+      function open():String return Present.of(MateriaProjectRunner.loadProject(manifest,
+        SkipExtensions).recipeDocument);
       function runs():Int return std.fs.Files.readText(counter).unwrap().byteLength();
       check(open() == "onea.txt" && runs() == 1, "first open generates");
       check(open() == "onea.txt" && runs() == 1,
@@ -423,7 +425,7 @@ class ProjectLoadingTests {
       ]) {
         final manifest = installation + "/" + relative;
         var started = std.time.Clock.unixTime();
-        final first = MateriaProjectRunner.loadProject(manifest);
+        final first = MateriaProjectRunner.loadProject(manifest, SkipExtensions);
         final cold = std.time.Clock.unixTime() - started;
         final session = app.project.ProjectDocumentSession(false);
         session.openGeneratedProject(first, manifest);
@@ -432,7 +434,7 @@ class ProjectLoadingTests {
           "scene installation reuses the loader's compiled assembly model");
         started = std.time.Clock.unixTime();
         final repeatControl = ProjectLoadControl();
-        final second = MateriaProjectRunner.loadProject(manifest, null, repeatControl);
+        final second = MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, repeatControl);
         check(!hasPhase(repeatControl, "Preparing geometry and physics"), "Gantry repeat skips preparation");
         check(CanonicalJson.write(first.physical) == CanonicalJson.write(second.physical), "cached Gantry physics");
         final warm = std.time.Clock.unixTime() - started;
@@ -494,7 +496,7 @@ class ProjectLoadingTests {
       final artifacts = root + "/cache/materia/memo";
       DiskStore.useProcess(DiskStore(artifacts, 1e9));
       final coldControl = ProjectLoadControl();
-      final coldScene = MateriaProjectRunner.loadProject(manifest, null, coldControl);
+      final coldScene = MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, coldControl);
       check(coldScene.recipeDocument == "first-v1", "cold output");
       final authored = coldScene.physical.parts[0];
       check(authored.physicalMassKg == 230.0 && authored.physicalMassDeclared == true
@@ -507,13 +509,14 @@ class ProjectLoadingTests {
       check(hasPhase(coldControl, "Building the project") && hasPhase(coldControl, "Running the project"),
         "cold load builds the generator and runs it");
       final warmControl = ProjectLoadControl();
-      final warmScene = MateriaProjectRunner.loadProject(manifest, null, warmControl);
+      final warmScene = MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, warmControl);
       check(warmScene.recipeDocument == "first-v1", "warm output");
       check(!hasPhase(warmControl, "Running the project"), "warm load reuses the output of the same program");
       // A module nothing imports does not change the program, so the output made by it stays.
       std.fs.Files.writeText(root + "/Unrelated.hx", "class Unrelated {}\n").unwrap();
       final listingControl = ProjectLoadControl();
-      check(MateriaProjectRunner.loadProject(manifest, null, listingControl).recipeDocument == "first-v1",
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions, null,
+        listingControl).recipeDocument == "first-v1",
         "new module output");
       check(!hasPhase(listingControl, "Running the project"), "a new module nothing imports keeps the output");
       check(std.fs.Files.readText(counter).unwrap() == "x", "reopens never run the generator again");
@@ -561,7 +564,7 @@ class ProjectLoadingTests {
         store: memory,
         buildIdentity: "fixture-build-a"
       };
-      final loader = app.headless.ProjectArtifactLoader(context);
+      final loader = app.headless.ProjectArtifactLoader(SkipExtensions, context);
       check(loader.tryLoadCached(artifactBytes) == null && memory.writes == 0,
         "cache-only lookup never computes or publishes missing preparation");
       loader.load(artifactBytes);
@@ -579,7 +582,10 @@ class ProjectLoadingTests {
       check(loader.load(artifactBytes).objects.length == coldScene.objects.length,
         "unavailable cache remains optional");
       final workerStore = MemoryPreparedStore();
-      final workerLoader = app.headless.ProjectArtifactLoader({store: workerStore, buildIdentity: "worker-fixture"});
+      final workerLoader = app.headless.ProjectArtifactLoader(SkipExtensions, {
+        store: workerStore,
+        buildIdentity: "worker-fixture"
+      });
       final packed = materia.project.scene.PreparedSceneCodec.encode(Present.of(portable));
       final workerControl = ProjectLoadControl();
       final workerScene = workerLoader.load(artifactBytes, workerControl, packed, true);
@@ -597,7 +603,7 @@ class ProjectLoadingTests {
         "artifact requires no source execution");
       check(app.project.ProjectUiExtension.open(exported) == null,
         "binary artifacts are never parsed as project UI manifests");
-      check(app.headless.ProjectSourceLoader.load(exported).objects.length == coldScene.objects.length,
+      check(app.headless.ProjectSourceLoader.load(exported, SkipExtensions).objects.length == coldScene.objects.length,
         "standalone artifact opens without generator");
       check(std.fs.Files.readText(counter).unwrap() == "x", "artifact opens never execute source");
       final standalone = SceneArtifact.decode(artifactBytes);
@@ -634,48 +640,50 @@ class ProjectLoadingTests {
       bytes.set(bytes.length - 1, bytes.get(bytes.length - 1) ^ 1);
       std.fs.Files.write(preparedPath, bytes).unwrap();
       final repairControl = ProjectLoadControl();
-      final repaired = MateriaProjectRunner.loadProject(manifest, null, repairControl);
+      final repaired = MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, repairControl);
       check(hasPhase(repairControl, "Preparing geometry and physics"), "corrupt preparation is rebuilt");
       check(CanonicalJson.write(repaired.physical) == CanonicalJson.write(coldScene.physical),
         "repair preserves physics");
       final repairedControl = ProjectLoadControl();
-      MateriaProjectRunner.loadProject(manifest, null, repairedControl);
+      MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, repairedControl);
       check(!hasPhase(repairedControl, "Preparing geometry and physics"), "repaired cache is reusable");
       check(std.fs.Files.readText(counter).unwrap() == "x", "warm open skips execution");
       final preparedBeforeRecipe = files(preparedDirectory, ".mtrp").length;
       final recipeA = '{"recipe":"a"}';
       final recipeB = '{"recipe":"b"}';
-      check(MateriaProjectRunner.loadProject(manifest, recipeA).recipeDocument == recipeA + "-v1",
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions, recipeA).recipeDocument == recipeA + "-v1",
         "first editable input");
       check(files(preparedDirectory,
         ".mtrp").length > preparedBeforeRecipe, "changed artifact selects new preparation");
-      check(MateriaProjectRunner.loadProject(manifest, recipeB).recipeDocument == recipeB + "-v1",
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions, recipeB).recipeDocument == recipeB + "-v1",
         "changed editable input");
       check(std.fs.Files.readText(counter).unwrap() == "xxx", "each new editable input executes once");
-      check(MateriaProjectRunner.loadProject(manifest, '{ "recipe": "a" }').recipeDocument == recipeA + "-v1",
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions,
+        '{ "recipe": "a" }').recipeDocument == recipeA + "-v1",
         "unchanged editable input reopens across canonical JSON formatting");
       check(std.fs.Files.readText(counter).unwrap() == "xxx", "unchanged editable input hits the output cache");
       for (path in stored(artifacts, "output")) std.fs.Files.write(path, framed("corrupt")).unwrap();
-      check(MateriaProjectRunner.loadProject(manifest).recipeDocument == "first-v1", "corrupt output regenerates");
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions).recipeDocument == "first-v1",
+        "corrupt output regenerates");
       check(std.fs.Files.readText(counter).unwrap() == "xxxx", "corrupt output executes again");
       std.fs.Files.writeText(data, "other").unwrap();
-      check(MateriaProjectRunner.loadProject(manifest).recipeDocument == "other-v1",
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions).recipeDocument == "other-v1",
         "same-size declared input edit invalidates output");
       std.fs.Files.writeText(root + "/LoadingPreview.hx", source.replace("-v1", "-v2")).unwrap();
       final editControl = ProjectLoadControl();
-      check(MateriaProjectRunner.loadProject(manifest, null, editControl).recipeDocument == "other-v2",
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, editControl).recipeDocument == "other-v2",
         "same-size source edit invalidates code and output");
       check(hasPhase(editControl, "Running the project"), "a source edit runs the rebuilt generator");
       std.fs.Files.writeText(manifest, loadingManifest(false)).unwrap();
       final before = stored(artifacts, "output").length;
-      MateriaProjectRunner.loadProject(manifest);
-      MateriaProjectRunner.loadProject(manifest);
+      MateriaProjectRunner.loadProject(manifest, SkipExtensions);
+      MateriaProjectRunner.loadProject(manifest, SkipExtensions);
       check(stored(artifacts, "output").length == before, "uncached generators never cache output");
       check(std.fs.Files.readText(counter).unwrap().byteLength() == 8, "uncached generator executes on each open");
       final control = ProjectLoadControl();
       control.cancel();
       var cancelled = false;
-      try MateriaProjectRunner.loadProject(manifest,
+      try MateriaProjectRunner.loadProject(manifest, SkipExtensions,
         null, control) catch (error:Exception) cancelled = '$error' == ProjectLoadControl.CANCELLED;
       check(cancelled && std.fs.Files.readText(counter).unwrap().byteLength() == 8,
         "cancelled open executes no generator");
@@ -688,25 +696,27 @@ class ProjectLoadingTests {
         + 'variant "other" { label = "Other" entrypoint = "alternate" kind = "study" summary = "Other." } }')
         .unwrap();
       final runsBeforeVariants = std.fs.Files.readText(counter).unwrap().byteLength();
-      check(MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument == "other-v2",
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, null, "main").recipeDocument == "other-v2",
         "default variant output");
-      check(MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2",
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, null,
+        "other").recipeDocument == "alternate-v2",
         "variant change misses the other variant's output");
-      check(MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument == "other-v2",
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, null, "main").recipeDocument == "other-v2",
         "variant switch back hits");
-      check(MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2",
+      check(MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, null,
+        "other").recipeDocument == "alternate-v2",
         "variant hits");
       check(std.fs.Files.readText(counter).unwrap().byteLength() == runsBeforeVariants + 2,
         "each variant executes once, then reuses its output");
       // Artifacts are store entries like any other: a store over its cap evicts them, and the next open regenerates the same output.
       final runsBeforeEviction = std.fs.Files.readText(counter).unwrap().byteLength();
-      final kept = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
+      final kept = MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, null, "main").recipeDocument;
       check(stored(artifacts, "output").length > 0 && stored(artifacts, "reads").length > 0,
         "the store holds an output and the files its run read");
       final tiny = DiskStore(artifacts, 1.0);
       tiny.evict();
       check(files(artifacts, ".memo").length == 0, "a store over its cap evicts outputs and their read lists");
-      final regenerated = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
+      final regenerated = MateriaProjectRunner.loadProject(manifest, SkipExtensions, null, null, "main").recipeDocument;
       check(regenerated == kept, "after eviction the next open regenerates the same output");
       check(std.fs.Files.readText(counter).unwrap().byteLength() == runsBeforeEviction + 1,
         "the evicted output was generated again");

@@ -34,6 +34,7 @@ import materia.process.session.MissionHandling;
 import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.SceneObjectData;
 import materia.robot.core.Robot;
 import materia.robot.execution.ExecutionPlanSubmission;
@@ -437,7 +438,7 @@ class MachineTendingInterfaceTests {
         {kind: "place", at: {occurrence: "arm/padPick", connector: "top"}}
       ]
     }];
-    final generated = ProjectArtifactLoader().load(SceneArtifact.encode(artifact));
+    final generated = ProjectArtifactLoader(SkipExtensions).load(SceneArtifact.encode(artifact));
     final blanks = [for (object in generated.objects) if (object.id == "project:arm/workpiece") object];
     if (blanks.length != 1) throw "Physical-gripper fixture needs one generated blank";
     blanks[0].dynamicBody = true;
@@ -759,7 +760,7 @@ class MachineTendingInterfaceTests {
     if (cellTargets.length == 0) cell.parts.push(targetParts[0]);
     else if (cellTargets.length != 1) throw "Generated tending project has duplicate machining target geometry";
     cell.machining = job;
-    final generated = ProjectArtifactLoader().load(SceneArtifact.encode(cell));
+    final generated = ProjectArtifactLoader(SkipExtensions).load(SceneArtifact.encode(cell));
     if (generated.assemblyDefinition == null
       || generated.assemblyState == null) {
       throw "Generated tending CNC project has no assembly state";

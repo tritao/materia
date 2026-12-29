@@ -24,6 +24,7 @@ import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 
 private class TrackArmAssembly extends LinearTrack {
@@ -172,7 +173,8 @@ class TrackArmSceneFixture {
       project: scene.project,
       printing: scene.printing
     };
-    final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    final generated = ProjectArtifactLoader(SkipExtensions,
+      PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
     var found = false;
     for (record in generated.objects) {
       if (record.id == "project:workpiece") {
@@ -231,6 +233,6 @@ class TrackArmSceneFixture {
       project: scene.project,
       printing: scene.printing
     };
-    return ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    return ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
   }
 }

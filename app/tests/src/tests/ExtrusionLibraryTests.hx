@@ -22,6 +22,7 @@ import materia.machine.ui.ExtrusionLibraryPanel;
 import materia.machine.ui.ExtrusionObjectKind;
 import materia.machine.ui.ExtrusionProjectSchedule;
 import materia.machine.ui.MotedisCatalogPanel.MotedisCatalogSource;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import std.fs.Files;
 
 @:access(app.EditorApp) @:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport)
@@ -174,7 +175,7 @@ class ExtrusionLibraryTests {
     Files.write(source, bytes).unwrap();
     final session = app.project.ProjectDocumentSession(false);
     try {
-      session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(bytes), source);
+      session.openGeneratedProject(app.headless.ProjectArtifactLoader(SkipExtensions).load(bytes), source);
       var settings = session.surfaces.extrusionFrame.extrusionFrameSettings();
       check(settings != null && settings.width == 400 && settings.depth == 300,
         "Frame carries whole-design settings");
@@ -309,7 +310,8 @@ class ExtrusionLibraryTests {
       fonts.dispose();
     }
     final source = TestPaths.of("build/editable-frame-test/frame.mtrg");
-    editor.session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(Files.read(source).unwrap()),
+    editor.session
+      .openGeneratedProject(app.headless.ProjectArtifactLoader(SkipExtensions).load(Files.read(source).unwrap()),
       source);
     editor.documentChanged();
     editor.commands.execute("extrusion.browse");
@@ -545,7 +547,7 @@ class ExtrusionLibraryTests {
     Files.write(path, bytes).unwrap();
     final session = app.project.ProjectDocumentSession();
     defer session.dispose();
-    session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(bytes), path);
+    session.openGeneratedProject(app.headless.ProjectArtifactLoader(SkipExtensions).load(bytes), path);
     check(session.scene.items().length == 100, "Generated frame opens all parts in the editor");
     final report = ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument);
     check(report.schedule.componentCount == 100 && report.unitemized == 0,
@@ -793,7 +795,7 @@ class ExtrusionLibraryTests {
     Files.createDirectory(TestPaths.of("build/extrusion-placement-test")).unwrap();
     final source = TestPaths.of("build/extrusion-placement-test/profile.mtrg");
     Files.write(source, bytes).unwrap();
-    final generated = app.headless.ProjectArtifactLoader().load(bytes);
+    final generated = app.headless.ProjectArtifactLoader(SkipExtensions).load(bytes);
     final session = app.project.ProjectDocumentSession();
     defer session.dispose();
     session.openGeneratedProject(generated, source);

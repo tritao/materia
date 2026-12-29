@@ -12,8 +12,8 @@ import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import materia.project.SceneArtifactExtension.SceneArtifactExtensionValidator;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.toolpath.foam.WireCuttingArtifact;
 import materia.material.MaterialLibrary;
 import materia.scene.GeometryData;
@@ -39,11 +39,11 @@ private typedef ArtifactIndexedMesh = {positions:Array<Float>, indices:Array<Int
 class ProjectArtifactLoader {
   final cache:Null<PreparedSceneCaches.PreparedSceneCacheContext>;
   final programReader:Null<(String) -> Bytes>;
-  final validators:Null<Array<SceneArtifactExtensionValidator>>;
-  /** `validators` check the extension records of the artifacts loaded; without them none are checked. */
-  public function new(?cache:PreparedSceneCaches.PreparedSceneCacheContext, ?programReader:(String) -> Bytes,
-      ?validators:Array<SceneArtifactExtensionValidator>) {
-    this.validators = validators;
+  final validation:SceneArtifactValidation;
+  /** `validation` says how the extension records of the artifacts loaded are checked. */
+  public function new(validation:SceneArtifactValidation, ?cache:PreparedSceneCaches.PreparedSceneCacheContext,
+      ?programReader:(String) -> Bytes) {
+    this.validation = validation;
     this.cache = cache;
     this.programReader = programReader;
   }
@@ -68,7 +68,7 @@ class ProjectArtifactLoader {
     control?.throwIfCancelled();
     control?.phase("Decoding the artifact");
     final artifact = SceneArtifact.decodeView(snapshot);
-    SceneArtifactExtensions.validateWith(artifact, validators);
+    SceneArtifactExtensions.validateWith(artifact, validation);
     control?.phase("Hashing the artifact");
     final artifactHash = PreparedProjectCache.hex(Sha256.digest(snapshot));
     control?.phase("Setting up the assembly");

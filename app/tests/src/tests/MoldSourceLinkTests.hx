@@ -3,6 +3,7 @@ package tests;
 import app.scene.EditorSceneTree;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
 /** Source selection is display-only and remains separate from occurrence ownership. */
 @:access(app.scene.EditorScene) class MoldSourceLinkTests {
@@ -43,7 +44,8 @@ import materia.project.SceneArtifact;
     };
     final bytes = SceneArtifact.encode(artifact);
     final session = app.project.ProjectDocumentSession(false);
-    session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(bytes), "/tmp/mold-source-links.mtrg");
+    session.openGeneratedProject(app.headless.ProjectArtifactLoader(SkipExtensions).load(bytes),
+      "/tmp/mold-source-links.mtrg");
     final scene = session.scene;
     final tree = EditorSceneTree(scene, session.projectAssemblyDefinition);
     final before = materia.project.CanonicalJson.write(scene.records());

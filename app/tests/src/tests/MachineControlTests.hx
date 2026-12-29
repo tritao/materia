@@ -12,6 +12,7 @@ import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.controls.SliderGestures.SliderGestureHandlers;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.SceneObjectData;
 import materia.sim.ui.MachineControlModel;
 import materia.sim.ui.MachineControlPanel;
@@ -517,7 +518,7 @@ import materia.sim.ui.MachineControlPanel;
     check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "a direct switch stays immediate");
   }
   static function responsiveness(path:String):Void {
-    final generated = app.headless.ProjectSourceLoader.load(path);
+    final generated = app.headless.ProjectSourceLoader.load(path, SkipExtensions);
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     final editor = app.EditorApp(fonts, null, null, {demo: true});
@@ -613,7 +614,7 @@ import materia.sim.ui.MachineControlPanel;
     final frame = haxeon.ui.LayoutFrame(360,
       2000);
     try {
-      session.openGeneratedProject(app.headless.ProjectSourceLoader.load(path), path);
+      session.openGeneratedProject(app.headless.ProjectSourceLoader.load(path, SkipExtensions), path);
       editor.documentChanged();
       final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
       final viewport = app.viewport.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);

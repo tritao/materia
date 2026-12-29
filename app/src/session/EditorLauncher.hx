@@ -27,6 +27,7 @@ import haxeon.ui.theme.Theme;
 import materia.human.ui.HumanLaunchContributor;
 import materia.project.CanonicalJson;
 import materia.project.JsonText;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.runtime.PreviewPerformanceTrace;
 import std.json.Json;
 import std.json.JsonField;
@@ -131,8 +132,8 @@ class EditorLauncher {
       ? EditorApp(null, null, null, {demo: true, plugins: bundle})
       : EditorApp(null, null, null, {plugins: bundle});
     if (projectPath != "" && !editor.session.tryOpenDesign(projectPath)) {
-      final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant, null,
-        SceneArtifactValidators.all());
+      final generated = ProjectSourceLoader.load(projectPath,
+        ValidateExtensions(SceneArtifactValidators.all()), null, null, projectVariant);
       editor.session.openGeneratedProject(generated, projectPath);
     }
     openSnapshotExamples(args, editor);

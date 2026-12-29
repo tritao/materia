@@ -7,6 +7,7 @@ import materia.machine.assembly.AssemblyPreview;
 import materia.machine.robotics.CobotArm;
 import materia.machine.robotics.CobotClass;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 
 /** Self-contained cobot scene fixture built directly from `materia.machine.robotics.CobotArm`. */
@@ -62,6 +63,6 @@ class CobotArmFixture {
       project: baseScene.project,
       printing: baseScene.printing
     };
-    return ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    return ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
   }
 }

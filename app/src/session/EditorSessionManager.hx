@@ -64,6 +64,7 @@ import haxeon.ui.widgets.text.TextField;
 import materia.machine.ui.ExtrusionBrowser;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.runtime.SimulationRuntime;
 import materia.sim.ui.MachineControlModel;
 import materia.sim.ui.SimulationWorkbench;
@@ -101,8 +102,8 @@ class EditorSessionManager {
       if (hosted) {
         deferredProject = projectPath;
       } else {
-        final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant, null,
-          SceneArtifactValidators.all());
+        final generated = ProjectSourceLoader.load(projectPath,
+          ValidateExtensions(SceneArtifactValidators.all()), null, null, projectVariant);
         session.openGeneratedProject(generated, projectPath);
       }
     }

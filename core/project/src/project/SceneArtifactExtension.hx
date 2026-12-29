@@ -2,6 +2,7 @@ package materia.project;
 
 import materia.project.SceneArtifact.SceneArtifactData;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 
 /**
  * One vertical-owned record carried by a scene artifact, a mission step or a press binding. The project core stores the
@@ -15,9 +16,17 @@ import std.bytes.Bytes;
 /**
  * An extension owner's check of the records it owns, given an artifact whose header the project core has already
  * validated. It does nothing for an artifact without its records and throws for an invalid one. The artifact codec runs
- * none of these: whoever loads an artifact passes the validators of the owners it serves.
+ * none of these: whoever loads an artifact says which run, as a `SceneArtifactValidation`.
  */
 typedef SceneArtifactExtensionValidator = (artifact:SceneArtifactData) -> Void;
+
+/** What a loader does with an artifact's extension records. Every loader requires one, so no caller skips them unsaid. */
+enum SceneArtifactValidation {
+  /** Check them with the validators of the owners the caller serves. */
+  ValidateExtensions(validators:ReadonlyArray<SceneArtifactExtensionValidator>);
+  /** Leave them unchecked, for a caller that only reads the base artifact. */
+  SkipExtensions;
+}
 
 /** Identity rules and lookup shared by every extension owner. */
 class SceneArtifactExtensions {
@@ -29,10 +38,12 @@ class SceneArtifactExtensions {
     return null;
   }
 
-  public static function validateWith(artifact:SceneArtifactData,
-      validators:Null<Array<SceneArtifactExtensionValidator>>):Void {
-    if (validators == null) return;
-    for (validator in validators) validator(artifact);
+  public static function validateWith(artifact:SceneArtifactData, validation:SceneArtifactValidation):Void {
+    switch validation {
+      case ValidateExtensions(validators):
+        for (validator in validators) validator(artifact);
+      case SkipExtensions:
+    }
   }
 
   public static function validate(extensions:Null<Array<SceneArtifactExtension>>, owner:String):Void {

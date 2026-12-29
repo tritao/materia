@@ -2,6 +2,7 @@ package tests;
 
 import app.scene.EditorSceneTree;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
 /** Every recorded pendant step is a row in the real tree, and selecting it lights exactly the faces it created. */
 @:access(app.scene.EditorScene) class PendantStepLinkTests {
@@ -17,7 +18,8 @@ import materia.project.SceneArtifact;
   public static function run():Void {
     final bytes = SceneArtifact.encode(materia.machine.hmi.pendant.PendantScene.build());
     final session = app.project.ProjectDocumentSession(false);
-    session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(bytes), "/tmp/pendant-steps.mtrg");
+    session.openGeneratedProject(app.headless.ProjectArtifactLoader(SkipExtensions).load(bytes),
+      "/tmp/pendant-steps.mtrg");
     final scene = session.scene;
     final tree = EditorSceneTree(scene, session.projectAssemblyDefinition);
     final map = scene.sourceMap;

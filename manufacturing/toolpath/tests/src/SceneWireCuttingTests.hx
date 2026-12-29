@@ -10,6 +10,7 @@ import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
 import materia.toolpath.foam.WireCuttingArtifact;
 import materia.project.SceneArtifactExtension;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import std.bytes.Bytes;
 
 class SceneWireCuttingTests {
@@ -153,7 +154,7 @@ class SceneWireCuttingTests {
     final data = fixture();
     final bytes = SceneArtifact.encode(data);
     final restored = SceneArtifact.decode(bytes);
-    SceneArtifactExtensions.validateWith(restored, [WireCuttingArtifact.validator()]);
+    SceneArtifactExtensions.validateWith(restored, ValidateExtensions([WireCuttingArtifact.validator()]));
     check([for (part in restored.parts) if (part.comparisonTarget == true) part.id].join(",") == "target",
       "comparison target flag round trip");
     final decoded = wireJob(restored);

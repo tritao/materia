@@ -6,6 +6,7 @@ import materia.machine.testing.ScrewdrivingAssemblyPreviewFixture;
 import materia.machine.testing.ScrewdrivingOnePreviewFixture;
 import materia.machine.testing.ScrewdrivingPreviewFixture;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 
@@ -29,7 +30,7 @@ class ScrewdrivingSceneFixture {
   }
 
   public static function loadWithDynamicParts(bytes:Bytes, dynamicParts:Array<String>):GeneratedAssemblyScene {
-    final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(bytes);
+    final generated = ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(bytes);
     for (part in dynamicParts) {
       final expected = "project:" + part;
       var found = false;
@@ -45,7 +46,7 @@ class ScrewdrivingSceneFixture {
   }
 
   public static function loadEquipment():GeneratedAssemblyScene
-    return ProjectArtifactLoader(PreparedSceneCaches.current()).load(ScrewdrivingPreviewFixture.cell());
+    return ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(ScrewdrivingPreviewFixture.cell());
 
   public static function loadOne():GeneratedAssemblyScene
     return loadWithDynamicParts(ScrewdrivingOnePreviewFixture.one(), ["work/flange/screw1"]);

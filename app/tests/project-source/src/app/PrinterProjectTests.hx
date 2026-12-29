@@ -24,6 +24,7 @@ import materia.process.moonraker.MoonrakerStatus;
 import materia.process.moonraker.PrinterLink;
 import materia.process.moonraker.PrinterLink.PrinterPhase;
 import materia.process.testing.FakeMoonrakerServer;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import materia.robot.device.DeviceBinding;
 import materia.robot.device.DeviceLayout;
@@ -87,7 +88,7 @@ class PrinterProjectTests {
    * assembly states: the bed down first, then X and Y.
    */
   public static function checkPrinterStiffness(_root:String):Void {
-    final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
+    final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
     final model = AssemblySimulationBridge.toRobotModel(Present.of(generated.assemblyDefinition),
       generated.physical,
       generated.assemblyState).model;
@@ -120,7 +121,7 @@ class PrinterProjectTests {
   }
 
   public static function checkPrinter(_root:String):Void {
-    final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
+    final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final definition = session.projectAssemblyDefinition;
@@ -251,7 +252,7 @@ class PrinterProjectTests {
    */
   public static function checkPrinterFrame(_root:String):Void {
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
-      final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
+      final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
       final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
       final definition = session.projectAssemblyDefinition;
@@ -444,7 +445,7 @@ class PrinterProjectTests {
    */
   public static function checkPrinterSag(_root:String):Void {
     for (dt in [0.01, 0.0025]) {
-      final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
+      final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
       final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
       final definition = session.projectAssemblyDefinition;
@@ -491,7 +492,7 @@ class PrinterProjectTests {
    * regression checks hold exactly; with one (the deterministic print) the physical print is compared to it.
    */
   public static function checkPrinterTab(_root:String, backend:Int, ?reference:PartRun):PartRun {
-    final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
+    final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final definition = session.projectAssemblyDefinition;
@@ -823,7 +824,7 @@ class PrinterProjectTests {
       case "cube-short": CoreXyPrinterPreviewFixture.cubeShort();
       case _: throw 'Unknown printer fixture project: $project';
     };
-    final generated = ProjectArtifactLoader().load(bytes);
+    final generated = ProjectArtifactLoader(SkipExtensions).load(bytes);
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final world = RobotWorld();
@@ -954,7 +955,7 @@ class PrinterProjectTests {
       {shaped: true, detune: 1.1}
     ];
     for (variant in variants) {
-      final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
+      final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
       final job = generated.printJob;
       if (job == null || job.shaping == null) throw "the printer example states no input shapers";
       if (!variant.shaped) job.shaping = null;
@@ -1127,7 +1128,7 @@ class PrinterProjectTests {
    * restarted, read back.
    */
   public static function checkPrinterMirror(_root:String):Void {
-    final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
+    final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final job = PrintJobCapability.of(session.surfaces.machine);
@@ -1583,7 +1584,8 @@ class PrinterProjectTests {
   public static function checkCoreXyPlotter(root:String):Void {
     _ = root;
     final generated =
-      ProjectArtifactLoader(PreparedSceneCaches.current()).load(materia.machine.testing.CoreXyPlotterFixture.plotter());
+      ProjectArtifactLoader(SkipExtensions,
+      PreparedSceneCaches.current()).load(materia.machine.testing.CoreXyPlotterFixture.plotter());
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final definition = session.projectAssemblyDefinition;

@@ -9,7 +9,7 @@ import app.persistence.ProjectSceneRecord;
 import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
 import app.persistence.SceneCodec;
 import app.persistence.ScenePaths;
-import materia.project.SceneArtifactExtension.SceneArtifactExtensionValidator;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.presentation.AssemblyPresentation;
@@ -38,12 +38,12 @@ typedef SavedRecipeReconciler = {
   };
 }
 
-/** Optional manifest snapshot and recipe reconciler for `ProjectMaterializer.open`. */
+/** Extension validation, and optional manifest snapshot and recipe reconciler, for `ProjectMaterializer.open`. */
 typedef ProjectOpenOptions = {
+  /** How the artifact's extension records are checked. */
+  validation:SceneArtifactValidation,
   ?snapshot:ProjectManifestSnapshot,
-  ?recipes:SavedRecipeReconciler,
-  /** Checks of the artifact's extension records; see `ProjectArtifactLoader`. */
-  ?validators:Array<SceneArtifactExtensionValidator>
+  ?recipes:SavedRecipeReconciler
 }
 
 /** A saved project with its source generated and its edits applied, ready to show, export or inspect. */
@@ -81,10 +81,10 @@ class ProjectMaterializer {
 
   /** Generates and materializes the `project` that the scene document `root`, saved at `absolute`, refers to. */
   public static function open(absolute:String, root:JsonObject, project:ProjectSceneRecord,
-      materials:Array<MaterialDef>, ?options:ProjectOpenOptions):OpenedProject {
-    final snapshot = options?.snapshot;
-    final recipes = options?.recipes;
-    final validators = options?.validators;
+      materials:Array<MaterialDef>, options:ProjectOpenOptions):OpenedProject {
+    final snapshot = options.snapshot;
+    final recipes = options.recipes;
+    final validation = options.validation;
     final reference = FileAccess.canonical(ScenePaths.referenced(absolute, project.reference)).toString();
     if (ProjectSourceLoader.isPrebuilt(project.reference) != ProjectSourceLoader.isPrebuilt(reference))
       throw Exception("Resolved project type differs from the scene reference");
@@ -92,10 +92,10 @@ class ProjectMaterializer {
     final savedRecipe = root.string("recipeDocument");
     final diagnostics:Array<String> = [];
     final projectRequirement = ProjectSourceLoader.executionRequirement(reference, project.variantId, snapshot);
-    var generated = ProjectSourceLoader.load(reference,
+    var generated = ProjectSourceLoader.load(reference, validation,
       projectRequirement.reconcilesSavedRecipe ? savedRecipe : null,
       null,
-      project.variantId, snapshot, validators);
+      project.variantId, snapshot);
     if (recipes != null && savedRecipe != null) {
       generated = recipes.applyFrameOverride(generated, savedRecipe);
     }
@@ -108,10 +108,10 @@ class ProjectMaterializer {
       && generated.recipeDocument != null) {
       final reconciled = recipes.reconcile(generated.recipeDocument, savedRecipe, diagnostics);
       if (reconciled.changed) {
-        generated = ProjectSourceLoader.load(reference,
+        generated = ProjectSourceLoader.load(reference, validation,
           reconciled.text,
           null,
-          project.variantId, snapshot, validators);
+          project.variantId, snapshot);
       } else {
         generated.recipeDocument = reconciled.text;
       }
@@ -154,8 +154,8 @@ class ProjectMaterializer {
   /** Regenerates the project at `reference` with an edited recipe and applies the edits already made in the scene. */
   public static function regenerate(reference:String, encodedRecipe:Null<String>, saved:ProjectSaveData,
       authoredPresentation:Null<AuthoredPresentation>, materials:Array<MaterialDef>,
-      ?validators:Array<SceneArtifactExtensionValidator>):MaterializedProject {
-    var generated = MateriaProjectRunner.loadProject(reference, encodedRecipe, null, null, null, validators);
+      validation:SceneArtifactValidation):MaterializedProject {
+    var generated = MateriaProjectRunner.loadProject(reference, validation, encodedRecipe);
     var stateRecord = generated.assemblyState;
     if (saved.record.assemblyState != null && generated.assemblyDefinition != null)
       stateRecord = AssemblyDefinitionCodec.decodeState(generated.assemblyDefinition, saved.record.assemblyState);

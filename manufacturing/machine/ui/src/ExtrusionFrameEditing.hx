@@ -29,6 +29,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.material.MaterialDef;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.SceneObjectData;
 
 /** Snapshot of a rectangular frame project prior to resize. */
@@ -339,6 +340,9 @@ class ExtrusionFrameEditing {
 
   static function generated(frame:ExtrusionFrameBuilder):{scene:GeneratedAssemblyScene, bytes:Int} {
     final bytes = SceneArtifact.encode(frame.artifact());
-    return {scene: ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(bytes), bytes: bytes.length};
+    return {
+      scene: ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all())).load(bytes),
+      bytes: bytes.length
+    };
   }
 }

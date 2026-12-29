@@ -19,6 +19,7 @@ import materia.machine.ui.RecipeDocuments;
 import materia.machine.ui.SceneArtifactValidators;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.SceneObjectData;
 import materia.scene.GeometryData;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneInstall;
@@ -177,7 +178,7 @@ class ProjectSceneInstaller {
     final opened = ProjectMaterializer.open(absolute, root, project, materials, {
       snapshot: snapshot,
       recipes: RecipeDocuments.materializerReconciler(),
-      validators: SceneArtifactValidators.all()
+      validation: ValidateExtensions(SceneArtifactValidators.all())
     });
     final generated = opened.content.generated;
     final stateRecord = opened.content.assemblyState;
@@ -265,7 +266,7 @@ class ProjectSceneInstaller {
       encodedRecipe:Null<String>,
       saved:ProjectSaveData):Void {
     final next = ProjectMaterializer.regenerate(reference, encodedRecipe, saved, session.authoredPresentation,
-      session.customMaterials, SceneArtifactValidators.all());
+      session.customMaterials, ValidateExtensions(SceneArtifactValidators.all()));
     final generated = next.generated;
     // Refuse a rebuild that does not fit before the scene changes.
     final nextState = generated.assemblyDefinition == null

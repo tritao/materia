@@ -38,7 +38,7 @@ class DocumentKindExtension implements MateriaExtension {
  * domain capabilities in one place.
  */
 interface MateriaExtension {
-  /** Stable unique identifier for this extension (e.g. `"cadkit.sheetmetal"`, `"framingkit.authoring"`). */
+  /** Stable unique identifier for this extension (e.g. `"materia.cad.sheetmetal"`, `"materia.framing.authoring"`). */
   function id():String;
 
   /** This extension's metadata and dependencies, under the same id as `id()`. */

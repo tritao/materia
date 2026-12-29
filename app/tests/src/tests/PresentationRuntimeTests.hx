@@ -11,6 +11,7 @@ import materia.assembly.AssemblyFrames;
 import materia.presentation.AssemblyPresentation;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.presentation.PresentationEdits;
 import std.json.Json;
 import std.reactive.ReactiveRuntime;
@@ -130,7 +131,8 @@ import std.wire.JsonWire;
     final source = std.fs.Files.canonical(dir).unwrap().toString() + "/assembly.mtrg";
     std.fs.Files.write(source, SceneArtifact.encode(artifact)).unwrap();
     final session = ProjectDocumentSession(false);
-    session.openGeneratedProject(ProjectArtifactLoader().load(std.fs.Files.read(source).unwrap()), source);
+    session.openGeneratedProject(ProjectArtifactLoader(SkipExtensions).load(std.fs.Files.read(source).unwrap()),
+      source);
     final host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     final viewport = EditorPerspectiveViewport("presentation-test", session.scene, host);
     final dock = EditorPerspectiveViewport("presentation-dock-test", session.scene, host);

@@ -10,6 +10,7 @@ import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.machine.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.MachineControlPanel;
 
@@ -44,7 +45,7 @@ class EnclosureRuntimeTests {
     final fitted = HobberCell.build(machine);
     final data = HobberScenePresentation.build(fitted.assembly, machine, fitted.shell.layout.stroke);
     final artifact = SceneArtifact.decode(SceneArtifact.encode(data));
-    final loaded = ProjectArtifactLoader().load(SceneArtifact.encode(artifact));
+    final loaded = ProjectArtifactLoader(SkipExtensions).load(SceneArtifact.encode(artifact));
     final physical = loaded.physical;
     if (physical == null) throw "Missing fitted physical data";
     final assemblyDefinition = artifact.assemblyDefinition;

@@ -20,6 +20,7 @@ import materia.machine.ui.SceneArtifactValidators;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.RobotMotionTrack;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import materia.sim.blueprint.ui.ProjectSessionVariants;
 import materia.sim.ui.SensorConfiguration;
@@ -248,7 +249,7 @@ class ProjectDocumentLoader {
     if (!ProjectSourceLoader.isPrebuilt(absolute)) return false;
     var generated:GeneratedAssemblyScene;
     try generated =
-      ProjectSourceLoader.load(absolute, validators: SceneArtifactValidators.all()) catch (error:Exception)
+      ProjectSourceLoader.load(absolute, ValidateExtensions(SceneArtifactValidators.all())) catch (error:Exception)
       throw 'Could not read scene artifact "$absolute": ${error}';
     session.openGeneratedProject(generated, absolute);
     return true;

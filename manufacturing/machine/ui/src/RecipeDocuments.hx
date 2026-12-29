@@ -8,6 +8,7 @@ import materia.machine.document.MachineKitRecipes;
 import materia.machine.extrusion.ExtrusionComponents;
 import materia.machine.extrusion.ExtrusionFrameSettings;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
 /** Encodes, decodes and reconciles the MachineKit recipe a project document carries. */
 class RecipeDocuments {
@@ -41,7 +42,7 @@ class RecipeDocuments {
       try {
         final settings = ExtrusionFrameSettings.read(frameRecipe);
         final next = settings != null
-          ? ProjectArtifactLoader(validators: SceneArtifactValidators.all())
+          ? ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all()))
           .load(SceneArtifact.encode(settings.artifact())) : generated;
         MachineKitRecipes.forget(frameRecipe);
         frameRecipe.close();

@@ -3,13 +3,15 @@ package tests;
 import app.Present;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.project.CanonicalJson;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
 /** Run the same transport and engineering invariants on any producer artifact. */
 @:access(tests.PresentationRuntimeTests) class PresentationArtifactInvariantTests {
   /** Checks the artifact at `path` on the caller's event runtime. */
   public static function run(path:String, events:haxeon.platform.event.EventPump):Void {
     final session = app.project.ProjectDocumentSession(false);
-    session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(std.fs.Files.read(path).unwrap()), path);
+    session.openGeneratedProject(app.headless.ProjectArtifactLoader(SkipExtensions)
+      .load(std.fs.Files.read(path).unwrap()), path);
     final definition = session.projectAssemblyDefinition;
     final state = session.projectAssemblyState;
     final record = session.presentation;

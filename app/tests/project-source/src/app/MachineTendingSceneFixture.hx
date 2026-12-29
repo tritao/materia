@@ -4,6 +4,7 @@ import TendingCell;
 import TendingControllers;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import materia.project.scene.ProjectLoadControl;
 import std.bytes.Bytes;
@@ -20,7 +21,7 @@ class MachineTendingSceneFixture {
   ];
 
   static function loadWithDynamicParts(bytes:Bytes, ?control:ProjectLoadControl):GeneratedAssemblyScene {
-    final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(bytes, control);
+    final generated = ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(bytes, control);
     for (part in DYNAMIC_PARTS) {
       final expected = "project:" + part;
       var found = false;

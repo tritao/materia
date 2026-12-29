@@ -7,6 +7,7 @@ import app.simulation.ApplicationSimulation;
 import app.simulation.SimulationBuildJob;
 import materia.machine.process.pressbrake.SheetStockPresentation;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import materia.sim.runtime.SimulationRuntime;
 import materia.sim.ui.SensorConfiguration;
@@ -20,7 +21,7 @@ class BendingPreparedStockTests {
     final root = Files.workingDirectory().toString();
     final args = Environment.arguments();
     final generated = args.length > 0
-      ? ProjectArtifactLoader(PreparedSceneCaches.current()).load(Files.read(args[0]).unwrap())
+      ? ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(Files.read(args[0]).unwrap())
       : PressBrakeSceneFixture.loadCell();
     run(root, generated);
   }

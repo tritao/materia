@@ -17,6 +17,7 @@ import materia.process.session.MissionSessionProvider;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.process.session.WeldBeads;
 import materia.project.CanonicalJson;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.world.RobotWorld;
 import materia.sensor.render.SceneLaserProfiler;
 import materia.sensor.render.SceneLaserProfiler.LaserCaptureStamp;
@@ -165,13 +166,13 @@ class LaserSourceTests {
     var manifest:Null<String> = null;
     final generated = if (diagnosticProject != null) {
       manifest = Files.canonical(diagnosticProject).unwrap().toString();
-      MateriaProjectRunner.loadProject(manifest);
+      MateriaProjectRunner.loadProject(manifest, SkipExtensions);
     } else if (welding) {
       RobotWelderSceneFixture.loadMobileTracked();
     } else {
       manifest = Files.canonical(root + "/manufacturing/machine/tests/station-views/materia.optical.project.hxon")
         .unwrap().toString();
-      MateriaProjectRunner.loadProject(manifest);
+      MateriaProjectRunner.loadProject(manifest, SkipExtensions);
     };
     session.openGeneratedProject(generated, manifest);
     if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))

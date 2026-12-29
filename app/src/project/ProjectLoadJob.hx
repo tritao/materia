@@ -6,6 +6,7 @@ import app.headless.ProjectSourceLoader;
 import haxeon.platform.event.EventPump;
 import materia.machine.ui.SceneArtifactValidators;
 import materia.project.FileAccess;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import materia.project.scene.ProjectLoadControl;
 import std.thread.Guarded;
@@ -85,8 +86,8 @@ class ProjectLoadJob {
       var bytes = FileAccess.read(projectPath);
       artifactBytes = bytes;
       programReader = ProjectSourceLoader.programReader(projectPath);
-      var cachedScene = ProjectArtifactLoader(PreparedSceneCaches.current(), programReader,
-        SceneArtifactValidators.all()).tryLoadCached(bytes,
+      var cachedScene = ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all()),
+        PreparedSceneCaches.current(), programReader).tryLoadCached(bytes,
         control);
       if (cachedScene != null) {
         state.withVoid(s -> {
@@ -119,7 +120,8 @@ class ProjectLoadJob {
       var loaded:Null<GeneratedAssemblyScene> = null;
       var problem:Null<String> = null;
       try loaded = ProjectSourceLoader.load(projectPath,
-        null, self.control, variantId, null, SceneArtifactValidators.all()) catch (error:Exception) problem = '$error';
+        ValidateExtensions(SceneArtifactValidators.all()), null, self.control,
+        variantId) catch (error:Exception) problem = '$error';
       self.control.phase("Waiting for the editor");
       self.state.withVoid(s -> {
         s.result = loaded;
@@ -169,8 +171,8 @@ class ProjectLoadJob {
       control.throwIfCancelled();
       var bytes = artifactBytes;
       if (bytes == null) throw "Missing artifact input";
-      loaded = ProjectArtifactLoader(PreparedSceneCaches.current(), programReader,
-        SceneArtifactValidators.all()).load(bytes,
+      loaded = ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all()),
+        PreparedSceneCaches.current(), programReader).load(bytes,
         control,
         response.data,
         true);

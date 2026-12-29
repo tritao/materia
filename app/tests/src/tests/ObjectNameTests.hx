@@ -3,6 +3,7 @@ package tests;
 import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorSceneTree;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
 /** Generated names and explicit document overrides have one visible value. */
 @:access(app.project.ProjectDocumentSession) @:access(app.scene.EditorSceneTree) @:access(app.EditorApp) class ObjectNameTests {
@@ -44,7 +45,7 @@ import app.scene.EditorSceneTree;
       };
       final bytes = materia.project.SceneArtifact.encode(artifact);
       std.fs.Files.write(fixture, bytes).unwrap();
-      final generated = app.headless.ProjectArtifactLoader().load(bytes);
+      final generated = app.headless.ProjectArtifactLoader(SkipExtensions).load(bytes);
       session.openGeneratedProject(generated, fixture);
       editor.documentChanged();
       final source = session.scene.records()[0];
@@ -113,7 +114,8 @@ import app.scene.EditorSceneTree;
           groupPath: role == "third/bolt" ? "separate" : "hardware"
         }], joints: []
       };
-      final shared = app.headless.ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(artifact));
+      final shared =
+        app.headless.ProjectArtifactLoader(SkipExtensions).load(materia.project.SceneArtifact.encode(artifact));
       function roleLabel(role:String):String {
         for (record in shared.objects) {
           if (record.id == "project:" + role) return record.label;

@@ -25,7 +25,7 @@ class NativeIdentity {
     final cadkit = CodeIdentity.loadedLibrariesContent("libcadkit");
     if (cadkit == null) return off("the loaded CadKit library could not be identified");
     final stamps:Array<String> = [];
-    for (library in CodeIdentity.mappedLibraries("libTK")) {
+    for (library in occtLibraries()) {
       final stamp = findStamp(library);
       if (stamp == null) return off("the OCCT install of " + library + " has no " + OCCT_STAMP);
       if (stamps.contains(stamp)) continue;
@@ -37,6 +37,19 @@ class NativeIdentity {
       + [for (stamp in stamps) FileAccess.readText(stamp).trim()].join("+")
       + "|naming:"
       + Shape.namingScheme();
+  }
+
+  /**
+   * The loaded OCCT libraries: `libTK*` on Linux and macOS, `TK*.dll` on Windows, which has no `lib` prefix. The second
+   * search is limited to DLLs so that an unrelated library starting with `TK` does not count as OCCT.
+   */
+  static function occtLibraries():Array<String> {
+    final prefixed = CodeIdentity.mappedLibraries("libTK");
+    if (prefixed.length > 0) return prefixed;
+    return [
+      for (library in CodeIdentity.mappedLibraries("TK"))
+        if (library.toLowerCase().endsWith(".dll")) library
+    ];
   }
 
   /**

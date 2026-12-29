@@ -22,6 +22,7 @@ import materia.motion.path.PoseMath;
 import materia.motion.robot.EaikKinematics;
 import materia.motion.robot.ManipulatorKinematics;
 import materia.process.session.MissionPlayer;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import materia.robot.world.RobotWorld;
 import materia.spatial.Transform3;
@@ -135,7 +136,8 @@ private class OverheadArmSceneFixture extends Gantry {
       project: scene.project,
       printing: scene.printing
     };
-    final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    final generated = ProjectArtifactLoader(SkipExtensions,
+      PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
     var found = false;
     for (record in generated.objects) {
       if (record.id == "project:workpiece") {

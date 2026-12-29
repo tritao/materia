@@ -5,13 +5,14 @@ import DrillTapScene;
 import MillProject;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 
 /** In-process bench-mill and VMC scene fixtures for app/MuJoCo tests. */
 class BenchMillSceneFixture {
   static function loadBytes(bytes:Bytes, ?variant:String):GeneratedAssemblyScene {
-    final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(bytes);
+    final generated = ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(bytes);
     if (variant != null) generated.projectVariant = variant;
     return generated;
   }

@@ -9,6 +9,7 @@ import materia.machine.testing.FoamCutterHeatingFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.machine.ui.SceneArtifactValidators;
 import materia.process.foam.WireFoamThermalModel;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.simulation.SimulationSpace;
 import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
 import materia.toolpath.foam.WireCuttingArtifact;
@@ -164,7 +165,8 @@ class WireCutConfigurationTests {
     job.program.target = "wire-target";
     data.extensions = (data.extensions ?? []).concat([WireCuttingArtifact.wireExtension(job)]);
     final generated =
-      ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(materia.project.SceneArtifact.encode(data));
+      ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all()))
+      .load(materia.project.SceneArtifact.encode(data));
     final document = ProjectDocumentSession(false);
     defer document.dispose();
     document.openGeneratedProject(generated, null);

@@ -8,6 +8,7 @@ import app.persistence.SceneCodec;
 import materia.bim.ui.ArchitectureSession;
 import materia.machine.ui.SceneArtifactValidators;
 import materia.project.FileAccess;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import std.Observable;
 
@@ -163,7 +164,7 @@ class SceneDocumentController implements Observable {
             return;
           }
           install(target -> target.openGeneratedProject(MateriaProjectRunner.loadProject(manifest.path,
-            snapshot: manifest, validators: SceneArtifactValidators.all()), manifest.path));
+            ValidateExtensions(SceneArtifactValidators.all()), snapshot: manifest), manifest.path));
           installed();
         };
         changed();

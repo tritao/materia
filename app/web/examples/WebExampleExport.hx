@@ -7,6 +7,7 @@ import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.AtomicWrite;
 import materia.project.FileAccess;
 import materia.project.JsonText;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedProjectCache;
 import materia.toolpath.foam.WireCuttingArtifact;
 import std.Int64;
@@ -73,13 +74,13 @@ class WebExampleExport {
         ]));
       switch entry.kind {
         case Project(path):
-          final record = asset(MateriaProjectRunner.exportArtifact(path, entry.variantId,
-            [
+          final record = asset(MateriaProjectRunner.exportArtifact(path,
+            ValidateExtensions([
               SheetBendingArtifact.validator(),
               WireCuttingArtifact.validator(),
               ScrewdrivingArtifact.validator(),
               SuctionArtifact.validator()
-            ]), "", ".mtrg");
+            ]), entry.variantId), "", ".mtrg");
           files.push(fileJson(record));
           source = record.path;
         case DocumentProject(_) | DesignFile(_):

@@ -11,6 +11,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.ProjectVariants;
 import materia.sim.ui.MissionPanel;
 import materia.sim.ui.SensorConfiguration;
@@ -141,7 +142,7 @@ import materia.sim.ui.SensorConfiguration;
 
   static function integration(manifest:String, directory:String):Void {
     final editor = EditorApp(null, directory + "/integration-workspace.json");
-    final first = ProjectSourceLoader.load(manifest, null, null, "single-seam");
+    final first = ProjectSourceLoader.load(manifest, SkipExtensions, null, null, "single-seam");
     editor.session.openGeneratedProject(first, manifest);
     editor.documentChanged();
     check(editor.session.projectVariant == "single-seam" && editor.session.missions != null, "real seam job installs");

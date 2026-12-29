@@ -15,6 +15,7 @@ import app.session.EditorSessionManager;
 import app.simulation.SimulationSessionController;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.project.AtomicWrite;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.authoring.ProjectEdit;
 import materia.project.authoring.ProjectModel.DocumentKind;
 import materia.project.authoring.ProjectModel.ProjectLink;
@@ -87,7 +88,7 @@ class TabSessionController {
 
   /** Opens a generated frame artifact in the current empty untitled tab or in a new tab. */
   public static function openGeneratedFrameArtifact(app:EditorApp, bytes:std.bytes.Bytes, path:String):Void {
-    final generated = ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(bytes);
+    final generated = ProjectArtifactLoader(ValidateExtensions(SceneArtifactValidators.all())).load(bytes);
     AtomicWrite.bytes(path, bytes);
     if (isEmptyUntitledTab(app)) {
       app.session.openGeneratedProject(generated, path);

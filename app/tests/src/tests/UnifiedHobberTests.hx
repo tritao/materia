@@ -6,6 +6,7 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.SensorConfiguration;
 
@@ -49,7 +50,7 @@ class UnifiedHobberTests {
     final initial = materia.cad.modeling.AssemblyState(definition);
     initial.setJoint(enclosure.doorJoint, enclosure.stroke * 1000);
     data.assemblyState = initial.record();
-    final loader = ProjectArtifactLoader();
+    final loader = ProjectArtifactLoader(SkipExtensions);
     final loaded = loader.load(SceneArtifact.encode(data));
     final project = ProjectDocumentSession(false);
     project.openGeneratedProject(loaded, "unified-hobber");

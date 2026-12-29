@@ -4,6 +4,7 @@ import NativeKitScene;
 
 import app.scene.EditorSceneTree;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.SceneSourceMap;
 import materia.scene.GeometryData;
 
@@ -35,7 +36,7 @@ import materia.scene.GeometryData;
   }
   public static function run():Void {
     final bytes = SceneArtifact.encode(materia.machine.hmi.pendant.PendantScene.build());
-    final generated = app.headless.ProjectArtifactLoader().load(bytes);
+    final generated = app.headless.ProjectArtifactLoader(SkipExtensions).load(bytes);
     final centre = generated.localCentersByDefinition.get("case/plate");
     if (centre == null) throw "The plate has no local centre";
     final session = app.project.ProjectDocumentSession(false);

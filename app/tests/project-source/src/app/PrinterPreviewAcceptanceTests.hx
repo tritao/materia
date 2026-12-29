@@ -12,6 +12,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
 import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.project.CanonicalJson;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.SimulationFidelity;
 import materia.sim.runtime.ProjectKinematicPreview;
 
@@ -35,7 +36,7 @@ class PrinterPreviewAcceptanceTests {
   }
 
   public static function run(root:String):Void {
-    final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
+    final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
     final job = generated.printJob;
     if (job == null) throw "Printer fixture has no print job";
     // A short test program, preserving the generated machine/drive data.
@@ -141,7 +142,8 @@ class PrinterPreviewAcceptanceTests {
     fonts.addDefaultFonts();
     final editor = EditorApp(fonts,
       "/tmp/materia-printer-panel-" + std.process.Environment.id() + "/workspace.json");
-    editor.session.openGeneratedProject(ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer()), null);
+    editor.session
+      .openGeneratedProject(ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer()), null);
     editor.documentChanged();
     editor.workspace.setRoot(haxeon.ui.docking.DockNode.Panel("perspective"));
     check(editor.commands.execute("workspace.show.cnc") && editor.workspace.isOpen("cnc"),

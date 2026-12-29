@@ -78,7 +78,7 @@ class MateriaExtensions {
 private class SheetMetalExtension implements MateriaExtension {
   public function new() {}
 
-  public function id():String return "cadkit.sheetmetal";
+  public function id():String return "materia.cad.sheetmetal";
 
   public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Sheet metal");
 
@@ -95,7 +95,7 @@ private class SheetMetalExtension implements MateriaExtension {
 private class FramingExtensionPlugin implements MateriaExtension {
   public function new() {}
 
-  public function id():String return "framingkit.authoring";
+  public function id():String return "materia.framing.authoring";
 
   public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Structural framing");
 
@@ -107,7 +107,7 @@ private class FramingExtensionPlugin implements MateriaExtension {
 private class AecDeliveryExtension implements MateriaExtension {
   public function new() {}
 
-  public function id():String return "buildingkit.commands";
+  public function id():String return "materia.building.commands";
 
   public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Building delivery");
 
@@ -125,7 +125,7 @@ private class AecDeliveryExtension implements MateriaExtension {
 private class MechanicalBlueprintsExtension implements MateriaExtension {
   public function new() {}
 
-  public function id():String return "machinekit.blueprints";
+  public function id():String return "materia.machine.blueprints";
 
   public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Machine components");
 
@@ -138,7 +138,7 @@ private class MechanicalBlueprintsExtension implements MateriaExtension {
 private class SimkitBlueprintExtension implements MateriaExtension {
   public function new() {}
 
-  public function id():String return "simkit.blueprint";
+  public function id():String return "materia.sim.blueprint";
 
   public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Simulation export");
 
