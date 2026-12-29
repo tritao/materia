@@ -20,6 +20,8 @@ export const state = {
   evalTimer: null,
   /** Label of the inspected IFC model occupying the 3D viewport, or null while it shows the building. */
   ifcSceneLabel: null,
+  /** Optional CNC G-code post dialect selected in the Millwork tab ("" | "grbl" | "linuxcnc" | "fanuc"). */
+  cncDialect: "",
 };
 
 /** Engine request identifying the evaluated document. */

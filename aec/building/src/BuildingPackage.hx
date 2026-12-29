@@ -1,28 +1,23 @@
 package materia.building;
 
-import materia.arch.DrawingSet;
 import materia.arch.OpeningSchedule;
 import materia.arch.OpeningSchedule.OpeningQuery;
 import materia.arch.Plan;
 import materia.arch.RoomSchedule;
 import materia.arch.RoomSchedule.RoomQuery;
-import materia.arch.Sheets;
-import materia.bim.IfcExporter;
+import materia.building.BuildingHandover.HandoverOptions;
 import materia.building.BuildingMillwork.BuildingMillworkReport;
 import materia.codes.pt.Rule.RuleResult;
 import materia.drawing.Sheet;
-import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;
-import materia.drawing.SheetSvg;
+import materia.framing.ResolvedFraming;
 import materia.framing.ShopPanels.ShopPanel;
 import materia.framing.authoring.FramingAuthoring;
+import materia.supply.SupplyCatalog;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
-import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
-import std.text.StringBuilder;
-import materia.supply.SupplyCatalog;
 
 struct BuildingPackageFile {
   public final name:String;
@@ -50,48 +45,31 @@ class BuildingPackageResult {
 /** One review issue of a building. Every file is resolved from the same source, whose hash is the revision. */
 class BuildingPackage {
   /** Deterministic filename of the pure-data IFC4 STEP building model inside a package folder. */
-  public static inline final ifcFileName:String = "model.ifc";
+  public static inline final ifcFileName:String = BuildingHandover.ifcFileName;
 
   /**
-   * Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, and BOM
-   * in memory from `plan`.
+   * Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, BOM,
+   * and millwork (plus optional CNC G-code when `cncDialect` is set) in memory from `plan`.
    */
   public static function build(plan:Plan, revision:String = "", ?catalog:SupplyCatalog, includeSvg:Bool = true,
-      includeDxf:Bool = true, includeIfc:Bool = true):Result<BuildingPackageResult, String> {
-    final rev = revision.trim() != "" ? revision.trim() : computeRevision(plan.binding.document.source);
-    final sheeted = plan.binding.value.sheet.length > 0 ? plan : try DrawingSet.createDeliverySet(plan);
-    final pages:Array<Sheet> = [];
-    final sheetFiles:Array<BuildingPackageFile> = [];
-    final usedNames:Map<String, Bool> = [];
-    final framing = plan.framing ?? FramingAuthoring.extension();
-    for (s in sheeted.binding.value.sheet) {
-      final page = try Sheets.compose(sheeted, s.header.id ?? "", null, framing);
-      final issue = page.problem();
-      if (issue != "") return Err('Sheet ${s.number}: $issue');
-      pages.push(page);
-      final dxfName = uniqueSheetFileName(s.number, s.header.labels[0], page.id, usedNames);
-      if (includeDxf) {
-        final dxf = try SheetDxf.render(page).mapErr(reason -> 'Sheet ${s.number} DXF: $reason');
-        sheetFiles.push(BuildingPackageFile('sheets/$dxfName', 'CAD R12 DXF for ${s.number} · ${s.header.labels[0]}',
-          dxf));
-      }
-      if (includeSvg) {
-        final svg = try SheetSvg.render(page).mapErr(reason -> 'Sheet ${s.number} SVG: $reason');
-        final svgName = dxfName.removeSuffix(".dxf") + ".svg";
-        sheetFiles.push(BuildingPackageFile('sheets/$svgName', 'Vector SVG for ${s.number} · ${s.header.labels[0]}',
-          svg));
-      }
+      includeDxf:Bool = true, includeIfc:Bool = true, cncDialect:String = ""):Result<BuildingPackageResult, String> {
+    final handover = try BuildingHandover.assemble(plan, HandoverOptions(revision: revision, catalog: catalog,
+      cncDialect: cncDialect, includePdf: false, includePerSheetPdf: false, includeSvg: includeSvg,
+      includeDxf: includeDxf, includeIfc: includeIfc, includeMillwork: true, includeBudgetCsv: false,
+      includeVerify: false, strictSheets: true));
+
+    final primaryFiles:Array<BuildingPackageFile> = [];
+    final millworkFiles:Array<BuildingPackageFile> = [];
+    for (f in handover.files) {
+      final entry = BuildingPackageFile(f.path, f.use, f.text ?? "");
+      if (f.path.startsWith("millwork/")) millworkFiles.push(entry) else primaryFiles.push(entry);
     }
-    if (includeIfc) {
-      final ifc = try IfcExporter.exportBuilding(sheeted.building)
-        .mapErr(reason -> 'IFC4 export: $reason');
-      sheetFiles.push(BuildingPackageFile(ifcFileName, 'Pure-data IFC4 STEP building model (${sheeted.building.label})',
-        ifc));
-    }
-    final reg = try registers(sheeted, rev, catalog, includeDxf);
-    final files = sheetFiles.concat(reg.files);
-    final idx = index(sheeted, rev, files);
-    return Ok(BuildingPackageResult(rev, sheeted, pages, files, idx, reg.budget, reg.millwork));
+
+    final regFiles = try registers(handover.plan, handover.pipeline.framing, handover.budget, handover.revision);
+    final files = primaryFiles.concat(regFiles).concat(millworkFiles);
+    final idx = index(handover.plan, handover.revision, files);
+    return Ok(BuildingPackageResult(handover.revision, handover.plan, [for (p in handover.sheets) p], files, idx,
+      handover.budget, handover.millwork));
   }
 
   /** Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory (host & Wasm-safe). */
@@ -106,17 +84,15 @@ class BuildingPackage {
   public static function savePackage(pkg:BuildingPackageResult, directory:String,
       includePdf:Bool = true):Result<Array<String>, String> {
     final out = Path.of(directory);
-    if (!Files.metadata(out).isOk())
-      try Files.createDirectory(out).mapErr(e -> 'Cannot create $directory: ${e.describe()}');
+    try BuildingHandover.ensureDirectory(out);
     final written:Array<String> = [];
     if (includePdf && pkg.sheets.length > 0) {
       final pdfPath = out.join("drawings.pdf").toString();
       try SheetPdf.write([for (p in pkg.sheets) p], pdfPath);
       written.push(pdfPath);
       final sheetsDir = out.join("sheets");
-      if (!Files.metadata(sheetsDir).isOk())
-        try Files.createDirectory(sheetsDir).mapErr(e -> 'Cannot create ${sheetsDir.toString()}: ${e.describe()}');
-      final stems = sheetFileStems(pkg.plan, pkg.sheets);
+      try BuildingHandover.ensureDirectory(sheetsDir);
+      final stems = BuildingHandover.sheetFileStems(pkg.plan, pkg.sheets);
       for (i in 0...pkg.sheets.length) {
         final sheetPdfPath = sheetsDir.join('${stems[i]}.pdf').toString();
         try SheetPdf.write([pkg.sheets[i]], sheetPdfPath);
@@ -132,101 +108,25 @@ class BuildingPackage {
     return Ok(written);
   }
 
-  static function sheetFileStems(plan:Plan, pages:ReadonlyArray<Sheet>):Array<String> {
-    final defs = plan.binding.value.sheet;
-    final usedNames:Map<String, Bool> = [];
-    final stems:Array<String> = [];
-    for (i in 0...pages.length) {
-      final page = pages[i];
-      final def = i < defs.length ? defs[i] : null;
-      final num = def?.number ?? "";
-      final title = def != null && def.header.labels.length > 0 ? def.header.labels[0] : "";
-      stems.push(uniqueSheetFileName(num, title, page.id, usedNames).removeSuffix(".dxf"));
-    }
-    return stems;
-  }
-
   /** Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet. */
-  public static function sheetFileName(number:String, title:String, fallbackId:String = "sheet"):String {
-    final num = sanitizeToken(number, false);
-    final slug = sanitizeToken(title, true);
-    final stem = if (num != "" && slug != "") '$num-$slug' else if (num != "") num else if (slug != "") slug else {
-      final fallback = sanitizeToken(fallbackId, true);
-      fallback != "" ? fallback : "sheet";
-    };
-    return stem + ".dxf";
-  }
+  public static function sheetFileName(number:String, title:String, fallbackId:String = "sheet"):String
+    return BuildingHandover.sheetFileName(number, title, fallbackId);
 
   internal static function uniqueSheetFileName(number:String, title:String, fallbackId:String,
-      used:Map<String, Bool>):String {
-    final base = sheetFileName(number, title, fallbackId);
-    if (!used.exists(base)) {
-      used.set(base, true);
-      return base;
-    }
-    final stem = base.splitOnceLast(".")?.before ?? base;
-    final tag = sanitizeToken(fallbackId, true);
-    var candidate = tag != "" ? '$stem-$tag.dxf' : '$stem-2.dxf';
-    var n = 2;
-    while (used.exists(candidate)) {
-      candidate = '$stem-$n.dxf';
-      n++;
-    }
-    used.set(candidate, true);
-    return candidate;
-  }
+      used:Map<String, Bool>):String
+    return BuildingHandover.uniqueSheetFileName(number, title, fallbackId, used);
 
-  static function sanitizeToken(text:String, lowercase:Bool):String {
-    final folded = (lowercase ? text.toLowerCase() : text)
-      .replace("á", "a").replace("à", "a").replace("â", "a").replace("ã", "a").replace("ä", "a")
-      .replace("Á", "A").replace("À", "A").replace("Â", "A").replace("Ã", "A").replace("Ä", "A")
-      .replace("é", "e").replace("è", "e").replace("ê", "e").replace("ë", "e")
-      .replace("É", "E").replace("È", "E").replace("Ê", "E").replace("Ë", "E")
-      .replace("í", "i").replace("ì", "i").replace("î", "i").replace("ï", "i")
-      .replace("Í", "I").replace("Ì", "I").replace("Î", "I").replace("Ï", "I")
-      .replace("ó", "o").replace("ò", "o").replace("ô", "o").replace("õ", "o").replace("ö", "o")
-      .replace("Ó", "O").replace("Ò", "O").replace("Ô", "O").replace("Õ", "O").replace("Ö", "O")
-      .replace("ú", "u").replace("ù", "u").replace("û", "u").replace("ü", "u")
-      .replace("Ú", "U").replace("Ù", "U").replace("Û", "U").replace("Ü", "U")
-      .replace("ç", "c").replace("Ç", "C").replace("ñ", "n").replace("Ñ", "N");
-    final out = StringBuilder();
-    var lastDash = true;
-    for (cp in folded.codePoints()) {
-      final isAlnum = (cp >= "a".code && cp <= "z".code) || (cp >= "A".code && cp <= "Z".code)
-        || (cp >= "0".code && cp <= "9".code);
-      if (isAlnum) {
-        out.append(String.fromCharCode(cp));
-        lastDash = false;
-      } else if (!lastDash) {
-        out.append("-");
-        lastDash = true;
-      }
-    }
-    final raw = out.toString();
-    return raw.endsWith("-") ? raw.slice(raw.startIndex(), raw.utf8Bytes().textIndex(raw.byteLength() - 1)) : raw;
-  }
-
-  public static function write(house:String, directory:String):Result<String, String> {
+  public static function write(house:String, directory:String, cncDialect:String = ""):Result<String, String> {
     final plan = try BuildingCli.loadHouse(house);
-    final revision = computeRevision(plan.binding.document.source);
-    final pkg = try build(plan, revision);
+    final revision = BuildingHandover.computeRevision(plan.binding.document.source);
+    final pkg = try build(plan, revision, null, true, true, true, cncDialect);
     final written = try savePackage(pkg, directory);
     return Ok('$revision: ${pkg.sheets.length} sheets and ${written.length} files in $directory');
   }
 
-  static function computeRevision(source:String):String {
-    final digest = Sha256.digest(Bytes.ofString(source)).toHex();
-    return "R-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(10));
-  }
-
-  static function registers(plan:Plan, revision:String, ?catalog:SupplyCatalog,
-      includeDxf:Bool = true):Result<{
-        files:Array<BuildingPackageFile>,
-        budget:BuildingBudget,
-        millwork:BuildingMillworkReport
-      }, String> {
+  static function registers(plan:Plan, framing:ResolvedFraming, budget:BuildingBudget,
+      revision:String):Result<Array<BuildingPackageFile>, String> {
     final building = plan.building;
-    final framing = materia.framing.ResolvedFraming(building);
     final wallPanels = try ShopPanel.all(framing);
     final kits = materia.framing.AssemblyPlan(framing, materia.framing.AssemblyPlan.KitLimits(revision:),
       materia.framing.ProductionPlan.ProductionLimits());
@@ -277,7 +177,6 @@ class BuildingPackage {
     if (materia.arch.RoofMoistureReview.csv(plan) is Ok(moistureCsv))
       result.push(BuildingPackageFile("roof-moisture.csv", "Condensation check under the roof panel", moistureCsv));
 
-    final budget = try BuildingBudget.compute(plan, null, catalog, null, revision);
     result.push(BuildingPackageFile("budget.md", "Building budget summary", budget.summary()));
     final rateSheet = budget.rateSheet;
     if (rateSheet != null) {
@@ -321,23 +220,7 @@ class BuildingPackage {
           board.csv()));
       default:
     }
-    final millwork = BuildingMillwork.analyze(plan);
-    if (millwork.hasMillwork()) {
-      result.push(BuildingPackageFile("millwork/cut-list.csv",
-        "CNC millwork panel cut list with dimensions, grain, and edge banding",
-        BuildingMillwork.cutListCsv(millwork)));
-      result.push(BuildingPackageFile("millwork/hardware-bom.csv",
-        "Millwork hardware BOM, edge-banding takeoff, and nested sheet stock counts",
-        BuildingMillwork.hardwareBomCsv(millwork)));
-      if (includeDxf) {
-        for (sheet in BuildingMillwork.sheetDxfs(millwork)) {
-          result.push(BuildingPackageFile(sheet.name,
-            'CNC nested panel cutting sheet #${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm} mm R12 DXF)',
-            sheet.dxf));
-        }
-      }
-    }
-    return Ok({files: result, budget: budget, millwork: millwork});
+    return Ok(result);
   }
 
   static function index(plan:Plan, revision:String, files:Array<BuildingPackageFile>):String {
@@ -364,11 +247,7 @@ class BuildingPackage {
   static function save(directory:Path, name:String, text:String):Result<Void, String> {
     final target = directory.join(name);
     final parent = target.parent();
-    if (parent != null) {
-      final dir:Path = parent;
-      if (!Files.metadata(dir).isOk())
-        try Files.createDirectory(dir).mapErr(e -> 'Cannot create ${dir.toString()}: ${e.describe()}');
-    }
+    if (parent != null) try BuildingHandover.ensureDirectory(parent);
     return Files.writeAtomicText(target, text).mapErr(e -> 'Cannot write $name: ${e.describe()}');
   }
 }

@@ -52,8 +52,10 @@ class SitePackage {
   /** Build the package files in memory from an already loaded SiteDocument. */
   public static function build(doc:SiteDocument, option:String = "self",
       revision:String = ""):Result<SitePackageResult, String> {
-    final rev = revision.trim() != "" ? revision.trim() : computeRevision(doc);
-    final siteCheck = SiteCheck.forDocument(doc);
+    final rev = revision.trim() != "" ? revision.trim() : BuildingHandover.computeSiteRevision(doc);
+    final handover = try BuildingHandover.assembleSite(doc,
+      BuildingHandover.SiteHandoverOptions(revision: rev, option: option, includeVerify: false));
+    final siteCheck = handover.siteCheck;
     final buildingChecks:Array<BuildingCheckSummary> = [];
 
     for (placed in doc.site.buildings) {
@@ -69,7 +71,7 @@ class SitePackage {
       }
     }
 
-    final budget = try SiteBudget.compute(doc, {option: option, revision: rev});
+    final budget = handover.budget;
     final checkText = renderCheckReport(siteCheck, buildingChecks);
     final budgetCsv = budget.csv();
     final accountingCsv = budget.account.csv();
@@ -98,33 +100,11 @@ class SitePackage {
     final revision = "S-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(10));
     final pack = try build(doc, option, revision);
     final out = Path.of(directory);
-    if (!Files.metadata(out).isOk())
-      try Files.createDirectory(out).mapErr(e -> 'Cannot create $directory: ${e.describe()}');
+    try BuildingHandover.ensureDirectory(out);
     for (f in pack.files) try save(out, f.name, f.text);
     final issues = pack.totalProblems();
     final status = issues == 0 ? "0 problems" : '$issues problems';
     return Ok('$revision: ${doc.site.buildings.length} buildings, ${pack.files.length} files in $directory ($status)');
-  }
-
-  static function computeRevision(doc:SiteDocument):String {
-    final buf = StringBuilder();
-    buf.append(doc.site.id);
-    buf.append("|");
-    buf.append(doc.site.label);
-    for (placed in doc.site.buildings) {
-      buf.append("|");
-      buf.append(placed.id);
-      buf.append("@");
-      buf.append('${placed.x},${placed.y},${placed.elevation},${placed.rotationDeg}');
-      final plan = doc.plans.get(placed.id);
-      if (plan != null) {
-        buf.append(":");
-        final planDigest = Sha256.digest(Bytes.ofString(plan.binding.document.source)).toHex();
-        buf.append(planDigest.slice(planDigest.startIndex(), planDigest.utf8Bytes().textIndex(8)));
-      }
-    }
-    final siteDigest = Sha256.digest(Bytes.ofString(buf.toString())).toHex();
-    return "S-" + siteDigest.slice(siteDigest.startIndex(), siteDigest.utf8Bytes().textIndex(10));
   }
 
   static function renderCheckReport(siteCheck:SiteCheck, buildingChecks:Array<BuildingCheckSummary>):String {

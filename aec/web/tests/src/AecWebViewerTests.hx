@@ -485,6 +485,7 @@ class AecWebViewerTests {
     Expect.that(zipNames.contains("check.json"));
     Expect.that(zipNames.contains("millwork/cut-list.csv"));
     Expect.that(zipNames.contains("millwork/hardware-bom.csv"));
+    Expect.that(!zipNames.exists(n -> n.startsWith("millwork/cnc/")));
     final ifcSelfCheck = asObject(bundleRes.field("ifcValidation") ?? Null);
     Expect.that(getBool(ifcSelfCheck, "ok"), "Expected handover bundle IFC self-check to pass");
     Expect.equal(getString(ifcSelfCheck, "schema"), "IFC4");
@@ -498,6 +499,26 @@ class AecWebViewerTests {
     Expect.equal(zipBytes.get(1), 0x4B); // 'K'
     Expect.equal(zipBytes.get(2), 0x03);
     Expect.equal(zipBytes.get(3), 0x04);
+
+    // 4b. Handover bundle with optional cncDialect="grbl" appends millwork/cnc/cnc-summary.csv + .nc programs.
+    final cncBundleRes =
+      asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"housing-t2","cncDialect":"grbl"}'));
+    Expect.that(getBool(cncBundleRes, "ok"), 'cnc exportBundle failed: ${cncBundleRes.string("error") ?? ""}');
+    Expect.equal(getString(cncBundleRes, "cncDialect"), "grbl");
+    final cncZipNames = [for (n in asList(cncBundleRes.field("files") ?? Null)) switch n {
+      case Text(t): t;
+      default: "";
+    }];
+    Expect.that(cncZipNames.contains("millwork/cnc/cnc-summary.csv"),
+      "Expected millwork/cnc/cnc-summary.csv in GRBL handover bundle");
+    final cncNcCount = cncZipNames.count(n -> n.startsWith("millwork/cnc/") && n.endsWith(".nc"));
+    Expect.equal(cncNcCount, getInt(mwRes, "sheetCount"));
+    Expect.equal(cncZipNames.length, zipNames.length + 1 + cncNcCount);
+    Expect.that(getInt(cncBundleRes, "byteLength") > getInt(bundleRes, "byteLength"));
+
+    final badCncBundle =
+      asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"housing-t2","cncDialect":"bogus"}'));
+    Expect.that(!getBool(badCncBundle, "ok"), "Expected invalid cncDialect to fail exportBundle");
 
     final siteBundle =
       asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"plot-two-houses-warehouse"}'));

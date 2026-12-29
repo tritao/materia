@@ -263,11 +263,11 @@ function renderMillworkPanel(res) {
     res.kind === "site"
       ? `<div class="muted" style="margin-top:8px">Open an individual building preset to download CNC cut lists and DXFs.</div>`
       : `<div class="mw-file-grid">
-          <select id="mw-cnc-dialect" class="mw-select" title="Optional CNC router G-code post-processor">
-            <option value=""${selectedCncDialect === "" ? " selected" : ""}>DXF + CSV only</option>
-            <option value="grbl"${selectedCncDialect === "grbl" ? " selected" : ""}>+ GRBL G-code (.nc)</option>
-            <option value="linuxcnc"${selectedCncDialect === "linuxcnc" ? " selected" : ""}>+ LinuxCNC G-code (.nc)</option>
-            <option value="fanuc"${selectedCncDialect === "fanuc" ? " selected" : ""}>+ Fanuc G-code (.nc)</option>
+          <select id="mw-cnc-dialect" class="mw-select" title="Optional CNC router G-code post-processor (also included in Handover ZIP)">
+            <option value=""${state.cncDialect === "" ? " selected" : ""}>DXF + CSV only</option>
+            <option value="grbl"${state.cncDialect === "grbl" ? " selected" : ""}>+ GRBL G-code (.nc)</option>
+            <option value="linuxcnc"${state.cncDialect === "linuxcnc" ? " selected" : ""}>+ LinuxCNC G-code (.nc)</option>
+            <option value="fanuc"${state.cncDialect === "fanuc" ? " selected" : ""}>+ Fanuc G-code (.nc)</option>
           </select>
           <button id="mw-export-all-btn" class="btn primary sm">Load &amp; Download Cut List + DXFs</button>
         </div>
@@ -304,7 +304,7 @@ function renderMillworkPanel(res) {
   const dialectSelect = el("mw-cnc-dialect");
   if (dialectSelect) {
     dialectSelect.addEventListener("change", () => {
-      selectedCncDialect = dialectSelect.value || "";
+      state.cncDialect = dialectSelect.value || "";
       const list = el("mw-files-list");
       if (list && list.children.length > 0) loadAndRenderMillworkFiles();
     });
@@ -315,16 +315,14 @@ function renderMillworkPanel(res) {
   }
 }
 
-let selectedCncDialect = "";
-
 function loadAndRenderMillworkFiles() {
   if (!state.snapshot || !state.engine) return;
   const dialectEl = el("mw-cnc-dialect");
-  if (dialectEl) selectedCncDialect = dialectEl.value || "";
+  if (dialectEl) state.cncDialect = dialectEl.value || "";
   const t0 = performance.now();
   const res = state.engine.exportMillwork({
     ...currentDocument(),
-    cncDialect: selectedCncDialect || null,
+    cncDialect: state.cncDialect || null,
   });
   const dt = performance.now() - t0;
   const list = el("mw-files-list");

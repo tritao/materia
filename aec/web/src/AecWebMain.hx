@@ -44,7 +44,7 @@ class AecWebMain {
    * - `{"op": "exportIfc", "presetId": "...", "source": "..."}`
    * - `{"op": "inspectIfc", "source": "...", "fileName": "...", "strictWarnings": false}`
    * - `{"op": "exportMillwork", "presetId": "...", "source": "...", "cncDialect": "grbl"|"linuxcnc"|"fanuc"}`
-   * - `{"op": "exportBundle", "presetId": "...", "source": "..."}`
+   * - `{"op": "exportBundle", "presetId": "...", "source": "...", "cncDialect": "grbl"|"linuxcnc"|"fanuc"}`
    * - `{"op": "verify", "presetId": "...", "source": "...", "maxCost": null, "maxMass": null, "strictWarnings": false}`
    *
    * Prints one JSON line to stdout and returns 0 when `ok == true`, else 1.
@@ -129,7 +129,8 @@ class AecWebMain {
       case "exportBundle":
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");
-        AecWebConfigurator.exportBundle(id, source);
+        final cncDialect = obj.string("cncDialect");
+        AecWebConfigurator.exportBundle(id, source, cncDialect);
       case "verify":
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");

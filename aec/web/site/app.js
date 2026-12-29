@@ -314,7 +314,10 @@ function renderQuickControls(controls) {
 function downloadBundle() {
   if (!state.snapshot || !state.engine) return;
   const t0 = performance.now();
-  const res = state.engine.exportBundle(currentDocument());
+  const res = state.engine.exportBundle({
+    ...currentDocument(),
+    cncDialect: state.cncDialect || null,
+  });
   const dt = performance.now() - t0;
   if (!res || !res.ok) {
     el("eval-timing").textContent = `Handover ZIP failed: ${(res && res.error) || "unknown error"}`;

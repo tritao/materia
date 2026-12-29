@@ -38,7 +38,8 @@ export async function loadAecEngine(source) {
       send({ op: "inspectIfc", source, fileName, strictWarnings }),
     exportMillwork: ({ presetId, source, cncDialect = null } = {}) =>
       send(cncDialect ? { op: "exportMillwork", presetId, source, cncDialect } : { op: "exportMillwork", presetId, source }),
-    exportBundle: ({ presetId, source } = {}) => send({ op: "exportBundle", presetId, source }),
+    exportBundle: ({ presetId, source, cncDialect = null } = {}) =>
+      send(cncDialect ? { op: "exportBundle", presetId, source, cncDialect } : { op: "exportBundle", presetId, source }),
     verify: ({ presetId, source, maxCost = null, maxMass = null, strictWarnings = false } = {}) =>
       send({ op: "verify", presetId, source, maxCost, maxMass, strictWarnings }),
   };

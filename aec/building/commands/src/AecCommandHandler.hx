@@ -378,6 +378,13 @@ class AecCommandHandler implements AecCommandService {
   }
 
   public function exportPackage(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError> {
+    final rawDialect = request.cnc_dialect?.trim() ?? "";
+    final cncDialect = if (rawDialect != "") {
+      try BuildingMillwork.validateCncDialect(rawDialect)
+        .mapErr(msg -> CommandError("invalid_dialect", msg));
+    } else {
+      "";
+    };
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final catalog = try AecDocumentLoader.catalog(request.catalog_path);
 
@@ -402,7 +409,7 @@ class AecCommandHandler implements AecCommandService {
       }
     }
 
-    final pkg = try BuildingPackage.build(plan, "", catalog, includeSvg, includeDxf, includeIfc)
+    final pkg = try BuildingPackage.build(plan, "", catalog, includeSvg, includeDxf, includeIfc, cncDialect)
       .mapErr(msg -> CommandError("package_failed", msg));
     final outDir = HxonInput.absolutePath(request.output_dir);
     final written = try BuildingPackage.savePackage(pkg, outDir, includePdf)

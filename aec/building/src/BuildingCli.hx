@@ -395,7 +395,7 @@ class BuildingCli {
     return Ok();
   }
 
-  static function exportMillwork(args:Array<String>):Result<Void, String> {
+  static function parseCncArgs(args:Array<String>):Result<{positional:Array<String>, cncDialect:String}, String> {
     final positional:Array<String> = [];
     var cncDialect = "";
     var i = 1;
@@ -418,6 +418,21 @@ class BuildingCli {
         i++;
       }
     }
+    return Ok({positional: positional, cncDialect: cncDialect});
+  }
+
+  static function exportPackage(args:Array<String>):Result<Void, String> {
+    final parsed = try parseCncArgs(args);
+    if (parsed.positional.length != 2)
+      return Err("Usage: --package building.hxon output-directory [--cnc[=grbl|linuxcnc|fanuc]]");
+    println(try BuildingPackage.write(parsed.positional[0], parsed.positional[1], parsed.cncDialect));
+    return Ok();
+  }
+
+  static function exportMillwork(args:Array<String>):Result<Void, String> {
+    final parsed = try parseCncArgs(args);
+    final positional = parsed.positional;
+    final cncDialect = parsed.cncDialect;
     if (positional.length != 1 && positional.length != 2)
       return Err("Usage: --millwork building.hxon [output-dir] [--cnc[=grbl|linuxcnc|fanuc]]");
     final plan = try loadHouse(positional[0]);
@@ -437,17 +452,12 @@ class BuildingCli {
       return Ok();
     }
     final outDir = Path.of(positional[1]);
-    if (!Files.metadata(outDir).isOk())
-      try Files.createDirectory(outDir).mapErr(e -> 'Cannot create ${positional[1]}: ${e.describe()}');
+    try BuildingHandover.ensureDirectory(outDir);
     final files = BuildingMillwork.exportFiles(report, cncDialect);
     for (file in files) {
       final dest = outDir.join(file.name);
       final parent = dest.parent();
-      if (parent != null) {
-        final dir:Path = parent;
-        if (!Files.metadata(dir).isOk())
-          try Files.createDirectory(dir).mapErr(e -> 'Cannot create ${dir.toString()}: ${e.describe()}');
-      }
+      if (parent != null) try BuildingHandover.ensureDirectory(parent);
       try Files.writeAtomicText(dest, file.content)
         .mapErr(e -> 'Cannot write ${dest.toString()}: ${e.describe()}');
     }
@@ -518,9 +528,7 @@ class BuildingCli {
       return Ok();
     }
     if (args.length > 0 && args[0] == "--package") {
-      if (args.length != 3) return Err("Usage: --package building.hxon output-directory");
-      println(try BuildingPackage.write(args[1], args[2]));
-      return Ok();
+      return exportPackage(args);
     }
     if (args.length > 0 && args[0] == "--dxf") {
       return exportDxf(args);

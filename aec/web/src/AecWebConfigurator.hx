@@ -60,10 +60,12 @@ class AecWebConfigurator {
 
   /**
    * Build a complete client-side PKZIP handover bundle in memory (base64-encoded for browser download).
-   * Supports both single buildings and multi-building `Site` documents.
+   * Supports both single buildings and multi-building `Site` documents, with optional CNC router G-code
+   * (`millwork/cnc/cnc-summary.csv` and `millwork/cnc/*.nc`) when `cncDialect` is set.
    */
-  public static function exportBundle(presetId:String, source:Null<String>):JsonValue {
-    return AecWebExports.exportBundle(presetId, source);
+  public static function exportBundle(presetId:String, source:Null<String>,
+      cncDialect:Null<String> = null):JsonValue {
+    return AecWebExports.exportBundle(presetId, source, cncDialect);
   }
 
   /**

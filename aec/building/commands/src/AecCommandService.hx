@@ -198,6 +198,8 @@ import std.rpc.ServiceDispatch;
   @:minLength(1) public final catalog_path:Null<String> = null;
   /** Optional subset of handover formats to include (`"pdf"`, `"svg"`, `"dxf"`, `"ifc"`). Defaults to all four. */
   public final formats:Null<Array<String>> = null;
+  /** Optional CNC G-code post dialect (`"grbl"`, `"linuxcnc"`, or `"fanuc"`). When set, also emits `millwork/cnc/*.nc` and `millwork/cnc/cnc-summary.csv`. */
+  @:pattern("^(grbl|linuxcnc|fanuc|GRBL|LINUXCNC|FANUC)$") public final cnc_dialect:Null<String> = null;
 }
 
 /** Parameters for `aec.export_ifc`. Provide either `path` or `source`, and optionally `output_path`. */

@@ -15,19 +15,17 @@ import materia.arch.Plan;
 import materia.arch.SheetExport;
 import materia.arch.Sheets;
 import materia.bim.IfcExporter;
-import materia.building.BuildingBudget;
-import materia.building.BuildingMillwork.BuildingMillworkReport;
+import materia.building.BuildingHandover;
+import materia.building.BuildingHandover.HandoverOptions;
+import materia.building.BuildingHandover.SiteHandoverOptions;
 import materia.building.BuildingMillwork;
-import materia.building.BuildingVerify.BuildingVerifyResult;
+import materia.building.BuildingMillwork.BuildingMillworkReport;
 import materia.building.BuildingVerify;
-import materia.building.SiteBudget;
-import materia.building.SiteCheck;
-import materia.drawing.Sheet;
-import materia.drawing.SheetDxf;
+import materia.building.BuildingVerify.BuildingVerifyResult;
 import materia.drawing.SheetPdf;
 import materia.drawing.SheetSvg;
-import materia.drawing.ZipArchive.ZipEntry;
 import materia.drawing.ZipArchive;
+import materia.drawing.ZipArchive.ZipEntry;
 import materia.framing.authoring.FramingPipeline;
 import std.encoding.Base64;
 import std.json.Json;
@@ -49,7 +47,7 @@ private typedef SheetExportPayload = {
 
 /**
  * Client-side deliverables: drawing sheets (SVG/DXF/PDF), IFC4, millwork CNC files, and the
- * PKZIP handover bundle for buildings and sites.
+ * PKZIP handover bundle for buildings and sites (delegating assembly to `BuildingHandover`).
  */
 internal class AecWebExports {
   /**
@@ -244,8 +242,21 @@ internal class AecWebExports {
   /**
    * Build a complete client-side PKZIP handover bundle in memory (base64-encoded for browser download).
    * Supports both single buildings and multi-building `Site` documents.
+   * When `cncDialect` is set (`"grbl"`, `"linuxcnc"`, or `"fanuc"`), includes `millwork/cnc/cnc-summary.csv`
+   * and per-sheet `millwork/cnc/*.nc` CNC G-code programs alongside the standard handover files.
    */
-  public static function exportBundle(presetId:String, source:Null<String>):JsonValue {
+  public static function exportBundle(presetId:String, source:Null<String>,
+      cncDialect:Null<String> = null):JsonValue {
+    final rawDialect = cncDialect?.trim() ?? "";
+    final resolvedDialect = if (rawDialect != "") {
+      switch BuildingMillwork.validateCncDialect(rawDialect) {
+        case Ok(d): d;
+        case Err(msg): return errorJson(msg);
+      }
+    } else {
+      "";
+    };
+
     final preset = AecBuildingCatalog.find(presetId);
     final sourcePath = AecWebSource.pathOf(preset);
     final effectiveSource = AecWebSource.effective(preset, source);
@@ -261,57 +272,21 @@ internal class AecWebExports {
       case Ok(p): p;
       case Err(e): return errorJson(e);
     };
-    final pipe = switch FramingPipeline.run(plan) {
-      case Ok(r): r;
-      case Err(e): return errorJson('Framing/MEP pipeline failed: $e');
-    };
-    final budget = switch BuildingBudget.compute(pipe.plan) {
-      case Ok(b): b;
-      case Err(e): return errorJson('BuildingBudget failed: $e');
-    };
-    final verifyRes = switch BuildingVerify.verifyPlan(pipe.plan) {
-      case Ok(v): v;
-      case Err(e): return errorJson('Verification failed: $e');
-    };
-    final millwork = BuildingMillwork.analyze(pipe.plan);
-    final ifcText = switch IfcExporter.exportBuilding(pipe.plan.building) {
-      case Ok(text): text;
-      case Err(e): return errorJson('IFC4 export failed: $e');
-    };
-    final ifcCheck = AecWebIfc.inspect(ifcText, "model.ifc", false, false);
-
-    final sheeted = pipe.plan.binding.value.sheet.length > 0 ? pipe.plan
-      : switch DrawingSet.createDeliverySet(pipe.plan) {
-        case Ok(s): s;
-        case Err(e): return errorJson('Drawing set composition failed: $e');
+    final handover = switch BuildingHandover.assemble(plan, HandoverOptions(cncDialect: resolvedDialect,
+      includePdf: true, includePerSheetPdf: false, includeSvg: false, includeDxf: true, includeIfc: true,
+      includeMillwork: true, includeBudgetCsv: true, includeVerify: true, strictSheets: false)) {
+        case Ok(h): h;
+        case Err(e): return errorJson(e);
       };
-    final ext = FramingPipeline.extension();
-    final pages:Array<Sheet> = [];
-    final sheetDxfEntries:Array<ZipEntry> = [];
-    final usedNames:Map<String, Bool> = [];
-    for (sheetDef in sheeted.binding.value.sheet) {
-      final sid = sheetDef.header.id ?? "";
-      if (sid == "") continue;
-      final page = switch Sheets.compose(sheeted, sid, null, ext) {
-        case Ok(p): p;
-        case Err(e): return errorJson('Sheet ${sheetDef.number} failed: $e');
-      };
-      if (page.problem() != "") continue;
-      pages.push(page);
-      final base = sheetStem(sheetDef.number, sheetDef.header.labels.length > 0 ? sheetDef.header.labels[0] : sid);
-      var candidate = base;
-      var suffix = 2;
-      while (usedNames.exists(candidate.toLowerCase())) {
-        candidate = '$base-$suffix';
-        suffix++;
-      }
-      usedNames.set(candidate.toLowerCase(), true);
-      if (SheetDxf.render(page) is Ok(dxf)) {
-        sheetDxfEntries.push(ZipArchive.text('sheets/$candidate.dxf', dxf));
-      }
-    }
+    final verifyRes = handover.verify;
+    if (verifyRes == null) return errorJson("Verification result missing from handover");
 
-    final entries:Array<ZipEntry> = [];
+    final pipe = handover.pipeline;
+    final budget = handover.budget;
+    final millwork = handover.millwork;
+    final ifcText = handover.ifcText ?? "";
+    final ifcCheck = AecWebIfc.inspect(ifcText, BuildingHandover.ifcFileName, false, false);
+
     final verifyJson = Object(JsonObject.of([
       JsonField("passed", Bool(verifyRes.passed)),
       JsonField("kind", Text(verifyRes.kind)),
@@ -322,7 +297,6 @@ internal class AecWebExports {
       JsonField("checks", verifyChecksToJson(verifyRes)),
       JsonField("ifcValidation", ifcCheck.summaryJson)
     ]));
-    final verifyJsonText = Json.print(verifyJson);
     final checkJson = Object(JsonObject.of([
       JsonField("buildingId", Text(pipe.plan.building.id)),
       JsonField("label", Text(pipe.plan.building.label)),
@@ -335,21 +309,9 @@ internal class AecWebExports {
       JsonField("ifcValidation", ifcCheck.summaryJson)
     ]));
 
-    if (pages.length > 0) {
-      if (SheetPdf.render(pages, pipe.plan.building.label) is Ok(pdfBytes)) {
-        entries.push(ZipEntry("drawings.pdf", pdfBytes));
-      }
-    }
-    for (dxfEntry in sheetDxfEntries) entries.push(dxfEntry);
-    entries.push(ZipArchive.text("model.ifc", ifcText));
-    entries.push(ZipArchive.text("verify.json", verifyJsonText));
+    final entries = handover.toZipEntries();
+    entries.push(ZipArchive.text("verify.json", Json.print(verifyJson)));
     entries.push(ZipArchive.text("check.json", Json.print(checkJson)));
-    entries.push(ZipArchive.text("budget.csv", budget.csv()));
-    if (millwork.hasMillwork()) {
-      for (mf in BuildingMillwork.exportFiles(millwork)) {
-        entries.push(ZipArchive.text('millwork/${mf.name}', mf.content));
-      }
-    }
 
     final fileList = [for (e in entries) e.name];
     final readme = buildBundleReadme(pipe.plan.building.label, "building", verifyRes, millwork, fileList,
@@ -359,7 +321,7 @@ internal class AecWebExports {
       ZipArchive.text("index.md", readme)
     ].concat(entries);
     return bundleJson(fileStem(preset, pipe.plan.building.label, pipe.plan.building.id), allEntries,
-      ifcCheck.summaryJson);
+      ifcCheck.summaryJson, resolvedDialect);
   }
 
   static function exportSiteBundle(preset:Null<AecBuildingPreset>, source:String, sourcePath:String):JsonValue {
@@ -367,15 +329,14 @@ internal class AecWebExports {
       case Ok(d): d;
       case Err(e): return errorJson(e);
     };
-    final siteCheck = SiteCheck.forDocument(doc);
-    final siteBudget = switch SiteBudget.compute(doc) {
-      case Ok(b): b;
-      case Err(e): return errorJson('SiteBudget failed: $e');
-    };
-    final verifyRes = switch BuildingVerify.verifySiteDocument(doc) {
-      case Ok(v): v;
-      case Err(e): return errorJson('Site verification failed: $e');
-    };
+    final handover = switch BuildingHandover.assembleSite(doc,
+      SiteHandoverOptions(includeVerify: true, sourceText: source)) {
+        case Ok(h): h;
+        case Err(e): return errorJson(e);
+      };
+    final verifyRes = handover.verify;
+    if (verifyRes == null) return errorJson("Site verification result missing from handover");
+    final siteCheck = handover.siteCheck;
 
     final checkJson = Object(JsonObject.of([
       JsonField("siteId", Text(doc.site.id)),
@@ -388,10 +349,8 @@ internal class AecWebExports {
     ]));
     final entries:Array<ZipEntry> = [
       ZipArchive.text("verify.json", Json.print(verifyResultToJson(verifyRes))),
-      ZipArchive.text("check.json", Json.print(checkJson)),
-      ZipArchive.text("budget.csv", siteBudget.csv()),
-      ZipArchive.text("site.hxon", source)
-    ];
+      ZipArchive.text("check.json", Json.print(checkJson))
+    ].concat(handover.toZipEntries());
     final readme = buildBundleReadme(doc.site.label, "site", verifyRes, BuildingMillwork.empty(),
       [for (e in entries) e.name]);
     final allEntries:Array<ZipEntry> = [
@@ -401,7 +360,8 @@ internal class AecWebExports {
     return bundleJson(fileStem(preset, doc.site.label, doc.site.id), allEntries);
   }
 
-  static function bundleJson(stem:String, entries:Array<ZipEntry>, ?ifcValidation:JsonValue):JsonValue {
+  static function bundleJson(stem:String, entries:Array<ZipEntry>, ?ifcValidation:JsonValue,
+      cncDialect:String = ""):JsonValue {
     final zipBytes = ZipArchive.build(entries);
     final fields = [
       JsonField("format", Text("zip")),
@@ -413,6 +373,7 @@ internal class AecWebExports {
       JsonField("files", List([for (e in entries) Text(e.name)]))
     ];
     if (ifcValidation != null) fields.push(JsonField("ifcValidation", ifcValidation));
+    if (cncDialect != "") fields.push(JsonField("cncDialect", Text(cncDialect)));
     fields.push(JsonField("content", Text(Base64.encode(zipBytes))));
     return okJson(fields);
   }
@@ -483,8 +444,7 @@ internal class AecWebExports {
   }
 
   static function sheetStem(number:String, title:String):String {
-    final slug = slugify(title);
-    return slug == "" ? sanitizeFilenamePart(number) : '${sanitizeFilenamePart(number)}-$slug';
+    return BuildingHandover.sheetFileName(number, title).removeSuffix(".dxf");
   }
 
   static function slugify(text:String):String {
