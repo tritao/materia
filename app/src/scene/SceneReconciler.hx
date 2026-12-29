@@ -280,10 +280,6 @@ class SceneReconciler {
             prepared.transaction.destroyNode(node);
             prepared.nodeEntries.remove(SceneBridge.nodeKey(node));
           }
-          for (node in owner.presentation.threads.nodesFor(item.id)) {
-            prepared.transaction.destroyNode(node);
-            prepared.nodeEntries.remove(SceneBridge.nodeKey(node));
-          }
           removedIds.push(item.id);
           retiredThreadIds.push(item.id);
           prepared.transaction.destroyNode(runtime.node);
@@ -312,7 +308,7 @@ class SceneReconciler {
       owner.presentation.faceHoverGeometries.remove(id);
       geometry?.dispose();
     }
-    for (id in retiredThreadIds) owner.presentation.releaseThread(owner, id);
+    for (id in retiredThreadIds) owner.renderContributors.releaseDetails(owner, id);
     final hadObjects = owner.objects.length > 0;
     owner.objects = prepared.objects;
     owner.cad.cadSessions = prepared.cadSessions;

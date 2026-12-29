@@ -2,6 +2,7 @@ package tests;
 
 import app.scene.EditorSceneTree;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.ui.CadRenderContributor;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
@@ -58,7 +59,8 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
       check(tree.sourceFeatures().length == 1 && tree.sourceFeatures()[0].id == "seat",
         "Tooling selection resolves casting feature");
       scene.prepareFrame();
-      check(scene.presentation.sourceFaces.active.length == 1, "Only the declared source face is highlighted");
+      check(CadRenderContributor.of(scene.renderContributors).sourceFaces.active.length == 1,
+        "Only the declared source face is highlighted");
       tree.selectKey("source:seat");
       check(tree.selectionKey() == "source:seat", "Feature selection survives the physical reference selection");
       check(tree.selectedObjects().join(",") == "project:former", "Source selection highlights its forming tooling");
@@ -77,7 +79,7 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
       scene.selection.selectedCadFaceIndex = face;
       check(tree.selectedObjects().join(",") == "project:former", "Picking a source face resolves its forming tooling");
       var faceNode:Null<materia.scene.NodeId> = null;
-      for (entry in scene.presentation.sourceFaces.entries) {
+      for (entry in CadRenderContributor.of(scene.renderContributors).sourceFaces.entries) {
         if (entry.face == face) faceNode = entry.node;
       }
       if (faceNode == null) throw "Missing source-face overlay";
@@ -99,9 +101,10 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
         scene.renderSnapshot();
       }).dispose();
       scene.prepareFrame();
-      check(scene.presentation.sourceFaces.active.length == 1, "Whole casting highlights use one overlay");
+      check(CadRenderContributor.of(scene.renderContributors).sourceFaces.active.length == 1,
+        "Whole casting highlights use one overlay");
       var borrowed = false;
-      for (entry in scene.presentation.sourceFaces.entries) {
+      for (entry in CadRenderContributor.of(scene.renderContributors).sourceFaces.entries) {
         if (entry.face < 0) {
           borrowed = !entry.owned
             && entry.geometry == scene.runtimeFor("project:casting").geometry;
@@ -110,7 +113,7 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
       check(borrowed, "Whole-part highlights reuse the existing geometry resource");
       scene.replaceObjects([], "scene");
       scene.prepareFrame();
-      check(!scene.presentation.sourceFaces.entries.keys().hasNext(),
+      check(!CadRenderContributor.of(scene.renderContributors).sourceFaces.entries.keys().hasNext(),
         "Removed source occurrences retire owned overlays without disposing borrowed geometry twice");
     }
     println("Mold source links: " + checks + " checks passed");

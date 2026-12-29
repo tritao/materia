@@ -2,6 +2,11 @@ package app.workbench;
 
 import app.core.ui.ForwardingSceneSurface;
 import app.scene.EditorScene;
+import materia.cad.ui.CadRenderContributor.CadOverlayScene;
+import materia.cad.ui.CosmeticThreadPresentation.CosmeticThreadHost;
+import materia.cad.ui.SourceFacePresentation.SourceFaceHost;
+import app.workbench.SceneCadOverlayHosts.SceneCosmeticThreadHost;
+import app.workbench.SceneCadOverlayHosts.SceneSourceFaceHost;
 import materia.cad.Shape;
 import materia.cad.modeling.Plane;
 import materia.cad.parametric.Feature;
@@ -20,10 +25,11 @@ import haxeon.ui.editing.EditorDocument;
 import materia.project.SceneSourceMap;
 import materia.project.scene.SceneObjectData;
 import materia.scene.GeometryData;
+import materia.scene.NodeId;
 import std.Observable;
 
 /** The CAD features, sketches, and part projects of one `EditorScene`: their state and the surface CAD tools edit. */
-class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPickingSurface implements Observable {
+class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPickingSurface implements CadOverlayScene implements Observable {
   public final document:EditorDocument;
   internal var pendingChoice:Null<PendingReferenceChoice> = null;
   internal final sketchController:SketchEditController;
@@ -45,6 +51,11 @@ class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPicking
     document = scene.document;
     sketchController = SketchEditController(() -> scene.refreshSelectionRevision());
   }
+
+  // ---- Detail overlays ----
+  public function cosmeticThreadHost():CosmeticThreadHost return SceneCosmeticThreadHost(scene);
+  public function sourceFaceHost(detailNode:(String, Int) -> Null<NodeId>):SourceFaceHost
+    return SceneSourceFaceHost(scene, detailNode);
 
   // ---- Part project ----
   public var part:Null<HxonPartProject> {

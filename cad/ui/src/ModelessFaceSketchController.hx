@@ -1084,7 +1084,7 @@ class ModelessFaceSketchInput implements ViewportInputHandler {
   /** Before the sketch handler, which also answers for a part's shown but unedited sketch. */
   public function priority():Int return ViewportInputHandlers.PRIORITY_SKETCH + 10;
 
-  static function controller(host:ViewportInputHost):Null<ModelessFaceSketchController> {
+  @:borrowed static function controller(host:ViewportInputHost):Null<ModelessFaceSketchController> {
     final scene = CadSceneSurfaces.of(host.sceneSurface());
     final found = scene?.extensions?.get(ModelessFaceSketchController.KEY);
     return found?.engaged == true ? found : null;

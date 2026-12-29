@@ -1,9 +1,5 @@
 package app.project;
 
-import materia.bim.ui.ArchitectureSession;
-import materia.sim.blueprint.ui.BlueprintAssemblySession;
-import materia.bim.ui.SiteSession;
-import materia.sim.ui.SensorConfiguration;
 import app.headless.GeneratedAssemblyScene;
 import app.persistence.DesignFiles;
 import app.persistence.DesignFiles.DesignFileState;
@@ -14,7 +10,6 @@ import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ProjectSceneRecord;
 import app.persistence.SceneCodec;
 import app.persistence.ScenePaths;
-import materia.machine.ui.RecipeDocuments;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -69,21 +64,17 @@ typedef GeneratedSceneOptions = {
 class ProjectPersistence {
   /** Transfer an unsaved document across a development module reload. */
   public static function liveState(session:ProjectDocumentSession):String {
-    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
-    final openSite = session.extensions.get(SiteSession.DOC_KEY);
-    final part = session.scene.cad.part;
-    final blueprint = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
-    final source = if (editing != null) editing.accepted else if (openSite != null) openSite.source
-      else if (part != null) part.current.source else blueprint?.source;
-    final designProject = session.designProject;
-    if (source != null) {
+    final open = session.openDocument();
+    if (open != null) {
+      final designProject = session.designProject;
+      final draft = open.draft();
       return Json.print(JsonValue.Object(JsonObject.of([
         JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
-        JsonField("design", JsonValue.Text(part == null ? "design" : "part")),
+        JsonField("design", JsonValue.Text(open.isPart() ? "part" : "design")),
         JsonField("manifest",
           designProject == null ? JsonValue.Null : JsonValue.Text(designProject.path)),
-        JsonField("content", JsonValue.Text(source)),
-        JsonField("draft", editing == null ? JsonValue.Null : JsonValue.Text(editing.draft)),
+        JsonField("content", JsonValue.Text(open.source())),
+        JsonField("draft", draft == null ? JsonValue.Null : JsonValue.Text(draft)),
         JsonField("layers", JsonValue.List([for (layer in session.variant?.layers ?? [])
           JsonValue.List([JsonValue.Text(layer.path), JsonValue.Text(layer.document.source)])])),
         JsonField("saved", session.savedSource == null ? JsonValue.Null : JsonValue.Text(session.savedSource)),
@@ -97,12 +88,12 @@ class ProjectPersistence {
       JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
       JsonField("destination", JsonValue.Text(destination)),
       JsonField("content", JsonValue.Text(SceneCodec.encode(session.scene,
-        SensorConfiguration.of(session), {
+        session.surfaces.sensorRecords(), {
           script: session.scriptOwnership?.record(),
           project: project?.record,
           authoredObjects: project?.authored,
           customMaterials: session.customMaterials,
-          recipeDocument: RecipeDocuments.encode(session.recipeDocument),
+          recipeDocument: session.surfaces.encodeRecipe(session.recipeDocument),
           robotMotions: session.robotMotions
         }))),
       JsonField("dirty", JsonValue.Bool(session.isDirty()))
@@ -137,7 +128,7 @@ class ProjectPersistence {
         // An assembly resolves its parts in the project that links it.
         session.openDesign(oldPath, content, owner: linkedAssembly ? owner : null);
         final draft = state.string("draft");
-        if (draft != null && draft != content) session.extensions.get(ArchitectureSession.DOC_KEY)?.input(draft);
+        if (draft != null && draft != content) session.openDocument()?.restoreDraft(draft);
       case null:
         if (destination == null) throw "Live document state has no destination";
         session.openContent(destination, content);
@@ -192,75 +183,28 @@ class ProjectPersistence {
     final destination = file ?? session.path;
     if (destination == null) throw "Choose a filename for this scene";
     final absolute = ScenePaths.checked(destination);
-    final part = session.scene.cad.part;
-    if (part != null) {
-      if (!absolute.endsWith(".part.hxon")) throw "Save a part with the .part.hxon extension";
-      if (part.recovering)
-        throw Exception("Repair the unresolved references and apply the rebuilt part before saving");
-      if (part.hasDraftChanges) throw Exception("Apply or cancel feature edits before saving");
-      // A draft that changed nothing has nothing to lose.
-      if (part.editingFeature) part.cancelFeature();
-      writeDesign(session, absolute, part.current.source);
+    final open = session.openDocument();
+    if (open != null) {
+      open.save(absolute, source -> writeDesign(session, absolute, source));
       session.setPath(absolute);
-      session.document.markSaved();
-      session.scene.cad.markSaved();
-      return;
-    }
-    final blueprint = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
-    if (blueprint != null) {
-      if (!absolute.endsWith(".assembly.hxon") && !absolute.endsWith(".hxon"))
-        throw "Save a blueprint assembly with the .assembly.hxon extension";
-      // First, since the assembly can refer to ports that were added to its parts.
-      if (blueprint.savePartEdits() is Err(reason)) throw Exception(reason);
-      writeDesign(session, absolute, blueprint.source);
-      blueprint.markSaved(absolute);
-      session.setPath(absolute);
-      session.document.markSaved();
-      session.scene.cad.markSaved();
-      return;
-    }
-    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
-    if (editing != null) {
-      if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
-        || absolute.endsWith(".project.hxon")) {
-        throw "Choose a building .hxon file";
-      }
-      editing.submit();
-      if (editing.draft != editing.accepted) throw editing.message;
-      writeDesign(session, absolute, editing.accepted);
-      session.setPath(absolute);
-      session.document.markSaved();
-      session.scene.cad.markSaved();
-      return;
-    }
-    final openSite = session.extensions.get(SiteSession.DOC_KEY);
-    if (openSite != null) {
-      if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
-        || absolute.endsWith(".project.hxon")) {
-        throw "Choose a site .hxon file";
-      }
-      writeDesign(session, absolute, openSite.source);
-      session.setPath(absolute);
-      session.document.markSaved();
-      session.scene.cad.markSaved();
+      session.markSaved();
       return;
     }
     if (absolute.endsWith(".hxon")) throw "A scene cannot overwrite an HXON document";
     final project = session.projectReference == null ? null : projectSaveData(session, absolute);
     AtomicWrite.text(absolute,
       SceneCodec.encode(session.scene,
-      SensorConfiguration.of(session), {
+      session.surfaces.sensorRecords(), {
         script: session.scriptOwnership?.record(),
         project: project?.record,
         authoredObjects: project?.authored,
         customMaterials: session.customMaterials,
-        recipeDocument: RecipeDocuments.encode(session.recipeDocument),
+        recipeDocument: session.surfaces.encodeRecipe(session.recipeDocument),
         robotMotions: session.robotMotions
       }));
     // Do not move the savepoint or change the document path until publication succeeds.
     session.setPath(absolute);
-    session.document.markSaved();
-    session.scene.cad.markSaved();
+    session.markSaved();
     session.scriptOwnership?.markSaved();
   }
 
@@ -275,34 +219,9 @@ class ProjectPersistence {
   public static function saveAsResolved(session:ProjectDocumentSession, file:String):Void {
     final absolute = ScenePaths.checked(file);
     DesignFiles.checkResolvedDestination(session.variant, absolute);
-    final part = session.scene.cad.part;
-    if (part != null) {
-      if (!absolute.endsWith(".part.hxon")) throw "Save a part with the .part.hxon extension";
-      if (part.recovering)
-        throw Exception("Repair the unresolved references and apply the rebuilt part before saving");
-      if (part.hasDraftChanges) throw Exception("Apply or cancel feature edits before saving");
-      AtomicWrite.text(absolute, part.current.source);
-      return;
-    }
-    final blueprint = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
-    if (blueprint != null) {
-      if (!absolute.endsWith(".assembly.hxon") && !absolute.endsWith(".hxon"))
-        throw "Save a blueprint assembly with the .assembly.hxon extension";
-      AtomicWrite.text(absolute, blueprint.source);
-      return;
-    }
-    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
-    if (editing != null) {
-      if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
-        || absolute.endsWith(".project.hxon")) {
-        throw "Choose a building .hxon file";
-      }
-      editing.submit();
-      if (editing.draft != editing.accepted) throw editing.message;
-      AtomicWrite.text(absolute, editing.accepted);
-      return;
-    }
-    throw Exception("Save As Resolved applies only to HXON design documents");
+    final open = session.openDocument()
+      ?? throw Exception("Save As Resolved applies only to HXON design documents");
+    AtomicWrite.text(absolute, open.resolvedSource(absolute));
   }
 
   /** The files behind the session's design, as `DesignFiles` checks them. */
@@ -323,7 +242,7 @@ class ProjectPersistence {
     final reference = session.projectReference;
     if (recipe == null || reference == null) throw "This project has no editable recipe document";
     final saved = projectSaveData(session, session.path ?? reference + ".materia");
-    ProjectSceneInstaller.refreshRecipeScene(session, reference, RecipeDocuments.encode(recipe), saved);
+    ProjectSceneInstaller.refreshRecipeScene(session, reference, session.surfaces.encodeRecipe(recipe), saved);
   }
 
   public static function projectSaveData(session:ProjectDocumentSession,

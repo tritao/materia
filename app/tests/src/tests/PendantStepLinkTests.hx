@@ -1,6 +1,7 @@
 package tests;
 
 import app.scene.EditorSceneTree;
+import materia.cad.ui.CadRenderContributor;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
@@ -48,11 +49,11 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
         tree.selectKey("source:" + feature.id);
         check(tree.selectionKey() == "source:" + feature.id, "Selecting " + feature.label + " keeps the step selected");
         scene.prepareFrame();
-        final active = scene.presentation.sourceFaces.active.length;
+        final active = CadRenderContributor.of(scene.renderContributors).sourceFaces.active.length;
         check(active == feature.faces.length,
           feature.label + ": " + active + " faces lit for " + feature.faces.length + " declared");
         final shown = Map<Int, Bool>();
-        for (entry in scene.presentation.sourceFaces.entries) {
+        for (entry in CadRenderContributor.of(scene.renderContributors).sourceFaces.entries) {
           if (entry.face >= 0) shown.set(entry.face, true);
         }
         for (face in feature.faces) check(shown.exists(face), feature.label + ": face " + face + " is not highlighted");

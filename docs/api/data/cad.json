@@ -55197,6 +55197,40 @@
      "doc": "Tracked native geometry handle paired with its CAD display-edge geometry data."
     },
     {
+     "name": "CadDocumentLifecycle",
+     "kind": "class",
+     "file": "cad/ui/src/CadDocumentLifecycle.hx",
+     "implements": [
+      "DocumentLifecycleContributor"
+     ],
+     "doc": "Saving, reloading, and creating `.part.hxon` documents.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "openDocument",
+       "kind": "method",
+       "signature": "(session:DocumentLifecycleSession):Null<OpenDocument>",
+       "doc": "The open document, when it is one of this kit's."
+      },
+      {
+       "name": "documentTemplate",
+       "kind": "method",
+       "signature": "(kind:String, _name:Null<String>):Null<String>",
+       "doc": "The source of a new document of `kind` (\"part\" or \"building\"), or null when another kit makes it."
+      },
+      {
+       "name": "onDocumentCreated",
+       "kind": "method",
+       "signature": "(session:DocumentLifecycleSession, kind:String):Void",
+       "doc": "A document made from `documentTemplate` was opened."
+      }
+     ]
+    },
+    {
      "name": "CadDocumentSession",
      "kind": "class",
      "file": "cad/ui/src/CadDocumentSession.hx",
@@ -56589,6 +56623,25 @@
      ]
     },
     {
+     "name": "CadOverlayScene",
+     "kind": "interface",
+     "file": "cad/ui/src/CadRenderContributor.hx",
+     "doc": "What the CAD overlays read from the scene; implemented by the scene's CAD surface.",
+     "fields": [
+      {
+       "name": "cosmeticThreadHost",
+       "kind": "method",
+       "signature": "():CosmeticThreadHost"
+      },
+      {
+       "name": "sourceFaceHost",
+       "kind": "method",
+       "signature": "(detailNode:(String, Int) -> Null<NodeId>):SourceFaceHost",
+       "doc": "`detailNode` is the thread or detail overlay drawn over a face, which a source highlight must not cover."
+      }
+     ]
+    },
+    {
      "name": "CadPartCreation",
      "kind": "class",
      "file": "cad/ui/src/CadPartCreation.hx",
@@ -56937,7 +56990,7 @@
      "implements": [
       "SceneRenderContributor"
      ],
-     "doc": "Scene render contributor handling CAD sketch-draft restoration on scene load, display-edge mode\ntracking across single and batched geometry uploads, and cleanup on scene disposal.",
+     "doc": "Scene render contributor handling CAD sketch-draft restoration on scene load, display-edge mode\ntracking across single and batched geometry uploads, cosmetic-thread and source-face overlays, and cleanup on\nscene disposal.",
      "fields": [
       {
        "name": "ID",
@@ -56947,9 +57000,115 @@
        "final": true
       },
       {
+       "name": "sourceFaces",
+       "kind": "var",
+       "signature": ":SourceFacePresentation",
+       "final": true
+      },
+      {
+       "name": "threads",
+       "kind": "var",
+       "signature": ":CosmeticThreadPresentation",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(contributors:SceneRenderContributors):CadRenderContributor",
+       "static": true,
+       "doc": "The CAD contributor of a scene, which holds its thread and source-face overlays."
+      },
+      {
+       "name": "prepareFrame",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, details:Bool):Void",
+       "doc": "Builds the overlays of this frame; `details` is whether surface details are shown."
+      },
+      {
+       "name": "prepareDetails",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Void",
+       "doc": "Builds surface details ahead of the first frame."
+      },
+      {
+       "name": "hasLiveDisplays",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "advanceLiveDisplays",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, nowMs:Int, controls:LiveInputs):Bool",
+       "doc": "Redraws live displays; true when a picture changed."
+      },
+      {
+       "name": "takeLiveDisplayNotices",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "takeLiveJogs",
+       "kind": "method",
+       "signature": "():Array<LiveJog>"
+      },
+      {
+       "name": "selectionOverlayNodes",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, details:Bool):Array<NodeId>",
+       "doc": "Overlay nodes drawn with the selection material in this frame."
+      },
+      {
+       "name": "configureView",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, view:SceneView, details:Bool):Void",
+       "doc": "Sets the visibility and materials of overlays in `view`, after the selection is applied."
+      },
+      {
+       "name": "faceDetailNode",
+       "kind": "method",
+       "signature": "(id:String, face:Int):Null<NodeId>",
+       "doc": "The overlay that draws face `face` of object `id` and so takes its hover highlight, or null."
+      },
+      {
+       "name": "presentDetails",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, view:SceneView, details:Bool):Void",
+       "doc": "Shows detail overlays in `view`, after the hover highlight is applied."
+      },
+      {
+       "name": "overlayNodesFor",
+       "kind": "method",
+       "signature": "(id:String):Array<NodeId>",
+       "doc": "Overlay nodes that follow the pose of object `id`."
+      },
+      {
+       "name": "overlayObjectFor",
+       "kind": "method",
+       "signature": "(node:NodeId):Null<String>",
+       "doc": "The object a picked overlay node highlights, or null when `node` is no overlay of this contributor."
+      },
+      {
+       "name": "overlayFaceFor",
+       "kind": "method",
+       "signature": "(node:NodeId):Int",
+       "doc": "The face a picked overlay node highlights, or -1."
+      },
+      {
+       "name": "childNodesFor",
+       "kind": "method",
+       "signature": "(_host:SceneRenderHost, id:String):Array<NodeId>",
+       "doc": "Extra child nodes owned beneath object `id` that must be destroyed with `id` during reconciliation."
+      },
+      {
+       "name": "releaseDetails",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String):Void",
+       "doc": "Releases the detail overlays of an object that reconciliation retired."
       },
       {
        "name": "id",

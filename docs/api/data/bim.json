@@ -13279,6 +13279,40 @@
      ]
     },
     {
+     "name": "BimDocumentLifecycle",
+     "kind": "class",
+     "file": "aec/bim/ui/src/BimDocumentLifecycle.hx",
+     "implements": [
+      "DocumentLifecycleContributor"
+     ],
+     "doc": "Saving, reloading, and creating building and site documents.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "openDocument",
+       "kind": "method",
+       "signature": "(session:DocumentLifecycleSession):Null<OpenDocument>",
+       "doc": "The open document, when it is one of this kit's."
+      },
+      {
+       "name": "documentTemplate",
+       "kind": "method",
+       "signature": "(kind:String, name:Null<String>):Null<String>",
+       "doc": "The source of a new document of `kind` (\"part\" or \"building\"), or null when another kit makes it."
+      },
+      {
+       "name": "onDocumentCreated",
+       "kind": "method",
+       "signature": "(session:DocumentLifecycleSession, kind:String):Void",
+       "doc": "A document made from `documentTemplate` was opened."
+      }
+     ]
+    },
+    {
      "name": "BimDocumentOpeners",
      "kind": "class",
      "file": "aec/bim/ui/src/BimDocumentOpeners.hx",

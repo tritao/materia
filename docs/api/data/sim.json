@@ -6232,6 +6232,34 @@
      ]
     },
     {
+     "name": "BlueprintDocumentLifecycle",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/BlueprintDocumentLifecycle.hx",
+     "implements": [
+      "DocumentLifecycleContributor"
+     ],
+     "doc": "Saving and reloading `.assembly.hxon` documents, and attaching the overlay documents of design variants.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "openDocument",
+       "kind": "method",
+       "signature": "(session:DocumentLifecycleSession):Null<OpenDocument>",
+       "doc": "The open document, when it is one of this kit's."
+      },
+      {
+       "name": "attachVariantDocuments",
+       "kind": "method",
+       "signature": "(session:DocumentLifecycleSession, documents:Array<VariantDocumentSpec>):Void",
+       "doc": "Replaces the overlay documents attached to `session`. Throws when one is invalid."
+      }
+     ]
+    },
+    {
      "name": "BlueprintDocumentOpeners",
      "kind": "class",
      "file": "sim/sim/blueprint/ui/src/BlueprintDocumentOpeners.hx",
@@ -16759,7 +16787,7 @@
      "file": "sim/sim/ui/src/SensorConfiguration.hx",
      "implements": [
       "Observable",
-      "Disposable"
+      "DocumentBoundState"
      ],
      "doc": "Editable RobotKit sensor model used by Materia's sensor panel.",
      "fields": [

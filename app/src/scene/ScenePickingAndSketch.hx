@@ -62,7 +62,7 @@ class ScenePickingAndSketch {
     final id = idForHit(s, hit);
     s.select(id);
     final previous = s.selection.pickedFace;
-    final overlay = s.presentation.sourceFaces.face(hit.node());
+    final overlay = s.renderContributors.overlayFaceFor(hit.node());
     s.selection.pickedFace = pickedFaceOf(s, id, s.object(id), hit, overlay >= 0 ? overlay : hit.subelement());
     final focused = syncPartPick(s, id);
     if (focused || !samePickedFace(previous, s.selection.pickedFace)) s.selection.changed(s);
@@ -126,7 +126,7 @@ class ScenePickingAndSketch {
     CadSketchPicking.clearSelectedCadFace(s.cad);
     final item = s.object(id);
     var subelement = hit.subelement();
-    final sourceFace = s.presentation.sourceFaces.face(hit.node());
+    final sourceFace = s.renderContributors.overlayFaceFor(hit.node());
     if (sourceFace >= 0) subelement = sourceFace;
     if (item != null) s.renderContributors.notifyObjectPicked(s, id, subelement);
     if (item != null && (s.isCadKind(item.kind)
@@ -197,7 +197,7 @@ class ScenePickingAndSketch {
 
   static function idForHit(s:EditorScene, hit:PickResult):String {
     var id = s.bridge.idForNode(hit.node());
-    if (id == null) id = s.presentation.sourceFaces.owner(hit.node());
+    if (id == null) id = s.renderContributors.overlayObjectFor(hit.node());
     return id ?? "scene";
   }
 

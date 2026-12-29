@@ -297,7 +297,8 @@ internal class EditorSceneRenderBridge {
   public static function advanceLiveDisplays(owner:EditorScene, controls:LiveInputs):Bool {
     final now = std.time.Clock.unixTime();
     if (owner.liveDisplayClock < 0) owner.liveDisplayClock = now;
-    return owner.presentation.advanceLiveDisplays(owner, ((now - owner.liveDisplayClock) * 1000).toInt(), controls);
+    return owner.renderContributors.advanceLiveDisplays(owner, ((now - owner.liveDisplayClock) * 1000).toInt(),
+      controls);
   }
 
   public static function publish(owner:EditorScene,

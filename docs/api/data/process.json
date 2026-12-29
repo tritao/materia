@@ -1788,6 +1788,265 @@
      "doc": "A suction head's seal assumptions and the CAD cups that touch parts."
     },
     {
+     "name": "SceneArtifactTorch",
+     "kind": "typedef",
+     "file": "robotics/process/src/SceneArtifactWelding.hx",
+     "fields": [
+      {
+       "name": "depositionEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "efficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "groundedWork",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "maxCurrentA",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxWireSpeedMPerMin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stickoutMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "voltageChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "wireDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wireSpeedChannel",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "The welder a `torch` robot tool runs on. `wireSpeedChannel` (metres per minute) and `voltageChannel` (volts)\nare its analogue setpoints. The weld circuit closes through the occurrences in `groundedWork` (the work\nclamp's member and what is welded to it); the arc strikes only against them. `maxCurrentA` is the supply's\nrating, `efficiency` the fraction of the mains power it delivers to the arc, `wireDiameterMm` the wire's\ndiameter and `stickoutMm` the wire's extension past the contact tip. `maxWireSpeedMPerMin` is the feeder's top\nwire speed and `depositionEfficiency` the fraction of the melted wire that reaches the weld; the weld steps' recipes\nwere made for this wire, and the simulated weld deposits with the same figure."
+    },
+    {
+     "name": "SceneArtifactWeld",
+     "kind": "typedef",
+     "file": "robotics/process/src/SceneArtifactWelding.hx",
+     "fields": [
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "legSize",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "metal",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "passes",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactWeldPass>"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactWeldSegment>"
+      },
+      {
+       "name": "trackingSensor",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "A weld to run and how. What is welded is a result of the CAD, never authored: `path` is the seams as the CAD\nfound them, run one after the other as one weld (a straight seam is a path of one segment, the four sides of a\ntube a path of four), and the rest is what the generator derived from them, so a player needs no CAD to weld\nthem. Lengths are metres, whatever the scene's unit.\n- `path` is the segments in order, each starting where the one before ends. The torch strikes the arc at the\nstart of the first, keeps it up along the whole path and ends it at the end of the last. Where one segment's\ntorch angles differ from the next one's, as at the corner of a tube, the torch turns from one to the other\nas it passes the joint. All passes share this CAD path and together deposit the requested leg.\n- `frame` is the occurrence the path is relative to, the workpiece's reference member: every pose and normal in the\npath is in that occurrence's own frame (metres, with its normals turned with it). A player finds the occurrence where it\nstands when the step starts and places the path by it, so the weld follows a workpiece that is not where it was\ndesigned. Without a `frame` the path is in the assembly as designed (the form welds took before it existed).\n- `metal` is the occurrence that carries the weld metal: the part the bead is shown on as the welder lays it.\n- `legSize` is the leg the weldment asks for.\n- `passes` give ordered processes, face offsets, weaving and cooling over that path. The generator derives\ntheir deposited areas from the target leg; the measured final leg is checked against that target."
+    },
+    {
+     "name": "SceneArtifactWeldFace",
+     "kind": "typedef",
+     "file": "robotics/process/src/SceneArtifactWelding.hx",
+     "fields": [
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Physical CAD identity is separate from a seam's display name."
+    },
+    {
+     "name": "SceneArtifactWeldPass",
+     "kind": "typedef",
+     "file": "robotics/process/src/SceneArtifactWelding.hx",
+     "fields": [
+      {
+       "name": "interpassDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":SceneArtifactWeldProcess"
+      },
+      {
+       "name": "weave",
+       "kind": "var",
+       "signature": ":SceneArtifactWeldWeave",
+       "optional": true
+      }
+     ],
+     "doc": "Ordered passes over the CAD path. Offsets are metres along its two outward face normals."
+    },
+    {
+     "name": "SceneArtifactWeldProcess",
+     "kind": "typedef",
+     "file": "robotics/process/src/SceneArtifactWelding.hx",
+     "fields": [
+      {
+       "name": "approach",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "burnback",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "craterDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "startDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "travelSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "voltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wireSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "How a seam is welded: the wire speed (metres per minute) and voltage (volts) of the arc, the travel\nspeed along the seam (metres per second), and the sequence around it. The torch approaches from `approach`\nmetres out along the wire, strikes the arc at the start and holds until it is established, dwells\n`startDwell` seconds, travels the seam, dwells `craterDwell` seconds at its end to fill the crater, stops the\nwire, lets the arc burn back for `burnback` seconds, and retracts."
+    },
+    {
+     "name": "SceneArtifactWeldSegment",
+     "kind": "typedef",
+     "file": "robotics/process/src/SceneArtifactWelding.hx",
+     "fields": [
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactWeldFace>"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "normals",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>"
+      },
+      {
+       "name": "seam",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":SceneArtifactTorchPose"
+      },
+      {
+       "name": "stop",
+       "kind": "var",
+       "signature": ":SceneArtifactTorchPose"
+      }
+     ],
+     "doc": "One primitive of a weld path, the piece of a seam the CAD found. `kind` says what shape it is: only a `line` so far,\nstraight from `start` to `stop` with the torch holding its orientation; an `arc` for a curved seam would add its\ncentre and sweep, and be another kind.\n- `seam` is its name as the CAD found it (`member:face|member:face`, the two faces the weld metal fills against,\neach in the geometry of the occurrence `member`).\n- `faces` carry the two CAD member/face identities; consumers never parse `seam`.\n- `joint` is how the members meet; only a `fillet` is deposited so far.\n- `start` and `stop` are the poses of the wire tip at the two ends: +Z along the wire out of the torch, +X along\nthe direction of travel as far as it is square to the wire. They carry the work and travel angles.\n- `normals` are the two faces' outward unit normals, which say where the weld metal sits (the fillet\nfills the corner they leave open)."
+    },
+    {
+     "name": "SceneArtifactWeldWeave",
+     "kind": "typedef",
+     "file": "robotics/process/src/SceneArtifactWelding.hx",
+     "fields": [
+      {
+       "name": "amplitude",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cyclesPerMetre",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "edgeDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pattern",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Frequency is spatial, so timing changes never change the authored weave."
+    },
+    {
      "name": "SuctionArtifact",
      "kind": "class",
      "file": "robotics/process/src/SuctionArtifact.hx",
@@ -3726,6 +3985,65 @@
       }
      ],
      "doc": "The setpoint `prepare` writes: the voltage, in volts. The wire speed comes with the process records."
+    },
+    {
+     "name": "WeldingArtifact",
+     "kind": "class",
+     "file": "robotics/process/src/WeldingArtifact.hx",
+     "doc": "Welding as scene artifact extensions: the welder on its `torch` robot tool and the seam on each `weld` step.\n`validate` checks them against the artifact that carries them; the artifact codec itself does not.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "TORCH",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "weldExtension",
+       "kind": "method",
+       "signature": "(weld:SceneArtifactWeld):SceneArtifactExtension",
+       "static": true
+      },
+      {
+       "name": "torchExtension",
+       "kind": "method",
+       "signature": "(welder:SceneArtifactTorch):SceneArtifactExtension",
+       "static": true
+      },
+      {
+       "name": "weld",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Null<SceneArtifactWeld>",
+       "static": true
+      },
+      {
+       "name": "torch",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool):Null<SceneArtifactTorch>",
+       "static": true
+      },
+      {
+       "name": "validator",
+       "kind": "method",
+       "signature": "():SceneArtifactExtensionValidator",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):Void",
+       "static": true,
+       "doc": "Check every welding record of an artifact whose header the project core has already validated."
+      }
+     ]
     },
     {
      "name": "WeldingPlanRunner",

@@ -1,6 +1,6 @@
 package app.project;
 
-import app.core.ui.SceneSurface;
+import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectMaterializer;
 import app.persistence.ProjectDeltas.ProjectSaveData;
@@ -9,22 +9,11 @@ import app.persistence.ProjectSceneRecord;
 import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
-import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.cad.modeling.AssemblyState;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
-import materia.machine.ui.ExtrusionFrameEditing.ResizedFramePayload;
-import materia.machine.ui.ProcessJobCapabilities;
-import materia.machine.ui.RecipeDocuments;
-import materia.machine.ui.SceneArtifactValidators;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
-import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.SceneObjectData;
 import materia.scene.GeometryData;
-import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneInstall;
-import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneTarget;
-import materia.sim.ui.SensorConfiguration;
 import std.json.JsonObject;
 
 /** Installs generated and materialized projects as the live scene, sensors and assembly of a `ProjectDocumentSession`. */
@@ -54,9 +43,7 @@ class ProjectSceneInstaller {
       artifactExtensions: generated.extensions,
       patternTexturesBySnapshot: generated.patternTexturesBySnapshot
     });
-    ProcessJobCapabilities.attachGenerated((kind,
-      capability) -> _ = session.surfaces.contributors.attachCapability(kind, capability),
-      generated);
+    session.surfaces.attachGeneratedJobs(generated);
     session.setProjectVariant(generated.projectVariant);
     session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
     session.scene.sourceMap = generated.sourceMap;
@@ -115,10 +102,10 @@ class ProjectSceneInstaller {
     final next = EditorScene(data, nextDocument, null, GeneratedMeshes(geometryBySnapshot, patternTexturesBySnapshot),
       plugins: session.plugins, objectKinds: session.objectKinds);
     if (reference != null) next.configureComponentFinishes(data);
-    var nextSensors:SensorConfiguration;
-    var createdSensors:Null<SensorConfiguration> = null;
+    var nextSensors:DocumentBoundState;
+    var createdSensors:Null<DocumentBoundState> = null;
     try {
-      nextSensors = SensorConfiguration(null, nextDocument, assemblyDefinition != null);
+      nextSensors = session.surfaces.createSensors(nextDocument, empty: assemblyDefinition != null);
       createdSensors = nextSensors;
     } catch (error:Exception) {
       next.dispose();
@@ -137,7 +124,7 @@ class ProjectSceneInstaller {
       nextSensors?.dispose();
       throw error;
     }
-    final nextRecipe = RecipeDocuments.decode(recipeText);
+    final nextRecipe = session.surfaces.decodeRecipe(recipeText);
     ProjectSessionLifecycle.replace(session, {
       scene: next,
       sensors: nextSensors,
@@ -177,8 +164,8 @@ class ProjectSceneInstaller {
       ?snapshot:ProjectManifestSnapshot):Void {
     final opened = ProjectMaterializer.open(absolute, root, project, materials, {
       snapshot: snapshot,
-      recipes: RecipeDocuments.materializerReconciler(),
-      validation: ValidateExtensions(SceneArtifactValidators.all())
+      recipes: session.surfaces.recipeReconciler(),
+      validation: session.artifactValidation()
     });
     final generated = opened.content.generated;
     final stateRecord = opened.content.assemblyState;
@@ -186,17 +173,16 @@ class ProjectSceneInstaller {
     final baseline = generated.objects;
     final nextDocument = ProjectDocumentSession.createDocument();
     var next:EditorScene;
-    var nextSensors:SensorConfiguration;
+    var nextSensors:DocumentBoundState;
     var createdScene:Null<EditorScene> = null;
-    var createdSensors:Null<SensorConfiguration> = null;
+    var createdSensors:Null<DocumentBoundState> = null;
     try {
       next = EditorScene(opened.content.objects, nextDocument, null,
         GeneratedMeshes(generated.geometryBySnapshot, generated.patternTexturesBySnapshot), plugins: session.plugins,
         objectKinds: session.objectKinds);
       createdScene = next;
       next.configureComponentFinishes(baseline);
-      nextSensors = SensorConfiguration(SceneCodec.decodeSensorsRoot(root),
-        nextDocument,
+      nextSensors = session.surfaces.createSensors(nextDocument, SceneCodec.decodeSensorsRoot(root),
         generated.assemblyDefinition != null);
       createdSensors = nextSensors;
     } catch (error:Exception) {
@@ -214,7 +200,7 @@ class ProjectSceneInstaller {
       nextSensors?.dispose();
       throw error;
     }
-    final nextRecipe = RecipeDocuments.decode(generated.recipeDocument);
+    final nextRecipe = session.surfaces.decodeRecipe(generated.recipeDocument);
     ProjectSessionLifecycle.replace(session, {
       scene: next,
       sensors: nextSensors,
@@ -256,9 +242,7 @@ class ProjectSceneInstaller {
       cellSignals: generated.signals,
       artifactExtensions: generated.extensions
     });
-    ProcessJobCapabilities.attachGenerated((kind,
-      capability) -> _ = session.surfaces.contributors.attachCapability(kind, capability),
-      generated);
+    session.surfaces.attachGeneratedJobs(generated);
   }
 
   public static function refreshRecipeScene(session:ProjectDocumentSession,
@@ -266,7 +250,7 @@ class ProjectSceneInstaller {
       encodedRecipe:Null<String>,
       saved:ProjectSaveData):Void {
     final next = ProjectMaterializer.regenerate(reference, encodedRecipe, saved, session.authoredPresentation,
-      session.customMaterials, ValidateExtensions(SceneArtifactValidators.all()));
+      session.customMaterials, session.artifactValidation());
     final generated = next.generated;
     // Refuse a rebuild that does not fit before the scene changes.
     final nextState = generated.assemblyDefinition == null
@@ -294,12 +278,12 @@ class ProjectSceneInstaller {
       meshes:Map<String, GeometryData>, absolute:Null<String>, viewOnly:Bool = false):Void {
     final owner = ProjectDocumentSession.createDocument();
     var next:Null<EditorScene> = null;
-    var nextSensors:Null<SensorConfiguration> = null;
+    var nextSensors:Null<DocumentBoundState> = null;
     var handedOff = false;
     try {
       next = EditorScene(records, owner, null, GeneratedMeshes(meshes), viewOnly:, plugins: session.plugins,
         objectKinds: session.objectKinds);
-      nextSensors = SensorConfiguration(null, owner);
+      nextSensors = session.surfaces.createSensors(owner);
       handedOff = true;
       ProjectSessionLifecycle.replace(session, {
         scene: next,
@@ -322,136 +306,11 @@ class ProjectSceneInstaller {
     final doc = ProjectDocumentSession.createDocument();
     ProjectSessionLifecycle.replace(session, {
       scene: EditorScene([], doc, plugins: session.plugins, objectKinds: session.objectKinds),
-      sensors: SensorConfiguration(null, doc),
+      sensors: session.surfaces.createSensors(doc),
       file: absolute,
       ownership: null,
       document: doc,
       preserveRuntime: false
     });
   }
-
-  public static function installBlueprintScene(session:ProjectDocumentSession,
-      install:BlueprintSceneInstall):BlueprintSceneTarget {
-    final ownerDoc = install.document;
-    var next:Null<EditorScene> = null;
-    var nextSensors:Null<SensorConfiguration> = null;
-    var handedOff = false;
-    try {
-      next = EditorScene(install.records, ownerDoc, null, GeneratedMeshes(install.meshes), viewOnly: true,
-        plugins: session.plugins,
-        objectKinds: session.objectKinds);
-      next.prepareCadDetails();
-      nextSensors = SensorConfiguration(null, ownerDoc);
-      handedOff = true;
-      ProjectSessionLifecycle.replace(session, {
-        scene: next,
-        sensors: nextSensors,
-        file: install.absolute,
-        ownership: null,
-        document: ownerDoc,
-        preserveRuntime: false
-      });
-    } catch (error:Exception) {
-      if (!handedOff) {
-        next?.dispose();
-        nextSensors?.dispose();
-      }
-      throw error;
-    }
-    return EditorBlueprintSceneTarget(next);
-  }
-
-  public static function applyBlueprintAssembly(session:ProjectDocumentSession,
-      definition:Null<AssemblyDefinition>, state:Null<AssemblyState>,
-      centers:Null<Map<String, Array<Float>>>, metresPerUnit:Float,
-      physical:Null<AssemblyPhysicalData>):Void {
-    session.setProjectPhysical(physical);
-    session.configureAssembly(session.scene, definition);
-    session.installAssemblyRuntime(definition, state, centers, metresPerUnit);
-  }
-
-  public static function extrusionFrameResizeContext(session:ProjectDocumentSession):ExtrusionFrameResizeContext {
-    final reference = session.projectReference;
-    if (reference == null) throw "Frame project has no source reference";
-    final saved = session.projectSaveData(session.path ?? reference + ".materia");
-    final baseline = session.projectBaseline;
-    final definitionBefore = session.projectAssemblyDefinition;
-    final centers = session.assemblyLocalCentersByDefinition;
-    final recipeBefore = session.recipeDocument;
-    final runtime = session.assemblyRuntime;
-    final physical = session.projectPhysical;
-    if (baseline == null || definitionBefore == null || centers == null || recipeBefore == null
-      || runtime == null || physical == null) {
-      throw "Frame project snapshot is incomplete";
-    }
-    final before = GeneratedAssemblyScene {
-      objects = baseline,
-      geometryBySnapshot = session.scene.generatedGeometry.copy(),
-      assemblyDefinition = definitionBefore,
-      assemblyState = runtime.record(),
-      localCentersByDefinition = centers,
-      metresPerUnit = session.assemblyMetresPerUnit,
-      physical,
-      recipeDocument = RecipeDocuments.encode(recipeBefore),
-      faceDescriptorsByDefinition = session.assemblyFaceDescriptors
-    };
-    return {
-      saved: saved,
-      before: before,
-      recipeBefore: recipeBefore,
-      runtime: runtime,
-      materials: session.customMaterials
-    };
-  }
-
-  public static function applyResizedFrame(session:ProjectDocumentSession, payload:ResizedFramePayload):Void {
-    final oldRecipe = session.recipeDocument;
-    try {
-      session.scene.refreshGenerated(payload.data, payload.evaluated.geometryBySnapshot);
-      session.setRecipeDocument(payload.recipe);
-      session.projectBaseline = payload.evaluated.objects;
-      session.configureAssembly(session.scene, payload.definition);
-      session.installAssemblyRuntime(payload.definition, payload.state, payload.evaluated.localCentersByDefinition,
-        payload.evaluated.metresPerUnit, {
-          dependentJointIds: payload.dependentJointIds,
-          faceDescriptors: payload.evaluated.faceDescriptorsByDefinition
-        });
-      session.setProjectPhysical(payload.evaluated.physical);
-      session.scene.refreshAssemblyProperties();
-    } catch (failure:Exception) {
-      session.setRecipeDocument(oldRecipe);
-      throw failure;
-    }
-  }
-}
-
-private class EditorBlueprintSceneTarget implements BlueprintSceneTarget {
-  public var sceneSurface:SceneSurface {
-    get return scene;
-  }
-
-  public function new(final scene:EditorScene) {}
-
-  public function hasObject(id:String):Bool return scene.object(id) != null;
-
-  public function copyVisibilityOnto(records:Array<SceneObjectData>):Void {
-    for (record in records) {
-      final previous = scene.object(record.id);
-      if (previous != null) {
-        record.visible = previous.visible;
-        record.hiddenBy = previous.hiddenBy.copy();
-      }
-    }
-  }
-
-  public function replaceGeneratedGeometry(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void
-    scene.replaceGeneratedGeometry(records, meshes);
-
-  public function setOccurrenceTransforms(transforms:Array<{
-    id:String,
-    x:Float,
-    y:Float,
-    z:Float,
-    rotation:Array<Float>
-  }>):Void scene.setAssemblyOccurrenceTransforms(transforms);
 }

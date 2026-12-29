@@ -47,10 +47,8 @@ class SceneArtifactExtensions {
   }
 
   public static function validateWith(artifact:SceneArtifactData, validation:SceneArtifactValidation):Void {
-    switch validation {
-      case ValidateExtensions(validators):
-        for (validator in validators) validator(artifact);
-      case SkipExtensions:
+    if (validation is ValidateExtensions(validators)) {
+      for (validator in validators) validator(artifact);
     }
   }
 

@@ -16,5 +16,6 @@ class BimEditorExtension implements EditorExtension {
     contributed -> BimWorkbench.create(contributed))
     .withDefaultHxonOpener(BimDocumentOpeners.buildingOpener())
     .withDefaultHxonOpener(BimDocumentOpeners.siteOpener())
-    .withDefaultFileOpener(IfcFileOpener());
+    .withDefaultFileOpener(IfcFileOpener())
+    .withDocumentLifecycle(() -> BimDocumentLifecycle());
 }

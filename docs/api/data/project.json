@@ -5157,7 +5157,7 @@
      "name": "SceneArtifactCodec",
      "kind": "class",
      "file": "core/project/src/project/SceneArtifactCodec.hx",
-     "doc": "Encoding, decoding, and content digesting for `SceneArtifact` v55 (`@:wire MessagePack` metadata + raw streams).",
+     "doc": "Encoding, decoding, and content digesting for `SceneArtifact` v57 (`@:wire MessagePack` metadata + raw streams).",
      "fields": [
       {
        "name": "MAX_VERTICES",
@@ -5226,12 +5226,6 @@
        "doc": "Decode the portable project settings from JSON without retaining dynamic object graphs."
       }
      ]
-    },
-    {
-     "name": "SceneArtifactController",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactController"
     },
     {
      "name": "SceneArtifactData",
@@ -5332,7 +5326,7 @@
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifactExtension.hx",
      "alias": "(SceneArtifactData) -> Void",
-     "doc": "An extension owner's check of the records it owns, given an artifact whose header the project core has already\nvalidated. It does nothing for an artifact without its records and throws for an invalid one. The artifact codec runs\nnone of these: whoever loads an artifact passes the validators of the owners it serves."
+     "doc": "An extension owner's check of the records it owns, given an artifact whose header the project core has already\nvalidated. It does nothing for an artifact without its records and throws for an invalid one. The artifact codec runs\nnone of these: whoever loads an artifact says which run, as a `SceneArtifactValidation`."
     },
     {
      "name": "SceneArtifactExtensions",
@@ -5347,9 +5341,16 @@
        "static": true
       },
       {
+       "name": "put",
+       "kind": "method",
+       "signature": "(extensions:Null<Array<SceneArtifactExtension>>, entry:SceneArtifactExtension):Array<SceneArtifactExtension>",
+       "static": true,
+       "doc": "`extensions` with `entry` in place of any record of the same ID."
+      },
+      {
        "name": "validateWith",
        "kind": "method",
-       "signature": "(artifact:SceneArtifactData, validators:Null<Array<SceneArtifactExtensionValidator>>):Void",
+       "signature": "(artifact:SceneArtifactData, validation:SceneArtifactValidation):Void",
        "static": true
       },
       {
@@ -5383,12 +5384,6 @@
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactGripper"
-    },
-    {
-     "name": "SceneArtifactHeater",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactHeater"
     },
     {
      "name": "SceneArtifactHistory",
@@ -5451,30 +5446,6 @@
      "alias": "SceneArtifactMachineMotion"
     },
     {
-     "name": "SceneArtifactMachining",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactMachining"
-    },
-    {
-     "name": "SceneArtifactMachiningMission",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactMachiningMission"
-    },
-    {
-     "name": "SceneArtifactMachiningSetupJoint",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactMachiningSetupJoint"
-    },
-    {
-     "name": "SceneArtifactMachiningTarget",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactMachiningTarget"
-    },
-    {
      "name": "SceneArtifactMarkerPattern",
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
@@ -5502,7 +5473,7 @@
      "name": "SceneArtifactMissionValidator",
      "kind": "class",
      "file": "core/project/src/project/SceneArtifactMissionValidator.hx",
-     "doc": "Validation routines for `SceneArtifact` robot missions, welds, tool changers, and cameras.",
+     "doc": "Validation routines for `SceneArtifact` robot missions, tool changers, and cameras.",
      "fields": [
       {
        "name": "validateJointTargets",
@@ -5598,57 +5569,6 @@
      "alias": "SceneArtifactPrintedPattern"
     },
     {
-     "name": "SceneArtifactPrinting",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactPrinting"
-    },
-    {
-     "name": "SceneArtifactPrintingHeader",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactPrintingHeader"
-    },
-    {
-     "name": "SceneArtifactProcessValidator",
-     "kind": "class",
-     "file": "core/project/src/project/SceneArtifactProcessValidator.hx",
-     "doc": "Validation routines for `SceneArtifact` printing, machining, and power-up offsets."
-    },
-    {
-     "name": "SceneArtifactProgram",
-     "kind": "class",
-     "file": "core/project/src/project/SceneArtifactProgram.hx",
-     "doc": "Program dependencies stay outside the bounded geometry metadata section.",
-     "fields": [
-      {
-       "name": "MAX_BYTES",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "(job:SceneArtifactMachining):Void",
-       "static": true
-      },
-      {
-       "name": "digest",
-       "kind": "method",
-       "signature": "(bytes:Bytes):String",
-       "static": true
-      },
-      {
-       "name": "resolve",
-       "kind": "method",
-       "signature": "(job:SceneArtifactMachining, ?read:(String) -> Bytes):String",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "SceneArtifactProject",
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
@@ -5679,22 +5599,10 @@
      "doc": "Validation routines for `SceneArtifact` robot tools, sensors, and mobile bases."
     },
     {
-     "name": "SceneArtifactShaper",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactShaper"
-    },
-    {
      "name": "SceneArtifactSignalPort",
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactSignalPort"
-    },
-    {
-     "name": "SceneArtifactTool",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactTool"
     },
     {
      "name": "SceneArtifactToolChanger",
@@ -5709,16 +5617,30 @@
      "alias": "SceneArtifactToolChangerTool"
     },
     {
-     "name": "SceneArtifactTorch",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactTorch"
-    },
-    {
      "name": "SceneArtifactTorchPose",
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactTorchPose"
+    },
+    {
+     "name": "SceneArtifactValidation",
+     "kind": "enum",
+     "file": "core/project/src/project/SceneArtifactExtension.hx",
+     "doc": "What a loader does with an artifact's extension records. Every loader requires one, so no caller skips them unsaid.",
+     "fields": [
+      {
+       "name": "ValidateExtensions",
+       "kind": "case",
+       "signature": "(validators:ReadonlyArray<SceneArtifactExtensionValidator>)",
+       "doc": "Check them with the validators of the owners the caller serves."
+      },
+      {
+       "name": "SkipExtensions",
+       "kind": "case",
+       "signature": "",
+       "doc": "Leave them unchecked, for a caller that only reads the base artifact."
+      }
+     ]
     },
     {
      "name": "SceneArtifactValidator",
@@ -5745,50 +5667,20 @@
        "signature": "(definition:Null<AssemblyDefinition>, place:Null<SceneArtifactPlace>):Bool",
        "static": true,
        "doc": "Whether `place` names a connector of an occurrence in the flattened assembly."
+      },
+      {
+       "name": "validatePowerUpSideOffsets",
+       "kind": "method",
+       "signature": "(offsets:Null<Array<SceneArtifactPowerUpSideOffset>>, definition:Null<AssemblyDefinition>):Void",
+       "static": true
+      },
+      {
+       "name": "validatePowerUpOffsets",
+       "kind": "method",
+       "signature": "(offsets:Null<Array<SceneArtifactPowerUpOffset>>, definition:Null<AssemblyDefinition>):Void",
+       "static": true
       }
      ]
-    },
-    {
-     "name": "SceneArtifactWeld",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactWeld"
-    },
-    {
-     "name": "SceneArtifactWeldFace",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactWeldFace"
-    },
-    {
-     "name": "SceneArtifactWeldPass",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactWeldPass"
-    },
-    {
-     "name": "SceneArtifactWeldProcess",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactWeldProcess"
-    },
-    {
-     "name": "SceneArtifactWeldSegment",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactWeldSegment"
-    },
-    {
-     "name": "SceneArtifactWeldWeave",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactWeldWeave"
-    },
-    {
-     "name": "SceneArtifactWorkOffset",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifact.hx",
-     "alias": "SceneArtifactWorkOffset"
     },
     {
      "name": "SceneContactFace",
@@ -6767,19 +6659,6 @@
      "alias": "SceneArtifactPlace"
     },
     {
-     "name": "SceneArtifactController",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "stepTickHz",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ],
-     "doc": "The controller generates at most `stepTickHz` step edges a second per channel. Driver\nmicrostepping and input-rate limits belong to the machine's actuators; binding combines them."
-    },
-    {
      "name": "SceneArtifactData",
      "kind": "typedef",
      "file": "core/project/src/project/artifact/SceneArtifactTypes.hx",
@@ -6821,12 +6700,6 @@
        "optional": true
       },
       {
-       "name": "machining",
-       "kind": "var",
-       "signature": ":SceneArtifactMachining",
-       "optional": true
-      },
-      {
        "name": "metresPerUnit",
        "kind": "var",
        "signature": ":Float"
@@ -6852,12 +6725,6 @@
        "name": "presentation",
        "kind": "var",
        "signature": ":AssemblyPresentation",
-       "optional": true
-      },
-      {
-       "name": "printing",
-       "kind": "var",
-       "signature": ":SceneArtifactPrinting",
        "optional": true
       },
       {
@@ -7109,155 +6976,6 @@
       }
      ],
      "doc": "Assumed physical limits used to choose and orient a grasp from the blank's planar faces."
-    },
-    {
-     "name": "SceneArtifactHeater",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "ambient",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bandCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "beta",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fan",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "fanLoss",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "feedsExtruder",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "gainMinCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gainWindowSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "heatCapacity",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "hysteresisCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "hysteresisWindowSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kd",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ki",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kp",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "loss",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxDuty",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxTemperature",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "mount",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "pidRangeCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "power",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pullupOhm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "r0Ohm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "slot",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "t0Celsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "vRef",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "One heater of a print job; see SceneArtifactPrinting."
     },
     {
      "name": "SceneArtifactHistory",
@@ -7681,235 +7399,6 @@
      ]
     },
     {
-     "name": "SceneArtifactMachining",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "channelScope",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":SceneArtifactController",
-       "optional": true
-      },
-      {
-       "name": "controllerId",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "kinematicPreview",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "loadPosition",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "loadedTool",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "loop",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "mission",
-       "kind": "var",
-       "signature": ":SceneArtifactMachiningMission",
-       "optional": true
-      },
-      {
-       "name": "powerUpOffsets",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPowerUpOffset>",
-       "optional": true
-      },
-      {
-       "name": "powerUpSideOffsets",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPowerUpSideOffset>",
-       "optional": true
-      },
-      {
-       "name": "program",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "programFile",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "programSha256",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "rotaryAxis",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "sacrificial",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "optional": true
-      },
-      {
-       "name": "setupJoints",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMachiningSetupJoint>",
-       "optional": true
-      },
-      {
-       "name": "spindle",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "stockSpacing",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "stocks",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "targets",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMachiningTarget>",
-       "optional": true
-      },
-      {
-       "name": "toolPart",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "tools",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactTool>"
-      },
-      {
-       "name": "workOffset",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "workOffsets",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactWorkOffset>",
-       "optional": true
-      }
-     ]
-    },
-    {
-     "name": "SceneArtifactMachiningMission",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "SceneArtifactMachiningSetupJoint",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "tolerance",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Geometric setup condition, in metres for translation and radians for rotation."
-    },
-    {
-     "name": "SceneArtifactMachiningTarget",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "angle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "stock",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
      "name": "SceneArtifactMarkerPattern",
      "kind": "typedef",
      "file": "core/project/src/project/artifact/SceneArtifactMotionTypes.hx",
@@ -8118,19 +7607,13 @@
        "optional": true
       },
       {
-       "name": "weld",
-       "kind": "var",
-       "signature": ":SceneArtifactWeld",
-       "optional": true
-      },
-      {
        "name": "yaw",
        "kind": "var",
        "signature": ":Float",
        "optional": true
       }
      ],
-     "doc": "One step of a mission.\n- `goTo`: drive the mobile base to `pose`, in the assembly frame on the floor.\n- `pick`: take hold of the occurrence `at.occurrence` with the tool, meeting it at its connector\n`at.connector`, wherever the part is when the step starts.\n- `place`: set what the tool holds down with its base on the connector `at.connector` of\n`at.occurrence`, and let go.\n- `moveJoints`: move the chain ending at `at` to absolute joint coordinates in radians or metres.\n- `signal`: set one digital output on the mission's controller.\n- `waitFor`: wait for one digital input on the mission's controller until its simulation-time timeout.\n- `moveVia`: move the chain ending at `at` through exact-stop joint or robot-root-frame pose waypoints.\n- `weld`: weld the seam `weld` describes with the robot's torch.\n- `screw`: pick and drive the named CAD fastening with the robot's screwdriver.\n- `findWork`: measure the named work frame from contact probes on saved nominal CAD faces.\n- `changeTool`: dock the current tool and select the named physical tool after measured lock feedback.\n- `stow`: return the welding arm to its CAD ready posture using its measured joints and live cell clearance."
+     "doc": "One step of a mission.\n- `goTo`: drive the mobile base to `pose`, in the assembly frame on the floor.\n- `pick`: take hold of the occurrence `at.occurrence` with the tool, meeting it at its connector\n`at.connector`, wherever the part is when the step starts.\n- `place`: set what the tool holds down with its base on the connector `at.connector` of\n`at.occurrence`, and let go.\n- `moveJoints`: move the chain ending at `at` to absolute joint coordinates in radians or metres.\n- `signal`: set one digital output on the mission's controller.\n- `waitFor`: wait for one digital input on the mission's controller until its simulation-time timeout.\n- `moveVia`: move the chain ending at `at` through exact-stop joint or robot-root-frame pose waypoints.\n- `weld`: weld a seam with the robot's torch; the seam rides in `extensions`.\n- `screw`: pick and drive the named CAD fastening with the robot's screwdriver.\n- `findWork`: measure the named work frame from contact probes on saved nominal CAD faces.\n- `changeTool`: dock the current tool and select the named physical tool after measured lock feedback.\n- `stow`: return the welding arm to its CAD ready posture using its measured joints and live cell clearance."
     },
     {
      "name": "SceneArtifactMissionWait",
@@ -8826,170 +8309,6 @@
      "doc": "A pattern printed on a face of the occurrence `occurrence`, centred at `position` (millimetres) and turned by\n`rotation` (x, y, z, w) in the occurrence's frame. Its local +X points into the printed face, away from a\nviewer; the image's rightward direction is local -Y and its downward direction local -Z, so it spans\n`widthMm` along Y and `heightMm` along Z. Exactly one of `marker` and `board` is set."
     },
     {
-     "name": "SceneArtifactPrinting",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":SceneArtifactController"
-      },
-      {
-       "name": "deposit",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "extruder",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "filamentDiameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gearRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "heaters",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactHeater>"
-      },
-      {
-       "name": "maxFlow",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "meltLag",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minExtrusionTemperature",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressureAdvance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressureAdvanceWindow",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rampLength",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "shaping",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactShaper>",
-       "optional": true
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "SceneArtifactPrintingHeader",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":SceneArtifactController"
-      },
-      {
-       "name": "deposit",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "extruder",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "filamentDiameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gearRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "heaters",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactHeater>"
-      },
-      {
-       "name": "maxFlow",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "meltLag",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minExtrusionTemperature",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressureAdvance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressureAdvanceWindow",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rampLength",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "shaping",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactShaper>",
-       "optional": true
-      }
-     ],
-     "doc": "`@:wire` metadata for a print job; `source` (up to 40 MB Klipper G-code) is framed separately as raw UTF-8."
-    },
-    {
      "name": "SceneArtifactProject",
      "kind": "typedef",
      "file": "core/project/src/project/artifact/SceneArtifactTypes.hx",
@@ -9146,43 +8465,9 @@
        "kind": "var",
        "signature": ":String",
        "optional": true
-      },
-      {
-       "name": "torch",
-       "kind": "var",
-       "signature": ":SceneArtifactTorch",
-       "optional": true
       }
      ],
-     "doc": "A tool on the assembly's robot and how it is worked, as its parts' declared\ncapabilities say: a `suction` tool seals on what touches the occurrence `contact.occurrence` at its\nconnector `contact.connector` while the digital process channel `channel` is on, and reports the\nvacuum it pulls on the sensor `sensor` when it has one. A `gripper` has physical jaws, closes on\nthe same kind of digital channel, and uses its native joint switch `sensor` as grasp feedback.\n\nA `torch` tool is a MIG/MAG welding torch: `contact` is the connector at its wire tip (the tool point),\n`channel` is the digital channel that lights its arc, `sensor` is its `tool_weld` sensor, and `torch`\ndescribes the welder behind it. A `screwdriver` carries its bit, capacities and named tool joints;\nits process sensor and tightening observer are supplied by the driving process. Screwdriver and\nsuction data ride in `extensions`, encoded and checked by the packages that own them. Tool data requires\nthe current scene schema; older versions are rejected."
-    },
-    {
-     "name": "SceneArtifactShaper",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "damping",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "frequency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "One axis's input shaper in a print job; see SceneArtifactPrinting."
+     "doc": "A tool on the assembly's robot and how it is worked, as its parts' declared\ncapabilities say: a `suction` tool seals on what touches the occurrence `contact.occurrence` at its\nconnector `contact.connector` while the digital process channel `channel` is on, and reports the\nvacuum it pulls on the sensor `sensor` when it has one. A `gripper` has physical jaws, closes on\nthe same kind of digital channel, and uses its native joint switch `sensor` as grasp feedback.\n\nA `torch` tool is a MIG/MAG welding torch: `contact` is the connector at its wire tip (the tool point),\n`channel` is the digital channel that lights its arc and `sensor` is its `tool_weld` sensor.\nA `screwdriver` carries its bit, capacities and named tool joints;\nits process sensor and tightening observer are supplied by the driving process. Torch, screwdriver\nand suction data ride in `extensions`, encoded and checked by the packages that own them. Tool data requires\nthe current scene schema; older versions are rejected."
     },
     {
      "name": "SceneArtifactSignalPort",
@@ -9200,29 +8485,6 @@
        "signature": ":String"
       }
      ]
-    },
-    {
-     "name": "SceneArtifactTool",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "number",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>"
-      }
-     ],
-     "doc": "One tool of a machining job's tool table; see SceneArtifactMachining."
     },
     {
      "name": "SceneArtifactToolChanger",
@@ -9306,59 +8568,6 @@
      "doc": "One interchangeable physical end effector and its CAD docking interface."
     },
     {
-     "name": "SceneArtifactTorch",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactToolTypes.hx",
-     "fields": [
-      {
-       "name": "depositionEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "efficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "groundedWork",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "maxCurrentA",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxWireSpeedMPerMin",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stickoutMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "voltageChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "wireDiameterMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wireSpeedChannel",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "The welder a `torch` robot tool runs on. `wireSpeedChannel` (metres per minute) and `voltageChannel` (volts)\nare its analogue setpoints. The weld circuit closes through the occurrences in `groundedWork` (the work\nclamp's member and what is welded to it); the arc strikes only against them. `maxCurrentA` is the supply's\nrating, `efficiency` the fraction of the mains power it delivers to the arc, `wireDiameterMm` the wire's\ndiameter and `stickoutMm` the wire's extension past the contact tip. `maxWireSpeedMPerMin` is the feeder's top\nwire speed and `depositionEfficiency` the fraction of the melted wire that reaches the weld; the weld steps' recipes\nwere made for this wire, and the simulated weld deposits with the same figure."
-    },
-    {
      "name": "SceneArtifactTorchPose",
      "kind": "typedef",
      "file": "core/project/src/project/artifact/SceneArtifactMissionTypes.hx",
@@ -9375,230 +8584,6 @@
       }
      ],
      "doc": "A pose in the assembly frame: position in metres and an xyzw rotation."
-    },
-    {
-     "name": "SceneArtifactWeld",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactMissionTypes.hx",
-     "fields": [
-      {
-       "name": "frame",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "legSize",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "metal",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "passes",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactWeldPass>"
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactWeldSegment>"
-      },
-      {
-       "name": "trackingSensor",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      }
-     ],
-     "doc": "A weld to run and how. What is welded is a result of the CAD, never authored: `path` is the seams as the CAD\nfound them, run one after the other as one weld (a straight seam is a path of one segment, the four sides of a\ntube a path of four), and the rest is what the generator derived from them, so a player needs no CAD to weld\nthem. Lengths are metres, whatever the scene's unit.\n- `path` is the segments in order, each starting where the one before ends. The torch strikes the arc at the\nstart of the first, keeps it up along the whole path and ends it at the end of the last. Where one segment's\ntorch angles differ from the next one's, as at the corner of a tube, the torch turns from one to the other\nas it passes the joint. All passes share this CAD path and together deposit the requested leg.\n- `frame` is the occurrence the path is relative to, the workpiece's reference member: every pose and normal in the\npath is in that occurrence's own frame (metres, with its normals turned with it). A player finds the occurrence where it\nstands when the step starts and places the path by it, so the weld follows a workpiece that is not where it was\ndesigned. Without a `frame` the path is in the assembly as designed (the form welds took before it existed).\n- `metal` is the occurrence that carries the weld metal: the part the bead is shown on as the welder lays it.\n- `legSize` is the leg the weldment asks for.\n- `passes` give ordered processes, face offsets, weaving and cooling over that path. The generator derives\ntheir deposited areas from the target leg; the measured final leg is checked against that target."
-    },
-    {
-     "name": "SceneArtifactWeldFace",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactMissionTypes.hx",
-     "fields": [
-      {
-       "name": "face",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "member",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Physical CAD identity is separate from a seam's display name."
-    },
-    {
-     "name": "SceneArtifactWeldPass",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactMissionTypes.hx",
-     "fields": [
-      {
-       "name": "interpassDwell",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "process",
-       "kind": "var",
-       "signature": ":SceneArtifactWeldProcess"
-      },
-      {
-       "name": "weave",
-       "kind": "var",
-       "signature": ":SceneArtifactWeldWeave",
-       "optional": true
-      }
-     ],
-     "doc": "Ordered passes over the CAD path. Offsets are metres along its two outward face normals."
-    },
-    {
-     "name": "SceneArtifactWeldProcess",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactMissionTypes.hx",
-     "fields": [
-      {
-       "name": "approach",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "burnback",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "craterDwell",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "startDwell",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "travelSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "voltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wireSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "How a seam is welded: the wire speed (metres per minute) and voltage (volts) of the arc, the travel\nspeed along the seam (metres per second), and the sequence around it. The torch approaches from `approach`\nmetres out along the wire, strikes the arc at the start and holds until it is established, dwells\n`startDwell` seconds, travels the seam, dwells `craterDwell` seconds at its end to fill the crater, stops the\nwire, lets the arc burn back for `burnback` seconds, and retracts."
-    },
-    {
-     "name": "SceneArtifactWeldSegment",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactMissionTypes.hx",
-     "fields": [
-      {
-       "name": "faces",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactWeldFace>"
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "normals",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>"
-      },
-      {
-       "name": "seam",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":SceneArtifactTorchPose"
-      },
-      {
-       "name": "stop",
-       "kind": "var",
-       "signature": ":SceneArtifactTorchPose"
-      }
-     ],
-     "doc": "One primitive of a weld path, the piece of a seam the CAD found. `kind` says what shape it is: only a `line` so far,\nstraight from `start` to `stop` with the torch holding its orientation; an `arc` for a curved seam would add its\ncentre and sweep, and be another kind.\n- `seam` is its name as the CAD found it (`member:face|member:face`, the two faces the weld metal fills against,\neach in the geometry of the occurrence `member`).\n- `faces` carry the two CAD member/face identities; consumers never parse `seam`.\n- `joint` is how the members meet; only a `fillet` is deposited so far.\n- `start` and `stop` are the poses of the wire tip at the two ends: +Z along the wire out of the torch, +X along\nthe direction of travel as far as it is square to the wire. They carry the work and travel angles.\n- `normals` are the two faces' outward unit normals, which say where the weld metal sits (the fillet\nfills the corner they leave open)."
-    },
-    {
-     "name": "SceneArtifactWeldWeave",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactMissionTypes.hx",
-     "fields": [
-      {
-       "name": "amplitude",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cyclesPerMetre",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "edgeDwell",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pattern",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Frequency is spatial, so timing changes never change the authored weave."
-    },
-    {
-     "name": "SceneArtifactWorkOffset",
-     "kind": "typedef",
-     "file": "core/project/src/project/artifact/SceneArtifactProcessTypes.hx",
-     "fields": [
-      {
-       "name": "number",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "A machining job the generator made for its own machine, with everything needed to run it (since\nversion 20). Lengths are metres, whatever the scene's unit.\n\nThe machine's `axes` are three prismatic joints whose positions are machine X, Y and Z, and machine\ncoordinates name where the spindle's gauge line is: the origin of the `spindle` occurrence, whose\n+Z runs up the spindle axis. `workOffset` is G54 in machine coordinates. Each tool in `tools` hangs\n`length` below the gauge line and has the shape `profile` (a toolpath cutter profile's `encode`),\nso the program's G43 H numbers are the tool numbers. `stocks` are the occurrences the tool may cut and\n`sacrificial` those it may run into without harm, such as a spoilboard under through holes.\n`toolPart` is the occurrence that shows the tool in the spindle, whose shape changes with the tool,\nand `loadedTool` the number of the tool in the spindle when the job starts.\n`target` names a part of the artifact that no occurrence uses: the finished part, in the stock's\nframe, to compare the machined stock with. A looping job starts again when the program ends.\n`controller` is the controller the machine's steppers are nominally wired to: the machine's own\nlimits are the motors' and drives', and the controller's step rate caps them further."
     }
    ]
   },
@@ -20544,7 +19529,7 @@
        "kind": "method",
        "signature": "(artifact:SceneArtifactData):Array<SceneArtifactPart>",
        "static": true,
-       "doc": "Target meshes are comparison data, not physical bodies; used on host and browser worker."
+       "doc": "Comparison targets are reference data, not physical bodies; used on host and browser worker."
       },
       {
        "name": "prepare",

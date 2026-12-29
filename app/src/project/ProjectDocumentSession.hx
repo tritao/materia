@@ -1,7 +1,9 @@
 package app.project;
 
-import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
+import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleContributors;
+import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleSession;
+import app.core.workbench.DocumentLifecycleContributor.OpenDocument;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectMaterializer;
 import app.persistence.DesignFiles;
@@ -51,6 +53,7 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactExtension;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.SceneSourceMap.SceneNavigation;
 import materia.material.MaterialDef;
 import materia.project.presentation.PresentationEdits.AuthoredPresentation;
@@ -62,7 +65,7 @@ import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentLifecycleSession implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -183,7 +186,22 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
     projectAssemblyDefinition = value;
   internal function setProjectAssemblyState(value:Null<AssemblyStateRecord>):Void projectAssemblyState = value;
   internal function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void projectPhysical = value;
-  internal function setExternalChangeNotice(value:Null<String>):Void externalChangeNotice = value;
+  public function reportExternalChange(notice:Null<String>):Void externalChangeNotice = notice;
+  public function designProjectPath():Null<String> return designProject?.path;
+  public function readVariant(absolute:String):Result<Null<DocumentVariant>, String>
+    return DesignFiles.loadVariant(absolute);
+  public function adoptVariant(value:Null<DocumentVariant>):Void setVariant(value);
+  public function adoptSavedSource(source:Null<String>):Void savedSource = source;
+  public function markSaved():Void {
+    document.markSaved();
+    scene.cad.markSaved();
+  }
+
+  /** The open document as the kit that owns it sees it; null for a plain scene. */
+  internal function openDocument():Null<OpenDocument> return lifecycle.openDocument(this);
+  /** How scene artifacts are checked: by every kit that executes their records. */
+  internal function artifactValidation():SceneArtifactValidation
+    return ValidateExtensions(lifecycle.artifactValidators());
   internal function bumpGeneration():Void generation++;
 
   internal function setGeneratedSimulationData(data:GeneratedSimulationData):Void {
@@ -206,11 +224,13 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   public final plugins:EditorPluginBundle;
   /** What each domain reads and edits of this session. */
   public final surfaces:SessionSurfaces;
+  internal final lifecycle:DocumentLifecycleContributors;
   final standardWorkbenches:WorkbenchRegistry;
   public final objectKinds:ObjectKindRegistry;
 
   public function new(internal final demoContent:Bool = true, ?plugins:EditorPluginBundle) {
     this.plugins = plugins ?? BuiltinWorkbenches.defaultBundle();
+    lifecycle = this.plugins.createDocumentLifecycle();
     standardWorkbenches = this.plugins.createWorkbenches();
     objectKinds = this.plugins.createObjectKinds(standardWorkbenches);
     document = createDocument();
@@ -260,10 +280,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
       return layers == null || layers.layers.length == 0 ? null : layers.layers[0].path;
     }
   }
-
-  /** Reads a design with the files it builds on. Null for a complete document. */
-  internal static function loadVariantSafe(absolute:String):Result<Null<DocumentVariant>, String>
-    return DesignFiles.loadVariant(absolute);
 
   /** The text of the design file when it was last read or written here. A variant keeps the text of each layer instead. */
   internal var savedSource:Null<String>;
@@ -325,8 +341,11 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   public function applyExternalHxonChanges(changedPaths:Array<String>, rescan:Bool = false):Bool
     return ProjectExternalReloadController.applyExternalHxonChanges(this, changedPaths, rescan);
 
-  internal function openPart(absolute:Null<String>, source:String):Void
-    ProjectDocumentLoader.openPart(this, absolute, source);
+  internal function openPart(absolute:Null<String>, source:String):Void surfaces.openPart(absolute, source);
+
+  /** Installs a new document, scene, and sensors in place of the open ones. */
+  internal function replaceDocument(replacement:SessionReplacement):Void
+    ProjectSessionLifecycle.replace(this, replacement);
 
   public var designProject:Null<DesignProject> {
     get return extensions.get(DESIGN_PROJECT_KEY);

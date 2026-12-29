@@ -1,19 +1,12 @@
 package app.project;
 
-import materia.sim.blueprint.ui.FamilyDraft.FamilyDraftSlot;
-import materia.sim.blueprint.ui.BlueprintScene;
-import materia.sim.blueprint.ui.BlueprintAssemblySession;
-import materia.project.scene.ProjectSceneId;
-import materia.bim.ui.ArchitectureSession;
-import app.core.workbench.WorkbenchRegistry;
 import app.core.project.SceneFileDialogs;
+import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.core.workbench.Workbench.WorkbenchContext;
-import app.persistence.DesignProject;
-import app.persistence.ProjectFamilies;
+import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
+import app.core.workbench.WorkbenchRegistry;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
-import materia.bim.ui.BimDocumentOpeners;
-import materia.cad.ui.HxonPartProject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
@@ -26,12 +19,7 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactExtension;
-import materia.project.authoring.ProjectReader;
-import materia.project.authoring.PurePartComponent;
-import materia.sim.blueprint.ui.FamilyDraft;
-import materia.sim.blueprint.ui.FamilyDraft.FamilyPublishHost;
-import materia.sim.blueprint.ui.FamilyDraft.PublishedFamilyInfo;
-import materia.sim.ui.SensorConfiguration;
+import materia.project.scene.ProjectSceneId;
 import std.fs.Path;
 
 /** Generated simulation payloads installed onto a `ProjectDocumentSession`. */
@@ -51,7 +39,7 @@ typedef GeneratedSimulationData = {
 /** Replacement payload for installing a new document, scene, sensors, and optional script ownership. */
 typedef SessionReplacement = {
   final scene:EditorScene;
-  final sensors:SensorConfiguration;
+  final sensors:DocumentBoundState;
   final file:Null<String>;
   final ownership:Null<ScriptOwnership>;
   final document:EditorDocument;
@@ -73,38 +61,19 @@ internal class ProjectSessionLifecycle {
     }));
   }
 
-  public static function familyDraft(session:ProjectDocumentSession):Null<FamilyDraft> {
-    final project = session.designProject;
-    final part = session.scene.cad.part?.current?.partDocument;
-    if (project == null || part == null) return null;
-    final link = project.links.find(item -> item.kind == Part && project.location(item) == session.path);
-    if (link == null) return null;
-    final slot = session.extensions.getOrCreate(FamilyDraft.DOC_KEY, () -> FamilyDraftSlot());
-    var draft = slot.draft;
-    if (draft == null || !draft.matches(project.path, link.id, part.source)) {
-      draft = FamilyDraft(ProjectFamilyPublishHost(session, project, link.id, link.family), link.id, part);
-      slot.draft = draft;
-    }
-    return draft;
-  }
-
-  @:borrowed public static function documentOwner(session:ProjectDocumentSession):Null<ArchitectureSession>
-    return session.extensions.get(ArchitectureSession.DOC_KEY);
+  @:borrowed public static function documentOwner(session:ProjectDocumentSession):Null<WorkbenchDocumentOwner>
+    return session.openDocument()?.owner();
 
   public static function workbenches(session:ProjectDocumentSession,
-      standard:WorkbenchRegistry):WorkbenchRegistry
-    return session.extensions.get(ArchitectureSession.DOC_KEY)?.workbenches ?? standard;
+      standard:WorkbenchRegistry):WorkbenchRegistry return session.openDocument()?.workbenches() ?? standard;
 
   public static function assemblySceneId(session:ProjectDocumentSession, occurrenceId:String):String
-    return session.extensions.has(BlueprintAssemblySession.DOC_KEY) ? BlueprintScene.objectId(occurrenceId)
-      : ProjectSceneId.of(occurrenceId);
+    return session.openDocument()?.assemblySceneId(occurrenceId) ?? ProjectSceneId.of(occurrenceId);
 
   public static function assemblyOccurrenceId(session:ProjectDocumentSession, sceneId:String):Null<String> {
-    if (session.extensions.has(BlueprintAssemblySession.DOC_KEY)) {
-      return sceneId.startsWith(BlueprintScene.OBJECT_PREFIX)
-        ? sceneId.removePrefix(BlueprintScene.OBJECT_PREFIX) : null;
-    }
-    return ProjectSceneId.occurrence(sceneId);
+    final open = session.openDocument();
+    // A null answer means the ID is outside the document's assembly, so it has no fallback.
+    return open == null ? ProjectSceneId.occurrence(sceneId) : open.assemblyOccurrenceId(sceneId);
   }
 
   public static function generatedName(session:ProjectDocumentSession, id:String):Null<String> {
@@ -130,7 +99,7 @@ internal class ProjectSessionLifecycle {
     replace(session, {
       scene: EditorScene(session.demoContent ? null : [], nextDocument, plugins: session.plugins,
         objectKinds: session.objectKinds),
-      sensors: SensorConfiguration(null, nextDocument),
+      sensors: session.surfaces.createSensors(nextDocument),
       file: null,
       ownership: null,
       document: nextDocument,
@@ -139,23 +108,19 @@ internal class ProjectSessionLifecycle {
   }
 
   public static function newPart(session:ProjectDocumentSession):Void {
-    session.openPart(null, HxonPartProject.EMPTY_SOURCE);
-    session.scene.cad.part?.beginProfile("XY");
+    session.openPart(null, session.lifecycle.documentTemplate("part"));
+    session.lifecycle.documentCreated(session, "part");
   }
 
   public static function newBuilding(session:ProjectDocumentSession, name:String):Void {
-    BimDocumentOpeners.openBuilding(session.surfaces.bim, null, BimDocumentOpeners.buildingTemplate(name));
-    // A new building starts with the basic tools; the ribbon's All tools button shows the rest.
-    final created = session.extensions.get(ArchitectureSession.DOC_KEY);
-    if (created != null) created.simpleMode = true;
+    session.openDesign(null, session.lifecycle.documentTemplate("building", name));
+    session.lifecycle.documentCreated(session, "building");
   }
 
   public static function workbenchContext(session:ProjectDocumentSession,
       ?files:SceneFileDialogs):WorkbenchContext {
-    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
-    if (editing != null) return editing.workbenchContext(files);
-    return WorkbenchContext(if (session.extensions.has(BlueprintAssemblySession.DOC_KEY)) Assembly
-      else if (session.scene.cad.hasActiveSketchEdit()) Sketch else Cad, session.scene, null, files);
+    return session.openDocument()?.workbenchContext(files)
+      ?? WorkbenchContext(if (session.scene.cad.hasActiveSketchEdit()) Sketch else Cad, session.scene, null, files);
   }
 
   public static function reloadScript(session:ProjectDocumentSession):ScriptMaterialization {
@@ -184,7 +149,7 @@ internal class ProjectSessionLifecycle {
     }
     materialized.scene.dispose();
     // Replacing the slot disposes the previous sensors.
-    session.extensions.set(SensorConfiguration.DOC_KEY, materialized.sensors);
+    session.surfaces.register(materialized.sensors);
     return {
       scene: session.scene,
       sensors: materialized.sensors,
@@ -198,13 +163,9 @@ internal class ProjectSessionLifecycle {
     return name + (isDirty(session) ? " *" : "");
   }
 
-  public static function isDirty(session:ProjectDocumentSession):Bool {
-    final arch = session.extensions.get(ArchitectureSession.DOC_KEY);
-    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
+  public static function isDirty(session:ProjectDocumentSession):Bool
     return session.document.isDirty || session.scene.cad.hasUnsavedSketchDraftChanges()
-      || (arch != null && arch.draft != arch.accepted)
-      || (bp != null && bp.isDirty);
-  }
+      || session.openDocument()?.hasUnsavedChanges() == true;
 
   public static function replace(session:ProjectDocumentSession, replacement:SessionReplacement):Void {
     final next = replacement.scene;
@@ -239,47 +200,5 @@ internal class ProjectSessionLifecycle {
     previous.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
     session.surfaces.closeRecipe(previousRecipe);
-  }
-}
-
-private class ProjectFamilyPublishHost implements FamilyPublishHost {
-  public function new(final owner:ProjectDocumentSession, final project:DesignProject, final linkId:String,
-      final legacy:Null<materia.project.authoring.ProjectModel.ProjectFamily>) {}
-
-  public function matches(projectKey:String, otherLinkId:String, _source:String):Bool
-    return project.path == projectKey && linkId == otherLinkId
-      && owner.scene.cad.part?.current?.partDocument?.source == _source;
-
-  public function isCurrent(draft:FamilyDraft):Bool return ProjectSessionLifecycle.familyDraft(owner) == draft;
-  public function isDirty():Bool return owner.isDirty();
-  public function diskSource():String return project.read(linkId).item.document.source;
-
-  public function resolveFamily(source:String, ?useLegacy:Bool):Result<Null<PublishedFamilyInfo>, String> {
-    final resolved = try ProjectFamilies.resolveFamily(source, useLegacy == true ? legacy : null);
-    if (resolved == null) return Ok(null);
-    return Ok({base: resolved.base, inputs: resolved.inputs});
-  }
-
-  public function bindFamily(nextSource:String, info:PublishedFamilyInfo):Result<String, String> {
-    _ = info;
-    final published = try ProjectFamilies.resolveFamily(nextSource);
-    if (published == null) return Err("No published family interface found in part");
-    return PurePartComponent.describe(ProjectReader.PROJECT_PART + linkId, nextSource).map(part -> part.id);
-  }
-
-  public function applyAndSave(nextSource:String):Void {
-    final part = owner.scene.cad.part ?? throw Exception("No open part");
-    final changed = switch part.applySource("Update part interface", nextSource) {
-      case Ok(didChange): didChange;
-      case Err(reason): throw Exception(reason);
-    };
-    if (changed) {
-      try {
-        owner.save();
-      } catch (saveFailure:Exception) {
-        if (owner.document.canUndo) _ = owner.document.undo();
-        throw saveFailure;
-      }
-    }
   }
 }

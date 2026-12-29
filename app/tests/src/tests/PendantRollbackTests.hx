@@ -1,6 +1,7 @@
 package tests;
 
 import NativeKitScene;
+import materia.cad.ui.CadRenderContributor;
 
 import app.scene.EditorSceneTree;
 import materia.project.SceneArtifact;
@@ -89,7 +90,7 @@ import materia.scene.GeometryData;
         "The base step owns all " + shownFaces + " faces of the shown shape, not " + rolledBase.faces.length);
       tree.selectKey("source:" + baseId);
       scene.prepareFrame();
-      check(scene.presentation.sourceFaces.active.length == shownFaces,
+      check(CadRenderContributor.of(scene.renderContributors).sourceFaces.active.length == shownFaces,
         "Selecting the base step lights the shown shape's faces");
       check(!scene.cad.canRollBackToStep(baseId) && scene.cad.isHistoryRolledBack(plate),
         "Rolling to the shown step again is not offered");

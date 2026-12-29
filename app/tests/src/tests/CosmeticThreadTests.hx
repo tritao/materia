@@ -1,5 +1,6 @@
 package tests;
 
+import materia.cad.ui.CadRenderContributor;
 import NativeKitScene;
 import app.core.ui.PerspectiveCamera;
 import app.scene.EditorScene;
@@ -246,7 +247,8 @@ import app.scene.GeneratedMeshes;
         GeneratedMeshes(generated));
       defer scene.dispose();
       scene.prepareFrame();
-      check(scene.presentation.threads.nodesFor("ball").length == 1, "ball race creates runtime visual child");
+      check(CadRenderContributor.of(scene.renderContributors).threads.nodesFor("ball").length == 1,
+        "ball race creates runtime visual child");
     }
     final spec = ThreadSpec("BALL16x5", 16, 5, {profile: Ball}).data();
     final normal = CosmeticThreadTexture.pixels(spec, true);
@@ -332,7 +334,8 @@ import app.scene.GeneratedMeshes;
       UiHostContext.detached(TestPaths.hostFonts(), events));
     var revision = scene.contentRevision;
     viewport.preparePresentationFrame();
-    check(scene.presentation.threads.nodesFor("thread").length == 1 && scene.contentRevision != revision,
+    check(CadRenderContributor.of(scene.renderContributors).threads.nodesFor("thread").length == 1
+      && scene.contentRevision != revision,
       "the update step builds and publishes the threads");
     revision = scene.contentRevision;
     var painted = false;
@@ -382,14 +385,15 @@ import app.scene.GeneratedMeshes;
     camera.frame(2, 3, 3.985, 0.04, 0.04, 0.05, 4.0 / 3.0);
     scene.prepareFrame();
     final view = scene.configureRenderView(SceneView(), camera.viewProjection(4.0 / 3.0), [pose]);
-    check(scene.presentation.threads.nodesFor("thread").length == 1, "one thread creates one runtime child");
+    check(CadRenderContributor.of(scene.renderContributors).threads.nodesFor("thread").length == 1,
+      "one thread creates one runtime child");
     check(view.poseOverrideCount() == 2, "the child receives its owner's runtime pose");
     final hit = scene.hoverHitRayWithView(view, 2.01, 3.001, 3.995, -1, 0, 0);
     check(hit.id == "thread" && hit.faceIndex == geometry.threads[0].source.faceIndex,
       "posed thread triangles pick the owning object and exact face: "
       + hit.id + "/" + hit.faceIndex + " expected " + geometry.threads[0].source.faceIndex);
     check(view.visibilityOverrideValues()[0].get_visible() != 0, "cosmetic threads are shown by default");
-    final child = scene.presentation.threads.nodesFor("thread")[0];
+    final child = CadRenderContributor.of(scene.renderContributors).threads.nodesFor("thread")[0];
     scene.select("thread");
     final selected = scene.configureRenderView(SceneView(), Transform.identity());
     check(selected.selectionOverrideCount() == 1 && selected.materialOverrideValues().length == 0,
@@ -409,12 +413,13 @@ import app.scene.GeneratedMeshes;
     final hidden = scene.configureRenderView(SceneView(), Transform.identity(), null, null, -1, null, false);
     check(hidden.visibilityOverrideValues()[0].get_visible() == 0, "the view setting hides threads");
     scene.prepareFrame();
-    check(scene.presentation.threads.nodesFor("thread")[0].equals(child), "unchanged mesh reuses its child");
+    check(CadRenderContributor.of(scene.renderContributors).threads.nodesFor("thread")[0].equals(child),
+      "unchanged mesh reuses its child");
     final item = scene.object("thread");
     if (item == null) throw "threaded object is missing";
     scene.setColour("thread", 0.3, item.green, item.blue);
     scene.prepareFrame();
-    check(!scene.presentation.threads.nodesFor("thread")[0].equals(child),
+    check(!CadRenderContributor.of(scene.renderContributors).threads.nodesFor("thread")[0].equals(child),
       "appearance edit rebuilds the child's material");
     scene.select("thread");
     scene.failureInjection = point -> {
@@ -423,11 +428,13 @@ import app.scene.GeneratedMeshes;
     var rejected = false;
     try scene.deleteSelected() catch (_:Exception) rejected = true;
     scene.failureInjection = null;
-    check(rejected && scene.object("thread") != null && scene.presentation.threads.nodesFor("thread").length == 1,
+    check(rejected && scene.object("thread") != null
+      && CadRenderContributor.of(scene.renderContributors).threads.nodesFor("thread").length == 1,
       "failed deletion retains the object and derived child");
     check(scene.deleteSelected(), "threaded object can be deleted");
     scene.prepareFrame();
-    check(scene.presentation.threads.nodesFor("thread").length == 0, "deleted objects release thread children");
+    check(CadRenderContributor.of(scene.renderContributors).threads.nodesFor("thread").length == 0,
+      "deleted objects release thread children");
   }
 
   public static function main():Int {

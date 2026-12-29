@@ -1,9 +1,20 @@
 package app.workbench;
 
+import app.core.ui.SceneSurface;
+import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.ProjectMaterializer.SavedRecipeReconciler;
+import app.persistence.DesignProject;
+import app.persistence.SceneCodec.SensorRecordSource;
+import app.scene.EditorScene;
+import app.scene.GeneratedMeshes;
+import materia.cad.ui.HxonPartProject;
+import materia.machine.ui.ProcessJobCapabilities;
+import materia.machine.ui.RecipeDocuments;
+import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantAttachmentSummary;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
 import materia.sim.ui.SensorConfiguration;
 import haxeon.ui.editing.EditorDocument;
-import app.project.ProjectDocumentLoader;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.ProjectEditCoordinator;
 import app.project.ProjectAssemblyController;
@@ -78,15 +89,47 @@ class SessionSurfaces {
    * Puts the document's sensors and the surfaces that workbenches look up into `session.extensions`, again after a
    * replaced document.
    */
-  public function register(sensors:SensorConfiguration):Void {
-    session.extensions.set(SensorConfiguration.DOC_KEY, sensors);
+  public function register(sensors:DocumentBoundState):Void {
+    if (sensors is SensorConfiguration) session.extensions.set(SensorConfiguration.DOC_KEY, sensors);
     session.extensions.set<BimOpenHost>(BimOpenHosts.KEY, bim);
     session.extensions.set<BlueprintOpenHost>(BlueprintOpenHosts.KEY, blueprint);
     session.extensions.set<ProjectVariantSessionSurface>(ProjectVariantSessions.KEY, variants);
   }
 
-  public function createSensors(document:EditorDocument):SensorConfiguration
-    return SensorConfiguration(null, document);
+  public function createSensors(document:EditorDocument, ?data:Any, empty:Bool = false):SensorConfiguration
+    return SensorConfiguration(data, document, empty);
+
+  /** The open document's sensors as scene files store them. */
+  @:borrowed public function sensorRecords():SensorRecordSource return SensorConfiguration.of(session);
+
+  /** Opens `source` as a part document of the session. */
+  public function openPart(absolute:Null<String>, source:String):Void {
+    final owner = ProjectDocumentSession.createDocument();
+    final opened = HxonPartProject.openWith(source, owner,
+      (item, doc, meshes) -> EditorScene([item], doc, null, GeneratedMeshes(meshes), plugins: session.plugins,
+      objectKinds: session.objectKinds).cad);
+    try session.replaceDocument({
+      scene: opened.scene.scene,
+      sensors: createSensors(owner, empty: true),
+      file: absolute,
+      ownership: null,
+      document: owner,
+      preserveRuntime: false
+    })
+    catch (failure:Exception) {
+      opened.part.close();
+      throw failure;
+    }
+  }
+
+  public function decodeRecipe(text:Null<String>):Null<Document> return RecipeDocuments.decode(text);
+  public function encodeRecipe(recipe:Null<Document>):Null<String> return RecipeDocuments.encode(recipe);
+  public function recipeReconciler():SavedRecipeReconciler return RecipeDocuments.materializerReconciler();
+
+  /** Attaches the machine jobs that a generated project carries. */
+  public function attachGeneratedJobs(generated:GeneratedAssemblyScene):Void
+    ProcessJobCapabilities.attachGenerated((kind, capability) -> _ = contributors.attachCapability(kind, capability),
+      generated);
 
   /** Closes the recipe of a document that is going away, after its scene. */
   public function closeRecipe(recipe:Null<Document>):Void ExtrusionFrameEditing.forgetAndCloseRecipe(recipe);
@@ -123,12 +166,43 @@ class SessionBlueprintAdapter extends SessionContributorMembers implements Bluep
   public function installEmptyOverlay(absolute:Null<String>):Void
     ProjectSceneInstaller.installEmptyOverlay(target, absolute);
   public function createBlueprintDocument() return ProjectDocumentSession.createDocument();
-  public function installBlueprintScene(install:BlueprintSceneInstall):BlueprintSceneTarget
-    return ProjectSceneInstaller.installBlueprintScene(target, install);
+  public function installBlueprintScene(install:BlueprintSceneInstall):BlueprintSceneTarget {
+    final ownerDoc = install.document;
+    var next:Null<EditorScene> = null;
+    var nextSensors:Null<SensorConfiguration> = null;
+    var handedOff = false;
+    try {
+      next = EditorScene(install.records, ownerDoc, null, GeneratedMeshes(install.meshes), viewOnly: true,
+        plugins: target.plugins,
+        objectKinds: target.objectKinds);
+      next.prepareCadDetails();
+      nextSensors = SensorConfiguration(null, ownerDoc);
+      handedOff = true;
+      target.replaceDocument({
+        scene: next,
+        sensors: nextSensors,
+        file: install.absolute,
+        ownership: null,
+        document: ownerDoc,
+        preserveRuntime: false
+      });
+    } catch (error:Exception) {
+      if (!handedOff) {
+        next?.dispose();
+        nextSensors?.dispose();
+      }
+      throw error;
+    }
+    return EditorBlueprintSceneTarget(next);
+  }
+
   public function applyBlueprintAssembly(definition:Null<AssemblyDefinition>, state:Null<AssemblyState>,
       centers:Null<Map<String, Array<Float>>>, metresPerUnit:Float,
-      physical:Null<AssemblyPhysicalData>):Void
-    ProjectSceneInstaller.applyBlueprintAssembly(target, definition, state, centers, metresPerUnit, physical);
+      physical:Null<AssemblyPhysicalData>):Void {
+    target.setProjectPhysical(physical);
+    target.configureAssembly(target.scene, definition);
+    target.installAssemblyRuntime(definition, state, centers, metresPerUnit);
+  }
   public function assemblyLocalCenters():Null<Map<String, Array<Float>>> return target.assemblyLocalCentersByDefinition;
 }
 
@@ -148,12 +222,47 @@ class SessionVariantAdapter extends SessionContributorMembers implements Project
     get return session.activeVariantId;
   }
   public var availableVariants:Array<ProjectVariantSummary> {
-    get return ProjectDocumentLoader.availableVariants(session.designProject);
+    get {
+      final project = session.designProject;
+      return project == null ? [] : summaries(project);
+    }
   }
 
   public function designProjectName():Null<String> return session.designProject?.name;
   public function switchDesignVariant(variantId:Null<String>):Result<Void, String>
     return session.switchDesignVariant(variantId);
+
+  /** Declarative variants declared by the open `materia.project.hxon` design project. */
+  static function summaries(project:DesignProject):Array<ProjectVariantSummary> {
+    final out:Array<ProjectVariantSummary> = [];
+    for (variant in project.variants) {
+      final rootId = variant.root ?? project.rootId;
+      final docIds:Array<String> = [];
+      final docKinds:Array<String> = [];
+      final attachments:Array<ProjectVariantAttachmentSummary> = [];
+      for (docId in variant.documents) {
+        final link = project.links.find(candidate -> candidate.id == docId);
+        docIds.push(docId);
+        if (link != null) {
+          docKinds.push(link.kindName);
+          attachments.push({id: link.id, label: link.label, kind: link.kindName, source: link.source});
+        } else {
+          docKinds.push("");
+        }
+      }
+      out.push({
+        id: variant.id,
+        label: variant.label,
+        summary: variant.summary,
+        kind: variant.kind,
+        rootId: rootId,
+        attachedDocumentIds: docIds,
+        attachedDocumentKinds: docKinds,
+        attachments: attachments
+      });
+    }
+    return out;
+  }
 }
 
 /** The generated extrusion frame of the open recipe. */
@@ -186,15 +295,65 @@ class SessionExtrusionFrameAdapter implements ExtrusionFrameSessionSurface imple
     return ExtrusionFrameEditing.extrusionTarget(this, sceneId);
   public function extrusionAssemblyRuntime():Null<AssemblyState> return session.assemblyRuntime;
   public function assemblyUnitMetres():Float return session.assemblyUnitMetres();
-  public function extrusionFrameResizeContext():ExtrusionFrameResizeContext
-    return ProjectSceneInstaller.extrusionFrameResizeContext(session);
   public function retainFrameRecipe(recipe:Document):Void {
     session.extensions.getOrCreate(ExtrusionFrameEditing.DOC_KEY,
       () -> ExtrusionFrameRecipes(() -> session.recipeDocument)).retain(recipe);
   }
-  public function applyResizedFrame(payload:ResizedFramePayload):Void
-    ProjectSceneInstaller.applyResizedFrame(session, payload);
   public function refreshRecipeSceneForEdit():Void ProjectPersistence.refreshRecipeScene(session);
+
+  public function extrusionFrameResizeContext():ExtrusionFrameResizeContext {
+    final reference = session.projectReference;
+    if (reference == null) throw "Frame project has no source reference";
+    final saved = session.projectSaveData(session.path ?? reference + ".materia");
+    final baseline = session.projectBaseline;
+    final definitionBefore = session.projectAssemblyDefinition;
+    final centers = session.assemblyLocalCentersByDefinition;
+    final recipeBefore = session.recipeDocument;
+    final runtime = session.assemblyRuntime;
+    final physical = session.projectPhysical;
+    if (baseline == null || definitionBefore == null || centers == null || recipeBefore == null
+      || runtime == null || physical == null) {
+      throw "Frame project snapshot is incomplete";
+    }
+    final before = GeneratedAssemblyScene {
+      objects = baseline,
+      geometryBySnapshot = session.scene.generatedGeometry.copy(),
+      assemblyDefinition = definitionBefore,
+      assemblyState = runtime.record(),
+      localCentersByDefinition = centers,
+      metresPerUnit = session.assemblyMetresPerUnit,
+      physical,
+      recipeDocument = RecipeDocuments.encode(recipeBefore),
+      faceDescriptorsByDefinition = session.assemblyFaceDescriptors
+    };
+    return {
+      saved: saved,
+      before: before,
+      recipeBefore: recipeBefore,
+      runtime: runtime,
+      materials: session.customMaterials
+    };
+  }
+
+  public function applyResizedFrame(payload:ResizedFramePayload):Void {
+    final oldRecipe = session.recipeDocument;
+    try {
+      session.scene.refreshGenerated(payload.data, payload.evaluated.geometryBySnapshot);
+      session.setRecipeDocument(payload.recipe);
+      session.projectBaseline = payload.evaluated.objects;
+      session.configureAssembly(session.scene, payload.definition);
+      session.installAssemblyRuntime(payload.definition, payload.state, payload.evaluated.localCentersByDefinition,
+        payload.evaluated.metresPerUnit, {
+          dependentJointIds: payload.dependentJointIds,
+          faceDescriptors: payload.evaluated.faceDescriptorsByDefinition
+        });
+      session.setProjectPhysical(payload.evaluated.physical);
+      session.scene.refreshAssemblyProperties();
+    } catch (failure:Exception) {
+      session.setRecipeDocument(oldRecipe);
+      throw failure;
+    }
+  }
 }
 
 /** The machine, its joints, and its jobs, as the machine and sensor panels see them. */
@@ -304,4 +463,35 @@ class SessionSimulationAdapter extends SessionContributorMembers implements Simu
   public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>
     return session.assemblyPreviewCenter(definitionId);
   public function sessionProviders() return WorkbenchSessionProviders.collect(session.workbenches());
+}
+
+private class EditorBlueprintSceneTarget implements BlueprintSceneTarget {
+  public var sceneSurface:SceneSurface {
+    get return scene;
+  }
+
+  public function new(final scene:EditorScene) {}
+
+  public function hasObject(id:String):Bool return scene.object(id) != null;
+
+  public function copyVisibilityOnto(records:Array<SceneObjectData>):Void {
+    for (record in records) {
+      final previous = scene.object(record.id);
+      if (previous != null) {
+        record.visible = previous.visible;
+        record.hiddenBy = previous.hiddenBy.copy();
+      }
+    }
+  }
+
+  public function replaceGeneratedGeometry(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void
+    scene.replaceGeneratedGeometry(records, meshes);
+
+  public function setOccurrenceTransforms(transforms:Array<{
+    id:String,
+    x:Float,
+    y:Float,
+    z:Float,
+    rotation:Array<Float>
+  }>):Void scene.setAssemblyOccurrenceTransforms(transforms);
 }

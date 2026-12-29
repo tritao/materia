@@ -5,15 +5,8 @@ import app.core.editor.viewport.ViewportSectionState;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneRenderBridge.SceneBridge;
 import materia.cad.Shape;
-import materia.cad.ui.CosmeticThreadPresentation;
-import materia.cad.ui.CosmeticThreadPresentation.CosmeticThreadHost;
-import materia.cad.ui.CosmeticThreadPresentation.CosmeticThreadItem;
-import materia.cad.ui.SourceFacePresentation;
-import materia.cad.ui.SourceFacePresentation.SourceFaceHost;
-import materia.cad.ui.SourceFacePresentation.SourceFaceTarget;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
-import materia.project.LiveDisplay.LiveInputs;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.scene.ChangeSet;
 import materia.scene.Geometry;
@@ -21,7 +14,6 @@ import materia.scene.GeometryData;
 import materia.scene.Material;
 import materia.scene.MaterialData;
 import materia.scene.NodeId;
-import materia.scene.Scene;
 import materia.scene.SceneSnapshot;
 import materia.scene.SceneView;
 import materia.scene.SelectionSet;
@@ -39,8 +31,6 @@ typedef RenderViewOptions = {
 
 /** SceneKit resources, renderer changes, and hover presentation state. */
 class ScenePresentation {
-  public final sourceFaces:SourceFacePresentation = SourceFacePresentation();
-  public final threads:CosmeticThreadPresentation = CosmeticThreadPresentation();
   public var bridge:SceneBridge;
   public var snapshot:SceneSnapshot;
   public var spatial:SpatialIndex;
@@ -201,26 +191,6 @@ class ScenePresentation {
     return null;
   }
 
-  /** See `EditorScene.prepareFrame`. */
-  public function prepareFrame(owner:EditorScene, cosmeticThreads:Bool):Void {
-    if (cosmeticThreads) threads.ensure(EditorCosmeticThreadHost(owner));
-    sourceFaces.prepare(EditorSourceFaceHost(owner, threads));
-  }
-
-  public function ensureCadDetails(owner:EditorScene):Void
-    threads.ensure(EditorCosmeticThreadHost(owner));
-
-  public function advanceLiveDisplays(owner:EditorScene, nowMs:Int, controls:LiveInputs):Bool
-    return threads.advance(EditorCosmeticThreadHost(owner), nowMs, controls);
-
-  public function releaseThread(owner:EditorScene, id:String):Void
-    threads.release(EditorCosmeticThreadHost(owner), id);
-
-  public function disposeCadOverlays(owner:EditorScene):Void {
-    sourceFaces.dispose(EditorSourceFaceHost(owner, threads));
-    threads.dispose(EditorCosmeticThreadHost(owner));
-  }
-
   public function configureRenderView(owner:EditorScene,
       view:SceneView,
       viewProjection:Transform,
@@ -305,10 +275,10 @@ class ScenePresentation {
         for (node in customHighlight) selection.add(node, selectedMaterial);
       }
     }
-    final sourceFaceHost = EditorSourceFaceHost(owner, threads);
-    for (node in sourceFaces.texturedNodes(sourceFaceHost, cosmeticThreads)) selection.add(node, selectionMaterial);
+    final contributors = owner.renderContributors;
+    for (node in contributors.selectionOverlayNodes(owner, cosmeticThreads)) selection.add(node, selectionMaterial);
     view.applySelection(selection, selectionMaterial);
-    sourceFaces.apply(sourceFaceHost, view, cosmeticThreads);
+    contributors.configureView(owner, view, cosmeticThreads);
     final highlightMaterial = hoverMaterial;
     // A hidden object shows no hover: its face overlay is forced visible in this view, so it would float where the object was.
     if (hoveredId != null && !owner.isVisible(hoveredId)) {
@@ -322,7 +292,8 @@ class ScenePresentation {
     // A face drawn with a texture (a thread, a knurl, a scale) is highlighted through its own overlay, so the pattern stays on it;
     // a plain highlight face drawn over it would hide the texture.
     final detailed:Null<NodeId> = (hoveredId == null
-      || hoveredFaceIndex == null || hoveredFaceIndex < 0 || !cosmeticThreads) ? null : threads.faceNode(hoveredId,
+      || hoveredFaceIndex == null || hoveredFaceIndex < 0 || !cosmeticThreads)
+      ? null : contributors.faceDetailNode(hoveredId,
       hoveredFaceIndex);
     if (detailed != null) {
       faceHoverShown = false;
@@ -339,7 +310,7 @@ class ScenePresentation {
       else view.applyHoverNodes([owner.runtimeFor(hovered.id).node].concat(owner.runtimeNodesForSource(hovered.id)),
         highlightMaterial);
     }
-    threads.show(EditorCosmeticThreadHost(owner), view, cosmeticThreads);
+    contributors.presentDetails(owner, view, cosmeticThreads);
     if (poses != null) {
       final poseNodes:Array<NodeId> = [];
       final poseTransforms:Array<Transform> = [];
@@ -376,13 +347,7 @@ class ScenePresentation {
               poseTransforms.push(transform.multiplied(child.localTransform()));
             }
           }
-          for (entry in sourceFaces.entries) {
-            if (entry.id == pose.id) {
-              poseNodes.push(entry.node);
-              poseTransforms.push(transform);
-            }
-          }
-          for (node in threads.nodesFor(pose.id)) {
+          for (node in contributors.overlayNodesFor(pose.id)) {
             poseNodes.push(node);
             poseTransforms.push(transform);
           }
@@ -428,98 +393,4 @@ class ScenePresentation {
     if (kind == "human-worker") result.setOpacity(0.0).setOpaque(false);
     return result;
   }
-
-}
-
-private class EditorCosmeticThreadHost implements CosmeticThreadHost {
-  public function new(final owner:EditorScene) {}
-
-  @:borrowed public function scene():Scene return owner.scene;
-
-  public function contentRevision():Int return owner.contentRevision;
-
-  public function items():Array<CosmeticThreadItem> {
-    final result:Array<CosmeticThreadItem> = [];
-    for (item in owner.items()) {
-      var source:Null<GeometryData> = null;
-      if (owner.isCadKind(item.kind)) {
-        final session = owner.cad.cadSessions.get(item.id);
-        if (session != null) source = session.geometry();
-      } else if (item.kind == "cad-preview" && item.meshSnapshot != null) {
-        source = owner.previewGeometry(item.meshSnapshot);
-      }
-      final entry = CosmeticThreadPresentation.itemIfDetailed({
-        id: item.id,
-        red: item.red,
-        green: item.green,
-        blue: item.blue,
-        appearance: item.appearance,
-        kind: item.kind,
-        geometry: source,
-        parentNode: owner.runtimeFor(item.id).node
-      });
-      if (entry != null) result.push(entry);
-    }
-    return result;
-  }
-
-  public function materialFor(item:CosmeticThreadItem):MaterialData
-    return ScenePresentation.materialFor(item.red, item.green, item.blue, item.appearance, item.kind);
-
-  public function isVisible(id:String):Bool return owner.isVisible(id);
-
-  public function mapNode(node:NodeId, id:String):Void owner.bridge.mapNode(node, id);
-
-  public function unmapNode(node:NodeId):Void owner.bridge.unmapNode(node);
-
-  public function publishContent():Void owner.publish(null, false);
-
-  public function publishRuntimeNodes(nodes:Array<NodeId>):Void owner.publishRuntimeNodes(nodes);
-}
-
-private class EditorSourceFaceHost implements SourceFaceHost {
-  public function new(final owner:EditorScene, final threads:CosmeticThreadPresentation) {}
-
-  @:borrowed public function scene():Scene return owner.scene;
-
-  public function selectionMaterial():Material return owner.presentation.selectionMaterial;
-
-  public function targets():Array<SourceFaceTarget> {
-    final selected = owner.sourceSelection;
-    final project = owner.cad.part;
-    final result:Array<SourceFaceTarget> = [];
-    if (project != null) {
-      final focus = project.focusedStep;
-      if (focus != null) result.push({id: project.objectId, label: focus.id, faces: project.highlightedFaces});
-    } else if (selected != null) {
-      for (feature in selected()) {
-        result.push({
-          id: "project:" + feature.occurrence,
-          label: feature.id,
-          faces: feature.whole ? [-1] : feature.faces
-        });
-      }
-    }
-    return result;
-  }
-
-  public function meshSnapshot(id:String):Null<String> return owner.object(id)?.meshSnapshot;
-
-  public function previewMeshSnapshot(id:String):Null<String> {
-    final item = owner.object(id);
-    return item == null || item.kind != "cad-preview" ? null : item.meshSnapshot;
-  }
-
-  public function previewFaceGeometry(snapshot:String, face:Int):Null<GeometryData>
-    return owner.previewGeometry(snapshot).subelementGeometry(face);
-
-  public function runtimeGeometry(id:String):Geometry return owner.runtimeFor(id).geometry;
-
-  public function worldTransform(id:String):Transform return owner.info(id).worldTransform();
-
-  public function isVisible(id:String):Bool return owner.isVisible(id);
-
-  public function cosmeticFaceNode(id:String, face:Int):Null<NodeId> return threads.faceNode(id, face);
-
-  public function publish():Void owner.publish();
 }

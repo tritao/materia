@@ -5,6 +5,8 @@ import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
 import app.core.project.HxonDocumentOpener.HxonProjectOwner;
+import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
+import app.core.workbench.DocumentLifecycleContributor.VariantDocumentSpec;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectSourceLoader;
 import app.persistence.DesignFiles;
@@ -14,16 +16,9 @@ import app.persistence.SceneCodec;
 import app.persistence.ScenePaths;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
-import app.scene.GeneratedMeshes;
-import materia.cad.ui.HxonPartProject;
-import materia.machine.ui.SceneArtifactValidators;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.RobotMotionTrack;
-import materia.project.SceneArtifactExtension.SceneArtifactValidation;
-import materia.sim.blueprint.ui.BlueprintAssemblySession;
-import materia.sim.blueprint.ui.ProjectSessionVariants;
-import materia.sim.ui.SensorConfiguration;
 import std.document.DocumentVariant;
 
 /**
@@ -44,7 +39,7 @@ class ProjectDocumentLoader {
       layers:Null<DocumentVariant>, ?parts:Map<String, String>, ?isPart:Bool, ?owner:DesignProject):Void {
     final importBase = layers != null && layers.layers.length > 0 ? layers.layers[0].path : absolute;
     try {
-      if (isPart ?? absolute.endsWith(".part.hxon")) openPart(session, absolute, source);
+      if (isPart ?? absolute.endsWith(".part.hxon")) session.openPart(absolute, source);
       else openDesign(session, absolute, source, parts, owner, importBase);
     } catch (failure:Exception) {
       if (layers == null) throw failure;
@@ -64,25 +59,6 @@ class ProjectDocumentLoader {
     final ownerView = owner == null ? null : DesignProjectHxonOwner(owner);
     session.plugins.openHxon(HxonOpenContext(session, absolute, source, parsed.document, parsed.rootKind, parts,
       ownerView, importBase));
-  }
-
-  public static function openPart(session:ProjectDocumentSession, absolute:Null<String>, source:String):Void {
-    final owner = ProjectDocumentSession.createDocument();
-    final opened = HxonPartProject.openWith(source, owner,
-      (item, doc, meshes) -> EditorScene([item], doc, null, GeneratedMeshes(meshes), plugins: session.plugins,
-      objectKinds: session.objectKinds).cad);
-    try ProjectSessionLifecycle.replace(session, {
-      scene: opened.scene.scene,
-      sensors: SensorConfiguration(null, owner, true),
-      file: absolute,
-      ownership: null,
-      document: owner,
-      preserveRuntime: false
-    })
-    catch (failure:Exception) {
-      opened.part.close();
-      throw failure;
-    }
   }
 
   /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
@@ -113,7 +89,7 @@ class ProjectDocumentLoader {
       ? selection : selection.project.read(resolved.root.id);
     openLinked(session, rootSelection);
     session.setProjectVariant(resolved.variant?.id);
-    ProjectSessionVariants.attachOverlayDocuments(session, session.surfaces.contributors, [
+    session.lifecycle.attachVariantDocuments(session, [
       for (att in resolved.attachments) {path: selection.project.location(att), kind: att.kindName}
     ]);
     return true;
@@ -142,7 +118,7 @@ class ProjectDocumentLoader {
     if (targetRootLink == null) {
       return Err('Variant "${selectedVariant?.id ?? "default"}" references unknown root document #$targetRootId');
     }
-    final attachmentSpecs:Array<{path:String, kind:String}> = [];
+    final attachmentSpecs:Array<VariantDocumentSpec> = [];
     if (selectedVariant != null) {
       for (docId in selectedVariant.documents) {
         final attLink = project.links.find(link -> link.id == docId);
@@ -163,10 +139,8 @@ class ProjectDocumentLoader {
         failure.message;
       };
       if (beforeError != null) return Err(beforeError);
-      if (ProjectSessionVariants.resolveAndAttachOverlays(session, session.surfaces.contributors,
-        attachmentSpecs) is Err(err)) {
-        return Err(err);
-      }
+      try session.lifecycle.attachVariantDocuments(session, attachmentSpecs) catch (failure:Exception)
+        return Err(failure.message);
       session.setProjectVariant(targetVariantId);
       session.bumpGeneration();
       final listener = session.onVariantChanged;
@@ -177,7 +151,7 @@ class ProjectDocumentLoader {
       final rootSelection = project.read(targetRootLink.id);
       openLinked(session, rootSelection);
       session.setProjectVariant(targetVariantId);
-      ProjectSessionVariants.attachOverlayDocuments(session, session.surfaces.contributors, attachmentSpecs);
+      session.lifecycle.attachVariantDocuments(session, attachmentSpecs);
       final listener = session.onVariantChanged;
       if (listener != null) listener(targetVariantId);
       return Ok();
@@ -228,7 +202,7 @@ class ProjectDocumentLoader {
     if (file.endsWith(".hxon")) {
       open(session, file);
       session.setPath(null);
-      session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.attachPath(null);
+      session.openDocument()?.detachPath();
       // The copy is a complete document, so that it can be saved anywhere.
       session.setVariant(null);
       session.savedSource = null;
@@ -248,8 +222,7 @@ class ProjectDocumentLoader {
     // A prebuilt artifact is binary, so it is read as bytes by the artifact loader, never as scene text.
     if (!ProjectSourceLoader.isPrebuilt(absolute)) return false;
     var generated:GeneratedAssemblyScene;
-    try generated =
-      ProjectSourceLoader.load(absolute, ValidateExtensions(SceneArtifactValidators.all())) catch (error:Exception)
+    try generated = ProjectSourceLoader.load(absolute, session.artifactValidation()) catch (error:Exception)
       throw 'Could not read scene artifact "$absolute": ${error}';
     session.openGeneratedProject(generated, absolute);
     return true;
@@ -294,10 +267,10 @@ class ProjectDocumentLoader {
     final data = SceneCodec.decodeRoot(root);
     final nextDocument = ProjectDocumentSession.createDocument();
     final next = EditorScene(data, nextDocument, plugins: session.plugins, objectKinds: session.objectKinds);
-    var nextSensors:SensorConfiguration;
-    var createdSensors:Null<SensorConfiguration> = null;
+    var nextSensors:DocumentBoundState;
+    var createdSensors:Null<DocumentBoundState> = null;
     try {
-      nextSensors = SensorConfiguration(SceneCodec.decodeSensorsRoot(root), nextDocument);
+      nextSensors = session.surfaces.createSensors(nextDocument, SceneCodec.decodeSensorsRoot(root));
       createdSensors = nextSensors;
     } catch (error:Exception) {
       next.dispose();
@@ -332,39 +305,6 @@ class ProjectDocumentLoader {
       preserveRuntime: false
     });
     return materialized;
-  }
-
-  /** Declarative variants declared by the open `materia.project.hxon` design project. */
-  public static function availableVariants(project:Null<DesignProject>):Array<materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSummary> {
-    if (project == null) return [];
-    final out:Array<materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSummary> = [];
-    for (variant in project.variants) {
-      final rootId = variant.root ?? project.rootId;
-      final docIds:Array<String> = [];
-      final docKinds:Array<String> = [];
-      final attachments:Array<materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantAttachmentSummary> = [];
-      for (docId in variant.documents) {
-        final link = project.links.find(candidate -> candidate.id == docId);
-        docIds.push(docId);
-        if (link != null) {
-          docKinds.push(link.kindName);
-          attachments.push({id: link.id, label: link.label, kind: link.kindName, source: link.source});
-        } else {
-          docKinds.push("");
-        }
-      }
-      out.push({
-        id: variant.id,
-        label: variant.label,
-        summary: variant.summary,
-        kind: variant.kind,
-        rootId: rootId,
-        attachedDocumentIds: docIds,
-        attachedDocumentKinds: docKinds,
-        attachments: attachments
-      });
-    }
-    return out;
   }
 }
 

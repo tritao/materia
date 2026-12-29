@@ -351,17 +351,18 @@ class EditorScene implements SceneRenderHost implements Observable implements st
   public function info(id:String):SceneNode return EditorSceneRenderBridge.info(this, id);
 
   // ---- Presentation, render views, and live displays ----
-  public function prepareCadDetails():Void presentation.ensureCadDetails(this);
-  public function hasLiveDisplays():Bool return presentation.threads.hasLiveDisplays();
+  public function prepareCadDetails():Void renderContributors.prepareDetails(this);
+  public function hasLiveDisplays():Bool return renderContributors.hasLiveDisplays();
   public function advanceLiveDisplays(controls:materia.sim.ui.LiveControls):Bool
     return EditorSceneRenderBridge.advanceLiveDisplays(this, controls);
-  public function takeLiveDisplayNotices():Array<String> return presentation.threads.takeNotices();
-  public function takeLiveJogs():Array<materia.project.LiveDisplay.LiveJog> return presentation.threads.takeJogs();
+  public function takeLiveDisplayNotices():Array<String> return renderContributors.takeLiveDisplayNotices();
+  public function takeLiveJogs():Array<materia.project.LiveDisplay.LiveJog> return renderContributors.takeLiveJogs();
   public function renderSnapshot():SceneSnapshot {
     presentation.refreshIfStale(this);
     return presentation.snapshot;
   }
-  public function prepareFrame(cosmeticThreads:Bool = true):Void presentation.prepareFrame(this, cosmeticThreads);
+  public function prepareFrame(cosmeticThreads:Bool = true):Void
+    renderContributors.prepareFrame(this, cosmeticThreads);
   public function translucentViewMaterial():Material return presentation.translucentViewMaterial;
   public function configureRenderView(view:SceneView, viewProjection:Transform,
       ?poses:Array<SimulationPoseVisual>, ?hoveredId:String, hoveredFaceIndex:Int = -1,
@@ -507,7 +508,6 @@ class EditorScene implements SceneRenderHost implements Observable implements st
     renderContributors.disposeAll(this);
     extensions.dispose();
     cad.histories.clear();
-    presentation.disposeCadOverlays(this);
     for (geometry in ownedRuntimeGeometry) geometry.dispose();
     ownedRuntimeGeometry.clear();
     for (parts in runtimeParts) {

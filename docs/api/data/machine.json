@@ -2889,7 +2889,7 @@
       {
        "name": "withWork",
        "kind": "method",
-       "signature": "(scene:SceneArtifactData, ?machineMotion:SceneArtifactMachineMotion, ?printing:SceneArtifactPrinting):SceneArtifactData",
+       "signature": "(scene:SceneArtifactData, ?machineMotion:SceneArtifactMachineMotion):SceneArtifactData",
        "static": true,
        "doc": "`scene` with the machine work given here in place of its own; what is left out stays as it was."
       },
@@ -75052,6 +75052,28 @@
        "signature": "(program:String):String",
        "static": true,
        "doc": "The highest temperatures `program` sets, for the user to check before it runs."
+      }
+     ]
+    },
+    {
+     "name": "MachiningDocumentLifecycle",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/MachiningDocumentLifecycle.hx",
+     "implements": [
+      "DocumentLifecycleContributor"
+     ],
+     "doc": "Checks the manufacturing records of the scene artifacts a session loads.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "artifactValidators",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactExtensionValidator>",
+       "doc": "The checks of the scene artifact records this kit executes."
       }
      ]
     },

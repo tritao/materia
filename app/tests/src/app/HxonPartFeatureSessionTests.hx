@@ -7,6 +7,7 @@ import app.HxonDocumentSessionTests.pickTool;
 import app.HxonDocumentSessionTests.publishSketch;
 import app.HxonDocumentSessionTests.sketchClick;
 import app.project.ProjectDocumentSession;
+import materia.cad.ui.CadRenderContributor;
 import materia.cad.ui.HxonDocumentSession;
 import materia.cad.ui.HxonPartProject;
 import materia.cad.ui.PartHoleDraft;
@@ -82,7 +83,8 @@ class HxonPartFeatureSessionTests {
     check(top.name != null && scene.cad.canCreateFaceSketch() && part.highlightedFaces.contains(top.index),
       "retain exact named face as sketch target");
     scene.prepareFrame();
-    check(scene.presentation.sourceFaces.active.length == part.highlightedFaces.length && scene.items().length == 1,
+    check(CadRenderContributor.of(scene.renderContributors).sourceFaces.active.length == part.highlightedFaces.length
+      && scene.items().length == 1,
       "display overlays belong to the same part");
     check(part.focusStep(4) && scene.pickedFace == null && !scene.cad.canCreateFaceSketch(),
       "timeline focus invalidates stale face picks");
@@ -98,7 +100,7 @@ class HxonPartFeatureSessionTests {
       "a drilled wall selects its consuming cut");
     scene.selectAtRay(1, 1, 1, 0, 0, -1);
     scene.prepareFrame();
-    check(part.focusedStep == null && scene.presentation.sourceFaces.active.length == 0,
+    check(part.focusedStep == null && CadRenderContributor.of(scene.renderContributors).sourceFaces.active.length == 0,
       "empty viewport clears timeline and highlight");
     check(part.showStep(3) && part.highlightedFaces.length > 0, "rolled-back tool owns its own faces");
     scene.selectAtRay(-0.046, 0, 1, 0, 0, -1);

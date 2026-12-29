@@ -1,6 +1,5 @@
 package app.workbench;
 
-import app.project.ProjectSessionLifecycle;
 import materia.sim.blueprint.ui.BlueprintAssemblyController;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import materia.sim.ui.SensorConfiguration;
@@ -123,7 +122,7 @@ private class DocumentServices implements CadHostService implements BlueprintHos
   }
   });
 
-  public function familyDraft():Null<FamilyPublishDraft> return ProjectSessionLifecycle.familyDraft(app.session);
+  public function familyDraft():Null<FamilyPublishDraft> return ProjectFamilyDrafts.of(app.session);
 
   public function printerEventPump():Null<EventPump> return app.hostContext?.events;
 

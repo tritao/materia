@@ -24,5 +24,6 @@ class AssemblyEditorExtension implements EditorExtension {
     })]))
       .withExtensionOpenersProvider(() -> BlueprintDocumentOpeners.documentKindOpeners())
       .withDefaultHxonOpener(BlueprintDocumentOpeners.assemblyOpener())
+      .withDocumentLifecycle(() -> BlueprintDocumentLifecycle())
       .withViewportInputHandler(() -> BlueprintViewportInputHandler());
 }

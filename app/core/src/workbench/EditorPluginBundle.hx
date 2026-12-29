@@ -13,6 +13,8 @@ import app.core.ui.LaunchContributor;
 import app.core.ui.LaunchContributor.LaunchContributors;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneRenderContributors;
+import app.core.workbench.DocumentLifecycleContributor;
+import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleContributors;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import materia.component.extensions.ExtensionManifest;
@@ -46,6 +48,7 @@ private struct BundleData {
   public final viewportInputHandlerFactories:Array<() -> ViewportInputHandler> = [];
   public final launchContributors:Array<LaunchContributor> = [];
   public final settingsContributors:Array<(SettingsRegistry) -> Void> = [];
+  public final lifecycleFactories:Array<() -> DocumentLifecycleContributor> = [];
 }
 
 /**
@@ -170,6 +173,14 @@ class EditorPluginBundle {
   /** Return a copy with an additional settings contributor appended. */
   public function withSettingsContributor(escaping contributor:(SettingsRegistry) -> Void):EditorPluginBundle
     return EditorPluginBundle(data.with(settingsContributors: data.settingsContributors.concat([contributor])));
+
+  /** Return a copy with an additional per-session document lifecycle contributor factory appended. */
+  public function withDocumentLifecycle(escaping factory:() -> DocumentLifecycleContributor):EditorPluginBundle
+    return EditorPluginBundle(data.with(lifecycleFactories: data.lifecycleFactories.concat([factory])));
+
+  /** Create fresh per-session document lifecycle contributors from this bundle's factories. */
+  public function createDocumentLifecycle():DocumentLifecycleContributors
+    return DocumentLifecycleContributors([for (factory in data.lifecycleFactories) factory()]);
 
   /** Create a fresh `WorkbenchRegistry` of this bundle's workbenches with the contributions to each. */
   public function createWorkbenches():WorkbenchRegistry {

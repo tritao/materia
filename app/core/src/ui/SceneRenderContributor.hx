@@ -1,12 +1,15 @@
 package app.core.ui;
 
 import app.core.ui.SceneSurface;
+import materia.project.LiveDisplay.LiveInputs;
+import materia.project.LiveDisplay.LiveJog;
 import materia.project.scene.SceneObjectData;
 import materia.scene.ChangeSet;
 import materia.scene.Geometry;
 import materia.scene.GeometryData;
 import materia.scene.NodeId;
 import materia.scene.Scene;
+import materia.scene.SceneView;
 import std.collections.ReadonlyArray;
 
 /** Pose update applied atomically to a scene object and its native node. */
@@ -94,6 +97,47 @@ interface SceneRenderContributor {
 
   /** Called when reconciliation clears all objects from the scene. */
   public function onSceneCleared(_host:SceneRenderHost):Void {}
+
+  // Detail overlays: display-only nodes a contributor draws over objects, such as threads and source faces.
+
+  /** Builds the overlays of this frame; `details` is whether surface details are shown. */
+  public function prepareFrame(_host:SceneRenderHost, _details:Bool):Void {}
+
+  /** Builds surface details ahead of the first frame. */
+  public function prepareDetails(_host:SceneRenderHost):Void {}
+
+  public function hasLiveDisplays():Bool return false;
+
+  /** Redraws live displays; true when a picture changed. */
+  public function advanceLiveDisplays(_host:SceneRenderHost, _nowMs:Int, _controls:LiveInputs):Bool return false;
+
+  public function takeLiveDisplayNotices():Array<String> return [];
+
+  public function takeLiveJogs():Array<LiveJog> return [];
+
+  /** Overlay nodes drawn with the selection material in this frame. */
+  public function selectionOverlayNodes(_host:SceneRenderHost, _details:Bool):Array<NodeId> return [];
+
+  /** Sets the visibility and materials of overlays in `view`, after the selection is applied. */
+  public function configureView(_host:SceneRenderHost, _view:SceneView, _details:Bool):Void {}
+
+  /** The overlay that draws face `face` of object `id` and so takes its hover highlight, or null. */
+  public function faceDetailNode(_id:String, _face:Int):Null<NodeId> return null;
+
+  /** Shows detail overlays in `view`, after the hover highlight is applied. */
+  public function presentDetails(_host:SceneRenderHost, _view:SceneView, _details:Bool):Void {}
+
+  /** Overlay nodes that follow the pose of object `id`. */
+  public function overlayNodesFor(_id:String):Array<NodeId> return [];
+
+  /** The object a picked overlay node highlights, or null when `node` is no overlay of this contributor. */
+  public function overlayObjectFor(_node:NodeId):Null<String> return null;
+
+  /** The face a picked overlay node highlights, or -1. */
+  public function overlayFaceFor(_node:NodeId):Int return -1;
+
+  /** Releases the detail overlays of an object that reconciliation retired. */
+  public function releaseDetails(_host:SceneRenderHost, _id:String):Void {}
 
   /** Releases contributor-managed resources tied to `host` when the scene disposes. */
   public function dispose(_host:SceneRenderHost):Void {}
@@ -209,6 +253,92 @@ class SceneRenderContributors {
 
   public function notifySceneCleared(host:SceneRenderHost):Void {
     for (contributor in contributors) contributor.onSceneCleared(host);
+  }
+
+  public function prepareFrame(host:SceneRenderHost, details:Bool):Void {
+    for (contributor in contributors) contributor.prepareFrame(host, details);
+  }
+
+  public function prepareDetails(host:SceneRenderHost):Void {
+    for (contributor in contributors) contributor.prepareDetails(host);
+  }
+
+  public function hasLiveDisplays():Bool return contributors.any(contributor -> contributor.hasLiveDisplays());
+
+  public function advanceLiveDisplays(host:SceneRenderHost, nowMs:Int, controls:LiveInputs):Bool {
+    var changed = false;
+    for (contributor in contributors) {
+      if (contributor.advanceLiveDisplays(host, nowMs, controls)) changed = true;
+    }
+    return changed;
+  }
+
+  public function takeLiveDisplayNotices():Array<String> {
+    final result:Array<String> = [];
+    for (contributor in contributors) {
+      for (notice in contributor.takeLiveDisplayNotices()) result.push(notice);
+    }
+    return result;
+  }
+
+  public function takeLiveJogs():Array<LiveJog> {
+    final result:Array<LiveJog> = [];
+    for (contributor in contributors) {
+      for (jog in contributor.takeLiveJogs()) result.push(jog);
+    }
+    return result;
+  }
+
+  public function selectionOverlayNodes(host:SceneRenderHost, details:Bool):Array<NodeId> {
+    final result:Array<NodeId> = [];
+    for (contributor in contributors) {
+      for (node in contributor.selectionOverlayNodes(host, details)) result.push(node);
+    }
+    return result;
+  }
+
+  public function configureView(host:SceneRenderHost, view:SceneView, details:Bool):Void {
+    for (contributor in contributors) contributor.configureView(host, view, details);
+  }
+
+  public function faceDetailNode(id:String, face:Int):Null<NodeId> {
+    for (contributor in contributors) {
+      final node = contributor.faceDetailNode(id, face);
+      if (node != null) return node;
+    }
+    return null;
+  }
+
+  public function presentDetails(host:SceneRenderHost, view:SceneView, details:Bool):Void {
+    for (contributor in contributors) contributor.presentDetails(host, view, details);
+  }
+
+  public function overlayNodesFor(id:String):Array<NodeId> {
+    final result:Array<NodeId> = [];
+    for (contributor in contributors) {
+      for (node in contributor.overlayNodesFor(id)) result.push(node);
+    }
+    return result;
+  }
+
+  public function overlayObjectFor(node:NodeId):Null<String> {
+    for (contributor in contributors) {
+      final id = contributor.overlayObjectFor(node);
+      if (id != null) return id;
+    }
+    return null;
+  }
+
+  public function overlayFaceFor(node:NodeId):Int {
+    for (contributor in contributors) {
+      final face = contributor.overlayFaceFor(node);
+      if (face >= 0) return face;
+    }
+    return -1;
+  }
+
+  public function releaseDetails(host:SceneRenderHost, id:String):Void {
+    for (contributor in contributors) contributor.releaseDetails(host, id);
   }
 
   public function disposeAll(host:SceneRenderHost):Void {

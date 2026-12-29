@@ -20,6 +20,7 @@ class CadEditorExtension implements EditorExtension {
     contributed -> CadWorkbench.create(contributed))
     .withExtensibleWorkbench("sketch", contributed -> SketchWorkbench.create(contributed))
     .withRenderContributor(() -> CadRenderContributor())
+    .withDocumentLifecycle(() -> CadDocumentLifecycle())
     .withLaunchContributor(SketchLaunchContributor())
     .withViewportInputHandler(() -> SectionPlaneInput())
     .withViewportInputHandler(() -> SketchViewportInputHandler())
