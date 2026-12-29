@@ -7,7 +7,6 @@ import materia.process.screwdriving.SceneScrewDefinition;
 import materia.process.screwdriving.SceneScrewFeeder.SceneScrewFeeders;
 import materia.process.screwdriving.SceneScrewInvocation;
 import materia.process.screwdriving.SceneScrewInvocation.ScrewInvocation;
-import materia.process.screwdriving.ScrewEntrySearchBounds;
 import materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEngagement;
 import materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEngagementMode;
 import materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEntrySearch;
@@ -258,8 +257,9 @@ class ScrewdrivingArtifact {
               fail('step $index needs the active changer tool to be a screwdriver');
           }
           final screw = SceneScrewInvocation.job(invocation(step), mission.steps);
-          if (screw == null || flat == null) fail('step $index needs a screw definition and assembly');
-          else {
+          if (screw == null || flat == null) {
+            fail('step $index needs a screw definition and assembly');
+          } else {
             SceneScrewDefinition.validateScene(screw, flat, data);
             maximumApproachMeters = Math.max(maximumApproachMeters, screw.approach);
           }

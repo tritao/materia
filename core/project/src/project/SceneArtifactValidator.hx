@@ -396,8 +396,6 @@ class SceneArtifactValidator {
   internal static function finiteFloorPose(pose:Null<SceneArtifactFloorPose>):Bool return pose != null
     && finite(pose.x) && finite(pose.y) && finite(pose.yaw);
 
-  /** `project` with each part history's document read as the JSON value it holds, so its canonical form is taken too. */
-
   /** Whether `place` names a connector of an occurrence in the flattened assembly. */
   public static function frameExists(definition:Null<AssemblyDefinition>, place:Null<SceneArtifactPlace>):Bool {
     if (place == null || definition == null) return false;

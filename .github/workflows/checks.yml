@@ -1181,6 +1181,13 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release -DVK_BUILD_TESTS=OFF -DVK_BUILD_CALIBRATE=OFF
           cmake --build build/ci/visionkit-opencv --target vk_opencv_build
           mv build/ci/visionkit-opencv/opencv-install "$RUNNER_TEMP/visionkit-opencv"
+      # Suites that the pure-Haxe job leaves out for the native libraries in their graphs, which this job has.
+      - name: Run the app core, screwdriving and enclosure suites
+        run: |
+          set -euo pipefail
+          haxeon/scripts/haxeon test --project app/core/tests/haxeon.toml
+          haxeon/scripts/haxeon test --project robotics/process/screwdriving/tests/haxeon.toml
+          haxeon/scripts/haxeon run --project manufacturing/machine/tests/enclosure/haxeon.toml
       # --strict also fails on the audit's findings and observations, not only on a journey a user could not finish.
       - name: Run the usability journeys
         id: journeys

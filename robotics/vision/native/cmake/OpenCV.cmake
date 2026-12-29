@@ -33,7 +33,24 @@ if(VISIONKIT_OPENCV_DIR)
     if(NOT EXISTS "${_vk_opencv_prefix}/include/opencv4/opencv2/core.hpp")
         message(FATAL_ERROR "VISIONKIT_OPENCV_DIR must be an installed OpenCV prefix")
     endif()
-    if(NOT EXISTS "${_vk_opencv_prefix}/lib/cmake/opencv4/OpenCVModules.cmake")
+    # The exports sit beside OpenCVConfig.cmake, except on Windows, where OpenCV installs them per architecture and
+    # runtime (x64/vc17/staticlib) below a config that only forwards to them.
+    set(_vk_opencv_modules_candidates
+        "${_vk_opencv_prefix}/lib/cmake/opencv4/OpenCVModules.cmake"
+        "${_vk_opencv_prefix}/lib/OpenCVModules.cmake")
+    if(MSVC)
+        file(GLOB _vk_opencv_windows_modules
+            "${_vk_opencv_prefix}/lib/cmake/opencv4/*/*/staticlib/OpenCVModules.cmake")
+        list(APPEND _vk_opencv_modules_candidates ${_vk_opencv_windows_modules})
+    endif()
+    set(_vk_opencv_modules_file "")
+    foreach(_vk_candidate IN LISTS _vk_opencv_modules_candidates)
+        if(EXISTS "${_vk_candidate}")
+            set(_vk_opencv_modules_file "${_vk_candidate}")
+            break()
+        endif()
+    endforeach()
+    if(NOT _vk_opencv_modules_file)
         message(FATAL_ERROR "VISIONKIT_OPENCV_DIR lacks OpenCV's exported link targets")
     endif()
 else()
@@ -113,8 +130,7 @@ if(VISIONKIT_OPENCV_DIR)
     unset(VER_SUFFIX)
     # Installed OpenCV exports its complete transitive link interface. The
     # existing shared v2 install includes Eigen, while new builds disable it.
-    file(READ "${_vk_opencv_prefix}/lib/cmake/opencv4/OpenCVModules.cmake"
-        _vk_opencv_exports)
+    file(READ "${_vk_opencv_modules_file}" _vk_opencv_exports)
     if(_vk_opencv_exports MATCHES "Eigen3::Eigen")
         find_package(Eigen3 REQUIRED)
     endif()
@@ -130,6 +146,10 @@ if(VISIONKIT_OPENCV_DIR)
                 "VISIONKIT_OPENCV_DIR has no zlib: ${_vk_opencv_prefix}/lib/zlib.lib is missing, OpenCV's exports "
                 "define no zlib target and no system ZLIB was found. Build OpenCV with BUILD_ZLIB=ON or set ZLIB_ROOT.")
         endif()
+    endif()
+    # OpenCV's Windows config looks for static libraries only when asked to.
+    if(MSVC)
+        set(OpenCV_STATIC ON)
     endif()
     find_package(OpenCV ${VK_OPENCV_VERSION} EXACT CONFIG REQUIRED
         COMPONENTS ${VK_OPENCV_MODULES}

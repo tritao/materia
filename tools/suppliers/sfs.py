@@ -16,7 +16,7 @@ def rows():
     return out
 def num(v):return repr(float(v))
 def generated():
-    lines=['package machinekit.motion;',
+    lines=['package materia.machine.motion;',
       '/** One published SFS flange nut: screw nominal and lead, ball, nut barrel D, flange A x B with flats H, length L, bolt circle W',
       ' * for holes X, circuits, dynamic and static load ratings (N) and axial stiffness (N/um). */',
       'typedef SfsNutReference = {',

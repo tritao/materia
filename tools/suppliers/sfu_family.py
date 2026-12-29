@@ -9,7 +9,7 @@ MANIFEST=Path(__file__).with_name('sfu-reference.json')
 TARGET=ROOT/'manufacturing/machine/drive/src/SfuFamilyData.hx'
 def models():return json.loads(MANIFEST.read_text())['models']
 def generated():
-    lines=['package machinekit.motion;',
+    lines=['package materia.machine.motion;',
       'typedef SfuNutReference = {model:String,diameter:Float,pitch:Float,pilot:Float,barrel:Float,flange:Float,pcd:Float,hole:Float,length:Float,offset:Float,thickness:Float,flats:Float,mount:String};',
       'typedef DsgHousingReference = {model:String,bore:Float,width:Float,height:Float,shaftHeight:Float,chamfer:Float,length:Float,firstHole:Float,holePitchZ:Float,holePitchX:Float,baseThread:String,flangePcd:Float,flangeThread:String};',
       'typedef SfuEndReference = {couplingDiameter:Float,couplingLength:Float,threadReliefLength:Float,fixedEnd:Float,journalDiameter:Float,floatingEnd:Float,ringSeatLength:Float,grooveWidth:Float,grooveDepth:Float,floatingJournalDiameter:Float};',

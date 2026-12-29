@@ -473,6 +473,7 @@ tags = ["native", "web"]
 [[projects]]
 path = "robotics/process/screwdriving/tests/haxeon.toml"
 name = "materia-process-screwdriving"
+tags = ["native"]
 
 [[projects]]
 path = "core/project/authoring/tests/haxeon.toml"
@@ -604,6 +605,7 @@ tags = ["mujoco", "cadkit"]
 [[projects]]
 path = "app/core/tests/haxeon.toml"
 name = "app-core-tests"
+tags = ["native"]
 
 [[projects]]
 path = "app/tests/haxeon.toml"
@@ -677,6 +679,7 @@ shards = 4
 [[projects]]
 path = "manufacturing/machine/tests/enclosure/haxeon.toml"
 name = "materia-machine-enclosure"
+tags = ["cadkit"]
 
 [[projects]]
 path = "manufacturing/machine/tests/actuator/haxeon.toml"

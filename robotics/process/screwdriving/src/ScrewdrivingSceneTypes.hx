@@ -3,7 +3,7 @@ package materia.process.screwdriving;
 import materia.process.screwdriving.SceneBlowFeed;
 import materia.process.screwdriving.SceneScrewFeeder;
 
-/** The screwdriving records a scene artifact carries in its extensions; see ScrewdrivingArtifact. */
+// The screwdriving records a scene artifact carries in its extensions; see ScrewdrivingArtifact.
 
 /** Selects whether thread reaction comes from the qualified process model or a physical coupled screw joint. */
 enum abstract SceneArtifactScrewEngagementMode(String) from String to String {

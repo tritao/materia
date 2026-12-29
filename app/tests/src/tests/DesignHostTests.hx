@@ -112,7 +112,7 @@ class DesignHostTests {
   }
 
   /** What the Code panel says about valid, restored and wrong text, and how the keyboard and the error lead on. */
-  static function codePanel(editor:EditorApp, editing:materia.bim.ui.ArchitectureSession, frame:LayoutFrame):Void {
+  static function codePanel(editor:EditorApp, editing:ArchitectureSession, frame:LayoutFrame):Void {
     final accepted = editing.accepted;
     function settle():haxeon.ui.core.RenderNode {
       std.time.Clock.sleep(0.45);

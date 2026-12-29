@@ -17,19 +17,19 @@ MACHINEKIT = ROOT / "manufacturing/machine"
 
 
 def _family_exists(family):
-    rel = f"machinekit/{family}.hx"
+    rel = f"materia/machine/{family}.hx"
     subpkg, _, cls = family.rpartition("/")
-    pkg_decl = f"package machinekit.{subpkg.replace('/', '.')};" if subpkg else "package machinekit;"
+    pkg_decl = f"package materia.machine.{subpkg.replace('/', '.')};" if subpkg else "package materia.machine;"
     roots = [MACHINEKIT / "src", *sorted(MACHINEKIT.glob("*/src"))]
     for root in roots:
         if (root / rel).exists():
             return True
-        flat = root / f"{cls}.hx"
-        if flat.exists():
-            head = flat.read_text(encoding="utf-8", errors="ignore")[:256]
-            if pkg_decl in head:
+        for found in root.rglob(f"{cls}.hx"):
+            if pkg_decl in found.read_text(encoding="utf-8", errors="ignore")[:256]:
                 return True
     return False
+
+
 # Candidate families only: matching a category never qualifies a supplier part.
 FAMILIES = {
     "aluminum-profiles": ["structural/TSlotExtrusion"],
@@ -43,7 +43,7 @@ FAMILIES = {
     "stepper-motor-drivers": ["motion/NemaStepper"],
     "levelling-feets-casters": ["motion/CasterWheel", "milling/MillLevelingFoot"],
     "bolts-nuts": ["standard/SocketHeadCapScrew", "standard/HexNut"],
-    "pulleys-belts": ["transmission/TimingPulley"],
+    "pulleys-belts": ["motion/transmission/TimingPulley"],
     "bearings-housing": ["standard/DeepGrooveBearing", "motion/PillowBlock"],
 }
 
@@ -74,7 +74,7 @@ def audit_product(product, variant_count):
         status = "dimensional_evidence_needed"
     return {"supplier_product_id": product["supplier_product_id"], "name": name,
             "url": product["url"], "variant_count": variant_count, "status": status,
-            "candidate_families": ["machinekit." + c.replace("/", ".") for c in candidates],
+            "candidate_families": ["materia.machine." + c.replace("/", ".") for c in candidates],
             "has_specification_tables": bool(product.get("specification_tables")),
             "links": links, "cad_download_verified": False, "compatibility": "unverified"}
 

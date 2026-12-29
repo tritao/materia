@@ -79,8 +79,9 @@ class RouterMaterialCatalog {
     for (row in data.chipLoads) {
       if (!positive(row.minDiameterMm) || !positive(row.maxDiameterMm) || row.minDiameterMm > row.maxDiameterMm
         || !positive(row.minChipMm) || !positive(row.nominalChipMm) || !positive(row.maxChipMm)
-        || row.minChipMm > row.nominalChipMm || row.nominalChipMm > row.maxChipMm)
+        || row.minChipMm > row.nominalChipMm || row.nominalChipMm > row.maxChipMm) {
         throw "Invalid router chip load";
+      }
     }
   }
 

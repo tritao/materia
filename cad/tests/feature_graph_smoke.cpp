@@ -3029,8 +3029,6 @@ void test_persistent_element_names() {
     cylinder.b = {0, 0, 1};
     cylinder.p1 = 12;
     cylinder.p2 = 5;
-    auto sphere = make_op(CAD_FEATURE_OP_SPHERE);
-    sphere.p0 = 5;
     auto extrude = make_op(CAD_FEATURE_OP_EXTRUDE);
     extrude.b = {1, 0, 0};
     extrude.c = {0, 0, 1};

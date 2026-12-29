@@ -79,7 +79,7 @@ def render(data):
         + ','.join(field_exprs)
         + '};}return rows;}\n'
     )
-    return ('package machinekit.catalog;\n\n'
+    return ('package materia.machine.catalog;\n\n'
             'import materia.machine.catalog.HzMotionCatalog.HzMotionCadAsset;\n'
             'import materia.machine.catalog.HzMotionCatalog.HzMotionCoverage;\n'
             'import materia.machine.catalog.HzMotionCatalog.HzMotionSpec;\n'

@@ -157,8 +157,9 @@ import tests.HeadlessEditorProfile.Target;
         if (CncWorkbench.panelFor(editor).selectedLine != 0 || text("    1  ; replacement") == null)
           throw "CNC source replacement kept old rows or selection";
         if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
-          editor.session.surfaces.simulation))
+          editor.session.surfaces.simulation)) {
           throw "CNC simulation failed: " + editor.simulation.error;
+        }
         step("cnc-prepared", cycle);
         final player = CncSessionProvider.toolpath(editor.simulation);
         if (player == null) throw "Missing CNC fixture player";
