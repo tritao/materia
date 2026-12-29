@@ -1,0 +1,15 @@
+rootPackage = "materia.cabinetry.ui"
+dependencies = [
+  "app-core",
+  "haxeon-platform-core",
+  "haxeon-ui",
+  "materia-arch",
+  "materia-bim-ui",
+  "materia-building",
+  "materia-cabinetry",
+  "materia-machine-process-cnc",
+  "materia-machine-ui",
+]
+
+[package]
+name = "materia-cabinetry-ui"

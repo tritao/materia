@@ -271,9 +271,9 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
 @:test function generateAllIsByteForByteDeterministic():Void {
   final panels = [
     PanelPiece("u1/left", "u1", "Left gable", "melamine-white", 720.0, 560.0, 18.0, AlongLength,
-      EdgeBanding.frontEdge()),
+      EdgeBanding.frontEdge(), [], CabinetUnits.system32Drills("u1/left", 720.0, 560.0)),
     PanelPiece("u1/right", "u1", "Right gable", "melamine-white", 720.0, 560.0, 18.0, AlongLength,
-      EdgeBanding.frontEdge()),
+      EdgeBanding.frontEdge(), [], CabinetUnits.system32Drills("u1/right", 720.0, 560.0)),
     PanelPiece("u1/door_1", "u1", "Door 1", "front-oak", 716.0, 596.0, 18.0, AlongLength, EdgeBanding.allEdges())
   ];
   final nesting = PanelNesting.nest(panels, SheetBoardSpec(kerfMm: 8.0)).unwrap();
@@ -283,6 +283,7 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
   final runB = PanelCnc.generateAll(nesting, profile);
 
   Expect.equal(runA.length, runB.length);
+  Expect.that(runA.exists(p -> p.summary.drillCount >= 20), "Expected explicit System-32 drills on gables");
   for (i in 0...runA.length) {
     Expect.equal(runA[i].filename, runB[i].filename);
     Expect.equal(runA[i].gcode, runB[i].gcode);
@@ -291,6 +292,16 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
     Expect.equal(runA[i].summary.estimatedMinutes, runB[i].summary.estimatedMinutes);
     Expect.equal(runA[i].program.ops.length, runB[i].program.ops.length);
   }
+}
+
+@:test function doesNotFabricatePhantomDrillsWithoutExplicitPanelDrills():Void {
+  // Hand-built panel named "/left" with empty drills must produce 0 drills in G-code, matching DXF & PanelTargetMesh.
+  final sheet = makeSinglePanelSheet(PanelSheetOptions(100.0, 100.0, 720.0, 560.0, panelId: "u1/left",
+    label: "Left gable"));
+  final out = PanelCnc.generateSheet(sheet, RouterProfile.shopFloor("linuxcnc"));
+  Expect.equal(out.summary.drillCount, 0);
+  Expect.that(!out.program.ops.exists(op -> op.match(ToolpathOp.ToolChange(2, _))));
+  Expect.that(!PanelNesting.toDxf(sheet).contains("DRILL"));
 }
 
 @:test function internalCutoutPocketsCutInwardBeforeOuterReleaseAndRotateCleanly():Void {

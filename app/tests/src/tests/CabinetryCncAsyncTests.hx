@@ -11,11 +11,11 @@ import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
 import materia.cabinetry.PanelTargetMesh;
+import materia.cabinetry.ui.CabinetryCncExtension;
+import materia.cabinetry.ui.CabinetryCncExtension.CabinetryCncJobState;
+import materia.cabinetry.ui.CabinetryCncExtension.CabinetryCncPreviewResult;
+import materia.cabinetry.ui.CabinetryCncExtension.CabinetryCncVerifyOptions;
 import materia.machine.process.cnc.StockSimulationSession;
-import materia.machine.ui.CabinetryCncExtension;
-import materia.machine.ui.CabinetryCncExtension.CabinetryCncJobState;
-import materia.machine.ui.CabinetryCncExtension.CabinetryCncPreviewResult;
-import materia.machine.ui.CabinetryCncExtension.CabinetryCncVerifyOptions;
 import std.Exception;
 import std.async.Scheduler;
 import std.fs.Files;
@@ -345,6 +345,11 @@ class CabinetryCncAsyncTests {
     scheduler.waitForTasks(1);
 
     // Clearing documentSession.extensions (new document / tab close) disposes CabinetryCncJobState.
+    final cachedA = jobState.nestingFor(kitchen, CabinetryCncExtension.defaultProfile());
+    final cachedB = jobState.nestingFor(kitchen, CabinetryCncExtension.defaultProfile());
+    check(cachedA != null && cachedB != null && cachedA.sheets == cachedB.sheets,
+      "CabinetryCncJobState.nestingFor caches CNC nesting per (Plan, RouterProfile)");
+
     extensions.clear();
     check(jobState.disposed && !jobState.running, "ExtensionMap.clear() disposes CabinetryCncJobState");
     check(scheduler.drain() == 1, "delivers completion after ExtensionMap.clear()");

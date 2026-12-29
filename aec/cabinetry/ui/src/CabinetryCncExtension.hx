@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.cabinetry.ui;
 
 import app.core.ui.SceneEditSurface;
 import app.core.workbench.EditorExtension;
@@ -22,7 +22,7 @@ import materia.cabinetry.PanelCnc;
 import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelCnc.SheetCncProgram;
 import materia.cabinetry.PanelNesting.NestedSheet;
-import materia.cabinetry.PanelNesting.SheetBoardSpec;
+import materia.cabinetry.PanelNesting.NestingResult;
 import materia.cabinetry.PanelTargetMesh;
 import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.process.cnc.StockSimulationSession.StockSimulationVerification;
@@ -64,10 +64,16 @@ typedef CabinetryCncGuardCallbacks = {
   @:optional final onStaleDisposed:(Bool) -> Void;
 }
 
+private typedef MillworkSourceContext = {
+  final planProvider:() -> Null<Plan>;
+  final jobStateProvider:() -> Null<CabinetryCncJobState>;
+}
+
 /**
- * Per-document in-flight guard for off-thread cabinetry CNC verification, stored in
- * `DocumentSessionSurface.extensions` so closing or replacing the document automatically
- * invalidates any worker still running and disposes its finished `StockSimulationSession`.
+ * Per-document in-flight guard and CNC nesting cache for off-thread cabinetry CNC verification,
+ * stored in `DocumentSessionSurface.extensions` so closing or replacing the document automatically
+ * invalidates any worker still running, clears cached nesting, and disposes its finished
+ * `StockSimulationSession`.
  */
 class CabinetryCncJobState implements Observable implements std.Disposable {
   public static final DOC_KEY = ExtensionKey<CabinetryCncJobState>("materia.cabinetry-cnc.jobs",
@@ -77,8 +83,26 @@ class CabinetryCncJobState implements Observable implements std.Disposable {
   public private(set) var generation:Int = 0;
   public private(set) var disposed:Bool = false;
   @:unobservable var cancelFlag:Null<Guarded<Bool>> = null;
+  @:unobservable var cachedPlan:Null<Plan> = null;
+  @:unobservable var cachedProfile:Null<RouterProfile> = null;
+  @:unobservable var cachedNesting:Null<NestingResult> = null;
 
   public function new() {}
+
+  /**
+   * Returns the CNC-safe `NestingResult` for `(plan, profile)`, reusing the cached result when the
+   * same immutable `Plan` instance and `RouterProfile` are queried again (e.g. Inspector sheet switches).
+   */
+  public function nestingFor(plan:Plan, profile:RouterProfile):Null<NestingResult> {
+    if (!disposed && cachedPlan == plan && cachedProfile == profile) return cachedNesting;
+    final nesting = BuildingMillwork.analyzeForCnc(plan, profile).nesting;
+    if (!disposed) {
+      cachedPlan = plan;
+      cachedProfile = profile;
+      cachedNesting = nesting;
+    }
+    return nesting;
+  }
 
   /** Starts a job if idle and not disposed, returning its generation token and cooperative cancel flag. */
   public function tryBegin():Null<{generation:Int, cancel:Guarded<Bool>}> {
@@ -112,6 +136,9 @@ class CabinetryCncJobState implements Observable implements std.Disposable {
   public function dispose():Void {
     if (disposed) return;
     disposed = true;
+    cachedPlan = null;
+    cachedProfile = null;
+    cachedNesting = null;
     invalidate();
   }
 }
@@ -119,7 +146,8 @@ class CabinetryCncJobState implements Observable implements std.Disposable {
 /**
  * Bridges BIM cabinetry millwork (`BuildingMillwork` + `PanelCnc`) into the desktop editor's
  * 3D `materia.stock` simulation and `CamJobToolpathOverlay` ribbons without pulling native
- * `materia-stock` into pure-data `materia-cabinetry` or Wasm-GC `materia.bim.ui`.
+ * `materia-stock` into pure-data `materia-cabinetry` or Wasm-GC `materia.bim.ui`, and without
+ * pulling AEC packages into `materia-machine-ui`.
  */
 class CabinetryCncExtension implements EditorExtension {
   public static inline final COMMAND_PREVIEW = "aec.preview-millwork-cnc";
@@ -151,17 +179,25 @@ class CabinetryCncExtension implements EditorExtension {
       registerCommands:, onDocumentChanged: attachToHost, onDispose: invalidateHostJobs));
 
   /** Registers the `"millwork://"` source resolver and live sheet-switcher inspector property on `scene`. */
-  public static function attachToScene(scene:SceneEditSurface, escaping planProvider:() -> Null<Plan>):Void {
+  public static function attachToScene(scene:SceneEditSurface, escaping planProvider:() -> Null<Plan>,
+      ?jobStateProvider:() -> Null<CabinetryCncJobState>):Void {
+    final ctx:MillworkSourceContext = {
+      planProvider: planProvider,
+      jobStateProvider: jobStateProvider ?? () -> null
+    };
     final store = scene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
-    store.registerSourceResolver(MILLWORK_SCHEME, uri -> resolveMillworkUri(planProvider(), uri));
+    store.registerSourceResolver(MILLWORK_SCHEME, uri -> resolveMillworkUri(ctx, uri));
     store.registerSourcePropertyProvider(MILLWORK_SCHEME,
-      (stockScene, id, source, prefix) -> millworkProperties(stockScene, id, source, prefix, planProvider));
+      (stockScene, id, source, prefix) -> millworkProperties(stockScene, id, source, prefix, ctx));
   }
 
   static function attachToHost(host:WorkbenchHost):Void {
     final scene = host.sceneSurface as? SceneEditSurface;
-    if (scene != null)
-      attachToScene(scene, () -> host.documentSession.extensions.get(ArchitectureSession.DOC_KEY)?.plan);
+    if (scene != null) {
+      attachToScene(scene, () -> host.documentSession.extensions.get(ArchitectureSession.DOC_KEY)?.plan,
+        () -> host.documentSession.extensions.getOrCreate(CabinetryCncJobState.DOC_KEY,
+        () -> CabinetryCncJobState()));
+    }
   }
 
   static function invalidateHostJobs(host:WorkbenchHost):Void {
@@ -251,15 +287,18 @@ class CabinetryCncExtension implements EditorExtension {
   /** Default desktop 3D verification profile: full shop-floor LinuxCNC (T2 5 mm pins, T3 35 mm hinges, T1 dados). */
   public static function defaultProfile():RouterProfile return RouterProfile.shopFloor("linuxcnc");
 
-  static function cncBoardFor(profile:RouterProfile):SheetBoardSpec
-    return SheetBoardSpec.euroCnc(18.0, PanelCnc.recommendedKerfMm(profile));
-
   static function sheetLabel(sheet:NestedSheet):String
     return 'Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm)';
 
-  static function findSheet(plan:Plan, sheetNumber:Int, ?profile:RouterProfile):Null<NestedSheet> {
+  static function resolveNesting(plan:Plan, profile:RouterProfile,
+      ?jobState:CabinetryCncJobState):Null<NestingResult>
+    return jobState != null ? jobState.nestingFor(plan, profile)
+      : BuildingMillwork.analyzeForCnc(plan, profile).nesting;
+
+  static function findSheet(plan:Plan, sheetNumber:Int, ?profile:RouterProfile,
+      ?jobState:CabinetryCncJobState):Null<NestedSheet> {
     final resolvedProfile = profile ?? defaultProfile();
-    final nesting = BuildingMillwork.analyze(plan, cncBoardFor(resolvedProfile)).nesting;
+    final nesting = resolveNesting(plan, resolvedProfile, jobState);
     if (nesting == null || nesting.sheets.length == 0) return null;
     for (sheet in nesting.sheets) {
       if (sheet.sheetIndex == sheetNumber) return sheet;
@@ -267,11 +306,12 @@ class CabinetryCncExtension implements EditorExtension {
     return sheetNumber >= 1 && sheetNumber <= nesting.sheets.length ? nesting.sheets[sheetNumber - 1] : null;
   }
 
-  static function resolveMillworkUri(plan:Null<Plan>, uri:String):Null<StockSimulationSession> {
+  static function resolveMillworkUri(ctx:MillworkSourceContext, uri:String):Null<StockSimulationSession> {
     final sheetNumber = parseSheetIndex(uri);
+    final plan = ctx.planProvider();
     if (sheetNumber == null || plan == null) return null;
     final profile = defaultProfile();
-    final sheet = findSheet(plan, sheetNumber, profile);
+    final sheet = findSheet(plan, sheetNumber, profile, ctx.jobStateProvider());
     if (sheet == null) return null;
     return switch verifySheet(sheet, profile) {
       case Ok(built): built.session;
@@ -282,11 +322,11 @@ class CabinetryCncExtension implements EditorExtension {
   }
 
   static function millworkProperties(stockScene:SceneEditSurface, id:String, source:String,
-      prefix:String, escaping planProvider:() -> Null<Plan>):Array<PropertyDescriptor> {
+      prefix:String, ctx:MillworkSourceContext):Array<PropertyDescriptor> {
     final currentSheet = parseSheetIndex(source);
-    final plan = planProvider();
+    final plan = ctx.planProvider();
     if (currentSheet == null || plan == null) return [];
-    final nesting = BuildingMillwork.analyze(plan, cncBoardFor(defaultProfile())).nesting;
+    final nesting = resolveNesting(plan, defaultProfile(), ctx.jobStateProvider());
     if (nesting == null || nesting.sheets.length == 0) return [];
     final sheetCount = nesting.sheets.length;
     final opts = PropertyDescriptorOptions {
@@ -307,17 +347,18 @@ class CabinetryCncExtension implements EditorExtension {
         return PropertyValue.Int(liveSheet ?? currentSheet);
       }, (_, value) -> switch value {
       case PropertyValue.Int(nextSheet):
-        switchToSheet(stockScene, id, planProvider(), nextSheet);
+        switchToSheet(stockScene, id, ctx, nextSheet);
       default:
         throw 'Millwork sheet must be between 1 and $sheetCount';
     }, opts)];
   }
 
-  static function switchToSheet(stockScene:SceneEditSurface, id:String, plan:Null<Plan>,
+  static function switchToSheet(stockScene:SceneEditSurface, id:String, ctx:MillworkSourceContext,
       sheetNumber:Int):Void {
+    final plan = ctx.planProvider();
     if (plan == null) throw "No active building plan for millwork sheet";
     final profile = defaultProfile();
-    final sheet = findSheet(plan, sheetNumber, profile);
+    final sheet = findSheet(plan, sheetNumber, profile, ctx.jobStateProvider());
     if (sheet == null) throw 'Millwork sheet $sheetNumber is not available';
     final built = switch verifySheet(sheet, profile) {
       case Ok(value): value;
@@ -347,8 +388,7 @@ class CabinetryCncExtension implements EditorExtension {
         session:StockSimulationSession
       }, String> {
     final resolvedProfile = profile ?? defaultProfile();
-    final report = BuildingMillwork.analyze(plan, cncBoardFor(resolvedProfile));
-    final nesting = report.nesting;
+    final nesting = BuildingMillwork.analyzeForCnc(plan, resolvedProfile).nesting;
     if (nesting == null || nesting.sheets.length == 0)
       return Err("No nested millwork sheets found in this building");
     if (sheetIndex < 0 || sheetIndex >= nesting.sheets.length)
@@ -402,7 +442,7 @@ class CabinetryCncExtension implements EditorExtension {
     final profile = resolved.profile ?? defaultProfile();
     final effectiveOptions = CabinetryCncVerifyOptions(previewIndex: resolved.previewIndex, profile:,
       spacing: resolved.spacing);
-    final snapshotted = snapshotSheets(plan, resolved.previewIndex, profile);
+    final snapshotted = snapshotSheets(plan, resolved.previewIndex, profile, jobState);
 
     function deliver(result:Result<CabinetryCncPreviewResult, String>):Void {
       final current = jobState.finish(expectedGen);
@@ -451,10 +491,9 @@ class CabinetryCncExtension implements EditorExtension {
   }
 
   static function snapshotSheets(plan:Plan, previewIndex:Int,
-      ?profile:RouterProfile):Result<Array<NestedSheet>, String> {
+      ?profile:RouterProfile, ?jobState:CabinetryCncJobState):Result<Array<NestedSheet>, String> {
     final resolvedProfile = profile ?? defaultProfile();
-    final report = BuildingMillwork.analyze(plan, cncBoardFor(resolvedProfile));
-    final nesting = report.nesting;
+    final nesting = resolveNesting(plan, resolvedProfile, jobState);
     if (nesting == null || nesting.sheets.length == 0)
       return Err("No nested millwork sheets found in this building");
     if (previewIndex < 0 || previewIndex >= nesting.sheets.length)

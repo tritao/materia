@@ -203,9 +203,6 @@ private class MotionBuilder {
 class PanelCnc {
   static inline final EPS = 1e-6;
   static inline final RAPID_RATE_MM_MIN = 6000.0;
-  static inline final SYSTEM32_PITCH_MM = 32.0;
-  static inline final SYSTEM32_EDGE_SETBACK_MM = 37.0;
-  static inline final SYSTEM32_END_MARGIN_MM = 128.0;
   static inline final ROUTER_TOOL_NUMBER = 1;
   static inline final DRILL_TOOL_NUMBER = 2;
   static inline final HINGE_BORE_TOOL_NUMBER = 3;
@@ -802,40 +799,15 @@ class PanelCnc {
     if (sheetThicknessMm < 14.0) return [];
     final holes:Array<DrillHole> = [];
     for (panel in panels) {
-      final explicit = [for (b in panel.drills) if (b.kind != "hinge_cup") b];
-      if (explicit.length > 0) {
-        for (b in explicit) {
-          holes.push({
-            id: b.id,
-            xMm: round3(panel.x + b.xMm),
-            yMm: round3(panel.y + b.yMm),
-            depthMm: b.depthMm > EPS ? b.depthMm : defaultDepthMm,
-            panelId: panel.panelId
-          });
-        }
-        continue;
-      }
-      if (!isSideGablePanel(panel)) continue;
-      // Fallback for hand-constructed PlacedPanel gables without explicit `PanelDrill` entries.
-      final heightSpan = panel.rotated ? panel.height : panel.width;
-      final depthSpan = panel.rotated ? panel.width : panel.height;
-      if (heightSpan < 256.0 || depthSpan < 150.0) continue;
-
-      final endMargin = heightSpan >= 2.0 * SYSTEM32_END_MARGIN_MM + SYSTEM32_PITCH_MM
-        ? SYSTEM32_END_MARGIN_MM : 64.0;
-      final usableHeight = heightSpan - 2.0 * endMargin;
-      if (usableHeight < SYSTEM32_PITCH_MM) continue;
-      final holeSteps = Math.floor(usableHeight / SYSTEM32_PITCH_MM);
-      final colOffsets = [SYSTEM32_EDGE_SETBACK_MM, depthSpan - SYSTEM32_EDGE_SETBACK_MM];
-
-      for (col in colOffsets) {
-        if (col <= 10.0 || col >= depthSpan - 10.0) continue;
-        for (step in 0...(holeSteps + 1)) {
-          final alongH = endMargin + step * SYSTEM32_PITCH_MM;
-          final hx = round3(panel.x + (panel.rotated ? col : alongH));
-          final hy = round3(panel.y + (panel.rotated ? alongH : col));
-          holes.push({id: 'pin_${step + 1}', xMm: hx, yMm: hy, depthMm: defaultDepthMm, panelId: panel.panelId});
-        }
+      for (b in panel.drills) {
+        if (b.kind == "hinge_cup") continue;
+        holes.push({
+          id: b.id,
+          xMm: round3(panel.x + b.xMm),
+          yMm: round3(panel.y + b.yMm),
+          depthMm: b.depthMm > EPS ? b.depthMm : defaultDepthMm,
+          panelId: panel.panelId
+        });
       }
     }
     return holes;
@@ -858,13 +830,6 @@ class PanelCnc {
       }
     }
     return holes;
-  }
-
-  static function isSideGablePanel(panel:PlacedPanel):Bool {
-    final idLower = panel.panelId.toLowerCase();
-    final labelLower = panel.label.toLowerCase();
-    if (idLower.contains("drawer") || labelLower.contains("drawer")) return false;
-    return idLower.endsWith("/left") || idLower.endsWith("/right") || idLower == "left" || idLower == "right";
   }
 
   static function sheetFilename(sheet:NestedSheet, dialectTok:String):String {

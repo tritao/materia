@@ -845,6 +845,14 @@ class CabinetUnits {
       CabinetModel.round3(lengthMm), CabinetModel.round3(bottomThicknessMm), dadoDepth)];
   }
 
+  /**
+   * Build standard European System-32 5 mm shelf-pin vertical drill rows (`front` and `rear` columns,
+   * 32 mm pitch, 37 mm edge setback) for a cabinet side gable panel.
+   */
+  public static function system32Drills(panelId:String, heightMm:Float, depthMm:Float,
+      panelThicknessMm:Float = 18.0, backThicknessMm:Float = 0.0, hasBackDado:Bool = false):Array<PanelDrill>
+    return shelfPinDrillsFor(panelId, heightMm, depthMm, panelThicknessMm, backThicknessMm, hasBackDado);
+
   static function shelfPinDrillsFor(panelId:String, heightMm:Float, depthMm:Float, panelThicknessMm:Float,
       backThicknessMm:Float, hasBackDado:Bool):Array<PanelDrill> {
     if (panelThicknessMm < 14.0 || heightMm < 256.0 || depthMm < 150.0) return [];

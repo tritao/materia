@@ -104,7 +104,7 @@ layers = [
   # L9: Cell/motion/human simulation integration
   ["materia-human-sim", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
-  ["machines/**", "app-headless", "flexspline-hobber-session", "materia-human-ui", "materia-machine-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
+  ["machines/**", "app-headless", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
   # L11: Shared test & scenario harnesses
   ["app-core-testing", "materia-gear-tests", "materia-machine-bench-mill-testing", "materia-machine-machine-tending-testing", "materia-machine-press-brake-testing", "materia-machine-sheet-router-testing", "materia-machine-testing", "machines-tests-configurator", "machines-tests-integrity", "materia-fabrication-testing", "materia-motion-testing", "materia-process-testing", "materia-robot-scenarios", "materia-robot-testing"],
 ]
@@ -151,6 +151,7 @@ app = [
   "materia-toolpath",
   "materia-toolpath-motion",
 ]
+materia-machine-ui = ["aec/**"]
 # Core and app-core libraries must never depend on upper-layer domain packages (replaces check-core-boundaries.py).
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
@@ -232,6 +233,8 @@ app-headless = [
 ]
 # RobotKit core stays transitively free of sim, vision, and ONNX stacks.
 materia-robot-core = ["materia-sim*", "materia-vision*", "materia-robot-inference", "materia-robot-policy"]
+# Machine UI stays transitively free of AEC packages (cabinetry CNC bridge lives in materia-cabinetry-ui).
+materia-machine-ui = ["aec/**"]
 
 [lint]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.

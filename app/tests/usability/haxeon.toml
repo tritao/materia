@@ -3,6 +3,7 @@ dependencies = [
   "app",
   "app-core",
   "materia-bim-ui",
+  "materia-cabinetry-ui",
   "materia-cad-ui",
   "materia-machine-extrusion",
   "materia-machine-robotics",

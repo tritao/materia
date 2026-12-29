@@ -291,8 +291,26 @@ class BuildingMillwork {
   }
 
   /**
+   * Default CNC sheet-stock specification whose kerf and trim margin clear `profile.toolDiameterMm`.
+   */
+  public static function cncBoardSpec(?profile:RouterProfile, thicknessMm:Float = 18.0,
+      grainLocked:Bool = false):SheetBoardSpec {
+    final cfg = profile ?? RouterProfile();
+    final minKerf = PanelCnc.recommendedKerfMm(cfg);
+    final minTrim = Math.max(10.0, cfg.toolDiameterMm * 0.5 + 2.0);
+    return SheetBoardSpec(2800.0, 2070.0, thicknessMm, minKerf, minTrim, grainLocked);
+  }
+
+  /**
+   * Analyze all cabinetry millwork in `plan` directly using CNC-safe router kerf for `profile`.
+   */
+  public static function analyzeForCnc(plan:Plan, ?profile:RouterProfile,
+      ?auditConfig:MepAuditConfig):BuildingMillworkReport
+    return analyze(plan, cncBoardSpec(profile), auditConfig);
+
+  /**
    * Return a CNC-safe `NestingResult` for `report` whose kerf clears `profile.toolDiameterMm`
-   * (`kerfMm >= PanelCnc.recommendedKerfMm(profile)`), re-nesting with `SheetBoardSpec.euroCnc`
+   * (`kerfMm >= PanelCnc.recommendedKerfMm(profile)`), re-nesting with `cncBoardSpec`
    * when `report.nesting` used a narrower panel-saw kerf.
    */
   public static function cncNesting(report:BuildingMillworkReport, ?profile:RouterProfile):Null<NestingResult> {
