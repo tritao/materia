@@ -1,7 +1,8 @@
 package app;
 
-import materia.sim.ui.SensorConfiguration;
 import app.core.ui.HxonCodeFont;
+import app.core.ui.SimulationPlaybackHost;
+import app.core.ui.SimulationPlaybackHost.NullSimulationPlaybackHost;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.AppPreferences;
@@ -38,15 +39,8 @@ import app.project.SceneDocumentController;
 import app.project.TabDeck;
 import app.project.TabSessionController;
 import app.project.WorkspaceSaveWorker;
-import app.simulation.ApplicationPresentationSnapshot;
-import app.simulation.ApplicationSimulation;
-import materia.sim.runtime.ProjectKinematicPreview;
 import app.core.workbench.DocumentDomain.DocumentDomainHandler;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
-import app.simulation.SimulationBuildJob;
-import app.simulation.SimulationHostState;
-import app.simulation.SimulationSessionController;
-import app.simulation.SimulationStopJob;
 import app.session.EditorConsoleLog;
 import app.session.EditorHostRuntime;
 import app.session.EditorHostRuntime.EditorAppOptions;
@@ -58,9 +52,7 @@ import app.session.EditorSessionManager;
 import app.session.EditorSessionManager.FileDockWorkspacePersistence;
 import app.viewport.PresentationViewportController;
 import app.workbench.EditorHostServices;
-import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.sim.ui.MissionController;
-import materia.sim.ui.SimulationWorkbench;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
@@ -91,9 +83,6 @@ import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.text.Text;
 import materia.project.scene.HxonFileWatcher;
 import materia.project.scene.ProjectLoadControl;
-import materia.sim.runtime.SimulationRuntime;
-import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
-import materia.sim.ui.MissionController;
 import std.Observable;
 import std.json.JsonValue;
 
@@ -111,7 +100,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   public function lookAtSketch():Bool return perspectiveViewport?.lookAtSketch() ?? false;
   public function toggleSketchSlice():Void perspectiveViewport?.toggleSlice();
   public function isSketchSliced():Bool return perspectiveViewport?.isSliced() == true;
-  public function isSimulationStopping():Bool return simState.isStopping();
+  public function isSimulationStopping():Bool return playback.isStopping();
   public function cancelPointer(pointerId:Int, x:Float, y:Float):Void ui.pointerCancel(pointerId, x, y);
   public function isSectionActive():Bool {
     final viewport = perspectiveViewport;
@@ -129,20 +118,17 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     final viewport = perspectiveViewport;
     if (viewport != null) PresentationViewportController.closeSection(viewport, fitAll);
   }
-  /** Builds the simulation of the open document now; `simulation.error` says why it failed. */
-  public function rebuildSimulation():Bool
-    return simulation.rebuild(SensorConfiguration.of(session), scene, session.surfaces.simulation);
+  /** Builds the simulation of the open document now; `playback.errorMessage()` says why it failed. */
+  public function rebuildSimulation():Bool return playback.rebuildNow();
 
-  public function isSimulationPending():Bool return simulation.pending(SensorConfiguration.of(session), scene);
+  public function isSimulationPending():Bool return playback.isPending();
   public function themeTokens():haxeon.ui.theme.ThemeTokens return appearance.theme.tokens;
   public function isDocumentBlocked():Bool return documents.blocked();
   public function copyToClipboard(text:String):Void ui.clipboard.writeText(text);
   public function lastFailureMessage():Null<String> return console.lastFailure;
   public function viewportWidthPx():Float return viewportWidth;
-  public function isSimulationTransitioning():Bool return simState.isTransitioning();
-  public function previewBlockFor(level:materia.sim.SimulationFidelity):Null<String>
-    return simulation.previewBlock(level, session.surfaces.simulation);
-  public function isKinematicPreviewOpen():Bool return simState.kinematicPreview != null;
+  public function isSimulationTransitioning():Bool return playback.isTransitioning();
+  public function isKinematicPreviewOpen():Bool return playback.isPreviewOpen();
   public function hasViewport():Bool return perspectiveViewport != null;
   public function openExternalUrl(url:String):Bool
     return nativekit.ffi.NativeKitWindow.nk_shell_open_url(url) == nativekit.ffi.NativeKitTypes.Result.Ok;
@@ -157,48 +143,24 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   internal var workspacePanelContents:Array<DockPanelContent> = [];
   public final workspacePath:String;
   internal final thumbnails:app.chrome.DocumentThumbnails;
-  public final simulation:ApplicationSimulation;
-  internal final simState = SimulationHostState();
-  public var simulationBuild:Null<SimulationBuildJob> {
-    get return simState.simulationBuild;
+  public var playback:SimulationPlaybackHost {
+    get return playbackValue;
   }
-  public var simulationStop:Null<SimulationStopJob> {
-    get return simState.simulationStop;
-  }
-  @:borrowed public var kinematicPreview:Null<ProjectKinematicPreview> {
-    get return simState.kinematicPreview;
-  }
-  /** Play, pause and scrubbing of the open geometry preview; null exactly when `kinematicPreview` is. */
-  public var previewTransport:Null<GeometryPreviewTransport> {
-    get return simState.previewTransport;
-  }
-  public var collisionSummary:Null<String> {
-    get return simState.collisionSummary;
-  }
-  /** The level Preview runs: the user's choice while the open project supports it, else the first level it supports. */
-  public var previewFidelity:materia.sim.SimulationFidelity {
-    get return simState.resolvePreviewFidelity(simulation, session);
-    set(level) {
-      simState.chosenPreviewFidelity = level;
-      return level;
-    }
-  }
+  var playbackValue:SimulationPlaybackHost;
   internal final storage:FileDockWorkspacePersistence;
   internal final workspaceSaves:WorkspaceSaveWorker;
 
   /** Whether the transport may act: nothing is being built or stopped, and the open document can be simulated. */
-  public function isSimulationActive():Bool return simulation.isActive();
+  public function isSimulationActive():Bool return playback.isActive();
 
   public function canSimulate():Bool return activeDomain()?.supportsSimulation() != false && !documents.blocked()
-    && !simState.simulationBusy();
+    && !playback.isBusy();
 
   /** Closes the geometry preview. `reason` tells the user why, when they did not ask for it themselves. */
-  public function closeGeometryPreview(?reason:String):Void simState.closeGeometryPreview(log, reason);
+  public function closeGeometryPreview(?reason:String):Void playback.closePreview(reason);
 
   public function openGeometryPreview():Void {
-    if (simulation.isActive()) throw "Stop the current simulation before opening geometry preview";
-    SimulationWorkbench.existingMachineControlPanel(this)?.commitGesture();
-    simState.openGeometryPreview(session, scene, simulation.timestep, log);
+    playback.openPreview();
     enterSimulationMode();
   }
 
@@ -207,9 +169,6 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   public function lightingPresetIndex():Int return lightingPreset;
 
   @:borrowed public function inspectionCameraPanel():app.viewport.InspectionCameraPanel return inspectionCamera;
-
-  public function currentFramePresentation():Null<ApplicationPresentationSnapshot>
-    return simState.currentFramePresentation(simulation.isActive());
 
   public final plugins:EditorPluginBundle;
   /** The active tab's document, or a staged one; the tabs dispose of their sessions. */
@@ -429,19 +388,18 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     ui = UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
-    simulation = ApplicationSimulation(SimulationRuntime.createDefaultWorld(), ApplicationSimulation.MUJOCO,
-      plugins:);
-    simulation.backgroundPacing = hostContext != null;
+    final initialSimulation = EditorHostServices.createSimulation(plugins, hostContext != null);
+    playbackValue = NullSimulationPlaybackHost();
     session = ProjectDocumentSession(demo, plugins);
     if (configureSession != null) configureSession(session);
     storage = FileDockWorkspacePersistence(workspacePath);
     workspaceSaves = WorkspaceSaveWorker(storage, WORKSPACE_KEY);
     antialiasing = preferencesValue.antialiasing;
-    session.beforeReplace = simulation.clear;
+    session.beforeReplace = initialSimulation.clear;
     if (setupScript != null) {
       final scripted = session.openScript(setupScript);
-      simulation.setBackend(scripted.backend);
-      simulation.setTimestep(scripted.timestep);
+      initialSimulation.setBackend(scripted.backend);
+      initialSimulation.setTimestep(scripted.timestep);
     }
     // A window must paint its first frame before a project builds, so a hosted editor opens the launch
     // project on a worker thread once it is up. Without a window there is nothing to keep responsive.
@@ -472,10 +430,10 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     if (files != null) documents.confirmUnsaved = files.confirmUnsaved;
     #end
     projectVariants = ProjectVariantController(session,
-      simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked(),
-      () -> hostContext?.events);
-    missionController = MissionController(session.surfaces.machine, simulation, () -> onInvalidateView(),
-      id -> onMissionSelect(id), CncJobCapability.of);
+      () -> playback.isActive(), documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(),
+      () -> onVariantBlocked(), () -> hostContext?.events);
+    missionController = EditorHostServices.createMissionControllerFor(initialSimulation, session,
+      () -> onInvalidateView(), id -> onMissionSelect(id));
     treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
       WorkbenchDomains.active(session.workbenches(), session)?.hierarchyProvider(session));
     workspace = EditorSessionManager.createWorkspaceModel(plugins);
@@ -483,7 +441,8 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
 
     // Every non-nullable field is now initialized; bind live callbacks and finish setup.
     renderRoot = view;
-    session.beforeReplace = () -> SimulationSessionController.clear(this);
+    playbackValue = EditorHostServices.attachSimulation(this, initialSimulation);
+    session.beforeReplace = playback.clear;
     onDocumentChanged = documentChanged;
     onCommitDrag = commitActiveDrag;
     onCancelDrag = cancelActiveDrag;
@@ -492,7 +451,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
       documentChanged();
       commands.execute("scene.fit-all");
     };
-    onVariantBlocked = () -> documents.blocked() || simState.kinematicPreview != null;
+    onVariantBlocked = () -> documents.blocked() || playback.isPreviewOpen();
     onMissionSelect = id -> {
       scene.selectTreeKey(session.assemblySceneId(id));
       invalidateView();
@@ -539,15 +498,15 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   public function tick():Void EditorHostRuntime.tick(this);
 
   /** True from launch until the project named on the command line has opened, failed, or been cancelled. */
-  public function openingProject():Bool return startLoading != null || simState.simulationBuild != null
-    || simState.prepareAfterSimulationStop != null;
+  public function openingProject():Bool return startLoading != null || playback.isTransitioning()
+    || playback.isPrepareQueued();
 
   /** Prepare without blocking transport input; install only a complete candidate on this thread. */
-  public function prepareSimulation(?after:() -> Void):Void SimulationSessionController.prepare(this, after);
+  public function prepareSimulation(?after:() -> Void):Void playback.prepare(after);
 
-  public function cancelSimulationBuild():Void SimulationSessionController.cancelBuild(this);
+  public function cancelSimulationBuild():Void playback.cancelBuild();
 
-  public function stopSimulation():Void SimulationSessionController.stop(this);
+  public function stopSimulation():Void playback.stop();
 
   /**
    * Queues a project without changing workspace tabs. Shared editor chrome owns loading feedback;
@@ -595,14 +554,12 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     hxonWatcher.dispose();
     settingsPanel?.dispose();
     ExampleLoadController.abandonStartJob(this);
-    simState.dispose(log);
     tabs.cancelAllVariants();
     projectUiExtension?.dispose();
     final saveError = workspaceSaves.close();
     if (saveError != null) log("Workspace save failed: " + saveError);
     thumbnails.close();
-    simulation.dispose();
-    simulation.closeWorld();
+    playback.dispose();
     files?.dispose();
     inspectionCamera.dispose();
     perspectiveViewport?.dispose();
@@ -706,7 +663,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
 
   public function canEditObjects():Bool return activeDomain()?.allowsGenericObjectEdits(session) != false
     && scene.cad.part == null && !session.hasScriptOwnership() && !documents.blocked()
-    && !simulation.isActive() && simState.kinematicPreview == null
+    && !playback.isActive() && !playback.isPreviewOpen()
     && (perspectiveViewport == null || !perspectiveViewport.dragging());
 
   internal function commitActiveDrag():Void EditorSessionManager.commitActiveDrag(this);

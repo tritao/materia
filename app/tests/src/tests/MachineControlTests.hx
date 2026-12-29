@@ -476,18 +476,19 @@ import materia.sim.ui.MachineControlPanel;
     editor.documentChanged();
     MachineControlModel.set(session.surfaces.machine, "x", 25, true);
     check(!panel.hasLiveReadings(), "nothing is live before a simulation");
-    check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene, session.surfaces.simulation),
-      "machine simulation builds: " + editor.simulation.error);
+    check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
+      session.surfaces.simulation),
+      "machine simulation builds: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
     editor.workspace.activate("machine-control");
     function shows(text:String):Bool return UiQuery.labels(editor.submit(frame)).contains(text);
     check(shows("X · design 25 mm"), "the design position is named as such");
     check(shows("Live · 25 mm"), "a live axis starts at its design position");
-    final id = editor.simulation.simulatedRobotIds()[0];
-    final robot = Present.of(editor.simulation.world.robot(id));
+    final id = materia.sim.ui.ApplicationSimulation.of(editor).simulatedRobotIds()[0];
+    final robot = Present.of(materia.sim.ui.ApplicationSimulation.of(editor).world.robot(id));
     final x = robot.description().joints.indexOf("x");
     robot.submit(materia.robot.core.RobotCommand.JointTargets([materia.robot.core.JointTarget.position(x, 0.01)],
       null));
-    for (_ in 0...400) editor.simulation.step();
+    for (_ in 0...400) materia.sim.ui.ApplicationSimulation.of(editor).step();
     final moved = robot.snapshot().positions.get(x) * 1000;
     check(Math.abs(moved) > 1, "the simulated axis moves: " + moved);
     editor.submit(frame);
@@ -502,21 +503,26 @@ import materia.sim.ui.MachineControlPanel;
     function press(label:String):Void
       UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), label, button));
     _ = editor.commands.execute("editor.next-tab");
-    check(shows("Stop simulation and switch?") && editor.activeTabIndex == 0 && editor.simulation.isActive(),
+    check(shows("Stop simulation and switch?") && editor.activeTabIndex == 0
+      && materia.sim.ui.ApplicationSimulation.of(editor).isActive(),
       "switching asks first");
     press("Keep running");
-    check(!shows("Stop simulation and switch?") && editor.activeTabIndex == 0 && editor.simulation.isActive(),
+    check(!shows("Stop simulation and switch?") && editor.activeTabIndex == 0
+      && materia.sim.ui.ApplicationSimulation.of(editor).isActive(),
       "Keep running changes nothing");
     _ = editor.commands.execute("editor.prev-tab");
     press("Stop and switch");
-    check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "Stop and switch does both");
+    check(editor.activeTabIndex == 1 && !materia.sim.ui.ApplicationSimulation.of(editor).isActive(),
+      "Stop and switch does both");
     _ = editor.commands.execute("editor.next-tab");
     check(editor.activeTabIndex == 0 && !shows("Stop simulation and switch?"), "no simulation, no question");
     check(!panel.hasLiveReadings(), "live readouts end with the simulation");
-    check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene, session.surfaces.simulation),
+    check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
+      session.surfaces.simulation),
       "the machine simulates again");
     editor.switchTab(1);
-    check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "a direct switch stays immediate");
+    check(editor.activeTabIndex == 1 && !materia.sim.ui.ApplicationSimulation.of(editor).isActive(),
+      "a direct switch stays immediate");
   }
   static function responsiveness(path:String):Void {
     final generated = app.headless.ProjectSourceLoader.load(path, SkipExtensions);

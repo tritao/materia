@@ -2,7 +2,7 @@ package app;
 
 import materia.sim.ui.SensorConfiguration;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
+import materia.sim.ui.ApplicationSimulation;
 import materia.cnc.controller.RobotCellAlarm;
 import materia.process.screwdriving.SceneScrewInvocation;
 import materia.process.screwdriving.SceneScrewInvocation.ScrewInvocation;
@@ -24,7 +24,7 @@ class RequiredFasteningTests {
         definition.steps[1]
       ];
       final session = ProjectDocumentSession(false);
-      final simulation = ApplicationSimulation(RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.dispose();

@@ -1,54 +1,101 @@
 package app.workbench;
 
-import materia.sim.blueprint.ui.BlueprintHostService.BlueprintHostServices;
-import materia.sim.blueprint.ui.BlueprintHostService;
-import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import app.EditorApp;
 import app.chrome.ProjectBrowserPanel;
+import app.core.ui.SceneSurface;
+import app.core.ui.SimulationPlaybackHost;
 import app.core.workbench.HostServices;
 import app.core.workbench.HostServices.ConfirmationDialogService;
 import app.core.workbench.HostServices.DocumentTabsHostService;
 import app.core.workbench.HostServices.HostConfirmationRequest;
-import app.project.TabSessionController;
-import app.session.EditorHostRuntime;
-import materia.sim.ui.FidelityPanel.FidelityPreviewCursorState;
-import materia.project.LiveDisplay.LiveJog;
-import materia.sim.ui.LiveControls;
-import materia.sim.ui.SensorPanel.ScriptOwnershipSurface;
-import materia.sim.ui.SensorPanel.SensorPresentationSnapshot;
-import std.bytes.Bytes;
 import app.core.workbench.HostServices.InspectorHostService;
 import app.core.workbench.HostServices.PanelHostService;
 import app.core.workbench.HostServices.PlanToolService;
 import app.core.workbench.HostServices.ProjectBrowserService;
 import app.core.workbench.HostServices.ViewportHostService;
-import app.simulation.SimulationSessionController;
-import materia.cad.ui.CadHostService;
-import materia.cad.ui.CadHostService.CadHostServices;
-import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
+import app.core.workbench.Workbench.WorkbenchHost;
+import app.project.TabSessionController;
+import app.session.EditorHostRuntime;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
+import materia.cad.ui.CadHostService;
+import materia.cad.ui.CadHostService.CadHostServices;
+import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
 import materia.material.MaterialDef;
+import materia.project.LiveDisplay.LiveJog;
 import materia.sim.SimulationFidelity;
 import materia.sim.blueprint.ui.BlueprintAssemblyCommands;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
+import materia.sim.blueprint.ui.BlueprintHostService;
+import materia.sim.blueprint.ui.BlueprintHostService.BlueprintHostServices;
+import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.sim.ui.ApplicationSimulation;
+import materia.sim.ui.FidelityPanel.FidelityPreviewCursorState;
 import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
+import materia.sim.ui.LiveControls;
 import materia.sim.ui.MissionController;
+import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SensorPanel.ScriptOwnershipSurface;
+import materia.sim.ui.SensorPanel.SensorPresentationSnapshot;
 import materia.sim.ui.SimulationControlSurface;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.sim.ui.SimulationControlSurface.SimulationFrameSummary;
+import materia.sim.ui.SimulationEditorExtension;
 import materia.sim.ui.SimulationHostService;
 import materia.sim.ui.SimulationHostService.RuntimePreviewStep;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SimulationHostService.SimulationTransportHost;
+import materia.sim.ui.SimulationHostState;
+import materia.sim.ui.SimulationPlaybackAdapter;
+import materia.sim.ui.SimulationSessionController;
+import materia.sim.ui.SimulationSessionController.SimulationSessionHost;
+import std.bytes.Bytes;
 
 /**
  * Puts the editor's services in the `WorkbenchHost.extensions` slots that built-in and plugin workbenches read. The
  * services are objects of their own, as the slots dispose what they hold and the editor outlives them.
  */
 class EditorHostServices {
+  /** Creates the default `ApplicationSimulation` without touching `app` (safe before `EditorApp` finishes field init). */
+  public static function createSimulation(plugins:app.core.workbench.EditorPluginBundle,
+      backgroundPacing:Bool):ApplicationSimulation {
+    final simulation = SimulationEditorExtension.createSimulation(plugins);
+    simulation.backgroundPacing = backgroundPacing;
+    return simulation;
+  }
+
+  /** Creates the simulation playback host for `app` and registers all simulation runtime slots before panels initialize. */
+  public static function attachSimulation(app:EditorApp,
+      simulation:ApplicationSimulation):SimulationPlaybackHost {
+    final state = SimulationHostState();
+    final sessionHost = AppSimulationSessionHost(app, simulation, state);
+    final adapter = SimulationPlaybackAdapter(simulation, state, sessionHost);
+    final slots = app.extensions;
+    slots.set<ApplicationSimulation>(SimulationHostServices.RUNTIME, simulation);
+    slots.set<SimulationHostState>(SimulationHostServices.STATE, state);
+    slots.set<SimulationPlaybackHost>(HostServices.PLAYBACK, adapter);
+    return adapter;
+  }
+
+  /** Creates a `MissionController` bound to an existing `ApplicationSimulation` and CNC job capability. */
+  public static function createMissionControllerFor(simulation:ApplicationSimulation,
+      session:app.project.ProjectDocumentSession,
+      escaping invalidate:() -> Void,
+      escaping onSelect:(String) -> Void):MissionController
+    return MissionController(session.surfaces.machine, simulation, invalidate, onSelect,
+      materia.machine.ui.ProcessJobCapabilities.CncJobCapability.of);
+
+  /** Creates a `MissionController` bound to the host's simulation runtime and CNC job capability. */
+  public static function createMissionController(app:EditorApp,
+      session:app.project.ProjectDocumentSession,
+      escaping invalidate:() -> Void,
+      escaping onSelect:(String) -> Void):MissionController
+    return createMissionControllerFor(ApplicationSimulation.of(app), session, invalidate, onSelect);
+
   /** Called once by the editor's constructor, before any workbench registers its commands and panels. */
   public static function register(app:EditorApp):Void {
     final slots = app.extensions;
@@ -62,30 +109,61 @@ class EditorHostServices {
     slots.set<ConfirmationDialogService>(HostServices.CONFIRMATION, ConfirmationDialogHost());
     final documents = DocumentServices(app);
     slots.set<CadHostService>(CadHostServices.HOST, documents);
+    final runtime = ApplicationSimulation.of(app);
+    final simState = SimulationHostState.of(app);
+    final sessionHost = AppSimulationSessionHost(app, runtime, simState);
     slots.set<BlueprintHostService>(BlueprintHostServices.HOST,
       BlueprintHostService(() -> app.session.surfaces.assemblies.blueprint,
       () -> app.session.surfaces.assemblies.blueprint, () -> app.session.surfaces.assemblies.variants,
-      {isBlocked: () -> app.documents.blocked() || app.simState.kinematicPreview != null,
-      isSimulationActive: () -> app.simulation.isActive(),
-      isSimulationRunning: () -> app.simulation.isRunning(),
+      {isBlocked: () -> app.documents.blocked() || simState.kinematicPreview != null,
+      isSimulationActive: () -> runtime.isActive(),
+      isSimulationRunning: () -> runtime.isRunning(),
       stopSimulation: () -> {
-        SimulationSessionController.clear(app);
+        SimulationSessionController.clear(sessionHost);
         app.leaveSimulationMode();
       },
         rebuildSimulation: () -> app.rebuildSimulation()
         ? Ok()
-        : Err(app.simulation.error ?? "Simulation rebuild failed"),
-        runPlayMode: () -> app.commands.execute(app.simulation.isRunning() ? "sim.stop" : "sim.play"),
+        : Err(runtime.error ?? "Simulation rebuild failed"),
+        runPlayMode: () -> app.commands.execute(runtime.isRunning() ? "sim.stop" : "sim.play"),
         onStateChanged: () -> {
       app.documentChanged();
       app.invalidateView();
     }
     }));
     slots.set<DocumentTabsHostService>(HostServices.TABS, TabServices(app));
-    final simulation = SimulationServices(app);
+    final simulation = SimulationServices(app, runtime, simState);
     slots.set<SimulationHostService>(SimulationHostServices.HOST, simulation);
     slots.set<SimulationTransportHost>(SimulationHostServices.TRANSPORT, simulation);
   }
+}
+
+/** Exposes `EditorApp`'s narrow runtime surfaces to `materia.sim.ui.SimulationSessionController`. */
+private class AppSimulationSessionHost implements SimulationSessionHost {
+  public function new(final app:EditorApp,
+      final runtime:ApplicationSimulation,
+      final state:SimulationHostState) {}
+
+  public function workbenchHost():WorkbenchHost return app;
+  public function simulationRuntime():ApplicationSimulation return runtime;
+  public function simulationState():SimulationHostState return state;
+  public function sensorConfiguration():SensorConfiguration return SensorConfiguration.of(app.session);
+  public function simulationScene():SimulationSceneHost return app.scene.simulated;
+  public function simulationProject():SimulationProjectHost return app.session.surfaces.simulation;
+  public function sceneSurface():SceneSurface return app.scene;
+  public function documentGeneration():Int return app.session.generation;
+  public function eventPump():Null<EventPump> return app.hostContext?.events;
+  public function leaveSimulationMode():Void app.leaveSimulationMode();
+  public function closeGeometryPreview(?reason:String):Void app.closeGeometryPreview(reason);
+  public function log(message:String):Void app.log(message);
+  public function reportFailure(message:String):Void app.reportFailure(message);
+  public function clearFailure():Void app.console.clearFailure();
+  public function invalidateView():Void app.invalidateView();
+  public function requestFrame():Void {
+    app.hostContext?.requestFrame();
+  }
+  public function missionFailure():Null<String> return app.missionController.status()?.progress?.failure;
+  public function updateWorkbenchFrame():Void app.session.workbenches().updateFrame(app);
 }
 
 /** Panels, project browser, Escape routing, viewport gestures, and inspector state. */
@@ -143,7 +221,7 @@ private class TabServices implements DocumentTabsHostService {
 /** The editor's simulation, its geometry preview, and the Simulate mode. */
 private class SimulationServices implements SimulationHostService implements SimulationTransportHost {
   public var simulation:SimulationControlSurface {
-    get return app.simulation;
+    get return runtime;
   }
   public var machineDocument:MachineDocumentSurface {
     get return app.session.surfaces.machine;
@@ -152,22 +230,29 @@ private class SimulationServices implements SimulationHostService implements Sim
     get return app.missionController;
   }
   public var previewFidelity:SimulationFidelity {
-    get return app.previewFidelity;
-    set(level) return app.previewFidelity = level;
+    get return simState.resolvePreviewFidelity(runtime, app.session.surfaces.simulation);
+    set(level) {
+      simState.chosenPreviewFidelity = level;
+      return level;
+    }
   }
   public var previewTransport:Null<GeometryPreviewTransport> {
-    get return app.previewTransport;
+    get return simState.previewTransport;
   }
 
-  public function new(final app:EditorApp) {}
+  public function new(final app:EditorApp,
+      final runtime:ApplicationSimulation,
+      final simState:SimulationHostState) {}
 
-  public function framePresentation():Null<SimulationFrameSummary> return app.currentFramePresentation();
-  public function isGeometryPreviewOpen():Bool return app.isKinematicPreviewOpen();
+  public function framePresentation():Null<SimulationFrameSummary>
+    return simState.currentFramePresentation(runtime.isActive());
+  public function isGeometryPreviewOpen():Bool return simState.kinematicPreview != null;
   public function isPartDocument():Bool return app.scene.cad.part != null;
   public function isDemoDocument():Bool return app.session.demoContent;
 
-  public function isPreviewPlaying():Bool return app.kinematicPreview?.isPlaying() == true;
-  public function previewBlock(level:SimulationFidelity):Null<String> return app.previewBlockFor(level);
+  public function isPreviewPlaying():Bool return simState.kinematicPreview?.isPlaying() == true;
+  public function previewBlock(level:SimulationFidelity):Null<String>
+    return runtime.previewBlock(level, app.session.surfaces.simulation);
   public function isSimulationPending():Bool return app.isSimulationPending();
   public function prepareSimulation(?after:() -> Void):Void app.prepareSimulation(after);
   public function enterSimulationMode():Void app.enterSimulationMode();
@@ -175,18 +260,20 @@ private class SimulationServices implements SimulationHostService implements Sim
   public function openGeometryPreview():Void app.openGeometryPreview();
   public function closeGeometryPreview(?reason:String):Void app.closeGeometryPreview(reason);
 
-  public function previewCursor():Null<FidelityPreviewCursorState> return app.kinematicPreview?.cursorSummary();
-  public function previewStockTime():Float return app.kinematicPreview?.stockTime ?? 0.0;
+  public function previewCursor():Null<FidelityPreviewCursorState>
+    return simState.kinematicPreview?.cursorSummary();
+  public function previewStockTime():Float return simState.kinematicPreview?.stockTime ?? 0.0;
   public function scriptOwnership():Null<ScriptOwnershipSurface> return app.session.scriptOwnership;
   public function reloadScript():Void EditorHostRuntime.reloadScript(app);
   public function refreshScriptMaterialization(message:String):Void app.refreshScriptMaterialization(message);
-  public function sensorPresentation():Null<SensorPresentationSnapshot> return app.currentFramePresentation();
+  public function sensorPresentation():Null<SensorPresentationSnapshot>
+    return simState.currentFramePresentation(runtime.isActive());
   public function simulatedCameraProblems():Array<String> {
-    final cameras = app.simulation.simulatedCameras();
+    final cameras = runtime.simulatedCameras();
     return cameras == null ? [] : cameras.problems();
   }
   public function simulatedCameraStatus(id:String):String {
-    final cameras = app.simulation.simulatedCameras();
+    final cameras = runtime.simulatedCameras();
     return cameras == null ? "Not simulated" : cameras.status(id);
   }
   public function requestFrame():Void {

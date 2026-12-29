@@ -3,10 +3,13 @@ package materia.sim.ui;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
+import materia.sim.runtime.SimulationRuntime;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Running machines, robots, and missions: the `simulation` workbench and the robot launch options. */
 class SimulationEditorExtension implements EditorExtension {
@@ -77,4 +80,14 @@ class SimulationEditorExtension implements EditorExtension {
     .withLaunchContributor(RobotLaunchContributor())
     .withSettingsContributor(defineSettings)
     .withDocumentLifecycle(() -> SensorDocumentLifecycle());
+
+  /** Creates a default `ApplicationSimulation` wired to `plugins` and MuJoCo backend. */
+  public static function createSimulation(plugins:EditorPluginBundle,
+      backend:Int = ApplicationSimulation.MUJOCO):ApplicationSimulation
+    return ApplicationSimulation(SimulationRuntime.createDefaultWorld(), backend, plugins:);
+
+  /** Ensures per-host simulation state slot exists once the host finishes initializing. */
+  public function onHostInit(host:WorkbenchHost):Void {
+    _ = host.extensions.getOrCreate(SimulationHostServices.STATE, () -> SimulationHostState());
+  }
 }

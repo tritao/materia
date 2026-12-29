@@ -11,7 +11,6 @@ import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Path;
@@ -31,6 +30,7 @@ import materia.project.scene.ProjectLoadControl;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.SimulatedCameras;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
@@ -42,7 +42,7 @@ import std.Int64;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
@@ -774,7 +774,7 @@ class MachineTendingProjectTests {
     final fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
     final editor = EditorApp(fonts, work + "/workspace.json");
-    editor.simulation.backgroundPacing = true;
+    ApplicationSimulation.of(editor).backgroundPacing = true;
     var stopGate:Null<std.thread.Semaphore> = null;
     try {
       editor.session.openGeneratedProject(generated, null);
@@ -782,20 +782,24 @@ class MachineTendingProjectTests {
       final queued = std.time.Clock.unixTime();
       editor.commands.execute("sim.play");
       final playMilliseconds = (std.time.Clock.unixTime() - queued) * 1000;
-      check(editor.simulationBuild != null, "Play queues preparation without building on the UI thread");
+      check(materia.sim.ui.SimulationHostState.of(editor).simulationBuild != null,
+        "Play queues preparation without building on the UI thread");
       editor.cancelSimulationBuild();
       var deadline = std.time.Clock.unixTime() + 60.0;
-      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
+      while (materia.sim.ui.SimulationHostState.of(editor).simulationBuild != null
+        && std.time.Clock.unixTime() < deadline) {
         editor.tick();
         std.time.Clock.sleep(0.001);
       }
-      check(editor.simulationBuild == null && !editor.simulation.isActive(),
+      check(materia.sim.ui.SimulationHostState.of(editor).simulationBuild == null
+        && !ApplicationSimulation.of(editor).isActive(),
         "Cancelled preparation installs no partial simulation");
       editor.commands.execute("sim.play");
       var frames = 0;
       var slowestFrame = 0.0;
       deadline = std.time.Clock.unixTime() + 60.0;
-      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
+      while (materia.sim.ui.SimulationHostState.of(editor).simulationBuild != null
+        && std.time.Clock.unixTime() < deadline) {
         final started = std.time.Clock.unixTime();
         editor.tick();
         editor.submit(LayoutFrame(1320.0, 900.0));
@@ -803,11 +807,12 @@ class MachineTendingProjectTests {
         frames++;
         std.time.Clock.sleep(0.005);
       }
-      check(editor.simulationBuild == null && editor.simulation.isRunning(),
+      check(materia.sim.ui.SimulationHostState.of(editor).simulationBuild == null
+        && ApplicationSimulation.of(editor).isRunning(),
         "Completed preparation starts background playback: "
-        + editor.logLines.join(" | ") + "; simulation error=" + editor.simulation.error);
+        + editor.logLines.join(" | ") + "; simulation error=" + ApplicationSimulation.of(editor).error);
       check(frames > 0, "The editor renders while simulation preparation is pending");
-      final simulation = editor.simulation;
+      final simulation = ApplicationSimulation.of(editor);
       final installedCameras:SimulatedCameras = Present.of(simulation.cameras);
       check(installedCameras != null, "Background installation transfers the live cameras");
       check(@:privateAccess installedCameras.host == simulation,
@@ -844,7 +849,8 @@ class MachineTendingProjectTests {
       }));
       editor.commands.execute("sim.play");
       deadline = std.time.Clock.unixTime() + 60.0;
-      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
+      while (materia.sim.ui.SimulationHostState.of(editor).simulationBuild != null
+        && std.time.Clock.unixTime() < deadline) {
         editor.tick();
         std.time.Clock.sleep(0.001);
       }
@@ -860,14 +866,16 @@ class MachineTendingProjectTests {
       final stopStarted = std.time.Clock.unixTime();
       editor.commands.execute("sim.stop");
       final stopMilliseconds = (std.time.Clock.unixTime() - stopStarted) * 1000;
-      check(editor.simulationStop != null, "Stop queues shutdown without joining playback");
+      check(materia.sim.ui.SimulationHostState.of(editor).simulationStop != null,
+        "Stop queues shutdown without joining playback");
       check(stopMilliseconds < 100, "Stop returns promptly while playback is still busy");
-      final shutdown = editor.simulationStop;
+      final shutdown = materia.sim.ui.SimulationHostState.of(editor).simulationStop;
       editor.commands.execute("sim.play");
       editor.commands.execute("sim.reset");
       editor.commands.execute("sim.step");
       editor.commands.execute("sim.stop");
-      check(editor.simulationStop == shutdown && editor.simulationBuild == null,
+      check(materia.sim.ui.SimulationHostState.of(editor).simulationStop == shutdown
+        && materia.sim.ui.SimulationHostState.of(editor).simulationBuild == null,
         "Transport commands cannot replace or restart an in-flight shutdown");
       var stopFrames = 0;
       var slowestStopFrame = 0.0;
@@ -878,11 +886,13 @@ class MachineTendingProjectTests {
         slowestStopFrame = Math.max(slowestStopFrame, std.time.Clock.unixTime() - frameStarted);
         stopFrames++;
       }
-      check(editor.simulationStop != null, "UI frames continue while shutdown waits for playback");
+      check(materia.sim.ui.SimulationHostState.of(editor).simulationStop != null,
+        "UI frames continue while shutdown waits for playback");
       gate.release();
       stopGate = null;
       deadline = std.time.Clock.unixTime() + 30.0;
-      while (editor.simulationStop != null && std.time.Clock.unixTime() < deadline) {
+      while (materia.sim.ui.SimulationHostState.of(editor).simulationStop != null
+        && std.time.Clock.unixTime() < deadline) {
         final frameStarted = std.time.Clock.unixTime();
         editor.tick();
         editor.submit(LayoutFrame(1320.0, 900.0));
@@ -890,14 +900,16 @@ class MachineTendingProjectTests {
         stopFrames++;
         std.time.Clock.sleep(0.001);
       }
-      check(editor.simulationStop == null && !simulation.isActive() && !simulation.isRunning(),
+      check(materia.sim.ui.SimulationHostState.of(editor).simulationStop == null && !simulation.isActive()
+        && !simulation.isRunning(),
         "Async Stop retires playback and native worlds: " + editor.logLines.join(" | "));
       check(editor.logLines.contains("Returned to design mode"),
         "Stop returns to design after all retirement workers finish");
       // A second build must not overlap the process-wide planner shutdown, and app close drains retirement.
       editor.commands.execute("sim.play");
       deadline = std.time.Clock.unixTime() + 60.0;
-      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
+      while (materia.sim.ui.SimulationHostState.of(editor).simulationBuild != null
+        && std.time.Clock.unixTime() < deadline) {
         editor.tick();
         std.time.Clock.sleep(0.001);
       }
@@ -951,7 +963,7 @@ class MachineTendingProjectTests {
     }
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     final buildStarted = std.time.Clock.unixTime();
     if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation)) {

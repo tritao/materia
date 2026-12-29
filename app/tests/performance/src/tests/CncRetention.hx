@@ -156,19 +156,20 @@ import tests.HeadlessEditorProfile.Target;
         step("cnc-source", cycle);
         if (CncWorkbench.panelFor(editor).selectedLine != 0 || text("    1  ; replacement") == null)
           throw "CNC source replacement kept old rows or selection";
-        if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+        if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+          editor.scene,
           editor.session.surfaces.simulation)) {
-          throw "CNC simulation failed: " + editor.simulation.error;
+          throw "CNC simulation failed: " + materia.sim.ui.ApplicationSimulation.of(editor).error;
         }
         step("cnc-prepared", cycle);
-        final player = CncSessionProvider.toolpath(editor.simulation);
+        final player = CncSessionProvider.toolpath(materia.sim.ui.ApplicationSimulation.of(editor));
         if (player == null) throw "Missing CNC fixture player";
         if (text("Ready · Play to start") != null) throw "Live CNC kept preview controls";
         var ticks = 0;
         while (player.currentLine < 22 && !player.finished() && player.failure == null && ticks++ < 1500) {
           final priorLine = player.currentLine;
           HeadlessEditorProfile.beginCncProgressCensus();
-          editor.simulation.step();
+          materia.sim.ui.ApplicationSimulation.of(editor).step();
           HeadlessEditorProfile.qualifyCncProgressCensus(player.currentLine != priorLine);
           step(player.currentLine != priorLine ? "cnc-progress" : "cnc-progress-idle", cycle);
         }
@@ -179,7 +180,7 @@ import tests.HeadlessEditorProfile.Target;
         step("cnc-hold", cycle);
         var stopping = 0;
         while (!player.held() && player.failure == null && stopping++ < 200) {
-          editor.simulation.step();
+          materia.sim.ui.ApplicationSimulation.of(editor).step();
           step("cnc-stopping", cycle);
         }
         if (!player.held() || player.failure != null) throw "CNC feed hold did not settle: " + player.failure;
@@ -189,7 +190,7 @@ import tests.HeadlessEditorProfile.Target;
         // The planner restarts the held path from a plan it certifies as the simulation runs; until then the machine stays held.
         var resuming = 0;
         while (player.held() && player.failure == null && resuming++ < 200) {
-          editor.simulation.step();
+          materia.sim.ui.ApplicationSimulation.of(editor).step();
           step("cnc-resuming", cycle);
         }
         if (player.held() || player.failure != null) throw "CNC did not resume: " + player.failure;
@@ -203,20 +204,20 @@ import tests.HeadlessEditorProfile.Target;
         if (player.speedOverride != 0.5) throw "CNC speed override is stale";
         editor.workspace.setRoot(DockNode.Panel("hierarchy"));
         step("cnc-hidden", cycle);
-        for (_ in 0...10) editor.simulation.step();
+        for (_ in 0...10) materia.sim.ui.ApplicationSimulation.of(editor).step();
         editor.workspace.setRoot(DockNode.Panel("cnc"));
         step("cnc-returned", cycle);
         if (text("CNC PROGRAM") == null) throw "CNC failed to remount";
         while (!player.finished() && player.failure == null && ticks++ < 3000) {
           final priorLine = player.currentLine;
-          editor.simulation.step();
+          materia.sim.ui.ApplicationSimulation.of(editor).step();
           step(player.currentLine != priorLine ? "cnc-progress" : "cnc-progress-idle", cycle);
         }
         if (!player.finished() || player.failure != null || !HeadlessEditorProfile.showsText(editor, "Completed"))
           throw "CNC completion is stale: " + player.failure;
-        editor.simulation.reset();
+        materia.sim.ui.ApplicationSimulation.of(editor).reset();
         step("cnc-reset", cycle);
-        editor.simulation.clear();
+        materia.sim.ui.ApplicationSimulation.of(editor).clear();
         _ = editor.session.surfaces.contributors.detachCapabilitiesOfKind(CncJobCapability.KIND);
         step("cnc-cleared", cycle);
         if (text("This project has no machining or print program.") == null) throw "Cleared CNC kept old source";

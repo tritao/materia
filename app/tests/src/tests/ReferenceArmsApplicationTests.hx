@@ -28,18 +28,19 @@ class ReferenceArmsApplicationTests {
     final editor = EditorApp(null, root + "/build/braked-test-workspace.json", null, {demo: true});
     try {
       editor.session.openGeneratedProject(loaded, path);
-      check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+      check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+        editor.scene,
         editor.session.surfaces.simulation),
-        "Brake-held rebuild: " + editor.simulation.error);
-      final ids = editor.simulation.snapshot().robotIds();
+        "Brake-held rebuild: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
+      final ids = materia.sim.ui.ApplicationSimulation.of(editor).snapshot().robotIds();
       check(ids.length == 1, "Inspection needs one robot");
-      final initial = editor.simulation.snapshot().robot(ids[0]);
+      final initial = materia.sim.ui.ApplicationSimulation.of(editor).snapshot().robot(ids[0]);
       if (initial == null) throw "Missing inspection robot";
       final before = initial.positions.toArray();
       var maximumDrift = 0.0;
       for (_ in 0...6000) {
-        editor.simulation.step();
-        final observed = editor.simulation.snapshot().robot(ids[0]);
+        materia.sim.ui.ApplicationSimulation.of(editor).step();
+        final observed = materia.sim.ui.ApplicationSimulation.of(editor).snapshot().robot(ids[0]);
         if (observed == null) throw "Missing inspection observation";
         check(observed.faultCode == 0, "Brake-held simulation must remain fault-free");
         final q = observed.positions.toArray();
@@ -61,14 +62,15 @@ class ReferenceArmsApplicationTests {
     final editor = EditorApp(null, root + "/build/slow-test-workspace.json", null, {demo: true});
     defer editor.dispose();
     editor.session.openGeneratedProject(loaded, path);
-    check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+    check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
       editor.session.surfaces.simulation),
-      "Slow preview rebuild: " + editor.simulation.error);
-    final ids = editor.simulation.snapshot().robotIds();
+      "Slow preview rebuild: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
+    final ids = materia.sim.ui.ApplicationSimulation.of(editor).snapshot().robotIds();
     check(ids.length == 1, "Expected one reference arm");
-    final robot = editor.simulation.world.robot(ids[0]);
+    final robot = materia.sim.ui.ApplicationSimulation.of(editor).world.robot(ids[0]);
     if (robot == null) throw "Missing reference robot";
-    final program = materia.machine.process.program.MachineProgramSessionProvider.player(editor.simulation);
+    final program = materia.machine.process.program.MachineProgramSessionProvider
+      .player(materia.sim.ui.ApplicationSimulation.of(editor));
     if (program == null) throw "Missing single-pass program";
     var maximumMotion = 0.0;
     var maximumSpeed = 0.0;
@@ -84,7 +86,7 @@ class ReferenceArmsApplicationTests {
       brakeReleased:Array<Float>
     }> = [];
     for (i in 0...2000) {
-      editor.simulation.step();
+      materia.sim.ui.ApplicationSimulation.of(editor).step();
       final state = robot.snapshot();
       final q = state.positions.toArray();
       final v = state.velocities.toArray();
@@ -113,9 +115,9 @@ class ReferenceArmsApplicationTests {
     }
     // Exercise the existing latched power-off handoff only after the move has stopped.
     robot.stop(materia.robot.core.StopMode.Normal);
-    for (_ in 0...100) editor.simulation.step();
+    for (_ in 0...100) materia.sim.ui.ApplicationSimulation.of(editor).step();
     robot.stop(materia.robot.core.StopMode.Emergency);
-    for (_ in 0...100) editor.simulation.step();
+    for (_ in 0...100) materia.sim.ui.ApplicationSimulation.of(editor).step();
     final parked = robot.snapshot();
     final parkedQ = parked.positions.toArray();
     final contacts = [for (sensor in parked.sensors.toArray()) if (sensor.kind
@@ -124,7 +126,7 @@ class ReferenceArmsApplicationTests {
       "Power-off must confirm all brakes applied");
     var drift = 0.0;
     for (_ in 0...1000) {
-      editor.simulation.step();
+      materia.sim.ui.ApplicationSimulation.of(editor).step();
       final state = robot.snapshot();
       final q = state.positions.toArray();
       check(state.faultCode == 0, "Parked arm must remain fault-free");
@@ -209,15 +211,16 @@ class ReferenceArmsApplicationTests {
       final editor = EditorApp(null, root + "/build/test-workspace.json", null, {demo: true});
       defer editor.dispose();
       editor.session.openGeneratedProject(moving, path);
-      check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+      check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+        editor.scene,
         editor.session.surfaces.simulation),
-        "Reference simulation must rebuild: " + editor.simulation.error);
+        "Reference simulation must rebuild: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
       final robotId = "assembly:" + id;
-      final initial = editor.simulation.snapshot().robot(robotId);
+      final initial = materia.sim.ui.ApplicationSimulation.of(editor).snapshot().robot(robotId);
       if (initial == null) throw "Imported assembly must be a simulated robot";
       final before = initial.positions.toArray();
-      for (_ in 0...200) editor.simulation.step();
-      final observed = editor.simulation.snapshot().robot(robotId);
+      for (_ in 0...200) materia.sim.ui.ApplicationSimulation.of(editor).step();
+      final observed = materia.sim.ui.ApplicationSimulation.of(editor).snapshot().robot(robotId);
       if (observed == null) throw "Missing simulated reference robot";
       check(observed.faultCode == 0, "Reference playback must remain fault-free");
       var motion = 0.0;

@@ -1,8 +1,8 @@
 package app;
 
-import app.simulation.ApplicationSimulation;
 import materia.process.session.MissionPlayer;
 import materia.robot.simulation.SimulationStepObserver;
+import materia.sim.ui.ApplicationSimulation;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 import std.Int64;
@@ -15,7 +15,7 @@ import std.Int64;
  * pickup itself is not counted.
  */
 @:access(materia.process.session.MissionPlayer)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 class GripperCarryEvidence implements SimulationStepObserver {
   public static inline final SLIP_LIMIT_METRES:Float = 0.0005;
   public private(set) var carries = 0;

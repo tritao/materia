@@ -176,18 +176,18 @@ import materia.sim.ui.SimulationEditorExtension;
     }
     app.scene.select("scene");
     final pairs = app.editingCollisions();
-    final summary = app.collisionSummary;
+    final summary = app.playback.collisionSummary();
     check(pairs.length == 1 && summary != null && summary.startsWith("1 collision"),
       'the editor finds the overlap ($summary)');
     final summaries:Array<Null<String>> = [];
     final summaryReader = std.reactive.Effect(() -> {
-      summaries.push(app.collisionSummary);
+      summaries.push(app.playback.collisionSummary());
     });
     app.editingCollisions();
     std.reactive.ReactiveRuntime.flushEffects();
     check(summaries.length == 1, "an unchanged collision query does not invalidate summary readers");
     app.preferences.store.set(SimulationEditorExtension.COLLISIONS_VISIBLE, PropertyValue.Bool(false));
-    check(!app.collisionsVisible && app.editingCollisions().length == 0 && app.collisionSummary == null,
+    check(!app.collisionsVisible && app.editingCollisions().length == 0 && app.playback.collisionSummary() == null,
       "turned off, nothing is shown");
     std.reactive.ReactiveRuntime.flushEffects();
     check(summaries.length == 2 && summaries[1] == null, "turning collisions off publishes the cleared summary");

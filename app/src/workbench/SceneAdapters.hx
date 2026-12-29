@@ -16,6 +16,7 @@ import materia.scene.SceneView;
 import materia.scene.Transform;
 import materia.sim.runtime.SceneCollision.SceneCollisionSource;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.spatial.ConvexHullVertices.CollisionHullResult;
 import std.Observable;
 
@@ -27,6 +28,8 @@ class SceneSurfaceSlots {
   public static function register(scene:EditorScene):Void {
     SceneCadAdapter.register(scene);
     scene.extensions.set<ExtrusionSceneSurface>(ExtrusionSceneSurfaces.KEY, scene.extrusion);
+    scene.extensions.set<SimulationSceneHost>(SimulationHostServices.SCENE, scene.simulated);
+    scene.extensions.set<SceneCollisionSource>(SimulationHostServices.COLLISION, scene.simulated);
   }
 }
 

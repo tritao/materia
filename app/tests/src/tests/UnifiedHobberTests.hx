@@ -3,11 +3,11 @@ package tests;
 import app.Present;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 
 /** One installed machine, measured guard feedback, real stock, three restartable scenarios. */
@@ -56,7 +56,7 @@ class UnifiedHobberTests {
     project.openGeneratedProject(loaded, "unified-hobber");
     check(hobber.ui.HobbingScenarioState.existing(project)?.scenario == "cutting", "Default scenario is Cutting");
     if (args.length > 1) writeTree(project, args[1]);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();

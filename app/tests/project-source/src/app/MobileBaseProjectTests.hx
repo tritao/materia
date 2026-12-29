@@ -4,11 +4,11 @@ import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkLimitsFromDrives;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.MissionOverlayView;
 import materia.sim.ui.SensorConfiguration;
 
@@ -18,7 +18,7 @@ import materia.sim.ui.SensorConfiguration;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
@@ -67,7 +67,7 @@ class MobileBaseProjectTests {
       session.openGeneratedProject(generated, null);
       check(session.mobileBase != null, "opening the mobile base project installs its drive");
       final world = RobotWorld();
-      final simulation = ApplicationSimulation(world);
+      final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'mobile base builds on the $label backend: ${simulation.error}');
@@ -179,7 +179,7 @@ class MobileBaseProjectTests {
       final label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
       final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = ApplicationSimulation(RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'mobile base cell builds on the $label backend: ${simulation.error}');
@@ -279,7 +279,7 @@ class MobileBaseProjectTests {
     final sensors = materia.sim.ui.MachineArtifactState.existing(session)?.robotSensors ?? [];
     check(sensors.length == 1 && sensors[0].kind == "lidar",
       "the mobile base cell mounts one lidar on the robot");
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       'mobile base cell builds: ${simulation.error}');

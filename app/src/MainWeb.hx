@@ -185,10 +185,10 @@ class MainWeb {
         projectVariant: app.session.projectVariant,
         robotMotionCount: app.session.robotMotions.length,
         dynamicParts: [for (record in app.scene.records()) if (record.dynamicBody == true) record.id],
-        simulationRunning: app.simulation.isRunning(),
-        simulationActive: app.simulation.isActive(),
-        simulationError: app.simulation.error,
-        collisions: app.collisionSummary,
+        simulationRunning: app.playback.isRunning(),
+        simulationActive: app.playback.isActive(),
+        simulationError: app.playback.errorMessage(),
+        collisions: app.playback.collisionSummary(),
         mission: missionStatus?.progress,
         objects: [for (record in app.scene.records()) {
           id: record.id, label: record.label, type: record.type, x: record.x, y: record.y

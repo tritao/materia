@@ -1,4 +1,4 @@
-package app.simulation;
+package materia.sim.ui;
 
 import materia.sim.runtime.RuntimePresentationSnapshot;
 import materia.sim.ui.SensorPanel.SensorPresentationSnapshot;

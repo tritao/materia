@@ -2,7 +2,6 @@ package tests;
 
 import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
@@ -14,12 +13,13 @@ import materia.process.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverW
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.robot.tool.ScrewdriverContract;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.spatial.Transform3;
 import std.Int64;
 
 /** Real process adapters on separately mounted CAD runtimes, through normal application startup. */
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.simulation.Simulation)
 class ToolProcessRuntimeTests {
   static function check(ok:Bool, message:String):Void {
@@ -221,7 +221,8 @@ class ToolProcessRuntimeTests {
 
   static function mountedProcess(backend:Int, mounted:String):Void {
     final document = ProjectDocumentSession(false);
-    final application = ApplicationSimulation(RobotWorld(), backend);
+    final application = ApplicationSimulation(RobotWorld(), backend,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer {
       application.dispose();
       document.dispose();

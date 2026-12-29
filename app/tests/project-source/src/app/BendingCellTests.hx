@@ -4,7 +4,6 @@ import BendingCellMotion;
 import RobotKitRuntime;
 import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.process.pressbrake.BendMissionSkill;
 import materia.machine.process.pressbrake.PressBrakeSessionProvider;
@@ -13,6 +12,7 @@ import materia.process.pressbrake.PressBrakeAlarm;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import std.fs.Files;
 import std.fs.Path;
@@ -52,7 +52,7 @@ class BendingCellTests {
       }
     }
     final project = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     var observedTime = 0.0;
     var observedStep = -1;
     try {

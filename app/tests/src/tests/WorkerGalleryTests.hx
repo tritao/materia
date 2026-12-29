@@ -37,31 +37,31 @@ class WorkerGalleryTests {
   static inline final TICKS_PER_FRAME = 5;
 
   static function measureCost(editor:EditorApp):Void {
-    editor.simulation.start();
-    editor.simulation.runTicks(TICKS_PER_FRAME);
+    materia.sim.ui.ApplicationSimulation.of(editor).start();
+    materia.sim.ui.ApplicationSimulation.of(editor).runTicks(TICKS_PER_FRAME);
     final started = std.time.Clock.processCpuTime();
-    for (_ in 0...COST_FRAMES) editor.simulation.runTicks(TICKS_PER_FRAME);
+    for (_ in 0...COST_FRAMES) materia.sim.ui.ApplicationSimulation.of(editor).runTicks(TICKS_PER_FRAME);
     final perTick = (std.time.Clock.processCpuTime() - started) * 1000.0 / (COST_FRAMES * TICKS_PER_FRAME);
     println('worker gallery: ${perTick.roundTo(2)} ms of CPU per tick (limit $CPU_MS_PER_TICK_LIMIT)');
     if (perTick
       > CPU_MS_PER_TICK_LIMIT) {
       throw 'The gallery costs ${perTick.roundTo(1)} ms of CPU per tick, over the limit of $CPU_MS_PER_TICK_LIMIT ms';
     }
-    editor.simulation.stop();
+    materia.sim.ui.ApplicationSimulation.of(editor).stop();
   }
 
   static function run():Void {
     final editor = EditorApp();
     editor.enableWorkerDemo(0, false, EditorApp.WORKER_GALLERY);
     measureCost(editor);
-    final ids = WorkforceSessionProvider.workerIds(editor.simulation);
+    final ids = WorkforceSessionProvider.workerIds(materia.sim.ui.ApplicationSimulation.of(editor));
     if (ids.length != LANES) throw 'The gallery has ${ids.length} workers, not $LANES';
     var tick = 0;
     while (tick++ < LIMIT) {
-      editor.simulation.step();
+      materia.sim.ui.ApplicationSimulation.of(editor).step();
       var all = true;
       for (id in ids) {
-        final worker = WorkforceSessionProvider.worker(editor.simulation, id);
+        final worker = WorkforceSessionProvider.worker(materia.sim.ui.ApplicationSimulation.of(editor), id);
         if (worker == null) throw 'Worker $id was not created';
         if (worker.currentJobFailure() != null) throw '$id failed: ${worker.currentJobFailure()}';
         if (!worker.currentJobDone()) all = false;
@@ -69,10 +69,12 @@ class WorkerGalleryTests {
       if (all) break;
     }
     for (id in ids) {
-      if (!Present.of(WorkforceSessionProvider.worker(editor.simulation, id)).currentJobDone())
+      if (!Present.of(WorkforceSessionProvider.worker(materia.sim.ui.ApplicationSimulation.of(editor),
+        id)).currentJobDone()) {
         throw '$id had not finished after $LIMIT ticks';
+      }
     }
-    final state = editor.simulation.environmentVisualState();
+    final state = materia.sim.ui.ApplicationSimulation.of(editor).environmentVisualState();
     final find = function(wanted:String):Array<Float> {
       for (entry in state) {
         if (entry.id == wanted) return entry.position;

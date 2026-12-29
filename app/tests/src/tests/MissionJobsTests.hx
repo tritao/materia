@@ -121,13 +121,13 @@ import materia.sim.ui.SensorConfiguration;
     check(!controller.isLoading() && controller.snapshot().error != null, "failed preparation is reported");
     check(editor.session.document == originalDocument && editor.session.projectVariant == "single-seam",
       "failed job preserves document and selection");
-    check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+    check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
       editor.session.surfaces.simulation),
-      "simulation fixture builds: " + editor.simulation.error);
+      "simulation fixture builds: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
     check(!controller.snapshot().switchAllowed, "paused simulation locks job switching");
     controller.select("complete");
     check(!controller.isLoading(), "locked selection starts no build");
-    editor.simulation.clear();
+    materia.sim.ui.ApplicationSimulation.of(editor).clear();
     controller.select("complete");
     controller.cancel();
     controller.tick();

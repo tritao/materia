@@ -8,7 +8,7 @@ import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.PerspectiveCamera;
 import app.project.ProjectDocumentSession;
 import app.scene.InspectorPanel;
-import app.simulation.ApplicationSimulation;
+import materia.sim.ui.ApplicationSimulation;
 import materia.arch.WindowBlueprint;
 import materia.cad.Shape;
 import materia.cad.parametric.BlueprintCompiler;
@@ -852,7 +852,8 @@ assembly "Locked Drive Cell" {
 
     final world = RobotWorld();
     defer world.close();
-    final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+    final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer sim.dispose();
     check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       'picking-station MuJoCo rebuild failed: ${sim.error}');
@@ -892,7 +893,8 @@ assembly "Locked Drive Cell" {
 
     final tendingWorld = RobotWorld();
     defer tendingWorld.close();
-    final tendingSim = ApplicationSimulation(tendingWorld, ApplicationSimulation.MUJOCO);
+    final tendingSim = ApplicationSimulation(tendingWorld, ApplicationSimulation.MUJOCO,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer tendingSim.dispose();
     check(tendingSim.rebuild(SensorConfiguration.of(tendingSession), tendingSession.scene,
       tendingSession.surfaces.simulation),
@@ -907,7 +909,8 @@ assembly "Locked Drive Cell" {
       "open machines/xyz-stage");
     final xyzWorld = RobotWorld();
     defer xyzWorld.close();
-    final xyzSim = ApplicationSimulation(xyzWorld, ApplicationSimulation.MUJOCO);
+    final xyzSim = ApplicationSimulation(xyzWorld, ApplicationSimulation.MUJOCO,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer xyzSim.dispose();
     check(xyzSim.rebuild(SensorConfiguration.of(xyzSession), xyzSession.scene, xyzSession.surfaces.simulation),
       'xyz-stage MuJoCo rebuild failed: ${xyzSim.error}');
@@ -1057,7 +1060,8 @@ assembly "Locked Drive Cell" {
     // 4. Enter MuJoCo Play via ApplicationSimulation and verify live poses hold cleanly!
     final world = RobotWorld();
     defer world.close();
-    final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+    final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer sim.dispose();
     check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       'revolute ADR-006 MuJoCo rebuild failed: ${sim.error}');
@@ -2986,7 +2990,8 @@ assembly "Locked Drive Cell" {
 
       final world = RobotWorld();
       defer world.close();
-      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
+        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'cnc-router MuJoCo rebuild failed: ${sim.error}');
@@ -3040,7 +3045,8 @@ assembly "Locked Drive Cell" {
 
       final world = RobotWorld();
       defer world.close();
-      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
+        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'printer MuJoCo rebuild failed: ${sim.error}');
@@ -3090,7 +3096,8 @@ assembly "Locked Drive Cell" {
 
       final world = RobotWorld();
       defer world.close();
-      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
+        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'foam-cutter MuJoCo rebuild failed: ${sim.error}');
@@ -3188,7 +3195,8 @@ assembly "Locked Drive Cell" {
 
       final world = RobotWorld();
       defer world.close();
-      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
+        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         '${mc.dir} MuJoCo rebuild failed: ${sim.error}');
@@ -3245,7 +3253,8 @@ assembly "Locked Drive Cell" {
 
       final world = RobotWorld();
       defer world.close();
-      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
+        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'press-brake MuJoCo rebuild failed: ${sim.error}');
@@ -3365,7 +3374,8 @@ assembly "Locked Drive Cell" {
       // Step MuJoCo Play Mode on the bare root assembly (no CNC job attached).
       final world = RobotWorld();
       defer world.close();
-      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
+        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'bare root MuJoCo rebuild failed: ${sim.error}');
@@ -3622,9 +3632,10 @@ assembly "Locked Drive Cell" {
       check(bareSnap.activeVariantId == null && bareSnap.activeVariantLabel == ProjectVariantModel.BARE_VARIANT_LABEL
         && bareSnap.jobCards.length == 0 && !bareSnap.hasRunnableJob && bareSnap.statusError == null,
         "Bare Assembly snapshot cleared job cards cleanly");
-      check(editor.simulation.isActive() && CncSessionProvider.declarativePlayer(editor.simulation) == null,
+      check(ApplicationSimulation.of(editor).isActive()
+        && CncSessionProvider.declarativePlayer(ApplicationSimulation.of(editor)) == null,
         "Bare Assembly rebuild installed no DeclarativeCncPlayer");
-      for (_ in 0...5) editor.simulation.step();
+      for (_ in 0...5) ApplicationSimulation.of(editor).step();
 
       final bareLabels = renderProjectVariantPanelLabels(model);
       check(hasText(bareLabels, "Bare assembly active") && hasText(bareLabels, "Run Bare Assembly (Play Mode)"),
@@ -3636,12 +3647,12 @@ assembly "Locked Drive Cell" {
       check(restoredSnap.activeVariantId == "mount-plate" && restoredSnap.jobCards.length == 1
         && restoredSnap.statusError == null,
         "switching back to mount-plate restored machining job card");
-      final player = CncSessionProvider.declarativePlayer(editor.simulation)
+      final player = CncSessionProvider.declarativePlayer(ApplicationSimulation.of(editor))
         ?? throw Exception("Switching back to mount-plate while simulating did not rebuild DeclarativeCncPlayer");
-      for (_ in 0...25) editor.simulation.step();
+      for (_ in 0...25) ApplicationSimulation.of(editor).step();
       check(player.failure == null && player.removedVolume > 0.0,
         'Restored mount-plate cut stock in MuJoCo (removed=${player.removedVolume}, failure=${player.failure})');
-      editor.simulation.clear();
+      ApplicationSimulation.of(editor).clear();
 
       // CommandRegistry commands: view.toggleProjectVariants & project.switchVariant.
       check(editor.commands.execute("view.toggleProjectVariants") && !editor.workspace.isOpen("project-variants"),
@@ -3656,19 +3667,22 @@ assembly "Locked Drive Cell" {
       // Run Job (Play Mode) action button triggers simulation start/stop cleanly.
       check(model.runJob(), "runJob() executes sim.play command");
       var deadline = std.time.Clock.unixTime() + 15.0;
-      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
+      while (materia.sim.ui.SimulationHostState.of(editor).simulationBuild != null
+        && std.time.Clock.unixTime() < deadline) {
         editor.tick();
         std.time.Clock.sleep(0.01);
       }
-      check(editor.simulation.isActive() && editor.simulation.isRunning(),
+      check(ApplicationSimulation.of(editor).isActive()
+        && ApplicationSimulation.of(editor).isRunning(),
         "runJob() launched live Play Mode simulation");
       check(model.runJob(), "runJob() stops running Play Mode simulation");
       deadline = std.time.Clock.unixTime() + 15.0;
-      while (editor.simulationStop != null && std.time.Clock.unixTime() < deadline) {
+      while (materia.sim.ui.SimulationHostState.of(editor).simulationStop != null
+        && std.time.Clock.unixTime() < deadline) {
         editor.tick();
         std.time.Clock.sleep(0.01);
       }
-      check(!editor.simulation.isActive(), "second runJob() stopped simulation cleanly");
+      check(!ApplicationSimulation.of(editor).isActive(), "second runJob() stopped simulation cleanly");
 
       // Invalid variant error surfaces cleanly in status banner without mutating active variant.
       final invalidRes = model.selectVariant("unknown-variant-xyz");
@@ -3915,7 +3929,8 @@ assembly "Locked Drive Cell" {
 
       final world = RobotWorld();
       defer world.close();
-      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
+        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'coupled MuJoCo Play rebuild failed: ${sim.error}');
@@ -4148,7 +4163,8 @@ assembly "Locked Drive Cell" {
       // Verify ApplicationSimulation (MuJoCo Play Mode) builds and steps cleanly!
       final world = RobotWorld();
       defer world.close();
-      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
+        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'Inferred-joint MuJoCo Play rebuild failed: ${sim.error}');

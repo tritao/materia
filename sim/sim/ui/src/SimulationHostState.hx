@@ -1,27 +1,29 @@
-package app.simulation;
+package materia.sim.ui;
 
-import app.project.ProjectDocumentSession;
-import app.scene.EditorScene;
-import app.viewport.EditorPerspectiveViewport;
-import app.viewport.ViewportAnnotations;
+import app.core.ui.SceneSurface;
+import app.core.workbench.Workbench.WorkbenchHost;
+import materia.sim.SimulationFidelity;
 import materia.sim.runtime.ProjectKinematicPreview;
 import materia.sim.runtime.SceneCollision;
-import materia.sim.ui.FidelityPanel;
+import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
-import materia.sim.ui.RobotViewportOverlayLayer;
 import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
-import materia.sim.ui.SensorConfiguration;
-import materia.sim.ui.ViewportRobotAnnotations;
+import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
-import materia.sim.SimulationFidelity;
 import std.Observable;
 
-private class ViewportAnnotationVisibilityAdapter implements RobotAnnotationVisibility {
-  public function new(final annotations:ViewportAnnotations) {}
-
-  public function linksVisible():Bool return annotations.linksVisible();
-  public function mountVisible(robot:String, sensor:String):Bool return annotations.mountVisible(robot, sensor);
-  public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
+/** Inputs describing the robot link/sensor overlay state to synchronize onto a scene. */
+typedef RobotOverlaySyncOptions = {
+  final doc:MachineDocumentSurface;
+  final sensors:SensorConfiguration;
+  final visualRevision:Int;
+  final active:Bool;
+  final frame:Null<ApplicationPresentationSnapshot>;
+  final requested:Bool;
+  final annotations:RobotAnnotationVisibility;
+  final annotationKey:String;
 }
 
 /** Simulation lifecycle jobs, kinematic preview transport, presentation frames, and collision state for the editor. */
@@ -43,7 +45,7 @@ class SimulationHostState implements Observable {
   @:unobservable public var idleFramePresentation:Null<ApplicationPresentationSnapshot> = null;
   public var sceneCollision:Null<SceneCollision> = null;
   public var collisionSummary:Null<String> = null;
-  @:unobservable public var syncedPerspectiveViewport:Null<EditorPerspectiveViewport> = null;
+  @:unobservable public var syncedViewport:Null<Any> = null;
   @:unobservable public var syncedPerspectiveFrame:Null<ApplicationPresentationSnapshot> = null;
   @:unobservable public var syncedPerspectiveActive:Bool = false;
   @:unobservable public var annotationPreviewKey:String = "";
@@ -52,13 +54,24 @@ class SimulationHostState implements Observable {
 
   public function new() {}
 
+  /** Returns the `SimulationHostState` attached to `host`, or throws when none is registered. */
+  public static function of(host:WorkbenchHost):SimulationHostState {
+    final found = host.extensions.get(SimulationHostServices.STATE);
+    if (found == null) throw "No SimulationHostState is registered on this host";
+    return found;
+  }
+
+  /** Returns the `SimulationHostState` attached to `host`, or null when absent. */
+  public static function existing(host:WorkbenchHost):Null<SimulationHostState>
+    return host.extensions.get(SimulationHostServices.STATE);
+
   /** The level Preview runs: the user's choice while the open project supports it, else the first level it supports. */
   public function resolvePreviewFidelity(simulation:ApplicationSimulation,
-      session:ProjectDocumentSession):SimulationFidelity {
+      project:SimulationProjectHost):SimulationFidelity {
     final chosen = chosenPreviewFidelity;
-    if (chosen != null && simulation.previewBlock(chosen, session.surfaces.simulation) == null) return chosen;
+    if (chosen != null && simulation.previewBlock(chosen, project) == null) return chosen;
     for (level in FidelityPanel.LEVELS) {
-      if (simulation.previewBlock(level, session.surfaces.simulation) == null) return level;
+      if (simulation.previewBlock(level, project) == null) return level;
     }
     return chosen ?? SimulationFidelity.Kinematic;
   }
@@ -100,30 +113,32 @@ class SimulationHostState implements Observable {
     }
   }
 
-  public function openGeometryPreview(session:ProjectDocumentSession, scene:EditorScene, timestep:Float,
+  public function openGeometryPreview(project:SimulationProjectHost, scene:SimulationSceneHost, timestep:Float,
       escaping log:(String) -> Void):Void {
-    final candidate = ProjectKinematicPreview(session.surfaces.simulation, scene.simulated, timestep);
+    final candidate = ProjectKinematicPreview(project, scene, timestep);
     closeGeometryPreview(log);
     kinematicPreview = candidate;
     previewTransport = GeometryPreviewTransport(candidate.cursor, log);
   }
 
   /** Synchronizes robot link/sensor overlay state onto the scene's `RobotViewportOverlayLayer`. Returns true if its key changed. */
-  public function syncRobotOverlay(scene:EditorScene, session:ProjectDocumentSession, active:Bool,
-      frame:Null<ApplicationPresentationSnapshot>, requested:Bool, annotations:ViewportAnnotations):Bool {
-    if (!requested) {
+  public function syncRobotOverlay(scene:SceneSurface, options:RobotOverlaySyncOptions):Bool {
+    if (!options.requested) {
       final existing = RobotViewportOverlayLayer.existing(scene);
       if (existing == null) return false;
       final previousKey = existing.key();
       existing.sync(false, [], null, "");
       return existing.key() != previousKey;
     }
-    final sensors = SensorConfiguration.of(session);
-    final previewKey = session.generation + ":" + sensors.document.revision + ":" + scene.visualRevision;
+    final doc = options.doc;
+    final sensors = options.sensors;
+    final active = options.active;
+    final frame = options.frame;
+    final previewKey = doc.generation + ":" + sensors.document.revision + ":" + options.visualRevision;
     if (annotationPreviewKey != previewKey) {
       annotationPreview = ViewportRobotAnnotations.authored(sensors,
-        session.liveAssemblyState,
-        session.assemblyUnitMetres());
+        doc.liveAssemblyState,
+        doc.assemblyUnitMetres());
       annotationPreviewKey = previewKey;
     }
     var annotationRevision = previewKey;
@@ -138,8 +153,7 @@ class SimulationHostState implements Observable {
     final previousKey = layer.key();
     final robots = active && frame != null
       ? ViewportRobotAnnotations.measured(frame.robots, annotationPreview) : annotationPreview;
-    layer.sync(true, robots, ViewportAnnotationVisibilityAdapter(annotations),
-      annotationRevision + ":" + annotations.key());
+    layer.sync(true, robots, options.annotations, annotationRevision + ":" + options.annotationKey);
     return layer.key() != previousKey;
   }
 

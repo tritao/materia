@@ -733,13 +733,14 @@ private typedef InputProbe = {
     if (gallery == null) throw "The worker gallery example is missing";
     app.chrome.ExampleCatalog.open(editor, gallery);
     // The example plays in real time; the scenario steps it by hand.
-    editor.simulation.stop();
+    materia.sim.ui.ApplicationSimulation.of(editor).stop();
     showPanel(editor, frame, frames, "bim");
     if (!showsText(editor, "Open or create an .hxon building on the Start page to inspect its BIM hierarchy."))
       throw "BIM dock retained a replaced document";
     showPanel(editor, frame, frames, "telemetry");
     // The line is named by how the run is simulated, which the example decides.
-    final frameShown = editor.currentFramePresentation();
+    final frameShown =
+      materia.sim.ui.SimulationHostState.of(editor).currentFramePresentation(editor.playback.isActive());
     if (frameShown == null) throw "The worker gallery has no simulation frame";
     if (frameShown.fidelity == materia.sim.SimulationFidelity.Kinematic)
       throw "The worker gallery no longer runs its physics";
@@ -748,7 +749,7 @@ private typedef InputProbe = {
     final seen:Map<String, Bool> = Map();
     for (cycle in 0...cycles * 3) {
       beginActionCensus("telemetry-step");
-      editor.simulation.step();
+      materia.sim.ui.ApplicationSimulation.of(editor).step();
       editor.invalidateView();
       submit(editor, frame, frames, "telemetry-step", cycle);
       final stepText = textStarting(editor, stepLabel);
@@ -1187,17 +1188,17 @@ private typedef InputProbe = {
       joint.childFramePosition = [0.1, 0.0, 0.0];
       SensorConfiguration.of(editor.session).model.addJoint(joint);
     }
-    if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session),
+    if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
       editor.scene)) {
-      throw "500-link simulation profile could not build: " + editor.simulation.error;
+      throw "500-link simulation profile could not build: " + materia.sim.ui.ApplicationSimulation.of(editor).error;
     }
     for (cycle in 0...cycles) {
-      editor.simulation.step();
-      editor.simulation.capturePresentationSnapshot();
+      materia.sim.ui.ApplicationSimulation.of(editor).step();
+      materia.sim.ui.ApplicationSimulation.of(editor).capturePresentationSnapshot();
       submit(editor, frame, frames, "architecture:simulation-presentation", cycle);
     }
     action(actions, "simulation-presentation-500-links", 0);
-    editor.simulation.stop();
+    materia.sim.ui.ApplicationSimulation.of(editor).stop();
 
     final projectHistory = editor.session.document.history;
     for (_ in 0...1100) {

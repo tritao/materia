@@ -3,7 +3,6 @@ package app;
 import PressBrake;
 import RobotKitRuntime;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.sheetmetal.SheetDemoParts;
 import materia.cad.sheetmetal.process.ProcessBendRule;
@@ -24,6 +23,7 @@ import materia.robot.core.RobotSnapshot;
 import materia.robot.runtime.RobotRuntimeCylinderDriveBlueprint;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
@@ -31,7 +31,7 @@ import std.time.Clock;
 
 @:access(materia.machine.process.pressbrake.PressBrakeControllerPlayer)
 @:access(materia.machine.process.pressbrake.AssemblyPressBrakeMachine)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 class PressBrakeSimulationChecks {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
@@ -109,7 +109,7 @@ class PressBrakeSimulationChecks {
     });
     final session = ProjectDocumentSession(false);
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       session.dispose();

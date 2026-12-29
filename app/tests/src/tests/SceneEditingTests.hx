@@ -12,7 +12,7 @@ import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import app.scene.EditorSceneTree;
-import app.simulation.ApplicationSimulation;
+import materia.sim.ui.ApplicationSimulation;
 import app.viewport.EditorPerspectiveViewport;
 import app.viewport.PerspectiveSceneDrag;
 import haxeon.platform.event.EventPump;
@@ -57,7 +57,8 @@ import std.bytes.Bytes;
 import app.core.testing.UiQuery.PaintMark;
 import app.scene.GeneratedMeshes;
 
-@:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(app.simulation.ApplicationSimulation) @:access(materia.sim
+@:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(materia.sim
+  .ui.ApplicationSimulation) @:access(materia.sim
   .runtime.SimulationRuntime) @:access(app.EditorApp) @:access(haxeon.ui
   .core.RenderNode) class SceneEditingTests {
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
@@ -979,7 +980,7 @@ import app.scene.GeneratedMeshes;
     check(sensors.diagnostics().length == 0, "sensor UI produces a runtime-valid model");
     var scene = EditorScene();
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     check(simulation.rebuild(sensors, scene), "valid sensor edits build a shared simulation: " + simulation.error);
     check(!simulation.pending(sensors, scene), "successful rebuild clears sensor and environment pending state");
     scene.select("tower");
@@ -1013,7 +1014,8 @@ import app.scene.GeneratedMeshes;
 
     final lifecycleSession = ProjectDocumentSession();
     final lifecycleWorld = RobotWorld();
-    final lifecycleSimulation = ApplicationSimulation(lifecycleWorld);
+    final lifecycleSimulation = ApplicationSimulation(lifecycleWorld,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     final lifecycleRemote = ReplayRobot("remote/lifecycle", RobotRecording());
     lifecycleWorld.attach(lifecycleRemote);
     check(lifecycleSimulation.rebuild(SensorConfiguration.of(lifecycleSession), lifecycleSession.scene),
@@ -1136,7 +1138,7 @@ import app.scene.GeneratedMeshes;
     check(!hiddenObstacle.visible && hiddenObstacle.collisionEnabled && hiddenObstacle.depth == 0.2,
       "render visibility is independent from persisted collision geometry");
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     final monitor = ReplayRobot("monitor/remote", RobotRecording());
     world.attach(monitor);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene),
@@ -1223,7 +1225,8 @@ import app.scene.GeneratedMeshes;
       "physics regression makes the observed obstacle dynamic");
 
     final mujocoWorld = RobotWorld();
-    final mujocoSimulation = ApplicationSimulation(mujocoWorld, ApplicationSimulation.MUJOCO);
+    final mujocoSimulation = ApplicationSimulation(mujocoWorld, ApplicationSimulation.MUJOCO,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     check(mujocoSimulation.rebuild(SensorConfiguration.of(session), session.scene),
       "MuJoCo-enabled tests require the MuJoCo backend to execute");
     mujocoSimulation.step();
@@ -1372,18 +1375,19 @@ import app.scene.GeneratedMeshes;
       return found;
     }
     app.scene.createRectangle();
-    check(app.simulation.rebuild(SensorConfiguration.of(app.session), app.scene, app.session.surfaces.simulation),
-      "chrome test builds a shared simulation: " + app.simulation.error);
+    check(ApplicationSimulation.of(app).rebuild(SensorConfiguration.of(app.session), app.scene,
+      app.session.surfaces.simulation),
+      "chrome test builds a shared simulation: " + ApplicationSimulation.of(app).error);
     var root = submit();
     var top = stateChip(root);
     var saveButton = save(root);
     var status = statusText(root);
-    app.simulation.step();
+    ApplicationSimulation.of(app).step();
     root = submit();
     check(stateChip(root) == top && save(root) == saveButton && statusText(root) == status,
       "new simulation poses retain unchanged top and status render subtrees");
 
-    app.simulation.start();
+    ApplicationSimulation.of(app).start();
     root = submit();
     check(stateChip(root) != top && statusText(root) != status,
       "starting simulation refreshes transport and status");
@@ -1395,23 +1399,24 @@ import app.scene.GeneratedMeshes;
     root = submit();
     check(stateChip(root) == top && save(root) == saveButton && statusText(root) == status,
       "unchanged running state retains both chrome subtrees");
-    app.simulation.stop();
+    ApplicationSimulation.of(app).stop();
     root = submit();
     check(transport(root, "Step").enabled && transport(root, "Play").enabled,
       "pausing refreshes transport availability without a registry refresh");
 
     top = stateChip(root);
     status = statusText(root);
-    app.simulation.setTimestep(app.simulation.timestep * 2.0);
+    ApplicationSimulation.of(app)
+      .setTimestep(ApplicationSimulation.of(app).timestep * 2.0);
     root = submit();
     check(app.simulationStateLabel().contains("rebuild pending") && stateChip(root) != top
       && app.statusRuntimeLabel().contains("Rebuild pending") && statusText(root) != status,
       "pending simulation configuration refreshes both state labels");
-    app.simulation.error = "Chrome test failure";
+    ApplicationSimulation.of(app).error = "Chrome test failure";
     root = submit();
     final error = UiQuery.find(root, "Simulation error: Chrome test failure", AccessibilityRole.Text);
     check(error != null && UiQuery.visible(error), "simulation errors refresh status text and color");
-    app.simulation.error = null;
+    ApplicationSimulation.of(app).error = null;
 
     // A document confirmation must also block commands inside retained chrome.
     app.documents.requestNew();
@@ -1421,7 +1426,7 @@ import app.scene.GeneratedMeshes;
     app.documents.resolve("cancel");
     root = submit();
     check(save(root).enabled, "dismissing confirmation restores command availability");
-    app.simulation.clear();
+    ApplicationSimulation.of(app).clear();
   }
 
   static function dockedNavigationInput():Void {

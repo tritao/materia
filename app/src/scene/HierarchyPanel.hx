@@ -106,7 +106,7 @@ class HierarchyPanel {
       app.invalidateView();
     });
     final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("SCENE", app.appearance.theme.tokens))];
-    if (app.simulation.isActive()) rows.push(Keyed("simulation-hint", simulationLockHint(app, context)));
+    if (app.playback.isActive()) rows.push(Keyed("simulation-hint", simulationLockHint(app, context)));
     function setSearch(value:String):Void {
       app.chrome.hierarchySearch = value;
       app.treeModel.setFilter(value);

@@ -2,8 +2,8 @@ package tests;
 
 import app.GantryPickerSceneFixture;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 
 /** Belt display caching must follow motion and reset without invalidating unrelated belts. */
@@ -14,7 +14,7 @@ class BeltDisplayTests {
     final generated = GantryPickerSceneFixture.load(false);
     final project = ProjectDocumentSession(false);
     project.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();

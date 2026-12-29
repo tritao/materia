@@ -3,8 +3,6 @@ package app;
 import app.core.testing.UiQuery;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
-import app.simulation.ApplicationPresentationSnapshot;
-import app.simulation.ApplicationSimulation;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -16,6 +14,8 @@ import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.SimulationFidelity;
 import materia.sim.runtime.ProjectKinematicPreview;
+import materia.sim.ui.ApplicationPresentationSnapshot;
+import materia.sim.ui.ApplicationSimulation;
 
 /** Real generated CAD/model adapter, viewport presentation and Play admission. */
 @:access(app.EditorApp)
@@ -51,11 +51,12 @@ class PrinterPreviewAcceptanceTests {
     defer editor.dispose();
     editor.session.openGeneratedProject(generated, null);
     editor.documentChanged();
-    editor.previewFidelity = SimulationFidelity.Kinematic;
+    materia.sim.ui.SimulationHostState.of(editor).chosenPreviewFidelity = SimulationFidelity.Kinematic;
     check(editor.commands.execute("sim.preview"), "the editor exposes the preview command");
-    final preview = editor.kinematicPreview;
+    final preview = materia.sim.ui.SimulationHostState.of(editor).kinematicPreview;
     if (preview == null) throw 'Preview did not open: ${editor.logLines.join(" | ")}';
-    check(!editor.simulation.isActive() && editor.simulation.activeSession() == null,
+    check(!ApplicationSimulation.of(editor).isActive()
+      && ApplicationSimulation.of(editor).activeSession() == null,
       "geometry preview creates no application physics/device session");
     final initial = CanonicalJson.write(preview.poses());
     scrub(preview, 0.05);
@@ -108,28 +109,33 @@ class PrinterPreviewAcceptanceTests {
       });
     check(snapshot.fidelity == SimulationFidelity.Kinematic && snapshot.simulationTime == preview.cursor.time,
       "the viewport snapshot carries geometry fidelity and its plan clock");
-    editor.simulation.setBackend(ApplicationSimulation.MUJOCO);
-    editor.simulation.setFidelity(SimulationFidelity.Ideal);
+    ApplicationSimulation.of(editor).setBackend(ApplicationSimulation.MUJOCO);
+    ApplicationSimulation.of(editor).setFidelity(SimulationFidelity.Ideal);
     check(editor.commands.execute("sim.play"), "Play remains a distinct command");
-    check(editor.kinematicPreview == null && editor.simulation.fidelity == SimulationFidelity.Physical,
+    check(materia.sim.ui.SimulationHostState.of(editor).kinematicPreview == null
+      && ApplicationSimulation.of(editor).fidelity == SimulationFidelity.Physical,
       "Play closes geometry preview and requests Physical regardless of preview selection");
     var deadline = std.time.Clock.unixTime() + 90.0;
-    while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
+    while (materia.sim.ui.SimulationHostState.of(editor).simulationBuild != null
+      && std.time.Clock.unixTime() < deadline) {
       editor.tick();
       std.time.Clock.sleep(0.001);
     }
-    check(editor.simulation.isActive(), 'physical preparation succeeds: ${editor.logLines.join(" | ")}');
-    final active = editor.simulation.activeSession();
+    check(ApplicationSimulation.of(editor).isActive(),
+      'physical preparation succeeds: ${editor.logLines.join(" | ")}');
+    final active = ApplicationSimulation.of(editor).activeSession();
     if (active == null) throw "Play installed no simulation session";
     active.acceptance("editor Physical Play", SimulationFidelity.Physical)
       .check(active.fidelity == SimulationFidelity.Physical, "Play installs an actual Physical session");
     editor.stopSimulation();
     deadline = std.time.Clock.unixTime() + 60.0;
-    while (editor.simulationStop != null && std.time.Clock.unixTime() < deadline) {
+    while (materia.sim.ui.SimulationHostState.of(editor).simulationStop != null && std.time.Clock.unixTime() < deadline)
+      {
       editor.tick();
       std.time.Clock.sleep(0.001);
     }
-    check(!editor.simulation.isActive() && editor.simulationStop == null, "Stop retires the physical session");
+    check(!ApplicationSimulation.of(editor).isActive()
+      && materia.sim.ui.SimulationHostState.of(editor).simulationStop == null, "Stop retires the physical session");
     println("Printer editor fidelity acceptance passed");
   }
 

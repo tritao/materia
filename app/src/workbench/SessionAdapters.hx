@@ -47,6 +47,7 @@ import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import hobber.ui.HobbingScenarioState;
 import materia.sim.ui.MachineArtifactState;
 import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Observable;
 
 /**
@@ -86,6 +87,7 @@ class SessionSurfaces {
     bim.register();
     assemblies.register();
     session.extensions.set<ExtrusionFrameSessionSurface>(ExtrusionFrameEditing.SESSION_KEY, extrusionFrame);
+    session.extensions.set<SimulationProjectHost>(SimulationHostServices.PROJECT, simulation);
   }
 
   /** The state the composed extensions keep with `document`, such as its sensors. */

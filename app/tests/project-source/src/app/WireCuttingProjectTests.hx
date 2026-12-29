@@ -5,10 +5,10 @@ import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.headless.SceneArtifactValidators;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.testing.FoamCutterJobsFixture;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import std.Comparison;
 
@@ -29,7 +29,7 @@ class WireCuttingProjectTests {
     homes.sort((a, b) -> Comparison.compare(a, b));
     check(homes.join(",") == "u,v,x,y", 'the foam cutter has a home switch on each axis, got $homes');
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the foam cutter builds in the shared simulation: " + simulation.error);

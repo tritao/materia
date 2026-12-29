@@ -5,7 +5,7 @@ import materia.process.WeldingArtifact;
 import materia.sim.ui.SensorConfiguration;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
+import materia.sim.ui.ApplicationSimulation;
 import haxeon.gpu.Renderer;
 import haxeon.gpu.SurfaceOptions;
 import haxeon.platform.app.Runtime;
@@ -72,7 +72,7 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
 @:access(materia.process.TrackedWeldingRunner)
 @:access(materia.process.perception.LaserSeamTracker)
 @:access(materia.machine.process.perception.SimulatedLaserProfiles)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.sensor.render.SceneLaserSource)
 class LaserSourceTests {
   /** Preserve the actual rejected capture, rather than replaying synthetic
@@ -149,7 +149,7 @@ class LaserSourceTests {
     if (!ready) throw "Laser source GPU surface did not become ready";
     final gpu = Renderer.create(surface).unwrap();
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     // Both cases are registered as physical checks.
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.laserRendererFactory = () -> SceneRenderer.create(gpu.nativeHandle());

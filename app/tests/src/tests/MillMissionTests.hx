@@ -4,12 +4,12 @@ import app.BenchMillSceneFixture;
 import app.Present;
 import app.core.testing.UiQuery;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.machine.ui.ProcessJobDecoder;
 import materia.project.scene.RepositoryFiles;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.MissionController;
 import materia.sim.ui.MissionPanel;
 import materia.sim.ui.SensorConfiguration;
@@ -137,7 +137,7 @@ class MillMissionTests {
       final cncJob = ProcessJobDecoder.cncJob(scene);
       check(cncJob != null && cncJob.mission != null, "machining mission survives artifact loading");
       final session = ProjectDocumentSession(false);
-      final simulation = ApplicationSimulation(RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       // This test exercises CNC motion and stock removal, not physical contact qualification.
       // Keep actual machine joints/masses/geometry; the CNC kernel checks cutter/holder contacts.
       for (object in scene.objects) object.collisionEnabled = false;

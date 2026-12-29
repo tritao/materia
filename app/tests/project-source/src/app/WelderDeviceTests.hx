@@ -3,7 +3,7 @@ package app;
 import materia.sim.ui.SensorConfiguration;
 import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
+import materia.sim.ui.ApplicationSimulation;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.interop.TransportInterop;
@@ -133,7 +133,7 @@ class WelderDeviceTests {
     final generated = prepared ?? RobotWelderSceneFixture.loadSeam();
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld()) {
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle()) {
       virtualWelder = virtualDevice,
       welderSupplyFactory = factory
     };

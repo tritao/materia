@@ -13,9 +13,8 @@ import app.persistence.DesignProject;
 import app.headless.ProjectSourceLoader;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectPersistence;
-import app.simulation.ApplicationSimulation;
-import app.simulation.SimulationSessionController;
 import app.workbench.BuiltinWorkbenches;
+import materia.sim.ui.ApplicationSimulation;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.UiHost;
@@ -58,20 +57,24 @@ private class EditorLaunchHost implements LaunchHost {
   }
 
   public function rebuildAndRunSimulation(advanceTicks:Int, realtime:Bool):Void {
-    app.simulation.setBackend(ApplicationSimulation.MUJOCO);
-    if (!app.simulation.rebuild(SensorConfiguration.of(app.session), app.scene, app.session.surfaces.simulation)) {
-      throw 'Worker demo simulation failed: ${app.simulation.error}';
+    final simulation = ApplicationSimulation.of(app);
+    simulation.setBackend(ApplicationSimulation.MUJOCO);
+    if (!simulation.rebuild(SensorConfiguration.of(app.session), app.scene, app.session.surfaces.simulation)) {
+      throw 'Worker demo simulation failed: ${simulation.error}';
     }
-    for (_ in 0...advanceTicks) app.simulation.step();
-    if (realtime) app.simulation.start();
+    for (_ in 0...advanceTicks) simulation.step();
+    if (realtime) simulation.start();
   }
 
-  public function simulationStep():Void app.simulation.step();
+  public function simulationStep():Void ApplicationSimulation.of(app).step();
 
-  public function simulationTimestep():Float return app.simulation.timestep;
+  public function simulationTimestep():Float return ApplicationSimulation.of(app).timestep;
 
   public function environmentPoses():Array<LaunchEnvironmentPose>
-    return [for (entry in app.simulation.environmentVisualState()) {id: entry.id, position: entry.position}];
+    return [for (entry in ApplicationSimulation.of(app).environmentVisualState()) {
+      id: entry.id,
+      position: entry.position
+    }];
 }
 
 /** CLI argument parsing, headless snapshot runner, desktop host setup, live-reload state, and diagnostics for `Main`. */
@@ -139,18 +142,19 @@ class EditorLauncher {
       return standalone;
     }
     if (args.contains("--simulate")) {
-      if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+      final simulation = ApplicationSimulation.of(editor);
+      if (!simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
         editor.session.surfaces.simulation)) {
-        throw "Snapshot simulation rebuild failed: " + editor.simulation.error;
+        throw "Snapshot simulation rebuild failed: " + simulation.error;
       }
-      editor.simulation.start();
-      final frame = editor.simulation.capturePresentationSnapshot();
+      simulation.start();
+      final frame = simulation.capturePresentationSnapshot();
       println(Json.print(JsonValue.Object(JsonObject.of([
         JsonField("workspace", JsonText.parse(editor.workspace.snapshotJson(), "the workspace snapshot")),
         JsonField("simulation", JsonValue.Object(JsonObject.of([
-          JsonField("running", JsonValue.Bool(editor.simulation.isRunning())),
+          JsonField("running", JsonValue.Bool(simulation.isRunning())),
           JsonField("error",
-            editor.simulation.error == null ? JsonValue.Null : JsonValue.Text(editor.simulation.error)),
+            simulation.error == null ? JsonValue.Null : JsonValue.Text(simulation.error)),
           JsonField("generatedParts", JsonValue.Integer(std.Int64.ofInt(frame.environment.length)))
         ])))
       ]))));
@@ -178,11 +182,12 @@ class EditorLauncher {
         println('Opened example ${entry.id}: document "${editor.session.label()}", '
           + '${editor.scene.records().length} scene records');
         if (args.contains("--example-play")) {
-          if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+          final simulation = ApplicationSimulation.of(editor);
+          if (!simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
             editor.session.surfaces.simulation)) {
-            println('Play rejected: ${editor.simulation.error}');
+            println('Play rejected: ${simulation.error}');
           } else {
-            editor.simulation.start();
+            simulation.start();
           }
         }
         // Let a running simulation step, as the interactive editor does between frames.
@@ -237,7 +242,7 @@ class EditorLauncher {
       if (editor != null) {
         editor.projectFrameRendered();
         final trace = previewTrace;
-        trace?.rendered(editor.simulation);
+        trace?.rendered(ApplicationSimulation.of(editor));
       }
       final viewport = editor?.perspectiveViewport;
       if (orbitBenchmark && editor != null && !editor.openingProject() && viewport != null)
@@ -267,7 +272,7 @@ class EditorLauncher {
       final editor = activeEditor;
       if (editor == null) return false;
       final viewport = editor.perspectiveViewport;
-      return orbitBenchmark || editor.simulation.isRunning()
+      return orbitBenchmark || editor.playback.isRunning()
         || (viewport != null && viewport.cameraAnimating())
         || contributors.wantsContinuousFrames(args, editor);
     };
@@ -349,7 +354,7 @@ class EditorLauncher {
       for (i in 1...tabs.length) {
         final next = app.createSession();
         others.push(next);
-        next.beforeReplace = () -> SimulationSessionController.clear(app);
+        next.beforeReplace = app.playback.clear;
         ProjectPersistence.restoreLiveState(next, tabs[i].asText() ?? throw Exception("Invalid live tab"),
           projects);
       }
@@ -411,7 +416,7 @@ class EditorLauncher {
   });
 
   static function robotDiagnosticState(app:EditorApp):JsonValue {
-    return CanonicalJson.toJsonValue(app.simulation.worldDiagnostics());
+    return CanonicalJson.toJsonValue(ApplicationSimulation.of(app).worldDiagnostics());
   }
 }
 

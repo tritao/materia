@@ -12,7 +12,6 @@ import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
@@ -45,6 +44,7 @@ import materia.robot.execution.TrajectorySegment;
 import materia.robot.model.Joint;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.toolpath.machining.MachiningArtifact;
 import materia.toolpath.motion.CncProgramPlayer;
@@ -57,7 +57,7 @@ import std.Int64;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
@@ -218,7 +218,7 @@ class MachineTendingInterfaceTests {
     ProcessJobDecoder.setCncJob(generated, null);
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();
@@ -446,7 +446,7 @@ class MachineTendingInterfaceTests {
     blanks[0].dynamicBody = true;
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();
@@ -793,7 +793,7 @@ class MachineTendingInterfaceTests {
     }
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();

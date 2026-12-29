@@ -5,12 +5,12 @@ import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.headless.SceneArtifactValidators;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.machine.process.foam.WireCutSessionProvider;
 import materia.machine.process.foam.WireCuttingStock.WireStock;
 import materia.machine.testing.FoamCutterJobsFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.stock.StockAxis;
 import materia.stock.StockComparison;
@@ -152,7 +152,7 @@ class WireCamPlayerTests {
 
   static function play(name:String, generated:GeneratedAssemblyScene):Void {
     final document = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();

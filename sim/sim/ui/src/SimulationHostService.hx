@@ -4,6 +4,9 @@ import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.process.session.SessionRuntimeGeometry;
 import materia.project.LiveDisplay.LiveJog;
 import materia.sim.SimulationFidelity;
+import materia.sim.runtime.SceneCollision.SceneCollisionSource;
+import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.ui.FidelityPanel.FidelityPreviewCursorState;
 import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
 import materia.sim.ui.MissionController;
@@ -112,10 +115,20 @@ interface SimulationTransportHost {
   public function closeGeometryPreview(?reason:String):Void;
 }
 
-/** Slots of `WorkbenchHost.extensions` holding the host's simulation services. */
+/** Slots of `WorkbenchHost.extensions`, `SceneSurface.extensions`, and `DocumentSessionSurface.extensions` holding simulation services. */
 class SimulationHostServices {
   public static final HOST = ExtensionKey<SimulationHostService>("simulation.host-service",
     raw -> raw as? SimulationHostService);
   public static final TRANSPORT = ExtensionKey<SimulationTransportHost>("simulation.transport-host",
     raw -> raw as? SimulationTransportHost);
+  public static final RUNTIME = ExtensionKey<ApplicationSimulation>("simulation.runtime",
+    raw -> raw as? ApplicationSimulation);
+  public static final STATE = ExtensionKey<SimulationHostState>("simulation.host-state",
+    raw -> raw as? SimulationHostState);
+  public static final SCENE = ExtensionKey<SimulationSceneHost>("simulation.scene-host",
+    raw -> raw as? SimulationSceneHost);
+  public static final COLLISION = ExtensionKey<SceneCollisionSource>("simulation.collision-source",
+    raw -> raw as? SceneCollisionSource);
+  public static final PROJECT = ExtensionKey<SimulationProjectHost>("simulation.project-host",
+    raw -> raw as? SimulationProjectHost);
 }

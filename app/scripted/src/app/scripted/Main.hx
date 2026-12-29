@@ -1,8 +1,9 @@
 package app.scripted;
 
 import app.project.ScriptOwnership;
-import app.simulation.ApplicationSimulation;
+import app.workbench.BuiltinWorkbenches;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.ScriptOverrides;
 import materia.sim.ui.TwoRobotSetupScript;
 import std.Int64;
@@ -52,7 +53,7 @@ class Main {
         }
       }
       world = RobotWorld();
-      simulation = ApplicationSimulation(world);
+      simulation = ApplicationSimulation(world, plugins: BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(setup.backend);
       simulation.setTimestep(setup.timestep);
       if (!simulation.rebuild(setup.sensors, setup.scene)) {

@@ -66,7 +66,6 @@ import hobber.ui.HobbingScenarioState;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
-import materia.sim.runtime.SimulationRuntime;
 import materia.sim.ui.MachineArtifactState;
 import materia.sim.ui.MachineControlModel;
 import materia.sim.ui.SimulationWorkbench;
@@ -146,7 +145,7 @@ class EditorSessionManager {
       if (app.settingsPanel != null) app.invalidateView();
     });
     app.documents.busy = () -> app.startLoading != null
-      || app.projectVariants.isLoading() || app.simState.simulationBusy();
+      || app.projectVariants.isLoading() || app.playback.isBusy();
     app.documents.openDesignProject = selection -> TabSessionController.openProjectRoot(app, selection);
     app.documents.openInBackground = app.openAcceptedInBackground;
     app.documents.opened = () -> TabSessionController.showDocument(app);
@@ -170,11 +169,10 @@ class EditorSessionManager {
         }
         // The process may not exit while a program is still being planned on a worker thread (see ProgramPlanner).
         function finishClose():Void TabSessionController.confirmCloseTabs(app, 0, () -> {
-          SimulationRuntime.shutdownPlanners();
+          app.playback.shutdownPlanners();
           close();
         });
-        if (app.simState.simulationStop != null) app.simState.closeAfterSimulationStop = finishClose;
-        else finishClose();
+        app.playback.queueAfterStop(finishClose);
       };
     }
     app.treeModel.canChangeVisibility = () -> !app.documents.blocked();
@@ -183,7 +181,7 @@ class EditorSessionManager {
     };
     if (activeHost != null) {
       final gpuHost = activeHost;
-      app.simulation.laserRendererFactory = () -> materia.scene.SceneRenderer.createBorrowedId(gpuHost.gpuRendererId);
+      app.playback.setLaserRendererFactory(() -> materia.scene.SceneRenderer.createBorrowedId(gpuHost.gpuRendererId));
       final viewport = EditorPerspectiveViewport("scene-perspective", app.scene, gpuHost, plugins: app.plugins);
       app.setPerspectiveViewport(viewport);
       viewport.selectionTree = app.treeModel;
@@ -249,7 +247,7 @@ class EditorSessionManager {
   }
 
   public static function pollExternalHxonChanges(app:EditorApp):Void {
-    if (!app.hxonWatcher.isWatching() || app.documents.blocked() || app.simulation.isActive()) return;
+    if (!app.hxonWatcher.isWatching() || app.documents.blocked() || app.playback.isActive()) return;
     final pending = app.hxonWatcher.takePending();
     if (pending.paths.length == 0 && !pending.rescan) return;
     if (app.session.applyExternalHxonChanges(pending.paths, pending.rescan)) {
@@ -382,7 +380,7 @@ class EditorSessionManager {
         link -> TabSessionController.openProjectLink(app, current, link),
         link -> app.projectLinkEditor.build(current, link, app.files,
         change -> TabSessionController.editProject(app, current, link, change)),
-        context.theme.tokens, app.tabs.openTabs, app.simulation.isActive());
+        context.theme.tokens, app.tabs.openTabs, app.playback.isActive());
     }), DockPanelContent.observing("start",
       context -> StartPanel.build(app, context),
       (context, width) -> StartPanel.build(app, context, width)), DockPanelContent.observing("hierarchy",
@@ -392,7 +390,7 @@ class EditorSessionManager {
       DockPanelContent.observing("console", context -> consolePanel(app, context)),
       DockPanelContent.observing("project",
       context -> ProjectVariantView.build(app.projectVariants, app.appearance.theme.tokens,
-      app.kinematicPreview != null, app.stopForVariants))];
+      app.playback.isPreviewOpen(), app.stopForVariants))];
   }
 
   /** Retained by what it observes; the log's text area observes its document. */
@@ -547,8 +545,7 @@ class EditorSessionManager {
       app.projectUiError = null;
       final ownership = app.session.scriptOwnership;
       if (ownership != null) {
-        app.simulation.setBackend(ownership.backend());
-        app.simulation.setTimestep(ownership.timestep());
+        app.playback.configure(ownership.backend(), ownership.timestep());
       }
       app.log("Document configuration replaced");
       app.console.clearFailure();

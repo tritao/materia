@@ -202,7 +202,8 @@ class EditorToolbar {
     // While a jointed part is dragged, say whether it follows the cursor and why.
     final dragMessage = app.perspectiveViewport?.assemblyDragMessage();
     final mateMessage = app.perspectiveViewport?.matePickMessage();
-    final message:Null<String> = mateMessage ?? (if (dragMessage != null) dragMessage else app.collisionSummary);
+    final message:Null<String> = mateMessage
+      ?? (if (dragMessage != null) dragMessage else app.playback.collisionSummary());
     if (message != null) {
       final status = MiddleEllipsisText(message, false,
         TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
@@ -267,7 +268,7 @@ class EditorToolbar {
     }
     if (variantState.variants.length > 0 || variantState.error != null) {
       sceneControls.push(Keyed("project",
-        ProjectVariantView.build(app.projectVariants, app.appearance.theme.tokens, app.kinematicPreview != null,
+        ProjectVariantView.build(app.projectVariants, app.appearance.theme.tokens, app.playback.isPreviewOpen(),
         app.stopForVariants)));
     }
     if (app.missionController.hasWork()) {
@@ -283,7 +284,7 @@ class EditorToolbar {
         app.sceneCard.layer(sceneControls,
         SceneControlsCard.summary(presentationViewLabel,
         SceneControlsCard.variantLabel(variantState.variants, variantState.selected)),
-        app.simulation.isRunning(),
+        app.playback.isRunning(),
         availableWidth,
         () -> app.invalidateView(),
         app.appearance.theme.tokens),

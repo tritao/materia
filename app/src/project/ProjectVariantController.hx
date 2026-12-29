@@ -2,7 +2,6 @@ package app.project;
 
 import app.headless.ProjectSourceLoader;
 import app.project.ProjectLoadJob.WakingLoadControl;
-import app.simulation.ApplicationSimulation;
 import haxeon.platform.event.EventPump;
 import materia.project.scene.ProjectLoadingStatus;
 import materia.project.scene.ProjectSceneId;
@@ -47,7 +46,7 @@ class ProjectVariantController implements Observable {
   var failedLoad:Null<{id:String, target:Null<String>}> = null;
 
   public function new(final session:ProjectDocumentSession,
-      final simulation:ApplicationSimulation,
+      final isSimulationActive:() -> Bool,
       final requestChange:(Void -> Void) -> Void,
       final changed:() -> Void,
       final installed:() -> Void,
@@ -119,8 +118,8 @@ class ProjectVariantController implements Observable {
       selected: selected,
       summary: summary,
       activeLabel: activeLabel,
-      switchAllowed: !simulation.isActive() && loading == null && !blocked(),
-      simulationActive: simulation.isActive(),
+      switchAllowed: !isSimulationActive() && loading == null && !blocked(),
+      simulationActive: isSimulationActive(),
       loading: loading != null,
       status: loading == null ? "" : "Opening "
         + loadingLabel + " · " + loadingPhase + " · " + loadingElapsedSeconds + " s",
@@ -160,7 +159,7 @@ class ProjectVariantController implements Observable {
     if (path == null) return;
     final selectedPath = path;
     requestChange(() -> {
-      if (simulation.isActive() || isLoading() || session.generation != expectedGeneration) return;
+      if (isSimulationActive() || isLoading() || session.generation != expectedGeneration) return;
       reference = selectedPath;
       loadGeneration = session.generation;
       failure = null;
@@ -191,7 +190,7 @@ class ProjectVariantController implements Observable {
     if (!task.wasCancelled()) {
       try {
         final candidate = task.take();
-        if (simulation.isActive()) throw "Stop simulation before changing project variants";
+        if (isSimulationActive()) throw "Stop simulation before changing project variants";
         final path = reference;
         if (path == null) throw "Project source is missing";
         final target = targetSelection;

@@ -156,16 +156,17 @@ import tests.HeadlessEditorProfile.Target;
       editor.workspace.setRoot(DockNode.Panel("mission"));
       step("mission-replaced", cycle);
       if (HeadlessEditorProfile.showsText(editor, "Selected step")) throw "Replacement mission kept old selection";
-      if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+      if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
         editor.session.surfaces.simulation)) {
-        throw "Mission fixture simulation failed: " + editor.simulation.error;
+        throw "Mission fixture simulation failed: " + materia.sim.ui.ApplicationSimulation.of(editor).error;
       }
       step("mission-prepared", cycle);
-      final player = materia.process.session.MissionSessionProvider.player(editor.simulation, "alpha");
+      final player =
+        materia.process.session.MissionSessionProvider.player(materia.sim.ui.ApplicationSimulation.of(editor), "alpha");
       if (player == null) throw "Mission fixture player was not created";
       var ticks = 0;
       while (player.stepIndex < 14 && !player.finished && player.failure == null && ticks++ < 200) {
-        editor.simulation.step();
+        materia.sim.ui.ApplicationSimulation.of(editor).step();
         step("mission-progress", cycle);
       }
       if (player.failure != null || player.stepIndex < 14) {
@@ -200,33 +201,34 @@ import tests.HeadlessEditorProfile.Target;
         throw "Mission did not resume following";
       }
       while (!player.finished && player.failure == null && ticks++ < 300) {
-        editor.simulation.step();
+        materia.sim.ui.ApplicationSimulation.of(editor).step();
         step("mission-progress", cycle);
       }
       if (!player.finished || player.failure != null || !HeadlessEditorProfile.showsText(editor, "Mission complete"))
         throw "Mission completion is stale: " + player.failure;
-      editor.simulation.reset();
+      materia.sim.ui.ApplicationSimulation.of(editor).reset();
       step("mission-reset", cycle);
       if (HeadlessEditorProfile.showsText(editor, "Mission complete")) throw "Reset mission kept completion status";
-      editor.simulation.clear();
+      materia.sim.ui.ApplicationSimulation.of(editor).clear();
       MachineArtifactState.of(editor.session).missions = [work("alpha", true)];
-      if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+      if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
         editor.session.surfaces.simulation)) {
-        throw "Mission failure fixture did not prepare: " + editor.simulation.error;
+        throw "Mission failure fixture did not prepare: " + materia.sim.ui.ApplicationSimulation.of(editor).error;
       }
-      final failing = materia.process.session.MissionSessionProvider.player(editor.simulation, "alpha");
+      final failing =
+        materia.process.session.MissionSessionProvider.player(materia.sim.ui.ApplicationSimulation.of(editor), "alpha");
       if (failing == null) throw "Mission failure fixture has no player";
       ticks = 0;
       while (failing.failure == null && ticks++ < 20) {
-        editor.simulation.step();
+        materia.sim.ui.ApplicationSimulation.of(editor).step();
         step("mission-timeout", cycle);
       }
       if (failing.failure == null || !HeadlessEditorProfile.showsText(editor, "Mission failed"))
         throw "Mission timeout failure is stale";
-      editor.simulation.reset();
+      materia.sim.ui.ApplicationSimulation.of(editor).reset();
       step("mission-failure-reset", cycle);
       if (HeadlessEditorProfile.showsText(editor, "Mission failed")) throw "Reset mission kept its failure status";
-      editor.simulation.clear();
+      materia.sim.ui.ApplicationSimulation.of(editor).clear();
       MachineArtifactState.of(editor.session).missions = null;
       step("mission-cleared", cycle);
       if (text("This project has no mission.") == null) throw "Cleared mission kept old content";

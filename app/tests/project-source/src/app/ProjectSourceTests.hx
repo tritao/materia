@@ -3,9 +3,9 @@ package app;
 import TendingCell.TendingMissionChecks;
 import app.MachineTendingProjectTests.TendingCheck;
 import app.ProjectSourceSuite.ProjectSourceCase;
-import app.simulation.ApplicationSimulation;
 import materia.sim.SimulationFidelity;
 import materia.sim.SimulationRequirement;
+import materia.sim.ui.ApplicationSimulation;
 
 /** Save and reopen a generated project without persisting its mesh buffers. */
 class ProjectSourceTests {

@@ -160,7 +160,8 @@ class FidelityPreviewTests {
       check(samples.join(";") == direct, "material clocks and polynomial samples do not depend on forward scrub stops");
     }
     final world = materia.robot.world.RobotWorld();
-    final simulation = app.simulation.ApplicationSimulation(world, app.simulation.ApplicationSimulation.MUJOCO);
+    final simulation = materia.sim.ui.ApplicationSimulation(world, materia.sim.ui.ApplicationSimulation.MUJOCO,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     check(simulation.fidelityLabel() == "Physical", "default simulation remains physical");
     simulation.setFidelity(SimulationFidelity.Ideal);
     final candidate = simulation.preparationTarget();
@@ -182,7 +183,7 @@ class FidelityPreviewTests {
     simulation.clear();
     configuration.dispose();
     scene.dispose();
-    simulation.setBackend(app.simulation.ApplicationSimulation.DETERMINISTIC);
+    simulation.setBackend(materia.sim.ui.ApplicationSimulation.DETERMINISTIC);
     check(simulation.fidelityLabel() == "Test", "diagnostic backend cannot be labelled Ideal");
     simulation.dispose();
     world.close();

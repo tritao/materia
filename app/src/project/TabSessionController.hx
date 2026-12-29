@@ -11,8 +11,7 @@ import app.persistence.DesignProject.ProjectStart;
 import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.headless.ProjectArtifactLoader;
 import app.session.EditorSessionManager;
-import app.simulation.SimulationSessionController;
-import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
+import app.workbench.EditorHostServices;
 import materia.project.AtomicWrite;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.authoring.ProjectEdit;
@@ -40,17 +39,17 @@ class TabSessionController {
     #if !wasm
     if (app.files != null) tabDocuments.confirmUnsaved = app.files.confirmUnsaved;
     #end
-    final tabVariants = ProjectVariantController(tabSession, app.simulation, tabDocuments.requestRun,
+    final tabVariants = ProjectVariantController(tabSession, () -> app.playback.isActive(), tabDocuments.requestRun,
       app.invalidateView, () -> {
         app.documentChanged();
         app.commands.execute("scene.fit-all");
-      }, () -> tabDocuments.blocked() || app.kinematicPreview != null, () -> app.hostContext?.events);
-    final tabMission = MissionController(tabSession.surfaces.machine, app.simulation, app.invalidateView, id -> {
+      }, () -> tabDocuments.blocked() || app.playback.isPreviewOpen(), () -> app.hostContext?.events);
+    final tabMission = EditorHostServices.createMissionController(app, tabSession, app.invalidateView, id -> {
       app.scene.selectTreeKey(tabSession.assemblySceneId(id));
       app.invalidateView();
-    }, CncJobCapability.of);
+    });
     tabDocuments.busy = () -> app.startLoading != null
-      || tabVariants.isLoading() || app.simState.simulationBusy();
+      || tabVariants.isLoading() || app.playback.isBusy();
     tabDocuments.openDesignProject = selection -> openProjectRoot(app, selection);
     tabDocuments.openInBackground = app.openAcceptedInBackground;
     tabDocuments.opened = () -> showDocument(app);
@@ -156,18 +155,18 @@ class TabSessionController {
       target.dispose();
       throw failure;
     }
-    target.beforeReplace = () -> SimulationSessionController.clear(app);
+    target.beforeReplace = app.playback.clear;
     app.tabs.openTabs.push(makeTab(app, target));
     activateTab(app, app.tabs.openTabs.length - 1);
   }
 
   public static function requestNewProject(app:EditorApp):Void {
     final chooser = app.files;
-    if (chooser == null || app.documents.blocked() || app.simulation.isActive()) return;
+    if (chooser == null || app.documents.blocked() || app.playback.isActive()) return;
     final current = app.session;
     final dialogs:SceneFileDialogs = chooser;
     dialogs.chooseImport("Choose the startup HXON building, assembly or part", (design, error) -> {
-      if (current != app.session || app.documents.blocked() || app.simulation.isActive()) return;
+      if (current != app.session || app.documents.blocked() || app.playback.isActive()) return;
       if (error != null) {
         app.documents.fail(error);
         return;
@@ -175,7 +174,7 @@ class TabSessionController {
       if (design == null) return;
       final file = Path.of(design);
       dialogs.chooseProjectDestination(file, (destination, failure) -> {
-        if (current != app.session || app.documents.blocked() || app.simulation.isActive()) return;
+        if (current != app.session || app.documents.blocked() || app.playback.isActive()) return;
         if (failure != null) {
           app.documents.fail(failure);
           return;
@@ -187,10 +186,10 @@ class TabSessionController {
 
   public static function requestProjectTemplate(app:EditorApp, kind:DocumentKind, name:String):Void {
     final chooser = app.files;
-    if (chooser == null || app.documents.blocked() || app.simulation.isActive()) return;
+    if (chooser == null || app.documents.blocked() || app.playback.isActive()) return;
     final current = app.session;
     chooser.chooseExport("Create project and startup design", name + ".project.hxon", (destination, failure) -> {
-      if (current != app.session || app.documents.blocked() || app.simulation.isActive()) return;
+      if (current != app.session || app.documents.blocked() || app.playback.isActive()) return;
       if (failure != null) app.documents.fail(failure);
       else if (destination != null) createProject(app, destination, Template(kind));
     });
@@ -220,7 +219,7 @@ class TabSessionController {
 
   public static function editProject(app:EditorApp, project:DesignProject, link:ProjectLink,
       change:ProjectEdit):Void {
-    if (app.documents.blocked() || app.simulation.isActive() || app.session.designProject != project
+    if (app.documents.blocked() || app.playback.isActive() || app.session.designProject != project
       || app.session.path != project.location(link)) {
       return;
     }
@@ -240,7 +239,7 @@ class TabSessionController {
 
   public static function openProjectLink(app:EditorApp, project:DesignProject, link:ProjectLink,
       ?root:DesignSelection):Void {
-    if (app.documents.blocked() || app.simulation.isActive()) return;
+    if (app.documents.blocked() || app.playback.isActive()) return;
     final path = project.location(link);
     for (i in 0...app.tabs.openTabs.length) {
       final existing = app.tabs.openTabs[i].session;
@@ -267,7 +266,7 @@ class TabSessionController {
       EditorSessionManager.documentChanged(app);
       app.invalidateView();
     } else {
-      target.beforeReplace = () -> SimulationSessionController.clear(app);
+      target.beforeReplace = app.playback.clear;
       app.tabs.openTabs.push(makeTab(app, target));
       activateTab(app, app.tabs.openTabs.length - 1);
     }
@@ -285,7 +284,7 @@ class TabSessionController {
   public static function requestTab(app:EditorApp, index:Int):Void {
     final deck = app.tabs;
     if (index == deck.activeTabIndex || index < 0 || index >= deck.openTabs.length || app.documents.blocked()) return;
-    if (!app.simulation.isActive()) {
+    if (!app.playback.isActive()) {
       switchTab(app, index);
       return;
     }
@@ -309,9 +308,9 @@ class TabSessionController {
     final deck = app.tabs;
     if (index < 0 || index >= deck.openTabs.length) return;
     deck.pendingTab = null;
-    if (app.simulation.isActive() || app.kinematicPreview != null) {
+    if (app.playback.isActive() || app.playback.isPreviewOpen()) {
       app.closeGeometryPreview();
-      SimulationSessionController.clear(app);
+      app.playback.clear();
       app.log("Simulation stopped");
       app.modeBeforePlay = null;
       EditorSessionManager.switchMode(app, EditorMode.Design);
@@ -343,7 +342,7 @@ class TabSessionController {
   /** Adds an empty tab and switches to it, leaving the panels as they are until it has its document. */
   public static function addTab(app:EditorApp):Void {
     final nextSession = app.createSession();
-    nextSession.beforeReplace = () -> SimulationSessionController.clear(app);
+    nextSession.beforeReplace = app.playback.clear;
     final tab = makeTab(app, nextSession);
     app.tabs.openTabs.push(tab);
     activateTab(app, app.tabs.openTabs.length - 1);
@@ -383,7 +382,7 @@ class TabSessionController {
       deck.tabRevision++;
       app.invalidateView();
     }
-    SimulationSessionController.finishStop(app);
+    app.playback.finishStop();
     removed.session.dispose();
     if (last) ExampleLoadController.showStartPage(app);
   }

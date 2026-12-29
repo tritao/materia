@@ -3,7 +3,6 @@ package app;
 import BendingRobotGeometry;
 import BendingVacuumTool;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
 import materia.kinematics.SolverWorkspace;
@@ -13,6 +12,7 @@ import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionSessionProvider;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
@@ -30,7 +30,7 @@ class BendingCellServoTests {
     final at = work.steps[2].at;
     if (at == null) throw "Servo replay lost the mounted material datum";
     final project = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       project.dispose();

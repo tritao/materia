@@ -2,7 +2,6 @@ package tests;
 
 import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
@@ -15,11 +14,12 @@ import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.AssemblyRobotBuilder;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import std.Int64;
 
 /** Physical runtime ownership before the mission exchange state machine is enabled. */
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.process.session.MissionPlayer)
 class ToolRuntimeTests {
   static function check(ok:Bool, message:String):Void {
@@ -270,7 +270,8 @@ class ToolRuntimeTests {
 
   static function automaticStartup(document:ProjectDocumentSession, backend:Int):Void {
     final world = RobotWorld();
-    final application = ApplicationSimulation(world, backend);
+    final application = ApplicationSimulation(world, backend,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer application.dispose();
     check(application.rebuild(SensorConfiguration.of(document), document.scene, document.surfaces.simulation),
       "automatic changer startup: " + application.error);

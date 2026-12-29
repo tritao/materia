@@ -2,7 +2,6 @@ package app;
 
 import RobotKitRuntime;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
 import materia.process.session.MissionSessionProvider;
@@ -10,6 +9,7 @@ import materia.process.session.SimulatedToolsSessionProvider;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.spatial.Vec3;
 import std.fs.Files;
@@ -53,7 +53,7 @@ class BendingRegripTests {
     };
     generated.missions = [{controllerId: original.controllerId, steps: [pickup, regrip]}];
     final project = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       project.dispose();

@@ -1,6 +1,7 @@
 package app.core.workbench;
 
 import app.core.ui.CatalogBrowser;
+import app.core.ui.SimulationPlaybackHost;
 import haxeon.platform.event.EventPump;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.core.BuildContext;
@@ -104,4 +105,7 @@ class HostServices {
   /** Generic modal confirmation dialog requests contributed by workbenches. */
   public static final CONFIRMATION = ExtensionKey<ConfirmationDialogService>("host.confirmation-dialog",
     raw -> raw as? ConfirmationDialogService);
+  /** Optional simulation/playback host driving transport chrome, frame sampling, and lifecycle jobs. */
+  public static final PLAYBACK = ExtensionKey<SimulationPlaybackHost>("host.playback",
+    raw -> raw as? SimulationPlaybackHost);
 }

@@ -107,8 +107,7 @@ class ExampleCatalog {
         showModel(app);
       case Script(reference):
         final scripted = app.session.openScript(reference);
-        app.simulation.setBackend(scripted.backend);
-        app.simulation.setTimestep(scripted.timestep);
+        app.playback.configure(scripted.backend, scripted.timestep);
         app.documentChanged();
         showModel(app);
       case WorkerRackToTable:

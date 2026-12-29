@@ -24,7 +24,7 @@ import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.core.workbench.WorkbenchRegistry;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
-import app.simulation.ApplicationSimulation;
+import materia.sim.ui.ApplicationSimulation;
 import app.workbench.BuiltinWorkbenches;
 import materia.bim.ui.ArchitectureGeometry;
 import materia.bim.ui.ArchitectureSession;
@@ -205,7 +205,7 @@ class WorkbenchRegistryTests {
     final worker = session.objectKinds.require("human-worker").createDefaultRecord("worker");
     final scene = EditorScene([worker]);
     defer scene.dispose();
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: BuiltinWorkbenches.defaultBundle());
     defer simulation.dispose();
     _ = simulation.rebuild(SensorConfiguration.of(session), scene, session.surfaces.simulation);
     check(recorder.phases == "", "An inactive workbench joined the simulation");
@@ -450,7 +450,8 @@ class WorkbenchRegistryTests {
     check(slots.has(CadHostServices.HOST) && slots.has(BlueprintHostServices.HOST) && slots.has(HostServices.TABS)
       && slots.has(SimulationHostServices.TRANSPORT), "The editor lacks a domain service");
     final machine = slots.get(SimulationHostServices.HOST) ?? throw Exception("The editor lacks a simulation service");
-    check(machine.simulation == editor.simulation && machine.machineDocument == editor.session.surfaces.machine
+    check(machine.simulation == ApplicationSimulation.of(editor)
+      && machine.machineDocument == editor.session.surfaces.machine
       && !machine.isGeometryPreviewOpen(), "The simulation service is not the editor's");
 
     // Without contributions a workbench has its own commands and names no others.

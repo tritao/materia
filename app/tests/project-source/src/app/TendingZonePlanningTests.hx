@@ -8,7 +8,7 @@ import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
 
 /** Closed/cutting protection and partially open recovery use distinct collision states. */
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.simulation.Simulation)
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.toolpath.motion.ToolpathPlayer)

@@ -1,10 +1,8 @@
 package app.viewport;
 
-import materia.sim.ui.SensorConfiguration;
 import app.EditorApp;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
-import app.simulation.ApplicationPresentationSnapshot;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.presentation.AssemblyPresentation.PartSelector;
 import materia.presentation.AssemblyPresentation.PresentationMotion;
@@ -12,10 +10,19 @@ import materia.presentation.AssemblyPresentation.PresentationSource;
 import materia.presentation.AssemblyPresentation.Procedure;
 import materia.presentation.AssemblyPresentation.SectionPlane;
 import materia.presentation.AssemblyPresentation.StepAction;
-import materia.sim.runtime.SceneCollision;
-import materia.sim.runtime.SceneCollision.SceneCollisionEntry;
-import materia.sim.ui.SimulationEditorExtension;
 import materia.project.scene.PresentationCopies;
+import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
+import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationEditorExtension;
+import materia.sim.ui.SimulationHostState;
+
+private class ViewportAnnotationVisibilityAdapter implements RobotAnnotationVisibility {
+  public function new(final annotations:ViewportAnnotations) {}
+
+  public function linksVisible():Bool return annotations.linksVisible();
+  public function mountVisible(robot:String, sensor:String):Bool return annotations.mountVisible(robot, sensor);
+  public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
+}
 
 /** Presentation viewport wiring, saved views, explode offset editing, and illustrative step authoring. */
 class PresentationViewportController {
@@ -32,31 +39,21 @@ class PresentationViewportController {
     if (app.workspace.isOpen("start")) app.preferences.refreshRecentAvailability();
     app.projectVariants.update();
     app.project.ProjectUiExtension.updateHost(app);
-    final sim = app.simState;
-    final preview = sim.kinematicPreview;
-    if (preview != null) {
-      sim.activeFramePresentation = ApplicationPresentationSnapshot(null,
-        [],
-        preview.poses(),
-        materia.sim.SimulationFidelity.Kinematic, {
-          geometryTime: preview.geometryTime(),
-          geometryRevision: preview.geometryRevision()
-        });
-    } else if (app.simulation.isActive()) sim.activeFramePresentation = app.simulation.capturePresentationSnapshot();
-    else sim.idleFramePresentation = app.simulation.capturePresentationSnapshot();
+    app.playback.samplePresentation();
     app.session.workbenches().updateFrame(app);
     viewport = app.perspectiveViewport;
     if (viewport != null) {
+      final sim = SimulationHostState.of(app);
       configure(app);
       viewport.setPlacementOptions(app.gridSnapEnabled, app.gridSpacing, app.gridVisible);
-      final frame = app.currentFramePresentation();
-      final active = app.simulation.isActive() || sim.kinematicPreview != null;
-      if (sim.syncedPerspectiveViewport != viewport || sim.syncedPerspectiveFrame != frame
+      final frame = sim.currentFramePresentation(app.playback.isActive());
+      final active = app.playback.isActive() || app.playback.isPreviewOpen();
+      if (sim.syncedViewport != viewport || sim.syncedPerspectiveFrame != frame
         || sim.syncedPerspectiveActive != active) {
         viewport.setSimulationState(active,
           frame == null ? [] : frame.environment,
           frame == null ? 0 : frame.revision);
-        sim.syncedPerspectiveViewport = viewport;
+        sim.syncedViewport = viewport;
         sim.syncedPerspectiveFrame = frame;
         sim.syncedPerspectiveActive = active;
       }
@@ -75,14 +72,22 @@ class PresentationViewportController {
         collisions: annotationSettings.getBool(SimulationEditorExtension.COLLISION_DETAILS)
       });
       viewport.setAnnotations(nextAnnotations);
-      if (sim.syncRobotOverlay(app.scene, app.session, active, frame, viewport.annotationsRequested(),
-        nextAnnotations)) {
+      if (sim.syncRobotOverlay(app.scene, {
+        doc: app.session.surfaces.machine,
+        sensors: SensorConfiguration.of(app.session),
+        visualRevision: app.scene.visualRevision,
+        active: active,
+        frame: frame,
+        requested: viewport.annotationsRequested(),
+        annotations: ViewportAnnotationVisibilityAdapter(nextAnnotations),
+        annotationKey: nextAnnotations.key()
+      })) {
         viewport.host.requestFrame();
       }
       viewport.setCosmeticThreads(app.cosmeticThreadsVisible);
       viewport.setCollisions(editingCollisions(app));
       viewport.syncMissionOverlay(app.missionController,
-        app.simulation.isActive() && app.simulationOverlaysVisible);
+        app.playback.isActive() && app.simulationOverlaysVisible);
       viewport.advanceNavigation(deltaSeconds);
       if (viewport.advancePresentation(deltaSeconds)) app.invalidateView();
       viewport.preparePresentationFrame();
@@ -97,44 +102,11 @@ class PresentationViewportController {
    * contact is tolerated. The world answers once per scene revision or presented frame.
    */
   public static function editingCollisions(app:EditorApp):Array<SceneCollisionPair> {
-    final sim = app.simState;
     final integrityPairs = app.activeDomain()?.integrityCollisionPairs(app.session) ?? [];
-    if (!app.collisionsVisible) {
-      sim.collisionSummary = null;
-      return integrityPairs;
-    }
-    var collision = sim.sceneCollision;
-    if (collision == null) {
-      collision = SceneCollision.native();
-      sim.sceneCollision = collision;
-    }
-    var entries:Array<SceneCollisionEntry>;
-    final frame = app.simulation.isActive() || sim.kinematicPreview != null ? sim.activeFramePresentation : null;
-    try entries = frame == null ? collision.query(app.scene.simulated, app.session.surfaces.simulation,
-      app.collisionNearMillimetres / 1000.0,
-      SceneCollision.EDITING_CONTACT, {
-        projectGeneration: app.session.generation
-      }) : collision.query(app.scene.simulated,
-      app.session.surfaces.simulation,
-      app.collisionNearMillimetres / 1000.0,
-      SceneCollision.SIMULATION_CONTACT, {
-        poses: frame.environment,
-        posesRevision: frame.revision,
-        projectGeneration: app.session.generation
-      }) catch (error:Exception) {
-        sim.collisionSummary = "Collisions unavailable: " + '$error';
-        return integrityPairs;
-      }
-    sim.collisionSummary = SceneCollision.summary(entries, id -> {
+    final pairs = app.playback.editingCollisions(app.collisionNearMillimetres, app.collisionsVisible, id -> {
       final item = app.scene.object(id);
       return item == null ? id : item.label;
     });
-    final pairs = [for (entry in entries) SceneCollisionPair(entry.a,
-      entry.b,
-      entry.distance,
-      entry.pointA,
-      entry.pointB,
-      entry.colliding())];
     return integrityPairs.length == 0 ? pairs : pairs.concat(integrityPairs);
   }
 

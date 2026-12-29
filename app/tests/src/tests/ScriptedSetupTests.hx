@@ -9,7 +9,6 @@ import app.EditorApp;
 import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
 import app.project.ScriptOwnership;
-import app.simulation.ApplicationSimulation;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -21,6 +20,7 @@ import materia.robot.recording.McapRecordingReader;
 import materia.robot.recording.McapRobotRecording;
 import materia.robot.recording.ReplayRobot;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.ScriptOverrides;
 import materia.sim.ui.ScriptedSetup;
 import materia.sim.ui.SetupScript;
@@ -189,7 +189,7 @@ class ScriptedSetupTests {
     stale.dispose();
 
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     ownership.revertTarget(ScriptOverrides.SIMULATION_TARGET);
     session.refreshScriptOverrides();
     simulation.setBackend(ownership.backend());
@@ -328,15 +328,19 @@ class ScriptedSetupTests {
       editor.submit(frame);
       std.time.Clock.sleep(0.001);
     }
-    check(!editor.openingProject() && editor.simulation.isActive() && editor.simulation.simulatedRobotIds().length == 2,
-      "inspector applies both scripted robots to the shared simulation: " + editor.simulation.error);
+    check(!editor.openingProject() && ApplicationSimulation.of(editor).isActive()
+      && ApplicationSimulation.of(editor).simulatedRobotIds().length == 2,
+      "inspector applies both scripted robots to the shared simulation: "
+      + ApplicationSimulation.of(editor).error);
     click(editor, frame, "Run");
-    check(editor.simulation.isRunning(), "inspector starts the scripted simulation");
+    check(ApplicationSimulation.of(editor).isRunning(), "inspector starts the scripted simulation");
     click(editor, frame, "Sensors: Pause");
-    check(editor.simulation.isActive() && !editor.simulation.isRunning(),
+    check(ApplicationSimulation.of(editor).isActive()
+      && !ApplicationSimulation.of(editor).isRunning(),
       "inspector pause preserves the current simulation");
     click(editor, frame, "Sensors: Reset");
-    check(editor.simulation.isActive() && !editor.simulation.isRunning(),
+    check(ApplicationSimulation.of(editor).isActive()
+      && !ApplicationSimulation.of(editor).isRunning(),
       "inspector reset restores the simulation without returning to design mode");
     editor.dispose();
     fonts.dispose();

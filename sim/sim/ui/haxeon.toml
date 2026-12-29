@@ -1,6 +1,7 @@
 rootPackage = "materia.sim.ui"
 dependencies = [
   "app-core",
+  "haxeon-platform-core",
   "haxeon-ui",
   "materia-component-extensions",
   "materia-human-sim",
@@ -12,7 +13,9 @@ dependencies = [
   "materia-robot-autonomy",
   "materia-robot-core",
   "materia-robot-remote",
+  "materia-scene",
   "materia-sim",
+  "materia-sim-runtime",
   "materia-spatial",
   "materia-toolpath",
   "materia-toolpath-motion",
@@ -20,3 +23,4 @@ dependencies = [
 
 [package]
 name = "materia-sim-ui"
+friends = ["app-tests", "app-usability-tests", "editor-performance", "project-source-tests"]

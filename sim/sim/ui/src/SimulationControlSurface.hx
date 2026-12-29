@@ -25,7 +25,7 @@ interface SimulationFrameSummary {
 
 /**
  * Minimal simulation lifecycle and control surface read by machine runtime panels.
- * Implemented directly by `app.simulation.ApplicationSimulation` without adapter wrappers.
+ * Implemented directly by `materia.sim.ui.ApplicationSimulation` without adapter wrappers.
  */
 interface SimulationControlSurface extends SessionMembers {
   public final world:RobotWorld;

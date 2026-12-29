@@ -2,7 +2,6 @@ package app.chrome;
 
 import app.scene.SceneTreeReference;
 import app.scene.SelectionReference;
-import materia.sim.ui.SensorConfiguration;
 
 import app.EditorApp;
 import app.commands.EditorDocumentCommands;
@@ -228,7 +227,7 @@ class EditorChrome {
     ];
     return Row(items,
       toolbarRowStyle(CONTEXT_BAR_HEIGHT,
-      app.simulation.isActive() ? app.appearance.toolbarSimulating : app.appearance.toolbar));
+      app.playback.isActive() ? app.appearance.toolbarSimulating : app.appearance.toolbar));
   }
 
   /**
@@ -267,18 +266,17 @@ class EditorChrome {
     };
     // A detached simulation is out of the scene, so its native release leaves the Design controls usable. Playing during
     // that release queues the build, which reads as starting until it can begin.
-    final sim = app.simState;
-    final stop = sim.simulationStop;
-    if (stop != null && !stop.isDetached()) return Row(transportStatus(app, "Stopping simulation"), style);
-    if (sim.prepareAfterSimulationStop != null) return Row(transportStatus(app, "Starting simulation"), style);
-    final pending = sim.simulationBuild;
-    if (pending != null) {
+    final playback = app.playback;
+    if (playback.isStopping() && !playback.isStopDetached())
+      return Row(transportStatus(app, "Stopping simulation"), style);
+    if (playback.isPrepareQueued()) return Row(transportStatus(app, "Starting simulation"), style);
+    if (playback.isTransitioning() && !playback.isStopping()) {
       final cancel = Button("Cancel", null, app.cancelSimulationBuild, null, ButtonVariant.Secondary);
       return Row([
         Keyed("spinner",
           Spinner("Preparing simulation")),
         Keyed("status",
-          Text(sim.simulationBuildPhase,
+          Text(playback.buildPhase(),
           null,
           app.appearance.theme.tokens.textSecondary,
           TextStyleOverride.text(Length.px(12.0)))),
@@ -287,7 +285,7 @@ class EditorChrome {
         style);
     }
     if (app.activeDomain()?.designModeOnly(app.session) == true) return Row([], style);
-    final running = app.simulation.isRunning() || sim.geometryPlaying();
+    final running = playback.isRunning() || playback.isPreviewPlaying();
     // Labels appear when the bar has room; every button always explains itself on hover.
     final items:Array<Keyed> = [Keyed("play-pause",
       playPauseButton(app, context, running, compact))];
@@ -339,21 +337,14 @@ class EditorChrome {
       running ? ButtonVariant.Secondary : ButtonVariant.Primary, null,
       [running ? EditorStyles.ToolbarButton : EditorStyles.ToolbarPrimary], running ? IconName.Pause : IconName.Play,
       accessibilityLabel: compact ? "Simulation: " + label : null);
-    final effect = if (app.kinematicPreview != null)
+    final effect = if (app.playback.isPreviewOpen())
       (if (running) ": freeze the geometry preview" else ": resume the geometry preview") else if (running)
       ": freeze time, keeping the simulation" else ": run the simulation";
     return Tooltip(action, Text(label + shortcutHint(app, "sim.toggle") + effect), 0.0, 36.0);
   }
 
   /** What Preview does at the current level, or why the open project cannot use it. */
-  static function previewExplanation(app:EditorApp):String {
-    final level = app.previewFidelity;
-    final label = materia.sim.SimulationCheck.label(level);
-    final blocked = app.simulation.previewBlock(level, app.session.surfaces.simulation);
-    if (blocked != null) return label + " preview is unavailable: " + blocked;
-    return "Preview at " + label + " fidelity" + (level == materia.sim.SimulationFidelity.Kinematic
-      ? ", geometry only" : "") + "; the level is chosen in Sensors";
-  }
+  static function previewExplanation(app:EditorApp):String return app.playback.previewExplanation();
 
   /** " (F5)" for the first key that runs a command now, following the user's bindings; empty when it has none. */
   public static function shortcutHint(app:EditorApp, commandId:String):String {
@@ -391,11 +382,11 @@ class EditorChrome {
   /** Current simulation state as a chip that cannot be mistaken for a button label. */
   static function simulationStateChip(app:EditorApp, _context:BuildContext):View {
     final tokens = app.appearance.theme.tokens;
-    final active = app.simulation.isActive();
+    final active = app.playback.isActive();
     final mission = app.missionController.status();
     final missionFailed = mission != null && mission.progress.failure != null;
     final text = simulationStateLabel(app);
-    final dotColor = if (missionFailed) tokens.danger else if (app.simulation.isRunning()) tokens.success
+    final dotColor = if (missionFailed) tokens.danger else if (app.playback.isRunning()) tokens.success
       else if (active) tokens.warning else tokens.textSecondary;
     final chip = LayoutStyle {
       direction = LayoutDirection.LeftToRight,
@@ -415,13 +406,14 @@ class EditorChrome {
   }
 
   public static function simulationStateLabel(app:EditorApp):String {
-    if (app.kinematicPreview != null) return "Kinematic · geometry only";
+    if (app.playback.isPreviewOpen()) return "Kinematic · geometry only";
     final mission = app.missionController.status();
-    var text = if (mission != null && (mission.progress.failure != null || app.simulation.isRunning())) mission.label
-      else if (app.simulation.isRunning()) "Running" else if (app.simulation.isActive()) "Paused" else "Design";
-    if (app.simulation.isActive()) text += " · " + app.simulation.fidelityLabel();
-    return (app.simulation.isActive()
-      && app.simulation.pending(SensorConfiguration.of(app.session), app.scene)) ? text + " · rebuild pending" : text;
+    final running = app.playback.isRunning();
+    final active = app.playback.isActive();
+    var text = if (mission != null && (mission.progress.failure != null || running)) mission.label
+      else if (running) "Running" else if (active) "Paused" else "Design";
+    if (active) text += " · " + app.playback.fidelityLabel();
+    return (active && app.playback.isPending()) ? text + " · rebuild pending" : text;
   }
 
   public static function statusBar(app:EditorApp, _context:BuildContext):View {
@@ -444,7 +436,7 @@ class EditorChrome {
     final message = copying ? "Copied to clipboard" : left;
     final selectionText = MiddleEllipsisText(message, false,
       TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
-      TextStyleOverride.foreground(app.simulation.error == null && !failed
+      TextStyleOverride.foreground(app.playback.errorMessage() == null && !failed
       ? app.appearance.theme.tokens.textSecondary : app.appearance.theme.tokens.danger)));
     final copyable = statusSelectionCopyText(app) != null;
     var selectionView:View = selectionText;
@@ -490,7 +482,7 @@ class EditorChrome {
   static function statusSelectionCopyText(app:EditorApp):Null<String> {
     if (ExampleLoadController.loadingStatus(app) != null || app.projectLoadingFailure() != null
       || app.console.lastFailure != null
-      || app.simulation.error != null) {
+      || app.playback.errorMessage() != null) {
       return null;
     }
     if (app.scene.object(app.scene.selectedId) == null) return null;
@@ -507,14 +499,14 @@ class EditorChrome {
     if (app.projectLoadingFailure() != null) return "Project could not be opened";
     if (app.console.lastFailure != null) return app.console.lastFailure;
     final selected = app.scene.object(app.scene.selectedId);
-    var left = if (app.simulation.error
-      != null) "Simulation error: "
-      + app.simulation.error else if (selected == null)(app.activeDomain()?.statusSummary(app.session)
+    final simError = app.playback.errorMessage();
+    var left = if (simError != null) "Simulation error: "
+      + simError else if (selected == null)(app.activeDomain()?.statusSummary(app.session)
       ?? "Ready") else SelectionReference.statusText(selected.label + " selected", app.scene.pickedFace);
     final mission = app.missionController.status();
     if (mission != null
-      && app.simulation.isActive()
-      && (app.simulation.isRunning() || mission.progress.failure != null)) {
+      && app.playback.isActive()
+      && (app.playback.isRunning() || mission.progress.failure != null)) {
       left = mission.detail;
     }
     final staleCount = app.session.staleEdits().length;
@@ -531,20 +523,22 @@ class EditorChrome {
 
   /** The simulation and robot state, or the active domain's status label. */
   public static function statusRuntimeLabel(app:EditorApp):String {
-    final preview = app.kinematicPreview;
-    if (preview != null) return "Kinematic · " + preview.statusText();
+    final previewStatus = app.playback.previewStatusText();
+    if (previewStatus != null) return "Kinematic · " + previewStatus;
     final layers = app.session.variant;
     // The status bar has one line, so a long stack is shortened there. The project browser and the tab's tooltip list it whole.
     final stack = layers == null ? "" : shortenLabel(layers.summary(), app.viewportWidth >= 900.0 ? 72 : 28);
     final world = WorkbenchDomains.statusWorldLabel(app.session, stack);
     if (world != null) return world;
     if (stack != "") return "Variant · " + stack;
-    var mode = if (app.simulation.isRunning()) "Running" else if (app.simulation.isActive()) "Paused" else "Design";
-    if (app.simulation.isActive() && app.simulation.pending(SensorConfiguration.of(app.session), app.scene))
+    final running = app.playback.isRunning();
+    final active = app.playback.isActive();
+    var mode = if (running) "Running" else if (active) "Paused" else "Design";
+    if (active && app.playback.isPending())
       mode += " · Rebuild pending";
-    final worldLabel = app.simulation.worldStatusLabel();
-    return mode + " · " + app.simulation.fidelityLabel()
-      + (app.viewportWidth >= 700.0 ? " · " + app.simulation.userBackendName() : "") + " · " + worldLabel;
+    final worldLabel = app.playback.worldStatusLabel();
+    return mode + " · " + app.playback.fidelityLabel()
+      + (app.viewportWidth >= 700.0 ? " · " + app.playback.backendName() : "") + " · " + worldLabel;
   }
 
   static function toolbarAction(app:EditorApp, commandId:String, label:String, icon:IconName, compact:Bool,

@@ -6,7 +6,7 @@ import app.ProjectSourceTestSupport.check;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
+import materia.sim.ui.ApplicationSimulation;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.cad.modeling.AssemblyState;
 import haxeon.platform.app.Runtime;
@@ -76,7 +76,7 @@ typedef CubeRun = {
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
@@ -166,7 +166,7 @@ class PrinterProjectTests {
       + 'y ${Math.fround(yLimits.requireVelocity() * 1e4) / 10} mm/s ${yLimits.requireAcceleration().roundTo(2)} m/s², '
       + 'z ${Math.fround(zLimits.requireVelocity() * 1e4) / 10} mm/s ${zLimits.requireAcceleration().roundTo(2)} m/s²');
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the printer builds in the shared simulation: " + simulation.error);
@@ -263,7 +263,7 @@ class PrinterProjectTests {
       final placement = AssemblyState(definition, session.projectAssemblyState);
       final scale = physical.metresPerUnit;
       final world = RobotWorld();
-      final simulation = ApplicationSimulation(world);
+      final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         "the printer builds: " + simulation.error);
@@ -455,7 +455,7 @@ class PrinterProjectTests {
       if (definition == null || physical == null) throw "the printer has no assembly";
       final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
       final world = RobotWorld();
-      final simulation = ApplicationSimulation(world);
+      final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       simulation.setTimestep(dt);
       check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
@@ -502,7 +502,7 @@ class PrinterProjectTests {
     if (definition == null || physical == null) throw "the printer has no assembly";
     final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the printer builds: " + simulation.error);
@@ -830,7 +830,7 @@ class PrinterProjectTests {
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the cube printer builds: " + simulation.error);
@@ -971,7 +971,7 @@ class PrinterProjectTests {
       if (definition == null || physical == null) throw "the printer has no assembly";
       final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
       final world = RobotWorld();
-      final simulation = ApplicationSimulation(world);
+      final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       // A tick of a millisecond: the carriage rings at 53 Hz, which a tick of 10 ms cannot see.
       simulation.setTimestep(0.001);
@@ -1614,7 +1614,7 @@ class PrinterProjectTests {
       'the carriage accelerates harder than the gantry it rides: ${xLimits.requireAcceleration()} against ${yLimits.requireAcceleration()}');
     println('corexy plotter: axes to ${Math.fround(xLimits.requireVelocity() * 1e4) / 10} mm/s and ${xLimits.requireAcceleration().roundTo(3)} m/s²');
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the plotter builds in the shared simulation: " + simulation.error);

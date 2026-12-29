@@ -2,7 +2,6 @@ package app;
 
 import app.ProjectSourceSuite.ProjectSourceCase;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cnc.controller.RobotCellAlarm;
@@ -10,6 +9,7 @@ import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.MissionPlayer;
 import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 
 /** Exercises both controller programs against the actual free CAD bodies. */
@@ -86,7 +86,8 @@ import materia.sim.ui.SensorConfiguration;
         printProgress('Assembly cell: begin backend $backend, housing-only $housingOnly');
         final generated = PickPlaceFastenSceneFixture.loadCycle(housingOnly);
         final session = ProjectDocumentSession(false);
-        final simulation = ApplicationSimulation(RobotWorld());
+        final simulation = ApplicationSimulation(RobotWorld(),
+          plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
         simulation.setBackend(backend);
         try {
           session.openGeneratedProject(generated, null);
@@ -344,7 +345,7 @@ import materia.sim.ui.SensorConfiguration;
     handler.steps = handler.steps.slice(unload);
     generated.missions = [handler];
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
     defer {
       simulation.dispose();
@@ -438,7 +439,7 @@ import materia.sim.ui.SensorConfiguration;
   static function checkHousingRecovery(_root:String, backend:Int):Void {
     final generated = PickPlaceFastenSceneFixture.loadCycle(true);
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
     defer {
       simulation.dispose();

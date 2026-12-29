@@ -1,7 +1,6 @@
 package app;
 
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.machine.process.SimulatedMobilePower;
 import materia.process.SceneArtifactWelding.SceneArtifactWeld;
 import materia.process.WeldingArtifact;
@@ -13,11 +12,12 @@ import materia.robot.mobile.Twist2;
 import materia.robot.skill.Skill;
 import materia.robot.skill.SkillStatus;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import std.collections.ReadonlyArray;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime) @:access(materia.process
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime) @:access(materia.process
   .session.MissionPlayer) @:access(materia.process.session.MissionWelding) @:access(materia.process
   .session.MissionEnergyTransfer) @:access(materia.process
   .skill.FindContactWork) @:access(materia.process.ProbePosePlanner) @:access(materia.process.ContactProbeRunner) @:access(materia.process
@@ -35,7 +35,7 @@ import std.collections.ReadonlyArray;
     final authored:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
     defer {
       simulation.clear();
@@ -171,7 +171,7 @@ import std.collections.ReadonlyArray;
     for (backend in backends) {
       final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = ApplicationSimulation(RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       try {
         if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
@@ -423,7 +423,7 @@ import std.collections.ReadonlyArray;
       }
       if (!declaredPack)
         throw "The mobile scene did not carry the pack's declared mass and CAD inertia into runtime physics";
-      final simulation = ApplicationSimulation(RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -501,7 +501,7 @@ import std.collections.ReadonlyArray;
     for (backend in backends) {
       final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = ApplicationSimulation(RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -816,7 +816,7 @@ import std.collections.ReadonlyArray;
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = ApplicationSimulation(RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -858,7 +858,7 @@ import std.collections.ReadonlyArray;
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = ApplicationSimulation(RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.clear();

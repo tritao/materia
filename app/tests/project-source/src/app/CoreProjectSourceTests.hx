@@ -5,7 +5,6 @@ import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.rotateVector;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import haxeon.ui.Path;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
@@ -26,6 +25,7 @@ import materia.robot.model.RobotModel;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import std.Int64;
 import std.bytes.Bytes;
@@ -36,7 +36,7 @@ import std.bytes.Bytes;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
@@ -352,7 +352,8 @@ class CoreProjectSourceTests {
     }
     final machineSession = ProjectDocumentSession(false);
     final machineWorld = RobotWorld();
-    final machineSimulation = ApplicationSimulation(machineWorld);
+    final machineSimulation = ApplicationSimulation(machineWorld,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     machineSession.openGeneratedScene(machineScene.objects, {
       manifestPath: machineManifest,
       geometryBySnapshot: machineScene.geometryBySnapshot,

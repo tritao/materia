@@ -4,12 +4,12 @@ import app.EditorApp;
 import app.chrome.ExampleCatalog;
 import app.core.testing.UiQuery;
 import app.project.ExampleLoadJob;
-import app.simulation.ApplicationSimulation;
-import app.simulation.SimulationStopJob;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
+import materia.sim.ui.SimulationStopJob;
 import std.thread.Mutex;
 import std.thread.Semaphore;
 import std.time.Clock;
@@ -133,7 +133,7 @@ import std.time.Clock;
     // The editor waits for its stop when it is disposed, also after a failed check.
     defer simulation.open();
     final job = SimulationStopJob(simulation);
-    editor.simState.simulationStop = job;
+    materia.sim.ui.SimulationHostState.of(editor).simulationStop = job;
     check(shows(editor, frame, "Stopping simulation…") && !shows(editor, frame, "Play"),
       "the transport waits while the simulation is in the scene");
     simulation.quiesceGate.release();
@@ -142,15 +142,16 @@ import std.time.Clock;
       editor.tick();
       Clock.sleep(0.001);
     }
-    check(editor.simulationStop == job && job.isDetached(), "the release is still running");
+    check(materia.sim.ui.SimulationHostState.of(editor).simulationStop == job && job.isDetached(),
+      "the release is still running");
     check(playEnabled(editor, frame) && !shows(editor, frame, "Stopping simulation…"),
       "Design controls return before the native release ends");
     var started = false;
-    editor.simState.prepareAfterSimulationStop = () -> started = true;
+    materia.sim.ui.SimulationHostState.of(editor).prepareAfterSimulationStop = () -> started = true;
     check(shows(editor, frame, "Starting simulation…") && !shows(editor, frame, "Play"),
       "a queued Play reads as starting");
     simulation.releaseGate.release();
-    while (editor.simulationStop != null && Clock.unixTime() < deadline) {
+    while (materia.sim.ui.SimulationHostState.of(editor).simulationStop != null && Clock.unixTime() < deadline) {
       editor.tick();
       Clock.sleep(0.001);
     }
@@ -203,7 +204,7 @@ private class StoppingSimulation extends ApplicationSimulation {
   final guard = Mutex();
   final steps:Array<String> = [];
 
-  public function new() super(RobotWorld());
+  public function new() super(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
 
   /** Lets both workers through. */
   public function open():Void {

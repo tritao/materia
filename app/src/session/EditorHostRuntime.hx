@@ -6,7 +6,6 @@ import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorToolbarLayout;
 import app.core.workbench.EditorPluginBundle;
 import app.project.ExampleLoadController;
-import app.simulation.SimulationSessionController;
 import haxeon.platform.app.PlatformClock;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
@@ -17,7 +16,6 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.cad.CadKitError;
 import materia.cad.parametric.ParametricError;
 import materia.cad.parametric.RecomputeError;
-import materia.sim.ui.SensorConfiguration;
 
 /** Optional startup parameters for `EditorApp`. */
 typedef EditorAppOptions = {
@@ -58,8 +56,8 @@ internal class EditorHostRuntime {
   public static function tick(app:EditorApp):Void {
     EditorSessionManager.pollExternalHxonChanges(app);
     app.activeDomain()?.tick(app.session, app.perspectiveViewport, app.invalidateView);
-    SimulationSessionController.pollStop(app);
-    SimulationSessionController.pollBuild(app);
+    app.playback.pollStop();
+    app.playback.pollBuild();
     app.projectVariants.tick();
     if (app.thumbnails.poll() > 0) app.invalidateView();
     final part = app.scene.cad.part;
@@ -73,7 +71,7 @@ internal class EditorHostRuntime {
       }
     }
     ExampleLoadController.poll(app);
-    SimulationSessionController.pollRuntime(app);
+    app.playback.pollRuntime();
     if (!app.refinementFrameSubmitted) return;
     app.refinementFrameSubmitted = false;
     final before = app.scene.visualRevision;
@@ -100,8 +98,7 @@ internal class EditorHostRuntime {
   public static function reloadScript(app:EditorApp):Void {
     try {
       final result = app.session.reloadScript();
-      app.simulation.setBackend(result.backend);
-      app.simulation.setTimestep(result.timestep);
+      app.playback.configure(result.backend, result.timestep);
       app.documentChanged();
       app.log("Script reloaded; Apply/Rebuild restarts simulation");
     } catch (error:Exception) app.log("Script reload rejected; active simulation unchanged: " + '$error');
@@ -110,8 +107,7 @@ internal class EditorHostRuntime {
   public static function refreshScriptMaterialization(app:EditorApp, message:String):Void {
     try {
       final result = app.session.refreshScriptOverrides();
-      app.simulation.setBackend(result.backend);
-      app.simulation.setTimestep(result.timestep);
+      app.playback.configure(result.backend, result.timestep);
       app.documentChanged();
       app.log(message + "; Apply/Rebuild restarts simulation");
     } catch (error:Exception) app.reportFailure("Script override rejected: " + '$error');
@@ -159,6 +155,6 @@ internal class EditorHostRuntime {
   }
 
   public static function updateReadOnlyRobots(app:EditorApp):Void {
-    SensorConfiguration.of(app.session).setReadOnlyRobots(app.simulation.readOnlyRobotIds());
+    app.playback.syncReadOnlyState();
   }
 }

@@ -25,7 +25,6 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
-import materia.sim.runtime.ProjectKinematicPreview;
 import std.Disposable;
 import std.Observable;
 
@@ -43,7 +42,7 @@ class InspectionCameraPanel implements Observable implements Disposable {
   var zoom = 1.0;
   var simulationRevision = -1;
   var simulationActive = false;
-  var shownPreview:Null<ProjectKinematicPreview> = null;
+  var shownPreview:Null<Any> = null;
   @:unobservable var zoomInId:Null<NodeId> = null;
   @:unobservable var zoomOutId:Null<NodeId> = null;
   public function new() {}
@@ -94,13 +93,13 @@ class InspectionCameraPanel implements Observable implements Disposable {
       true);
     viewport.solvePresentationJoints = app.session.presentationJointPoses;
     viewport.presentationGeometryFingerprint = app.session.presentationGeometryFingerprint;
-    final frame = app.currentFramePresentation();
+    final frame = app.playback.frameSnapshot();
     // A geometry preview poses the parts as a simulation does, here as in the main viewport.
-    final preview = app.kinematicPreview;
-    final active = app.simulation.isActive() || preview != null;
+    final preview = frame?.sourceToken;
+    final active = app.playback.isActive() || app.playback.isPreviewOpen();
     final revision = frame?.revision ?? 0;
     if (simulationRevision != revision || simulationActive != active || shownPreview != preview) {
-      viewport.setSimulationState(active, frame?.environment ?? [], revision);
+      viewport.setSimulationState(active, frame?.poses ?? [], revision);
       simulationRevision = revision;
       simulationActive = active;
       shownPreview = preview;

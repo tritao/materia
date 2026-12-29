@@ -3,14 +3,14 @@ package app;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
-import app.simulation.SimulationBuildJob;
 import materia.machine.process.pressbrake.SheetStockPresentation;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import materia.sim.runtime.SimulationRuntime;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationBuildJob;
 import std.fs.Files;
 import std.process.Environment;
 import std.time.Clock;
@@ -28,7 +28,8 @@ class BendingPreparedStockTests {
 
   public static function run(_root:String, generated:GeneratedAssemblyScene):Void {
     final project = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(materia.robot.world.RobotWorld());
+    final simulation = ApplicationSimulation(materia.robot.world.RobotWorld(),
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     var prepared:Null<SimulationRuntime> = null;
     try {
       project.openGeneratedProject(generated, null);

@@ -1,7 +1,6 @@
 package app;
 
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
@@ -12,6 +11,7 @@ import materia.process.session.MissionPlayer;
 import materia.project.scene.ProjectSceneId;
 import materia.robot.model.Actuator;
 import materia.robot.runtime.RobotRuntimeCompiler;
+import materia.sim.ui.ApplicationSimulation;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -19,7 +19,7 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

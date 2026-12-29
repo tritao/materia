@@ -3,7 +3,6 @@ package app;
 import app.headless.ProjectArtifactLoader;
 import app.headless.SceneArtifactValidators;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Part;
@@ -25,6 +24,7 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.ProjectSessionBuildContext;
 import materia.sim.runtime.ProjectWireCutSource;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.stock.StockAxis;
 import materia.toolpath.foam.HotWireMaterial;
@@ -141,7 +141,7 @@ class WireCutPlayerTests {
       'Table preflight top $top differs from CAD ${FoamCutterFixture.TABLE_TOP / 1000}');
     if (!skew && !hot) WireCuttingStockTests.run(job);
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();

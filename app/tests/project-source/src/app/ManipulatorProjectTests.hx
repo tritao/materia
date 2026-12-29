@@ -11,7 +11,6 @@ import app.WelderProjectTests.checkWholeWeldment;
 import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorSceneTree;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyFrames;
@@ -27,6 +26,7 @@ import materia.robot.model.JointType;
 import materia.robot.model.SteadyLoads;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.AssemblyRobotBuilder;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 
 @:access(materia.process.session.MissionPlayer)
@@ -35,7 +35,7 @@ import materia.sim.ui.SensorConfiguration;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
@@ -168,7 +168,7 @@ class ManipulatorProjectTests {
       final joints = ["j1", "j2", "j3", "j4", "j5", "j6"];
       checkLimitsFromDrives(session, joints, "the cobot");
       final world = RobotWorld();
-      final simulation = ApplicationSimulation(world);
+      final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         "cobot builds: " + simulation.error);
@@ -258,7 +258,7 @@ class ManipulatorProjectTests {
     }
     final placement = AssemblyState(definition, generated.assemblyState);
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
@@ -764,7 +764,7 @@ class ManipulatorProjectTests {
     });
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "scene-clearance fixture builds: " + simulation.error);
@@ -844,7 +844,7 @@ class ManipulatorProjectTests {
     }
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "held-clearance fixture builds: " + simulation.error);
@@ -950,7 +950,7 @@ class ManipulatorProjectTests {
       'the arm joints run to ${j1} and ${j6}');
     checkArmDrag(session, generated.metresPerUnit);
     checkFreeParts(definition, generated.physical);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "robot arm builds in the shared simulation: " + simulation.error);
@@ -1067,7 +1067,7 @@ class ManipulatorProjectTests {
     final generated = TrackArmSceneFixture.loadArm();
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     {
       defer {

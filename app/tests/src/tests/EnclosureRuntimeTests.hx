@@ -7,12 +7,12 @@ import materia.sim.ui.SensorConfiguration;
 
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.machine.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.MachineControlPanel;
 
 /** Real assembly, native runtime switches and velocity snapshots; no substituted guard feedback. */
@@ -116,13 +116,14 @@ class EnclosureRuntimeTests {
     check(rejected, "Artifact rejects hazardous-motion feedback bound to the door itself");
     final project = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld(),
-      ApplicationSimulation.MUJOCO);
+      ApplicationSimulation.MUJOCO, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     project.openGeneratedProject(loaded, "guard-runtime-test");
     defer {
       simulation.dispose();
       project.dispose();
     }
-    final fullScene = ApplicationSimulation(RobotWorld(), ApplicationSimulation.MUJOCO);
+    final fullScene = ApplicationSimulation(RobotWorld(), ApplicationSimulation.MUJOCO,
+      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     {
       defer fullScene.dispose();
       check(fullScene.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation),
@@ -452,7 +453,7 @@ class EnclosureRuntimeTests {
     tree = editor.ui.submit(panelView(machinePanel, editor), frame);
     check(has(tree, "ENCLOSURE · DESIGN PREVIEW") && has(tree, "Open door") && has(tree, "Close door"),
       "Door controls exist before Play");
-    check(!has(tree, "Start cut") && !editor.simulation.isActive(),
+    check(!has(tree, "Start cut") && !ApplicationSimulation.of(editor).isActive(),
       "Design preview does not expose cutting or initialize simulation");
     final history = editor.session.document.history.undoCount;
     function click(label:String):Void {
@@ -475,7 +476,7 @@ class EnclosureRuntimeTests {
     editor.session.document.undo();
     check(Math.abs(position("enclosure/door/slide")) < 1e-6, "Undo restores closed doors");
     editor.session.document.redo();
-    final previewSimulation = editor.simulation;
+    final previewSimulation = ApplicationSimulation.of(editor);
     check(previewSimulation.rebuild(SensorConfiguration.of(editor.session), editor.session.scene,
       editor.session.surfaces.simulation),
       "Simulation builds from open design preview");
@@ -509,7 +510,7 @@ class EnclosureRuntimeTests {
     click("Close door");
     check(Math.abs(position("enclosure/door/slide")) < 1e-6 && Math.abs(position("enclosure/door/leftSlide")) < 1e-6,
       "Preview close restores both leaves");
-    check(!editor.simulation.isActive(), "Preview never starts simulation");
+    check(!ApplicationSimulation.of(editor).isActive(), "Preview never starts simulation");
     check(has(editor.ui.submit(panelView(machinePanel, editor), frame), "ENCLOSURE · DESIGN PREVIEW"),
       "Preview remains available after repeated actions");
     editor.dispose();

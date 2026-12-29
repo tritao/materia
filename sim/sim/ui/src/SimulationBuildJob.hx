@@ -1,18 +1,38 @@
-package app.simulation;
+package materia.sim.ui;
 
-import app.project.ProjectLoadJob.WakingLoadControl;
-import app.simulation.ApplicationSimulation.SensorRobotSource;
 import haxeon.platform.event.EventPump;
 import materia.project.scene.ProjectLoadControl;
 import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.runtime.SimulationRuntime;
-import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.ApplicationSimulation.SensorRobotSource;
 import std.thread.Guarded;
 #if !wasm
 import std.thread.Thread;
 #end
+
+/** A load control that wakes an idle host when its worker reports a new phase or finishes; silent without a host. */
+class WakingSimulationLoadControl extends ProjectLoadControl {
+  final wakeEvents:Guarded<Null<EventPump>>;
+
+  public function new(?events:EventPump) {
+    super();
+    wakeEvents = Guarded(events);
+  }
+
+  /** Wakes the host, if there is one. The browser runs every animation frame, so it needs none. */
+  public function wake():Void {
+    #if !wasm
+    wakeEvents.withVoid(events -> if (events != null) events.post(() -> {}));
+    #end
+  }
+
+  override public function phase(text:String):Void {
+    super.phase(text);
+    wake();
+  }
+}
 
 private class SimulationBuildState {
   public var finished = false;
@@ -25,7 +45,7 @@ private class SimulationBuildState {
 /** Prepares an isolated simulation while the editor continues rendering and handling input. */
 class SimulationBuildJob {
   /** Wakes the host when preparation reports a phase or finishes, so an idle host polls at once. */
-  public final control:WakingLoadControl;
+  public final control:WakingSimulationLoadControl;
   public final startedAt:Float = std.time.Clock.unixTime();
   final state = Guarded(SimulationBuildState());
 
@@ -34,7 +54,7 @@ class SimulationBuildJob {
       scene:SimulationSceneHost,
       session:SimulationProjectHost,
       ?events:EventPump) {
-    control = WakingLoadControl(events);
+    control = WakingSimulationLoadControl(events);
     final self = this;
     // Collect editable models on the owner thread: robotModels updates the configuration's
     // current selection and caches while resolving the complete set of robots.

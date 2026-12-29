@@ -7,7 +7,7 @@ import materia.machine.testing.RobotArmFixture.ArmTable;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
+import materia.sim.ui.ApplicationSimulation;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.gantry.Gantry;
 import materia.machine.gantry.GantryParts.GantryBoredBracket;
@@ -162,7 +162,7 @@ private class OverheadArmSceneFixture extends Gantry {
     for (backend in [ApplicationSimulation.MUJOCO]) {
       final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = ApplicationSimulation(RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.clear();

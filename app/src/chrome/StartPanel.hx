@@ -81,7 +81,7 @@ class StartPanel {
       title: "New project...",
       icon: IconName.NewFile,
       lines: ["Start from an HXON design"],
-      enabled: interactive && app.files != null && !app.simulation.isActive(),
+      enabled: interactive && app.files != null && !app.playback.isActive(),
       onClick: () -> TabSessionController.requestNewProject(app),
       width: actionWidth
     })));
@@ -90,7 +90,7 @@ class StartPanel {
     rows.push(Keyed("buildings", buildingRow(app, interactive)));
 
     #if !wasm
-    final canCreate = interactive && app.files != null && !app.simulation.isActive();
+    final canCreate = interactive && app.files != null && !app.playback.isActive();
     rows.push(Keyed("templates-heading", EditorStyles.sectionHeading("NEW PROJECT FROM TEMPLATE", tokens)));
     rows.push(Keyed("templates", cardRow([
       Keyed("building", card(app, {

@@ -9,7 +9,6 @@ import app.headless.GeneratedAssemblyScene;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -45,6 +44,7 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
@@ -57,7 +57,7 @@ import std.Int64;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
@@ -187,7 +187,7 @@ class MachiningProjectTests {
     final fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
     final editor = EditorApp(fonts, "/tmp/hobber-interactive-" + std.process.Environment.id() + ".json");
-    editor.simulation.backgroundPacing = true;
+    ApplicationSimulation.of(editor).backgroundPacing = true;
     defer {
       editor.dispose();
       fonts.dispose();
@@ -205,19 +205,21 @@ class MachiningProjectTests {
       return nodes.length == 0 ? editor.scene.info("project:machine/blank").bounds()
         : Present.of(editor.scene.renderSnapshot().findNode(nodes[0])).bounds();
     }
-    hobber.ui.HobbingScenarioControl.select(editor.simulation, editor.session.surfaces.machine, editor.session,
+    hobber.ui.HobbingScenarioControl.select(ApplicationSimulation.of(editor),
+      editor.session.surfaces.machine, editor.session,
       loading ? "loading" : "cutting");
     final original = cupBounds();
     editor.commands.execute("sim.play");
     var deadline = std.time.Clock.unixTime() + 60;
-    while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
+    while (materia.sim.ui.SimulationHostState.of(editor).simulationBuild != null
+      && std.time.Clock.unixTime() < deadline) {
       editor.tick();
       std.time.Clock.sleep(0.005);
     }
-    final player = hobber.session.HobbingSessionProvider.player(editor.simulation);
+    final player = hobber.session.HobbingSessionProvider.player(ApplicationSimulation.of(editor));
     if (player == null) {
       throw "Saved cutting scene did not install hobbing player: "
-        + editor.simulation.error + "; " + editor.logLines.join(" | ");
+        + ApplicationSimulation.of(editor).error + "; " + editor.logLines.join(" | ");
     }
     deadline = std.time.Clock.unixTime() + (loading ? 180 : 120);
     while (!player.completed && player.failure == null && std.time.Clock.unixTime() < deadline) {
@@ -240,7 +242,8 @@ class MachiningProjectTests {
     check(Math.abs(original.minZ + lift - visible.minZ) < 1e-5
       && Math.abs(original.maxZ + lift - visible.maxZ) < 1e-5,
       'Runtime stock stays at fixture height: original ${original.minZ}..${original.maxZ}, visible ${visible.minZ}..${visible.maxZ}');
-    check(editor.simulation.timestep == 1.0 / 4000, "Prepared playback retains the hobbing controller timestep");
+    check(ApplicationSimulation.of(editor).timestep == 1.0 / 4000,
+      "Prepared playback retains the hobbing controller timestep");
     println("HOBBER_INTERACTIVE " + materia.project.CanonicalJson.write({
       completed: player.completed,
       failure: player.failure,
@@ -267,14 +270,15 @@ class MachiningProjectTests {
           (visible.minY + visible.maxY) / 2 - item.y,
           (visible.minZ + visible.maxZ) / 2 - item.z
         ]);
-      final live = [for (p in editor.simulation.capturePresentationSnapshot().environment) if (p.id
+      final live =
+        [for (p in ApplicationSimulation.of(editor).capturePresentationSnapshot().environment) if (p.id
         == "project:machine/blank") p][0];
       check(live != null, "Live cup presentation exists");
       final displacement = AssemblyRobot.rotate(live.rotation, local);
       check(Math.abs(live.position[0] + displacement[0]) < 0.0001
         && Math.abs(live.position[1] + displacement[1] + 0.250) < 0.0001,
         "Front transfer stays on machine -Y after C rotates");
-      editor.simulation.stop();
+      ApplicationSimulation.of(editor).stop();
       editor.tick();
       player.present();
       final paused = cupBounds();
@@ -297,12 +301,12 @@ class MachiningProjectTests {
       player.inspectCup("blank");
       player.inspectCup("finished");
       check(player.stock.stock.intervalCount() == intervals, "Inspection preserves actual cut stock");
-      check(editor.simulation.reset(), "Loading demo resets");
+      check(ApplicationSimulation.of(editor).reset(), "Loading demo resets");
       check(!player.completed
         && !player.cutStarted && handling.clamp == 0 && handling.liftMm == 35 && handling.frontMm == 250,
         "Reset restores handling timeline");
     }
-    editor.simulation.stop();
+    ApplicationSimulation.of(editor).stop();
   }
 
   /** HB6 acceptance: generation, derived drives and a short zero-command MuJoCo hold. */
@@ -354,7 +358,7 @@ class MachiningProjectTests {
     }
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();
@@ -451,7 +455,7 @@ class MachiningProjectTests {
     }
     println('bench mill derived limits: ${limits.join("; ")}');
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: generated.assemblyDefinition,
@@ -578,7 +582,7 @@ class MachiningProjectTests {
     if (job == null) throw "Drill-tap project has no CNC job";
     check(job.rotaryAxis == "fourthAxis/A", "drill-tap job indexes the 4th axis");
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: generated.assemblyDefinition,
@@ -645,7 +649,7 @@ class MachiningProjectTests {
     final state = AssemblyState(definition, generated.assemblyState);
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();
@@ -712,7 +716,7 @@ class MachiningProjectTests {
     if (doorActuator == null || viseActuator == null) throw "Enclosed mill lost its pneumatic drives";
     checkPneumaticDynamics(model, doorActuator, viseActuator);
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: generated.assemblyDefinition,
@@ -792,7 +796,7 @@ class MachiningProjectTests {
     ];
     final trackedSession = ProjectDocumentSession(false);
     trackedSession.openGeneratedProject(generated, manifest);
-    final tracked = ApplicationSimulation(RobotWorld());
+    final tracked = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     tracked.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       tracked.dispose();
@@ -1261,7 +1265,7 @@ class MachiningProjectTests {
       job.channelScope = originalScope;
     }
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: generated.assemblyDefinition,
@@ -1449,7 +1453,7 @@ class MachiningProjectTests {
   public static function checkCncControls(_root:String):Void {
     final generated = ProjectArtifactLoader(SkipExtensions).load(CncRouterPreviewFixture.router());
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: generated.assemblyDefinition,

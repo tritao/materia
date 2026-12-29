@@ -99,7 +99,7 @@ class InspectorPanel {
       style:LayoutStyle):View {
     final scene = app.scene;
     final session = app.session;
-    final simulation = app.simulation;
+    final playback = app.playback;
     final feature = scene.selectedFeatureKey;
     final modelKey = session.generation + ":" + selected.id.byteLength() + ":" + selected.id + ":"
       + (feature == null ? "-1:" : feature.byteLength() + ":" + feature);
@@ -120,13 +120,13 @@ class InspectorPanel {
     final inspectorState = inspectorState(app, modelKey);
     final inspector = PropertyInspector(properties, propertyStyle, null, null, inspectorState,
       "Selected object inspector",
-      enabled: ownership == null && !simulation.isActive() && app.kinematicPreview == null
+      enabled: ownership == null && !playback.isActive() && !playback.isPreviewOpen()
       && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging()),
       labelWidth: if (widthClass == 0) 56.0 else if (widthClass == 1) 76.0 else 108.0,
       scrollable: false);
     app.sceneInspector = inspector;
     final rows:Array<Keyed> = [Keyed("heading", ObservableInspectorHeading(app, selected))];
-    if (simulation.isActive()) {
+    if (playback.isActive()) {
       rows.push(Keyed("simulation-hint",
         HierarchyPanel.simulationLockHint(app, context)));
     }

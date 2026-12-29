@@ -4,7 +4,6 @@ import BendingPartPlan;
 import RobotKitRuntime;
 import app.ProjectSourceTestSupport.check;
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
@@ -24,6 +23,7 @@ import materia.project.scene.SceneObjectData;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.ProjectSessionBuildContext;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
@@ -39,7 +39,7 @@ import std.fs.TempDir;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(app.scene.EditorScene)
 @:access(materia.process.session.SimulatedTools)
 @:access(materia.robot.control.CellSignalBus)
@@ -151,7 +151,7 @@ class PressBrakeProjectTests {
     generated.objects.push(sheet);
     final session = ProjectDocumentSession(false);
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       session.dispose();
@@ -317,7 +317,7 @@ class PressBrakeProjectTests {
     check(SheetBendingArtifact.sheets(generated.extensions).length == 1,
       "The source project retains one authored sheet graph");
     final project = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       project.dispose();
@@ -423,7 +423,7 @@ class PressBrakeProjectTests {
     final generated = PressBrakeSceneFixture.loadControllers();
     final session = ProjectDocumentSession(false);
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world);
+    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       session.dispose();

@@ -1,10 +1,10 @@
 package app;
 
 import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
 import materia.cnc.controller.RobotCellAlarm;
 import materia.machine.robotics.CobotClass;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 
 /** Local safety recovery must not invent a CNC reset wire in a robot-only project. */
@@ -21,7 +21,7 @@ class RobotOnlyRecoveryTests {
         waitFor: {name: "operator-start", value: true, timeout: 30}
       }];
       final session = ProjectDocumentSession(false);
-      final simulation = ApplicationSimulation(RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.dispose();

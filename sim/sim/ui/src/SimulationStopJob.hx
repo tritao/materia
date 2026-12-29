@@ -1,4 +1,4 @@
-package app.simulation;
+package materia.sim.ui;
 
 import haxeon.platform.event.EventPump;
 import std.Observable;
