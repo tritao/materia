@@ -6,6 +6,7 @@ import app.scene.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import materia.cad.scene.CadPlateModel;
+import materia.sim.ui.SensorConfiguration;
 
 class ProjectDocumentTests {
   static function check(value:Bool, message:String):Void {
@@ -19,10 +20,10 @@ class ProjectDocumentTests {
     testCurrentSceneFixture();
     testProjectEditCoordinator();
     final session = ProjectDocumentSession();
-    check(session.scene.document == session.document && session.sensors.document == session.document,
+    check(session.scene.document == session.document && SensorConfiguration.of(session).document == session.document,
       "scene and sensors share the project history instance");
     check(session.scene.nudgeSelected(0.1, 0.0), "project scene move applies");
-    final sensor = session.sensors.add("imu");
+    final sensor = SensorConfiguration.of(session).add("imu");
     check(sensor != null, "project sensor change applies");
     check(session.scene.cad.createMountingPlate(), "project CAD feature object applies");
     final cadId = session.scene.selectedId;
@@ -37,13 +38,13 @@ class ProjectDocumentTests {
     check(session.document.undo(), "global project undo removes CAD object");
     check(session.scene.object(cadId) == null, "CAD creation undo removes its object");
     check(session.document.undo(), "global project undo removes sensor");
-    check(session.sensors.model.sensors.length == 1, "sensor undo restores the prior configuration");
+    check(SensorConfiguration.of(session).model.sensors.length == 1, "sensor undo restores the prior configuration");
     check(session.document.undo(), "global project undo restores scene move");
     near(session.scene.info("box").localTransform().element(12), -1.5, "scene undo restores its original position");
     check(!session.document.canUndo, "all four project edits were undone");
 
     check(session.scene.nudgeSelected(0.05, 0.0), "savepoint scene edit applies");
-    session.sensors.add("imu");
+    SensorConfiguration.of(session).add("imu");
     check(session.scene.cad.createMountingPlate(), "savepoint CAD edit applies");
 
     if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
@@ -57,12 +58,13 @@ class ProjectDocumentTests {
     var previousDocument = session.document;
     session.open(path);
     check(session.document != previousDocument && session.scene.document == session.document
-      && session.sensors.document == session.document && !session.document.canUndo && !session.isDirty(),
+      && SensorConfiguration.of(session).document == session.document && !session.document.canUndo
+      && !session.isDirty(),
       "Open replaces scene, sensors and project history together");
     previousDocument = session.document;
     session.newDocument();
     check(session.document != previousDocument && session.scene.document == session.document
-      && session.sensors.document == session.document && !session.document.canUndo,
+      && SensorConfiguration.of(session).document == session.document && !session.document.canUndo,
       "New replaces every project-owned history together");
     session.dispose();
   }

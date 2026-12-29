@@ -10,6 +10,7 @@ import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.MissionPlayer;
 import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 
 /** Exercises both controller programs against the actual free CAD bodies. */
 @:access(materia.process.session.MissionPlayer) class PickPlaceFastenTests {
@@ -89,7 +90,7 @@ import materia.robot.world.RobotWorld;
         simulation.setBackend(backend);
         try {
           session.openGeneratedProject(generated, null);
-          if (!simulation.rebuild(session.sensors,
+          if (!simulation.rebuild(SensorConfiguration.of(session),
             session.scene, session.surfaces.simulation)) {
             throw 'Assembly cell rebuild: ${simulation.error}';
           }
@@ -350,7 +351,7 @@ import materia.robot.world.RobotWorld;
       session.dispose();
     }
     session.openGeneratedProject(generated, null);
-    if (!simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation))
+    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
       throw 'Unload rebuild: ${simulation.error}';
     final mission = materia.process.session.MissionSessionProvider.player(simulation, "handlingController");
     final clock = simulation.activeSession();
@@ -444,7 +445,7 @@ import materia.robot.world.RobotWorld;
       session.dispose();
     }
     session.openGeneratedProject(generated, null);
-    if (!simulation.rebuild(session.sensors,
+    if (!simulation.rebuild(SensorConfiguration.of(session),
       session.scene, session.surfaces.simulation)) {
       throw 'Housing recovery rebuild: ${simulation.error}';
     }

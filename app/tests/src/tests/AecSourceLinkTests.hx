@@ -9,6 +9,7 @@ import haxeon.ui.theme.Theme;
 import materia.bim.ui.ArchKitPanel;
 import materia.bim.ui.ArchitectureGeometry;
 import materia.bim.ui.ArchitectureInspector;
+import materia.bim.ui.ArchitectureSession;
 import materia.bim.ui.BuildingPanel;
 import materia.cad.ui.HxonDocumentSession;
 import materia.codes.pt.Rule.RuleStatus;
@@ -136,7 +137,8 @@ Building "Link House" #1 {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);
-    final editor = session.architecture ?? throw Exception("Expected ArchitectureSession for link-house");
+    final editor = session.extensions.get(ArchitectureSession.DOC_KEY)
+      ?? throw Exception("Expected ArchitectureSession for link-house");
 
     final wallLine = lineOf(SAMPLE_HOUSE, 'wall "South Facade" #w_south');
     final doorLine = lineOf(SAMPLE_HOUSE, 'door "Entry" #d_entry');
@@ -244,7 +246,8 @@ Building "Link House" #1 {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);
-    final editor = session.architecture ?? throw Exception("Expected ArchitectureSession for housing-t2.hxon");
+    final editor = session.extensions.get(ArchitectureSession.DOC_KEY)
+      ?? throw Exception("Expected ArchitectureSession for housing-t2.hxon");
 
     // Main document symbol (#w_south)
     final mainLoc = editor.sourceLocation("w_south") ?? throw Exception("Missing #w_south in housing-t2.hxon");
@@ -295,7 +298,8 @@ Building "Link House" #1 {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);
-    final editor = session.architecture ?? throw Exception("Expected ArchitectureSession for delivery-links");
+    final editor = session.extensions.get(ArchitectureSession.DOC_KEY)
+      ?? throw Exception("Expected ArchitectureSession for delivery-links");
 
     editor.buildingState.refreshFromPlan(editor.plan, housePath);
 

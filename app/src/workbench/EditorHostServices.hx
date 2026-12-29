@@ -1,5 +1,9 @@
 package app.workbench;
 
+import app.project.ProjectSessionLifecycle;
+import materia.sim.blueprint.ui.BlueprintAssemblyController;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
+import materia.sim.ui.SensorConfiguration;
 import app.EditorApp;
 import app.chrome.ProjectBrowserPanel;
 import app.core.workbench.HostServices;
@@ -91,11 +95,13 @@ private class DocumentServices implements CadHostService implements BlueprintHos
   public function new(final app:EditorApp) {}
 
   public function customMaterials():Null<Array<MaterialDef>> return app.session.customMaterials;
-  public function drawingAssembly():Null<DrawingAssemblySource> return app.session.blueprintAssembly;
+  public function drawingAssembly():Null<DrawingAssemblySource> return app.session.extensions
+    .get(BlueprintAssemblySession.DOC_KEY);
   public function canExportAssemblyStep():Bool return BlueprintAssemblyCommands.exportable(app) != null;
   public function exportAssemblyStep():Void BlueprintAssemblyCommands.exportBlueprint(app, Step);
 
-  public function retryBlueprintRegistry():Void _ = app.session.retryBlueprintRegistry();
+  public function retryBlueprintRegistry():Void _ =
+    BlueprintAssemblyController.retryBlueprintRegistry(app.session.surfaces.blueprint);
 
   public function createVariantModel():ProjectVariantModel return ProjectVariantModel(() -> app.session.surfaces
     .variants,
@@ -106,7 +112,8 @@ private class DocumentServices implements CadHostService implements BlueprintHos
       SimulationSessionController.clear(app);
       app.leaveSimulationMode();
     },
-      rebuildSimulation: () -> app.simulation.rebuild(app.session.sensors, app.scene, app.session.surfaces.simulation)
+      rebuildSimulation: () -> app.simulation.rebuild(SensorConfiguration.of(app.session), app.scene,
+      app.session.surfaces.simulation)
       ? Ok()
       : Err(app.simulation.error ?? "Simulation rebuild failed"),
       runPlayMode: () -> app.commands.execute(app.simulation.isRunning() ? "sim.stop" : "sim.play"),
@@ -116,7 +123,7 @@ private class DocumentServices implements CadHostService implements BlueprintHos
   }
   });
 
-  public function familyDraft():Null<FamilyPublishDraft> return app.session.familyDraft();
+  public function familyDraft():Null<FamilyPublishDraft> return ProjectSessionLifecycle.familyDraft(app.session);
 
   public function printerEventPump():Null<EventPump> return app.hostContext?.events;
 

@@ -24,6 +24,7 @@ import materia.project.SceneArtifact;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.ProjectSessionBuildContext;
 import materia.sim.runtime.ProjectWireCutSource;
+import materia.sim.ui.SensorConfiguration;
 import materia.stock.StockAxis;
 import materia.toolpath.foam.HotWireMaterial;
 import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
@@ -144,7 +145,7 @@ class WireCutPlayerTests {
       simulation.dispose();
       document.dispose();
     }
-    check(simulation.rebuild(document.sensors, document.scene, document.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(document), document.scene, document.surfaces.simulation),
       "wire rebuild: " + simulation.error);
     final player = WireCutSessionProvider.player(simulation);
     if (player == null) throw "Wire player was not installed";
@@ -434,7 +435,7 @@ class WireCutPlayerTests {
     current.specification.program.source = 'G21 G90\nG0 X$at Y50 Z$at A50\nM2\n';
     current.specification.tolerance = job.tolerance * 20;
     current.specification.supply.settlingSeconds = job.supply.settlingSeconds + 10;
-    check(!simulation.rebuild(document.sensors, document.scene, document.surfaces.simulation),
+    check(!simulation.rebuild(SensorConfiguration.of(document), document.scene, document.surfaces.simulation),
       "cold rapid into stock must refuse wire rebuild");
     check(WireCutSessionProvider.player(simulation) == player,
       "a refused candidate preserves the previous live session");

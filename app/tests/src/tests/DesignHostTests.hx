@@ -9,6 +9,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics.AccessibilityState;
+import materia.bim.ui.ArchitectureSession;
 import std.fs.Files;
 
 class DesignHostTests {
@@ -41,7 +42,7 @@ class DesignHostTests {
     final frame = LayoutFrame(1320, 900);
     editor.submit(frame);
     codeReferences();
-    final editing = session.architecture ?? throw Exception("Missing building session");
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY) ?? throw Exception("Missing building session");
     check(editor.workspace.isOpen("floor-plan"), "Missing plan panel");
     editor.workspace.activate("hxon-source");
     editor.submit(frame);
@@ -65,13 +66,15 @@ class DesignHostTests {
     check(refused && Files.readText(path).unwrap() == saved, "Invalid draft overwrote the file");
     editor.openNewTab();
     editor.submit(frame);
-    check(editor.session != session && editor.session.architecture == null, "New tab reused building");
+    check(editor.session != session && editor.session.extensions.get(ArchitectureSession.DOC_KEY) == null,
+      "New tab reused building");
     final reloaded = EditorApp(fonts, directory + "/reload.json");
     defer reloaded.dispose();
     reloaded.restoreLiveState(editor.liveState());
     check(reloaded.openTabs.length == 2 && reloaded.activeTabIndex == 1, "Reload lost inactive tabs");
     reloaded.switchTab(0);
-    check(reloaded.session.architecture?.draft == "Building {" && reloaded.session.isDirty(), "Reload lost draft");
+    check(reloaded.session.extensions.get(ArchitectureSession.DOC_KEY)?.draft == "Building {"
+      && reloaded.session.isDirty(), "Reload lost draft");
     editor.closeTab(0);
     check(editor.documents.blocked(), "Closing dirty tab bypassed confirmation");
     editor.documents.resolve("cancel");

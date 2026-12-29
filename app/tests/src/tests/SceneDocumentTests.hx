@@ -11,6 +11,7 @@ import app.viewport.PerspectiveSceneDrag;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;
+import materia.sim.ui.SensorConfiguration;
 import std.json.Json;
 
 class SceneDocumentTests {
@@ -77,14 +78,14 @@ class SceneDocumentTests {
       PropertyBinding(property(session.scene.properties(),
         "visible"), session.scene.context()).apply(PropertyValue.Bool(false));
       session.save(second);
-      final encoded = SceneCodec.encode(session.scene, session.sensors);
+      final encoded = SceneCodec.encode(session.scene, SensorConfiguration.of(session));
       var oldRevision = session.scene.revision;
       session.newDocument();
       check(session.scene.revision > oldRevision, "new document invalidates retained viewport and tree caches");
       oldRevision = session.scene.revision;
       session.open(second);
       check(session.scene.revision > oldRevision, "opened document invalidates retained viewport and tree caches");
-      check(SceneCodec.encode(session.scene, session.sensors) == encoded,
+      check(SceneCodec.encode(session.scene, SensorConfiguration.of(session)) == encoded,
         "round trip preserves every serialized property");
       check(!session.scene.document.canUndo && !session.scene.document.isDirty,
         "opened document starts with clean history");

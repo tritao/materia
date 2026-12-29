@@ -1,5 +1,9 @@
 package app.workbench;
 
+import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
+import materia.sim.ui.SensorConfiguration;
+import haxeon.ui.editing.EditorDocument;
+import app.project.ProjectDocumentLoader;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.ProjectEditCoordinator;
 import app.project.ProjectAssemblyController;
@@ -70,12 +74,22 @@ class SessionSurfaces {
     simulation = SessionSimulationAdapter(session, contributors);
   }
 
-  /** Puts the surfaces that workbenches look up into `session.extensions`, again after a replaced document. */
-  public function register():Void {
+  /**
+   * Puts the document's sensors and the surfaces that workbenches look up into `session.extensions`, again after a
+   * replaced document.
+   */
+  public function register(sensors:SensorConfiguration):Void {
+    session.extensions.set(SensorConfiguration.DOC_KEY, sensors);
     session.extensions.set<BimOpenHost>(BimOpenHosts.KEY, bim);
     session.extensions.set<BlueprintOpenHost>(BlueprintOpenHosts.KEY, blueprint);
     session.extensions.set<ProjectVariantSessionSurface>(ProjectVariantSessions.KEY, variants);
   }
+
+  public function createSensors(document:EditorDocument):SensorConfiguration
+    return SensorConfiguration(null, document);
+
+  /** Closes the recipe of a document that is going away, after its scene. */
+  public function closeRecipe(recipe:Null<Document>):Void ExtrusionFrameEditing.forgetAndCloseRecipe(recipe);
 }
 
 /** Installs building and site documents. */
@@ -134,7 +148,7 @@ class SessionVariantAdapter extends SessionContributorMembers implements Project
     get return session.activeVariantId;
   }
   public var availableVariants:Array<ProjectVariantSummary> {
-    get return session.availableVariants;
+    get return ProjectDocumentLoader.availableVariants(session.designProject);
   }
 
   public function designProjectName():Null<String> return session.designProject?.name;
@@ -175,7 +189,8 @@ class SessionExtrusionFrameAdapter implements ExtrusionFrameSessionSurface imple
   public function extrusionFrameResizeContext():ExtrusionFrameResizeContext
     return ProjectSceneInstaller.extrusionFrameResizeContext(session);
   public function retainFrameRecipe(recipe:Document):Void {
-    if (!session.retainedFrameRecipes.contains(recipe)) session.retainedFrameRecipes.push(recipe);
+    session.extensions.getOrCreate(ExtrusionFrameEditing.DOC_KEY,
+      () -> ExtrusionFrameRecipes(() -> session.recipeDocument)).retain(recipe);
   }
   public function applyResizedFrame(payload:ResizedFramePayload):Void
     ProjectSceneInstaller.applyResizedFrame(session, payload);

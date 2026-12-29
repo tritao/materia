@@ -9,6 +9,7 @@ import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.testing.FoamCutterJobsFixture;
 import materia.machine.ui.SceneArtifactValidators;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 import std.Comparison;
 
 /** Project-source checks for the four-axis hot-wire foam cutter and its selectable CAM variants. */
@@ -30,7 +31,7 @@ class WireCuttingProjectTests {
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the foam cutter builds in the shared simulation: " + simulation.error);
     simulation.step();
     simulation.dispose();

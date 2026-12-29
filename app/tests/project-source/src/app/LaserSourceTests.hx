@@ -1,5 +1,6 @@
 package app;
 
+import materia.sim.ui.SensorConfiguration;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
@@ -173,7 +174,7 @@ class LaserSourceTests {
       MateriaProjectRunner.loadProject(manifest);
     };
     session.openGeneratedProject(generated, manifest);
-    if (!simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation))
+    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
       throw Present.of(simulation.error);
     final mission:MissionPlayer = Present.of(MissionSessionProvider.player(simulation));
     final host:SimulatedLaserProfiles = LaserProfileSessionProvider.host(simulation)

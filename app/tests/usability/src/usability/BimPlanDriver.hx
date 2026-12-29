@@ -31,7 +31,7 @@ class BimPlanDriver {
   }
 
   public function building():ArchitectureSession {
-    final open = editor.app.session.architecture;
+    final open = editor.app.session.extensions.get(ArchitectureSession.DOC_KEY);
     if (open == null) throw "No building is open";
     return open;
   }

@@ -17,6 +17,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.cad.CadKitError;
 import materia.cad.parametric.ParametricError;
 import materia.cad.parametric.RecomputeError;
+import materia.sim.ui.SensorConfiguration;
 
 /** Optional startup parameters for `EditorApp`. */
 typedef EditorAppOptions = {
@@ -157,6 +158,6 @@ internal class EditorHostRuntime {
   }
 
   public static function updateReadOnlyRobots(app:EditorApp):Void {
-    app.session.sensors.setReadOnlyRobots(app.simulation.readOnlyRobotIds());
+    SensorConfiguration.of(app.session).setReadOnlyRobots(app.simulation.readOnlyRobotIds());
   }
 }

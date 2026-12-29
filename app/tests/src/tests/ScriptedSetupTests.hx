@@ -3,6 +3,7 @@ package tests;
 import app.Present;
 import app.core.testing.UiQuery;
 import haxeon.ui.ResolvedLayoutItem;
+import materia.sim.ui.SensorConfiguration;
 
 import app.EditorApp;
 import app.persistence.SceneCodec;
@@ -132,7 +133,7 @@ class ScriptedSetupTests {
       "script document saves a reference and overrides without an editable configuration copy");
     final reopened = ProjectDocumentSession();
     reopened.open(path);
-    final reopenedLidar:Sensor = Present.of(reopened.sensors.selected());
+    final reopenedLidar:Sensor = Present.of(SensorConfiguration.of(reopened).selected());
     check(reopened.scriptOwnership != null && reopenedLidar.updateRate == 33.0
       && reopenedLidar.noiseStddev == 0.125 && reopened.scene.records()[0].width == 1.0,
       "typed script overrides survive reopen");
@@ -152,7 +153,7 @@ class ScriptedSetupTests {
     std.fs.Files.writeText(incompatiblePath,
       std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(rootFields)))).unwrap();
     reopened.open(incompatiblePath);
-    final mismatchLidar:Sensor = Present.of(reopened.sensors.selected());
+    final mismatchLidar:Sensor = Present.of(SensorConfiguration.of(reopened).selected());
     check(reopened.scriptOwnership != null
       && reopened.scriptOwnership.identityMismatch != null && mismatchLidar.updateRate == 33.0,
       "script identity mismatch stays open with a diagnostic and valid overrides");
@@ -192,7 +193,8 @@ class ScriptedSetupTests {
     session.refreshScriptOverrides();
     simulation.setBackend(ownership.backend());
     simulation.setTimestep(ownership.timestep());
-    check(simulation.rebuild(session.sensors, session.scene), "script configuration rebuilds headlessly");
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene),
+      "script configuration rebuilds headlessly");
     check(simulation.backend == ApplicationSimulation.MUJOCO && simulation.timestep == 0.01,
       "headless instantiation reproduces the script simulation settings");
     final recordingPath = directory + "/scripted.mcap";
@@ -314,7 +316,7 @@ class ScriptedSetupTests {
     final ownership:ScriptOwnership = Present.of(editor.session.scriptOwnership);
     check(ownership.overridesEnabled, "inspector enables stable-ID overrides");
     click(editor, frame, "Rate +1 Hz");
-    final selected:Sensor = Present.of(editor.session.sensors.selected());
+    final selected:Sensor = Present.of(SensorConfiguration.of(editor.session).selected());
     check(selected.updateRate == 21.0 && ownership.sensorRateOrigin("materia/robot", selected.id) == "override",
       "inspector changes one scripted sensor rate");
     click(editor, frame, "Apply");

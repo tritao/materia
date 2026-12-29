@@ -11,6 +11,7 @@ import materia.process.session.WeldBeads;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -366,7 +367,7 @@ class WelderProjectTests {
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(backend ?? ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the welding cell builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation),
       welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation),
@@ -595,7 +596,7 @@ class WelderProjectTests {
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the welding cell builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation);
@@ -635,7 +636,7 @@ class WelderProjectTests {
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(backend);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the welding cell builds in the simulation: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation);

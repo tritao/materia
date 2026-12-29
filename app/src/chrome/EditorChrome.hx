@@ -2,6 +2,7 @@ package app.chrome;
 
 import app.scene.SceneTreeReference;
 import app.scene.SelectionReference;
+import materia.sim.ui.SensorConfiguration;
 
 import app.EditorApp;
 import app.commands.EditorDocumentCommands;
@@ -420,7 +421,7 @@ class EditorChrome {
       else if (app.simulation.isRunning()) "Running" else if (app.simulation.isActive()) "Paused" else "Design";
     if (app.simulation.isActive()) text += " · " + app.simulation.fidelityLabel();
     return (app.simulation.isActive()
-      && app.simulation.pending(app.session.sensors, app.scene)) ? text + " · rebuild pending" : text;
+      && app.simulation.pending(SensorConfiguration.of(app.session), app.scene)) ? text + " · rebuild pending" : text;
   }
 
   public static function statusBar(app:EditorApp, _context:BuildContext):View {
@@ -539,7 +540,7 @@ class EditorChrome {
     if (world != null) return world;
     if (stack != "") return "Variant · " + stack;
     var mode = if (app.simulation.isRunning()) "Running" else if (app.simulation.isActive()) "Paused" else "Design";
-    if (app.simulation.isActive() && app.simulation.pending(app.session.sensors, app.scene))
+    if (app.simulation.isActive() && app.simulation.pending(SensorConfiguration.of(app.session), app.scene))
       mode += " · Rebuild pending";
     final worldLabel = app.simulation.worldStatusLabel();
     return mode + " · " + app.simulation.fidelityLabel()

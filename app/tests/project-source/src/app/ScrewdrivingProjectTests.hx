@@ -13,6 +13,7 @@ import materia.project.SceneArtifact;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 import std.Int64;
 
 @:access(materia.process.session.MissionPlayer)
@@ -67,7 +68,7 @@ class ScrewdrivingProjectTests {
       final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);
       defer simulation.clear();
-      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'Screwdriver equipment builds on backend $backend: ${simulation.error}');
       check(materia.process.session.MissionSessionProvider.player(simulation) == null,
         "The equipment has no driving mission before SD6");
@@ -107,7 +108,7 @@ class ScrewdrivingProjectTests {
           session.dispose();
         }
         session.openGeneratedProject(generated, null);
-        check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+        check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
           'Transport-loss cell builds: ${simulation.error}');
         final mission = materia.process.session.MissionSessionProvider.player(simulation);
         final clock = simulation.activeSession();
@@ -207,7 +208,7 @@ class ScrewdrivingProjectTests {
           session.dispose();
         }
         session.openGeneratedProject(generated, null);
-        check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+        check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
           'Whole screw cell builds: ${simulation.error}');
         final mission = materia.process.session.MissionSessionProvider.player(simulation);
         final clock = simulation.activeSession();
@@ -334,7 +335,7 @@ class ScrewdrivingProjectTests {
       session.dispose();
     }
     session.openGeneratedProject(generated, null);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       'Physical-thread screw cell builds: ${simulation.error}');
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final clock = simulation.activeSession();
@@ -467,7 +468,7 @@ class ScrewdrivingProjectTests {
         session.dispose();
       }
       session.openGeneratedProject(generated, null);
-      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'Displaced touch-registration cell builds on backend $backend: ${simulation.error}');
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final clock = simulation.activeSession();
@@ -548,7 +549,7 @@ class ScrewdrivingProjectTests {
           session.dispose();
         }
         session.openGeneratedProject(generated, null);
-        check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+        check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
           'Fed flange builds: ${simulation.error}');
         final mission = materia.process.session.MissionSessionProvider.player(simulation);
         final clock = simulation.activeSession();
@@ -648,7 +649,7 @@ class ScrewdrivingProjectTests {
           session.dispose();
         }
         session.openGeneratedProject(generated, null);
-        check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+        check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
           'Blown flange builds: ${simulation.error}');
         final mission = materia.process.session.MissionSessionProvider.player(simulation);
         final clock = simulation.activeSession();
@@ -828,7 +829,7 @@ class ScrewdrivingProjectTests {
         session.dispose();
       }
       session.openGeneratedProject(generated, null);
-      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'Registered force-search CAD builds with touch and wrench observers: ${simulation.error}');
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final clock = simulation.activeSession();
@@ -1067,7 +1068,7 @@ class ScrewdrivingProjectTests {
           session.dispose();
         }
         session.openGeneratedProject(generated, null);
-        check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+        check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
           'Staged CAD cell builds: ${simulation.error}');
         final mission = materia.process.session.MissionSessionProvider.player(simulation);
         final clock = simulation.activeSession();
@@ -1231,7 +1232,7 @@ class ScrewdrivingProjectTests {
             session.dispose();
           }
           session.openGeneratedProject(generated, null);
-          check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+          check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
             'Drive-one CAD builds: ${simulation.error}');
           final mission = materia.process.session.MissionSessionProvider.player(simulation);
           final clock = simulation.activeSession();

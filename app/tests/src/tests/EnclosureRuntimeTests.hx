@@ -2,6 +2,7 @@ package tests;
 
 import app.Present;
 import haxeon.ui.core.UiEvent.UiEventPhase;
+import materia.sim.ui.SensorConfiguration;
 
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
@@ -122,7 +123,7 @@ class EnclosureRuntimeTests {
     final fullScene = ApplicationSimulation(RobotWorld(), ApplicationSimulation.MUJOCO);
     {
       defer fullScene.dispose();
-      check(fullScene.rebuild(project.sensors, project.scene, project.surfaces.simulation),
+      check(fullScene.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation),
         "Full collision scene builds: " + fullScene.error);
     }
     for (object in loaded.objects) {
@@ -131,7 +132,7 @@ class EnclosureRuntimeTests {
     } // Isolate controller motion from contact qualification.
     project.openGeneratedProject(loaded, "guard-runtime-test");
     checkPacking();
-    check(simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation),
       "Runtime builds: " + simulation.error);
     println("Guarded native runtime built");
     _ = std.io.Stdio.stdout().flush();
@@ -473,7 +474,8 @@ class EnclosureRuntimeTests {
     check(Math.abs(position("enclosure/door/slide")) < 1e-6, "Undo restores closed doors");
     editor.session.document.redo();
     final previewSimulation = editor.simulation;
-    check(previewSimulation.rebuild(editor.session.sensors, editor.session.scene, editor.session.surfaces.simulation),
+    check(previewSimulation.rebuild(SensorConfiguration.of(editor.session), editor.session.scene,
+      editor.session.surfaces.simulation),
       "Simulation builds from open design preview");
     final previewGuard = materia.machine.process.guard.EnclosureGuardSessionProvider.player(previewSimulation);
     if (previewGuard == null) throw "Missing preview-transition guard";

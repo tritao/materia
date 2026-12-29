@@ -10,6 +10,7 @@ import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
 import materia.machine.ui.CncWorkbench;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
+import materia.sim.ui.SensorConfiguration;
 import materia.toolpath.motion.CncSessionProvider;
 import tests.HeadlessEditorProfile.Target;
 
@@ -155,7 +156,8 @@ import tests.HeadlessEditorProfile.Target;
         step("cnc-source", cycle);
         if (CncWorkbench.panelFor(editor).selectedLine != 0 || text("    1  ; replacement") == null)
           throw "CNC source replacement kept old rows or selection";
-        if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation))
+        if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+          editor.session.surfaces.simulation))
           throw "CNC simulation failed: " + editor.simulation.error;
         step("cnc-prepared", cycle);
         final player = CncSessionProvider.toolpath(editor.simulation);

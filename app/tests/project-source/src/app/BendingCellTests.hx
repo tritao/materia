@@ -13,6 +13,7 @@ import materia.process.pressbrake.PressBrakeAlarm;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 import std.fs.Files;
 import std.fs.Path;
 
@@ -57,7 +58,7 @@ class BendingCellTests {
     try {
       project.openGeneratedProject(generated, null);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
-      if (!simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation))
+      if (!simulation.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation))
         throw 'Bending cell builds: ${simulation.error}';
       final mission = MissionSessionProvider.player(simulation);
       final stock = SheetStockSessionProvider.stock(simulation, "project:blank");

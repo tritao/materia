@@ -27,15 +27,12 @@ import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.SessionAdapters.SessionSurfaces;
-import materia.bim.ui.ArchitectureSession;
-import materia.bim.ui.SiteSession;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.cad.parametric.GeometricConnectors;
 import materia.cad.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
-import materia.machine.ui.ExtrusionFrameEditing;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
@@ -56,19 +53,9 @@ import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactExtension;
 import materia.project.SceneSourceMap.SceneNavigation;
 import materia.material.MaterialDef;
-import materia.project.authoring.ComponentAssembly.AssemblyParameterState;
-import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.scene.HxonFileWatcher;
-import materia.project.scene.ProjectSceneId;
 import materia.project.scene.SceneObjectData;
-import materia.sim.blueprint.ui.BlueprintAssemblyController;
-import materia.sim.blueprint.ui.BlueprintAssemblySession;
-import materia.sim.blueprint.ui.BlueprintScene;
-import materia.sim.blueprint.ui.FamilyDraft;
-import materia.sim.blueprint.ui.ProjectSessionVariants;
-import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSummary;
-import materia.sim.ui.SensorConfiguration;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
@@ -87,15 +74,13 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
     get return scene;
   }
   public var documentOwner:Null<WorkbenchDocumentOwner> {
-    get return architecture;
+    get return ProjectSessionLifecycle.documentOwner(this);
   }
 
   public private(set) var document:EditorDocument;
   public private(set) var edits:ProjectEditCoordinator;
   public private(set) var scene:EditorScene;
-  public private(set) var sensors:SensorConfiguration;
   public private(set) var recipeDocument:Null<materia.cad.parametric.Document> = null;
-  internal final retainedFrameRecipes:Array<materia.cad.parametric.Document> = [];
   public private(set) var path:Null<String> = null;
   public private(set) var generation:Int = 0;
   public private(set) var scriptOwnership:Null<ScriptOwnership> = null;
@@ -104,22 +89,19 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   public private(set) var projectVariant:Null<String> = null;
   /** Open `materia.project.hxon` manifest path when this session belongs to a project, or null. */
   public var projectFilePath:Null<String> {
-    get return ProjectSessionVariants.projectFilePath(designProject?.path, projectReference);
+    get {
+      final project = designProject?.path;
+      if (project != null) return project;
+      final reference = projectReference;
+      return reference != null && reference.endsWith(".project.hxon") ? reference : null;
+    }
   }
   /** Resolved active design variant ID (e.g. `"mount-plate"`, `"calibration-cube"`), or null for the bare root. */
   public var activeVariantId:Null<String> {
     get return projectVariant;
   }
-  /** Declarative variants declared by the open `materia.project.hxon` design project. */
-  public var availableVariants:Array<ProjectVariantSummary> {
-    get return ProjectDocumentLoader.availableVariants(designProject);
-  }
   /** Optional listener notified after `switchDesignVariant(...)` installs a new variant (or bare root). */
   public var onVariantChanged:Null<(Null<String>) -> Void> = null;
-  /** Attached overlay document paths active for the open declarative project variant. */
-  public var attachedDocuments:Array<String> {
-    get return ProjectSessionVariants.attachedDocumentPaths(this);
-  }
   internal var initialAssemblyState:Null<AssemblyStateRecord> = null;
   /** Source definition bound to the runtime; compiled models own a separate snapshot. */
   internal var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
@@ -184,7 +166,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   /** Non-blocking notice when the open HXON file changed on disk while unsaved local edits exist. */
   public private(set) var externalChangeNotice:Null<String> = null;
   internal function setPath(value:Null<String>):Void path = value;
-  internal function setSensors(value:SensorConfiguration):Void sensors = value;
   internal function setDesignProject(value:Null<DesignProject>):Void extensions.set(DESIGN_PROJECT_KEY, value);
   internal function setLoadedMaterialsAndMotions(materials:Array<MaterialDef>, motions:Array<RobotMotionTrack>):Void {
     customMaterials = materials;
@@ -194,9 +175,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   internal function setRecipeDocument(value:Null<materia.cad.parametric.Document>):Void recipeDocument = value;
   internal function setProjectReference(value:Null<String>):Void projectReference = value;
   internal function setProjectVariant(value:Null<String>):Void projectVariant = value;
-
-  internal function attachOverlayDocuments(specs:Array<{path:String, kind:String}>):Void
-    ProjectSessionVariants.attachOverlayDocuments(this, surfaces.contributors, specs);
 
   internal function setPresentationGeometryFingerprint(value:String):Void presentationGeometryFingerprint = value;
   internal function setNavigation(value:Null<Array<SceneNavigation>>):Void navigation = value;
@@ -225,11 +203,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
   public var beforeReplace:Null<() -> Void> = null;
 
-  @:unobservable internal var publication:Null<FamilyDraft>;
-
-  /** Explicit host allowlists remain closed to editor additions. */
-  public function familyDraft():Null<FamilyDraft> return ProjectSessionLifecycle.familyDraft(this);
-
   public final plugins:EditorPluginBundle;
   /** What each domain reads and edits of this session. */
   public final surfaces:SessionSurfaces;
@@ -243,9 +216,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
     document = createDocument();
     edits = ProjectEditCoordinator(document);
     scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins, objectKinds:);
-    sensors = SensorConfiguration(null, document);
     surfaces = SessionSurfaces(this);
-    surfaces.register();
+    surfaces.register(surfaces.createSensors(document));
   }
 
   /** Source name before applying the document's explicit label override. */
@@ -258,16 +230,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   /** An untitled part, with its first sketch open for drawing. */
   public function newPart():Void ProjectSessionLifecycle.newPart(this);
 
-  @:borrowed public var architecture:Null<ArchitectureSession> {
-    get return extensions.get(ArchitectureSession.DOC_KEY);
-  }
-  @:borrowed public var site:Null<SiteSession> {
-    get return extensions.get(SiteSession.DOC_KEY);
-  }
   @:unobservable internal var fileWatcher:Null<HxonFileWatcher> = null;
 
   /** The open document's workbenches. A building brings its own, so opening one changes the registry. */
-  public function workbenches():WorkbenchRegistry return architecture?.workbenches ?? standardWorkbenches;
+  public function workbenches():WorkbenchRegistry return ProjectSessionLifecycle.workbenches(this, standardWorkbenches);
 
   public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext
     return ProjectSessionLifecycle.workbenchContext(this, files);
@@ -309,28 +275,16 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   };
 
   @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = CompiledBlueprintCache(128);
-  @:borrowed public var blueprintAssembly:Null<BlueprintAssemblySession> {
-    get return extensions.get(BlueprintAssemblySession.DOC_KEY);
-  }
   internal function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?owner:DesignProject,
       ?importBase:String):Void ProjectDocumentLoader.openDesign(this, absolute, source, parts, owner, importBase);
 
   /** Scene object ID for an assembly occurrence (`blueprint:<id>` for blueprint assemblies, `project:<id>` otherwise). */
   public function assemblySceneId(occurrenceId:String):String
-    return blueprintAssembly != null ? BlueprintScene.objectId(occurrenceId) : ProjectSceneId.of(occurrenceId);
+    return ProjectSessionLifecycle.assemblySceneId(this, occurrenceId);
 
   /** Assembly occurrence ID owned by `sceneId`, or null when outside the active assembly namespace. */
-  public function assemblyOccurrenceId(sceneId:String):Null<String> {
-    if (blueprintAssembly != null) {
-      return sceneId.startsWith(BlueprintScene.OBJECT_PREFIX)
-        ? sceneId.removePrefix(BlueprintScene.OBJECT_PREFIX) : null;
-    }
-    return ProjectSceneId.occurrence(sceneId);
-  }
-
-  /** Re-discover project `.part.hxon` files and retry unresolved packages in the active blueprint assembly. */
-  public function retryBlueprintRegistry():Result<EvaluatedAssembly, String>
-    return BlueprintAssemblyController.retryBlueprintRegistry(this.surfaces.blueprint);
+  public function assemblyOccurrenceId(sceneId:String):Null<String>
+    return ProjectSessionLifecycle.assemblyOccurrenceId(this, sceneId);
 
   /** Dismiss any pending external-file-change notice without overwriting unsaved edits. */
   public function dismissExternalChangeNotice():Void externalChangeNotice = null;
@@ -370,14 +324,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
    */
   public function applyExternalHxonChanges(changedPaths:Array<String>, rescan:Bool = false):Bool
     return ProjectExternalReloadController.applyExternalHxonChanges(this, changedPaths, rescan);
-
-  /** Target occurrence or variant ID for the active blueprint assembly, or null. */
-  public function selectedBlueprintTarget():Null<String>
-    return BlueprintAssemblyController.selectedBlueprintTarget(this);
-
-  /** Inspect the currently selected occurrence or variant when a blueprint assembly is active. */
-  public function inspectSelected():Null<Result<Array<AssemblyParameterState>, String>>
-    return BlueprintAssemblyController.inspectSelected(this);
 
   internal function openPart(absolute:Null<String>, source:String):Void
     ProjectDocumentLoader.openPart(this, absolute, source);
@@ -542,30 +488,16 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   public function label():String return ProjectSessionLifecycle.label(this);
   public function isDirty():Bool return ProjectSessionLifecycle.isDirty(this);
 
-  internal function replace(next:EditorScene, nextSensors:SensorConfiguration, file:Null<String>,
-      nextOwnership:Null<ScriptOwnership>, nextDocument:EditorDocument, ?preserveRuntime:Bool = false):Void
-    ProjectSessionLifecycle.replace(this, {
-      scene: next,
-      sensors: nextSensors,
-      file: file,
-      ownership: nextOwnership,
-      document: nextDocument,
-      preserveRuntime: preserveRuntime
-    });
-
   internal function resetDocumentFields(replacement:SessionReplacement):Void {
     externalChangeNotice = null;
-    publication = null;
     variant = null;
     savedSource = null;
     document = replacement.document;
     edits = ProjectEditCoordinator(replacement.document);
     scene = replacement.scene;
-    sensors = replacement.sensors;
     scriptOwnership = replacement.ownership;
     projectReference = null;
     projectVariant = null;
-    surfaces.contributors.setAttachedRecords([]);
     scene.sourceMap = null;
     scene.cad.histories.clear();
     navigation = null;
@@ -612,16 +544,13 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
     final activeWatcher = fileWatcher;
     fileWatcher = null;
     activeWatcher?.dispose();
+    // Disposes every vertical session state, sensors and retained frame recipes included.
     extensions.dispose();
-    surfaces.contributors.setAttachedRecords([]);
     scene.cad.part?.close();
-    ProjectSessionLifecycle.resetBlueprintResources(this);
     sharedBlueprintCache.dispose();
-    ExtrusionFrameEditing.releaseFrameRecipes(retainedFrameRecipes, recipeDocument);
     scene.dispose();
-    sensors.dispose();
     scriptOwnership?.dispose();
-    ExtrusionFrameEditing.forgetAndCloseRecipe(recipeDocument);
+    surfaces.closeRecipe(recipeDocument);
   }
 
   internal static function createDocument():EditorDocument return EditorDocument("project",

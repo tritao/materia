@@ -43,6 +43,7 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
 import materia.toolpath.motion.MachiningStock;
@@ -357,7 +358,7 @@ class MachiningProjectTests {
       simulation.dispose();
       session.dispose();
     }
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "hobber MuJoCo build: " + simulation.error);
     final player = hobber.session.HobbingSessionProvider.player(simulation);
     if (player == null) throw "hobber cutting job was not installed";
@@ -472,7 +473,7 @@ class MachiningProjectTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.setTimestep(dt);
     try {
-      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         "mill builds: " + simulation.error);
       final player = CncSessionProvider.player(simulation);
       if (player == null) throw "Mill has no CNC player";
@@ -603,7 +604,7 @@ class MachiningProjectTests {
       simulation.dispose();
       session.dispose();
     }
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "drill-tap mill builds: " + simulation.error);
     final player = CncSessionProvider.player(simulation);
     if (player == null) throw "Drill-tap mill has no CNC player";
@@ -650,7 +651,7 @@ class MachiningProjectTests {
       simulation.dispose();
       session.dispose();
     }
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "vise pose fixture builds: " + simulation.error);
     checkJawOccurrencePoses(session, simulation, definition, state, "mill/vise");
     final fixedVisual =
@@ -738,7 +739,7 @@ class MachiningProjectTests {
         simulation.dispose();
         session.dispose();
       }
-      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         "enclosed mill builds: " + simulation.error);
       final player = CncSessionProvider.player(simulation);
       if (player == null) throw "Enclosed mill lost its CNC player";
@@ -797,7 +798,8 @@ class MachiningProjectTests {
       tracked.dispose();
       trackedSession.dispose();
     }
-    check(tracked.rebuild(trackedSession.sensors, trackedSession.scene, trackedSession.surfaces.simulation),
+    check(tracked.rebuild(SensorConfiguration.of(trackedSession), trackedSession.scene,
+      trackedSession.surfaces.simulation),
       "single-cabinet saved motion retains its robot id: " + tracked.error);
     check(tracked.simulatedRobotIds().join(",") == identity,
       "adding one cabinet preserves the assembly robot identity");
@@ -1273,7 +1275,7 @@ class MachiningProjectTests {
     if (generated.cncJob != null)
       _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the router builds in the shared simulation: " + simulation.error);
     final player = CncSessionProvider.player(simulation);
     if (player == null) throw "the router has no CNC player";
@@ -1460,7 +1462,7 @@ class MachiningProjectTests {
     if (generated.cncJob != null)
       _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the router builds: " + simulation.error);
     final player = CncSessionProvider.player(simulation);
     if (player == null) throw "the router has no CNC player";

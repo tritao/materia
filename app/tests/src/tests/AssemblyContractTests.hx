@@ -2,6 +2,7 @@ package tests;
 
 import app.project.ProjectDocumentSession;
 import materia.cad.ui.HxonDocumentSession;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import std.fs.Files;
 
 /** The legacy structural and recipe `.assembly.hxon` formats are retired: opening one fails with a named diagnosis. */
@@ -28,13 +29,14 @@ class AssemblyContractTests {
     final legacyPath = dir + "/legacy.assembly.hxon";
     Files.writeText(dir + "/motor.assembly.hxon", Embed.text("../../../templates/motor.assembly.hxon")).unwrap();
     session.open(dir + "/motor.assembly.hxon");
-    final accepted = session.blueprintAssembly ?? throw Exception("Missing assembly");
+    final accepted = session.extensions.get(BlueprintAssemblySession.DOC_KEY) ?? throw Exception("Missing assembly");
     final legacyRecipe = 'assembly "Legacy" #a1 { version = 1 linkedPart "Lug" #c1 { document = "b1" } }';
     final legacyComponents = 'components "machinekit.assembly.motor-plate" { version = 1 }';
     for (source in [legacyStructural, legacyRecipe, legacyComponents]) {
       Files.writeText(legacyPath, source).unwrap();
       fails(() -> session.open(legacyPath), "retired");
-      check(session.blueprintAssembly == accepted && !accepted.closed && session.path == dir + "/motor.assembly.hxon"
+      check(session.extensions.get(BlueprintAssemblySession.DOC_KEY) == accepted && !accepted.closed
+        && session.path == dir + "/motor.assembly.hxon"
         && !session.isDirty(), "A rejected document replaced the open one");
       check(Files.readText(legacyPath).unwrap() == source, "A rejected open rewrote the source");
     }

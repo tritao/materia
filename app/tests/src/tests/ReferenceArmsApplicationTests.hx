@@ -5,6 +5,7 @@ import app.Present;
 import app.chrome.ExampleCatalog;
 import app.headless.ProjectSourceLoader;
 import materia.project.CanonicalJson;
+import materia.sim.ui.SensorConfiguration;
 import std.text.StringBuilder;
 
 /** Optional prepared-asset integration check, using the actual project loader and simulator. */
@@ -26,7 +27,8 @@ class ReferenceArmsApplicationTests {
     final editor = EditorApp(null, root + "/build/braked-test-workspace.json", null, {demo: true});
     try {
       editor.session.openGeneratedProject(loaded, path);
-      check(editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation),
+      check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+        editor.session.surfaces.simulation),
         "Brake-held rebuild: " + editor.simulation.error);
       final ids = editor.simulation.snapshot().robotIds();
       check(ids.length == 1, "Inspection needs one robot");
@@ -58,7 +60,8 @@ class ReferenceArmsApplicationTests {
     final editor = EditorApp(null, root + "/build/slow-test-workspace.json", null, {demo: true});
     defer editor.dispose();
     editor.session.openGeneratedProject(loaded, path);
-    check(editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation),
+    check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+      editor.session.surfaces.simulation),
       "Slow preview rebuild: " + editor.simulation.error);
     final ids = editor.simulation.snapshot().robotIds();
     check(ids.length == 1, "Expected one reference arm");
@@ -205,7 +208,8 @@ class ReferenceArmsApplicationTests {
       final editor = EditorApp(null, root + "/build/test-workspace.json", null, {demo: true});
       defer editor.dispose();
       editor.session.openGeneratedProject(moving, path);
-      check(editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation),
+      check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+        editor.session.surfaces.simulation),
         "Reference simulation must rebuild: " + editor.simulation.error);
       final robotId = "assembly:" + id;
       final initial = editor.simulation.snapshot().robot(robotId);

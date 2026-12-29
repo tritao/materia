@@ -7,6 +7,7 @@ import app.simulation.ApplicationSimulation;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 
 /** One installed machine, measured guard feedback, real stock, three restartable scenarios. */
 class UnifiedHobberTests {
@@ -60,7 +61,7 @@ class UnifiedHobberTests {
       simulation.dispose();
       project.dispose();
     }
-    check(simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation),
       "Build unified scene: " + simulation.error);
     final player = hobber.session.HobbingSessionProvider.player(simulation);
     final guard = materia.machine.process.guard.EnclosureGuardSessionProvider.player(simulation);

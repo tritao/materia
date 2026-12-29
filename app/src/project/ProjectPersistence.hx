@@ -1,5 +1,9 @@
 package app.project;
 
+import materia.bim.ui.ArchitectureSession;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
+import materia.bim.ui.SiteSession;
+import materia.sim.ui.SensorConfiguration;
 import app.headless.GeneratedAssemblyScene;
 import app.persistence.DesignFiles;
 import app.persistence.DesignFiles.DesignFileState;
@@ -65,10 +69,10 @@ typedef GeneratedSceneOptions = {
 class ProjectPersistence {
   /** Transfer an unsaved document across a development module reload. */
   public static function liveState(session:ProjectDocumentSession):String {
-    final editing = session.architecture;
-    final openSite = session.site;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
+    final openSite = session.extensions.get(SiteSession.DOC_KEY);
     final part = session.scene.cad.part;
-    final blueprint = session.blueprintAssembly;
+    final blueprint = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
     final source = if (editing != null) editing.accepted else if (openSite != null) openSite.source
       else if (part != null) part.current.source else blueprint?.source;
     final designProject = session.designProject;
@@ -93,7 +97,7 @@ class ProjectPersistence {
       JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
       JsonField("destination", JsonValue.Text(destination)),
       JsonField("content", JsonValue.Text(SceneCodec.encode(session.scene,
-        session.sensors, {
+        SensorConfiguration.of(session), {
           script: session.scriptOwnership?.record(),
           project: project?.record,
           authoredObjects: project?.authored,
@@ -133,7 +137,7 @@ class ProjectPersistence {
         // An assembly resolves its parts in the project that links it.
         session.openDesign(oldPath, content, owner: linkedAssembly ? owner : null);
         final draft = state.string("draft");
-        if (draft != null && draft != content) session.architecture?.input(draft);
+        if (draft != null && draft != content) session.extensions.get(ArchitectureSession.DOC_KEY)?.input(draft);
       case null:
         if (destination == null) throw "Live document state has no destination";
         session.openContent(destination, content);
@@ -202,7 +206,7 @@ class ProjectPersistence {
       session.scene.cad.markSaved();
       return;
     }
-    final blueprint = session.blueprintAssembly;
+    final blueprint = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
     if (blueprint != null) {
       if (!absolute.endsWith(".assembly.hxon") && !absolute.endsWith(".hxon"))
         throw "Save a blueprint assembly with the .assembly.hxon extension";
@@ -215,7 +219,7 @@ class ProjectPersistence {
       session.scene.cad.markSaved();
       return;
     }
-    final editing = session.architecture;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing != null) {
       if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
         || absolute.endsWith(".project.hxon")) {
@@ -229,7 +233,7 @@ class ProjectPersistence {
       session.scene.cad.markSaved();
       return;
     }
-    final openSite = session.site;
+    final openSite = session.extensions.get(SiteSession.DOC_KEY);
     if (openSite != null) {
       if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
         || absolute.endsWith(".project.hxon")) {
@@ -245,7 +249,7 @@ class ProjectPersistence {
     final project = session.projectReference == null ? null : projectSaveData(session, absolute);
     AtomicWrite.text(absolute,
       SceneCodec.encode(session.scene,
-      session.sensors, {
+      SensorConfiguration.of(session), {
         script: session.scriptOwnership?.record(),
         project: project?.record,
         authoredObjects: project?.authored,
@@ -280,14 +284,14 @@ class ProjectPersistence {
       AtomicWrite.text(absolute, part.current.source);
       return;
     }
-    final blueprint = session.blueprintAssembly;
+    final blueprint = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
     if (blueprint != null) {
       if (!absolute.endsWith(".assembly.hxon") && !absolute.endsWith(".hxon"))
         throw "Save a blueprint assembly with the .assembly.hxon extension";
       AtomicWrite.text(absolute, blueprint.source);
       return;
     }
-    final editing = session.architecture;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing != null) {
       if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
         || absolute.endsWith(".project.hxon")) {

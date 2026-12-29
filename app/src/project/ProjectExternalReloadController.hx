@@ -1,6 +1,7 @@
 package app.project;
 
 import materia.bim.ui.ArchitectureSession;
+import materia.bim.ui.SiteSession;
 import materia.project.scene.HxonFileWatcher;
 import materia.sim.blueprint.ui.BlueprintAssemblyController;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
@@ -37,7 +38,7 @@ class ProjectExternalReloadController {
       final parent = std.fs.Path.of(filePath).parent()?.toString();
       if (parent != null && parent != "" && !dirs.contains(parent)) dirs.push(parent);
     }
-    final bp = session.blueprintAssembly;
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
     if (bp != null) {
       final project = session.designProject;
       final projectDir = project == null ? null : std.fs.Path.of(project.path).parent()?.toString();
@@ -51,13 +52,13 @@ class ProjectExternalReloadController {
       }
       return dirs;
     }
-    final openSite = session.site;
+    final openSite = session.extensions.get(SiteSession.DOC_KEY);
     if (openSite != null) {
       addParent(currentPath);
       for (dep in openSite.referencedBuildingPaths) addParent(dep);
       return dirs;
     }
-    final editing = session.architecture;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing != null) {
       addParent(currentPath);
       final layers = session.variant;
@@ -80,7 +81,7 @@ class ProjectExternalReloadController {
   public static function reloadFromDisk(session:ProjectDocumentSession):Bool {
     final currentPath = session.path;
     if (currentPath == null || !currentPath.endsWith(".hxon")) return false;
-    final bp = session.blueprintAssembly;
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
     if (bp != null) {
       final diskText = switch std.fs.Files.readText(currentPath) {
         case Ok(content): content;
@@ -101,7 +102,7 @@ class ProjectExternalReloadController {
       built.assetStore.close();
       return false;
     }
-    final openSite = session.site;
+    final openSite = session.extensions.get(SiteSession.DOC_KEY);
     if (openSite != null) {
       final diskText = switch std.fs.Files.readText(currentPath) {
         case Ok(content): content;
@@ -120,7 +121,7 @@ class ProjectExternalReloadController {
           return false;
       }
     }
-    final editing = session.architecture;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing != null) {
       if (reloadBuildingFromDisk(session, editing, currentPath)) {
         _ = syncFileWatch(session);
@@ -167,8 +168,9 @@ class ProjectExternalReloadController {
     var rootChanged = rescan;
     var dependencyChanged = rescan;
     var lockChanged = rescan;
-    final bp = session.blueprintAssembly;
-    final lockPath = if (bp != null) bp.lockfilePath else if (session.architecture != null)
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
+    final lockPath = if (bp != null) bp.lockfilePath
+      else if (session.extensions.get(ArchitectureSession.DOC_KEY) != null)
       BlueprintAssemblySession.siblingLockfilePath(currentPath) else null;
     final lockCanonical = lockPath == null ? null : canonicalPathOrRaw(lockPath);
     final canonicalChanges:Array<String> = [];
@@ -220,7 +222,7 @@ class ProjectExternalReloadController {
       return updated;
     }
 
-    final openSite = session.site;
+    final openSite = session.extensions.get(SiteSession.DOC_KEY);
     if (openSite != null) {
       var relevant = rootChanged;
       if (!relevant) {
@@ -257,7 +259,7 @@ class ProjectExternalReloadController {
       };
     }
 
-    final editing = session.architecture;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing != null) {
       var relevant = rootChanged;
       final layers = session.variant;

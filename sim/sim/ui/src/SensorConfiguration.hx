@@ -1,5 +1,7 @@
 package materia.sim.ui;
 
+import app.core.project.DocumentSessionSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.project.CanonicalJson;
 import std.Observable;
 
@@ -30,6 +32,14 @@ import std.json.JsonValue;
 
 /** Editable RobotKit sensor model used by Materia's sensor panel. */
 class SensorConfiguration implements Observable implements std.Disposable {
+  /** Document session extension slot of the session's sensors. */
+  public static final DOC_KEY = ExtensionKey<SensorConfiguration>("sim.sensor-configuration",
+    raw -> raw as? SensorConfiguration);
+
+  /** The sensors of an open session, which always has them. */
+  @:borrowed public static function of(session:DocumentSessionSurface):SensorConfiguration
+    return session.extensions.get(DOC_KEY) ?? throw Exception("The session has no sensor configuration");
+
   var active:materia.robot.model.RobotDefinition;
   public var model:RobotModel {
     get return active.model;

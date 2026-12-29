@@ -24,6 +24,7 @@ import materia.project.scene.SceneObjectData;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.ProjectSessionBuildContext;
+import materia.sim.ui.SensorConfiguration;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
@@ -158,7 +159,7 @@ class PressBrakeProjectTests {
     }
     session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors,
+    check(simulation.rebuild(SensorConfiguration.of(session),
       session.scene, session.surfaces.simulation), 'press simulation builds: ${simulation.error}');
     final player = materia.machine.process.program.MachineDigitalProgramSessionProvider.player(simulation);
     if (player == null) throw "Press simulation lost its timed hydraulic program";
@@ -323,7 +324,7 @@ class PressBrakeProjectTests {
     }
     project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation),
       'Physical stock builds: ${simulation.error}');
     final stock = SheetStockSessionProvider.stock(simulation, "project:blank");
     if (stock == null) throw "The generated stock lost its physical sheet adapter";
@@ -429,7 +430,7 @@ class PressBrakeProjectTests {
     }
     session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       'Bending controller probe builds both native runtimes: ${simulation.error}');
     check(simulation.simulatedRobotIds().length == 2 && PressBrakeSessionProvider.player(simulation) != null,
       "The press and robot run independently with the measured press controller");

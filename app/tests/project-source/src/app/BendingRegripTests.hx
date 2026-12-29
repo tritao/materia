@@ -10,6 +10,7 @@ import materia.process.session.SimulatedToolsSessionProvider;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 import materia.spatial.Vec3;
 import std.fs.Files;
 
@@ -59,7 +60,7 @@ class BendingRegripTests {
     }
     project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    if (!simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation))
+    if (!simulation.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation))
       throw 'Regrip cell builds: ${simulation.error}';
     final mission = MissionSessionProvider.player(simulation);
     final stock = SheetStockSessionProvider.stock(simulation, "project:" + bend.stock);

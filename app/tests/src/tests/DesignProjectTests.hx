@@ -6,6 +6,8 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.bim.ui.ArchitectureSession;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import std.expression.Units;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -64,7 +66,7 @@ class DesignProjectTests {
     session.newBuilding("Empty");
     final house = directory + "/house.hxon";
     session.save(house);
-    final editing = session.architecture ?? throw Exception("Missing building");
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY) ?? throw Exception("Missing building");
     editing.input(editing.accepted + "\n// edited here\n");
     editing.submit();
     check(session.isDirty() && editing.draft == editing.accepted, "Building edit refused");
@@ -76,7 +78,7 @@ class DesignProjectTests {
     final motor = cell + "/motor.assembly.hxon";
     Files.writeText(motor, Embed.text("../../../templates/motor.assembly.hxon")).unwrap();
     session.open(motor);
-    final assembly = session.blueprintAssembly ?? throw Exception("Missing assembly");
+    final assembly = session.extensions.get(BlueprintAssemblySession.DOC_KEY) ?? throw Exception("Missing assembly");
     check(assembly.setPose("c1", 25, 0, 0).unwrap() && session.isDirty(), "Assembly edit refused");
     externalEdit(session, motor, cell + "/motor-copy.assembly.hxon");
 
@@ -128,13 +130,14 @@ class DesignProjectTests {
     check(!editor.documents.blocked(), "Document project requested generator approval or failed to open");
     final building = editor.session;
     final project = building.designProject ?? throw Exception("Missing project");
-    final editing = building.architecture ?? throw Exception("Wrong root");
+    final editing = building.extensions.get(ArchitectureSession.DOC_KEY) ?? throw Exception("Wrong root");
     check(building.path == directory + "/house.hxon" && editor.workspace.isOpen("design-documents"), "Missing browser");
     editor.submit(frame);
     editing.input("Building {");
     editor.openProjectLink(project, project.links[1]);
     editor.submit(frame);
-    check(editor.session.blueprintAssembly != null && editor.openTabs.length == 2, "Assembly was not opened");
+    check(editor.session.extensions.get(BlueprintAssemblySession.DOC_KEY) != null && editor.openTabs.length == 2,
+      "Assembly was not opened");
     final assembly = editor.session;
     Files.writeText(partPath, 'part "Broken" {').unwrap();
     editor.openProjectLink(project, project.links[2]);
@@ -182,7 +185,8 @@ class DesignProjectTests {
     check(reloaded.links[0].label == "New building" && reloaded.links[0].id == "a1", "Rename changed identity");
     editor.openProjectLink(reloaded, reloaded.links[1]);
     editor.editProject(reloaded, reloaded.links[1], RemoveLink("b1"));
-    check(editor.session == assembly && assembly.designProject == null && assembly.blueprintAssembly != null
+    check(editor.session == assembly && assembly.designProject == null
+      && assembly.extensions.get(BlueprintAssemblySession.DOC_KEY) != null
       && reloaded.links.length == 2, "Unlink discarded the open assembly");
     editor.switchTab(0);
     editor.editProject(reloaded, reloaded.links[0], AddLink("Motor", "motor.assembly.hxon"));
@@ -235,8 +239,8 @@ class DesignProjectTests {
       check(starter.path == target && starter.links[0].kind == kind && !editor.documents.blocked(),
         "Failed to open " + title + " " + editor.documents.error);
       check(switch kind {
-        case Building: editor.session.architecture != null;
-        case Assembly: editor.session.blueprintAssembly != null;
+        case Building: editor.session.extensions.get(ArchitectureSession.DOC_KEY) != null;
+        case Assembly: editor.session.extensions.get(BlueprintAssemblySession.DOC_KEY) != null;
         case Part: editor.session.scene.cad.part != null;
       }, "Wrong editor for " + title);
       final reopened = app.persistence.DesignProject.inspect(target) ?? throw Exception("Missing startup design");
@@ -256,7 +260,7 @@ class DesignProjectTests {
       defer session.dispose();
       session.openLinked(project.read(link.id));
       check(session.path == project.location(link) && !session.isDirty(), "Example did not open: " + link.label);
-      final assembly = session.blueprintAssembly;
+      final assembly = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
       check((link.kind == Assembly) == (assembly != null), "Wrong editor for " + link.label);
       if (assembly != null) check(assembly.evaluated()?.hasErrors() == false, "Example has errors: " + link.label);
     }

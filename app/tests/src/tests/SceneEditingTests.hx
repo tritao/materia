@@ -1014,7 +1014,7 @@ import app.scene.GeneratedMeshes;
     final lifecycleSimulation = ApplicationSimulation(lifecycleWorld);
     final lifecycleRemote = ReplayRobot("remote/lifecycle", RobotRecording());
     lifecycleWorld.attach(lifecycleRemote);
-    check(lifecycleSimulation.rebuild(lifecycleSession.sensors, lifecycleSession.scene),
+    check(lifecycleSimulation.rebuild(SensorConfiguration.of(lifecycleSession), lifecycleSession.scene),
       "lifecycle fixture builds a simulation");
     lifecycleSession.beforeReplace = lifecycleSimulation.clear;
     lifecycleSession.newDocument();
@@ -1034,18 +1034,20 @@ import app.scene.GeneratedMeshes;
     final documentPath = directory + "/robot.materia.json";
     final recordingPath = directory + "/robot.mcap";
     final session = ProjectDocumentSession();
-    final rate = PropertyBinding(property(session.sensors.properties(), "rate"), session.sensors.context());
+    final rate = PropertyBinding(property(SensorConfiguration.of(session).properties(), "rate"),
+      SensorConfiguration.of(session).context());
     final mountXProperty =
-      [for (property in session.sensors.properties()) if (property.id.endsWith(":position-x")) property][0];
-    final mountX = PropertyBinding(mountXProperty, session.sensors.context());
+      [for (property in SensorConfiguration.of(session).properties()) if (property.id.endsWith(":position-x"))
+      property][0];
+    final mountX = PropertyBinding(mountXProperty, SensorConfiguration.of(session).context());
     check((rate.apply(PropertyValue.Float(20.0))).isApplied(),
       "sensor workflow edits acquisition rate");
     check((mountX.apply(PropertyValue.Float(0.25))).isApplied(),
       "sensor workflow edits mount position");
-    check(session.sensors.selectRobot("materia/robot-b"), "sensor workflow adds a second robot target");
-    PropertyBinding(property(session.sensors.properties(),
-      "rate"), session.sensors.context()).apply(PropertyValue.Float(10.0));
-    final arm = session.sensors.model.addLink(Link("Arm", "arm"));
+    check(SensorConfiguration.of(session).selectRobot("materia/robot-b"), "sensor workflow adds a second robot target");
+    PropertyBinding(property(SensorConfiguration.of(session).properties(),
+      "rate"), SensorConfiguration.of(session).context()).apply(PropertyValue.Float(10.0));
+    final arm = SensorConfiguration.of(session).model.addLink(Link("Arm", "arm"));
     // The COM shares the X-axis joint's Y coordinate below, so gravity does
     // not mask the commanded arm motion with a static torque around that axis.
     arm.mass = 2.5;
@@ -1053,7 +1055,8 @@ import app.scene.GeneratedMeshes;
     arm.inertiaTensor = [2.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 4.0];
     arm.visualGeometry = "geometry/arm-visual";
     arm.collisionGeometry = "geometry/arm-collision";
-    final joint = Joint("Arm joint", JointType.Revolute, session.sensors.model.links[0], arm, "joint/arm");
+    final joint = Joint("Arm joint", JointType.Revolute, SensorConfiguration.of(session).model.links[0], arm,
+      "joint/arm");
     joint.limits.lower = -1.0;
     joint.limits.upper = 1.0;
     joint.limits.velocity = 2.0;
@@ -1061,35 +1064,38 @@ import app.scene.GeneratedMeshes;
     joint.parentFramePosition = [0.25, 0.0, 0.0];
     joint.childFramePosition = [0.0, 0.1, 0.0];
     joint.axis = [1.0, 0.0, 0.0];
-    session.sensors.model.addJoint(joint);
-    final armMount = session.sensors.model.addFrame(Frame("Arm LiDAR mount", arm, "arm/lidar"));
+    SensorConfiguration.of(session).model.addJoint(joint);
+    final armMount = SensorConfiguration.of(session).model.addFrame(Frame("Arm LiDAR mount", arm, "arm/lidar"));
     armMount.position = [0.4, 0.0, 0.0];
-    session.sensors.model.sensors[0].frame = armMount;
-    check(session.sensors.setRobotPose("materia/robot-b", [0.0, 3.0, 0.0], [0.0, 0.0, 0.0, 1.0]),
+    SensorConfiguration.of(session).model.sensors[0].frame = armMount;
+    check(SensorConfiguration.of(session).setRobotPose("materia/robot-b", [0.0, 3.0, 0.0], [0.0, 0.0, 0.0, 1.0]),
       "sensor workflow stores an explicit robot pose");
     check(session.isDirty(), "sensor edits dirty the application document");
     session.save(documentPath);
     session.open(documentPath);
-    check(session.sensors.configuredRobotIds().length == 2, "two robot configurations survive reload");
-    check(session.sensors.model.sensors[0].updateRate == 10.0,
+    check(SensorConfiguration.of(session).configuredRobotIds().length == 2, "two robot configurations survive reload");
+    check(SensorConfiguration.of(session).model.sensors[0].updateRate == 10.0,
       "selected second robot retains its independent sensor rate");
-    check(session.sensors.model.joints.length == 1, "joint topology survives reload");
-    final restoredJoint = session.sensors.model.joints[0];
+    check(SensorConfiguration.of(session).model.joints.length == 1, "joint topology survives reload");
+    final restoredJoint = SensorConfiguration.of(session).model.joints[0];
     check(restoredJoint.id == "joint/arm" && restoredJoint.parent.id == "base"
       && restoredJoint.child.id == "arm" && restoredJoint.limits.lower == -1.0
       && restoredJoint.limits.upper == 1.0
-      && restoredJoint.limits.effort == 3.0 && session.sensors.robotPosition("materia/robot-b")[1] == 3.0
-      && session.sensors.robotPosition("materia/robot")[1] == 0.0,
+      && restoredJoint.limits.effort == 3.0
+      && SensorConfiguration.of(session).robotPosition("materia/robot-b")[1] == 3.0
+      && SensorConfiguration.of(session).robotPosition("materia/robot")[1] == 0.0,
       "joint topology, effort limits, and robot pose survive reload");
-    check(session.sensors.model.links[1].mass == 2.5 && session.sensors.model.links[1].centerOfMass[1] == 0.1
-      && session.sensors.model.links[1].centerOfMass[2] == 0.3
-      && session.sensors.model.links[1].inertiaTensor[8] == 4.0
-      && session.sensors.model.links[1].visualGeometry == "geometry/arm-visual"
-      && session.sensors.model.links[1].collisionGeometry == "geometry/arm-collision"
+    check(SensorConfiguration.of(session).model.links[1].mass == 2.5
+      && SensorConfiguration.of(session).model.links[1].centerOfMass[1] == 0.1
+      && SensorConfiguration.of(session).model.links[1].centerOfMass[2] == 0.3
+      && SensorConfiguration.of(session).model.links[1].inertiaTensor[8] == 4.0
+      && SensorConfiguration.of(session).model.links[1].visualGeometry == "geometry/arm-visual"
+      && SensorConfiguration.of(session).model.links[1].collisionGeometry == "geometry/arm-collision"
       && restoredJoint.parentFramePosition[0] == 0.25
       && restoredJoint.childFramePosition[1] == 0.1 && restoredJoint.axis[0] == 1.0,
       "RobotModel v2 physical properties, geometry references, joint frames, and axis survive reload");
-    final compiled = RobotRuntimeCompiler.compile(session.sensors.model, materia.robot.profile.RobotProfile());
+    final compiled = RobotRuntimeCompiler.compile(SensorConfiguration.of(session).model,
+      materia.robot.profile.RobotProfile());
     check(compiled.links.length == 2 && compiled.links[1].mass == 2.5
       && compiled.joints[0].axis[0] == 1.0 && Present.of(compiled.identity).visualGeometry(1) == "geometry/arm-visual"
       && Present.of(compiled.identity).collisionGeometry(1) == "geometry/arm-collision",
@@ -1118,9 +1124,9 @@ import app.scene.GeneratedMeshes;
     try SensorConfiguration(legacyRecord) catch (error:Exception) legacyRejected = '$error'
       == "Unsupported robot authoring schema version";
     check(legacyRejected, "the robot authoring record rejects older unversioned formats");
-    session.sensors.selectRobot("materia/robot");
-    final restoredFrame = session.sensors.model.sensors[0].frame;
-    check(restoredFrame != null && session.sensors.model.sensors[0].updateRate == 20.0
+    SensorConfiguration.of(session).selectRobot("materia/robot");
+    final restoredFrame = SensorConfiguration.of(session).model.sensors[0].frame;
+    check(restoredFrame != null && SensorConfiguration.of(session).model.sensors[0].updateRate == 20.0
       && restoredFrame.position[0] == 0.25,
       "sensor settings survive document save and reload");
     session.scene.setVisible("tower", false);
@@ -1131,29 +1137,31 @@ import app.scene.GeneratedMeshes;
     final simulation = ApplicationSimulation(world);
     final monitor = ReplayRobot("monitor/remote", RobotRecording());
     world.attach(monitor);
-    check(simulation.rebuild(session.sensors, session.scene), "reloaded robots build one shared simulation");
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene),
+      "reloaded robots build one shared simulation");
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.pending(session.sensors, session.scene), "backend selection requires an explicit rebuild");
+    check(simulation.pending(SensorConfiguration.of(session), session.scene),
+      "backend selection requires an explicit rebuild");
     simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
     check(world.robot("monitor/remote") == monitor, "shared rebuild leaves unrelated remote adapters attached");
     final appliedRevision = simulation.appliedRevision;
-    session.sensors.selectRobot("remote/readonly");
+    SensorConfiguration.of(session).selectRobot("remote/readonly");
     world.attach(ReplayRobot("remote/readonly", RobotRecording()));
-    session.sensors.setReadOnlyRobots(["remote/readonly", "monitor/remote"]);
-    check(!session.sensors.isEditable() && session.sensors.properties().length == 0,
+    SensorConfiguration.of(session).setReadOnlyRobots(["remote/readonly", "monitor/remote"]);
+    check(!SensorConfiguration.of(session).isEditable() && SensorConfiguration.of(session).properties().length == 0,
       "remote robot sensor targets are read-only");
-    check(!simulation.rebuild(session.sensors,
+    check(!simulation.rebuild(SensorConfiguration.of(session),
       session.scene) && simulation.appliedRevision == appliedRevision && world.robot("materia/robot") != null,
       "remote target rejection preserves active simulated robots");
-    check(session.sensors.removeRobotConfiguration("remote/readonly"),
+    check(SensorConfiguration.of(session).removeRobotConfiguration("remote/readonly"),
       "unsupported remote configuration can be removed without touching the live world");
     final remote = world.detach("remote/readonly");
     remote?.close();
-    session.sensors.selectRobot("materia/robot");
-    session.sensors.setReadOnlyRobots(["remote/readonly", "monitor/remote"]);
+    SensorConfiguration.of(session).selectRobot("materia/robot");
+    SensorConfiguration.of(session).setReadOnlyRobots(["remote/readonly", "monitor/remote"]);
     session.scene.setPosition("tower", 1, 0.5);
     simulation.start();
-    check(simulation.rebuild(session.sensors,
+    check(simulation.rebuild(SensorConfiguration.of(session),
       session.scene) && simulation.isRunning() && world.robot("monitor/remote") == monitor,
       "running scene rebuild preserves unrelated remote adapters");
     simulation.stop();
@@ -1169,7 +1177,7 @@ import app.scene.GeneratedMeshes;
         == "lidar") {
         for (value in frame.values.toArray()) {
           if (value
-            < session.sensors.model.sensors[0].maxRange) {
+            < SensorConfiguration.of(session).model.sensors[0].maxRange) {
             sawObstacle = true;
           }
         }
@@ -1198,7 +1206,7 @@ import app.scene.GeneratedMeshes;
       "recording retains observations for both simulated robots");
     final replay = ReplayRobot("materia/robot", loaded);
     final replayed = replay.streams().latestFrames();
-    check(replayed.length > 0 && replayed[0].sensorId == session.sensors.model.sensors[0].id,
+    check(replayed.length > 0 && replayed[0].sensorId == SensorConfiguration.of(session).model.sensors[0].id,
       "record/replay preserves configured sensor identity");
     check(replayed[0].mountPosition.get(0) == 0.25 && replayed[0].values.length > 0,
       "record/replay preserves sensor mount and measurements");
@@ -1214,7 +1222,7 @@ import app.scene.GeneratedMeshes;
 
     final mujocoWorld = RobotWorld();
     final mujocoSimulation = ApplicationSimulation(mujocoWorld, ApplicationSimulation.MUJOCO);
-    check(mujocoSimulation.rebuild(session.sensors, session.scene),
+    check(mujocoSimulation.rebuild(SensorConfiguration.of(session), session.scene),
       "MuJoCo-enabled tests require the MuJoCo backend to execute");
     mujocoSimulation.step();
     var mujocoObservation = mujocoSimulation.snapshot();
@@ -1264,16 +1272,16 @@ import app.scene.GeneratedMeshes;
       + 'effort: ${movedMounted.efforts.get(0)}, safety: ${movedMounted.safety})');
     final resetPosition = [0.4, 3.0, 0.6];
     final resetRotation = [0.0, Math.sin(0.2), 0.0, Math.cos(0.2)];
-    check(session.sensors.setRobotPose("materia/robot-b", resetPosition, resetRotation),
+    check(SensorConfiguration.of(session).setRobotPose("materia/robot-b", resetPosition, resetRotation),
       "sensor workflow stores a 3D robot pose");
     session.save(documentPath);
     session.open(documentPath);
-    check(mujocoSimulation.rebuild(session.sensors, session.scene),
+    check(mujocoSimulation.rebuild(SensorConfiguration.of(session), session.scene),
       "MuJoCo rebuild applies the persisted 3D robot pose");
     check(mujocoSimulation.reset(), "MuJoCo simulation resets through the shared lifecycle");
     final resetRobot = mujocoSimulation.visualState()[1];
-    final persistedPosition = session.sensors.robotPosition("materia/robot-b");
-    final persistedRotation = session.sensors.robotRotation("materia/robot-b");
+    final persistedPosition = SensorConfiguration.of(session).robotPosition("materia/robot-b");
+    final persistedRotation = SensorConfiguration.of(session).robotRotation("materia/robot-b");
     for (axis in 0...3) {
       check(Math.abs(resetRobot.position[axis] - persistedPosition[axis]) < 0.00001,
         'MuJoCo reset restores persisted robot position axis $axis');
@@ -1362,7 +1370,7 @@ import app.scene.GeneratedMeshes;
       return found;
     }
     app.scene.createRectangle();
-    check(app.simulation.rebuild(app.session.sensors, app.scene, app.session.surfaces.simulation),
+    check(app.simulation.rebuild(SensorConfiguration.of(app.session), app.scene, app.session.surfaces.simulation),
       "chrome test builds a shared simulation: " + app.simulation.error);
     var root = submit();
     var top = stateChip(root);

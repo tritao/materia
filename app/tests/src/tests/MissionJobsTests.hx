@@ -13,6 +13,7 @@ import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
 import materia.project.scene.ProjectVariants;
 import materia.sim.ui.MissionPanel;
+import materia.sim.ui.SensorConfiguration;
 
 @:access(app.EditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {
@@ -119,7 +120,8 @@ import materia.sim.ui.MissionPanel;
     check(!controller.isLoading() && controller.snapshot().error != null, "failed preparation is reported");
     check(editor.session.document == originalDocument && editor.session.projectVariant == "single-seam",
       "failed job preserves document and selection");
-    check(editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation),
+    check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+      editor.session.surfaces.simulation),
       "simulation fixture builds: " + editor.simulation.error);
     check(!controller.snapshot().switchAllowed, "paused simulation locks job switching");
     controller.select("complete");

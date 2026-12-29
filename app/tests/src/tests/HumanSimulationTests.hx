@@ -4,6 +4,7 @@ import app.EditorApp;
 import app.Present;
 import haxeon.ui.FontCollection;
 import materia.sim.SimSession;
+import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.TwoRobotSetupScript;
 import materia.spatial.Transform3;
 
@@ -31,8 +32,10 @@ class HumanSimulationTests {
       {setupScript: TwoRobotSetupScript.REFERENCE});
     editor.panels.enableCharacterPreview(requirePath(TestPaths.of("sim/anim/assets/quaternius/worker.glb")));
     editor.tick();
-    check(editor.simulation.pending(editor.session.sensors, editor.scene), "a new person requires a rebuild");
-    check(editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation),
+    check(editor.simulation.pending(SensorConfiguration.of(editor.session), editor.scene),
+      "a new person requires a rebuild");
+    check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+      editor.session.surfaces.simulation),
       "the simulation builds with a person: " + editor.simulation.error);
     final session = editor.simulation.activeSession();
     check(session != null, "the application simulation has a session");

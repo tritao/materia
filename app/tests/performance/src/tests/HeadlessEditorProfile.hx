@@ -25,6 +25,7 @@ import materia.scene.PerspectiveCamera.PerspectiveRay;
 import materia.scene.SceneView;
 import materia.scene.SpatialIndex;
 import materia.scene.Transform;
+import materia.sim.ui.SensorConfiguration;
 import std.json.Json;
 import std.memory.Collector;
 
@@ -1173,19 +1174,20 @@ private typedef InputProbe = {
     candidate.dispose();
     action(actions, "undo-1000-edits", 0);
 
-    editor.session.sensors.model.collisionApproximation = CollisionApproximation.None;
+    SensorConfiguration.of(editor.session).model.collisionApproximation = CollisionApproximation.None;
     for (index in 1...500) {
-      final link = editor.session.sensors.model.addLink(materia.robot.model.Link("Profile link " + index,
+      final link =
+        SensorConfiguration.of(editor.session).model.addLink(materia.robot.model.Link("Profile link " + index,
         "profile/link-" + index));
       final joint = materia.robot.model.Joint("Profile joint " + index,
         materia.robot.model.JointType.Fixed,
-        editor.session.sensors.model.links[index - 1],
+        SensorConfiguration.of(editor.session).model.links[index - 1],
         link,
         "profile/joint-" + index);
       joint.childFramePosition = [0.1, 0.0, 0.0];
-      editor.session.sensors.model.addJoint(joint);
+      SensorConfiguration.of(editor.session).model.addJoint(joint);
     }
-    if (!editor.simulation.rebuild(editor.session.sensors,
+    if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session),
       editor.scene)) {
       throw "500-link simulation profile could not build: " + editor.simulation.error;
     }

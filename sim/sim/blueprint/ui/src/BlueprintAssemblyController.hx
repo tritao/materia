@@ -66,9 +66,6 @@ class BlueprintAssemblyController {
   @:borrowed public static function geometryCacheOf(session:DocumentSessionSurface):Null<BlueprintGeometryCache>
     return session.extensions.get(BlueprintSessionResources.DOC_KEY)?.geometryCache;
 
-  public static function clearResources(session:DocumentSessionSurface):Void
-    session.extensions.get(BlueprintSessionResources.DOC_KEY)?.reset();
-
   public static function setAssetStore(session:DocumentSessionSurface, value:Null<AssetStore>):Void {
     final resources = session.extensions.get(BlueprintSessionResources.DOC_KEY);
     if (resources != null) {

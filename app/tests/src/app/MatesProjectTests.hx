@@ -51,7 +51,8 @@ class MatesProjectTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(asmPath);
-    final bp = session.blueprintAssembly ?? throw Exception("Missing BlueprintAssemblySession");
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY)
+      ?? throw Exception("Missing BlueprintAssemblySession");
     final opened = bp.evaluated() ?? throw Exception("Missing evaluated ADR-006 assembly");
 
     // 1. Planar + coaxial mates seat the pin in the bore and infer a Revolute joint automatically.
@@ -89,7 +90,7 @@ class MatesProjectTests {
     final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     reopened.open(asmPath);
-    final reopenedPin = reopened.blueprintAssembly?.evaluated()?.occurrence("pin")?.pose
+    final reopenedPin = reopened.extensions.get(BlueprintAssemblySession.DOC_KEY)?.evaluated()?.occurrence("pin")?.pose
       ?? throw Exception("Missing reopened pin pose");
     check(reopenedPin.positionError(dragged) < 1e-3 && reopenedPin.rotationErrorRad(dragged) < 1e-3,
       "reopened ADR-006 pin-plate keeps committed pose");

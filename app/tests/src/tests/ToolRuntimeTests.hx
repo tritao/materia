@@ -15,6 +15,7 @@ import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.AssemblyRobotBuilder;
+import materia.sim.ui.SensorConfiguration;
 import std.Int64;
 
 /** Physical runtime ownership before the mission exchange state machine is enabled. */
@@ -271,7 +272,7 @@ class ToolRuntimeTests {
     final world = RobotWorld();
     final application = ApplicationSimulation(world, backend);
     defer application.dispose();
-    check(application.rebuild(document.sensors, document.scene, document.surfaces.simulation),
+    check(application.rebuild(SensorConfiguration.of(document), document.scene, document.surfaces.simulation),
       "automatic changer startup: " + application.error);
     check(application.simulatedIds.length == 3 && application.assemblyParts.length == 6
       && application.simulatedObjects.length == 0,

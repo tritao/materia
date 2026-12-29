@@ -1,6 +1,7 @@
 package tests;
 
 import app.project.ProjectDocumentSession;
+import materia.bim.ui.ArchitectureSession;
 import materia.cad.parametric.DefinitionInput;
 import materia.cad.parametric.TypedProperty;
 
@@ -47,7 +48,7 @@ class BimEditorProjectionTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
-    final editing = session.architecture ?? throw Exception("Missing building");
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY) ?? throw Exception("Missing building");
     final scene = session.scene;
     function at(id:String):materia.project.scene.SceneObjectData
       return scene.records().find(r -> r.id == id) ?? throw Exception("Missing 3D object " + id);
@@ -132,7 +133,8 @@ class BimEditorProjectionTests {
     check(session.document.undo() && editing.accepted == source, "showing them is not an edit");
 
     session.newBuilding("Empty");
-    check(session.architecture?.hasServices() == false && session.architecture?.shownServices() == null,
+    check(session.extensions.get(ArchitectureSession.DOC_KEY)?.hasServices() == false
+      && session.extensions.get(ArchitectureSession.DOC_KEY)?.shownServices() == null,
       "a building without services shows none");
   }
 

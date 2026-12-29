@@ -11,6 +11,7 @@ import materia.project.scene.RepositoryFiles;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.MissionController;
 import materia.sim.ui.MissionPanel;
+import materia.sim.ui.SensorConfiguration;
 import materia.toolpath.motion.CncSessionProvider;
 
 /** Execute the shared setup on both actual machine configurations, not a substitute axis fixture. */
@@ -180,7 +181,7 @@ class MillMissionTests {
       check(find(empty, "This project has no machining or print program.") && !find(empty, "Ready · Play to start"),
         id + " empty document clears prior source");
       uiEditor.dispose();
-      check(simulation.rebuild(session.sensors,
+      check(simulation.rebuild(SensorConfiguration.of(session),
         session.scene, session.surfaces.simulation), id + " simulation builds: " + simulation.error);
       println(id + " simulation ready");
       _ = std.io.Stdio.stdout().flush();

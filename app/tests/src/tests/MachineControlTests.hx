@@ -1,5 +1,6 @@
 package tests;
 
+import materia.sim.ui.SensorConfiguration;
 import app.core.testing.UiQuery;
 import app.Present;
 import app.project.ProjectDocumentSession;
@@ -473,7 +474,7 @@ import materia.sim.ui.MachineControlPanel;
     editor.documentChanged();
     MachineControlModel.set(session.surfaces.machine, "x", 25, true);
     check(!panel.hasLiveReadings(), "nothing is live before a simulation");
-    check(editor.simulation.rebuild(editor.session.sensors, editor.scene, session.surfaces.simulation),
+    check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene, session.surfaces.simulation),
       "machine simulation builds: " + editor.simulation.error);
     editor.workspace.activate("machine-control");
     function shows(text:String):Bool return UiQuery.labels(editor.submit(frame)).contains(text);
@@ -510,7 +511,7 @@ import materia.sim.ui.MachineControlPanel;
     _ = editor.commands.execute("editor.next-tab");
     check(editor.activeTabIndex == 0 && !shows("Stop simulation and switch?"), "no simulation, no question");
     check(!panel.hasLiveReadings(), "live readouts end with the simulation");
-    check(editor.simulation.rebuild(editor.session.sensors, editor.scene, session.surfaces.simulation),
+    check(editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene, session.surfaces.simulation),
       "the machine simulates again");
     editor.switchTab(1);
     check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "a direct switch stays immediate");

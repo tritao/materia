@@ -14,6 +14,7 @@ import materia.process.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverW
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.robot.tool.ScrewdriverContract;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 import materia.spatial.Transform3;
 import std.Int64;
 
@@ -226,7 +227,7 @@ class ToolProcessRuntimeTests {
       document.dispose();
     }
     document.openGeneratedProject(scene(mounted), "");
-    check(application.rebuild(document.sensors, document.scene, document.surfaces.simulation),
+    check(application.rebuild(SensorConfiguration.of(document), document.scene, document.surfaces.simulation),
       'Mounted $mounted startup on backend $backend: ${application.error}');
     final physical = application.simulation;
     final space = application.space;

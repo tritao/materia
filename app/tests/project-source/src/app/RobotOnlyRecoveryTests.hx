@@ -5,6 +5,7 @@ import app.simulation.ApplicationSimulation;
 import materia.cnc.controller.RobotCellAlarm;
 import materia.machine.robotics.CobotClass;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 
 /** Local safety recovery must not invent a CNC reset wire in a robot-only project. */
 class RobotOnlyRecoveryTests {
@@ -27,7 +28,7 @@ class RobotOnlyRecoveryTests {
         session.dispose();
       }
       session.openGeneratedProject(generated, null);
-      if (!simulation.rebuild(session.sensors,
+      if (!simulation.rebuild(SensorConfiguration.of(session),
         session.scene, session.surfaces.simulation)) {
         throw 'Robot recovery rebuild: ${simulation.error}';
       }

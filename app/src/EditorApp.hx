@@ -1,5 +1,6 @@
 package app;
 
+import materia.sim.ui.SensorConfiguration;
 import app.core.ui.HxonCodeFont;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
@@ -126,7 +127,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     final viewport = perspectiveViewport;
     if (viewport != null) PresentationViewportController.closeSection(viewport, fitAll);
   }
-  public function isSimulationPending():Bool return simulation.pending(session.sensors, scene);
+  public function isSimulationPending():Bool return simulation.pending(SensorConfiguration.of(session), scene);
   public function themeTokens():haxeon.ui.theme.ThemeTokens return appearance.theme.tokens;
   public function isDocumentBlocked():Bool return documents.blocked();
   public function copyToClipboard(text:String):Void ui.clipboard.writeText(text);

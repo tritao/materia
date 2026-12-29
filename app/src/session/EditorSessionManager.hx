@@ -240,7 +240,7 @@ class EditorSessionManager {
     }
     if (app.session.designProject == null) app.workspace.close("design-documents");
     else app.workspace.open("design-documents", "hierarchy");
-    if (app.session.availableVariants.length == 0) app.workspace.close("project-variants");
+    if (app.session.surfaces.variants.availableVariants.length == 0) app.workspace.close("project-variants");
     else app.workspace.open("project-variants", "inspector");
   }
 

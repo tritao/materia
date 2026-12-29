@@ -4,6 +4,7 @@ import app.EditorApp;
 import app.Present;
 import materia.human.sim.HumanWorkerSignals;
 import materia.human.sim.WorkforceSessionProvider;
+import materia.sim.ui.SensorConfiguration;
 
 /** Runs the saved worker document in the application's shared SimKit session. */
 class WorkerDemoTests {
@@ -28,7 +29,7 @@ class WorkerDemoTests {
     motionCodec();
     final editor = EditorApp();
     editor.enableWorkerDemo();
-    if (editor.session.sensors.model.links[1].collisionShapes.length
+    if (SensorConfiguration.of(editor.session).model.links[1].collisionShapes.length
       != 1) {
       throw "Saved arm collision shape did not survive document loading";
     }
@@ -71,7 +72,7 @@ class WorkerDemoTests {
       if (sawRack && !signals.zones.contains("worker-demo-rack")) leftRack = true;
       inRackAtEnd = signals.zones.contains("worker-demo-rack");
       if (signals.zones.contains("worker-demo-table")) sawTable = true;
-      final distance = signals.separation.get(editor.session.sensors.robotId);
+      final distance = signals.separation.get(SensorConfiguration.of(editor.session).robotId);
       if (distance == null || !Math.isFinite(distance)) throw "Robot separation is unavailable";
       separationCount++;
       minSeparation = Math.min(minSeparation, distance);
@@ -153,7 +154,7 @@ class WorkerDemoTests {
     if (original == null) throw "Worker data missing";
     editor.scene.workers.setWorkerData("worker-demo", {asset: original.asset, job: "{broken", zones: original.zones});
     for (_ in 0...2) {
-      if (!editor.simulation.rebuild(editor.session.sensors,
+      if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session),
         editor.scene, editor.session.surfaces.simulation)) {
         throw "Malformed job prevented a recoverable simulation rebuild";
       }
@@ -172,7 +173,7 @@ class WorkerDemoTests {
       zones: ["missing-zone"]
     });
     for (_ in 0...2) {
-      if (!editor.simulation.rebuild(editor.session.sensors,
+      if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session),
         editor.scene, editor.session.surfaces.simulation)) {
         throw "Unknown worker zone prevented simulation rebuild";
       }
@@ -216,7 +217,7 @@ class WorkerDemoTests {
     for (_ in 0...3) {
       try editor.scene.syncRenderContributors() catch (error:Exception)
         throw 'Bad asset preview refresh failed: $error';
-      if (editor.simulation.rebuild(editor.session.sensors,
+      if (editor.simulation.rebuild(SensorConfiguration.of(editor.session),
         editor.scene, editor.session.surfaces.simulation)) {
         throw "Non-humanoid character unexpectedly rebuilt";
       }

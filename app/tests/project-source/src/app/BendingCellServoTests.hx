@@ -13,6 +13,7 @@ import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionSessionProvider;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
@@ -36,7 +37,7 @@ class BendingCellServoTests {
     }
     project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    if (!simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation))
+    if (!simulation.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation))
       throw 'Servo replay builds: ${simulation.error}';
     final mission = MissionSessionProvider.player(simulation);
     if (mission == null) throw "Servo replay lost its robot";

@@ -14,6 +14,7 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.bim.ui.ArchitectureSession;
 import materia.machine.ui.CadExtrusionModel;
 import materia.machine.ui.ExtrusionBrowser;
 import materia.machine.ui.ExtrusionEditing;
@@ -891,7 +892,7 @@ class ExtrusionLibraryTests {
     final house = folder + "/house.hxon";
     Files.writeText(house, Files.readText(TestPaths.of("aec/arch/examples/house.hxon")).unwrap()).unwrap();
     editor.openPathInNewTab(house);
-    check(editor.session.architecture != null, "The building opened");
+    check(editor.session.extensions.get(ArchitectureSession.DOC_KEY) != null, "The building opened");
     final reason = ExtrusionLibraryPanel.lockReason(editor.panels.extrusion);
     check(reason != null && reason.contains("building"), "The lock names the document type: " + reason);
   }

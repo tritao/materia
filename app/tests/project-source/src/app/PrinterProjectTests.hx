@@ -1,5 +1,6 @@
 package app;
 
+import materia.sim.ui.SensorConfiguration;
 import app.core.testing.UiQuery;
 import app.ProjectSourceTestSupport.check;
 import app.headless.MateriaProjectRunner;
@@ -164,7 +165,7 @@ class PrinterProjectTests {
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the printer builds in the shared simulation: " + simulation.error);
     simulation.step();
 
@@ -261,7 +262,7 @@ class PrinterProjectTests {
       final world = RobotWorld();
       final simulation = ApplicationSimulation(world);
       simulation.setBackend(backend);
-      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         "the printer builds: " + simulation.error);
       final members =
         [for (item in definition.occurrences) if (item.id.startsWith("side") || (item.id.startsWith("cross")
@@ -454,7 +455,7 @@ class PrinterProjectTests {
       final simulation = ApplicationSimulation(world);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       simulation.setTimestep(dt);
-      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         "the printer builds: " + simulation.error);
       final bed = model.links.indexOf([for (joint in model.joints) if (joint.id == "z") joint][0].child);
       // The bed's height as built (where the device powers on and its motors hold it), then at 0.1, 1, 3, 10, 30 and 100 s.
@@ -500,7 +501,7 @@ class PrinterProjectTests {
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world);
     simulation.setBackend(backend);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the printer builds: " + simulation.error);
     final player = PrintSessionProvider.player(simulation);
     final job = PrintJobCapability.of(session.surfaces.machine);
@@ -828,7 +829,7 @@ class PrinterProjectTests {
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world);
     simulation.setBackend(backend);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the cube printer builds: " + simulation.error);
     final player = PrintSessionProvider.player(simulation);
     final job = PrintJobCapability.of(session.surfaces.machine);
@@ -971,7 +972,7 @@ class PrinterProjectTests {
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       // A tick of a millisecond: the carriage rings at 53 Hz, which a tick of 10 ms cannot see.
       simulation.setTimestep(0.001);
-      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         "the printer builds: " + simulation.error);
       final player = PrintSessionProvider.player(simulation);
       if (player == null) throw "the printer has no print player";
@@ -1611,7 +1612,7 @@ class PrinterProjectTests {
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the plotter builds in the shared simulation: " + simulation.error);
     final player = materia.machine.process.program.MachineProgramSessionProvider.player(simulation);
     if (player == null) throw "the generated plotter has no app program player";

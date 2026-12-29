@@ -1,5 +1,6 @@
 package materia.sim.blueprint.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.cad.parametric.DocumentHxon;
 import materia.cad.parametric.PartComponent;
 import materia.project.authoring.ProjectReader;
@@ -25,8 +26,18 @@ interface FamilyPublishHost {
   public function applyAndSave(nextSource:String):Void;
 }
 
+/** The draft of the open document's part, kept in its session extensions. */
+class FamilyDraftSlot {
+  @:unobservable public var draft:Null<FamilyDraft> = null;
+
+  public function new() {}
+}
+
 /** A selection on a specific part revision. Publishing writes the self-describing interface into `.part.hxon`. */
 class FamilyDraft implements FamilyPublishDraft implements Observable {
+  public static final DOC_KEY = ExtensionKey<FamilyDraftSlot>("blueprint.family-draft",
+    raw -> raw as? FamilyDraftSlot);
+
   public final inputs:Array<{id:String, name:String}> = [];
   public var expanded:Bool = false;
   public var base:Bool = false;

@@ -1,5 +1,6 @@
 package tests;
 
+import materia.sim.ui.SensorConfiguration;
 import app.core.testing.ContextView;
 import app.EditorApp;
 import app.core.ui.EditorWorkspaceLayout;
@@ -263,7 +264,7 @@ assembly "Live Workcell" {
     defer session.dispose();
     session.open(assemblyPath);
 
-    final bp = session.blueprintAssembly
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY)
       ?? throw Exception("ProjectDocumentSession did not open blueprintAssembly");
     check(!session.isDirty() && !session.canUndo() && !session.canRedo(), "fresh live session starts clean");
 
@@ -293,8 +294,10 @@ assembly "Live Workcell" {
 
     // Verify selectedId inspection routing through ProjectDocumentSession!
     session.scene.select(BlueprintScene.objectId("lug"));
-    check(session.selectedBlueprintTarget() == "lug", "selectedBlueprintTarget mapped blueprint:lug -> lug");
-    final inspectedLug = (session.inspectSelected() ?? throw Exception("Missing inspectSelected()")).unwrap();
+    check(BlueprintAssemblyController.selectedBlueprintTarget(session) == "lug",
+      "selectedBlueprintTarget mapped blueprint:lug -> lug");
+    final inspectedLug = (BlueprintAssemblyController.inspectSelected(session)
+      ?? throw Exception("Missing inspectSelected()")).unwrap();
     check(inspectedLug.length == 3, "inspectSelected() returned 3 exported Lug params");
 
     // 3. Edit via blueprintAssembly -> live 3D scene updates immediately!
@@ -349,7 +352,7 @@ assembly "Live Workcell" {
       null, {projectPath: manifestPath});
     defer editor.dispose();
 
-    final editorBp = editor.session.blueprintAssembly
+    final editorBp = editor.session.extensions.get(BlueprintAssemblySession.DOC_KEY)
       ?? throw Exception("EditorApp did not open linked ADR-006 assembly via blueprintAssembly");
     check(!editor.session.isDirty() && editor.session.designProject != null,
       "linked ADR-006 project opened cleanly in EditorApp");
@@ -454,7 +457,7 @@ assembly "Structural Live Cell" {
     defer session.dispose();
     session.open(assemblyPath);
 
-    final bp = session.blueprintAssembly
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY)
       ?? throw Exception("Expected blueprintAssembly on ProjectDocumentSession");
     check(session.scene.object(BlueprintScene.objectId("lug2")) == null, "lug2 absent before addComponent");
     check(!session.isDirty(), "starts clean");
@@ -643,7 +646,8 @@ assembly "Locked Drive Cell" {
     final docSession = ProjectDocumentSession(false);
     defer docSession.dispose();
     docSession.open(assemblyPath);
-    final docBp = docSession.blueprintAssembly ?? throw Exception("Expected docSession.blueprintAssembly");
+    final docBp = docSession.extensions.get(BlueprintAssemblySession.DOC_KEY)
+      ?? throw Exception("Expected docSession.blueprintAssembly");
     check(docBp.lockfilePath == lockPath && docBp.lockfileStatus()?.clean == true,
       "ProjectDocumentSession auto-detected and verified sibling materia.lock.hxon");
 
@@ -721,7 +725,7 @@ assembly "Locked Drive Cell" {
     defer session.dispose();
     check(session.openProject(manifestPath), 'ProjectDocumentSession.openProject returned false for $name');
 
-    final bp = session.blueprintAssembly
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY)
       ?? throw Exception('machines/$name did not open as live blueprintAssembly');
     check(session.designProject != null, 'machines/$name must attach designProject');
     check(!session.isDirty(), 'machines/$name should open clean');
@@ -793,7 +797,7 @@ assembly "Locked Drive Cell" {
       final editor = EditorApp(TestPaths.hostFonts(), Path.of(dir).join('$id.json').toString());
       defer editor.dispose();
       app.chrome.ExampleCatalog.open(editor, entry);
-      final bp = editor.session.blueprintAssembly
+      final bp = editor.session.extensions.get(BlueprintAssemblySession.DOC_KEY)
         ?? throw Exception('ExampleCatalog.open("$id") did not open live blueprintAssembly');
       final eval = bp.evaluated() ?? throw Exception('ExampleCatalog.open("$id") missing evaluated assembly');
       check(eval.unresolved.length == 0 && !eval.hasErrors(),
@@ -849,7 +853,7 @@ assembly "Locked Drive Cell" {
     defer world.close();
     final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
     defer sim.dispose();
-    check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       'picking-station MuJoCo rebuild failed: ${sim.error}');
     check(sim.error == null, 'picking-station MuJoCo error: ${sim.error}');
     for (_ in 0...10) sim.step();
@@ -889,7 +893,8 @@ assembly "Locked Drive Cell" {
     defer tendingWorld.close();
     final tendingSim = ApplicationSimulation(tendingWorld, ApplicationSimulation.MUJOCO);
     defer tendingSim.dispose();
-    check(tendingSim.rebuild(tendingSession.sensors, tendingSession.scene, tendingSession.surfaces.simulation),
+    check(tendingSim.rebuild(SensorConfiguration.of(tendingSession), tendingSession.scene,
+      tendingSession.surfaces.simulation),
       'machine-tending MuJoCo rebuild failed: ${tendingSim.error}');
     for (_ in 0...5) tendingSim.step();
     tendingSim.clear();
@@ -903,7 +908,7 @@ assembly "Locked Drive Cell" {
     defer xyzWorld.close();
     final xyzSim = ApplicationSimulation(xyzWorld, ApplicationSimulation.MUJOCO);
     defer xyzSim.dispose();
-    check(xyzSim.rebuild(xyzSession.sensors, xyzSession.scene, xyzSession.surfaces.simulation),
+    check(xyzSim.rebuild(SensorConfiguration.of(xyzSession), xyzSession.scene, xyzSession.surfaces.simulation),
       'xyz-stage MuJoCo rebuild failed: ${xyzSim.error}');
     for (_ in 0...5) xyzSim.step();
     xyzSim.clear();
@@ -972,7 +977,7 @@ assembly "Locked Drive Cell" {
     defer session.dispose();
     session.open(assemblyPath);
 
-    final bp = session.blueprintAssembly
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY)
       ?? throw Exception("Expected blueprintAssembly for revolute ADR-006 assembly");
     final simModel = BlueprintAssemblyController.simModelOf(session)
       ?? throw Exception("Expected blueprintSimModel compiled via AssemblyArticulationCompiler");
@@ -1053,7 +1058,7 @@ assembly "Locked Drive Cell" {
     defer world.close();
     final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
     defer sim.dispose();
-    check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       'revolute ADR-006 MuJoCo rebuild failed: ${sim.error}');
     check(sim.error == null, 'revolute ADR-006 MuJoCo error: ${sim.error}');
     for (_ in 0...10) sim.step();
@@ -1112,7 +1117,8 @@ assembly "Locked Drive Cell" {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(assemblyPath);
-    final bp = session.blueprintAssembly ?? throw Exception("Expected blueprintAssembly");
+    final bp = session.extensions.get(BlueprintAssemblySession.DOC_KEY)
+      ?? throw Exception("Expected blueprintAssembly");
     final lugInitial = session.scene.object(BlueprintScene.objectId("lug"))
       ?? throw Exception("Missing initial lug");
     near(lugInitial.depth, 0.012, "initial lug depth is 12mm", 0.0005);
@@ -1202,7 +1208,8 @@ assembly "Locked Drive Cell" {
     defer pickSession.dispose();
     check(pickSession.openProject(TestPaths.of("machines/picking-station/materia.project.hxon")),
       "open machines/picking-station");
-    final pickBp = pickSession.blueprintAssembly ?? throw Exception("Missing picking-station blueprintAssembly");
+    final pickBp = pickSession.extensions.get(BlueprintAssemblySession.DOC_KEY)
+      ?? throw Exception("Missing picking-station blueprintAssembly");
 
     final joints = pickBp.kinematicJoints();
     check(joints.length == 1 && joints[0].key == "j_tote_shuttle", "picking-station exposes j_tote_shuttle");
@@ -1274,7 +1281,8 @@ assembly "Locked Drive Cell" {
     defer tendSession.dispose();
     check(tendSession.openProject(TestPaths.of("machines/machine-tending/materia.project.hxon")),
       "open machines/machine-tending");
-    final tendBp = tendSession.blueprintAssembly ?? throw Exception("Missing machine-tending blueprintAssembly");
+    final tendBp = tendSession.extensions.get(BlueprintAssemblySession.DOC_KEY)
+      ?? throw Exception("Missing machine-tending blueprintAssembly");
     final tendJoints = tendBp.kinematicJoints();
     check(tendJoints.length == 1 && tendJoints[0].key == "j_tending_drawer" && tendJoints[0].home == 100.0,
       "machine-tending exposes j_tending_drawer with home=100mm");
@@ -1318,7 +1326,8 @@ assembly "Locked Drive Cell" {
     defer pickSession.dispose();
     check(pickSession.openProject(TestPaths.of("machines/picking-station/materia.project.hxon")),
       "open machines/picking-station for 3D gizmo test");
-    final pickBp = pickSession.blueprintAssembly ?? throw Exception("Missing picking-station blueprintAssembly");
+    final pickBp = pickSession.extensions.get(BlueprintAssemblySession.DOC_KEY)
+      ?? throw Exception("Missing picking-station blueprintAssembly");
     final pickGizmo = pickBp.jointGizmo;
 
     final handles = pickGizmo.gizmoHandles();
@@ -1489,7 +1498,8 @@ assembly "Locked Drive Cell" {
     final docSession = ProjectDocumentSession(false);
     defer docSession.dispose();
     docSession.open(asmPath);
-    final bp = docSession.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
+    final bp = docSession.extensions.get(BlueprintAssemblySession.DOC_KEY)
+      ?? throw Exception("Missing blueprintAssembly");
     final overlay = bp.integrityOverlay;
     final scene = docSession.scene;
 
@@ -1629,7 +1639,8 @@ assembly "Locked Drive Cell" {
       final docSession = ProjectDocumentSession(false);
       defer docSession.dispose();
       docSession.open(asmPath);
-      final bp = docSession.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
+      final bp = docSession.extensions.get(BlueprintAssemblySession.DOC_KEY)
+        ?? throw Exception("Missing blueprintAssembly");
       final scene = docSession.scene;
 
       // Baseline after initial OCCT compile of all 3 occurrences (ExtrusionFrame + Servo + .part.hxon drilled plate).
@@ -1810,10 +1821,12 @@ assembly "Locked Drive Cell" {
     var handles:Null<BlueprintViewportHandles> = null;
     try {
       docSession.open(asmPath);
-      final bp = docSession.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
+      final bp = docSession.extensions.get(BlueprintAssemblySession.DOC_KEY)
+        ?? throw Exception("Missing blueprintAssembly");
       final scene = docSession.scene;
       final frameSceneId = BlueprintScene.objectId("frm1");
-      handles = BlueprintViewportHandles(bp, docSession.scene, () -> docSession.blueprintAssembly == bp);
+      handles = BlueprintViewportHandles(bp, docSession.scene,
+        () -> docSession.extensions.get(BlueprintAssemblySession.DOC_KEY) == bp);
 
       final camera = PerspectiveCamera();
       camera.setTarget(0.0, 0.0, 0.375, 2.4);
@@ -1982,7 +1995,7 @@ assembly "Locked Drive Cell" {
       defer docSession.dispose();
       check(docSession.openProject(TestPaths.of("machines/picking-station/materia.project.hxon")),
         "open machines/picking-station for production exports");
-      final bp = docSession.blueprintAssembly
+      final bp = docSession.extensions.get(BlueprintAssemblySession.DOC_KEY)
         ?? throw Exception("Expected blueprintAssembly for picking-station");
       final evaluated = bp.evaluated() ?? throw Exception("Expected evaluated picking-station assembly");
       check(evaluated.resolved.length == 6, 'expected 6 resolved occurrences (got ${evaluated.resolved.length})');
@@ -2396,14 +2409,14 @@ assembly "Locked Drive Cell" {
       final docSession = ProjectDocumentSession(false);
       defer docSession.dispose();
       docSession.open(path1);
-      final bp1 = docSession.blueprintAssembly ?? throw Exception("Missing bp1");
+      final bp1 = docSession.extensions.get(BlueprintAssemblySession.DOC_KEY) ?? throw Exception("Missing bp1");
       check(bp1.compileCount == 2 && docSession.sharedBlueprintCache.size() == 2,
         'cell1 compiled 2 unique solids into sharedBlueprintCache '
         + '(compiles=${bp1.compileCount}, cache=${docSession.sharedBlueprintCache.size()})');
 
       // Switch to cell2 with identical part blueprints at different pose -> 0 OCCT compiles!
       docSession.open(path2);
-      final bp2 = docSession.blueprintAssembly ?? throw Exception("Missing bp2");
+      final bp2 = docSession.extensions.get(BlueprintAssemblySession.DOC_KEY) ?? throw Exception("Missing bp2");
       check(bp1.closed && !docSession.sharedBlueprintCache.closed,
         "switching documents closed bp1 while keeping sharedBlueprintCache warm");
       check(bp2.compileCount == 0 && docSession.sharedBlueprintCache.hits >= 2,
@@ -2502,9 +2515,11 @@ assembly "Locked Drive Cell" {
       final docSession = ProjectDocumentSession(false);
       defer docSession.dispose();
       docSession.open(asmPath);
-      final bp = docSession.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
+      final bp = docSession.extensions.get(BlueprintAssemblySession.DOC_KEY)
+        ?? throw Exception("Missing blueprintAssembly");
       final scene = docSession.scene;
-      final handles = BlueprintViewportHandles(bp, docSession.scene, () -> docSession.blueprintAssembly == bp);
+      final handles = BlueprintViewportHandles(bp, docSession.scene,
+        () -> docSession.extensions.get(BlueprintAssemblySession.DOC_KEY) == bp);
       defer handles.dispose();
 
       final carriageSceneId = BlueprintScene.objectId("carriage");
@@ -2640,7 +2655,7 @@ assembly "Locked Drive Cell" {
     final frame = LayoutFrame(1100, 800);
     final root = ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor,
       materia.cad.ui.MechanicalDrawingSession.of(editor), editor.scene.cad,
-      editor.session.blueprintAssembly, ctx)), frame);
+      editor.session.extensions.get(BlueprintAssemblySession.DOC_KEY), ctx)), frame);
     root.walk(node -> {
       final txt = node.text;
       if (txt != null && txt != "") collected.push(txt);
@@ -2661,7 +2676,7 @@ assembly "Locked Drive Cell" {
         null, {projectPath: xyzStagePath});
       defer editor.dispose();
 
-      final bp = editor.session.blueprintAssembly
+      final bp = editor.session.extensions.get(BlueprintAssemblySession.DOC_KEY)
         ?? throw Exception("EditorApp did not open xyz-stage as blueprintAssembly");
       final drawing = materia.cad.ui.MechanicalDrawingSession.of(editor);
 
@@ -2878,10 +2893,12 @@ assembly "Locked Drive Cell" {
       //    and typed MachiningJobAttachment validated against the Desktop CNC Router assembly!
       check(session.openDesignVariant(projectPath, "mount-plate"),
         "openDesignVariant opened cnc-router mount-plate variant");
-      check(session.blueprintAssembly != null, "openDesignVariant loaded blueprintAssembly");
+      check(session.extensions.get(BlueprintAssemblySession.DOC_KEY) != null,
+        "openDesignVariant loaded blueprintAssembly");
       check(session.projectVariant == "mount-plate", 'projectVariant set (got "${session.projectVariant}")');
-      check(session.attachedDocuments.length == 1 && session.attachedDocuments[0].endsWith("mount-plate.job.hxon"),
-        'attachedDocuments contains mount-plate.job.hxon (got ${session.attachedDocuments})');
+      check(ProjectSessionVariants.attachedDocumentPaths(session).length == 1
+        && ProjectSessionVariants.attachedDocumentPaths(session)[0].endsWith("mount-plate.job.hxon"),
+        'attachedDocuments contains mount-plate.job.hxon (got ${ProjectSessionVariants.attachedDocumentPaths(session)})');
       check(session.surfaces.contributors.attachedContributorRecords().length == 1
         && session.surfaces.contributors.attachedContributorRecords()[0].kind == "machining-job",
         "attachedContributors contains machining-job record");
@@ -2915,10 +2932,10 @@ assembly "Locked Drive Cell" {
 
       // 3. Opening a standalone .job.hxon routes through the same unified DocumentKindOpenerAdapter path!
       session.open(jobPath);
-      check(session.blueprintAssembly == null && session.projectVariant == null,
+      check(session.extensions.get(BlueprintAssemblySession.DOC_KEY) == null && session.projectVariant == null,
         "standalone .job.hxon replaced previous blueprint assembly and variant");
       check(session.surfaces.contributors.attachedContributorRecords().length == 1
-        && session.attachedDocuments.length == 1,
+        && ProjectSessionVariants.attachedDocumentPaths(session).length == 1,
         "standalone .job.hxon attached 1 contributor");
       final standaloneJob =
         ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
@@ -2930,9 +2947,9 @@ assembly "Locked Drive Cell" {
       // 4. Switching to a new blank document clears all attached contributors & payloads with zero stale state!
       session.newDocument();
       check(session.surfaces.contributors.attachedContributorRecords().length == 0
-        && session.attachedDocuments.length == 0
+        && ProjectSessionVariants.attachedDocumentPaths(session).length == 0
         && session.surfaces.contributors.attachedPayloads().length == 0 && session.projectVariant == null
-        && session.blueprintAssembly == null,
+        && session.extensions.get(BlueprintAssemblySession.DOC_KEY) == null,
         "newDocument cleared attachedContributors, attachedDocuments, payloads, variant, and blueprintAssembly");
     }
 
@@ -2957,7 +2974,8 @@ assembly "Locked Drive Cell" {
         "open cnc-router default variant");
       check(session.projectVariant == "mount-plate",
         'cnc-router default variant is mount-plate (got "${session.projectVariant}")');
-      check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "cnc-router lockfile remains Pinned");
+      check(session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.lockfileStatus()?.clean == true,
+        "cnc-router lockfile remains Pinned");
       final machining =
         ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? MachiningJobAttachment)
@@ -2969,7 +2987,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'cnc-router MuJoCo rebuild failed: ${sim.error}');
       check(sim.error == null, 'cnc-router MuJoCo error: ${sim.error}');
       final player = CncSessionProvider.declarativePlayer(sim)
@@ -3010,7 +3028,8 @@ assembly "Locked Drive Cell" {
         "open printer default variant");
       check(session.projectVariant == "calibration-cube",
         'printer default variant is calibration-cube (got "${session.projectVariant}")');
-      check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "printer lockfile remains Pinned");
+      check(session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.lockfileStatus()?.clean == true,
+        "printer lockfile remains Pinned");
       final printAtt =
         ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? PrintJobAttachment)
@@ -3022,7 +3041,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'printer MuJoCo rebuild failed: ${sim.error}');
       check(sim.error == null, 'printer MuJoCo error: ${sim.error}');
       check(!sim.collisionWarnings.contains(PrintSessionProvider.SKIPPED),
@@ -3059,7 +3078,8 @@ assembly "Locked Drive Cell" {
         "open foam-cutter default variant");
       check(session.projectVariant == "airfoil-cut",
         'foam-cutter default variant is airfoil-cut (got "${session.projectVariant}")');
-      check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "foam-cutter lockfile remains Pinned");
+      check(session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.lockfileStatus()?.clean == true,
+        "foam-cutter lockfile remains Pinned");
       final wireAtt =
         ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? WireCutJobAttachment)
@@ -3071,7 +3091,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'foam-cutter MuJoCo rebuild failed: ${sim.error}');
       check(sim.error == null, 'foam-cutter MuJoCo error: ${sim.error}');
       final player = WireCutSessionProvider.declarativePlayer(sim)
@@ -3156,7 +3176,7 @@ assembly "Locked Drive Cell" {
         'open ${mc.dir} default variant');
       check(session.projectVariant == mc.variantId,
         '${mc.dir} default variant is ${mc.variantId} (got "${session.projectVariant}")');
-      check(session.blueprintAssembly?.lockfileStatus()?.clean == true,
+      check(session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.lockfileStatus()?.clean == true,
         '${mc.dir} lockfile remains Pinned');
       final missionAtt =
         ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
@@ -3169,7 +3189,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         '${mc.dir} MuJoCo rebuild failed: ${sim.error}');
       check(sim.error == null, '${mc.dir} MuJoCo error: ${sim.error}');
       final player = MissionSessionProvider.declarativePlayer(sim)
@@ -3213,7 +3233,8 @@ assembly "Locked Drive Cell" {
         "open press-brake default variant");
       check(session.projectVariant == "u-channel",
         'press-brake default variant is u-channel (got "${session.projectVariant}")');
-      check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "press-brake lockfile remains Pinned");
+      check(session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.lockfileStatus()?.clean == true,
+        "press-brake lockfile remains Pinned");
       final pressAtt =
         ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? PressBrakeJobAttachment)
@@ -3225,7 +3246,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'press-brake MuJoCo rebuild failed: ${sim.error}');
       check(sim.error == null, 'press-brake MuJoCo error: ${sim.error}');
       final player = PressBrakeSessionProvider.declarativePlayer(sim)
@@ -3305,7 +3326,7 @@ assembly "Locked Drive Cell" {
         'projectFilePath exposes ${entry.relPath} (got $projectPath)');
       check(session.activeVariantId == entry.variantId,
         'activeVariantId == ${entry.variantId} (got ${session.activeVariantId})');
-      final variants = session.availableVariants;
+      final variants = session.surfaces.variants.availableVariants;
       check(variants.length == 1 && variants[0].id == entry.variantId && variants[0].rootId == entry.rootId
         && variants[0].attachedDocumentKinds.length == 1 && variants[0].attachedDocumentKinds[0] == entry.attKind
         && variants[0].attachedDocumentIds.length == 1 && variants[0].label != "" && variants[0].summary != "",
@@ -3319,7 +3340,7 @@ assembly "Locked Drive Cell" {
       defer session.dispose();
       check(session.openDesignVariant(TestPaths.of("machines/cnc-router/materia.project.hxon")),
         "open cnc-router for variant switching");
-      final originalBlueprint = session.blueprintAssembly;
+      final originalBlueprint = session.extensions.get(BlueprintAssemblySession.DOC_KEY);
       var beforeReplaceCalls = 0;
       final notified:Array<Null<String>> = [];
       session.beforeReplace = () -> beforeReplaceCalls++;
@@ -3330,11 +3351,11 @@ assembly "Locked Drive Cell" {
       check(session.activeVariantId == null && session.projectVariant == null,
         "bare root sets activeVariantId to null");
       check(session.surfaces.contributors.attachedContributorRecords().length == 0
-        && session.attachedDocuments.length == 0
+        && ProjectSessionVariants.attachedDocumentPaths(session).length == 0
         && ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? MachiningJobAttachment) == null,
         "bare root clears attachedContributors and machining payload");
-      check(session.blueprintAssembly == originalBlueprint,
+      check(session.extensions.get(BlueprintAssemblySession.DOC_KEY) == originalBlueprint,
         "same-root variant switch reuses open blueprintAssembly without unnecessary OCCT recompile");
       check(session.generation > genBeforeBare && beforeReplaceCalls == 1
         && notified.length == 1 && notified[0] == null,
@@ -3345,7 +3366,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'bare root MuJoCo rebuild failed: ${sim.error}');
       check(CncSessionProvider.declarativePlayer(sim) == null,
         "bare root installs no DeclarativeCncPlayer");
@@ -3362,7 +3383,7 @@ assembly "Locked Drive Cell" {
       check(beforeReplaceCalls == 2 && notified.length == 2 && notified[1] == "mount-plate",
         "switching back invoked beforeReplace and onVariantChanged");
 
-      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'restored mount-plate MuJoCo rebuild failed: ${sim.error}');
       final player = CncSessionProvider.declarativePlayer(sim)
         ?? throw Exception("restored mount-plate did not install DeclarativeCncPlayer");
@@ -3384,7 +3405,7 @@ assembly "Locked Drive Cell" {
 
       // Blank document clears project metadata and refuses switchDesignVariant.
       session.newDocument();
-      check(session.projectFilePath == null && session.availableVariants.length == 0
+      check(session.projectFilePath == null && session.surfaces.variants.availableVariants.length == 0
         && session.activeVariantId == null && session.switchDesignVariant("mount-plate").isErr(),
         "newDocument clears projectFilePath/availableVariants and switchDesignVariant returns Err");
     }
@@ -3419,14 +3440,16 @@ assembly "Locked Drive Cell" {
       final session = ProjectDocumentSession(false);
       defer session.dispose();
       check(session.openDesignVariant(projPath), "open multi-root project");
-      check(session.activeVariantId == "alpha" && session.availableVariants.length == 2
-        && session.blueprintAssembly?.assembly?.name == "Alpha Frame",
+      check(session.activeVariantId == "alpha" && session.surfaces.variants.availableVariants.length == 2
+        && session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.assembly?.name == "Alpha Frame",
         "multi-root opened alpha variant");
       check(session.switchDesignVariant("beta").isOk(), "switch multi-root to beta");
-      check(session.activeVariantId == "beta" && session.blueprintAssembly?.assembly?.name == "Beta Frame",
+      check(session.activeVariantId == "beta"
+        && session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.assembly?.name == "Beta Frame",
         "multi-root switched root assembly to Beta Frame");
       check(session.switchDesignVariant(null).isOk(), "switch multi-root to bare root");
-      check(session.activeVariantId == null && session.blueprintAssembly?.assembly?.name == "Alpha Frame",
+      check(session.activeVariantId == null
+        && session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.assembly?.name == "Alpha Frame",
         "bare root restored project default root Alpha Frame");
     }
 
@@ -3448,7 +3471,7 @@ assembly "Locked Drive Cell" {
       _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(cncJob));
       check(CncJobCapability.of(session.surfaces.machine) == cncJob
         && session.surfaces.contributors.attachedDocumentsOfKind(CncJobCapability.KIND).length == 1
-        && session.attachedDocuments.length == 0,
+        && ProjectSessionVariants.attachedDocumentPaths(session).length == 0,
         "programmatic CncJobCapability attaches cleanly without polluting attachedDocuments paths");
       check(session.surfaces.contributors.detachCapabilitiesOfKind(CncJobCapability.KIND) == 1
         && CncJobCapability.of(session.surfaces.machine) == null,
@@ -3893,7 +3916,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'coupled MuJoCo Play rebuild failed: ${sim.error}');
       for (_ in 0...10) sim.step();
       final snap = sim.capturePresentationSnapshot();
@@ -3906,7 +3929,8 @@ assembly "Locked Drive Cell" {
       sim.clear();
 
       // 2. Step AssemblySimBridge directly on MuJoCo backend: driving j_z_left & j_gear_a moves coupled followers!
-      final bpSession = session.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
+      final bpSession = session.extensions.get(BlueprintAssemblySession.DOC_KEY)
+        ?? throw Exception("Missing blueprintAssembly");
       final bridge = AssemblySimBridge.fromModel(simModel, AssemblyBackend.Mujoco).unwrap();
       defer bridge.dispose();
       final converged = bridge.driveToTargetsAuthoring(["j_z_left" => 50.0, "j_gear_a" => 30.0], 400, 1e-3);
@@ -4090,7 +4114,8 @@ assembly "Locked Drive Cell" {
       defer session.dispose();
       session.open(asmPath);
 
-      final bpSession = session.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
+      final bpSession = session.extensions.get(BlueprintAssemblySession.DOC_KEY)
+        ?? throw Exception("Missing blueprintAssembly");
       final opened = bpSession.evaluated() ?? throw Exception("Missing evaluated assembly");
       check(opened.inferredJoints.length == 2,
         'expected 2 inferred joints, got ${opened.inferredJoints.length}');
@@ -4124,7 +4149,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      check(sim.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
         'Inferred-joint MuJoCo Play rebuild failed: ${sim.error}');
       for (_ in 0...10) sim.step();
       final snap = sim.capturePresentationSnapshot();

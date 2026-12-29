@@ -167,7 +167,8 @@ import std.fs.Files;
     final copy = folder + "/house.hxon";
     Files.writeText(copy, Files.readText(TestPaths.of("aec/arch/examples/house.hxon")).unwrap()).unwrap();
     editor.documents.requestOpenPath(copy);
-    final editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
+    final editing:ArchitectureSession = editor.session.extensions.get(ArchitectureSession.DOC_KEY)
+      ?? throw "No building";
     final sheets = editing.sheets;
     editing.setTool("Sheet");
     if (editing.plan.binding.value.sheet.length == 0) sheets.add(editing, false);
@@ -239,7 +240,8 @@ import std.fs.Files;
     final copy = folder + "/house.hxon";
     Files.writeText(copy, Files.readText(TestPaths.of("aec/arch/examples/house.hxon")).unwrap()).unwrap();
     editor.documents.requestOpenPath(copy);
-    final editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
+    final editing:ArchitectureSession = editor.session.extensions.get(ArchitectureSession.DOC_KEY)
+      ?? throw "No building";
     final panel = MaterialPanel();
     final count = editing.plan.binding.value.material.length;
     panel.show("", "");

@@ -7,6 +7,7 @@ import materia.machine.ui.CncWorkbench;
 import materia.sim.runtime.SimulationRuntime;
 import materia.sim.ui.LiveControls;
 import materia.sim.ui.MachineControlModel;
+import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationWorkbench;
 
 /** Simulation lifecycle, background build/stop jobs, kinematic preview, and runtime polling for `EditorApp`. */
@@ -27,7 +28,7 @@ class SimulationSessionController {
     if (app.simulation.supportsBackgroundBuild(app.scene.simulated, app.session.surfaces.simulation)) {
       state.resumeAfterSimulationBuild = app.simulation.isRunning();
       state.afterSimulationBuild = after;
-      final job = SimulationBuildJob(app.simulation, app.session.sensors, app.scene.simulated,
+      final job = SimulationBuildJob(app.simulation, SensorConfiguration.of(app.session), app.scene.simulated,
         app.session.surfaces.simulation, app.hostContext?.events);
       state.simulationBuild = job;
       state.simulationBuildPhase = job.control.currentPhase();
@@ -35,7 +36,7 @@ class SimulationSessionController {
       return;
     }
     #end
-    if (app.simulation.rebuild(app.session.sensors, app.scene, app.session.surfaces.simulation)) {
+    if (app.simulation.rebuild(SensorConfiguration.of(app.session), app.scene, app.session.surfaces.simulation)) {
       app.log("Shared simulation configuration applied");
       if (after != null) after();
     } else {

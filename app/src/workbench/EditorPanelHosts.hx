@@ -140,7 +140,7 @@ class SensorPanelAdapter extends ForwardingWorkbenchHost implements SensorPanelH
   }
 
   public var sensors:SensorConfiguration {
-    get return app.session.sensors;
+    get return SensorConfiguration.of(app.session);
   }
   public var machineSession:MachineDocumentSurface {
     get return app.session.surfaces.machine;

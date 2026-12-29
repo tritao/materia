@@ -1,5 +1,6 @@
 package app;
 
+import materia.sim.ui.SensorConfiguration;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.cnc.controller.RobotCellAlarm;
@@ -30,7 +31,7 @@ class RequiredFasteningTests {
         session.dispose();
       }
       session.openGeneratedProject(generated, null);
-      if (!simulation.rebuild(session.sensors,
+      if (!simulation.rebuild(SensorConfiguration.of(session),
         session.scene, session.surfaces.simulation)) {
         throw 'Required fastening rebuild: ${simulation.error}';
       }

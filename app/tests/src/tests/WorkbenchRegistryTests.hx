@@ -1,5 +1,6 @@
 package tests;
 
+import materia.sim.ui.SensorConfiguration;
 import app.EditorApp;
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
@@ -175,14 +176,14 @@ class WorkbenchRegistryTests {
 
     // Every building has workbenches of its own, and the first one's kind serves them all within the session.
     session.newBuilding("House");
-    final firstState = session.architecture ?? throw Exception("No building session");
+    final firstState = session.extensions.get(ArchitectureSession.DOC_KEY) ?? throw Exception("No building session");
     final first = StubArchitectureWorkbench(firstState);
     firstState.registerWorkbench(first);
     check(session.objectKinds.find("stub-kind") == first.kind
       && session.scene.objectKinds.find("stub-kind") == first.kind,
       "The building's kind is unknown to the editor");
     session.newBuilding("House");
-    final secondState = session.architecture ?? throw Exception("No building session");
+    final secondState = session.extensions.get(ArchitectureSession.DOC_KEY) ?? throw Exception("No building session");
     secondState.registerWorkbench(StubArchitectureWorkbench(secondState));
     check(session.objectKinds.find("stub-kind") == first.kind && session.objectKinds.all().length == count + 1,
       "A second building added the kind again");
@@ -207,10 +208,10 @@ class WorkbenchRegistryTests {
     defer scene.dispose();
     final simulation = ApplicationSimulation(RobotWorld());
     defer simulation.dispose();
-    _ = simulation.rebuild(session.sensors, scene, session.surfaces.simulation);
+    _ = simulation.rebuild(SensorConfiguration.of(session), scene, session.surfaces.simulation);
     check(recorder.phases == "", "An inactive workbench joined the simulation");
     bench.setActive(true);
-    _ = simulation.rebuild(session.sensors, scene, session.surfaces.simulation);
+    _ = simulation.rebuild(SensorConfiguration.of(session), scene, session.surfaces.simulation);
     check(recorder.phases == "environment,session,", 'The active workbench missed a phase: ${recorder.phases}');
     check(recorder.typedKeysVerified, "Typed SessionKey round-trip or type-mismatch guard failed");
   }
@@ -222,7 +223,7 @@ class WorkbenchRegistryTests {
     check(session.workbenchContext().documentDomain == Cad && standard.byId("lgs") == null,
       "A scene document has building workbenches");
     session.newBuilding("House");
-    final state = session.architecture ?? throw Exception("No building session");
+    final state = session.extensions.get(ArchitectureSession.DOC_KEY) ?? throw Exception("No building session");
     final registry = session.workbenches();
     final context = session.workbenchContext();
     check(registry == state.workbenches && registry != standard, "The building's workbenches are not the document's");
@@ -340,7 +341,8 @@ class WorkbenchRegistryTests {
     final buildingSession = ProjectDocumentSession(false);
     defer buildingSession.dispose();
     buildingSession.newBuilding("House");
-    final buildingState = buildingSession.architecture ?? throw Exception("No building session");
+    final buildingState = buildingSession.extensions.get(ArchitectureSession.DOC_KEY)
+      ?? throw Exception("No building session");
     check([for (bench in BuiltinWorkbenches.architecture(buildingState)) bench.descriptor().id].join(",") == "lgs",
       "Built-in building workbenches");
     for (bench in registry.all()) {

@@ -4,6 +4,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.sim.ui.SensorConfiguration;
 
 /**
  * Telemetry, CNC machine control, sensors/inspection camera, HXON code/materials, and extrusion/cutting-plan journeys.
@@ -371,7 +372,7 @@ class MachineAndWorkbenchJourneys {
     final folder = suite.newFolder();
     final path = folder + "/sensors.materia";
     final session = app.project.ProjectDocumentSession(false);
-    _ = session.sensors.add("lidar");
+    _ = SensorConfiguration.of(session).add("lidar");
     session.save(path);
     session.dispose();
     final saved = std.fs.Files.readText(path).unwrap();

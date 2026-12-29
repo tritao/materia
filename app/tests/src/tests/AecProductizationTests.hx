@@ -1,5 +1,6 @@
 package tests;
 
+import materia.bim.ui.ArchitectureSession;
 import app.core.testing.UiQuery;
 import app.chrome.ExampleCatalog;
 import app.persistence.ExampleCatalogData.ExampleCategory;
@@ -163,7 +164,8 @@ class AecProductizationTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);
-    final editing = session.architecture ?? throw Exception("Expected ArchitectureSession for clean-kit-house");
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY)
+      ?? throw Exception("Expected ArchitectureSession for clean-kit-house");
     check(editing.importedFilePaths().length == 1,
       'clean-kit-house loaded 1 imported kit file (${editing.importedFilePaths().length})');
     check(session.watchedHxonDirectories().length >= 1, "watchedHxonDirectories includes building and kit dirs");
@@ -267,7 +269,8 @@ class AecProductizationTests {
     Files.writeText(t2Path, t2Source).unwrap();
     Files.writeText(t1Path, t1Source).unwrap();
     session.open(t1Path);
-    final varEditing = session.architecture ?? throw Exception("Expected ArchitectureSession for housing-t2-study");
+    final varEditing = session.extensions.get(ArchitectureSession.DOC_KEY)
+      ?? throw Exception("Expected ArchitectureSession for housing-t2-study");
     check(session.isVariantDocument && session.isWatchingFiles(),
       "opening variant re-synced active OS file watcher");
     final updatedBase = t2Source.replace('space "Living + kitchen" #a1', 'space "Living Room + kitchen" #a1');
@@ -296,8 +299,10 @@ class AecProductizationTests {
     defer session.dispose();
     session.open(sitePath);
 
-    final siteSession = session.site ?? throw Exception("Expected SiteSession for plot-two-houses-warehouse.hxon");
-    check(session.architecture == null, "opening Site does not activate single-building ArchitectureSession");
+    final siteSession = session.extensions.get(SiteSession.DOC_KEY)
+      ?? throw Exception("Expected SiteSession for plot-two-houses-warehouse.hxon");
+    check(session.extensions.get(ArchitectureSession.DOC_KEY) == null,
+      "opening Site does not activate single-building ArchitectureSession");
     check(siteSession.document.site.buildings.length == 3,
       'expected 3 placed buildings, got ${siteSession.document.site.buildings.length}');
     check(siteSession.liveModelCount() == 0,
@@ -436,7 +441,8 @@ class AecProductizationTests {
       && siteSession.previewCacheEntries() == 0,
       "replacing document disposed previous SiteSession LiveModels and FastPreviewCaches cleanly");
 
-    final tempSite = session.site ?? throw Exception("Expected SiteSession for temp estate.hxon");
+    final tempSite = session.extensions.get(SiteSession.DOC_KEY)
+      ?? throw Exception("Expected SiteSession for temp estate.hxon");
     check(tempSite.liveModelCount() == 0, "estate opens via FastPreviewModel without eager OCCT LiveModels");
     check(tempSite.previewBuildingCount() == 1,
       'two studio placements share 1 FastPreviewCache (got ${tempSite.previewBuildingCount()})');
@@ -500,7 +506,8 @@ class AecProductizationTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(stackPath);
-    final editor = session.architecture ?? throw Exception("Expected ArchitectureSession for stack.hxon");
+    final editor = session.extensions.get(ArchitectureSession.DOC_KEY)
+      ?? throw Exception("Expected ArchitectureSession for stack.hxon");
 
     // --- Wave A: Title block details, revisions, drawingRegister, SheetExport.review & batch ZIP selection ---
     editor.setTool("Sheet");
@@ -631,7 +638,7 @@ class AecProductizationTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);
-    final editor = session.architecture
+    final editor = session.extensions.get(ArchitectureSession.DOC_KEY)
       ?? throw Exception("Expected ArchitectureSession for housing-two-storey-hip.hxon");
     check(editor.plan.levels.length == 2,
       'expected 2 storeys for housing-two-storey-hip, got ${editor.plan.levels.length}');

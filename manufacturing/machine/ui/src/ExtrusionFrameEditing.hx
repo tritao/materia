@@ -1,5 +1,6 @@
 package materia.machine.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.project.ProjectEditCoordinator;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.MateriaProjectRunner;
@@ -84,10 +85,36 @@ interface ExtrusionFrameSessionSurface {
 }
 
 /**
+ * Recipes kept open for the frame resizes in a document's history. Disposing closes them, except the document's
+ * `current` recipe, which its owner closes after the scene.
+ */
+class ExtrusionFrameRecipes implements std.Disposable {
+  final retained:Array<Document> = [];
+  final current:() -> Null<Document>;
+
+  public function new(escaping current:() -> Null<Document>) this.current = current;
+
+  public function retain(recipe:Document):Void {
+    if (!retained.contains(recipe)) retained.push(recipe);
+  }
+
+  public function dispose():Void {
+    for (recipe in retained) {
+      if (recipe != current()) ExtrusionFrameEditing.forgetAndCloseRecipe(recipe);
+    }
+    retained.truncate(0);
+  }
+}
+
+/**
  * Generated extrusion-frame and CadKit recipe document editing within a project's shared history;
  * authored attachments keep stable parent IDs.
  */
 class ExtrusionFrameEditing {
+  /** Document session extension slot of the recipes retained for frame resizes. */
+  public static final DOC_KEY = ExtensionKey<ExtrusionFrameRecipes>("machine.extrusion-frame-recipes",
+    raw -> raw as? ExtrusionFrameRecipes);
+
   public static function settings(session:ExtrusionFrameSessionSurface):Null<ExtrusionFrameBuilder> {
     final recipe = session.recipeDocument;
     final definition = session.projectAssemblyDefinition;
@@ -301,16 +328,6 @@ class ExtrusionFrameEditing {
         activeRecipe.redo();
       });
     });
-  }
-
-  public static function releaseFrameRecipes(retained:Array<Document>, except:Null<Document>):Void {
-    for (recipe in retained) {
-      if (recipe != except) {
-        MachineKitRecipes.forget(recipe);
-        recipe.close();
-      }
-    }
-    retained.truncate(0);
   }
 
   public static function forgetAndCloseRecipe(recipe:Null<Document>):Void {

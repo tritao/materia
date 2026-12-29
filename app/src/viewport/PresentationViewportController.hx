@@ -1,5 +1,6 @@
 package app.viewport;
 
+import materia.sim.ui.SensorConfiguration;
 import app.EditorApp;
 import app.core.ui.AppSettings;
 import app.core.ui.EditorWorkspaceLayout;
@@ -63,7 +64,7 @@ class PresentationViewportController {
       }
       viewport.setSimulationOverlays(app.simulationOverlaysVisible);
       final inspectedSensor = EditorWorkspaceLayout.panelVisible(app.workspace.root, "sensors")
-        ? app.session.sensors.selected() : null;
+        ? SensorConfiguration.of(app.session).selected() : null;
       final annotationSettings = app.preferences.store;
       viewport.setAnnotations(ViewportAnnotations({
         enabled: app.simulationOverlaysVisible,
@@ -71,15 +72,16 @@ class PresentationViewportController {
         readings: annotationSettings.getBool(AppSettings.SENSOR_READINGS),
         links: annotationSettings.getBool(AppSettings.LINK_FRAMES),
         throughGeometry: annotationSettings.getBool(AppSettings.ANNOTATIONS_THROUGH_GEOMETRY),
-        robotId: inspectedSensor == null ? null : app.session.sensors.robotId,
+        robotId: inspectedSensor == null ? null : SensorConfiguration.of(app.session).robotId,
         sensorId: inspectedSensor?.id,
         collisions: annotationSettings.getBool(AppSettings.COLLISION_DETAILS)
       }));
       if (viewport.annotationsRequested()) {
-        final previewKey = app.session.generation + ":" + app.session.sensors.document.revision + ":"
+        final previewKey = app.session.generation + ":" + SensorConfiguration.of(app.session).document.revision + ":"
           + app.scene.visualRevision;
         if (sim.annotationPreviewKey != previewKey) {
-          sim.annotationPreview = ViewportRobotAnnotations.authored(app.session.sensors, app.session.liveAssemblyState,
+          sim.annotationPreview = ViewportRobotAnnotations.authored(SensorConfiguration.of(app.session),
+            app.session.liveAssemblyState,
             app.session.assemblyUnitMetres());
           sim.annotationPreviewKey = previewKey;
         }

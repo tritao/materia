@@ -3,6 +3,7 @@ package app;
 import app.persistence.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
+import materia.bim.ui.ArchitectureSession;
 import materia.cad.ui.HxonDocumentSession;
 import materia.cad.ui.HxonDocumentSession.HxonDocumentKind;
 import materia.cad.ui.HxonPartProject;
@@ -502,7 +503,7 @@ part "Mini Block" #c001 {
   }
 
   static function upperHeight(session:ProjectDocumentSession):Float {
-    final editing = session.architecture;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     return editing == null ? 0 : editing.plan.levels[1].height;
   }
 
@@ -518,7 +519,7 @@ part "Mini Block" #c001 {
       () -> {}, () -> {}, () -> {});
     controller.requestOpen();
     check(controller.error == null, "open a variant from the file dialog: " + controller.error);
-    final editing = session.architecture ?? throw Exception("Missing building");
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY) ?? throw Exception("Missing building");
     check(session.path == files.both && !session.isDirty(), "the variant is the open document");
     check(session.variant?.summary() == "Stack + High roof + Thick walls + Both", "the whole stack is known");
     check(editing.plan.levels[1].height == 3400 && session.scene.records().length > 0,
@@ -577,16 +578,18 @@ part "Mini Block" #c001 {
       "an example copy is a complete building");
 
     // Problems name the file they are from.
-    final open = session.architecture;
+    final open = session.extensions.get(ArchitectureSession.DOC_KEY);
     Files.writeText(files.wall,
       'variant "Thick walls" { base = "house.hxon" set "e11" { thickness = "thin" } }').unwrap();
     controller.requestOpenPath(files.both);
-    check(controller.error?.contains("wall.hxon") == true && session.architecture == open,
+    check(controller.error?.contains("wall.hxon") == true
+      && session.extensions.get(ArchitectureSession.DOC_KEY) == open,
       "name the variant behind a bad value: " + controller.error);
     controller.dismissError();
     Files.delete(files.base).unwrap();
     controller.requestOpenPath(files.both);
-    check(controller.error?.contains("house.hxon") == true && session.architecture == open,
+    check(controller.error?.contains("house.hxon") == true
+      && session.extensions.get(ArchitectureSession.DOC_KEY) == open,
       "name a missing base: " + controller.error);
   }
 

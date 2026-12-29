@@ -9,6 +9,7 @@ import materia.machine.process.pressbrake.SheetStockPresentation;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
 import materia.project.scene.PreparedSceneCaches;
 import materia.sim.runtime.SimulationRuntime;
+import materia.sim.ui.SensorConfiguration;
 import std.fs.Files;
 import std.process.Environment;
 import std.time.Clock;
@@ -31,7 +32,8 @@ class BendingPreparedStockTests {
     try {
       project.openGeneratedProject(generated, null);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
-      final job = SimulationBuildJob(simulation, project.sensors, project.scene.simulated, project.surfaces.simulation);
+      final job = SimulationBuildJob(simulation, SensorConfiguration.of(project), project.scene.simulated,
+        project.surfaces.simulation);
       while (!job.isFinished()) Clock.sleep(0.005);
       prepared = job.take();
       final stock = SheetStockSessionProvider.stock(prepared, "project:blank");

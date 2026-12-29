@@ -332,7 +332,8 @@ class AsyncExportTests {
     final copy = folder.join("house.hxon").toString();
     Files.writeText(copy, source("aec/arch/examples/house.hxon")).unwrap();
     editor.documents.requestOpenPath(copy);
-    final editing:ArchitectureSession = editor.session.architecture ?? throw Exception("No building");
+    final editing:ArchitectureSession = editor.session.extensions.get(ArchitectureSession.DOC_KEY)
+      ?? throw Exception("No building");
     final exported = editing.plan;
     SheetInspector.finish(editing, exported, "house.pdf", [], Ok());
     check(editing.sheets.exported == "Saved house.pdf", "an unchanged building needs no warning");

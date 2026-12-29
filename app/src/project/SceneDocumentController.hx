@@ -5,8 +5,10 @@ import app.headless.ProjectSourceLoader;
 import app.persistence.DesignProject;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.SceneCodec;
+import materia.bim.ui.ArchitectureSession;
 import materia.machine.ui.SceneArtifactValidators;
 import materia.project.FileAccess;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import std.Observable;
 
 /** Document workflow shared by commands, native close requests and confirmation UI. */
@@ -239,7 +241,7 @@ class SceneDocumentController implements Observable {
 
   /** Why saving would refuse the unapplied Code text of a building, or null when it can be saved. */
   function invalidCode():Null<String> {
-    final editing = session.architecture;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing == null || editing.draft == editing.accepted) return null;
     return switch editing.resolveDraft() {
       case Err(problem): problem;
@@ -250,7 +252,7 @@ class SceneDocumentController implements Observable {
 
   /** Writes the accepted building to `path`. The unapplied Code text stays open, in case the document does too. */
   function saveLastValid(path:String):Void {
-    final editing = session.architecture;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing == null || editing.draft == editing.accepted) {
       session.save(path);
       return;
@@ -359,9 +361,10 @@ class SceneDocumentController implements Observable {
   function choose(save:Bool, accepted:(String) -> Void):Void {
     choosing = true;
     changed();
-    final suggestion = if (!save || session.path != null) session.path else if (session.architecture != null)
+    final suggestion = if (!save
+      || session.path != null) session.path else if (session.extensions.get(ArchitectureSession.DOC_KEY) != null)
       "Untitled.hxon" else if (session.scene.cad.part != null) "Untitled.part.hxon"
-      else if (session.blueprintAssembly != null) "Untitled.assembly.hxon" else null;
+      else if (session.extensions.get(BlueprintAssemblySession.DOC_KEY) != null) "Untitled.assembly.hxon" else null;
     try choosePath(save, suggestion, (path, message) -> {
       choosing = false;
       if (message != null) {

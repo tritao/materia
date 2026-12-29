@@ -1,5 +1,6 @@
 package app.session;
 
+import materia.sim.ui.SensorConfiguration;
 import materia.machine.ui.SceneArtifactValidators;
 import app.EditorApp;
 import app.chrome.ExampleCatalog;
@@ -58,7 +59,7 @@ private class EditorLaunchHost implements LaunchHost {
 
   public function rebuildAndRunSimulation(advanceTicks:Int, realtime:Bool):Void {
     app.simulation.setBackend(ApplicationSimulation.MUJOCO);
-    if (!app.simulation.rebuild(app.session.sensors, app.scene, app.session.surfaces.simulation)) {
+    if (!app.simulation.rebuild(SensorConfiguration.of(app.session), app.scene, app.session.surfaces.simulation)) {
       throw 'Worker demo simulation failed: ${app.simulation.error}';
     }
     for (_ in 0...advanceTicks) app.simulation.step();
@@ -72,7 +73,7 @@ private class EditorLaunchHost implements LaunchHost {
   public function environmentPoses():Array<LaunchEnvironmentPose>
     return [for (entry in app.simulation.environmentVisualState()) {id: entry.id, position: entry.position}];
 
-  public function primaryRobotId():String return app.session.sensors.robotId;
+  public function primaryRobotId():String return SensorConfiguration.of(app.session).robotId;
 
   public function toggleSketchSlice():Void app.perspectiveViewport?.toggleSlice();
 }
@@ -142,7 +143,8 @@ class EditorLauncher {
       return standalone;
     }
     if (args.contains("--simulate")) {
-      if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation)) {
+      if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+        editor.session.surfaces.simulation)) {
         throw "Snapshot simulation rebuild failed: " + editor.simulation.error;
       }
       editor.simulation.start();
@@ -180,7 +182,8 @@ class EditorLauncher {
         println('Opened example ${entry.id}: document "${editor.session.label()}", '
           + '${editor.scene.records().length} scene records');
         if (args.contains("--example-play")) {
-          if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation)) {
+          if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
+            editor.session.surfaces.simulation)) {
             println('Play rejected: ${editor.simulation.error}');
           } else {
             editor.simulation.start();

@@ -43,6 +43,7 @@ import materia.robot.execution.TrajectorySegment;
 import materia.robot.model.Joint;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
@@ -220,7 +221,7 @@ class MachineTendingInterfaceTests {
       simulation.dispose();
       session.dispose();
     }
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "tending cell builds two runtimes: " + simulation.error);
     final ids = simulation.simulatedRobotIds();
     check(ids.length == 2, "tending cell has two simulated robots");
@@ -448,7 +449,7 @@ class MachineTendingInterfaceTests {
       simulation.dispose();
       session.dispose();
     }
-    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "physical-gripper fixture builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final blank = simulation.environmentObject("project:arm/workpiece");
@@ -795,7 +796,7 @@ class MachineTendingInterfaceTests {
       simulation.dispose();
       session.dispose();
     }
-    check(simulation.rebuild(session.sensors,
+    check(simulation.rebuild(SensorConfiguration.of(session),
       session.scene, session.surfaces.simulation), "tending CNC cell builds: " + simulation.error);
     final player = CncSessionProvider.player(simulation);
     final signals = simulation.signalBus();

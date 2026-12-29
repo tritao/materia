@@ -11,6 +11,7 @@ import materia.machine.testing.FoamCutterJobsFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.machine.ui.SceneArtifactValidators;
 import materia.robot.world.RobotWorld;
+import materia.sim.ui.SensorConfiguration;
 import materia.stock.StockAxis;
 import materia.stock.StockComparison;
 import std.Int64;
@@ -156,7 +157,7 @@ class WireCamPlayerTests {
       document.dispose();
     }
     document.openGeneratedProject(generated, null);
-    check(simulation.rebuild(document.sensors, document.scene, document.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(document), document.scene, document.surfaces.simulation),
       name + " simulation rebuild: " + simulation.error);
     final player = WireCutSessionProvider.player(simulation);
     final engine = @:privateAccess simulation.simulation;

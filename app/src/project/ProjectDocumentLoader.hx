@@ -20,6 +20,7 @@ import materia.machine.ui.SceneArtifactValidators;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.RobotMotionTrack;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import materia.sim.blueprint.ui.ProjectSessionVariants;
 import materia.sim.ui.SensorConfiguration;
 import std.document.DocumentVariant;
@@ -69,7 +70,14 @@ class ProjectDocumentLoader {
     final opened = HxonPartProject.openWith(source, owner,
       (item, doc, meshes) -> EditorScene([item], doc, null, GeneratedMeshes(meshes), plugins: session.plugins,
       objectKinds: session.objectKinds).cad);
-    try session.replace(opened.scene.scene, SensorConfiguration(null, owner, true), absolute, null, owner)
+    try ProjectSessionLifecycle.replace(session, {
+      scene: opened.scene.scene,
+      sensors: SensorConfiguration(null, owner, true),
+      file: absolute,
+      ownership: null,
+      document: owner,
+      preserveRuntime: false
+    })
     catch (failure:Exception) {
       opened.part.close();
       throw failure;
@@ -104,7 +112,7 @@ class ProjectDocumentLoader {
       ? selection : selection.project.read(resolved.root.id);
     openLinked(session, rootSelection);
     session.setProjectVariant(resolved.variant?.id);
-    session.attachOverlayDocuments([
+    ProjectSessionVariants.attachOverlayDocuments(session, session.surfaces.contributors, [
       for (att in resolved.attachments) {path: selection.project.location(att), kind: att.kindName}
     ]);
     return true;
@@ -168,7 +176,7 @@ class ProjectDocumentLoader {
       final rootSelection = project.read(targetRootLink.id);
       openLinked(session, rootSelection);
       session.setProjectVariant(targetVariantId);
-      session.attachOverlayDocuments(attachmentSpecs);
+      ProjectSessionVariants.attachOverlayDocuments(session, session.surfaces.contributors, attachmentSpecs);
       final listener = session.onVariantChanged;
       if (listener != null) listener(targetVariantId);
       return Ok();
@@ -219,7 +227,7 @@ class ProjectDocumentLoader {
     if (file.endsWith(".hxon")) {
       open(session, file);
       session.setPath(null);
-      session.blueprintAssembly?.attachPath(null);
+      session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.attachPath(null);
       // The copy is a complete document, so that it can be saved anywhere.
       session.setVariant(null);
       session.savedSource = null;
@@ -271,7 +279,14 @@ class ProjectDocumentLoader {
         ownership?.dispose();
         throw error;
       }
-      session.replace(materialized.scene, materialized.sensors, absolute, ownership, nextDocument);
+      ProjectSessionLifecycle.replace(session, {
+        scene: materialized.scene,
+        sensors: materialized.sensors,
+        file: absolute,
+        ownership: ownership,
+        document: nextDocument,
+        preserveRuntime: false
+      });
       session.setLoadedMaterialsAndMotions(loadedMaterials, loadedMotions);
       return;
     }
@@ -288,7 +303,14 @@ class ProjectDocumentLoader {
       createdSensors?.dispose();
       throw error;
     }
-    session.replace(next, nextSensors, absolute, null, nextDocument);
+    ProjectSessionLifecycle.replace(session, {
+      scene: next,
+      sensors: nextSensors,
+      file: absolute,
+      ownership: null,
+      document: nextDocument,
+      preserveRuntime: false
+    });
     session.setLoadedMaterialsAndMotions(loadedMaterials, loadedMotions);
   }
 
@@ -300,7 +322,14 @@ class ProjectDocumentLoader {
       ownership.dispose();
       throw error;
     }
-    session.replace(materialized.scene, materialized.sensors, null, ownership, nextDocument);
+    ProjectSessionLifecycle.replace(session, {
+      scene: materialized.scene,
+      sensors: materialized.sensors,
+      file: null,
+      ownership: ownership,
+      document: nextDocument,
+      preserveRuntime: false
+    });
     return materialized;
   }
 

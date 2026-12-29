@@ -1,5 +1,6 @@
 package app;
 
+import materia.sim.ui.SensorConfiguration;
 import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
@@ -139,7 +140,7 @@ class WelderDeviceTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     var failure:Null<String> = null;
     try {
-      if (!simulation.rebuild(session.sensors,
+      if (!simulation.rebuild(SensorConfiguration.of(session),
         session.scene, session.surfaces.simulation)) {
         throw "Virtual welding cell failed: " + simulation.error;
       }

@@ -31,6 +31,7 @@ import materia.project.scene.ProjectLoadControl;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.SimulatedCameras;
+import materia.sim.ui.SensorConfiguration;
 import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
@@ -953,7 +954,7 @@ class MachineTendingProjectTests {
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     final buildStarted = std.time.Clock.unixTime();
-    if (!simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation)) {
+    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation)) {
       final error = simulation.error;
       session.dispose();
       throw 'The playable tending cell does not build: $error';

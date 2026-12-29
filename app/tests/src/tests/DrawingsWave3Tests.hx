@@ -11,6 +11,7 @@ import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;
 import materia.drawing.SheetSvg;
 import materia.drawing.dxf.DxfReader;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
@@ -40,7 +41,7 @@ class DrawingsWave3Tests {
         null, {projectPath: xyzStagePath});
       defer editor.dispose();
 
-      final bp = editor.session.blueprintAssembly
+      final bp = editor.session.extensions.get(BlueprintAssemblySession.DOC_KEY)
         ?? throw Exception("Failed to open xyz-stage as blueprintAssembly");
       final drawing = MechanicalDrawingSession.of(editor);
       drawing.showBalloons = true;

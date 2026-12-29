@@ -94,12 +94,6 @@ class ProjectSessionVariants {
     return store == null ? [] : [for (record in store.records) if (record.path != "") record.path];
   }
 
-  /** Open `materia.project.hxon` manifest path when this session belongs to a project, or null. */
-  public static function projectFilePath(projectPath:Null<String>, projectReference:Null<String>):Null<String> {
-    if (projectPath != null) return projectPath;
-    return projectReference != null && projectReference.endsWith(".project.hxon") ? projectReference : null;
-  }
-
   public static function attachCapability(host:SessionContributorHost, kind:String, payload:ExtensionCapability,
       path:String = ""):AttachedDocumentRecord {
     final normKind = kind.trim().toLowerCase();

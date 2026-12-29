@@ -137,7 +137,14 @@ class ProjectSceneInstaller {
       throw error;
     }
     final nextRecipe = RecipeDocuments.decode(recipeText);
-    session.replace(next, nextSensors, null, null, nextDocument);
+    ProjectSessionLifecycle.replace(session, {
+      scene: next,
+      sensors: nextSensors,
+      file: null,
+      ownership: null,
+      document: nextDocument,
+      preserveRuntime: false
+    });
     session.setRecipeDocument(nextRecipe);
     ProjectAssemblyController.installAssemblyRuntime(session,
       assemblyDefinition,
@@ -207,7 +214,14 @@ class ProjectSceneInstaller {
       throw error;
     }
     final nextRecipe = RecipeDocuments.decode(generated.recipeDocument);
-    session.replace(next, nextSensors, absolute, null, nextDocument);
+    ProjectSessionLifecycle.replace(session, {
+      scene: next,
+      sensors: nextSensors,
+      file: absolute,
+      ownership: null,
+      document: nextDocument,
+      preserveRuntime: false
+    });
     session.setRecipeDocument(nextRecipe);
     session.setProjectReference(opened.reference);
     session.projectBaseline = baseline;
@@ -286,7 +300,14 @@ class ProjectSceneInstaller {
         objectKinds: session.objectKinds);
       nextSensors = SensorConfiguration(null, owner);
       handedOff = true;
-      session.replace(next, nextSensors, absolute, null, owner);
+      ProjectSessionLifecycle.replace(session, {
+        scene: next,
+        sensors: nextSensors,
+        file: absolute,
+        ownership: null,
+        document: owner,
+        preserveRuntime: false
+      });
     } catch (error:Exception) {
       if (!handedOff) {
         next?.dispose();
@@ -298,8 +319,14 @@ class ProjectSceneInstaller {
 
   public static function installEmptyOverlay(session:ProjectDocumentSession, absolute:Null<String>):Void {
     final doc = ProjectDocumentSession.createDocument();
-    session.replace(EditorScene([], doc, plugins: session.plugins, objectKinds: session.objectKinds),
-      SensorConfiguration(null, doc), absolute, null, doc);
+    ProjectSessionLifecycle.replace(session, {
+      scene: EditorScene([], doc, plugins: session.plugins, objectKinds: session.objectKinds),
+      sensors: SensorConfiguration(null, doc),
+      file: absolute,
+      ownership: null,
+      document: doc,
+      preserveRuntime: false
+    });
   }
 
   public static function installBlueprintScene(session:ProjectDocumentSession,
@@ -315,7 +342,14 @@ class ProjectSceneInstaller {
       next.prepareCadDetails();
       nextSensors = SensorConfiguration(null, ownerDoc);
       handedOff = true;
-      session.replace(next, nextSensors, install.absolute, null, ownerDoc);
+      ProjectSessionLifecycle.replace(session, {
+        scene: next,
+        sensors: nextSensors,
+        file: install.absolute,
+        ownership: null,
+        document: ownerDoc,
+        preserveRuntime: false
+      });
     } catch (error:Exception) {
       if (!handedOff) {
         next?.dispose();
