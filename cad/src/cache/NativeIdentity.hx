@@ -6,8 +6,8 @@ import std.build.CodeIdentity;
 
 /**
  * The native build a stored CadKit result came from, as one text for the key of every persistent cache: the content hash of the
- * loaded CadKit library, the identity stamp of the OCCT install the loaded OCCT libraries came from (`occt.identity` beside its
- * `lib` directory, written by `cad/scripts/build-occt-prefix.sh`) and the naming-scheme version. Null when either cannot be
+ * loaded CadKit library, the identity stamp of the OCCT install the loaded OCCT libraries came from (`occt.identity` above its
+ * libraries, written by `cad/scripts/build-occt-prefix.sh`) and the naming-scheme version. Null when either cannot be
  * found, which turns the persistent tiers off, with a line on stderr that names what is missing.
  */
 class NativeIdentity {
@@ -35,14 +35,9 @@ class NativeIdentity {
     if (cadkit == null) return off("the loaded CadKit library could not be identified");
     final stamps:Array<String> = [];
     for (library in CodeIdentity.mappedLibraries("libTK")) {
-      final stamp = std.fs.Path.of(({final _p = std.fs.Path.of(({final _p = std.fs.Path.of(library).parent();
-      _p?.toString() ?? "";
-      })).parent();
-      _p?.toString() ?? "";
-      })).join(OCCT_STAMP).toString();
+      final stamp = findStamp(library);
+      if (stamp == null) return off("the OCCT install of " + library + " has no " + OCCT_STAMP);
       if (stamps.contains(stamp)) continue;
-      if (!std.fs.Files.metadata(stamp).isOk())
-        return off("the OCCT install has no " + OCCT_STAMP + " (" + stamp + ")");
       stamps.push(stamp);
     }
     if (stamps.length == 0) return off("no OCCT library is loaded");
@@ -51,6 +46,22 @@ class NativeIdentity {
       + [for (stamp in stamps) FileAccess.readText(stamp).trim()].join("+")
       + "|naming:"
       + Shape.namingScheme();
+  }
+
+  /**
+   * The stamp of the install that `library` is in: the nearest one up to four directories above it, which reaches the
+   * prefix from `lib/` (Linux, macOS), `bin/` and `win64/vc14/bin/` (Windows).
+   */
+  static function findStamp(library:String):Null<String> {
+    var directory = std.fs.Path.of(library).parent();
+    for (_ in 0...4) {
+      final current = directory;
+      if (current == null) break;
+      final stamp = current.join(OCCT_STAMP).toString();
+      if (std.fs.Files.metadata(stamp).isOk()) return stamp;
+      directory = current.parent();
+    }
+    return null;
   }
 
   static function off(reason:String):Null<String> {

@@ -1193,3 +1193,266 @@ jobs:
       - name: Show ccache statistics
         if: always()
         run: ccache --show-stats
+
+  # The native suites that need neither OCCT nor Haxeon, built by MSVC. Each executable and DLL of a suite goes to one
+  # directory, so that the tests find their libraries, and tests get the 8 MB main stack they have on Linux.
+  windows-native:
+    name: Fast native C++ CTest suites (Windows, MSVC)
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CC: cl
+      CXX: cl
+      PYTHONUTF8: "1"
+      SCCACHE_CACHE_SIZE: "1G"
+    steps:
+      # As on Linux: sources and FFI headers with LF line ends, and paths past 260 characters.
+      - name: Configure Git
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - name: Check out lightweight native submodules
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          git submodule update --init --depth 1 `
+            core/collision/native/vendor/coal `
+            core/collision/native/vendor/v-hacd `
+            robotics/robot/vendor/mcap `
+            robotics/robot/vendor/lz4 `
+            robotics/motion/native/vendor/ruckig `
+            robotics/motion/native/vendor/eigen `
+            robotics/motion/native/vendor/toppra `
+            robotics/motion/native/vendor/eaik `
+            core/kinematics/native/vendor/proxsuite `
+            sim/sim/vendor/mujoco `
+            sim/sim/vendor/mujoco-deps/ccd `
+            sim/sim/vendor/mujoco-deps/lodepng `
+            sim/sim/vendor/mujoco-deps/marchingcubecpp `
+            sim/sim/vendor/mujoco-deps/miniz `
+            sim/sim/vendor/mujoco-deps/qhull `
+            sim/sim/vendor/mujoco-deps/tinyobjloader `
+            sim/sim/vendor/mujoco-deps/tinyxml2 `
+            haxeon
+          git -C robotics/motion/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
+      - name: No error dialogs
+        run: |
+          Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Windows' -Name ErrorMode -Value 2 -Type DWord
+          New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting' -Force | Out-Null
+          Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting' -Name DontShowUI -Value 1 -Type DWord
+      # MSVC, and the Ninja and CMake that come with Visual Studio. Cargo is the runner image's.
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: mozilla-actions/sccache-action@v0.0.9
+      - name: Set the sccache directory
+        id: toolchain
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          "SCCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'sccache')" >> $env:GITHUB_ENV
+          cargo --version
+          ninja --version
+      - name: Cache sccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/sccache
+          key: sccache-${{ runner.os }}-native-${{ hashFiles('.github/workflows/checks.yml', 'cmake/**', 'core/collision/native/**', 'core/kinematics/native/**', 'robotics/motion/native/**', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'manufacturing/machine/pendant_virtual/**', 'robotics/vision/native/**') }}
+          restore-keys: |
+            sccache-${{ runner.os }}-native-
+      # The same path and key as in windows-app, so both jobs share one cached OpenCV.
+      - name: Restore VisionKit's OpenCV
+        id: visionkit-opencv
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/visionkit-opencv
+          key: visionkit-opencv-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('robotics/vision/native/cmake/OpenCV.cmake') }}
+      - name: Build VisionKit's OpenCV
+        if: steps.visionkit-opencv.outputs.cache-hit != 'true'
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S robotics/vision/native -B build/ci/visionkit-opencv -G Ninja -DCMAKE_BUILD_TYPE=Release `
+            -DVK_BUILD_TESTS=OFF -DVK_BUILD_CALIBRATE=OFF
+          cmake --build build/ci/visionkit-opencv --target vk_opencv_build
+          Move-Item build/ci/visionkit-opencv/opencv-install (Join-Path $env:RUNNER_TEMP 'visionkit-opencv')
+      - name: Save VisionKit's OpenCV
+        if: steps.visionkit-opencv.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/visionkit-opencv
+          key: ${{ steps.visionkit-opencv.outputs.cache-primary-key }}
+      - name: Build and test robotkit
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S robotics/robot -B build/ci/robotkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DRK_BUILD_TESTS=ON -DRK_BUILD_SIMKIT=OFF `
+            "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$PWD/build/ci/robotkit/bin" "-DCMAKE_EXE_LINKER_FLAGS=/STACK:8388608" `
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          cmake --build build/ci/robotkit
+          ctest --test-dir build/ci/robotkit --output-on-failure --no-tests=error --parallel $env:NUMBER_OF_PROCESSORS -LE rust
+      - name: Build and test kinematicskit
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S core/kinematics/native -B build/ci/kinematicskit -G Ninja -DCMAKE_BUILD_TYPE=Release -DKK_BUILD_TESTS=ON -DBUILD_TESTING=ON `
+            "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$PWD/build/ci/kinematicskit/bin" "-DCMAKE_EXE_LINKER_FLAGS=/STACK:8388608" `
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          cmake --build build/ci/kinematicskit
+          ctest --test-dir build/ci/kinematicskit --output-on-failure --no-tests=error --parallel $env:NUMBER_OF_PROCESSORS
+      - name: Build and test collisionkit
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S core/collision/native -B build/ci/collisionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DCK_BUILD_TESTS=ON -DBUILD_TESTING=ON `
+            "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$PWD/build/ci/collisionkit/bin" "-DCMAKE_EXE_LINKER_FLAGS=/STACK:8388608" `
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          cmake --build build/ci/collisionkit
+          ctest --test-dir build/ci/collisionkit --output-on-failure --no-tests=error --parallel $env:NUMBER_OF_PROCESSORS
+      - name: Build and test motionkit
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S robotics/motion/native -B build/ci/motionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DMK_BUILD_TESTS=ON -DBUILD_TESTING=ON `
+            "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$PWD/build/ci/motionkit/bin" "-DCMAKE_EXE_LINKER_FLAGS=/STACK:8388608" `
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          cmake --build build/ci/motionkit
+          ctest --test-dir build/ci/motionkit --output-on-failure --no-tests=error --parallel $env:NUMBER_OF_PROCESSORS
+      - name: Build and test the virtual pendant's C interface
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S manufacturing/machine/pendant_virtual -B build/ci/pendant -G Ninja -DCMAKE_BUILD_TYPE=Release -DMK_PENDANT_BUILD_TESTS=ON `
+            "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$PWD/build/ci/pendant/bin" "-DCMAKE_EXE_LINKER_FLAGS=/STACK:8388608" `
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          cmake --build build/ci/pendant
+          ctest --test-dir build/ci/pendant --output-on-failure --no-tests=error --parallel $env:NUMBER_OF_PROCESSORS
+      - name: Build and test visionkit
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S robotics/vision/native -B build/ci/visionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DVK_BUILD_TESTS=ON -DVK_BUILD_CALIBRATE=OFF "-DVISIONKIT_OPENCV_DIR=$($env:RUNNER_TEMP.Replace('\','/'))/visionkit-opencv" `
+            "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$PWD/build/ci/visionkit/bin" "-DCMAKE_EXE_LINKER_FLAGS=/STACK:8388608" `
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          cmake --build build/ci/visionkit
+          ctest --test-dir build/ci/visionkit --output-on-failure --no-tests=error --parallel $env:NUMBER_OF_PROCESSORS
+      - name: Show sccache statistics
+        if: always()
+        run: sccache --show-stats
+
+  # The editor and all its native libraries built by MSVC. `haxeon build` configures native packages and the app's runner
+  # as Release (/MD) in every build mode, which is what the prebuilt OCCT and OpenCV use.
+  windows-app:
+    name: App build and core Haxe tests (Windows, MSVC)
+    runs-on: windows-2022
+    # Compiling OCCT takes most of a cold run, and only happens when its cache is empty.
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CC: cl
+      CXX: cl
+      PYTHONUTF8: "1"
+      CCACHE_COMPRESS: "true"
+      CCACHE_MAXSIZE: "1G"
+    steps:
+      # As on Linux: sources and FFI headers with LF line ends, and paths past 260 characters.
+      - name: Configure Git
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-haxeon
+      # Every submodule but Haxeon, checked out above, and pcbkit, a private repository the editor builds without.
+      - name: Check out the native kits' submodules
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $paths = git config -f .gitmodules --get-regexp '\.path$' | ForEach-Object { ($_ -split ' ')[1] } |
+            Where-Object { $_ -notmatch '^haxeon$|(^|/)pcbkit$' }
+          git submodule update --init --depth 1 --jobs 8 @paths
+          git -C ($paths | Where-Object { $_ -match '/eaik$' }) submodule update --init --depth 1 CPP/external/ik-geo
+          git -C haxeon submodule update --init --depth 1 packages/animation/native/vendor/cgltf `
+            packages/animation/native/vendor/ozz-animation packages/animation/native/vendor/stb
+          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol vendor/libuv vendor/llhttp `
+            modules/canvas/vendor/budouxc modules/canvas/vendor/harfbuzz modules/canvas/vendor/libunibreak `
+            modules/canvas/vendor/nanovg modules/canvas/vendor/sheenbidi modules/canvas/vendor/skribidi
+      - name: Locate the prebuilt libraries
+        id: native
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:MATERIA_CACHE_DIR = Join-Path $env:RUNNER_TEMP 'materia-cache'
+          $occt = python -B cad/scripts/build-occt-prefix.py --print-prefix
+          "occt=$occt" >> $env:GITHUB_OUTPUT
+          "MATERIA_CACHE_DIR=$env:MATERIA_CACHE_DIR" >> $env:GITHUB_ENV
+          "CADKIT_OCCT_DIR=$occt" >> $env:GITHUB_ENV
+          # Forward slashes: CMake reads a backslash as an escape in places.
+          "VISIONKIT_OPENCV_DIR=$($env:RUNNER_TEMP.Replace('\','/'))/visionkit-opencv" >> $env:GITHUB_ENV
+          "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache')" >> $env:GITHUB_ENV
+      # Haxeon compiles native packages through the ccache it pins, when the objects of the last run are here.
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-app-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ runner.os }}-app-
+      # Saved as soon as it is built, so that a failing build does not make the next run compile OCCT again.
+      - name: Restore CadKit's OCCT
+        id: cadkit-occt
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.native.outputs.occt }}
+          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cad/scripts/build-occt-prefix.py') }}-${{ steps.native.outputs.occt }}
+      - name: Build CadKit's OCCT
+        if: steps.cadkit-occt.outputs.cache-hit != 'true'
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -B cad/scripts/build-occt-prefix.py
+      - name: Save CadKit's OCCT
+        if: steps.cadkit-occt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ steps.native.outputs.occt }}
+          key: ${{ steps.cadkit-occt.outputs.cache-primary-key }}
+      # The same path and key as in windows-native, so both jobs share one cached OpenCV.
+      - name: Restore VisionKit's OpenCV
+        id: visionkit-opencv
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/visionkit-opencv
+          key: visionkit-opencv-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('robotics/vision/native/cmake/OpenCV.cmake') }}
+      - name: Build VisionKit's OpenCV
+        if: steps.visionkit-opencv.outputs.cache-hit != 'true'
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          Remove-Item Env:VISIONKIT_OPENCV_DIR
+          cmake -S robotics/vision/native -B build/ci/visionkit-opencv -G Ninja -DCMAKE_BUILD_TYPE=Release `
+            -DVK_BUILD_TESTS=OFF -DVK_BUILD_CALIBRATE=OFF
+          cmake --build build/ci/visionkit-opencv --target vk_opencv_build
+          Move-Item build/ci/visionkit-opencv/opencv-install (Join-Path $env:RUNNER_TEMP 'visionkit-opencv')
+      - name: Save VisionKit's OpenCV
+        if: steps.visionkit-opencv.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/visionkit-opencv
+          key: ${{ steps.visionkit-opencv.outputs.cache-primary-key }}
+      - name: Build the app
+        id: app
+        run: |
+          ./haxeon/scripts/haxeon.ps1 build --project app/haxeon.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run app/core tests
+        if: ${{ !cancelled() && steps.app.outcome != 'skipped' }}
+        run: |
+          ./haxeon/scripts/haxeon.ps1 test --project app/core/tests/haxeon.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run core/material tests
+        if: ${{ !cancelled() && steps.app.outcome != 'skipped' }}
+        run: |
+          ./haxeon/scripts/haxeon.ps1 test --project core/material/tests/haxeon.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run core/project tests
+        if: ${{ !cancelled() && steps.app.outcome != 'skipped' }}
+        run: |
+          ./haxeon/scripts/haxeon.ps1 test --project core/project/tests/haxeon.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
