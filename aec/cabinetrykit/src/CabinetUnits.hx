@@ -2,6 +2,7 @@ package cabinetrykit;
 
 import cabinetrykit.CabinetModel.CabinetPlan;
 import std.Comparison;
+import std.collections.ReadonlyArray;
 
 /** Category of a millwork cabinetry unit. */
 enum MillworkKind implements Equatable {
@@ -59,7 +60,21 @@ struct HingeCupBore implements Equatable {
   public final depthMm:Float = 12.5;
 }
 
-/** One CNC-ready millwork panel blank with orientation, grain direction, and 4-edge banding. */
+/** Internal rectangular through-cutout (e.g. sink or hob opening) in panel-local blank coordinates (mm). */
+struct PanelCutout implements Equatable {
+  public final id:String;
+  public final kind:String;
+  /** Distance along the panel's `lengthMm` axis from the blank origin (mm). */
+  public final xMm:Float;
+  /** Distance along the panel's `widthMm` axis from the blank origin (mm). */
+  public final yMm:Float;
+  /** Cutout extent along the panel's `lengthMm` axis (mm). */
+  public final lengthMm:Float;
+  /** Cutout extent along the panel's `widthMm` axis (mm). */
+  public final widthMm:Float;
+}
+
+/** One CNC-ready millwork panel blank with orientation, grain direction, 4-edge banding, and optional cutouts. */
 struct PanelPiece implements Equatable {
   public final id:String;
   public final unitId:String;
@@ -70,6 +85,7 @@ struct PanelPiece implements Equatable {
   public final thicknessMm:Float;
   public final grain:GrainDirection;
   public final banding:EdgeBanding;
+  public final cutouts:ReadonlyArray<PanelCutout> = [];
 
   /** Gross blank surface area in square metres. */
   public function areaM2():Float return lengthMm * widthMm / 1e6;
@@ -611,9 +627,12 @@ class CabinetUnits {
 
     final slabBanding = EdgeBanding(front: true, back: false, top: spec.leftOverhangMm > 0.0,
       bottom: spec.rightOverhangMm > 0.0, tapeThicknessMm: FRONT_TAPE_MM);
+    final slabCutouts:Array<PanelCutout> = [
+      for (c in spec.cutouts) PanelCutout(c.id, c.kind, c.offsetXMm, c.offsetYMm, c.widthMm, c.depthMm)
+    ];
     final panels:Array<PanelPiece> = [
       PanelPiece('${spec.id}/slab', spec.id, "Worktop slab", spec.material, totalLength, totalDepth,
-        spec.thicknessMm, AlongLength, slabBanding)
+        spec.thicknessMm, AlongLength, slabBanding, slabCutouts)
     ];
 
     if (spec.backsplashHeightMm > 0.0) {

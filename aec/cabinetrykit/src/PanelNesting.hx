@@ -4,6 +4,7 @@ import cabinetrykit.CabinetUnits.CabinetHardware;
 import cabinetrykit.CabinetUnits.EdgeBanding;
 import cabinetrykit.CabinetUnits.EdgeBandingSummary;
 import cabinetrykit.CabinetUnits.GrainDirection;
+import cabinetrykit.CabinetUnits.PanelCutout;
 import cabinetrykit.CabinetUnits.PanelPiece;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.DrawingEntity;
@@ -13,6 +14,7 @@ import drawingkit.dxf.Segment;
 import drawingkit.dxf.Svg;
 import spatialkit.Vec2;
 import std.Comparison;
+import std.collections.ReadonlyArray;
 import std.text.Numbers;
 import std.text.StringBuilder;
 
@@ -55,6 +57,8 @@ struct PlacedPanel {
   public final rotated:Bool;
   public final thicknessMm:Float;
   public final banding:EdgeBanding;
+  /** Internal rectangular cutouts already transformed into placed-panel `(x, y, width, height)` coordinates (mm). */
+  public final cutouts:ReadonlyArray<PanelCutout> = [];
 
   public function areaM2():Float return width * height / 1e6;
 }
@@ -251,6 +255,9 @@ class PanelNesting {
     // Cut rectangles on OUTLINE layer and centered part ID + dimension labels on TEXT layer.
     for (p in sheet.placements) {
       appendRect(entities, DrawingLayer.Outline, p.x, p.y, p.width, p.height);
+      for (c in p.cutouts) {
+        appendRect(entities, DrawingLayer.Outline, p.x + c.xMm, p.y + c.yMm, c.lengthMm, c.widthMm);
+      }
       final rotTag = p.rotated ? " [R]" : "";
       final text = sanitizeAscii('${p.panelId} ${formatDim(p.width)}x${formatDim(p.height)}$rotTag');
       final textH = Math.max(8.0, Math.min(24.0, Math.min(p.height * 0.18, p.width * 0.06)));
@@ -363,9 +370,16 @@ class PanelNesting {
     final rect = sheet.freeRects[fit.rectIndex];
     sheet.freeRects.splice(fit.rectIndex, 1);
 
+    final placedCutouts:Array<PanelCutout> = [for (c in panel.cutouts) if (fit.rotated) {
+      PanelCutout(c.id, c.kind, CabinetModel.round3(c.yMm), CabinetModel.round3(c.xMm),
+        CabinetModel.round3(c.widthMm), CabinetModel.round3(c.lengthMm));
+    } else {
+      PanelCutout(c.id, c.kind, CabinetModel.round3(c.xMm), CabinetModel.round3(c.yMm),
+        CabinetModel.round3(c.lengthMm), CabinetModel.round3(c.widthMm));
+    }];
     sheet.placements.push(PlacedPanel(panel.id, panel.unitId, panel.label, CabinetModel.round3(rect.x),
       CabinetModel.round3(rect.y), CabinetModel.round3(fit.w), CabinetModel.round3(fit.h), fit.rotated,
-      panel.thicknessMm, panel.banding));
+      panel.thicknessMm, panel.banding, placedCutouts));
 
     // Guillotine split with saw kerf guarantee: both child rectangles stay disjoint and kerf-separated.
     final remW = rect.w - fit.w - kerfMm;

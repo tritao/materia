@@ -1,15 +1,18 @@
 import cabinetrykit.CabinetUnits;
 import cabinetrykit.CabinetUnits.BaseCabinetSpec;
+import cabinetrykit.CabinetUnits.CountertopCutoutSpec;
+import cabinetrykit.CabinetUnits.CountertopSpec;
 import cabinetrykit.CabinetUnits.EdgeBanding;
 import cabinetrykit.CabinetUnits.GrainDirection;
+import cabinetrykit.CabinetUnits.PanelCutout;
 import cabinetrykit.CabinetUnits.PanelPiece;
 import cabinetrykit.PanelCnc;
-import cabinetrykit.PanelCnc.CncPostDialect;
 import cabinetrykit.PanelCnc.RouterProfile;
 import cabinetrykit.PanelNesting;
 import cabinetrykit.PanelNesting.NestedSheet;
 import cabinetrykit.PanelNesting.PlacedPanel;
 import cabinetrykit.PanelNesting.SheetBoardSpec;
+import cnckit.CncPost.CncPostDialect;
 import std.test.Expect;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.MoveKind;
@@ -95,6 +98,7 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
   Expect.equal(PanelCnc.parseDialect("GRBL").unwrap(), CncPostDialect.Grbl);
   Expect.equal(PanelCnc.parseDialect("LinuxCNC").unwrap(), CncPostDialect.LinuxCnc);
   Expect.equal(PanelCnc.parseDialect("fanuc").unwrap(), CncPostDialect.Fanuc);
+  Expect.that(PanelCnc.parseDialect("lathe").isErr());
   Expect.that(PanelCnc.parseDialect("unknown_ctrl").isErr());
 }
 
@@ -282,4 +286,76 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
     Expect.equal(runA[i].summary.estimatedMinutes, runB[i].summary.estimatedMinutes);
     Expect.equal(runA[i].program.ops.length, runB[i].program.ops.length);
   }
+}
+
+@:test function internalCutoutPocketsCutInwardBeforeOuterReleaseAndRotateCleanly():Void {
+  final worktop = CabinetUnits.countertop(CountertopSpec("wt1", runLengthMm: 1800.0, baseDepthMm: 600.0,
+    thicknessMm: 28.0, backsplashHeightMm: 0.0, cutouts: [
+      CountertopCutoutSpec("sink_1", "sink", 200.0, 80.0, 500.0, 400.0),
+      CountertopCutoutSpec("hob_1", "hob", 1000.0, 70.0, 560.0, 480.0)
+    ])).unwrap();
+  final nesting = PanelNesting.nest(worktop.panels, SheetBoardSpec(lengthMm: 2800.0, widthMm: 2070.0,
+    thicknessMm: 28.0, kerfMm: 8.0, trimMarginMm: 10.0, grainLocked: true)).unwrap();
+  Expect.equal(nesting.sheetCount, 1);
+  final sheet = nesting.sheets[0];
+  Expect.equal(sheet.placements.length, 1);
+  Expect.equal(sheet.placements[0].cutouts.length, 2);
+
+  // Nested DXF also includes both internal cutout rectangles (4 edges each + 4 board + 4 trim + 4 panel = 20 lines).
+  final dxf = PanelNesting.toDxf(sheet);
+  Expect.that(dxf.contains("OUTLINE"));
+
+  final out = PanelCnc.generateSheet(sheet, RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 10.0,
+    tabCount: 2, tabWidthMm: 12.0, tabHeightMm: 2.5, spoilboardClearanceMm: 0.2, dialect: "linuxcnc"));
+  Expect.equal(out.summary.cutoutCount, 2);
+  Expect.equal(out.summary.warnings.length, 0);
+
+  var firstCutoutOp = -1;
+  var lastCutoutOp = -1;
+  var firstProfileOp = -1;
+  var sinkMinX = Math.POSITIVE_INFINITY;
+  var sinkMaxX = Math.NEGATIVE_INFINITY;
+  var sinkMinY = Math.POSITIVE_INFINITY;
+  var sinkMaxY = Math.NEGATIVE_INFINITY;
+
+  for (i in 0...out.program.ops.length) {
+    switch out.program.ops[i] {
+      case ToolpathOp.Move(kind, PathGeometry.Line(a, b), _, _, prov):
+        final ref = prov.featureRef ?? "";
+        if (ref.startsWith("cutout:")) {
+          if (firstCutoutOp < 0) firstCutoutOp = i;
+          lastCutoutOp = i;
+          if (ref.endsWith(":sink_1") && kind == MoveKind.Cut) {
+            for (pt in [a, b]) {
+              sinkMinX = Math.min(sinkMinX, pt.x * 1000.0);
+              sinkMaxX = Math.max(sinkMaxX, pt.x * 1000.0);
+              sinkMinY = Math.min(sinkMinY, pt.y * 1000.0);
+              sinkMaxY = Math.max(sinkMaxY, pt.y * 1000.0);
+            }
+          }
+        } else if (ref.startsWith("profile:") && firstProfileOp < 0) {
+          firstProfileOp = i;
+        }
+      case _:
+    }
+  }
+  Expect.that(firstCutoutOp >= 0 && lastCutoutOp >= firstCutoutOp, "Expected internal cutout moves");
+  Expect.that(firstProfileOp > lastCutoutOp, "Internal cutouts must finish before outer perimeter release");
+
+  // Panel is at (10, 10); sink cutout is at local (200, 80, 500x400) -> inward offset by radius 3 mm:
+  // X in [213, 707], Y in [93, 487].
+  final px = sheet.placements[0].x;
+  final py = sheet.placements[0].y;
+  Expect.that(Math.abs(sinkMinX - (px + 200.0 + 3.0)) < 1e-2);
+  Expect.that(Math.abs(sinkMaxX - (px + 200.0 + 500.0 - 3.0)) < 1e-2);
+  Expect.that(Math.abs(sinkMinY - (py + 80.0 + 3.0)) < 1e-2);
+  Expect.that(Math.abs(sinkMaxY - (py + 80.0 + 400.0 - 3.0)) < 1e-2);
+
+  // Too-narrow cutout emits a warning and is skipped cleanly without throwing.
+  final narrowPanel = PlacedPanel("wt/narrow", "wt", "Narrow", 100.0, 100.0, 600.0, 400.0, false, 18.0,
+    EdgeBanding.none(), [PanelCutout("slot", "sink", 50.0, 50.0, 4.0, 4.0)]);
+  final narrowSheet = NestedSheet(1, "oak", 18.0, 2800.0, 2070.0, 10.0, 8.0, [narrowPanel], 0.24, 5.556, 0.04, 4.0);
+  final narrowOut = PanelCnc.generateSheet(narrowSheet, RouterProfile(toolDiameterMm: 6.0));
+  Expect.equal(narrowOut.summary.cutoutCount, 0);
+  Expect.that(narrowOut.summary.warnings.exists(w -> w.contains("slot") && w.contains("too narrow")));
 }

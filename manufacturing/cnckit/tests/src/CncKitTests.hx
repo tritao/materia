@@ -81,6 +81,9 @@ class CncKitTests {
     check(CncPost.write(program, LinuxCnc).contains("G0 B90"), "LinuxCNC post");
     final grbl = CncPost.write(program, Grbl);
     check(grbl.contains("G0 B90") && !grbl.contains("G64"), "GRBL post");
+    final fanuc = CncPost.write(program, Fanuc, null, 7, "test sheet");
+    check(fanuc.startsWith("%\nO0007 (TEST SHEET)\n") && fanuc.contains("G0 B90") && fanuc.endsWith("M30\n%\n"),
+      "Fanuc post");
     final at = Provenance.cam(0);
     final turning = ToolpathProgram([ToolpathOp.Move(toolpathkit.path.MoveKind.Rapid,
       PathGeometry.Line(Vec3(0.02, 0.0, 0.0), Vec3(0.01, 0.0, 0.001)), 0.0, 0.0, at)],
@@ -96,7 +99,12 @@ class CncKitTests {
       case Ok(Lathe(true)): true;
       default: false;
     }, "a turning program takes the lathe post");
-    check(CncPost.parseDialect("grbl", true).isErr() && CncPost.parseDialect("fanuc").isErr(), "refused dialects");
+    check(switch CncPost.parseDialect("fanuc") {
+      case Ok(Fanuc): true;
+      default: false;
+    }, "Fanuc milling dialect parses");
+    check(CncPost.parseDialect("grbl", true).isErr() && CncPost.parseDialect("fanuc", true).isErr()
+      && CncPost.parseDialect("bogus").isErr(), "refused dialects");
   }
 
   /** 3+1 indexing: A positions the configured rotary joint on its own, modal in G90/G91, and round-trips. */

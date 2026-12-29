@@ -5,8 +5,8 @@ import cabinetrykit.PanelNesting.NestingResult;
 import cabinetrykit.PanelNesting.PlacedPanel;
 import cnckit.CncController;
 import cnckit.CncDialect;
-import cnckit.CncGrblWriter;
-import cnckit.CncWriter;
+import cnckit.CncPost;
+import cnckit.CncPost.CncPostDialect;
 import spatialkit.Vec3;
 import std.Comparison;
 import std.collections.ReadonlyArray;
@@ -22,13 +22,6 @@ import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;
 import toolpathkit.tool.Tool;
 import toolpathkit.tool.ToolLibrary;
-
-/** Target CNC controller post-processor dialect for panel routing G-code. */
-enum CncPostDialect implements Equatable {
-  Grbl;
-  LinuxCnc;
-  Fanuc;
-}
 
 /** Pure-data woodworking CNC router cutting profile (all lengths in mm, feeds in mm/min). */
 struct RouterProfile implements Equatable {
@@ -76,6 +69,7 @@ struct SheetCncSummary {
   public final estimatedMinutes:Float;
   public final dialect:String;
   public final warnings:ReadonlyArray<String>;
+  public final cutoutCount:Int = 0;
 }
 
 /** Complete pure-data CNC toolpath program, posted G-code, summary, and filename for one sheet. */
@@ -178,7 +172,7 @@ private class MotionBuilder {
  * Pure-data CNC router toolpath generator and G-code post bridge for nested cabinetry panels.
  *
  * Builds validated `toolpathkit.path.ToolpathProgram` instances (metres, SI speeds, spoilboard
- * clearance checks) and posts G-code exclusively through `cnckit` (`CncGrblWriter` / `CncWriter`).
+ * clearance checks) and posts G-code exclusively through `cnckit.CncPost`.
  * Zero CAD/OCCT dependencies; portable across `host`, `wasm32`, and `wasm-gc`.
  */
 class PanelCnc {
@@ -190,21 +184,31 @@ class PanelCnc {
   static inline final ROUTER_TOOL_NUMBER = 1;
   static inline final DRILL_TOOL_NUMBER = 2;
 
-  /** Parse a case-insensitive controller dialect string (`"grbl"`, `"linuxcnc"`, `"fanuc"`). */
+  /** Parse a case-insensitive router post dialect (`"grbl"`, `"linuxcnc"`, `"fanuc"`) via `cnckit.CncPost`. */
   public static function parseDialect(raw:String):Result<CncPostDialect, String> {
-    return switch raw.trim().toLowerCase() {
-      case "grbl": Ok(Grbl);
-      case "linuxcnc" | "linux-cnc" | "emc" | "emc2": Ok(LinuxCnc);
-      case "fanuc": Ok(Fanuc);
-      default: Err('Unsupported CNC dialect "$raw" (expected "grbl", "linuxcnc", or "fanuc")');
+    final trimmed = raw.trim().toLowerCase();
+    if (trimmed == "") {
+      return Err('Unsupported CNC dialect "$raw" (expected "grbl", "linuxcnc", or "fanuc")');
+    }
+    final normalized = switch trimmed {
+      case "linux-cnc" | "emc" | "emc2": "linuxcnc";
+      default: trimmed;
+    };
+    return switch CncPost.parseDialect(normalized, false) {
+      case Ok(Grbl): Ok(Grbl);
+      case Ok(LinuxCnc): Ok(LinuxCnc);
+      case Ok(Fanuc): Ok(Fanuc);
+      case Ok(Lathe(_)) | Err(_):
+        Err('Unsupported CNC dialect "$raw" (expected "grbl", "linuxcnc", or "fanuc")');
     };
   }
 
-  /** Canonical lowercase string token for a `CncPostDialect`. */
+  /** Canonical lowercase string token for a milling `CncPostDialect`. */
   public static function dialectName(dialect:CncPostDialect):String return switch dialect {
     case Grbl: "grbl";
     case LinuxCnc: "linuxcnc";
     case Fanuc: "fanuc";
+    case Lathe(diameterMode): diameterMode ? "lathe" : "lathe-radius";
   };
 
   /** Generate pure-data CNC toolpaths and G-code for every nested sheet in `nesting`. */
@@ -271,6 +275,7 @@ class PanelCnc {
 
     final motion = MotionBuilder(0.0, 0.0, highZ, RAPID_RATE_MM_MIN);
     motion.pushOp(ToolpathOp.SetSetup("1", motion.nextProv('sheet:${sheet.sheetIndex}')));
+    var cutoutCount = 0;
 
     if (ordered.length == 0) {
       motion.pushOp(ToolpathOp.ToolChange(ROUTER_TOOL_NUMBER, motion.nextProv("tool:router")));
@@ -303,7 +308,7 @@ class PanelCnc {
         motion.pushOp(ToolpathOp.Spindle(SpindleDirection.Off, 0.0, motion.nextProv("spindle:off")));
       }
 
-      // 2. Outer perimeter profile cuts (small panels first).
+      // 2. Internal cutouts (before outer release) and outer perimeter profile cuts (small panels first).
       motion.pushOp(ToolpathOp.ToolChange(ROUTER_TOOL_NUMBER, motion.nextProv("tool:router")));
       motion.pushOp(ToolpathOp.Spindle(SpindleDirection.Clockwise, cfg.spindleRpm, motion.nextProv("spindle:on")));
 
@@ -312,6 +317,48 @@ class PanelCnc {
       final tabZMm = clampTabZ(sheet.thicknessMm, cfg.tabHeightMm, -totalDepthMm);
 
       for (panel in ordered) {
+        // 2a. Internal through-cutouts (e.g. sink/hob worktop openings) offset INWARD by tool radius,
+        // machined while the panel is still fully held by the uncut outer sheet.
+        for (cutout in panel.cutouts) {
+          final cutRef = 'cutout:${panel.panelId}:${cutout.id}';
+          final cx0 = round3(panel.x + cutout.xMm + radius);
+          final cy0 = round3(panel.y + cutout.yMm + radius);
+          final cx1 = round3(panel.x + cutout.xMm + cutout.lengthMm - radius);
+          final cy1 = round3(panel.y + cutout.yMm + cutout.widthMm - radius);
+          if (cx1 - cx0 <= EPS || cy1 - cy0 <= EPS) {
+            warnings.push('Cutout "${cutout.id}" on panel "${panel.panelId}" is too narrow for '
+              + '${formatDim(cfg.toolDiameterMm)} mm router bit; skipped.');
+            continue;
+          }
+          if (cx0 < -EPS || cy0 < -EPS || cx1 > sheet.boardLengthMm + EPS || cy1 > sheet.boardWidthMm + EPS) {
+            warnings.push('Cutout "${cutout.id}" on panel "${panel.panelId}" exceeds sheet bounds; skipped.');
+            continue;
+          }
+          cutoutCount++;
+          final cutEdges:Array<ProfileEdge> = [
+            {x0: cx0, y0: cy0, x1: cx1, y1: cy0, length: cx1 - cx0},
+            {x0: cx1, y0: cy0, x1: cx1, y1: cy1, length: cy1 - cy0},
+            {x0: cx1, y0: cy1, x1: cx0, y1: cy1, length: cx1 - cx0},
+            {x0: cx0, y0: cy1, x1: cx0, y1: cy0, length: cy1 - cy0}
+          ];
+          final cutTabs = tabsEnabled ? planTabsForEdges(cutEdges, cfg.tabCount, cfg.tabWidthMm) : [[], [], [], []];
+          motion.rapidTo(motion.curX, motion.curY, highZ, MoveKind.Retract, cutRef);
+          motion.rapidTo(cx0, cy0, highZ, MoveKind.Rapid, cutRef);
+          motion.rapidTo(cx0, cy0, clearZ, MoveKind.Rapid, cutRef);
+          for (pIdx in 0...passDepths.length) {
+            final zMm = passDepths[pIdx];
+            final isFinalPass = pIdx == passDepths.length - 1;
+            motion.linearTo(cx0, cy0, zMm, cfg.plungeMmMin, MoveKind.Plunge, cutRef);
+            for (eIdx in 0...cutEdges.length) {
+              final edge = cutEdges[eIdx];
+              final tabs = isFinalPass ? cutTabs[eIdx] : [];
+              emitProfileEdge(motion, edge, zMm, tabZMm, tabs, cfg.feedMmMin, cfg.plungeMmMin, cutRef);
+            }
+          }
+          motion.rapidTo(cx0, cy0, highZ, MoveKind.Retract, cutRef);
+        }
+
+        // 2b. Outer perimeter release cut offset OUTWARD by tool radius.
         final ref = 'profile:${panel.panelId}';
         var x0 = panel.x - radius;
         var y0 = panel.y - radius;
@@ -385,39 +432,16 @@ class PanelCnc {
 
     final program = ToolpathProgram(motion.ops, tools, [setup]);
     final controller = CncController(CncDialect.LinuxCnc, tools);
-    final gcode = postProgram(program, controller, dialect, sheet);
+    final progNum = '${sheet.sheetIndex}'.padStart(4, "0");
+    final comment = 'SHEET $progNum ${sheet.material} ${formatDim(sheet.thicknessMm)}MM';
+    final gcode = CncPost.write(program, dialect, controller, sheet.sheetIndex, comment);
     final filename = sheetFilename(sheet, dialectTok);
 
     final summary = SheetCncSummary(sheet.sheetIndex, sheet.material, sheet.thicknessMm, ordered.length, passCount,
       motion.cutLengthMm.roundTo(2), motion.rapidLengthMm.roundTo(2), motion.estimatedMinutes.roundTo(2), dialectTok,
-      warnings);
+      warnings, cutoutCount);
 
     return SheetCncProgram(summary, program, gcode, filename);
-  }
-
-  static function postProgram(program:ToolpathProgram, controller:CncController, dialect:CncPostDialect,
-      sheet:NestedSheet):String {
-    return switch dialect {
-      case Grbl:
-        CncGrblWriter.write(program, controller);
-      case LinuxCnc:
-        CncWriter.write(program, controller);
-      case Fanuc:
-        final base = CncWriter.write(program, controller);
-        final progNum = '${sheet.sheetIndex}'.padStart(4, "0");
-        final matLabel = sanitizeComment('${sheet.material} ${formatDim(sheet.thicknessMm)}MM');
-        final out:Array<String> = ["%", 'O$progNum (SHEET $progNum $matLabel)'];
-        for (line in base.split("\n")) {
-          if (line == "") continue;
-          if (line == "M2") {
-            out.push("M30");
-          } else {
-            out.push(line);
-          }
-        }
-        out.push("%");
-        out.join("\n") + "\n";
-    };
   }
 
   static function validateInputs(sheet:NestedSheet, cfg:RouterProfile):Void {
@@ -644,15 +668,5 @@ class PanelCnc {
     if (raw == "") return "board";
     while (raw.endsWith("-")) raw = raw.removeSuffix("-");
     return raw == "" ? "board" : raw;
-  }
-
-  static function sanitizeComment(text:String):String {
-    final out = StringBuilder();
-    for (cp in text.toUpperCase().codePoints()) {
-      final ok = (cp >= "A".code && cp <= "Z".code) || (cp >= "0".code && cp <= "9".code) || cp == " ".code
-        || cp == "-".code || cp == "_".code || cp == ".".code;
-      out.appendChar(ok ? cp : " ".code);
-    }
-    return out.toString().trim();
   }
 }
