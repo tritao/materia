@@ -191,6 +191,13 @@ interface Workbench {
   /** Optional full-panel inspector view taking over the Inspector dock when this workbench owns it. */
   public function inspectorView(_host:WorkbenchHost, _context:BuildContext):Null<View> return null;
 
+  /**
+   * Optional full-panel hierarchy view taking over the Hierarchy dock when this workbench owns it.
+   * `buildTree` creates the shared scene tree with the given minimum height.
+   */
+  public function hierarchyView(_host:WorkbenchHost, _context:BuildContext,
+      _buildTree:(Float) -> View):Null<View> return null;
+
   /** Optional domain rows inserted above the generic property inspector for a selected scene object. */
   public function inspectorSelectedObjectRows(_host:WorkbenchHost, _selected:SceneItemView):Array<Keyed> return [];
 

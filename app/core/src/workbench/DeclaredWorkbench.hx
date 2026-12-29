@@ -42,6 +42,7 @@ typedef DeclaredWorkbenchContributions = {
   ?viewportFooter:(WorkbenchHost) -> Null<View>,
   ?viewportHudLayers:(WorkbenchHost, Float) -> Array<StackChild>,
   ?inspectorView:(WorkbenchHost, BuildContext) -> Null<View>,
+  ?hierarchyView:(WorkbenchHost, BuildContext, (Float) -> View) -> Null<View>,
   ?inspectorFooterSections:(WorkbenchHost) -> Array<{key:String, view:View}>,
   ?inspectorSelectedObjectRows:(WorkbenchHost, SceneItemView) -> Array<Keyed>,
   ?viewportHandles:(WorkbenchContext) -> Null<ViewportParameters>,
@@ -72,6 +73,7 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   final viewportFooterFn:Null<(WorkbenchHost) -> Null<View>>;
   final viewportHudLayersFn:Null<(WorkbenchHost, Float) -> Array<StackChild>>;
   final inspectorViewFn:Null<(WorkbenchHost, BuildContext) -> Null<View>>;
+  final hierarchyViewFn:Null<(WorkbenchHost, BuildContext, (Float) -> View) -> Null<View>>;
   final inspectorFooterSectionsFn:Null<(WorkbenchHost) -> Array<{key:String, view:View}>>;
   final inspectorSelectedObjectRowsFn:Null<(WorkbenchHost, SceneItemView) -> Array<Keyed>>;
   final viewportHandlesFn:Null<(WorkbenchContext) -> Null<ViewportParameters>>;
@@ -107,6 +109,7 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
     this.viewportFooterFn = contributions?.viewportFooter;
     this.viewportHudLayersFn = contributions?.viewportHudLayers;
     this.inspectorViewFn = contributions?.inspectorView;
+    this.hierarchyViewFn = contributions?.hierarchyView;
     this.inspectorFooterSectionsFn = contributions?.inspectorFooterSections;
     this.inspectorSelectedObjectRowsFn = contributions?.inspectorSelectedObjectRows;
     this.viewportHandlesFn = contributions?.viewportHandles;
@@ -178,6 +181,12 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   public function inspectorView(host:WorkbenchHost, context:BuildContext):Null<View> {
     final fn = inspectorViewFn;
     return fn == null ? null : fn(host, context);
+  }
+
+  public function hierarchyView(host:WorkbenchHost, context:BuildContext,
+      buildTree:(Float) -> View):Null<View> {
+    final fn = hierarchyViewFn;
+    return fn == null ? null : fn(host, context, buildTree);
   }
 
   public function inspectorSelectedObjectRows(host:WorkbenchHost, selected:SceneItemView):Array<Keyed> {

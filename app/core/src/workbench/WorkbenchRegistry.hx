@@ -75,6 +75,17 @@ class WorkbenchRegistry {
     return null;
   }
 
+  /** Returns the first workbench-owned full-panel hierarchy view, or null to use the generic scene tree. */
+  public function findHierarchyView(host:WorkbenchHost, context:BuildContext,
+      buildTree:(Float) -> View):Null<View> {
+    for (w in workbenches) {
+      if (!w.active()) continue;
+      final view = w.hierarchyView(host, context, buildTree);
+      if (view != null) return view;
+    }
+    return null;
+  }
+
   /** Collects optional domain rows inserted above the generic property inspector for `selected`. */
   public function collectInspectorSelectedObjectRows(host:WorkbenchHost,
       selected:SceneItemView):Array<Keyed>

@@ -162,6 +162,7 @@ class CadWorkbench {
       final part = scene.activePart();
       return part == null ? null : buildPartSection(host, part, context, partInspectors);
     },
+      hierarchyView: (host, context, buildTree) -> CadHierarchyView.build(host, context, buildTree),
       inspectorSelectedObjectRows: (host, selected) -> CadInspectorSections.selectedObjectRows(host, selected),
       viewportHandles: context -> {
       final scene = CadSceneSurfaces.of(context.scene);
