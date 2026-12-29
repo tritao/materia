@@ -3,6 +3,7 @@ package materia.machine.ui;
 import app.core.editor.viewport.DrawingSurface;
 import app.core.ui.EditorStyles;
 import app.core.ui.EditorWorkspaceLayout;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
@@ -96,12 +97,14 @@ private class SheetPlanFiles implements Observable {
   public function new() {}
 }
 
-/** What the panel keeps between frames. */
-private class SheetPanelSession {
+/** What the panel keeps per document session between frames. */
+class SheetWorkflowSession implements std.Disposable {
   public var workflow:Null<SheetWorkflowState> = null;
   public final files = SheetPlanFiles();
 
   public function new() {}
+
+  public function dispose():Void workflow = null;
 }
 
 /** Keeps the shaped labels of one layout drawing. */
@@ -217,8 +220,12 @@ private struct SheetDrawing implements Stateful<SheetDrawingState> {
 
 /** Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia. */
 class SheetWorkflowPanel {
-  @:processWide("the inventory open in the panel and the revision of its file, on the editor's thread")
-  static final shown = SheetPanelSession();
+  /** Document session extension slot holding the cutting-plan workflow state for this document. */
+  public static final DOC_KEY = ExtensionKey<SheetWorkflowSession>("materia.machine.sheet-workflow",
+    raw -> raw as? SheetWorkflowSession);
+
+  static function sessionOf(app:WorkbenchHost):SheetWorkflowSession
+    return app.documentSession.extensions.getOrCreate(DOC_KEY, () -> SheetWorkflowSession());
 
   /** The dock panel: the document's cutting plan, or how to make one. */
   public static function panel(app:WorkbenchHost):View {
@@ -270,7 +277,7 @@ class SheetWorkflowPanel {
       if (record.plans.length > 0) return;
       addStarterPlan(record);
       AtomicWrite.text(path, SheetProjectCodec.encode(record));
-      reload();
+      reload(app);
       app.log("Created cutting plan " + path);
     } catch (error:Exception) app.reportFailure("Could not create the cutting plan: " + error.message);
   }
@@ -309,9 +316,10 @@ class SheetWorkflowPanel {
   }
 
   /** Reads the plan's file again, whether it was created or edited outside the panel. */
-  static function reload():Void {
-    shown.workflow = null;
-    shown.files.revision++;
+  static function reload(app:WorkbenchHost):Void {
+    final session = sessionOf(app);
+    session.workflow = null;
+    session.files.revision++;
   }
 
   static function appendPlanSelectors(ctx:SheetWorkflowContext, path:String, planningChildren:Array<Keyed>):Void {
@@ -353,7 +361,7 @@ class SheetWorkflowPanel {
       planningChildren.push(Keyed("no-parts",
         paragraph("This plan has no parts yet. Add requirements and placements to " + path + ", then reload it.",
         tokens.textPrimary)));
-      planningChildren.push(Keyed("reload", Button("Reload plan file", null, reload)));
+      planningChildren.push(Keyed("reload", Button("Reload plan file", null, () -> reload(ctx.app))));
     }
   }
 
@@ -686,14 +694,15 @@ class SheetWorkflowPanel {
   }
 
   public static function build(app:WorkbenchHost):Null<View> {
+    final session = sessionOf(app);
     // The file itself cannot be observed.
-    final _ = shown.files.revision;
+    final _ = session.files.revision;
     final path = planPath(app);
     if (path == null) return null;
     if (!std.fs.Files.metadata(path).isOk()) return null;
     var opened:SheetWorkflowState;
     try {
-      opened = open(path);
+      opened = open(session, path);
     } catch (error:Exception) {
       return Column([
         Keyed("heading", EditorStyles.sectionHeading("Sheet cutting plan", app.themeTokens())),
@@ -772,14 +781,14 @@ class SheetWorkflowPanel {
   }
 
   /**
-   * The state of the inventory at `path`, opened when the panel first shows it. A build may not write what it observes,
-   * so this keeps its state here and never in the app's fields.
+   * The state of the inventory at `path`, opened when the panel first shows it. Kept in the document session's
+   * extension map so builds never write observed app fields and separate documents never share panel state.
    */
-  static function open(path:String):SheetWorkflowState {
-    final current = shown.workflow;
+  static function open(session:SheetWorkflowSession, path:String):SheetWorkflowState {
+    final current = session.workflow;
     if (current != null && current.path == path) return current;
     final created = SheetWorkflowState(path, SheetInventory.open(path));
-    shown.workflow = created;
+    session.workflow = created;
     return created;
   }
 
