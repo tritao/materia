@@ -2,10 +2,11 @@ package app.chrome;
 
 import app.viewport.EditorPerspectiveViewport;
 import app.viewport.ViewportBackground;
+import haxeon.image.ImageTypes.PixelFormat;
+import haxeon.image.Images;
 import haxeon.ui.Color;
 import haxeon.ui.Image;
 import haxeon.ui.Image.ImageFilter;
-import materia.image.Png;
 import materia.project.FileAccess;
 import std.Observable;
 import std.bytes.Bytes;
@@ -83,7 +84,11 @@ class DocumentThumbnails implements Observable {
     final pixels = flatten(frame, WIDTH, HEIGHT, OVERSAMPLING, ViewportBackground.top(), ViewportBackground.bottom());
     if (pixels == null) return false;
     FileAccess.createDirectory(root);
-    FileAccess.writeAtomic(file, Png.rgba(WIDTH, HEIGHT, pixels));
+    final encoded = switch Images.encodePng(pixels, WIDTH, HEIGHT, PixelFormat.Rgba8) {
+      case Ok(bytes): bytes;
+      case Err(error): throw Exception('Could not encode thumbnail PNG: ${error.describe()}');
+    };
+    FileAccess.writeAtomic(file, encoded);
     final old = images.get(file);
     if (old != null) replaced.set(file, old);
     images.remove(file);

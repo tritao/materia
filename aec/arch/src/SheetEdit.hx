@@ -469,7 +469,7 @@ class SheetEdit {
     final mark = plan.openingTag(o.id);
     final prefix = o.kind == "door" ? "D" : "W";
     if (mark.startsWith(prefix + "0")) {
-      switch Int.parse(mark.substr(1)) {
+      switch Int.parse(mark.removePrefix(prefix)) {
         case Ok(n) if (n > 0): return '$prefix$n';
         default:
       }

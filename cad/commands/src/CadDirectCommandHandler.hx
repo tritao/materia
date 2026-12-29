@@ -409,8 +409,8 @@ class CadDirectCommandHandler implements CadDirectCommandService implements std.
 
   /** The block that lowering made `id` from, which it suffixes for a tool, half or step of that block. */
   static function authoredId(doc:DocumentHxon, id:String):String {
-    final suffix = id.indexOf("__");
-    final block = suffix > 0 ? id.substring(0, suffix) : id;
+    final split = id.splitOnce("__");
+    final block = split != null && !split.before.isEmpty() ? split.before : id;
     return doc.blockById(block) == null ? id : block;
   }
 

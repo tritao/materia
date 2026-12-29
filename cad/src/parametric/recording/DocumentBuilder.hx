@@ -212,7 +212,7 @@ class DocumentBuilder implements std.Disposable {
     var gap = false;
     for (c in text.toLowerCase().codePoints()) {
       if ((c >= "a".code && c <= "z".code) || (c >= "0".code && c <= "9".code)) {
-        if (gap && result.length > 0) result.append("-");
+        if (gap && result.byteLength() > 0) result.append("-");
         result.appendChar(c);
         gap = false;
       } else {

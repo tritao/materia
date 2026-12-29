@@ -310,7 +310,7 @@ class CncProgramPlayer extends ToolpathPlayer {
           final reader = readCellInput;
           return reader == null ? null : reader(channel);
         }
-        final number = (switch Int.parse(channel.substr(channels.toolChangePrefix.length).trim()) {
+        final number = (switch Int.parse(channel.removePrefix(channels.toolChangePrefix).trim()) {
           case Ok(v): v;
           case Err(_): null;
         });

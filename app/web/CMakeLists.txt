@@ -30,6 +30,7 @@ string(APPEND CMAKE_C_FLAGS " -fwasm-exceptions")
 set(NK_BUILD_SHARED OFF CACHE BOOL "Emscripten links one static host" FORCE)
 set(NK_BUILD_GPU ON CACHE BOOL "The editor viewport renders through NativeKit GPU" FORCE)
 set(NK_BUILD_CANVAS ON CACHE BOOL "UIKit draws through NativeKit Canvas" FORCE)
+set(NK_BUILD_IMAGE ON CACHE BOOL "Build NativeKit Image" FORCE)
 set(NKCANVAS_EXPORT_INTERNALS OFF CACHE BOOL "Emscripten links one static host" FORCE)
 set(NK_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(NK_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -107,7 +108,7 @@ set(HAXEON_WEB_MEMORY_MODE "host-managed" CACHE STRING
     "Web host linear memory mode: host-managed (v2, wasm-gc) or partitioned (v1, wasm32)")
 include("${MATERIA_ROOT}/haxeon/cmake/sdk/HaxeonWebHost.cmake")
 set(materia_web_libraries
-    NativeKit::nativekit NativeKit::gpu NativeKit::canvas NativeKit::ui NativeKit::scene NativeKit::scene_render
+    NativeKit::nativekit NativeKit::gpu NativeKit::canvas NativeKit::image NativeKit::ui NativeKit::scene NativeKit::scene_render
     NativeKit::sim_core NativeKit::sim_mujoco NativeKit::sensor_sim RobotKit::runtime motionkit_core kinematicskit_core animkit_core stockkit::core
     collisionkit::core)
 if(MATERIA_WEB_OCCT_DIR)

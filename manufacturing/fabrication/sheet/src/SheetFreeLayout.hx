@@ -29,7 +29,7 @@ class SheetFreeLayout {
       throw "Invalid free-form sheet layout schema or mixed guillotine data";
     }
     for (p in placements(plan)) {
-      if (p.id == null || p.id.length == 0
+      if (p.id == null || p.id.isEmpty()
         || p.requirementId == null || !Math.isFinite(p.x) || !Math.isFinite(p.y) || !Math.isFinite(p.angle)
         || p.angle < 0 || p.angle >= 360) {
         throw "Invalid free-form placement identity or pose";
@@ -38,7 +38,7 @@ class SheetFreeLayout {
     }
     for (r in remnants(plan)) {
       if (r.id == null
-        || r.id.length == 0 || !Math.isFinite(r.x) || !Math.isFinite(r.y) || !Math.isFinite(r.width)
+        || r.id.isEmpty() || !Math.isFinite(r.x) || !Math.isFinite(r.y) || !Math.isFinite(r.width)
         || !Math.isFinite(r.height) || r.width <= 0 || r.height <= 0) {
         throw "Invalid free-form rectangular remnant";
       }

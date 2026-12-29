@@ -81,7 +81,7 @@ class PartNumbers {
     var separator = false;
     for (code in text.toUpperCase().codePoints()) {
       if ((code >= 65 && code <= 90) || (code >= 48 && code <= 57)) {
-        if (separator && result.length > 0) result.append("-");
+        if (separator && result.byteLength() > 0) result.append("-");
         result.appendChar(code);
         separator = false;
       } else {

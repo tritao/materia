@@ -179,8 +179,8 @@ class SpatialInference3D {
         return COLOR_AMBER_FLUSH;
       default:
     }
-    if (tag.startsWith("#") && tag.length == 7) {
-      if (Int.parse(tag.substr(1), 16) is Ok(value)) return value;
+    if (tag.startsWith("#") && tag.byteLength() == 7) {
+      if (Int.parse(tag.removePrefix("#"), 16) is Ok(value)) return value;
     }
     return COLOR_MAGENTA;
   }

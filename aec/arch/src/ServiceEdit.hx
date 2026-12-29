@@ -551,6 +551,6 @@ class ServiceEdit {
       'path = [' + [for (key in path) quote(key)].join(", ") + "]"
     ];
     final line = '$header ${fields.join(" ")} }';
-    return line.length <= 98 ? line : '$header\n  ${fields.join("\n  ")}\n}';
+    return line.byteLength() <= 98 ? line : '$header\n  ${fields.join("\n  ")}\n}';
   }
 }

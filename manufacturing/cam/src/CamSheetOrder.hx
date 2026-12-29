@@ -14,8 +14,8 @@ class CamSheetOrder {
       ?admit:(CamSheetOperation) -> Bool):CamSheetOrderResult {
     final ids = Map<String, Bool>();
     for (op in operations) {
-      if (op.id == null || op.id.length == 0 || ids.exists(op.id)
-        || op.part == null || op.part.length == 0 || !Math.isFinite(op.area) || op.area <= 0 || op.requires == null
+      if (op.id == null || op.id.isEmpty() || ids.exists(op.id)
+        || op.part == null || op.part.isEmpty() || !Math.isFinite(op.area) || op.area <= 0 || op.requires == null
         || (switch op.kind {
           case "inside" | "outside" | "drill" | "surface" | "pocket": false;
           default: true;

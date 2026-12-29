@@ -564,7 +564,7 @@ class AecCommandHandler implements AecCommandService {
       if (keep) {
         out.append(String.fromCharCode(cp));
         lastDash = false;
-      } else if (!lastDash && out.length > 0) {
+      } else if (!lastDash && out.byteLength() > 0) {
         out.append("-");
         lastDash = true;
       }

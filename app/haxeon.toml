@@ -6,6 +6,7 @@ dependencies = [
   "flexspline-hobber-ui",
   "haxeon-document",
   "haxeon-editor",
+  "haxeon-image",
   "haxeon-platform",
   "haxeon-platform-core",
   "haxeon-ui",

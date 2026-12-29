@@ -697,7 +697,7 @@ class CamJob {
     rotary axis, so its coordinates stay and the part turns under them; `safeZ` has to clear everything that turns.
    **/
   public function index(joint:String, position:Float, ?featureRef:String):CamJob {
-    if (joint == null || joint.length == 0
+    if (joint == null || joint.isEmpty()
       || !Math.isFinite(position)) {
       throw "CAM index needs a rotary joint and a finite position";
     }
