@@ -10,6 +10,7 @@ import materia.cad.ui.MechanicalDrawingSession.DrawingSceneSource;
 import materia.cad.ui.MechanicalDrawingSession.DrawingTool;
 import drawingkit.Sheet;
 import drawingkit.SheetPdf;
+import projectkit.drawing.AssemblyExplodePlanner.ExplodeMode;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -176,10 +177,27 @@ class MechanicalDrawingPanel {
       host.invalidateView();
     }, LayoutStyle {width = LayoutAxis.fixed(52.0)}, "Revision", placeholder: "Rev"))];
     if (activeBp != null) {
-      final exploded = activeBp.currentExplodeFactor() > 0.01;
-      titleRowItems.push(pill("tb-exp", exploded ? "Unexplode" : "Explode Iso", exploded, () -> {
-        activeBp.setExplodeFactor(exploded ? 0.0 : 0.75);
+      final mode = drawing.activeExplodeMode();
+      final viewExploded = activeBp.currentExplodeFactor() > 0.01;
+      titleRowItems.push(Keyed("ex-lbl", Text("Explode:", null, tokens.textSecondary)));
+      titleRowItems.push(pill("ex-none", "Assembled", mode == null && !viewExploded, () -> {
+        drawing.setExplodeMode(null);
+        activeBp.setExplodeFactor(0.0);
       }));
+      titleRowItems.push(pill("ex-mate", "Mate Axis", mode == ExplodeMode.MateAxis,
+        () -> drawing.setExplodeMode(ExplodeMode.MateAxis)));
+      titleRowItems.push(pill("ex-rad", "Radial", mode == ExplodeMode.Radial,
+        () -> drawing.setExplodeMode(ExplodeMode.Radial)));
+      if (drawing.explodeSteps.length > 0) {
+        titleRowItems.push(pill("ex-step", "Steps", mode == ExplodeMode.Steps,
+          () -> drawing.setExplodeMode(ExplodeMode.Steps)));
+      }
+      // The 3D view's explosion reaches the sheet only while the drawing has none of its own.
+      if (mode == null) {
+        titleRowItems.push(pill("tb-exp", viewExploded ? "Unexplode" : "Explode Iso", viewExploded, () -> {
+          activeBp.setExplodeFactor(viewExploded ? 0.0 : 0.75);
+        }));
+      }
     }
     final titleRow = Row(titleRowItems, toolbarStyle);
 

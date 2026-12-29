@@ -5,6 +5,7 @@ import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
 import materia.cad.Shape;
 import materia.cad.commands.CadExportHelpers;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.ui.FastPreviewController.LatestWinsAsyncWorker;
 import componentkit.commands.BlueprintAssemblyExport;
 import drawingkit.Sheet;
@@ -29,8 +30,12 @@ import drawingkit.ui.SheetAnnotationDrag;
 import drawingkit.ui.SheetToolController;
 import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import projectkit.drawing.AssemblyDrawingMerge;
+import projectkit.drawing.AssemblyDrawingMerge.AssemblyOccurrenceAnchor;
 import projectkit.drawing.AssemblyExplodePlanner.ExplodeMode;
 import projectkit.drawing.AssemblyExplodePlanner.ExplodeStep;
+import projectkit.drawing.AssemblyExplodePlanner.ExplosionTrailSegment;
 import projectkit.drawing.DrawingCamera;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
@@ -84,6 +89,12 @@ typedef DrawingSourceSnapshot = {
   final title:String;
   final bomRows:Array<DrawingBomRow>;
   final blueprintDrawingRevision:Int;
+  /** World-space paths of exploded parts. */
+  final ?explosionTrails:Array<ExplosionTrailSegment>;
+  /** Balloon targets, one per parts-list row. */
+  final ?occurrenceAnchors:Array<AssemblyOccurrenceAnchor>;
+  /** The geometry is spread apart, with or without trails. */
+  final ?exploded:Bool;
 }
 
 /** Single-part geometry extracted from a host CAD scene for 2D drawing projection. */
@@ -122,6 +133,9 @@ interface DrawingAssemblySource {
   public function drawingAssemblyKey():Null<String>;
   public function extractMainDrawingSource():Result<Null<DrawingSourceSnapshot>, String>;
   public function extractDetailPartSources():Array<DrawingDetailPartInput>;
+  /** The committed assembly and its solids, which a drawing explodes by its own settings. */
+  public function committedAssembly():Null<EvaluatedAssembly> return null;
+  @:borrowed public function committedCompiled(_occurrenceId:String):Null<CompiledBlueprint> return null;
   public function currentExplodeFactor():Float return 0.0;
   public function setExplodeFactor(_factor:Float):Void {}
   public function suggestedDrawingFileName(_ext:String):Null<String> return null;
@@ -158,6 +172,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     return host.extensions.getOrCreate(HOST_KEY, () -> MechanicalDrawingSession());
 
   static inline final MAX_HISTORY:Int = 64;
+  static inline final DEFAULT_EXPLODE_FACTOR:Float = 0.75;
 
   public final camera = DrawingCamera();
   public final exports = BackgroundExport();
@@ -330,6 +345,28 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       default:
         undoStack.pop();
         return;
+    }
+    invalidateSheet();
+  }
+
+  /** The explode mode the drawing applies to an assembly; null when the drawing itself is assembled. */
+  public function activeExplodeMode():Null<ExplodeMode> {
+    if (explodeSteps.length > 0 && (explodeMode == null || explodeMode == ExplodeMode.Steps)) return ExplodeMode.Steps;
+    if (explodeFactor <= 1e-6) return null;
+    return explodeMode == ExplodeMode.MateAxis ? ExplodeMode.MateAxis : ExplodeMode.Radial;
+  }
+
+  /** Assemble (`null`) or explode the drawing (undoable). `Steps` needs authored `explode_step` blocks. */
+  public function setExplodeMode(mode:Null<ExplodeMode>):Void {
+    if (mode == activeExplodeMode() || (mode == ExplodeMode.Steps && explodeSteps.length == 0)) return;
+    pushUndo();
+    if (mode == null) {
+      explodeFactor = 0.0;
+      // Steps ignore the factor, so assembling a stepped drawing has to name another mode.
+      explodeMode = explodeSteps.length > 0 ? ExplodeMode.Radial : null;
+    } else {
+      explodeMode = mode;
+      if (mode != ExplodeMode.Steps && explodeFactor <= 1e-6) explodeFactor = DEFAULT_EXPLODE_FACTOR;
     }
     invalidateSheet();
   }
@@ -1218,9 +1255,19 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
   function finalizeSheet(source:DrawingSourceSnapshot, views:Array<ProjectedDrawingView>,
       key:String, blueprint:Null<DrawingAssemblySource>):Result<Sheet, String> {
-    final composed = switch MechanicalDrawingDocument.composeSheetWithFallback(snapshotState(), views,
-      source.boundsCenter,
-      source.title, source.bomRows) {
+    final shown = views.copy();
+    final anchors = source.occurrenceAnchors;
+    final trails = source.explosionTrails;
+    if (anchors != null || trails != null) {
+      final specs = buildViewSpecs(source);
+      if (anchors != null) AssemblyDrawingMerge.attachComponentAnchors(shown, specs, source.metresPerUnit, anchors);
+      if (trails != null) AssemblyDrawingMerge.attachExplosionTrails(shown, specs, source.metresPerUnit, trails);
+    }
+    // A posed source can be spread apart without trails, which the exporter cannot tell from the views.
+    final state = snapshotState();
+    final composed = switch MechanicalDrawingDocument.composeSheetWithFallback(source.exploded == true
+      ? state with {showDimensions: false} : state, shown, source.boundsCenter, source.title,
+      source.bomRows) {
         case Ok(res): res;
         case Err(reason):
           lastError = reason;
@@ -1372,13 +1419,70 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   function buildViewSpecs(source:DrawingSourceSnapshot):Array<DrawingViewSpec>
     return MechanicalDrawingDocument.viewSpecs(snapshotState(), source.boundsCenter, source.metresPerUnit);
 
+  /** The part of an assembly source's key that the drawing's explode settings decide; empty when assembled. */
+  function explodeKey():String {
+    final mode = activeExplodeMode();
+    if (mode == null) return "";
+    var key = '|explode:${mode.rawValue}:$explodeFactor';
+    if (mode == ExplodeMode.Steps) {
+      for (step in explodeSteps) {
+        key += ';${step.occurrences.join(",")}:${step.directionX},${step.directionY},${step.directionZ}'
+          + ':${step.distanceMm}:${step.step}';
+      }
+    }
+    return key;
+  }
+
+  /**
+   * The assembly to draw. An exploded drawing poses the committed solids by its own settings, through the same
+   * planner as the exports; an assembled one takes the source as the 3D view poses it.
+   */
+  function extractAssemblySource(blueprint:DrawingAssemblySource):Result<Null<DrawingSourceSnapshot>, String> {
+    final assembly = activeExplodeMode() == null ? null : blueprint.committedAssembly();
+    if (assembly == null || assembly.resolved.length == 0) {
+      final posed = try blueprint.extractMainDrawingSource();
+      if (posed == null || blueprint.currentExplodeFactor() <= 0.01) return Ok(posed);
+      return Ok({
+        key: posed.key + explodeKey(),
+        part: posed.part,
+        analyticalCircles: posed.analyticalCircles,
+        features: posed.features,
+        metresPerUnit: posed.metresPerUnit,
+        boundsCenter: posed.boundsCenter,
+        title: posed.title,
+        bomRows: posed.bomRows,
+        blueprintDrawingRevision: posed.blueprintDrawingRevision,
+        exploded: true
+      });
+    }
+    final options = MechanicalDrawingDocument.explodeOptions(snapshotState());
+    final extracted = try BlueprintAssemblyExport.extractDrawingSource(assembly,
+      BlueprintAssemblyExport.slugForName(assembly.name), id -> blueprint.committedCompiled(id), null,
+      {explode: options.factor, explodeMode: options.mode.rawValue, explodeSteps: options.steps});
+    final baseKey = blueprint.drawingAssemblyKey() ?? 'bp:${blueprint.drawingRevision}:${extracted.title}';
+    return Ok({
+      key: baseKey + explodeKey(),
+      part: extracted.part,
+      analyticalCircles: extracted.analyticalCircles,
+      features: extracted.features,
+      metresPerUnit: extracted.metresPerUnit,
+      boundsCenter: extracted.boundsCenter,
+      title: extracted.title,
+      bomRows: extracted.bomRows,
+      blueprintDrawingRevision: blueprint.drawingRevision,
+      explosionTrails: extracted.explosionTrails,
+      occurrenceAnchors: extracted.occurrenceAnchors,
+      exploded: true
+    });
+  }
+
   /** Cheaply inspect the active source identity key before tessellating anything. */
   function currentSourceKey(scene:DrawingSceneSource, blueprint:Null<DrawingAssemblySource>):Null<String> {
     final partKey = scene.drawingPartKey();
     if (partKey != null) return partKey;
     if (blueprint != null && !blueprint.closed) {
       final asmKey = blueprint.drawingAssemblyKey();
-      if (asmKey != null) return asmKey;
+      if (asmKey != null) return asmKey + explodeKey();
     }
     return scene.drawingSelectedCadKey();
   }
@@ -1421,7 +1525,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
     // 2. `.assembly.hxon` parametric blueprint assembly
     if (blueprint != null && !blueprint.closed) {
-      final asmSource = try blueprint.extractMainDrawingSource();
+      final asmSource = try extractAssemblySource(blueprint);
       if (asmSource != null) return Ok(asmSource);
     }
 

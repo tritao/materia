@@ -286,3 +286,33 @@ function edited(server:McpProtocol, source:String, fields:String):JsonValue {
     }
   });
 }
+
+@:test function blueprintExportDrawsAnExplodedAssembly():Void {
+  final directory = ok(TempDir.create());
+  defer directory.dispose();
+  final dir = directory.path.toString();
+  final machine = jsonText(repoFile("machines/xyz-stage/xyz-stage.assembly.hxon"));
+  withoutLeaks(server -> {
+    function drawn(name:String, format:String, fields:String):String {
+      final out = '$dir/$name';
+      _ = call(server, "blueprint.export",
+        '{"path":$machine,"format":"$format","outputPath":${jsonText(out)}$fields}');
+      return ok(Files.readText(out));
+    }
+    final exploded = ',"explode":0.6,"explodeMode":"mate_axis","autoBalloons":true';
+    final svg = drawn("exploded.svg", "drawing_svg", exploded);
+    Expect.that(svg.contains('data-style="explode-trail"') && svg.contains('stroke-dasharray="6 1.5 1.5 1.5"'));
+    Expect.that(svg.contains("MASS (kg)"));
+    Expect.that(svg.contains('data-style="balloon"'));
+    Expect.that(!svg.contains('data-style="dimension"'));
+    final dxf = drawn("exploded.dxf", "drawing_dxf", exploded);
+    Expect.that(dxf.contains("0\nLINE\n8\nEXPLODE_TRAILS\n"));
+    // Left out, the mode is the mate axis.
+    Expect.equal(drawn("default.svg", "drawing_svg", ',"explode":0.6'), svg);
+    Expect.that(drawn("radial.svg", "drawing_svg", ',"explode":0.6,"explodeMode":"radial"') != svg);
+
+    final assembled = drawn("assembled.svg", "drawing_svg", "");
+    Expect.that(!assembled.contains('data-style="explode-trail"') && assembled.contains('data-style="dimension"'));
+    Expect.that(!drawn("plain.svg", "drawing_svg", ',"autoBalloons":false').contains('data-style="balloon"'));
+  });
+}

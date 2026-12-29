@@ -217,6 +217,8 @@ class DrawingExplodeTests {
     return dxf.split("0\nLINE\n8\nEXPLODE_TRAILS\n").length - 1;
   }
 
+  static function hasDimensions(svg:String):Bool return svg.contains('data-style="dimension"');
+
   static function sheets():Void {
     final state = MechanicalDrawingDocument.parseHxon('drawing "M301" {\n'
       + '  auto_balloons = true\n'
@@ -271,5 +273,12 @@ class DrawingExplodeTests {
     checkBalloons(auto.sheet, 3, "the auto sheet");
     check(trailEntities(SheetDxf.render(auto.sheet).unwrap()) > 0, "the auto sheet draws trails");
     check(!SheetSvg.render(auto.sheet).unwrap().contains("MASS (kg)"), "no masses means no mass column");
+
+    final assembled = AssemblyDrawingMerge.mergeSceneParts("Stack", items);
+    final assembledAuto = AssemblyDrawingMerge.composeAutoSheet(assembled.artifact, 0.001, assembled.center, "Stack",
+      assembled.bomRows, {occurrenceAnchors: assembled.occurrenceAnchors}).unwrap();
+    check(hasDimensions(SheetSvg.render(assembledAuto.sheet).unwrap()), "an assembled view keeps overall dimensions");
+    check(!hasDimensions(SheetSvg.render(auto.sheet).unwrap()) && !hasDimensions(svg),
+      "exploded views omit the overall dimensions of the spread-out parts");
   }
 }

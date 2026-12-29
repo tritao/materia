@@ -384,7 +384,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       final bomCsvInfo = try exportBomCsvFile(assembly, dir.join(slug + ".bom.csv").toString(), request.overwrite);
       final mjcfInfo = try exportMjcfFile(assembly, registry, ctx.compiledByOcc, slug,
         dir.join(slug + ".mjcf.xml").toString(), request.overwrite);
-      final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug)
+      final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug, request)
         .mapErr(msg -> CommandError("export_failed", msg));
       final pdfInfo = try writeDrawingFile(composed, dir.join(slug + ".drawing.pdf").toString(), "drawing_pdf",
         request.overwrite, (sheet, p) -> SheetPdf.write([sheet], p));
@@ -424,18 +424,18 @@ class BlueprintCommandHandler implements BlueprintCommandService {
         try exportMjcfFile(assembly, registry, ctx.compiledByOcc, slug, dest, request.overwrite);
       case "drawing_pdf":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
-        final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug)
+        final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug, request)
           .mapErr(msg -> CommandError("export_failed", msg));
         try writeDrawingFile(composed, dest, "drawing_pdf", request.overwrite,
           (sheet, p) -> SheetPdf.write([sheet], p));
       case "drawing_svg":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
-        final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug)
+        final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug, request)
           .mapErr(msg -> CommandError("export_failed", msg));
         try writeDrawingFile(composed, dest, "drawing_svg", request.overwrite, SheetSvg.write);
       case "drawing_dxf":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
-        final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug)
+        final composed = try composeDrawingSheet(assembly, ctx.compiledByOcc, slug, request)
           .mapErr(msg -> CommandError("export_failed", msg));
         try writeDrawingFile(composed, dest, "drawing_dxf", request.overwrite, SheetDxf.write);
       case "render_png":
@@ -758,8 +758,16 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   }
 
   static function composeDrawingSheet(assembly:EvaluatedAssembly, compiledByOcc:Map<String, CompiledBlueprint>,
-      slug:String):Result<ComposedSheet, String> {
-    final composed = try BlueprintAssemblyExport.composeDrawingSheet(assembly, slug, id -> compiledByOcc.get(id));
+      slug:String, request:BlueprintExportRequest):Result<ComposedSheet, String> {
+    final explode = request.explode ?? 0.0;
+    var mode = request.explodeMode;
+    if (mode == null && explode > 0.0) mode = "mate_axis";
+    final composed = try BlueprintAssemblyExport.composeDrawingSheet(assembly, slug, id -> compiledByOcc.get(id), null,
+      {
+        explode: explode,
+        explodeMode: mode,
+        autoBalloons: request.autoBalloons ?? true
+      });
     return Ok({sheet: composed.sheet, bomLineCount: composed.bomLineCount, viewCount: composed.viewCount});
   }
 

@@ -119,7 +119,7 @@ class DrawingSvgExporter {
     if (!Math.isFinite(x) || !Math.isFinite(y)) return Err("Drawing viewport coordinates must be finite");
 
     final isOrtho = !isIsometricView(drawing.viewId);
-    final emitDims = showDimensions && isOrtho;
+    final emitDims = showDimensions && isOrtho && !hasTrails(drawing);
     final annotations = drawing.annotations;
     final pitchDims = emitDims && annotations != null ? annotations.pitchDimensions : [];
     final hPitches = [for (d in pitchDims) if (d.horizontal) d];
@@ -289,7 +289,9 @@ class DrawingSvgExporter {
       final invalid = validateView(view);
       if (invalid != "") return Err(invalid);
     }
-    final opts = options ?? MechanicalSheetOptions();
+    var opts = options ?? MechanicalSheetOptions();
+    // Views without trails of their own (sections, or end-on) still show the spread-out parts.
+    if (views.any(hasTrails)) opts = opts.with(showDimensions: false);
     final paper = Sheet.size(opts.format)?;
     final sheetWidth = opts.portrait ? paper.h : paper.w;
     final sheetHeight = opts.portrait ? paper.w : paper.h;
@@ -893,6 +895,8 @@ class DrawingSvgExporter {
     }
     return "";
   }
+
+  static function hasTrails(view:ProjectedDrawingView):Bool return (view.explosionTrails?.length ?? 0) > 0;
 
   static function geometryFrame(drawing:ProjectedDrawingView, includeTrails:Bool = true):GeometryFrame {
     var minX = Math.POSITIVE_INFINITY;

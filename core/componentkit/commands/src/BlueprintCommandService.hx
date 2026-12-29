@@ -435,6 +435,12 @@ import std.rpc.ServiceDispatch;
   @:pattern("^(light|dark)$") public final background:Null<String> = null;
   /** `render_png`: render backend (`auto`, `gpu`, or `cpu`, default `auto`). */
   @:pattern("^(auto|gpu|cpu)$") public final backend:Null<String> = null;
+  /** `drawing_*` and `bundle`: exploded-view separation, 0 (assembled, default) to 1. */
+  @:min(0) @:max(1) public final explode:Null<Float> = null;
+  /** `drawing_*` and `bundle`: how to explode (`radial` or `mate_axis`, default `mate_axis`). */
+  @:pattern("^(radial|mate_axis)$") public final explodeMode:Null<String> = null;
+  /** `drawing_*` and `bundle`: balloon the parts-list items (default true). */
+  public final autoBalloons:Null<Bool> = null;
 }
 
 /** Structured result returned by `blueprint.export`. */
