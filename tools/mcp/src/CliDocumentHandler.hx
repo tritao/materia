@@ -15,6 +15,20 @@ import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
+/** Standard fields for a headless CLI `render` JSON response across all document handlers. */
+typedef CliRenderResultSpec = {
+  final kind:String;
+  final path:String;
+  final format:String;
+  final width:Int;
+  final height:Int;
+  final byteSize:Int;
+  final views:Array<String>;
+  final ?triangleCount:Null<Int>;
+  final ?bodyCount:Null<Int>;
+  final ?extras:Null<Array<JsonField>>;
+}
+
 /** Parsed CLI arguments passed to a `CliDocumentHandler`. */
 struct CliDocumentArgs {
   public final path:String;
@@ -121,20 +135,22 @@ class DocumentKindCliAdapter implements CliDocumentHandler {
       includeRapids);
     final rendered = try ShadedMeshRenderer.renderWithBackend(built.items, opts, session.renderBackend);
     try CliJson.writeBytesFile(outPath, rendered.png);
-    return Ok(Json.print(CliJson.obj([
-      JsonField("kind", Text("machining-job")),
-      JsonField("label", Text(built.label)),
-      JsonField("path", Text(outPath)),
-      JsonField("format", Text("png")),
-      JsonField("width", Integer(rendered.width)),
-      JsonField("height", Integer(rendered.height)),
-      JsonField("byteSize", Integer(rendered.png.length)),
-      JsonField("views", List([for (v in rendered.views) Text(v)])),
-      JsonField("triangleCount", Integer(rendered.triangleCount)),
-      JsonField("bodyCount", Integer(rendered.bodyCount)),
-      JsonField("operationCount", Integer(built.operationCount)),
-      JsonField("moveCount", Integer(built.moveCount))
-    ])));
+    return Ok(CliJson.renderResult({
+      kind: "machining-job",
+      path: outPath,
+      format: "png",
+      width: rendered.width,
+      height: rendered.height,
+      byteSize: rendered.png.length,
+      views: rendered.views,
+      triangleCount: rendered.triangleCount,
+      bodyCount: rendered.bodyCount,
+      extras: [
+        JsonField("label", Text(built.label)),
+        JsonField("operationCount", Integer(built.operationCount)),
+        JsonField("moveCount", Integer(built.moveCount))
+      ]
+    }));
   }
 
   public function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
@@ -170,6 +186,25 @@ class DocumentKindCliAdapter implements CliDocumentHandler {
 class CliJson {
   public static function obj(fields:Array<JsonField>):JsonValue
     return JsonValue.Object(JsonObject.of(fields));
+
+  /** Format a standardized camelCase CLI `render` JSON payload across all document handlers. */
+  public static function renderResult(spec:CliRenderResultSpec):String {
+    final fields:Array<JsonField> = [
+      JsonField("kind", Text(spec.kind)),
+      JsonField("path", Text(spec.path)),
+      JsonField("format", Text(spec.format)),
+      JsonField("width", Integer(spec.width)),
+      JsonField("height", Integer(spec.height)),
+      JsonField("byteSize", Integer(spec.byteSize)),
+      JsonField("views", List([for (v in spec.views) Text(v)]))
+    ];
+    if (spec.triangleCount != null) fields.push(JsonField("triangleCount", Integer(spec.triangleCount)));
+    if (spec.bodyCount != null) fields.push(JsonField("bodyCount", Integer(spec.bodyCount)));
+    if (spec.extras != null) {
+      for (extra in spec.extras) fields.push(extra);
+    }
+    return Json.print(obj(fields));
+  }
 
   public static function writeTextFile(outPath:String, content:String):Result<Void, String> {
     final parent = Path.of(outPath).parent();

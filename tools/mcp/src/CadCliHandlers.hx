@@ -109,30 +109,36 @@ class PartCliHandler implements CliDocumentHandler {
     _ = try session.cad.openHxon(CadHxonInput(args.path, null)).mapErr(e -> e.toString());
     if (isPng) {
       final opts = try CliJson.parseShadedRenderOptions(args.flags);
-      final rendered = try session.cad.renderShadedPng(opts, args.flags.get("body")).mapErr(e -> e.toString());
+      final body = args.flags.get("body");
+      final rendered = try session.cad.renderShadedPng(opts, body).mapErr(e -> e.toString());
       try CliJson.writeBytesFile(outPath, rendered.png);
-      return Ok(Json.print(CliJson.obj([
-        JsonField("path", Text(outPath)),
-        JsonField("format", Text("png")),
-        JsonField("width", Integer(rendered.width)),
-        JsonField("height", Integer(rendered.height)),
-        JsonField("byteSize", Integer(rendered.png.length)),
-        JsonField("views", List([for (v in rendered.views) Text(v)])),
-        JsonField("triangleCount", Integer(rendered.triangleCount)),
-        JsonField("bodyCount", Integer(rendered.bodyCount))
-      ])));
+      return Ok(CliJson.renderResult({
+        kind: "part",
+        path: outPath,
+        format: "png",
+        width: rendered.width,
+        height: rendered.height,
+        byteSize: rendered.png.length,
+        views: rendered.views,
+        triangleCount: rendered.triangleCount,
+        bodyCount: rendered.bodyCount,
+        extras: body != null ? [JsonField("body", Text(body))] : null
+      }));
     }
     final width = Int.parse(args.flags.get("width") ?? "800").unwrapOr(800);
     final height = Int.parse(args.flags.get("height") ?? "600").unwrapOr(600);
     final rendered = try session.cad.renderViewsSvg(RenderViewsRequest(width, height)).mapErr(e -> e.toString());
     try CliJson.writeTextFile(outPath, rendered.svg);
-    return Ok(Json.print(CliJson.obj([
-      JsonField("path", Text(outPath)),
-      JsonField("format", Text("svg")),
-      JsonField("width", Integer(rendered.width)),
-      JsonField("height", Integer(rendered.height)),
-      JsonField("edgeCount", Integer(rendered.edgeCount))
-    ])));
+    return Ok(CliJson.renderResult({
+      kind: "part",
+      path: outPath,
+      format: "svg",
+      width: rendered.width,
+      height: rendered.height,
+      byteSize: rendered.svg.byteLength(),
+      views: rendered.views,
+      extras: [JsonField("edgeCount", Integer(rendered.edgeCount))]
+    }));
   }
 
   public function exportDocument(args:CliDocumentArgs, session:McpSession):Result<String, String> {

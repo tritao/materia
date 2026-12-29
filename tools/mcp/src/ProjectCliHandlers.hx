@@ -637,18 +637,21 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
     } else {
       [for (v in (opts.views ?? ["front", "top", "right", "iso"])) v.toUpperCase()];
     };
-    return Ok(Json.print(CliJson.obj([
-      JsonField("path", Text(res.outputPath)),
-      JsonField("format", Text("png")),
-      JsonField("assembly", Text(res.assembly)),
-      JsonField("width", Integer(opts.width ?? 960)),
-      JsonField("height", Integer(opts.height ?? 720)),
-      JsonField("byteSize", Integer(res.byteSize)),
-      JsonField("views", List([for (v in viewList) Text(v)])),
-      JsonField("triangleCount", Integer(res.triangleCount)),
-      JsonField("bodyCount", Integer(res.bodyCount)),
-      JsonField("occurrenceCount", Integer(res.occurrenceCount))
-    ])));
+    return Ok(CliJson.renderResult({
+      kind: "assembly",
+      path: res.outputPath,
+      format: "png",
+      width: opts.width ?? 960,
+      height: opts.height ?? 720,
+      byteSize: res.byteSize,
+      views: viewList,
+      triangleCount: res.triangleCount,
+      bodyCount: res.bodyCount,
+      extras: [
+        JsonField("assembly", Text(res.assembly)),
+        JsonField("occurrenceCount", Integer(res.occurrenceCount))
+      ]
+    }));
   }
 
   public function exportDocument(args:CliDocumentArgs, session:McpSession):Result<String, String> {
@@ -698,17 +701,17 @@ class SceneCliHandler implements CliDocumentHandler {
     final items = SceneArtifactShadedItems.fromSceneArtifact(scene);
     final rendered = try ShadedMeshRenderer.renderWithBackend(items, opts, session.renderBackend);
     try CliJson.writeBytesFile(outPath, rendered.png);
-    return Ok(Json.print(CliJson.obj([
-      JsonField("kind", Text("scene")),
-      JsonField("path", Text(outPath)),
-      JsonField("format", Text("png")),
-      JsonField("width", Integer(rendered.width)),
-      JsonField("height", Integer(rendered.height)),
-      JsonField("byteSize", Integer(rendered.png.length)),
-      JsonField("views", List([for (v in rendered.views) Text(v)])),
-      JsonField("triangleCount", Integer(rendered.triangleCount)),
-      JsonField("bodyCount", Integer(rendered.bodyCount))
-    ])));
+    return Ok(CliJson.renderResult({
+      kind: "scene",
+      path: outPath,
+      format: "png",
+      width: rendered.width,
+      height: rendered.height,
+      byteSize: rendered.png.length,
+      views: rendered.views,
+      triangleCount: rendered.triangleCount,
+      bodyCount: rendered.bodyCount
+    }));
   }
 
   public function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String> {

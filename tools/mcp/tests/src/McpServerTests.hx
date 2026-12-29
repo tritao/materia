@@ -1104,8 +1104,16 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   // 4. Direct CLI `render`
   final previewSvg = '${directory.path}/preview.svg';
   final renderRes = Json.parse(MateriaCli.execute(["render", partPath, "--out", previewSvg]).unwrap()).unwrap();
+  Expect.equal(renderRes.field("kind")?.asText() ?? "", "part");
+  Expect.equal(renderRes.field("path")?.asText() ?? "", previewSvg);
+  Expect.equal(renderRes.field("format")?.asText() ?? "", "svg");
+  Expect.equal(renderRes.field("width")?.asInteger()?.toInt() ?? 0, 800);
+  Expect.equal(renderRes.field("height")?.asInteger()?.toInt() ?? 0, 600);
+  Expect.that((renderRes.field("views")?.asList() ?? []).length > 0);
   Expect.that((renderRes.field("edgeCount")?.asInteger()?.toInt() ?? 0) > 0);
-  Expect.that(Files.readText(previewSvg).unwrap().contains("<svg"));
+  final svgText = Files.readText(previewSvg).unwrap();
+  Expect.that(svgText.contains("<svg"));
+  Expect.equal(renderRes.field("byteSize")?.asInteger()?.toInt() ?? 0, svgText.byteLength());
 
   // 5. Direct CLI `export` (STL, 2D drawing DXF with section, and AEC house PDF)
   final outStl = '${directory.path}/block.stl';
@@ -2428,6 +2436,8 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
     "--section-axis",
     "y"
   ]).unwrap()).unwrap();
+  Expect.equal(cliPartOut.field("kind")?.asText() ?? "", "part");
+  Expect.equal(cliPartOut.field("path")?.asText() ?? "", partPng);
   Expect.equal(cliPartOut.field("format")?.asText() ?? "", "png");
   Expect.equal(cliPartOut.field("width")?.asInteger()?.toInt() ?? 0, 320);
   Expect.equal(cliPartOut.field("height")?.asInteger()?.toInt() ?? 0, 240);
@@ -2463,12 +2473,16 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
     "--views",
     "front,iso"
   ]).unwrap()).unwrap();
+  Expect.equal(cliAsmOut.field("kind")?.asText() ?? "", "assembly");
+  Expect.equal(cliAsmOut.field("path")?.asText() ?? "", asmCliPng);
   Expect.equal(cliAsmOut.field("format")?.asText() ?? "", "png");
   Expect.equal(cliAsmOut.field("width")?.asInteger()?.toInt() ?? 0, 320);
   Expect.equal(cliAsmOut.field("height")?.asInteger()?.toInt() ?? 0, 240);
   Expect.equal((cliAsmOut.field("views")?.asList() ?? []).length, 2);
   Expect.that((cliAsmOut.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 0);
   Expect.that((cliAsmOut.field("bodyCount")?.asInteger()?.toInt() ?? 0) > 1);
+  Expect.that((cliAsmOut.field("assembly")?.asText() ?? "") != "");
+  Expect.that((cliAsmOut.field("occurrenceCount")?.asInteger()?.toInt() ?? 0) > 0);
   final asmCliBytes = assertPngFile(asmCliPng, 320, 240);
   Expect.equal(cliAsmOut.field("byteSize")?.asInteger()?.toInt() ?? 0, asmCliBytes);
 
@@ -2540,14 +2554,19 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
     "gpu"
   ]).unwrap()).unwrap();
   Expect.equal(cliHouse.field("kind")?.asText() ?? "", "building");
+  Expect.equal(cliHouse.field("path")?.asText() ?? "", housePng);
+  Expect.equal(cliHouse.field("format")?.asText() ?? "", "png");
   Expect.equal(cliHouse.field("width")?.asInteger()?.toInt() ?? 0, 320);
   Expect.equal(cliHouse.field("height")?.asInteger()?.toInt() ?? 0, 240);
-  Expect.that((cliHouse.field("triangle_count")?.asInteger()?.toInt() ?? 0) > 100);
-  Expect.that((cliHouse.field("body_count")?.asInteger()?.toInt() ?? 0) > 5);
+  Expect.equal((cliHouse.field("views")?.asList() ?? []).length, 2);
+  Expect.that((cliHouse.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 100);
+  Expect.that((cliHouse.field("bodyCount")?.asInteger()?.toInt() ?? 0) > 5);
+  Expect.that((cliHouse.field("targetId")?.asText() ?? "") != "");
+  Expect.that((cliHouse.field("targetLabel")?.asText() ?? "") != "");
   final houseBytes = assertPng(housePng, 320, 240);
-  Expect.equal(cliHouse.field("byte_size")?.asInteger()?.toInt() ?? 0, houseBytes);
+  Expect.equal(cliHouse.field("byteSize")?.asInteger()?.toInt() ?? 0, houseBytes);
 
-  // 2. MCP `aec.render` on a multi-building `Site` `.hxon` (3 buildings + terrain/pads).
+  // 2. MCP `aec.render` on a multi-building `Site` `.hxon` (3 buildings + terrain/pads) keeps its wire schema.
   final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
@@ -2561,6 +2580,38 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
   Expect.that((mcpSite.field("body_count")?.asInteger()?.toInt() ?? 0) > 20);
   final siteBytes = assertPng(sitePng, 320, 240);
   Expect.equal(mcpSite.field("byte_size")?.asInteger()?.toInt() ?? 0, siteBytes);
+
+  // 2b. CLI `render` on a multi-building `Site` `.hxon` emits unified camelCase fields.
+  final siteCliPng = '$dir/estate.cli.png';
+  final cliSite = Json.parse(MateriaCli.execute([
+    "render",
+    sitePath,
+    "--out",
+    siteCliPng,
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--azimuth",
+    "35",
+    "--elevation",
+    "30",
+    "--perspective",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  Expect.equal(cliSite.field("kind")?.asText() ?? "", "site");
+  Expect.equal(cliSite.field("path")?.asText() ?? "", siteCliPng);
+  Expect.equal(cliSite.field("format")?.asText() ?? "", "png");
+  Expect.equal(cliSite.field("width")?.asInteger()?.toInt() ?? 0, 320);
+  Expect.equal(cliSite.field("height")?.asInteger()?.toInt() ?? 0, 240);
+  Expect.equal((cliSite.field("views")?.asList() ?? []).length, 1);
+  Expect.that((cliSite.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 200);
+  Expect.that((cliSite.field("bodyCount")?.asInteger()?.toInt() ?? 0) > 20);
+  Expect.that((cliSite.field("targetId")?.asText() ?? "") != "");
+  Expect.that((cliSite.field("targetLabel")?.asText() ?? "") != "");
+  final siteCliBytes = assertPng(siteCliPng, 320, 240);
+  Expect.equal(cliSite.field("byteSize")?.asInteger()?.toInt() ?? 0, siteCliBytes);
 
   // 3. CLI `render` on a `.mtrg` `SceneArtifact` file.
   final mtrgPath = '$dir/cube.mtrg';
@@ -2631,7 +2682,13 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
     "gpu"
   ]).unwrap()).unwrap();
   Expect.equal(cliMtrg.field("kind")?.asText() ?? "", "scene");
+  Expect.equal(cliMtrg.field("path")?.asText() ?? "", mtrgPng);
+  Expect.equal(cliMtrg.field("format")?.asText() ?? "", "png");
+  Expect.equal(cliMtrg.field("width")?.asInteger()?.toInt() ?? 0, 240);
+  Expect.equal(cliMtrg.field("height")?.asInteger()?.toInt() ?? 0, 180);
+  Expect.equal((cliMtrg.field("views")?.asList() ?? []).length, 1);
   Expect.equal(cliMtrg.field("triangleCount")?.asInteger()?.toInt() ?? 0, 12);
+  Expect.equal(cliMtrg.field("bodyCount")?.asInteger()?.toInt() ?? 0, 1);
   final mtrgPngBytes = assertPng(mtrgPng, 240, 180);
   Expect.equal(cliMtrg.field("byteSize")?.asInteger()?.toInt() ?? 0, mtrgPngBytes);
 }
@@ -2695,6 +2752,13 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
   ]).unwrap()).unwrap();
   final assembledTris = cliAssembled.field("triangleCount")?.asInteger()?.toInt() ?? 0;
   final explodedTris = cliExploded.field("triangleCount")?.asInteger()?.toInt() ?? 0;
+  Expect.equal(cliExploded.field("kind")?.asText() ?? "", "assembly");
+  Expect.equal(cliExploded.field("path")?.asText() ?? "", explodedPng);
+  Expect.equal(cliExploded.field("format")?.asText() ?? "", "png");
+  Expect.equal(cliExploded.field("width")?.asInteger()?.toInt() ?? 0, 320);
+  Expect.equal(cliExploded.field("height")?.asInteger()?.toInt() ?? 0, 240);
+  Expect.equal((cliExploded.field("views")?.asList() ?? []).length, 1);
+  Expect.that((cliExploded.field("bodyCount")?.asInteger()?.toInt() ?? 0) > 1);
   Expect.that(assembledTris > 100, "assembled xyz-stage has triangles");
   Expect.that(explodedTris > assembledTris, "exploded render adds 3D dashed explosion trail geometry");
   final explodedBytes = assertPng(explodedPng, 320, 240);
@@ -2719,6 +2783,14 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
   ]).unwrap()).unwrap();
   Expect.that((cliProj.field("project")?.asText() ?? "") != "", "project render reports project name");
   Expect.equal(cliProj.field("rootKind")?.asText() ?? "", "assembly");
+  Expect.equal(cliProj.field("kind")?.asText() ?? "", "assembly");
+  Expect.equal(cliProj.field("path")?.asText() ?? "", projPng);
+  Expect.equal(cliProj.field("format")?.asText() ?? "", "png");
+  Expect.equal(cliProj.field("width")?.asInteger()?.toInt() ?? 0, 320);
+  Expect.equal(cliProj.field("height")?.asInteger()?.toInt() ?? 0, 240);
+  Expect.equal((cliProj.field("views")?.asList() ?? []).length, 1);
+  Expect.that((cliProj.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((cliProj.field("bodyCount")?.asInteger()?.toInt() ?? 0) > 0);
   final projBytes = assertPng(projPng, 320, 240);
   Expect.equal(cliProj.field("byteSize")?.asInteger()?.toInt() ?? 0, projBytes);
 
@@ -2741,6 +2813,12 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
     "gpu"
   ]).unwrap()).unwrap();
   Expect.equal(cliJob.field("kind")?.asText() ?? "", "machining-job");
+  Expect.equal(cliJob.field("path")?.asText() ?? "", jobPng);
+  Expect.equal(cliJob.field("format")?.asText() ?? "", "png");
+  Expect.equal(cliJob.field("width")?.asInteger()?.toInt() ?? 0, 320);
+  Expect.equal(cliJob.field("height")?.asInteger()?.toInt() ?? 0, 240);
+  Expect.equal((cliJob.field("views")?.asList() ?? []).length, 1);
+  Expect.that((cliJob.field("bodyCount")?.asInteger()?.toInt() ?? 0) > 0);
   Expect.that((cliJob.field("operationCount")?.asInteger()?.toInt() ?? 0) >= 4, "job reports operations");
   Expect.that((cliJob.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 12, "job renders stock + toolpath");
   final jobBytes = assertPng(jobPng, 320, 240);

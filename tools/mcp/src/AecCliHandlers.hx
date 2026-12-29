@@ -12,11 +12,30 @@ import materia.building.commands.AecCommandService.AecExportSheetsRequest;
 import materia.building.commands.AecCommandService.AecInspectIfcRequest;
 import materia.building.commands.AecCommandService.AecInspectIfcResult;
 import materia.building.commands.AecCommandService.AecRenderRequest;
+import materia.building.commands.AecCommandService.AecRenderResult;
 import materia.building.commands.AecCommandService.AecSiteCheckRequest;
 import materia.building.commands.AecCommandService.AecSiteCheckResult;
 import std.fs.Files;
 import std.json.Json;
 import std.json.JsonField;
+
+function formatAecRenderResult(res:AecRenderResult):String {
+  return CliJson.renderResult({
+    kind: res.kind,
+    path: res.output_path,
+    format: "png",
+    width: res.width,
+    height: res.height,
+    byteSize: res.byte_size,
+    views: res.views,
+    triangleCount: res.triangle_count,
+    bodyCount: res.body_count,
+    extras: [
+      JsonField("targetId", Text(res.target_id)),
+      JsonField("targetLabel", Text(res.target_label))
+    ]
+  });
+}
 
 /** Handles multi-building `.site.hxon` and `Site`-root `.hxon` masterplans. */
 class SiteCliHandler implements CliDocumentHandler {
@@ -58,7 +77,7 @@ class SiteCliHandler implements CliDocumentHandler {
       opts.views, opts.azimuthDeg, opts.elevationDeg, opts.sectionAxis, opts.sectionOffsetMm, opts.showEdges,
       opts.showAxes, opts.perspective, opts.showGrid, opts.background, opts.backend, includeFraming,
       includeServices)).mapErr(e -> e.toString());
-    return Ok(Json.encode(res));
+    return Ok(formatAecRenderResult(res));
   }
 
   static function siteJson(path:String, res:AecSiteCheckResult):String {
@@ -257,7 +276,7 @@ class BuildingCliHandler implements CliDocumentHandler {
       opts.views, opts.azimuthDeg, opts.elevationDeg, opts.sectionAxis, opts.sectionOffsetMm, opts.showEdges,
       opts.showAxes, opts.perspective, opts.showGrid, opts.background, opts.backend, includeFraming,
       includeServices)).mapErr(e -> e.toString());
-    return Ok(Json.encode(res));
+    return Ok(formatAecRenderResult(res));
   }
 
   public function exportDocument(args:CliDocumentArgs, session:McpSession):Result<String, String> {
