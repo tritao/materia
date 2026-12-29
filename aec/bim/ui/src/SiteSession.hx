@@ -17,7 +17,7 @@ import materia.building.SiteCheck;
 import materia.building.SiteDocument;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.cad.scene.CadSceneGeometry;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 import std.Exception;
 import std.Observable;

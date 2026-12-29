@@ -4,7 +4,7 @@ import app.core.ui.SceneSurface.SceneItemView;
 import materia.cad.parametric.BlueprintCompiler.FastPreviewMesh;
 import materia.cad.scene.CadSceneGeometry;
 import materia.project.scene.SceneObjectData;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import std.async.Future;
 import std.async.Scheduler;
 

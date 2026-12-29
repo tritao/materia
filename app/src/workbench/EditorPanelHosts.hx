@@ -32,7 +32,7 @@ import materia.sim.ui.SensorPanel.SensorPresentationSnapshot;
 import materia.sim.ui.SimulationControlSurface;
 import materia.sim.ui.SimulationControlSurface.JointEditHandle;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.SimulationFidelity;
 import std.Observable;
 import std.bytes.Bytes;
 

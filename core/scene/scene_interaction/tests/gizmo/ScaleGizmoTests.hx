@@ -1,8 +1,8 @@
+import materia.scene.gizmo.GizmoBasis;
+import materia.scene.gizmo.GizmoCamera;
+import materia.scene.gizmo.ScaleGizmo;
+import materia.scene.gizmo.ScaleHandle;
 import materia.spatial.Vec3;
-import nativekit.scene.gizmo.GizmoBasis;
-import nativekit.scene.gizmo.GizmoCamera;
-import nativekit.scene.gizmo.ScaleGizmo;
-import nativekit.scene.gizmo.ScaleHandle;
 
 class ScaleGizmoTests {
   static function check(value:Bool, message:String):Void {

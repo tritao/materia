@@ -6271,12 +6271,12 @@
      "implements": [
       "AecCommandService"
      ],
-     "doc": "Headless AEC verification, budgeting, sheet export, and multi-building site command handler.",
+     "doc": "Headless AEC verification, budgeting, sheet export, shaded rendering, and multi-building site command handler.",
      "fields": [
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(?renderBackend:ShadedMeshRenderBackend)"
       },
       {
        "name": "checkHouse",
@@ -6331,6 +6331,12 @@
        "kind": "method",
        "signature": "(request:AecVerifyRequest):Result<AecVerifyResult, CommandError>",
        "doc": "Run the unified engineering verification gate on a building or multi-building `Site` `.hxon`.\nA building gets 5 checks (architecture, Portuguese codes, steel framing, millwork against services,\nbudget) and a site 3 (urbanism, every placed building, budget). A failed check is a result with\n`passed` false, not an error."
+      },
+      {
+       "name": "render",
+       "kind": "method",
+       "signature": "(request:AecRenderRequest):Result<AecRenderResult, CommandError>",
+       "doc": "Render a building `.hxon` or multi-building `Site` `.hxon` to a shaded multi-angle or custom-orbit PNG\n(using headless GPU `SceneRenderer` when registered, with pure-Haxe CPU fallback)."
       }
      ]
     },
@@ -6393,6 +6399,12 @@
        "kind": "method",
        "signature": "(request:AecVerifyRequest):Result<AecVerifyResult, CommandError>",
        "doc": "Run the unified engineering verification gate on a building or multi-building `Site` `.hxon`.\nA building gets 5 checks (architecture, Portuguese codes, steel framing, millwork against services,\nbudget) and a site 3 (urbanism, every placed building, budget). A failed check is a result with\n`passed` false, not an error."
+      },
+      {
+       "name": "render",
+       "kind": "method",
+       "signature": "(request:AecRenderRequest):Result<AecRenderResult, CommandError>",
+       "doc": "Render a building `.hxon` or multi-building `Site` `.hxon` to a shaded multi-angle or custom-orbit PNG\n(using headless GPU `SceneRenderer` when registered, with pure-Haxe CPU fallback)."
       }
      ]
     },
@@ -7227,6 +7239,228 @@
        "kind": "method",
        "signature": "(ok:Bool, schema:String, file_name:String, author:String, organization:String, originating_system:String, entity_count:Int, project_name:Null<String>, site_count:Int, building_count:Int, storey_count:Int, storey_names:Array<String>, element_count:Int, element_counts:Array<AecIfcElementCount>, property_set_count:Int, quantity_set_count:Int, error_count:Int, warning_count:Int, diagnostics:Array<AecIfcDiagnostic>)",
        "doc": "Structured result returned by `aec.inspect_ifc`."
+      }
+     ]
+    },
+    {
+     "name": "AecRenderRequest",
+     "kind": "class",
+     "file": "aec/building/commands/src/AecCommandService.hx",
+     "doc": "Parameters for `aec.render`. Provide `path` or `source` for a building `.hxon` or multi-building `Site` `.hxon`.",
+     "fields": [
+      {
+       "name": "output_path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true
+      },
+      {
+       "name": "azimuth_deg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "elevation_deg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "section_axis",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "section_offset_mm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "show_edges",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
+       "name": "show_axes",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
+       "name": "show_grid",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
+       "name": "background",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "include_framing",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
+       "name": "include_services",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(output_path:String, path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuth_deg:Null<Float> = null, elevation_deg:Null<Float> = null, section_axis:Null<String> = null, section_offset_mm:Null<Float> = null, show_edges:Null<Bool> = null, show_axes:Null<Bool> = null, perspective:Null<Bool> = null, show_grid:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, include_framing:Null<Bool> = null, include_services:Null<Bool> = null)",
+       "doc": "Parameters for `aec.render`. Provide `path` or `source` for a building `.hxon` or multi-building `Site` `.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "AecRenderResult",
+     "kind": "class",
+     "file": "aec/building/commands/src/AecCommandService.hx",
+     "doc": "Structured result returned by `aec.render`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "target_id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "target_label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "output_path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "byte_size",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "triangle_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "body_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, target_id:String, target_label:String, output_path:String, width:Int, height:Int, byte_size:Int, views:Array<String>, triangle_count:Int, body_count:Int)",
+       "doc": "Structured result returned by `aec.render`."
+      }
+     ]
+    },
+    {
+     "name": "AecSceneRender",
+     "kind": "class",
+     "file": "aec/building/commands/src/AecSceneRender.hx",
+     "doc": "Pure-data, Wasm-safe converter turning AEC `Plan`s (`BuildingScene`) and multi-building\n`SiteDocument`s into `Array<ShadedMeshItem>` for headless GPU/CPU shaded PNG rendering.",
+     "fields": [
+      {
+       "name": "planToShadedItems",
+       "kind": "method",
+       "signature": "(plan:Plan, includeFraming:Bool = true, includeServices:Bool = true):Array<ShadedMeshItem>",
+       "static": true
+      },
+      {
+       "name": "siteToShadedItems",
+       "kind": "method",
+       "signature": "(doc:SiteDocument, includeFraming:Bool = false, includeServices:Bool = false):Array<ShadedMeshItem>",
+       "static": true
       }
      ]
     },

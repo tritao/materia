@@ -399,9 +399,9 @@ In order, simplest first, one commit per part, each gated by FP0 equivalence:
   and `machine-components.md` ("In Materia" tables) and add a short
   "writing a part" guide.
 
-Done 2026-11-11 (freeze and docs): `tools/check-immediate-geometry.py`
+Done 2026-11-11 (freeze and docs): `tools/checks/check-immediate-geometry.py`
 counts immediate-API call sites per Haxe file outside CadKit against
-`tools/immediate-geometry-baseline.json` (3785 sites in 511 files); a file may
+`tools/checks/immediate-geometry-baseline.json` (3785 sites in 511 files); a file may
 lose sites, never gain them, and `--write` tightens the baseline. Docs:
 `docs/concepts/modelling/writing-a-part.md`, the two "In Materia" tables and
 the MachineKit README. Left: deleting the hobber native-frame helpers, which
@@ -641,7 +641,7 @@ and the remaining standard and motion parts; then the machines. Bought parts in 
 asset, nothing more.
 
 Done as: every class that overrides `geometry` without recording states its procurement, and every made one records.
-`tools/check-made-parts.py` is the made-part check: a class overriding `geometry` without recording must be bought
+`tools/checks/check-made-parts.py` is the made-part check: a class overriding `geometry` without recording must be bought
 (`Buy`/`NotSupplied` in its `ProcurementIntent` or recipe, or an ancestor's); one that can be made (`Make`, even beside a
 `Buy`) is listed, against a baseline that may only shrink. Test fixtures (`tests/`, `*Checks.hx`, `*Tests.hx`) are
 outside it. On 2026-11-14 it went from 116 listed (60 made, 56 unmarked) to none; 108 classes are bought.
@@ -752,7 +752,7 @@ Left, each with its cause:
   (44 files raised by 331 sites, none under `machines/`). That accepts the debt; it does not clear it.
   The other raised files are bought geometry, machining programs, studies, scenes, anchor review and
   solver code, profile generators and a test, which may use the immediate API.
-- 2026-12-23: the parts added since the plan finished record too, and `tools/check-made-parts.py` reads zero again: the
+- 2026-12-23: the parts added since the plan finished record too, and `tools/checks/check-made-parts.py` reads zero again: the
   bench mill's spindle, indexer, turret, X bracket, Z chair and counterbalance parts, `WireComb`, `StructuralFrame`,
   `ExtrusionAccessory`, the cabinet-assembly parts, `DrillTapToolPart` and `BendingBlank` (its flat pattern). Their solids
   match the immediate ones; the turret carrier, whose immediate geometry threw, now builds. `PressureRegulator`,

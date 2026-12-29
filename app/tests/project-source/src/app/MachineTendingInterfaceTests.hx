@@ -467,7 +467,7 @@ class MachineTendingInterfaceTests {
     final armJointIndices = [for (index in 0...mission.robot.model.joints.length)
       if (mission.robot.model.joints[index].id.startsWith("arm/j")) index];
     if (armJointIndices.length != 6) throw "Physical-gripper fixture needs all six arm joints";
-    check(blank.motion == nativekit.sim.MotionType.Dynamic,
+    check(blank.motion == materia.sim.MotionType.Dynamic,
       "the workpiece remains a dynamic body throughout physical handling");
     final workpiece = blank;
     var gripStart:Null<materia.spatial.Transform3> = null;

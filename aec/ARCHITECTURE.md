@@ -14,7 +14,7 @@ flowchart TD
   materia-framing["materia-framing (incl. steelkit)"]
   framingauth["materia.framing.authoring"]
   materia-cabinetry["materia-cabinetry"]
-  codespt["codes-pt"]
+  codespt["materia-codes-pt"]
   materia-building["materia-building"]
   geometry["materia.bim.geometry / materia.framing.geometry / materia.bim.ifc"]
   app["app"]

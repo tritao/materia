@@ -138,12 +138,12 @@ model different physics. See [Determinism](../foundations/determinism.md).
 
 | Piece | Where |
 |---|---|
-| World, bodies, joints, shapes, clock | `sim/sim/sim_core`: `nativekit_sim.h`, Haxe `nativekit.sim.SimWorld`, `Body`, `Joint`, `Shape` |
+| World, bodies, joints, shapes, clock | `sim/sim/sim_core`: `nativekit_sim.h`, Haxe `materia.sim.SimWorld`, `Body`, `Joint`, `Shape` |
 | Session, objects, actors, frames | `nativekit_sim_session.h`, Haxe `SimSession`, `SimObject`, `SimActor`, `SimFrame` |
 | Participants | native `nksim_participant_desc` (prepare, discard, submit, publish, reset) |
 | Snapshots and step results | `SimSnapshot`, `StepResult`, `SceneChanges` |
 | Owner-thread host for a bare world | `nativekit_sim_host.h` (`nksim_host`) |
-| MuJoCo backend | `sim/sim/sim_mujoco`, Haxe `nativekit.sim.MujocoSimWorld` |
+| MuJoCo backend | `sim/sim/sim_mujoco`, Haxe `materia.sim.MujocoSimWorld` |
 | Scene, world and session together | `materia.robot.simulation.SimulationSpace` (`DETERMINISTIC` or `MUJOCO`) |
 | Robots in a session | `materia.robot.simulation.Simulation`, native `robotics/robot/runtime/src/simulation.cpp` |
 | The editor's simulation | `app.ApplicationSimulation`, members joining through `app.SessionParticipant` |
@@ -188,8 +188,8 @@ on the UI thread.
   `NativeKit::sim_mujoco` "is the first engine adapter planned", though it is
   the editor's default backend.
 - **Two names for one kit.** The code lives in `sim/sim/` but its targets,
-  prefix and package are NativeKit's (`NativeKit::sim_core`, `nksim_`,
-  `nativekit.sim`), and the README is titled "NativeKit simulation core".
+  and C prefix are NativeKit's (`NativeKit::sim_core`, `nksim_`) while the
+  Haxe package is `materia.sim`; the README is titled "NativeKit simulation core".
 - **Session objects are listed as box, sphere and capsule only.** The session
   also creates convex and compound convex objects
   (`nksim_session_create_convex_object`).

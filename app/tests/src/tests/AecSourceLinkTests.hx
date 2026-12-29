@@ -2,7 +2,6 @@ package tests;
 
 import app.core.testing.UiQuery;
 import app.project.ProjectDocumentSession;
-import codes.pt.Rule.RuleStatus;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.hxon.HxonCodeState;
@@ -12,6 +11,7 @@ import materia.bim.ui.ArchitectureGeometry;
 import materia.bim.ui.ArchitectureInspector;
 import materia.bim.ui.BuildingPanel;
 import materia.cad.ui.HxonDocumentSession;
+import materia.codes.pt.Rule.RuleStatus;
 import materia.framing.ConnectionAudit.AuditFinding;
 import materia.project.scene.RepositoryFiles;
 import std.fs.Files;

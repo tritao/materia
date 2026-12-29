@@ -16,7 +16,7 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 /** Reusable parametric L bracket built from authored, constrained sketches. */
 class CadBracketModel implements CadSessionModel {

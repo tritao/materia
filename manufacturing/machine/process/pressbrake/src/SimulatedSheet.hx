@@ -13,15 +13,15 @@ import materia.machine.pressbrake.planning.PressStationGeometry;
 import materia.machine.pressbrake.planning.SheetBodyGeometry;
 import materia.material.MaterialDef.MaterialMechanical;
 import materia.material.sheetmetal.SheetDiagnosis;
+import materia.sim.MotionType;
+import materia.sim.SimFixedJoint;
+import materia.sim.SimInertialProperties;
+import materia.sim.SimObject;
+import materia.sim.SimSession;
+import materia.sim.SimShape;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
-import nativekit.sim.MotionType;
-import nativekit.sim.SimFixedJoint;
-import nativekit.sim.SimInertialProperties;
-import nativekit.sim.SimObject;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimShape;
 
 /** Contact setup used to place a physical sheet at first punch-die contact. */
 typedef SimulatedSheetContact = {

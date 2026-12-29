@@ -27,8 +27,8 @@ import materia.toolpath.motion.CncStockController.CncCompletedStock;
 import materia.toolpath.path.MoveKind;
 import materia.toolpath.path.Provenance;
 import materia.toolpath.tool.Tool;
-import nativekit.scene.GeometryData;
-import nativekit.sim.SimSession;
+import materia.scene.GeometryData;
+import materia.sim.SimSession;
 
 typedef CncProgramPlayerOptions = {
   ?cellInput:(String) -> Null<EventValue>,

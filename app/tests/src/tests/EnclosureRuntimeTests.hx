@@ -283,11 +283,11 @@ class EnclosureRuntimeTests {
     closeup.preparePresentationFrame();
     final beforeVisibility = editor.session.scene.records().map(r -> r.visible).join(",");
     final beforeHistory = editor.session.document.history.undoCount;
-    final filtered = nativekit.scene.SceneView();
+    final filtered = materia.scene.SceneView();
     @:privateAccess closeup.applyPresentation(filtered);
 
     check(filtered.visibilityOverrideCount() > 0, "Inspection camera applies its own enclosure visibility overrides");
-    check(nativekit.scene.SceneView().visibilityOverrideCount() == 0,
+    check(materia.scene.SceneView().visibilityOverrideCount() == 0,
       "Another camera inherits no inspection visibility overrides");
     check(beforeVisibility == editor.session.scene.records().map(r -> r.visible).join(",")
       && editor.session.document.history.undoCount == beforeHistory,
@@ -423,19 +423,19 @@ class EnclosureRuntimeTests {
       editor.session.assemblyUnitMetres());
     mainCamera.selectPresentationView("enclosure-hidden");
     mainCamera.preparePresentationFrame();
-    final hiddenView = nativekit.scene.SceneView();
+    final hiddenView = materia.scene.SceneView();
     @:privateAccess mainCamera.applyPresentation(hiddenView);
     check(hiddenView.visibilityOverrideCount() == enclosureCount + externalCount,
       "Enclosure hiding applies only view overrides for authored enclosure parts");
     mainCamera.selectPresentationView("enclosure-transparent");
     mainCamera.preparePresentationFrame();
-    final ghostView = nativekit.scene.SceneView();
+    final ghostView = materia.scene.SceneView();
     @:privateAccess mainCamera.applyPresentation(ghostView);
     check(ghostView.materialOverrideCount() == enclosureCount && ghostView.visibilityOverrideCount() == externalCount,
       "Transparent enclosure keeps every part in the view with translucent material overrides");
     mainCamera.selectPresentationView("assembled");
     mainCamera.preparePresentationFrame();
-    final restoredView = nativekit.scene.SceneView();
+    final restoredView = materia.scene.SceneView();
     @:privateAccess mainCamera.applyPresentation(restoredView);
     check(restoredView.materialOverrideCount() == 0 && restoredView.visibilityOverrideCount() == externalCount,
       "Visible restores authored presentation without document edits");

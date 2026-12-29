@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 enum abstract JointType(Int) from Int to Int {
   var Fixed = 1;

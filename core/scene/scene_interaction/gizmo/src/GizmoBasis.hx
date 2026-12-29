@@ -1,4 +1,4 @@
-package nativekit.scene.gizmo;
+package materia.scene.gizmo;
 
 import materia.spatial.Vec3;
 

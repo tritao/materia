@@ -15,18 +15,18 @@ import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.LiveDisplay.LiveInputs;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import nativekit.scene.ChangeSet;
-import nativekit.scene.Geometry;
-import nativekit.scene.GeometryData;
-import nativekit.scene.Material;
-import nativekit.scene.MaterialData;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
-import nativekit.scene.SceneSnapshot;
-import nativekit.scene.SceneView;
-import nativekit.scene.SelectionSet;
-import nativekit.scene.SpatialIndex;
-import nativekit.scene.Transform;
+import materia.scene.ChangeSet;
+import materia.scene.Geometry;
+import materia.scene.GeometryData;
+import materia.scene.Material;
+import materia.scene.MaterialData;
+import materia.scene.NodeId;
+import materia.scene.Scene;
+import materia.scene.SceneSnapshot;
+import materia.scene.SceneView;
+import materia.scene.SelectionSet;
+import materia.scene.SpatialIndex;
+import materia.scene.Transform;
 
 /** Optional dynamic poses, hover highlight, collision pairs, and thread visibility for `configureRenderView`. */
 typedef RenderViewOptions = {

@@ -22,7 +22,7 @@ import materia.human.ui.HumanLaunchContributor.HumanSimulationHost;
 import materia.machine.ui.CncHostService;
 import materia.machine.ui.CncHostService.CncHostServices;
 import materia.material.MaterialDef;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.SimulationFidelity;
 import materia.sim.blueprint.ui.BlueprintAssemblyCommands;
 import materia.sim.blueprint.ui.BlueprintHostService;
 import materia.sim.blueprint.ui.BlueprintHostService.BlueprintHostServices;

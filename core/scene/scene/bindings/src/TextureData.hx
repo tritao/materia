@@ -1,7 +1,7 @@
-package nativekit.scene;
+package materia.scene;
 
 import NativeKitScene;
-import nativekit.scene.Image as SceneImage;
+import materia.scene.Image as SceneImage;
 
 /** Value builder connecting a scene texture to an image asset. */
 class TextureData {

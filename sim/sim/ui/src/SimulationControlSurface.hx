@@ -10,8 +10,8 @@ import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.robot.world.RobotWorld;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.SimSession;
+import materia.sim.SimulationFidelity;
 import std.Int64;
 import std.collections.ReadonlyArray;
 

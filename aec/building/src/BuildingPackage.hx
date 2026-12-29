@@ -9,7 +9,7 @@ import materia.arch.RoomSchedule.RoomQuery;
 import materia.arch.Sheets;
 import materia.bim.IfcExporter;
 import materia.building.BuildingMillwork.BuildingMillworkReport;
-import codes.pt.Rule.RuleResult;
+import materia.codes.pt.Rule.RuleResult;
 import materia.drawing.Sheet;
 import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;
@@ -272,7 +272,7 @@ class BuildingPackage {
       result.push(BuildingPackageFile("wall-boards.csv", "Wall board areas and pieces", boardsCsv));
     if (HousingFloor.cuts(plan) is Ok(floorCuts))
       result.push(BuildingPackageFile("floor-insulation.csv", "Floor insulation cuts", floorCuts));
-    if (materia.arch.RainwaterReview.csv(plan, codes.pt.Rainfall.regionA()) is Ok(rainCsv))
+    if (materia.arch.RainwaterReview.csv(plan, materia.codes.pt.Rainfall.regionA()) is Ok(rainCsv))
       result.push(BuildingPackageFile("rainwater.csv", "Gutter, downpipe and drain check", rainCsv));
     if (materia.arch.RoofMoistureReview.csv(plan) is Ok(moistureCsv))
       result.push(BuildingPackageFile("roof-moisture.csv", "Condensation check under the roof panel", moistureCsv));

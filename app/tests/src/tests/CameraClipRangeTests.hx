@@ -1,8 +1,8 @@
 package tests;
 
-import nativekit.scene.DepthPrecision;
-import nativekit.scene.PerspectiveCamera;
-import nativekit.scene.SceneRenderer;
+import materia.scene.DepthPrecision;
+import materia.scene.PerspectiveCamera;
+import materia.scene.SceneRenderer;
 
 /** Off-screen exploded parts must not consume the visible model's depth precision. */
 @:access(app.viewport.EditorPerspectiveViewport) class CameraClipRangeTests {

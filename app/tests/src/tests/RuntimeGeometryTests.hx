@@ -4,10 +4,10 @@ import NativeKitScene;
 import app.Present;
 
 import app.scene.EditorScene;
-import nativekit.scene.GeometryData;
-import nativekit.scene.PerspectiveCamera.PerspectiveRay;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.scene.GeometryData;
+import materia.scene.PerspectiveCamera.PerspectiveRay;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 import std.bytes.Bytes;
 
 /** Runtime geometry shown in parts, such as stock a simulated machine is cutting, and how it ends. */
@@ -33,7 +33,7 @@ class RuntimeGeometryTests {
   }
 
   static function live(scene:EditorScene,
-      node:nativekit.scene.NodeId):Bool return scene.renderSnapshot().findNode(node) != null;
+      node:materia.scene.NodeId):Bool return scene.renderSnapshot().findNode(node) != null;
 
   static function poseTriangle(x:Float):GeometryData {
     final positions = Bytes.alloc(36);

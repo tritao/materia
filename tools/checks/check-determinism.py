@@ -16,8 +16,8 @@ Two edits are tried: a line inserted at the top of a file, which moves every sou
 inside one function, which moves what follows it along its line. Either one, not retyping something it should, shows up as
 a difference in the output.
 
-  tools/check-determinism.py
-  tools/check-determinism.py --edit shift --project app/tests/performance/haxeon.toml --file haxeon/packages/ui/src/core/BuildContext.hx
+  tools/checks/check-determinism.py
+  tools/checks/check-determinism.py --edit shift --project app/tests/performance/haxeon.toml --file haxeon/packages/ui/src/core/BuildContext.hx
 """
 import argparse
 import os
@@ -28,7 +28,7 @@ import subprocess
 import sys
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 HAXEON = ROOT / "haxeon/scripts/haxeon"
 
 

@@ -1,4 +1,4 @@
-rootPackage = "materia.sensor"
+rootPackage = "materia.sensor.laser"
 
 [package]
 name = "materia-sensor-laser"

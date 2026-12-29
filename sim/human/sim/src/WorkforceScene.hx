@@ -1,8 +1,8 @@
 package materia.human.sim;
 
-import nativekit.scene.ChangeSet;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
+import materia.scene.ChangeSet;
+import materia.scene.NodeId;
+import materia.scene.Scene;
 
 /** The scene a workforce draws its workers' characters into. */
 interface WorkforceScene {

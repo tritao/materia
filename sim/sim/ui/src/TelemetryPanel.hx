@@ -116,8 +116,8 @@ class TelemetryPanel implements Observable {
     final physics = Keyed("physics-revision", LiveText("physics", () -> {
       final snapshot = frame();
       return if (snapshot == null) "Physics snapshot unavailable"
-        else nativekit.sim.SimulationCheck.label(snapshot.fidelity)
-        + (if (snapshot.fidelity == nativekit.sim.SimulationFidelity.Kinematic) " geometry sample " else " step ")
+        else materia.sim.SimulationCheck.label(snapshot.fidelity)
+        + (if (snapshot.fidelity == materia.sim.SimulationFidelity.Kinematic) " geometry sample " else " step ")
         + snapshot.revision + " · time " + hundredths(snapshot.simulationTime) + " s";
     }));
     final workers = Keyed("workers", TrackedScope("worker-structure", () -> {

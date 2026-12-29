@@ -1,7 +1,7 @@
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.BomJson;
-import sourcing.SourcingPlan;
-import sourcing.SupplierOffer;
+import materia.sourcing.SourcingPlan;
+import materia.sourcing.SupplierOffer;
 
 /** Sourcing invariants exercised through the public version-one document. */
 class SourcingChecks {

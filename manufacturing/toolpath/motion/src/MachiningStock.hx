@@ -1,6 +1,7 @@
 package materia.toolpath.motion;
 
 import materia.process.session.StockPoseSource;
+import materia.scene.GeometryData;
 import materia.spatial.Vec3;
 import materia.stock.CutFrame;
 import materia.stock.CutMotion;
@@ -12,7 +13,6 @@ import materia.toolpath.geometry.PathGeometry;
 import materia.toolpath.path.MoveKind;
 import materia.toolpath.path.Provenance;
 import materia.toolpath.tool.Tool;
-import nativekit.scene.GeometryData;
 
 /**
  * The stock on a simulated machine, cut by the tool as the machine actually moves. Each call to

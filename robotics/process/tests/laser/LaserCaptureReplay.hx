@@ -1,8 +1,8 @@
 import materia.process.perception.LaserSeamEstimator;
-import materia.sensor.DepthLaserProfiler;
-import materia.sensor.LaserCalibration;
-import materia.sensor.LaserProfile;
-import materia.sensor.LaserProfile.LaserPoint;
+import materia.sensor.laser.DepthLaserProfiler;
+import materia.sensor.laser.LaserCalibration;
+import materia.sensor.laser.LaserProfile;
+import materia.sensor.laser.LaserProfile.LaserPoint;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;

@@ -197,7 +197,7 @@ class MachiningProjectTests {
       std.time.Clock.sleep(0.005);
     }
     check(!editor.openingProject(), "Loading scene finishes project generation");
-    function cupBounds():nativekit.scene.Bounds {
+    function cupBounds():materia.scene.Bounds {
       final nodes = editor.scene.runtimePartNodes("project:machine/blank");
       return nodes.length == 0 ? editor.scene.info("project:machine/blank").bounds()
         : Present.of(editor.scene.renderSnapshot().findNode(nodes[0])).bounds();

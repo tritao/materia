@@ -263,7 +263,7 @@ class ViewportPresentationDriver {
         point[1],
         point[2],
         Math.max(0.0001,
-        focus.span * 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1,
+        focus.span * 0.5 / Math.tan(materia.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1,
         1 / vp.aspect())));
       vp.presentationCameraDirty = false;
     } else {

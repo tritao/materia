@@ -14,8 +14,8 @@ import materia.kinematics.MotionReach;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.robot.runtime.RobotRuntimeIdentity;
 import materia.robot.simulation.Simulation;
+import materia.sim.SimObject;
 import materia.spatial.Transform3;
-import nativekit.sim.SimObject;
 
 /** Continuous clearance of an arm path at the observed cell state. */
 typedef TendingObservedPathProof = {

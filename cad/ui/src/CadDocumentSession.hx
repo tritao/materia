@@ -15,7 +15,7 @@ import materia.cad.sheetmetal.FlatPattern;
 import materia.cad.sheetmetal.SheetFeature;
 import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sketch.ConstrainedSketch;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 /** Long-lived editor owner for one authored CadKit document and its published viewport result. */
 class CadDocumentSession {

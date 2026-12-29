@@ -3,7 +3,7 @@ package materia.process.session;
 import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
 import materia.robot.model.JointType;
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 
 /** Joint/stage binding for a declarative robotic mission. */
 struct DeclarativeMissionJoint {

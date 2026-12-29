@@ -9,5 +9,5 @@ cmake = { target = "humankit_sim_tests_native", inputs = ["native/CMakeLists.txt
 
 [lint]
 # materia-anim: provides haxeon.animation.* via haxeon-animation and animkit_core native target
-# haxeon-platform: provides nativekit.scene.* and nativekit.sim.* via haxeon-nativekit
+# haxeon-platform: provides nativekit.ffi.* via haxeon-nativekit
 allowUnusedDependencies = ["materia-anim", "haxeon-platform"]

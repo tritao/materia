@@ -17,7 +17,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.project.SceneArtifact.SceneArtifactToolChangerTool;
 import materia.robot.simulation.Simulation;
-import nativekit.sim.SimObject;
+import materia.sim.SimObject;
 import materia.project.scene.ProjectSceneId;
 
 class AssemblyToolRuntime {

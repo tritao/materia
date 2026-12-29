@@ -1,8 +1,8 @@
-package nativekit.sensor;
+package materia.sensor;
 
 import NativeKitSensorSim;
-import nativekit.scene.SceneSnapshot;
-import nativekit.scene.SceneView;
+import materia.scene.SceneSnapshot;
+import materia.scene.SceneView;
 import std.Int64;
 import std.bytes.Bytes;
 

@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 /** One measured world contact, including object/object and robot/object pairs. SI units. */
 struct SimContact {

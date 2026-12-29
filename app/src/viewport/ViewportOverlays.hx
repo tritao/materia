@@ -11,8 +11,8 @@ import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import materia.sim.ui.ViewportRobotAnnotations;
 import materia.sim.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 

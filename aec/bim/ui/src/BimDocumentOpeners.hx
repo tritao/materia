@@ -5,7 +5,7 @@ import app.core.project.DocumentSessionSurface;
 import app.core.project.HxonDocumentOpener;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
 import materia.cad.parametric.CompiledBlueprintCache;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 
 /**

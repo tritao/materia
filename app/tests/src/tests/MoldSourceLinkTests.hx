@@ -74,7 +74,7 @@ import materia.project.SceneArtifact;
       tree.selectKey("project:casting");
       scene.selection.selectedCadFaceIndex = face;
       check(tree.selectedObjects().join(",") == "project:former", "Picking a source face resolves its forming tooling");
-      var faceNode:Null<nativekit.scene.NodeId> = null;
+      var faceNode:Null<materia.scene.NodeId> = null;
       for (entry in scene.presentation.sourceFaces.entries) {
         if (entry.face == face) faceNode = entry.node;
       }
@@ -82,7 +82,7 @@ import materia.project.SceneArtifact;
       final raw = new NativeKitSceneRender.nkscene_render_pick_result();
       raw.set_node(@:privateAccess faceNode.nativeValue());
       raw.set_subelement(12345);
-      final hit = @:privateAccess nativekit.scene.PickResult(raw);
+      final hit = @:privateAccess materia.scene.PickResult(raw);
       check(scene.selectHit(hit) == "project:casting" && scene.selectedCadFaceIndex == face,
         "Overlay picks retain the source occurrence and original CAD face");
       final map = scene.sourceMap;
@@ -93,7 +93,7 @@ import materia.project.SceneArtifact;
       tree.selectKey("source:whole-casting");
       // A paint that runs before the next frame step prepares the new highlight may not publish it.
       std.reactive.Effect(() -> {
-        scene.configureRenderView(nativekit.scene.SceneView(), nativekit.scene.Transform.identity());
+        scene.configureRenderView(materia.scene.SceneView(), materia.scene.Transform.identity());
         scene.renderSnapshot();
       }).dispose();
       scene.prepareFrame();

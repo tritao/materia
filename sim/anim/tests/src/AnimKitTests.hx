@@ -2,7 +2,7 @@ import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import haxeon.animation.ClipPlayer;
 import materia.anim.scene.SkinnedModel;
-import nativekit.scene.Scene;
+import materia.scene.Scene;
 
 class AnimKitTests {
   static function main():Void {

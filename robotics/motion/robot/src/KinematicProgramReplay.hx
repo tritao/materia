@@ -5,9 +5,9 @@ import materia.motion.event.TimedEvent;
 import materia.motion.trajectory.ExecutionPlan;
 import materia.motion.trajectory.Trajectory;
 import materia.motion.trajectory.TrajectoryState;
-import nativekit.sim.KinematicSession;
-import nativekit.sim.SimulationFidelity;
-import nativekit.sim.SimulationModelLayers;
+import materia.sim.KinematicSession;
+import materia.sim.SimulationFidelity;
+import materia.sim.SimulationModelLayers;
 import std.Int64;
 import std.collections.ReadonlyArray;
 

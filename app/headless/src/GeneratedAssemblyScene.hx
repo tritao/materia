@@ -7,8 +7,8 @@ import materia.process.foam.WireCutJob;
 import materia.project.PatternTexture;
 import materia.project.RobotMotionTrack;
 import materia.project.scene.SceneObjectData;
+import materia.scene.GeometryData;
 import materia.toolpath.motion.CncJob;
-import nativekit.scene.GeometryData;
 
 class GeneratedAssemblyScene {
   public var sheets:Null<Array<materia.project.SceneArtifactSheet>> = null;

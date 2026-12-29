@@ -1,7 +1,7 @@
-package nativekit.scene.gizmo;
+package materia.scene.gizmo;
 
+import materia.scene.gizmo.ScaleHandle;
 import materia.spatial.Vec3;
-import nativekit.scene.gizmo.ScaleHandle;
 import std.collections.ReadonlyArray;
 
 /** Positive local-axis and uniform scale factors, using frozen screen geometry. */

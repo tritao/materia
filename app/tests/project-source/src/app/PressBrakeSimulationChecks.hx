@@ -42,7 +42,7 @@ class PressBrakeSimulationChecks {
       drive:RobotRuntimeCylinderDriveBlueprint,
       closing:Bool,
       dt:Float):Float {
-    final rate = nativekit.sim.MujocoSimWorld.velocityResponseRate();
+    final rate = materia.sim.MujocoSimWorld.velocityResponseRate();
     final decay = Math.exp(-rate * dt);
     var position = start;
     var elapsed = 0.0;
@@ -182,7 +182,7 @@ class PressBrakeSimulationChecks {
     final phasePositions:Array<Float> = [];
     final phaseVelocities:Array<Float> = [];
     final ramIndex = [for (i in 0...robot.model.joints.length) if (robot.model.joints[i].id == "press/Y1") i][0];
-    final clock:nativekit.sim.SimSession = player.machine.session;
+    final clock:materia.sim.SimSession = player.machine.session;
     final press = PressBrake();
     final geometry = PressGeometry.of(press);
     final installed = geometry.stations()[0];

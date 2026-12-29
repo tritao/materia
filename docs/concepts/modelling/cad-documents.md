@@ -150,7 +150,7 @@ meshes never enter the file, and a file of another schema version is rejected.
 |---|---|
 | Core C ABI over OCCT | `cad/core/include/cadkit.h`, `cad/core/src` |
 | Haxe wrappers | `materia.cad.Shape`, `Operation`, `Face`, `Edge`, `ElementNames` |
-| Immediate modelling | `materia.cad.modeling`: `Part`, `Sketch`, `Plane`, `BuildPart`, `Selection` (the kernel features evaluate with; frozen for new parts, `tools/check-immediate-geometry.py`) |
+| Immediate modelling | `materia.cad.modeling`: `Part`, `Sketch`, `Plane`, `BuildPart`, `Selection` (the kernel features evaluate with; frozen for new parts, `tools/checks/check-immediate-geometry.py`) |
 | Document graph | `materia.cad.parametric`: `Document`, `Feature`, `Parameter`, `NamedParameter`, `ParameterExpression` |
 | Features | `materia.cad.parametric.features`: `ExtrudeFeature`, `PocketFeature`, `HoleFeature`, `FilletFeature`, `BooleanFeature`, `ConstrainedSketchFeature`, `ImportedShapeFeature`, … |
 | Recompute and undo | `Document.recompute`, `RecomputeError`, `Transaction`, `EvaluationContext` |

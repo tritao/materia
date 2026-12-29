@@ -4,8 +4,8 @@ import TendingCell.TendingMissionChecks;
 import app.MachineTendingProjectTests.TendingCheck;
 import app.ProjectSourceSuite.ProjectSourceCase;
 import app.simulation.ApplicationSimulation;
-import nativekit.sim.SimulationFidelity;
-import nativekit.sim.SimulationRequirement;
+import materia.sim.SimulationFidelity;
+import materia.sim.SimulationRequirement;
 
 /** Save and reopen a generated project without persisting its mesh buffers. */
 class ProjectSourceTests {

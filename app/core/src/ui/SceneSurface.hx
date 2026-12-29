@@ -4,7 +4,7 @@ import app.core.editor.ObjectKindRegistry;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import haxeon.ui.properties.PropertyDescriptor;
 import materia.project.scene.SceneObjectData;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 /** Visibility state snapshot entry for a single scene item. */
 typedef SceneVisibilityState = {

@@ -2,8 +2,8 @@ import materia.casting.CastingRecordCodec as R;
 import materia.machine.component.Bom;
 import materia.machine.component.BomItem;
 import materia.project.FileAccess;
-import sourcing.SourcingPlan;
-import sourcing.SupplierOffer;
+import materia.sourcing.SourcingPlan;
+import materia.sourcing.SupplierOffer;
 
 /** Tray proposal BOM through the normal BOM/sourcing overlay; not added to the installed machine twice. */
 class HobberTrayBom {

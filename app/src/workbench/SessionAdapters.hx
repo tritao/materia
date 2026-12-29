@@ -44,7 +44,7 @@ import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import std.Observable;
 
 /**

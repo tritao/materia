@@ -6,9 +6,9 @@ import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
+import materia.sim.SimulationFidelity;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SimulationHostService.SimulationTransportHost;
-import nativekit.sim.SimulationFidelity;
 
 /** The simulation workbench's transport commands: play, pause, step, reset, preview, recovery, and stop. */
 class SimulationCommands {

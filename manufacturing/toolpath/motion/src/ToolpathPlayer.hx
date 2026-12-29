@@ -12,10 +12,10 @@ import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionCapabilities.SessionPlanAhead;
 import materia.process.session.SessionMember;
 import materia.robot.runtime.EncoderMonitor;
+import materia.sim.SimSession;
 import materia.spatial.Vec3;
 import materia.toolpath.path.Provenance;
 import materia.toolpath.path.ToolpathProgram;
-import nativekit.sim.SimSession;
 
 /**
  * What a G-code job on a simulated machine shares, whatever the machine does with it (cut stock, deposit filament):

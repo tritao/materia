@@ -1,7 +1,7 @@
-import codes.pt.Specialty;
-import codes.pt.Submission;
-import codes.pt.SubmissionDetails;
 import materia.arch.Plan;
+import materia.codes.pt.Specialty;
+import materia.codes.pt.Submission;
+import materia.codes.pt.SubmissionDetails;
 import std.document.DocumentVariant;
 import std.test.Expect;
 

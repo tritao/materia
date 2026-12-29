@@ -19,7 +19,7 @@ import materia.cad.ui.SketchEditController;
 import haxeon.ui.editing.EditorDocument;
 import materia.project.SceneSourceMap;
 import materia.project.scene.SceneObjectData;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import std.Observable;
 
 /** The CAD features, sketches, and part projects of one `EditorScene`: their state and the surface CAD tools edit. */

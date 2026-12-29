@@ -59863,56 +59863,43 @@
      "name": "FastenerCatalog",
      "kind": "class",
      "file": "manufacturing/machine/standard/src/FastenerCatalog.hx",
-     "doc": "Metric fasteners by thread size (`fasteners.hxon`).",
+     "doc": "MachineKit records of the metric fasteners in `IsoFastenerCatalog`, whose rows keep their order.",
      "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "socketHeadCapScrew",
-       "kind": "var",
-       "signature": ":Array<SocketHeadCapScrewBlock>",
-       "final": true
-      },
-      {
-       "name": "hexBolt",
-       "kind": "var",
-       "signature": ":Array<HexBoltBlock>",
-       "final": true
-      },
-      {
-       "name": "hexFlangeBolt",
-       "kind": "var",
-       "signature": ":Array<HexFlangeBoltBlock>",
-       "final": true
-      },
-      {
-       "name": "hexNut",
-       "kind": "var",
-       "signature": ":Array<HexNutBlock>",
-       "final": true
-      },
-      {
-       "name": "flatWasher",
-       "kind": "var",
-       "signature": ":Array<FlatWasherBlock>",
-       "final": true
-      },
       {
        "name": "builtIn",
        "kind": "method",
-       "signature": "():FastenerCatalog",
-       "static": true,
-       "doc": "The catalog compiled in, as new constants."
+       "signature": "():IsoFastenerCatalog",
+       "static": true
       },
       {
-       "name": "new",
+       "name": "screw",
        "kind": "method",
-       "signature": "(header:BlockHeader, socketHeadCapScrew:Array<SocketHeadCapScrewBlock>, hexBolt:Array<HexBoltBlock>, hexFlangeBolt:Array<HexFlangeBoltBlock>, hexNut:Array<HexNutBlock>, flatWasher:Array<FlatWasherBlock>)",
-       "doc": "Metric fasteners by thread size (`fasteners.hxon`)."
+       "signature": "(row:SocketHeadCapScrewRow):MetricScrewSpec",
+       "static": true
+      },
+      {
+       "name": "hexBolt",
+       "kind": "method",
+       "signature": "(row:HexBoltRow):HexBoltSpec",
+       "static": true
+      },
+      {
+       "name": "hexFlangeBolt",
+       "kind": "method",
+       "signature": "(row:HexFlangeBoltRow):HexFlangeBoltSpec",
+       "static": true
+      },
+      {
+       "name": "hexNut",
+       "kind": "method",
+       "signature": "(row:HexNutRow):HexNutSpec",
+       "static": true
+      },
+      {
+       "name": "flatWasher",
+       "kind": "method",
+       "signature": "(row:FlatWasherRow):FlatWasherSpec",
+       "static": true
       }
      ]
     },
@@ -60126,49 +60113,6 @@
        "kind": "method",
        "signature": "():ComponentValues",
        "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "FlatWasherBlock",
-     "kind": "class",
-     "file": "manufacturing/machine/standard/src/FastenerCatalog.hx",
-     "doc": "ISO 7089; see `FlatWasherSpec`.",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "innerDiameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "outerDiameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "method",
-       "signature": "():FlatWasherSpec"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, innerDiameter:Float, outerDiameter:Float, thickness:Float)",
-       "doc": "ISO 7089; see `FlatWasherSpec`."
       }
      ]
     },
@@ -60405,79 +60349,6 @@
      ]
     },
     {
-     "name": "HexBoltBlock",
-     "kind": "class",
-     "file": "manufacturing/machine/standard/src/FastenerCatalog.hx",
-     "doc": "ISO 4017; see `HexBoltSpec`.",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "pitch",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "acrossFlats",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "headHeight",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "tapDrill",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "clearanceFine",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "clearanceMedium",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "clearanceCoarse",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "method",
-       "signature": "():HexBoltSpec"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, diameter:Float, pitch:Float, acrossFlats:Float, headHeight:Float, tapDrill:Float, clearanceFine:Float, clearanceMedium:Float, clearanceCoarse:Float)",
-       "doc": "ISO 4017; see `HexBoltSpec`."
-      }
-     ]
-    },
-    {
      "name": "HexBoltSpec",
      "kind": "typedef",
      "file": "manufacturing/machine/standard/src/HexBoltSpec.hx",
@@ -60696,85 +60567,6 @@
      ]
     },
     {
-     "name": "HexFlangeBoltBlock",
-     "kind": "class",
-     "file": "manufacturing/machine/standard/src/FastenerCatalog.hx",
-     "doc": "ISO 4162; see `HexFlangeBoltSpec`.",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "pitch",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "acrossFlats",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "headHeight",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "flangeDiameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "flangeThickness",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "bearingInnerDiameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "bearingOuterDiameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "threadLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "method",
-       "signature": "():HexFlangeBoltSpec"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, diameter:Float, pitch:Float, acrossFlats:Float, headHeight:Float, flangeDiameter:Float, flangeThickness:Float, bearingInnerDiameter:Float, bearingOuterDiameter:Float, threadLength:Float)",
-       "doc": "ISO 4162; see `HexFlangeBoltSpec`."
-      }
-     ]
-    },
-    {
      "name": "HexFlangeBoltSpec",
      "kind": "typedef",
      "file": "manufacturing/machine/standard/src/HexFlangeBoltSpec.hx",
@@ -60931,49 +60723,6 @@
        "kind": "method",
        "signature": "():ComponentValues",
        "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "HexNutBlock",
-     "kind": "class",
-     "file": "manufacturing/machine/standard/src/FastenerCatalog.hx",
-     "doc": "ISO 4032; see `HexNutSpec`.",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "acrossFlats",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "method",
-       "signature": "():HexNutSpec"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, diameter:Float, acrossFlats:Float, height:Float)",
-       "doc": "ISO 4032; see `HexNutSpec`."
       }
      ]
     },
@@ -61912,109 +61661,6 @@
        "kind": "method",
        "signature": "():ComponentValues",
        "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "SocketHeadCapScrewBlock",
-     "kind": "class",
-     "file": "manufacturing/machine/standard/src/FastenerCatalog.hx",
-     "doc": "ISO 4762; see `MetricScrewSpec`.",
-     "fields": [
-      {
-       "name": "header",
-       "kind": "var",
-       "signature": ":BlockHeader",
-       "final": true
-      },
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "pitch",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "headDiameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "headHeight",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "socketSize",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "socketDepth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "threadLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "tapDrill",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "clearanceFine",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "clearanceMedium",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "clearanceCoarse",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "counterboreDiameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "counterboreDepth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "method",
-       "signature": "():MetricScrewSpec"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(header:BlockHeader, diameter:Float, pitch:Float, headDiameter:Float, headHeight:Float, socketSize:Float, socketDepth:Float, threadLength:Float, tapDrill:Float, clearanceFine:Float, clearanceMedium:Float, clearanceCoarse:Float, counterboreDiameter:Float, counterboreDepth:Float)",
-       "doc": "ISO 4762; see `MetricScrewSpec`."
       }
      ]
     },
@@ -71175,6 +70821,86 @@
    "name": "materia.machine.ui",
    "types": [
     {
+     "name": "CabinetryCncExtension",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Bridges BIM cabinetry millwork (`BuildingMillwork` + `PanelCnc`) into the desktop editor's\n3D StockKit simulation and `CamJobToolpathOverlay` ribbons without pulling native StockKit\ninto pure-data `cabinetrykit` or Wasm-GC `materia.bim.ui`.",
+     "fields": [
+      {
+       "name": "COMMAND_PREVIEW",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "buildFirstSheetPreview",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetIndex:Int = 0, ?profile:RouterProfile, ?spacing:Float):Result<{check:CabinetryCncSheetCheck, session:StockSimulationSession}, String>",
+       "static": true,
+       "doc": "Analyze millwork for `plan`, generate CNC router programs, and build + verify a live\n`StockSimulationSession` (with target panel mesh for deviation/gouge checks) for `sheetIndex`.\nCaller owns and must dispose the returned `session`."
+      }
+     ]
+    },
+    {
+     "name": "CabinetryCncSheetCheck",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
+     "doc": "Result of generating and 3D-verifying one nested cabinetry CNC sheet via StockKit.",
+     "fields": [
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":NestedSheet",
+       "final": true
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":SheetCncProgram",
+       "final": true
+      },
+      {
+       "name": "verification",
+       "kind": "var",
+       "signature": ":StockSimulationVerification",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheet:NestedSheet, program:SheetCncProgram, verification:StockSimulationVerification, summary:String)",
+       "doc": "Result of generating and 3D-verifying one nested cabinetry CNC sheet via StockKit."
+      }
+     ]
+    },
+    {
      "name": "CadExtrusionModel",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/CadExtrusionModel.hx",
@@ -72051,22 +71777,22 @@
       {
        "name": "edits",
        "kind": "var",
-       "signature": "(default, null):ProjectEditCoordinator"
+       "signature": "(get, never):ProjectEditCoordinator"
       },
       {
        "name": "projectReference",
        "kind": "var",
-       "signature": "(default, null):Null<String>"
+       "signature": "(get, never):Null<String>"
       },
       {
        "name": "recipeDocument",
        "kind": "var",
-       "signature": "(default, null):Null<Document>"
+       "signature": "(get, never):Null<Document>"
       },
       {
        "name": "projectAssemblyDefinition",
        "kind": "var",
-       "signature": "(default, null):Null<AssemblyDefinition>"
+       "signature": "(get, never):Null<AssemblyDefinition>"
       },
       {
        "name": "extrusionSceneSurface",
@@ -72337,6 +72063,28 @@
      ]
     },
     {
+     "name": "ExtrusionPanelHosts",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/ExtrusionLibraryPanel.hx",
+     "doc": "What the extrusion library panel needs of a host.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionPanelHost>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(owner:Null<WorkbenchHost>):Null<ExtrusionPanelHost>",
+       "static": true,
+       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
+      }
+     ]
+    },
+    {
      "name": "ExtrusionPlacement",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/ExtrusionPlacement.hx",
@@ -72542,6 +72290,28 @@
        "name": "setExtrusionSlotDistance",
        "kind": "method",
        "signature": "(id:String, distance:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionSceneSurfaces",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/ExtrusionPlacement.hx",
+     "doc": "The extrusion surface of a scene.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionSceneSurface>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(owner:Null<SceneSurface>):Null<ExtrusionSceneSurface>",
+       "static": true,
+       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
       }
      ]
     },
@@ -73079,6 +72849,28 @@
        "kind": "method",
        "signature": "(app:WorkbenchHost):Null<View>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "StockSceneSurfaces",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
+     "doc": "The stock simulation surface of a scene.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<StockSimulationSceneSurface>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(owner:Null<SceneSurface>):Null<StockSimulationSceneSurface>",
+       "static": true,
+       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
       }
      ]
     },

@@ -165,7 +165,7 @@ reset repeats it exactly (see
   `sim/sim/sim_mujoco/tests/mujoco.cpp:405`). No test replays a session with
   participants, robots or contacts, which is what the guarantee is used for.
 - **The byte-for-byte build check is not in the repository.** Haxeon commit
-  `8cfbefb5` credits `tools/check-determinism.py`, which does not exist.
+  `8cfbefb5` credits `tools/checks/check-determinism.py`, which does not exist.
   `DeterministicNamesMain` compares only generated names, so a byte
   difference between an incremental and a clean build would go unnoticed.
 - **Hobbing is fed by wall time in realtime.** `ApplicationSimulation.pump`

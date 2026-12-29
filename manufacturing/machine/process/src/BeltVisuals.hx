@@ -13,8 +13,8 @@ import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.SessionBuildContext;
 import materia.project.SceneArtifact.SceneArtifactBeltVisual;
 import materia.robot.simulation.SimulationPresentationSnapshot;
-import nativekit.scene.GeometryData;
-import nativekit.scene.Transform;
+import materia.scene.GeometryData;
+import materia.scene.Transform;
 
 private typedef BeltAttachment = {
   var part:AssemblyPart;

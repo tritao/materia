@@ -1,11 +1,11 @@
+import materia.scene.Scene;
+import materia.scene.Transform;
+import materia.sim.MotionType;
+import materia.sim.SimSession;
+import materia.sim.SimShape;
+import materia.sim.SimWorld;
+import materia.sim.SimulationFidelity;
 import materia.spatial.Transform3;
-import nativekit.scene.Scene;
-import nativekit.scene.Transform;
-import nativekit.sim.MotionType;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimShape;
-import nativekit.sim.SimWorld;
-import nativekit.sim.SimulationFidelity;
 
 /** Runtime smoke for scene ownership, simulation stepping, and Haxe resource cleanup. */
 class SimBindingRuntime {
@@ -91,7 +91,7 @@ class SimBindingRuntime {
       pieces.push(vertices);
     }
     final compound = SimShape.compoundConvex(pieces);
-    final inertia = nativekit.sim.SimInertialProperties([0.0, 0.0, 0.0],
+    final inertia = materia.sim.SimInertialProperties([0.0, 0.0, 0.0],
       [
         0.8 * (0.16 + 0.16) / 12.0,
         0.0,

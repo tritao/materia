@@ -3,9 +3,9 @@ package app.scene;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.SelectionReference.PickedFace;
 import materia.cad.ui.CadSketchPicking;
-import nativekit.scene.PerspectiveCamera.PerspectiveRay;
-import nativekit.scene.PickResult;
-import nativekit.scene.SceneView;
+import materia.scene.PerspectiveCamera.PerspectiveRay;
+import materia.scene.PickResult;
+import materia.scene.SceneView;
 
 /** Generic ray picking, hover, selection, and face/edge dispatch for `EditorScene`. */
 class ScenePickingAndSketch {

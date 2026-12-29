@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for tools/check-manifest-coverage.py."""
+"""Unit tests for tools/checks/check-manifest-coverage.py."""
 
 import contextlib
 import importlib.util
@@ -73,7 +73,7 @@ class ManifestCoverageGuardrailTests(unittest.TestCase):
         self.assertIn('Manifest coverage OK:', buf.getvalue())
         proc = subprocess.run(
             [sys.executable, '-B', str(SCRIPT)],
-            cwd=TOOLS_DIR.parent,
+            cwd=TOOLS_DIR.parent.parent,
             capture_output=True,
             text=True,
             check=False,

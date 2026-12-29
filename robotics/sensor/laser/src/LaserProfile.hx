@@ -1,4 +1,4 @@
-package materia.sensor;
+package materia.sensor.laser;
 
 import std.collections.ReadonlyArray;
 

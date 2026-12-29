@@ -4,7 +4,7 @@ import materia.machine.process.pressbrake.SheetStockPresentation;
 
 import materia.robot.core.SensorFrame;
 import materia.robot.simulation.SimulationPresentationSnapshot;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.SimulationFidelity;
 
 typedef SimulationRobotVisual = {
   var id:String;

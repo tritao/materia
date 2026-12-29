@@ -18,8 +18,8 @@ class MachineKitCoreTests {
   /** A group that inspects model, CAD or planner data only: constructing a simulation in it fails. */
   static function modelCheck(name:String, action:() -> Void):std.test.Shards.TestGroup return {
     name: name,
-    run: () -> nativekit.sim.SimulationAcceptance.run(name,
-      nativekit.sim.SimulationRequirement.Model,
+    run: () -> materia.sim.SimulationAcceptance.run(name,
+      materia.sim.SimulationRequirement.Model,
       action)
   };
 

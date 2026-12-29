@@ -19,8 +19,8 @@ class MachineKitSmoke {
   static function main():Void {
     // These groups inspect model/CAD/planner data; none claims a dynamics
     // result. An accidental simulation construction fails this declaration.
-    nativekit.sim.SimulationAcceptance.run("MachineKit model checks",
-      nativekit.sim.SimulationRequirement.Model,
+    materia.sim.SimulationAcceptance.run("MachineKit model checks",
+      materia.sim.SimulationRequirement.Model,
       runModelChecks);
   }
 
@@ -544,8 +544,8 @@ class MachineKitSmoke {
     final everything = Shards.run([for (entry in groups) {
       name: entry.name,
       weight: entry.weight,
-      run: () -> nativekit.sim.SimulationAcceptance.run(entry.name,
-        nativekit.sim.SimulationRequirement.Model,
+      run: () -> materia.sim.SimulationAcceptance.run(entry.name,
+        materia.sim.SimulationRequirement.Model,
         entry.run)
     }]);
     if (everything) trace("MachineKit smoke passed");

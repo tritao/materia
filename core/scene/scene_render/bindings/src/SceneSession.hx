@@ -1,4 +1,4 @@
-package nativekit.scene;
+package materia.scene;
 
 import NativeKitSceneRender;
 import haxeon.gpu.Renderer;

@@ -6,7 +6,7 @@ import app.core.ui.SceneRenderContributor.SceneRenderHost;
 import app.core.ui.SceneSurface;
 import materia.human.sim.WorkerVisual;
 import materia.human.ui.HumanWorkerKind.WorkerVisualStore;
-import nativekit.scene.NodeId;
+import materia.scene.NodeId;
 
 /**
  * Scene render contributor managing idle skinned `WorkerVisual` meshes attached beneath

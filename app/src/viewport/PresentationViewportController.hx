@@ -38,7 +38,7 @@ class PresentationViewportController {
       sim.activeFramePresentation = ApplicationPresentationSnapshot(null,
         [],
         preview.poses(),
-        nativekit.sim.SimulationFidelity.Kinematic, {
+        materia.sim.SimulationFidelity.Kinematic, {
           geometryTime: preview.geometryTime(),
           geometryRevision: preview.geometryRevision()
         });

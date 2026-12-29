@@ -4,6 +4,7 @@ import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionMember;
 import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
+import materia.sim.SimSession;
 import materia.spatial.Vec3;
 import materia.stock.CutMotion;
 import materia.stock.CutMove;
@@ -16,7 +17,6 @@ import materia.toolpath.motion.StockMeshes;
 import materia.toolpath.path.MoveKind;
 import materia.toolpath.path.Provenance;
 import materia.toolpath.tool.Tool;
-import nativekit.sim.SimSession;
 
 /** Tower axis-to-joint binding (`x`, `y`, `u`, `v`) for a declarative hot-wire foam cutting job. */
 struct DeclarativeWireCutAxis {

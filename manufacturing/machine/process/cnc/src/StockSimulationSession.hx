@@ -14,6 +14,7 @@ import materia.cnc.CncController;
 import materia.cnc.CncDialect;
 import materia.cnc.CncWriter;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
+import materia.scene.GeometryData;
 import materia.spatial.Vec3;
 import materia.stock.CutMove;
 import materia.stock.CutMoves;
@@ -28,7 +29,6 @@ import materia.toolpath.setup.Setup;
 import materia.toolpath.setup.SetupStock;
 import materia.toolpath.tool.CutterProfile;
 import materia.toolpath.tool.Tool;
-import nativekit.scene.GeometryData;
 import std.collections.ReadonlyArray;
 
 /** A move's straight piece in the object's frame, in metres. */

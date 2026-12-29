@@ -18,9 +18,9 @@ import materia.human.HumanWalker;
 import materia.human.action.HumanReachTask;
 import materia.process.session.SessionParticipant;
 import materia.process.session.SessionRuntimeGeometry;
-import nativekit.scene.NodeId;
-import nativekit.scene.Transform;
-import nativekit.sim.SimSession;
+import materia.scene.NodeId;
+import materia.scene.Transform;
+import materia.sim.SimSession;
 
 /**
  * Runtime-only animated glTF character for previewing AnimKit and HumanKit in

@@ -6,8 +6,8 @@ import materia.collision.CollisionPairRule;
 import materia.collision.CollisionPairStatus;
 import materia.collision.native.NativeCollisionWorld;
 import materia.robot.simulation.Simulation;
+import materia.sim.SimObject;
 import materia.spatial.Transform3;
-import nativekit.sim.SimObject;
 
 /** The authored mill safety field, sampled from physical links and physically gripped stock. */
 class TendingElectricZone implements std.Disposable {

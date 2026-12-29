@@ -9,6 +9,7 @@ import materia.gear.GearTrace;
 import materia.gear.HobDesign;
 import materia.gear.Involute;
 import materia.project.SceneArtifact.SceneArtifactHobbing;
+import materia.scene.GeometryData;
 import materia.spatial.LengthUnit;
 import materia.stock.hobbing.HobbingAxes;
 import materia.stock.hobbing.HobbingStream;
@@ -16,7 +17,6 @@ import materia.stock.hobbing.HobbingSweep;
 import materia.stock.hobbing.forces.HobbingForces;
 import materia.stock.ring.RingPreviewWorker;
 import materia.stock.ring.RingStock;
-import nativekit.scene.GeometryData;
 import std.bytes.Bytes;
 
 /** Actual measured six-axis stock removal, with a worker-owned display snapshot. */

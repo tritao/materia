@@ -1,5 +1,5 @@
 sourceRoots = ["sensor_sim/bindings/src"]
-rootPackage = "nativekit.sensor"
+rootPackage = "materia.sensor"
 dependencies = ["haxeon-gpu", "haxeon-platform", "materia-scene"]
 
 [package]

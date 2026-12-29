@@ -7,8 +7,8 @@ import materia.robot.execution.ProcessChannelDeclaration;
 import materia.robot.model.RobotModel;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
-import nativekit.sim.SimObject;
-import nativekit.sim.SimSession;
+import materia.sim.SimObject;
+import materia.sim.SimSession;
 
 /** A member a provider added to a session, under the provider's id and its kind's place in `SessionOrder`. */
 class SessionEntry {

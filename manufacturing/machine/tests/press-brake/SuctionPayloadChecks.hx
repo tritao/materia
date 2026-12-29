@@ -3,10 +3,10 @@ import materia.robot.simulation.SimulatedSuctionPayload;
 import materia.robot.simulation.SimulatedSuctionTool;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.tool.ToolGeometry;
+import materia.sim.SimObject;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
-import nativekit.sim.SimObject;
 import std.Int64;
 import std.collections.ReadonlyArray;
 

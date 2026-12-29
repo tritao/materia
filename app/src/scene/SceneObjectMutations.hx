@@ -12,13 +12,13 @@ import materia.project.Appearance;
 import materia.project.PatternTexture;
 import materia.project.scene.ProjectSceneId;
 import materia.project.scene.SceneObjectData;
-import nativekit.scene.ChangeSet;
-import nativekit.scene.Geometry;
-import nativekit.scene.GeometryData;
-import nativekit.scene.Material;
-import nativekit.scene.MaterialData;
-import nativekit.scene.NodeId;
-import nativekit.scene.Transform;
+import materia.scene.ChangeSet;
+import materia.scene.Geometry;
+import materia.scene.GeometryData;
+import materia.scene.Material;
+import materia.scene.MaterialData;
+import materia.scene.NodeId;
+import materia.scene.Transform;
 
 /** Generic object creation, transforms, appearance, and generated refreshes for `EditorScene`. */
 class SceneObjectMutations {

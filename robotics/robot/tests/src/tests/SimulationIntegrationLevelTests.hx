@@ -9,7 +9,7 @@ import materia.robot.model.RobotModel;
 import materia.robot.model.Transmission;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulationSpace;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.SimulationFidelity;
 
 /** One immutable model, with integration requirements selected by actual session layers. */
 @:access(materia.robot.simulation.SimulationSpace)

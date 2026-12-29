@@ -471,7 +471,7 @@ class BuildingCli {
     if (args.length > 0 && args[0] == "--rainwater") {
       if (args.length != 2) return Err("Usage: --rainwater building.hxon");
       final plan = try loadHouse(args[1]);
-      print(try materia.arch.RainwaterReview.csv(plan, codes.pt.Rainfall.regionA()));
+      print(try materia.arch.RainwaterReview.csv(plan, materia.codes.pt.Rainfall.regionA()));
       return Ok();
     }
     if (args.length > 0 && args[0] == "--roof-moisture") {
@@ -482,7 +482,8 @@ class BuildingCli {
     }
     if (args.length > 0 && args[0] == "--heat-loads") {
       if (args.length != 2) return Err("Usage: --heat-loads building.hxon");
-      print((try materia.arch.HeatLoadReview.read(try loadHouse(args[1]), codes.pt.OesteClimate.design())).csv());
+      print((try materia.arch.HeatLoadReview.read(try loadHouse(args[1]),
+        materia.codes.pt.OesteClimate.design())).csv());
       return Ok();
     }
     if (args.length > 0 && args[0] == "--check") {
@@ -556,8 +557,8 @@ class BuildingCli {
       if (args.length != 3 && args.length != 4)
         return Err("Usage: --submission-pt building.hxon new-directory [details.txt]");
       final detailsText = args.length == 4 ? try readText(args[3]) : "";
-      final details = try codes.pt.SubmissionDetails.parse(detailsText);
-      final submission = try codes.pt.Submission.create(try loadHouse(args[1]), details);
+      final details = try materia.codes.pt.SubmissionDetails.parse(detailsText);
+      final submission = try materia.codes.pt.Submission.create(try loadHouse(args[1]), details);
       println(try submission.write(args[2]));
       return Ok();
     }

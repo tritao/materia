@@ -2,11 +2,11 @@ package app.core.ui;
 
 import app.core.ui.SceneSurface;
 import materia.project.scene.SceneObjectData;
-import nativekit.scene.ChangeSet;
-import nativekit.scene.Geometry;
-import nativekit.scene.GeometryData;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
+import materia.scene.ChangeSet;
+import materia.scene.Geometry;
+import materia.scene.GeometryData;
+import materia.scene.NodeId;
+import materia.scene.Scene;
 import std.collections.ReadonlyArray;
 
 /** Pose update applied atomically to a scene object and its native node. */

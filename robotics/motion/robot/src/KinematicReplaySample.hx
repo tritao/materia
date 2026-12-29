@@ -2,7 +2,7 @@ package materia.motion.robot;
 
 import materia.motion.event.TimedEvent;
 import materia.motion.trajectory.TrajectoryState;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.SimulationFidelity;
 import std.Int64;
 
 /** Simulation and plan-local timestamps for a kinematic replay sample. */

@@ -1,7 +1,7 @@
 package materia.machine.process.pressbrake;
 
 import materia.robot.simulation.SimulatedSuctionPayload;
-import nativekit.sim.SimObject;
+import materia.sim.SimObject;
 
 /** Carry the sheet root while resolving sealable walls after each physical rebuild. */
 class SheetSuctionPayload implements SimulatedSuctionPayload {

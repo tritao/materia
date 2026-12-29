@@ -1,8 +1,8 @@
-rootPackage = "codes.pt.tests"
-dependencies = ["codes-pt", "haxeon-document", "materia-arch"]
+rootPackage = "materia.codes.pt.tests"
+dependencies = ["materia-codes-pt", "haxeon-document", "materia-arch"]
 
 [package]
-name = "codes-pt-tests"
+name = "materia-codes-pt-tests"
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

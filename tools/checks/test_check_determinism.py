@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for tools/check-determinism.py."""
+"""Unit tests for tools/checks/check-determinism.py."""
 
 import contextlib
 import importlib.util

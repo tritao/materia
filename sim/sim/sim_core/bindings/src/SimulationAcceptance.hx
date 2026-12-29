@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 import std.json.Json;
 import std.json.JsonField;

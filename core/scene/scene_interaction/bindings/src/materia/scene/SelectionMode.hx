@@ -1,4 +1,4 @@
-package nativekit.scene;
+package materia.scene;
 
 /** Selection operation applied to one node or pick result. */
 enum abstract SelectionMode(Int) from Int to Int {

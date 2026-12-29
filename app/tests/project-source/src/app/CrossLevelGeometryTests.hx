@@ -1,14 +1,14 @@
 package app;
 
 import materia.project.CanonicalJson;
+import materia.scene.Scene;
+import materia.sim.KinematicSession;
+import materia.sim.MotionType;
+import materia.sim.MujocoSimWorld;
+import materia.sim.SimSession;
+import materia.sim.SimShape;
+import materia.sim.SimulationFidelity;
 import materia.spatial.Transform3;
-import nativekit.scene.Scene;
-import nativekit.sim.KinematicSession;
-import nativekit.sim.MotionType;
-import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimShape;
-import nativekit.sim.SimulationFidelity;
 import std.Int64;
 
 /** Periodic geometry contract, not a force or continuous-clearance certificate. */
@@ -59,7 +59,7 @@ class CrossLevelGeometryTests {
       peak = Math.max(peak, Math.abs(deviation));
     }
     println("CROSS_LEVEL_GEOMETRY " + CanonicalJson.write({
-      level: nativekit.sim.SimulationCheck.label(level),
+      level: materia.sim.SimulationCheck.label(level),
       substeps: substeps,
       peakDeviation: peak,
       predicted: gravity * 0.2 * (dt / substeps) / 2

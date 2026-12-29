@@ -1,8 +1,8 @@
 package materia.process.perception;
 
 import materia.process.perception.LaserSeamEstimator.LaserSeamObservation;
-import materia.sensor.LaserCalibration;
-import materia.sensor.LaserProfile;
+import materia.sensor.laser.LaserCalibration;
+import materia.sensor.laser.LaserProfile;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 

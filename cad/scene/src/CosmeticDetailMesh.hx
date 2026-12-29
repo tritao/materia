@@ -4,7 +4,7 @@ import NativeKitScene;
 
 import materia.cad.scene.CadGeometryData.CadDetailGeometry;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailKinds;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import std.bytes.Bytes;
 
 /**

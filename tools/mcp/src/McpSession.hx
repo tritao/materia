@@ -34,7 +34,7 @@ import materia.project.commands.ProjectCommandService.projectCommands;
 import materia.sim.commands.SimulationCommandHandler;
 import materia.sim.commands.SimulationCommandService.simulationCommands;
 import materia.spatial.Vec3;
-import nativekit.scene.HeadlessSceneRenderer;
+import materia.scene.HeadlessSceneRenderer;
 import std.collections.ReadonlyArray;
 import std.document.DocumentVariant;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;

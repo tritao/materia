@@ -1,7 +1,7 @@
 package app;
 
-import nativekit.sim.SimulationAcceptance;
-import nativekit.sim.SimulationRequirement;
+import materia.sim.SimulationAcceptance;
+import materia.sim.SimulationRequirement;
 
 /** One named project-source check, or a named group of other cases. */
 class ProjectSourceCase {

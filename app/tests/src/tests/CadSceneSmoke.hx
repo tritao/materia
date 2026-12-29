@@ -12,7 +12,7 @@ import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
-import nativekit.scene.Scene;
+import materia.scene.Scene;
 
 class CadSceneSmoke {
   public static function main():Int {

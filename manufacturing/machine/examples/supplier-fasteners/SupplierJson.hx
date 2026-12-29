@@ -1,5 +1,5 @@
 import materia.cad.parametric.DocumentCodec;
-import sourcing.SupplierOffer;
+import materia.sourcing.SupplierOffer;
 import std.json.JsonField;
 import std.json.JsonObject;
 

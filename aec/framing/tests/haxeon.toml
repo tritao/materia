@@ -1,6 +1,6 @@
 rootPackage = "materia.framing.tests"
 dependencies = [
-  "codes-pt",
+  "materia-codes-pt",
   "haxeon-document",
   "materia-arch",
   "materia-building",

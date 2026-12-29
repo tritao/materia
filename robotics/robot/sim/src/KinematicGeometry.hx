@@ -11,7 +11,7 @@ import materia.robot.collision.RobotCollision.RobotCollisionBodies;
 import materia.robot.collision.RobotCollision.RobotCollisionOptions;
 import materia.robot.kinematics.RobotKinematics;
 import materia.robot.model.RobotModel;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.SimulationFidelity;
 import materia.spatial.Transform3;
 
 /** The same RobotModel's link geometry at commanded joints. Uses the canonical

@@ -1,4 +1,4 @@
-package nativekit.scene.gizmo.uikit;
+package materia.scene.gizmo.uikit;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 

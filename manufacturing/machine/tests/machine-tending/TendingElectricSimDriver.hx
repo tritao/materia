@@ -41,18 +41,18 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   var travel = 0.0;
   final planMemory = NativeArena(4096);
   final payloads:Map<String, {
-    object:nativekit.sim.SimObject,
+    object:materia.sim.SimObject,
     grip:SimulatedElectricGripper,
     mass:materia.robot.tool.MassProperties
   }> = [];
   public private(set) var retentionFault:Null<TendingRetentionFault> = null;
   public function carrying(side:String):Bool return payloads.exists(side);
-  public function carriedObjects():Array<nativekit.sim.SimObject> return [for (payload in payloads) payload.object];
-  public function carriedGrasps():Array<{side:String, object:nativekit.sim.SimObject}> {
-    final result:Array<{side:String, object:nativekit.sim.SimObject}> = [];
+  public function carriedObjects():Array<materia.sim.SimObject> return [for (payload in payloads) payload.object];
+  public function carriedGrasps():Array<{side:String, object:materia.sim.SimObject}> {
+    final result:Array<{side:String, object:materia.sim.SimObject}> = [];
     for (side => value in payloads) {
       final payload:{
-        object:nativekit.sim.SimObject,
+        object:materia.sim.SimObject,
         grip:SimulatedElectricGripper,
         mass:materia.robot.tool.MassProperties
       } = value;
@@ -60,14 +60,14 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     }
     return result;
   }
-  public function carryingObject(object:nativekit.sim.SimObject):Bool {
+  public function carryingObject(object:materia.sim.SimObject):Bool {
     for (payload in payloads) {
       if (payload.object.handle.rawValue == object.handle.rawValue) return true;
     }
     return false;
   }
   public function expectPayload(side:String,
-      object:nativekit.sim.SimObject,
+      object:materia.sim.SimObject,
       grip:SimulatedElectricGripper,
       mass:materia.robot.tool.MassProperties):Void {
     if (mass == null || mass.massKg <= 0) throw "Carried stock needs its resolved CAD mass properties";
@@ -80,7 +80,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     for (side => value in payloads) {
       if (side != releasing) {
         final payload:{
-          object:nativekit.sim.SimObject,
+          object:materia.sim.SimObject,
           grip:SimulatedElectricGripper,
           mass:materia.robot.tool.MassProperties
         } = value;
@@ -105,7 +105,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   }
   var settledSamples = 0;
   var sequence = 100;
-  public var activeStock:Null<nativekit.sim.SimObject> = null;
+  public var activeStock:Null<materia.sim.SimObject> = null;
   public var bodyNames:Map<Int, String> = [];
   var observeTargetSupport = false;
   public function configure(edge:{kind:String, separating:Bool}):Void {
@@ -276,7 +276,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
       }
     }
     // A free stock/fixture contact is outside robotContacts; use the immutable session snapshot.
-    final monitored:Array<nativekit.sim.SimObject> = [];
+    final monitored:Array<materia.sim.SimObject> = [];
     if (activeStock != null) monitored.push(activeStock);
     for (payload in payloads) {
       if (!monitored.contains(payload.object)) monitored.push(payload.object);

@@ -9,7 +9,7 @@ import materia.machine.component.SupplierRecipeLibrary;
 import materia.machine.document.MachineKitDocuments;
 import materia.machine.document.MachineKitRecipes;
 import materia.machine.motion.NemaStepper;
-import sourcing.SourcingPlan;
+import materia.sourcing.SourcingPlan;
 import std.json.JsonObject;
 
 class MotorMountChecks {

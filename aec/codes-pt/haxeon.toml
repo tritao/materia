@@ -1,8 +1,8 @@
-rootPackage = "codes.pt"
+rootPackage = "materia.codes.pt"
 dependencies = ["materia-arch", "materia-bim-core", "materia-drawing"]
 
 [package]
-name = "codes-pt"
+name = "materia-codes-pt"
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

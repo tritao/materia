@@ -26,7 +26,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE = ROOT / "app/tools/profile-editor.py"
 MIB = 2**20
-launch_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/haxeon_launch.py")
+launch_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/checks/haxeon_launch.py")
 haxeon_launch = importlib.util.module_from_spec(launch_spec)
 launch_spec.loader.exec_module(haxeon_launch)
 

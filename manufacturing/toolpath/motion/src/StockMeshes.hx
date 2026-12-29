@@ -2,11 +2,11 @@ package materia.toolpath.motion;
 
 import NativeKitScene;
 
+import materia.scene.GeometryData;
 import materia.stock.Stock;
 import materia.stock.StockColoring;
 import materia.stock.StockMesh;
 import materia.stock.StockPreviewWorker;
-import nativekit.scene.GeometryData;
 import std.bytes.Bytes;
 
 /**

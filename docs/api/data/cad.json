@@ -3370,6 +3370,20 @@
        "doc": "`png_views` only: render backend (`auto`, `gpu`, or `cpu`, default `auto`)."
       },
       {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`png_views` only: use a 35 deg perspective camera instead of orthographic projection (default false)."
+      },
+      {
+       "name": "showGrid",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`png_views` only: show infinite z=0 workplane grid on perspective GPU views (default false)."
+      },
+      {
        "name": "overwrite",
        "kind": "var",
        "signature": ":Bool",
@@ -3379,7 +3393,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, overwrite:Bool = false)",
+       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, perspective:Null<Bool> = null, showGrid:Null<Bool> = null, overwrite:Bool = false)",
        "doc": "Parameters of `cad.export`."
       }
      ]
@@ -15555,6 +15569,34 @@
        "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, ?options:CompileAssemblyOptions):Result<CompiledBlueprintAssembly, String>",
        "static": true,
        "doc": "Two-stage assembly compiler:\n1. Compiles each resolved occurrence's `Blueprint` (resolving all `TopologyAnchor` ports into\nconcrete local 3D `BlueprintPose`s via OCCT B-Rep geometry).\n2. When `assembly.pendingTopologyMates.length > 0`, calls `assembly.resolveWithPortFrames(...)`\nso rigid, kinematic, and geometric mates on B-Rep `face`/`edge`/`axis`/`vertex` ports snap\nevery occurrence to its exact Stage-2 solved pose.\n3. Transforms each compiled part solid by its final solved pose into a compound `Part` and\npublishes world-space occurrence and promoted assembly ports with zero OCCT handle leaks."
+      },
+      {
+       "name": "addMateFacePorts",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, ports:Map<String, Map<String, BlueprintPose>>, shapeOf:(String) -> Null<Shape>):Result<Void, String>",
+       "static": true,
+       "doc": "Add to `ports`, by occurrence id, the frames of the face ports (`face:...`) that the mates of `assembly` name, read\nfrom the solids `shapeOf` gives. `Err` names the first face that cannot be found; the other frames are still added."
+      },
+      {
+       "name": "isFacePort",
+       "kind": "method",
+       "signature": "(portName:String):Bool",
+       "static": true,
+       "doc": "Whether `portName` names a face of a solid rather than a port its blueprint declares."
+      },
+      {
+       "name": "resolveFacePort",
+       "kind": "method",
+       "signature": "(shape:Shape, portName:String):Result<BlueprintPose, String>",
+       "static": true,
+       "doc": "The frame of a face port on `shape`, in the shape's own coordinates."
+      },
+      {
+       "name": "stableFaceName",
+       "kind": "method",
+       "signature": "(shape:Shape, index:Int):Null<String>",
+       "static": true,
+       "doc": "The persistent name of face `index` when a face port can rely on it after an edit: strong, the face's alone, and free\nof generated feature numbers. Null otherwise, as for imported solids without names."
       },
       {
        "name": "poseToFrame",
@@ -52439,6 +52481,447 @@
    ]
   },
   {
+   "name": "materia.cad.standards",
+   "types": [
+    {
+     "name": "CountersunkScrewRow",
+     "kind": "class",
+     "file": "cad/src/standards/IsoFastenerCatalog.hx",
+     "doc": "ISO 10642.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "socketSize",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "socketDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, diameter:Float, headDiameter:Float, headHeight:Float, socketSize:Float, socketDepth:Float)",
+       "doc": "ISO 10642."
+      }
+     ]
+    },
+    {
+     "name": "FlatWasherRow",
+     "kind": "class",
+     "file": "cad/src/standards/IsoFastenerCatalog.hx",
+     "doc": "ISO 7089.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "innerDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "outerDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, innerDiameter:Float, outerDiameter:Float, thickness:Float)",
+       "doc": "ISO 7089."
+      }
+     ]
+    },
+    {
+     "name": "HexBoltRow",
+     "kind": "class",
+     "file": "cad/src/standards/IsoFastenerCatalog.hx",
+     "doc": "ISO 4017.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "acrossFlats",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tapDrill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearanceFine",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearanceMedium",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearanceCoarse",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, diameter:Float, pitch:Float, acrossFlats:Float, headHeight:Float, tapDrill:Float, clearanceFine:Float, clearanceMedium:Float, clearanceCoarse:Float)",
+       "doc": "ISO 4017."
+      }
+     ]
+    },
+    {
+     "name": "HexFlangeBoltRow",
+     "kind": "class",
+     "file": "cad/src/standards/IsoFastenerCatalog.hx",
+     "doc": "ISO 4162.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "acrossFlats",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flangeDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flangeThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bearingInnerDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bearingOuterDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "threadLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, diameter:Float, pitch:Float, acrossFlats:Float, headHeight:Float, flangeDiameter:Float, flangeThickness:Float, bearingInnerDiameter:Float, bearingOuterDiameter:Float, threadLength:Float)",
+       "doc": "ISO 4162."
+      }
+     ]
+    },
+    {
+     "name": "HexNutRow",
+     "kind": "class",
+     "file": "cad/src/standards/IsoFastenerCatalog.hx",
+     "doc": "ISO 4032.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "acrossFlats",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, diameter:Float, acrossFlats:Float, height:Float)",
+       "doc": "ISO 4032."
+      }
+     ]
+    },
+    {
+     "name": "IsoFastenerCatalog",
+     "kind": "class",
+     "file": "cad/src/standards/IsoFastenerCatalog.hx",
+     "doc": "The one table of metric ISO fasteners, by thread size (`cad/fasteners.hxon`). Lengths are stored as HXON reads them,\nin metres; `mm` converts them.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "socketHeadCapScrew",
+       "kind": "var",
+       "signature": ":Array<SocketHeadCapScrewRow>",
+       "final": true
+      },
+      {
+       "name": "hexBolt",
+       "kind": "var",
+       "signature": ":Array<HexBoltRow>",
+       "final": true
+      },
+      {
+       "name": "hexFlangeBolt",
+       "kind": "var",
+       "signature": ":Array<HexFlangeBoltRow>",
+       "final": true
+      },
+      {
+       "name": "hexNut",
+       "kind": "var",
+       "signature": ":Array<HexNutRow>",
+       "final": true
+      },
+      {
+       "name": "flatWasher",
+       "kind": "var",
+       "signature": ":Array<FlatWasherRow>",
+       "final": true
+      },
+      {
+       "name": "countersunkScrew",
+       "kind": "var",
+       "signature": ":Array<CountersunkScrewRow>",
+       "final": true
+      },
+      {
+       "name": "builtIn",
+       "kind": "method",
+       "signature": "():IsoFastenerCatalog",
+       "static": true,
+       "doc": "The catalog compiled in, as new constants."
+      },
+      {
+       "name": "mm",
+       "kind": "method",
+       "signature": "(metres:Float):Float",
+       "static": true,
+       "doc": "A length in mm. HXON keeps lengths in metres, where `3.4mm` is not exactly 3.4 / 1000; rounding to a whole nanometre\ngives back the very number the catalog states."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, socketHeadCapScrew:Array<SocketHeadCapScrewRow>, hexBolt:Array<HexBoltRow>, hexFlangeBolt:Array<HexFlangeBoltRow>, hexNut:Array<HexNutRow>, flatWasher:Array<FlatWasherRow>, countersunkScrew:Array<CountersunkScrewRow>)",
+       "doc": "The one table of metric ISO fasteners, by thread size (`cad/fasteners.hxon`). Lengths are stored as HXON reads them,\nin metres; `mm` converts them."
+      }
+     ]
+    },
+    {
+     "name": "SocketHeadCapScrewRow",
+     "kind": "class",
+     "file": "cad/src/standards/IsoFastenerCatalog.hx",
+     "doc": "ISO 4762.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "socketSize",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "socketDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "threadLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tapDrill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearanceFine",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearanceMedium",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearanceCoarse",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "counterboreDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "counterboreDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, diameter:Float, pitch:Float, headDiameter:Float, headHeight:Float, socketSize:Float, socketDepth:Float, threadLength:Float, tapDrill:Float, clearanceFine:Float, clearanceMedium:Float, clearanceCoarse:Float, counterboreDiameter:Float, counterboreDepth:Float)",
+       "doc": "ISO 4762."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.cad.threads",
    "types": [
     {
@@ -54932,7 +55415,7 @@
       {
        "name": "partEdgeSegments",
        "kind": "var",
-       "signature": "(default, null):Null<Array<Array<Float>>>"
+       "signature": "(get, never):Null<Array<Array<Float>>>"
       },
       {
        "name": "selectedCadEdgeIndex",
@@ -55389,6 +55872,28 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "CadSceneSurfaces",
+     "kind": "class",
+     "file": "cad/ui/src/CadFeatureEditing.hx",
+     "doc": "The CAD editing surface of a scene.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<CadPartSceneSurface>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(owner:Null<SceneSurface>):Null<CadPartSceneSurface>",
+       "static": true,
+       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
       }
      ]
     },

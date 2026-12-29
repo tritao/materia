@@ -21,7 +21,7 @@ import materia.cad.ui.MechanicalDrawingSession.DrawingSceneSource;
 import materia.cad.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
 import materia.cad.ui.SheetMetalAuthoring.SheetBendRow;
 import haxeon.ui.editing.EditorDocument;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 import std.async.Scheduler;
 import std.collections.ReadonlyArray;

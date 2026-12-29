@@ -14,14 +14,14 @@ import materia.machine.pressbrake.planning.SheetBodyGeometry;
 import materia.machine.process.pressbrake.PressCarrier;
 import materia.machine.process.pressbrake.SheetSuctionPayload;
 import materia.machine.process.pressbrake.SimulatedSheet;
+import materia.scene.Scene;
+import materia.sim.MotionType;
+import materia.sim.MujocoSimWorld;
+import materia.sim.SimSession;
+import materia.sim.SimShape;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
-import nativekit.scene.Scene;
-import nativekit.sim.MotionType;
-import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimShape;
 import std.Int64;
 
 /** Focused physical-adapter checks. Actual hydraulic press integration is a separate acceptance gate. */

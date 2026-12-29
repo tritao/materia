@@ -1,4 +1,4 @@
-package nativekit.scene.gizmo;
+package materia.scene.gizmo;
 
 /** Shared capsule/convex-pad hit geometry in logical pixels. */
 class GizmoShapeHit {

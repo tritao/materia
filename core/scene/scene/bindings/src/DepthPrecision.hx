@@ -1,4 +1,4 @@
-package nativekit.scene;
+package materia.scene;
 
 /**
  * What sizes a perspective near plane: the depth buffer's resolution, the

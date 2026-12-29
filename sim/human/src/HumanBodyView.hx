@@ -5,12 +5,12 @@ import NativeKitScene;
 import haxeon.animation.rig.HumanBone;
 import haxeon.animation.rig.HumanPose;
 import haxeon.animation.rig.HumanoidRig;
+import materia.scene.GeometryData;
+import materia.scene.MaterialData;
+import materia.scene.NodeId;
+import materia.scene.Scene;
+import materia.scene.Transform;
 import materia.spatial.Transform3;
-import nativekit.scene.GeometryData;
-import nativekit.scene.MaterialData;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
-import nativekit.scene.Transform;
 import std.bytes.Bytes;
 
 /**

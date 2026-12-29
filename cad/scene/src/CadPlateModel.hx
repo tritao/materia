@@ -236,11 +236,11 @@ class CadPlateModel implements CadSessionModel {
     }
   }
 
-  public function geometry():nativekit.scene.GeometryData {
+  public function geometry():materia.scene.GeometryData {
     return geometryFor(document.result());
   }
 
-  public function geometryFor(source:Shape, ?preview:Bool):nativekit.scene.GeometryData {
+  public function geometryFor(source:Shape, ?preview:Bool):materia.scene.GeometryData {
     final values = parameters();
     final centred = source.translate(Geometry.vec3(
       -values.width * 500.0,

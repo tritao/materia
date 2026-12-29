@@ -22,10 +22,10 @@ import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
-import nativekit.scene.DepthPrecision;
-import nativekit.scene.PerspectiveCamera;
-import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneView;
+import materia.scene.DepthPrecision;
+import materia.scene.PerspectiveCamera;
+import materia.scene.SceneRenderer;
+import materia.scene.SceneView;
 
 /**
  * A studio-lit GPU view of a scene with an orbit camera: left-drag orbits, right-drag pans, the wheel zooms.

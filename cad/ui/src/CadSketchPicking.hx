@@ -17,7 +17,7 @@ import materia.cad.sketch.edit.SketchSpace;
 import materia.cad.ui.CadFeatureEditing.CadFeatureSceneSurface;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import materia.project.SceneSourceMap;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 
 /**

@@ -3,7 +3,7 @@ package materia.robot.simulation;
 import materia.robot.runtime.RobotRuntime;
 import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.runtime.RobotRuntimeSensorBlueprint;
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 import std.Int64;
 
 /**

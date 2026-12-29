@@ -1,5 +1,5 @@
 sourceRoots = ["sim_core/bindings/src", "sim_mujoco/bindings/src"]
-rootPackage = "nativekit.sim"
+rootPackage = "materia.sim"
 dependencies = ["haxeon-platform", "materia-scene", "materia-spatial"]
 
 [package]

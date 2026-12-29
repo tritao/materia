@@ -17,8 +17,8 @@ import materia.machine.motion.ScrewSupportUnit;
 import materia.machine.motion.SfuDrawingScrew;
 import materia.machine.motion.SfuNut;
 import materia.project.SceneArtifact;
-import sourcing.SourcingPlan;
-import sourcing.SupplierOffer;
+import materia.sourcing.SourcingPlan;
+import materia.sourcing.SupplierOffer;
 import std.json.JsonObject;
 
 /** Integration of shared recipes with optional Vallder offers and a complete installed axis. */

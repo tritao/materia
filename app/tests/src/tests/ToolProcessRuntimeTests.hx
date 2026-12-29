@@ -258,12 +258,12 @@ class ToolProcessRuntimeTests {
         "mounted gripper reopens through its own cylinder and valve runtime");
     } else {
       // Nest support and screw are beyond the tool bodies, as in the process regression.
-      final support = space.session.createObject(nativekit.sim.MotionType.Static,
-        nativekit.sim.SimShape.box(0.005, 0.005, 0.005),
+      final support = space.session.createObject(materia.sim.MotionType.Static,
+        materia.sim.SimShape.box(0.005, 0.005, 0.005),
         Transform3(0.5, 0, 0.0959),
         0);
-      final screw = space.session.createObject(nativekit.sim.MotionType.Dynamic,
-        nativekit.sim.SimShape.box(0.0001, 0.0001, 0.0001),
+      final screw = space.session.createObject(materia.sim.MotionType.Dynamic,
+        materia.sim.SimShape.box(0.0001, 0.0001, 0.0001),
         Transform3(0.5, 0, 0.101),
         0.01);
       final head = Transform3(0.5, 0, 0.1);

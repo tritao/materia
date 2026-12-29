@@ -7,8 +7,8 @@ import materia.motion.robot.ProgramPlanner;
 import materia.motion.trajectory.ExecutionPlan;
 import materia.motion.trajectory.Trajectory;
 import materia.motion.trajectory.ValidationLimits;
-import nativekit.sim.KinematicSession;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.KinematicSession;
+import materia.sim.SimulationFidelity;
 import std.Int64;
 import std.bytes.Bytes;
 
@@ -98,7 +98,7 @@ class KinematicReplayTests {
       for (minimum in 0...4) {
         var accepted = false;
         try {
-          final declared = nativekit.sim.SimulationCheck("truth table", levels[minimum], levels[actual]);
+          final declared = materia.sim.SimulationCheck("truth table", levels[minimum], levels[actual]);
           declared.check(true, "supported property");
           accepted = true;
         } catch (_:Exception) {
@@ -112,45 +112,45 @@ class KinematicReplayTests {
     final geometry = session.acceptance("timed geometry", SimulationFidelity.Kinematic);
     geometry.check(true, "exact samples");
     check(geometry.result().actual == "Kinematic", "results retain actual level");
-    nativekit.sim.SimulationAcceptance.run("model-only declaration",
-      nativekit.sim.SimulationRequirement.Model,
+    materia.sim.SimulationAcceptance.run("model-only declaration",
+      materia.sim.SimulationRequirement.Model,
       () -> {});
-    throws(() -> nativekit.sim.SimulationAcceptance.run("missing evidence",
-      nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical, false), () -> {}),
+    throws(() -> materia.sim.SimulationAcceptance.run("missing evidence",
+      materia.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical, false), () -> {}),
       "a declaration without a session cannot pass physics");
-    throws(() -> nativekit.sim.SimulationAcceptance.run("model cannot simulate",
-      nativekit.sim.SimulationRequirement.Model, () -> {
+    throws(() -> materia.sim.SimulationAcceptance.run("model cannot simulate",
+      materia.sim.SimulationRequirement.Model, () -> {
         final wrong = KinematicSession<Int>(time -> 0);
         wrong.dispose();
       }),
         "model-only declaration rejects a simulation");
-    throws(() -> nativekit.sim.SimulationAcceptance.run("physical cannot replay",
-      nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical, false), () -> {
+    throws(() -> materia.sim.SimulationAcceptance.run("physical cannot replay",
+      materia.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical, false), () -> {
         final wrong = KinematicSession<Int>(time -> 0);
         wrong.dispose();
       }),
         "Physical declaration rejects Kinematic evidence");
-    throws(() -> nativekit.sim.SimulationAcceptance.run("diagnostic cannot promote",
-      nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical, true), () -> {
-        nativekit.sim.SimulationAcceptance.observe(SimulationFidelity.Test);
+    throws(() -> materia.sim.SimulationAcceptance.run("diagnostic cannot promote",
+      materia.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical, true), () -> {
+        materia.sim.SimulationAcceptance.observe(SimulationFidelity.Test);
       }),
         "diagnostic comparison cannot satisfy Physical");
-    final absent = {requirement: nativekit.sim.SimulationRequirement.Model};
+    final absent = {requirement: materia.sim.SimulationRequirement.Model};
     runtime.DynamicAccess.setField(absent, "requirement", null);
-    throws(() -> nativekit.sim.SimulationAcceptance.run("missing declaration",
+    throws(() -> materia.sim.SimulationAcceptance.run("missing declaration",
       absent.requirement, () -> {}),
       "an absent requirement is not Model");
-    throws(() -> nativekit.sim.SimulationAcceptance.run("model parent", nativekit.sim.SimulationRequirement.Model,
+    throws(() -> materia.sim.SimulationAcceptance.run("model parent", materia.sim.SimulationRequirement.Model,
       () -> {
-        nativekit.sim.SimulationAcceptance.run("nested replay",
-          nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Kinematic, false), () -> {
+        materia.sim.SimulationAcceptance.run("nested replay",
+          materia.sim.SimulationRequirement.AtLeast(SimulationFidelity.Kinematic, false), () -> {
             final wrong = KinematicSession<Int>(time -> 0);
             wrong.dispose();
           });
       }),
         "a nested declaration cannot bypass its parent's model-only contract");
-    nativekit.sim.SimulationAcceptance.run("restored context",
-      nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Kinematic, false), () -> {
+    materia.sim.SimulationAcceptance.run("restored context",
+      materia.sim.SimulationRequirement.AtLeast(SimulationFidelity.Kinematic, false), () -> {
         final right = KinematicSession<Int>(time -> 0);
         right.dispose();
       });

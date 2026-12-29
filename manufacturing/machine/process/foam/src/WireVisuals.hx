@@ -4,13 +4,13 @@ import NativeKitScene.NksceneVertexFormat;
 import NativeKitScene.NksceneVertexSemantic;
 import materia.process.foam.WireSupplyPlant;
 import materia.process.session.SessionRuntimeGeometry;
-import nativekit.scene.Geometry;
-import nativekit.scene.GeometryData;
-import nativekit.scene.Material;
-import nativekit.scene.MaterialData;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
-import nativekit.scene.Transform;
+import materia.scene.Geometry;
+import materia.scene.GeometryData;
+import materia.scene.Material;
+import materia.scene.MaterialData;
+import materia.scene.NodeId;
+import materia.scene.Scene;
+import materia.scene.Transform;
 import std.bytes.Bytes;
 
 /**

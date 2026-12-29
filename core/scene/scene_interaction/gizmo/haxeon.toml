@@ -1,4 +1,4 @@
-rootPackage = "nativekit.scene.gizmo"
+rootPackage = "materia.scene.gizmo"
 dependencies = ["materia-spatial"]
 
 [package]

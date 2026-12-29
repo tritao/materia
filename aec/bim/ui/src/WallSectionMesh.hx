@@ -9,7 +9,7 @@ import materia.cad.modeling.Vector;
 import materia.cad.scene.CadSceneGeometry;
 import materia.framing.FramingMachining.MemberSchedule;
 import materia.framing.geometry.MachinedProfile;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 class WallSectionMesh {
   public static function panel(piece:materia.framing.WallSheathing.SheathingPiece, vertical:Bool):GeometryData {

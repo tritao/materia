@@ -13,20 +13,20 @@ import materia.project.Appearance;
 import materia.project.CanonicalJson;
 import materia.project.LiveDisplay;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailKinds;
-import nativekit.scene.Geometry;
-import nativekit.scene.GeometryData;
-import nativekit.scene.Image as SceneImage;
-import nativekit.scene.ImageData;
-import nativekit.scene.Material;
-import nativekit.scene.MaterialData;
-import nativekit.scene.NodeId;
-import nativekit.scene.Sampler;
-import nativekit.scene.SamplerData;
-import nativekit.scene.Scene;
-import nativekit.scene.SceneView;
-import nativekit.scene.Texture;
-import nativekit.scene.TextureData;
-import nativekit.scene.Transform;
+import materia.scene.Geometry;
+import materia.scene.GeometryData;
+import materia.scene.Image as SceneImage;
+import materia.scene.ImageData;
+import materia.scene.Material;
+import materia.scene.MaterialData;
+import materia.scene.NodeId;
+import materia.scene.Sampler;
+import materia.scene.SamplerData;
+import materia.scene.Scene;
+import materia.scene.SceneView;
+import materia.scene.Texture;
+import materia.scene.TextureData;
+import materia.scene.Transform;
 
 /** Scene item snapshot describing an object that carries cosmetic threads or surface details. */
 typedef CosmeticThreadItem = {

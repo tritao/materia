@@ -8,13 +8,13 @@ import materia.robot.runtime.RobotRuntimeSensorBlueprint;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationStepObserver;
 import materia.robot.streams.CameraImage;
+import materia.scene.PerspectiveCamera.PerspectiveRay;
+import materia.scene.SceneView;
+import materia.sensor.RayCamera;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
-import nativekit.scene.PerspectiveCamera.PerspectiveRay;
-import nativekit.scene.SceneView;
-import nativekit.sensor.RayCamera;
 import std.Int64;
 import std.bytes.Bytes;
 

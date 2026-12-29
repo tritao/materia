@@ -1,7 +1,7 @@
 package materia.process.session;
 
 import NativeKitScene;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import std.bytes.Bytes;
 
 /** Flat-shaded triangles in one frame, published as SceneKit geometry. Points and normals are metres. */

@@ -14,15 +14,15 @@ import materia.machine.process.pressbrake.SimulatedSheet;
 import materia.machine.process.pressbrake.SimulatedSheetStroke;
 import materia.material.sheetmetal.SheetDiagnosis;
 import materia.process.pressbrake.PressBrakeDevice.PressBrakeFeedback;
+import materia.scene.Scene;
+import materia.sim.MotionType;
+import materia.sim.MujocoSimWorld;
+import materia.sim.SimSession;
+import materia.sim.SimShape;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec2;
 import materia.spatial.Vec3;
-import nativekit.scene.Scene;
-import nativekit.sim.MotionType;
-import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimShape;
 
 /** A scripted contact image isolates stroke ownership and sheet physics from the cell's real registration test. */
 class BendingStrokeTests {

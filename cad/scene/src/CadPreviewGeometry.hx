@@ -4,7 +4,7 @@ import NativeKitScene;
 import materia.project.scene.PortableCadGeometry;
 
 import materia.project.SceneArtifact.SceneArtifactPart;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 import materia.project.scene.PortableCadGeometry.PreparedCadGeometry;
 

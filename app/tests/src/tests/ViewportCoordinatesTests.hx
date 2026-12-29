@@ -15,8 +15,8 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
+import materia.scene.SceneView;
 import nativekit.ffi.NativeKitTypes.ScrollSource;
-import nativekit.scene.SceneView;
 
 /** Exercise real layout/event coordinates independently of the capped GPU render target. */
 @:access(app.viewport.EditorPerspectiveViewport) @:access(tests.SceneEditingTests) class ViewportCoordinatesTests {

@@ -1,4 +1,4 @@
-package nativekit.scene;
+package materia.scene;
 
 /**
  * Owns the immutable snapshot and optional change set for one renderable

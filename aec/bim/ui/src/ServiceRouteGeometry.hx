@@ -8,7 +8,7 @@ import materia.arch.ServiceLayout.ServicePoint;
 import materia.arch.ServiceLayout.ServiceRoutes;
 import materia.arch.ServiceLayout.ServiceSegment;
 import materia.cad.scene.CadSceneGeometry;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 import std.bytes.Bytes;
 

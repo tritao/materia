@@ -1,4 +1,4 @@
-package nativekit.scene.gizmo.uikit;
+package materia.scene.gizmo.uikit;
 
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
@@ -8,14 +8,14 @@ import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import haxeon.ui.TextLayout;
 import haxeon.ui.TextStyle;
+import materia.scene.gizmo.GizmoBasis;
+import materia.scene.gizmo.GizmoCamera;
+import materia.scene.gizmo.GizmoPoint;
+import materia.scene.gizmo.RotationGizmo;
+import materia.scene.gizmo.ScaleGizmo;
+import materia.scene.gizmo.TranslationGizmo;
+import materia.scene.gizmo.TranslationHandle;
 import materia.spatial.Vec3;
-import nativekit.scene.gizmo.GizmoBasis;
-import nativekit.scene.gizmo.GizmoCamera;
-import nativekit.scene.gizmo.GizmoPoint;
-import nativekit.scene.gizmo.RotationGizmo;
-import nativekit.scene.gizmo.ScaleGizmo;
-import nativekit.scene.gizmo.TranslationGizmo;
-import nativekit.scene.gizmo.TranslationHandle;
 import std.collections.ReadonlyArray;
 
 /** Optional UIKit presentation of the pure gizmos. No documents, World, assets or history dependencies. */

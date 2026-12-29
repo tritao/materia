@@ -5,7 +5,7 @@ import materia.motion.robot.KinematicProgramReplay;
 import materia.motion.robot.KinematicReplaySample;
 import materia.motion.robot.ProgramCompiler;
 import materia.motion.robot.ProgramPlanner;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.SimulationFidelity;
 import std.Int64;
 import std.Observable;
 

@@ -9,11 +9,11 @@ import materia.robot.runtime.RobotContact;
 import materia.robot.runtime.RobotRuntime;
 import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.runtime.VirtualDeviceOptions;
+import materia.sim.MotionType;
+import materia.sim.SimFrame;
+import materia.sim.SimSession;
 import materia.spatial.Pose2;
 import materia.spatial.Transform3;
-import nativekit.sim.MotionType;
-import nativekit.sim.SimFrame;
-import nativekit.sim.SimSession;
 import std.Int64;
 
 private struct StepObserverEntry {
@@ -502,14 +502,14 @@ class Simulation implements std.Disposable {
   }
 
   public function createObjectScrewJoint(robotIndex:Int, spindleJointIndex:Int, member:nksim_body,
-      screw:nativekit.sim.SimObject, spec:SimulationAttachments.ObjectScrewJointSpec):nksim_joint {
+      screw:materia.sim.SimObject, spec:SimulationAttachments.ObjectScrewJointSpec):nksim_joint {
     ensureLive();
     return SimulationAttachments.createObjectScrewJoint(owner, session, robotIndex, spindleJointIndex, member, screw,
       spec);
   }
 
   public function createObjectFixedFollower(robotIndex:Int, parentLinkIndex:Int,
-      follower:nativekit.sim.SimObject):nksim_joint {
+      follower:materia.sim.SimObject):nksim_joint {
     ensureLive();
     if (follower == null
       || follower.motion != MotionType.Dynamic) {
@@ -521,8 +521,8 @@ class Simulation implements std.Disposable {
     return result.out_joint;
   }
 
-  public function createObjectMeasuredFixedJoint(parent:nativekit.sim.SimObject,
-      child:nativekit.sim.SimObject):nativekit.sim.SimFixedJoint {
+  public function createObjectMeasuredFixedJoint(parent:materia.sim.SimObject,
+      child:materia.sim.SimObject):materia.sim.SimFixedJoint {
     ensureLive();
     if (parent == null || child == null
       || child.motion != MotionType.Dynamic) {
@@ -545,7 +545,7 @@ class Simulation implements std.Disposable {
     return result.out_joint;
   }
 
-  public function createRobotBodyFixedFollower(parent:nativekit.sim.SimObject, childRobotIndex:Int,
+  public function createRobotBodyFixedFollower(parent:materia.sim.SimObject, childRobotIndex:Int,
       childRootLinkIndex:Int):nksim_joint {
     ensureLive();
     if (parent == null) throw "Robot body follower needs a session object as its parent";
@@ -565,44 +565,44 @@ class Simulation implements std.Disposable {
     return SimulationAttachments.observeRobotMount(owner, childRobotIndex);
   }
 
-  public function objectCarrier(object:nativekit.sim.SimObject):nksim_body {
+  public function objectCarrier(object:materia.sim.SimObject):nksim_body {
     ensureLive();
     return session.objectCarrier(object);
   }
 
-  public function objectPose(object:nativekit.sim.SimObject):Transform3 {
+  public function objectPose(object:materia.sim.SimObject):Transform3 {
     ensureLive();
     final frame = session.capture();
     defer frame.dispose();
     return frame.objectPose(object);
   }
 
-  public function holdObjectOnLink(object:nativekit.sim.SimObject, robotIndex:Int, linkIndex:Int,
+  public function holdObjectOnLink(object:materia.sim.SimObject, robotIndex:Int, linkIndex:Int,
       relative:Transform3):Void {
     ensureLive();
     SimulationAttachments.holdObjectOnLink(owner, session, linkBody(robotIndex, linkIndex), object, robotIndex,
       linkIndex, relative);
   }
 
-  public function releaseObject(object:nativekit.sim.SimObject):Void {
+  public function releaseObject(object:materia.sim.SimObject):Void {
     ensureLive();
     session.releaseObject(object);
     unbindObjectFromLink(object);
   }
 
-  public function unbindObjectFromLink(object:nativekit.sim.SimObject):Void {
+  public function unbindObjectFromLink(object:materia.sim.SimObject):Void {
     ensureLive();
     if (object == null) throw "A carried-object binding needs an object";
     check(RobotKitSimKit.rk_simulation_unbind_object(owner.borrow(), object.handle), "simulation.unbindObjectFromLink");
   }
 
-  public function holdObjectOnObject(object:nativekit.sim.SimObject, carrier:nativekit.sim.SimObject,
+  public function holdObjectOnObject(object:materia.sim.SimObject, carrier:materia.sim.SimObject,
       relative:Transform3):Void {
     ensureLive();
     session.holdObjectOnObject(object, carrier, relative);
   }
 
-  public function objectBody(object:nativekit.sim.SimObject):nksim_body {
+  public function objectBody(object:materia.sim.SimObject):nksim_body {
     ensureLive();
     return session.objectBody(object);
   }
@@ -612,7 +612,7 @@ class Simulation implements std.Disposable {
     return SimulationDriveControl.linkPose(owner, robotIndex, linkIndex);
   }
 
-  public function excludeContactPair(robotIndex:Int, linkIndex:Int, object:nativekit.sim.SimObject):Void {
+  public function excludeContactPair(robotIndex:Int, linkIndex:Int, object:materia.sim.SimObject):Void {
     ensureLive();
     if (object == null) throw "A contact exclusion needs a free object";
     final result = RobotKitSimKit.rk_simulation_get_link_body(owner.borrow(), robotIndex, linkIndex);

@@ -1,9 +1,9 @@
 package hobber.session;
 
 import NativeKitScene;
+import materia.scene.GeometryData;
 import materia.spatial.LengthUnit;
 import materia.toolpath.motion.CutterGeometry;
-import nativekit.scene.GeometryData;
 import std.bytes.Bytes;
 
 /** Analytical uncut cup wall/end, combined with the actual cut tooth-band mesh.

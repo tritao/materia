@@ -188,7 +188,7 @@ internal class MissionCollision {
           part.pieces,
           Transform3.fromArrays(pose.position, pose.rotation),
           carrier(entry),
-          entry.object.motion == nativekit.sim.MotionType.Static ? CollisionOwner.Fixture : CollisionOwner.Loose);
+          entry.object.motion == materia.sim.MotionType.Static ? CollisionOwner.Fixture : CollisionOwner.Loose);
       }
     }
     for (entry in objects) {
@@ -206,7 +206,7 @@ internal class MissionCollision {
         [vertices],
         Transform3.from(Vec3(pose.x, pose.y, pose.z), Quat(pose.qx, pose.qy, pose.qz, pose.qw)),
         carrier(entry),
-        entry.object.motion == nativekit.sim.MotionType.Static ? CollisionOwner.Fixture : CollisionOwner.Loose);
+        entry.object.motion == materia.sim.MotionType.Static ? CollisionOwner.Fixture : CollisionOwner.Loose);
     }
     for (hull in depositedWeldHulls()) captured.fixture(hull.name, hull.vertices, Transform3.identity());
     return captured;

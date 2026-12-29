@@ -139,7 +139,7 @@ class SceneVisibility {
   }
   static function apply(scene:EditorScene, states:Array<VisibilityState>):Void {
     final transaction = scene.scene.beginTransaction();
-    var changes:nativekit.scene.ChangeSet;
+    var changes:materia.scene.ChangeSet;
     try {
       for (state in states) {
         if (scene.object(state.id) != null) {

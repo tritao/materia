@@ -1,7 +1,7 @@
 package materia.process.screwdriving.simulation;
 
 import NativeKitSim;
-import nativekit.sim.SimObject;
+import materia.sim.SimObject;
 import materia.process.screwdriving.ScrewdriverFeedback;
 import materia.process.screwdriving.ScrewdriverProcessDevice;
 import materia.process.screwdriving.ScrewdriverReading;
@@ -230,7 +230,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     final connection = setup.connection;
     if (setup.clamped != null
       && (setup.fixture == null || setup.clamped == setup.screw
-      || setup.clamped.motion != nativekit.sim.MotionType.Dynamic)) {
+      || setup.clamped.motion != materia.sim.MotionType.Dynamic)) {
       throw "A clamped member needs its own dynamic body and identified threaded fixture";
     }
     if (setup.physicalThread == true) {

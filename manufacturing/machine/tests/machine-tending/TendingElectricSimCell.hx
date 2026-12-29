@@ -21,12 +21,12 @@ import materia.robot.runtime.RobotRuntime;
 import materia.robot.simulation.SimulatedContactSurfaces;
 import materia.robot.simulation.SimulatedElectricGripper;
 import materia.robot.simulation.SimulationHarness;
-import nativekit.sim.MotionType;
-import nativekit.sim.SimContact;
-import nativekit.sim.SimInertialProperties;
-import nativekit.sim.SimObject;
-import nativekit.sim.SimShape;
-import nativekit.sim.SimWorldOptions;
+import materia.sim.MotionType;
+import materia.sim.SimContact;
+import materia.sim.SimInertialProperties;
+import materia.sim.SimObject;
+import materia.sim.SimShape;
+import materia.sim.SimWorldOptions;
 import std.Int64;
 import std.json.JsonValue;
 

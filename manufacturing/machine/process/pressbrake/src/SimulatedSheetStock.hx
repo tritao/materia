@@ -11,12 +11,12 @@ import materia.process.session.SimulationAssemblyParts.SimulationPartCarrier;
 import materia.project.SceneArtifactSheet;
 import materia.project.scene.SceneObjectData;
 import materia.robot.simulation.Simulation;
+import materia.scene.GeometryData;
+import materia.sim.SimObject;
+import materia.sim.SimSession;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
-import nativekit.scene.GeometryData;
-import nativekit.sim.SimObject;
-import nativekit.sim.SimSession;
 
 /** Authored stock keeps one scene identity and native root while its physical wall bodies change. */
 class SimulatedSheetStock implements SessionMember {

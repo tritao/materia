@@ -332,8 +332,8 @@ class ScrewdriverSimulationTests {
     // A separate supported member under the head: gravity acts until a qualified final preload joins it.
     harness.spawnBox([0.03, 0.03, 0.0959], [0.005, 0.005, 0.005]);
     final clamped = harness.spawnBox([0.03, 0.03, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
-    final freeFixture = harness.space.session.createObject(nativekit.sim.MotionType.Kinematic,
-      nativekit.sim.SimShape.box(0.001, 0.001, 0.001),
+    final freeFixture = harness.space.session.createObject(materia.sim.MotionType.Kinematic,
+      materia.sim.SimShape.box(0.001, 0.001, 0.001),
       Transform3(0.02, 0.01, 0.1),
       0);
     final channels:ScrewdriverChannelNames = {
@@ -374,7 +374,7 @@ class ScrewdriverSimulationTests {
         offset: materia.assembly.AssemblyFrames.identity(),
         center: [0.0, 0.0, 0.0]
       }, []));
-    var fixtureObject:Null<nativekit.sim.SimObject> = null;
+    var fixtureObject:Null<materia.sim.SimObject> = null;
     if (dynamicFixture) {
       final member = harness.spawnBox([0, 0.07, 0.01], [0.001, 0.001, 0.001], true, 0.1);
       fixture.retain(member, harness.simulation.objectPose(member));

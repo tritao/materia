@@ -41,7 +41,7 @@ import materia.human.ui.HumanWorkerRenderContributor;
 import materia.machine.ui.ExtrusionRenderContributor;
 import materia.machine.ui.MachiningCommands;
 import materia.machine.ui.StockSimulationRenderContributor;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 import materia.sim.ui.RobotLaunchContributor;
 

@@ -4,6 +4,7 @@ import materia.component.Blueprint.BlueprintPose;
 import materia.component.ComponentRegistry;
 import materia.component.MassBudget.InertiaTensor6;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.sim.MotionType;
 import materia.sim.assembly.AssemblySimModel.AssemblyBodySpec;
 import materia.sim.assembly.AssemblySimModel.AssemblyCollisionMode;
 import materia.sim.assembly.AssemblySimModel.AssemblyJointKind;
@@ -12,7 +13,6 @@ import materia.sim.assembly.AssemblySimModel.AssemblyProxyBox;
 import materia.sim.assembly.AssemblySimModel.AssemblySimOptions;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
-import nativekit.sim.MotionType;
 import std.text.StringBuilder;
 
 /** Configuration options for emitting MuJoCo MJCF XML from an `AssemblySimModel`. */

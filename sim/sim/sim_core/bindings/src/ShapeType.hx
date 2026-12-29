@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 enum abstract ShapeType(Int) from Int to Int {
   var Box = 1;

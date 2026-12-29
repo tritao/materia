@@ -7,7 +7,7 @@ import std.test.Expect;
 
 function review(source:String):Array<Array<String>> {
   final rows = RainwaterReview.csv(FramingPipeline.load(source).unwrap(),
-    codes.pt.Rainfall.regionA()).unwrap().trim().split("\n");
+    materia.codes.pt.Rainfall.regionA()).unwrap().trim().split("\n");
   _ = rows.shift();
   return [for (row in rows) row.split(",")];
 }

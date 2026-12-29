@@ -16,7 +16,7 @@ import materia.machine.motion.NemaStepper;
 import materia.machine.motion.ScrewSupportUnit;
 import materia.machine.motion.SfuDrawingScrew;
 import materia.project.SceneArtifact;
-import sourcing.SourcingPlan;
+import materia.sourcing.SourcingPlan;
 
 /** Regression, rejection and second-supplier exercise for the reusable axis template. */
 class ConfigurableAxisChecks {

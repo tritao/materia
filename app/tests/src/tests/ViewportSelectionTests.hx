@@ -102,7 +102,7 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       check(tree.selectionKey() == "project:tool", "each completed click selects the hit part directly");
       check(tree.selectedObjects().length == 1 && tree.selectedObjects()[0] == "project:tool",
         "viewport selection highlights only the hit occurrence");
-      final view = scene.configureRenderView(nativekit.scene.SceneView(),
+      final view = scene.configureRenderView(materia.scene.SceneView(),
         viewport.camera.viewProjection(800 / 600),
         null,
         null,

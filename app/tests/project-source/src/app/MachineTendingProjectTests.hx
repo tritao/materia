@@ -143,7 +143,7 @@ class MachineTendingProjectTests {
   public static function checkContactHeldZone(simulation:ApplicationSimulation,
       mission:MissionPlayer,
       cnc:CncProgramPlayer,
-      blank:nativekit.sim.SimObject):Void {
+      blank:materia.sim.SimObject):Void {
     final physics = simulation.simulation;
     final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
     if (physics == null || tools == null) throw "Zone probe needs live physics and grippers";
@@ -290,9 +290,9 @@ class MachineTendingProjectTests {
       final obstaclePoses = parked.copy();
       physics.stop();
       final obstacles = physics.createActor([
-        nativekit.sim.SimShape.box(0.004, 0.0005, 0.004),
-        nativekit.sim.SimShape.box(0.005, 0.008, 0.005),
-        nativekit.sim.SimShape.box(0.004, 0.0005, 0.004)
+        materia.sim.SimShape.box(0.004, 0.0005, 0.004),
+        materia.sim.SimShape.box(0.005, 0.008, 0.005),
+        materia.sim.SimShape.box(0.004, 0.0005, 0.004)
       ], parked);
       function now():Float return Present.of(physics).simulationTime();
       function runUntil(label:String, done:() -> Bool, seconds:Float, ?expectedAlarm:RobotCellAlarm):Void {
@@ -384,7 +384,7 @@ class MachineTendingProjectTests {
         }
         throw "The tending mission has no step for this fault";
       }
-      function object(id:String):nativekit.sim.SimObject {
+      function object(id:String):materia.sim.SimObject {
         final found = simulation.environmentObject("project:" + id);
         if (found == null) throw 'Tending fault cell has no part $id';
         return found;

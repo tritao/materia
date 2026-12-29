@@ -5,7 +5,7 @@ import NativeKitScene;
 import app.scene.EditorSceneTree;
 import materia.project.SceneArtifact;
 import materia.project.SceneSourceMap;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 /** A generated pendant part rolls back through its recorded steps, in the frame of its static geometry. */
 @:access(app.scene.EditorScene) class PendantRollbackTests {

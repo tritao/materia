@@ -42,7 +42,7 @@ class GripperCarryEvidence implements SimulationStepObserver {
   }> = [];
 
   var carrying = false;
-  var part:Null<nativekit.sim.SimObject> = null;
+  var part:Null<materia.sim.SimObject> = null;
   var corners:Array<Vec3> = [];
   var baseline:Null<Transform3> = null;
   /** The part in the tool when the carry began (the pick confirmed), for the trace. */
@@ -188,11 +188,11 @@ class GripperCarryEvidence implements SimulationStepObserver {
   }
 
   /** A carried part's pose in the frame of the tool centre point of `channel`. */
-  public static function partInTool(mission:MissionPlayer, channel:String, part:nativekit.sim.SimObject):Transform3
+  public static function partInTool(mission:MissionPlayer, channel:String, part:materia.sim.SimObject):Transform3
     return toolCentre(mission, channel).inverse().compose(mission.simulation.objectPose(part));
 
   /** Summed normal force of each pad of `channel` on `part` this tick, N. */
-  public static function padForces(mission:MissionPlayer, channel:String, part:nativekit.sim.SimObject):Array<Float> {
+  public static function padForces(mission:MissionPlayer, channel:String, part:materia.sim.SimObject):Array<Float> {
     final links = padLinks(mission, channel);
     final forces = [for (_ in links) 0.0];
     for (contact in mission.simulation.robotContacts(mission.robot.runtime)) {

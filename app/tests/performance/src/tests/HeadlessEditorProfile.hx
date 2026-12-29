@@ -21,10 +21,10 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.CanonicalJson;
 import materia.project.scene.SceneObjectData;
 import materia.robot.model.CollisionApproximation;
-import nativekit.scene.PerspectiveCamera.PerspectiveRay;
-import nativekit.scene.SceneView;
-import nativekit.scene.SpatialIndex;
-import nativekit.scene.Transform;
+import materia.scene.PerspectiveCamera.PerspectiveRay;
+import materia.scene.SceneView;
+import materia.scene.SpatialIndex;
+import materia.scene.Transform;
 import std.json.Json;
 import std.memory.Collector;
 
@@ -740,9 +740,9 @@ private typedef InputProbe = {
     // The line is named by how the run is simulated, which the example decides.
     final frameShown = editor.currentFramePresentation();
     if (frameShown == null) throw "The worker gallery has no simulation frame";
-    if (frameShown.fidelity == nativekit.sim.SimulationFidelity.Kinematic)
+    if (frameShown.fidelity == materia.sim.SimulationFidelity.Kinematic)
       throw "The worker gallery no longer runs its physics";
-    final stepLabel = nativekit.sim.SimulationCheck.label(frameShown.fidelity) + " step ";
+    final stepLabel = materia.sim.SimulationCheck.label(frameShown.fidelity) + " step ";
     if (textStarting(editor, stepLabel) == null) throw "Telemetry does not show the physics step";
     final seen:Map<String, Bool> = Map();
     for (cycle in 0...cycles * 3) {

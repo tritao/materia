@@ -36,9 +36,9 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.presentation.AssemblyPresentation.SectionPlane;
-import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.scene.SceneRenderer;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 import materia.project.presentation.PresentationEvaluator.PresentationCursor;
 import materia.project.presentation.PresentationEvaluator.PresentationFrame;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
@@ -228,8 +228,8 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
 
   internal function inspectionLensScale():Float {
     if (!readOnly) return 1;
-    final fov = Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
-    return Math.tan(fov * Math.PI / 360) / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360);
+    final fov = Math.max(5, Math.min(110, materia.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
+    return Math.tan(fov * Math.PI / 360) / Math.tan(materia.scene.PerspectiveCamera.FOV_Y * Math.PI / 360);
   }
 
   public var parameters:Null<ViewportParameters>;

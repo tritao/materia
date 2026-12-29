@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 /** Simulation semantics, independent of the numerical backend. A level that
  * the backend has not implemented is rejected when the world is constructed. */

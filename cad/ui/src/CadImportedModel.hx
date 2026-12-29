@@ -11,7 +11,7 @@ import materia.cad.scene.CadModelTopology;
 import materia.cad.scene.CadSceneGeometry;
 import materia.cad.scene.CadSessionModel;
 import materia.project.FileAccess;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 /** Adapter for a self-contained STEP-import feature graph in an editor session. */
 class CadImportedModel implements CadSessionModel {

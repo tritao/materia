@@ -10,7 +10,7 @@ import materia.cad.ui.CadRenderContributor;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.bytes.Bytes;
 
-@:access(nativekit.scene.GeometryData) @:access(app.scene.EditorScene) class CadFeatureEdgeTests {
+@:access(materia.scene.GeometryData) @:access(app.scene.EditorScene) class CadFeatureEdgeTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;
@@ -91,7 +91,7 @@ import std.bytes.Bytes;
     check(scene.revision == revision && scene.environmentRevision == environment,
       "Display changes leave document and physics revisions unchanged");
     scene.dispose();
-    final generated:Map<String, nativekit.scene.GeometryData> = ["profile" => data];
+    final generated:Map<String, materia.scene.GeometryData> = ["profile" => data];
     final members:Array<materia.project.scene.SceneObjectData> =
       [for (i in 0...2) materia.project.scene.SceneObjectData {
         id = 'post$i', label = 'Post $i',
@@ -147,7 +147,7 @@ import std.bytes.Bytes;
       CadGeometryData);
     loaded.setRuntimeGeometry("post0", detached);
     check(detached.strokeSegments.length == 0, "Runtime CAD replacements inherit Shaded mode");
-    loaded.setRuntimeGeometry("post0", nativekit.scene.GeometryData());
+    loaded.setRuntimeGeometry("post0", materia.scene.GeometryData());
     CadRenderContributor.setEdgeMode(loaded, All);
     check(detached.strokeSegments.length == 0, "Replaced CAD data no longer receives display updates");
     loaded.clearRuntimeGeometry("post0");

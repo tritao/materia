@@ -7,7 +7,7 @@ import materia.sim.assembly.AssemblySimBridge;
 import materia.sim.assembly.AssemblySimModel.AssemblyBackend;
 import materia.sim.assembly.AssemblySimModel.AssemblyCollisionMode;
 import materia.sim.assembly.AssemblySimModel.AssemblyJointKind;
-import nativekit.sim.MotionType;
+import materia.sim.MotionType;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ComponentLockfile;
 import materia.project.authoring.PurePartComponent;

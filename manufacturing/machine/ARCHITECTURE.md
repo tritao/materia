@@ -129,4 +129,4 @@ Fold a package only if its new home gains no dependency, no cycle appears, and i
 1. Move the sources and give them the host's Haxe package; `split-packages` allows a package only one owner.
 2. Remove the old `haxeon.toml` and its entries in `materia.workspace.toml` (`[dependencies]` and `[layering]`).
 3. Update the manifests and imports of its users, including secondary manifests such as `haxeon.checks.toml`.
-4. Run the lint above and `python3 -B tools/check-manifest-coverage.py`.
+4. Run the lint above and `python3 -B tools/checks/check-manifest-coverage.py`.

@@ -1,11 +1,11 @@
 package materia.robot.simulation;
 
 import RobotKitRuntime;
+import materia.sim.MotionType;
+import materia.sim.SimObject;
+import materia.sim.SimShape;
+import materia.sim.SimWorldOptions;
 import materia.spatial.Transform3;
-import nativekit.sim.MotionType;
-import nativekit.sim.SimObject;
-import nativekit.sim.SimShape;
-import nativekit.sim.SimWorldOptions;
 import std.Int64;
 
 /**

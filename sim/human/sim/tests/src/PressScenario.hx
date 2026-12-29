@@ -6,12 +6,12 @@ import materia.human.HumanDescription;
 import materia.human.HumanLimb;
 import materia.human.job.HumanJobSpec;
 import materia.human.sim.HumanWorker;
+import materia.scene.Scene;
+import materia.sim.MotionType;
+import materia.sim.MujocoSimWorld;
+import materia.sim.SimSession;
+import materia.sim.SimShape;
 import materia.spatial.Transform3;
-import nativekit.scene.Scene;
-import nativekit.sim.MotionType;
-import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimShape;
 
 /** A wall panel at a height, turned about the worker, pressed with one hand. */
 class PressScenario {

@@ -113,7 +113,7 @@ them return new values.
 | Plans: deep copy on creation, read-only, thread-safe reads | `trajectory_core` (`mk_plan_create`), `materia.motion.trajectory.ExecutionPlan` |
 | Working trajectories (one thread at a time; operations return copies) | `materia.motion.trajectory.Trajectory` |
 | Evaluated state at an instant | `TrajectoryState` |
-| Scene transactions and change sets | `nativekit.scene.Transaction`, `ChangeSet` (SceneKit `scene`) |
+| Scene transactions and change sets | `materia.scene.Transaction`, `ChangeSet` (SceneKit `scene`) |
 | Scene snapshots and node state | `SceneSnapshot`, `SceneNode` |
 | Physics snapshots and frames | SimKit `nksim_snapshot`, `nksim_frame` (`sim_core`) |
 | Editor-side simulation view | `materia.robot.simulation.SimulationPresentationSnapshot` |

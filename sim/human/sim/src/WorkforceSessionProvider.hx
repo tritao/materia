@@ -9,7 +9,7 @@ import materia.process.session.SessionKey;
 import materia.process.session.SessionMembers;
 import materia.process.session.SessionOrder;
 import materia.process.session.SessionProvider;
-import nativekit.sim.SimObject;
+import materia.sim.SimObject;
 
 /** Host-provided scene, worker definitions, and job targets for `WorkforceSessionProvider`. */
 final class WorkforceSessionInput {

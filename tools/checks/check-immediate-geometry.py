@@ -4,14 +4,14 @@
 
 Counts the immediate-API call sites (`Part.box(`, `Part.cylinder*(`, `Part.prism(`, ... , `Solids.*(`,
 `PosedParts.moved(`) in the Haxe files that author machine components (manufacturing/machine/ and machines/), and
-compares them against the reason-documented permanent allowlist (tools/immediate-geometry-baseline.json). Other kits
+compares them against the reason-documented permanent allowlist (tools/checks/immediate-geometry-baseline.json). Other kits
 draw geometry that is not a MachineComponent, so they are not counted.
 
 Every allowlisted file must declare both a positive integer `count` ceiling and a non-empty human-readable `reason`.
 A file may lose call sites but never gain them, and no unlisted file may start using the API. When a file has fewer
 call sites than its ceiling, rerun with --write to tighten the allowlist while preserving reasons.
 
-Usage: tools/check-immediate-geometry.py [--list] [--write]
+Usage: tools/checks/check-immediate-geometry.py [--list] [--write]
 """
 import argparse
 import json
@@ -19,8 +19,8 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-BASELINE = ROOT / 'tools' / 'immediate-geometry-baseline.json'
+ROOT = Path(__file__).resolve().parents[2]
+BASELINE = ROOT / 'tools' / 'checks' / 'immediate-geometry-baseline.json'
 PATTERN = re.compile(r'\b(?:Part\.(?:box|cylinder\w*|prism|sphere|loft|cone|torus)|Solids\.\w+|PosedParts\.moved)\(')
 # Where MachineComponent parts are authored.
 GUARDED = ('manufacturing/machine', 'machines')

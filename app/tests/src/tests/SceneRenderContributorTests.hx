@@ -9,8 +9,8 @@ import materia.cad.ui.CadRenderContributor;
 import materia.human.ui.HumanWorkerRenderContributor;
 import materia.machine.ui.ExtrusionRenderContributor;
 import materia.machine.ui.StockSimulationRenderContributor;
-import nativekit.scene.GeometryData;
-import nativekit.scene.NodeId;
+import materia.scene.GeometryData;
+import materia.scene.NodeId;
 import materia.project.scene.SceneObjectData;
 
 /** Verifies `SceneRenderContributor` registration, render sync invocation, and removal/clear/dispose cleanup. */

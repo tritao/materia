@@ -2,11 +2,11 @@ package materia.robot.simulation;
 
 import NativeKitSim;
 import materia.robot.runtime.RobotRuntimeBlueprint;
-import nativekit.scene.Scene;
-import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimWorld;
-import nativekit.sim.SimWorldOptions;
+import materia.scene.Scene;
+import materia.sim.MujocoSimWorld;
+import materia.sim.SimSession;
+import materia.sim.SimWorld;
+import materia.sim.SimWorldOptions;
 
 private typedef SimulationSpaceConfig = {
   var timestep:Float;

@@ -3,7 +3,7 @@ package materia.cad.scene;
 import NativeKitScene;
 
 import materia.cad.scene.CadGeometryData.CadDetailGeometry;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import std.bytes.Bytes;
 
 /** A display's picture: a quad or disc just above the face, with texture coordinates running over the picture. */

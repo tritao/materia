@@ -350,8 +350,8 @@ class MobileBaseProjectTests {
     // The box falls onto the cell's floor slab.
     final half = [0.2, 0.2, 0.25];
     active.stop();
-    final box = active.createObject(nativekit.sim.MotionType.Dynamic,
-      nativekit.sim.SimShape.box(half[0], half[1], half[2]),
+    final box = active.createObject(materia.sim.MotionType.Dynamic,
+      materia.sim.SimShape.box(half[0], half[1], half[2]),
       materia.spatial.Transform3(spot.x, spot.y, half[2] + 0.05, 0, 0, 0, 1),
       2.0);
     final dropped = active.simulationTime();

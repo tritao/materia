@@ -1,8 +1,8 @@
-import materia.sensor.DepthLaserProfiler;
-import materia.sensor.LaserCalibration;
-import materia.sensor.LaserDeliveryQueue;
-import materia.sensor.LaserProfile;
-import materia.sensor.LaserProfile.LaserPoint;
+import materia.sensor.laser.DepthLaserProfiler;
+import materia.sensor.laser.LaserCalibration;
+import materia.sensor.laser.LaserDeliveryQueue;
+import materia.sensor.laser.LaserProfile;
+import materia.sensor.laser.LaserProfile.LaserPoint;
 import std.bytes.Bytes;
 
 class LaserProfileTests {

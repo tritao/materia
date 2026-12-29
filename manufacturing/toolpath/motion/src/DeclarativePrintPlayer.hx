@@ -4,11 +4,11 @@ import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionMember;
 import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
+import materia.sim.SimSession;
 import materia.spatial.Vec3;
 import materia.toolpath.path.BeadSection;
 import materia.toolpath.path.PrintFeature;
 import materia.toolpath.path.Provenance;
-import nativekit.sim.SimSession;
 
 /** Axis-to-joint binding for a declarative 3D print job. */
 struct DeclarativePrintAxis {

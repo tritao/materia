@@ -1,4 +1,4 @@
-import nativekit.sim.SimContact;
+import materia.sim.SimContact;
 
 typedef TendingContactLoad = {
   var axialN:Float;

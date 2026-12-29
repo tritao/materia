@@ -12,7 +12,7 @@ Parts a machine designs record their geometry as CadKit documents
 stable face names, with the joints' holes added as a last step. See
 [Writing a part](../docs/concepts/modelling/writing-a-part.md). The immediate
 `Part`/`Solids`/`PosedParts` API is frozen for new parts
-(`tools/check-immediate-geometry.py`).
+(`tools/checks/check-immediate-geometry.py`).
 
 `materia.machine.motion.LeadshineServo` models 55 ELM1/ELM2 variants from 50 W
 to 7.5 kW with published mounting dimensions, brake-dependent envelopes and keyed

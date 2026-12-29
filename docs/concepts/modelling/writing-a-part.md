@@ -140,7 +140,7 @@ re-run gives their geometry.
 
 Every part a machine makes records its geometry. A part that is not recorded
 says it is bought (`Buy(...)` or `NotSupplied` in its procurement, or its
-recipe's `.procured(...)`). `tools/check-made-parts.py` lists any class that
+recipe's `.procured(...)`). `tools/checks/check-made-parts.py` lists any class that
 draws geometry without recording or stating that it is bought. The list must
 stay empty.
 
@@ -158,6 +158,6 @@ mass and inertia come from the drawn shape scaled to it.
 `Part.box`, `Solids.*` and `PosedParts.moved` build solids directly, with no
 history and no stable names. CadKit's evaluators, bought geometry, tests and
 collision hulls use them; made parts do not.
-`tools/check-immediate-geometry.py` counts the remaining call sites per file
+`tools/checks/check-immediate-geometry.py` counts the remaining call sites per file
 in `manufacturing/machine/` and `machines/` against a checked-in baseline: a
 file may lose them, never gain them.

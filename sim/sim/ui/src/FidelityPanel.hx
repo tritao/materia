@@ -18,8 +18,8 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
 import materia.machine.process.preview.KinematicPreview;
-import nativekit.sim.SimulationCheck;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.SimulationCheck;
+import materia.sim.SimulationFidelity;
 import std.Observable;
 import std.collections.ReadonlyArray;
 

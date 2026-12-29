@@ -31,9 +31,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
-import nativekit.scene.GeometryData;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.scene.GeometryData;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
 import materia.robot.model.CollisionApproximation;
@@ -220,8 +220,8 @@ import app.scene.GeneratedMeshes;
       "component finish reset restores source finish and color");
     scene.dispose();
   }
-  static function clipPrecision():nativekit.scene.DepthPrecision {
-    return nativekit.scene.DepthPrecision(nativekit.scene.SceneRenderer.depthBits(), 600.0);
+  static function clipPrecision():materia.scene.DepthPrecision {
+    return materia.scene.DepthPrecision(materia.scene.SceneRenderer.depthBits(), 600.0);
   }
 
   static function check(value:Bool, message:String):Void {
@@ -1770,7 +1770,7 @@ import app.scene.GeneratedMeshes;
   }
 
   static function packedPoseEditing():Void {
-    final scene = nativekit.scene.Scene.create();
+    final scene = materia.scene.Scene.create();
     final transaction = scene.beginTransaction();
     final first = transaction.createNode();
     final second = transaction.createNode();

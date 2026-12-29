@@ -13,12 +13,12 @@ import materia.robot.simulation.SimulatedContactSurfaces;
 import materia.robot.simulation.SimulatedElectricGripper;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
+import materia.sim.MotionType;
+import materia.sim.SimInertialProperties;
+import materia.sim.SimShape;
+import materia.sim.SimWorldOptions;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
-import nativekit.sim.MotionType;
-import nativekit.sim.SimInertialProperties;
-import nativekit.sim.SimShape;
-import nativekit.sim.SimWorldOptions;
 import std.json.Json;
 
 /** Physical bilateral-contact, release and stop/hold checks in MuJoCo, without CAD or a mission stub. */

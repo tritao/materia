@@ -2,10 +2,10 @@ package app.core.ui;
 
 import app.core.ui.SceneRenderContributor.SceneObjectPoseUpdate;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
-import nativekit.scene.ChangeSet;
-import nativekit.scene.GeometryData;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
+import materia.scene.ChangeSet;
+import materia.scene.GeometryData;
+import materia.scene.NodeId;
+import materia.scene.Scene;
 
 /** `ForwardingSceneSurface` for adapters whose domain interface also reaches the render bridge. */
 class ForwardingSceneRenderHost extends ForwardingSceneSurface implements SceneRenderHost {

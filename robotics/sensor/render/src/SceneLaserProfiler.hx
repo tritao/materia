@@ -1,12 +1,12 @@
 package materia.sensor.render;
 
-import materia.sensor.DepthLaserProfiler;
-import materia.sensor.LaserCalibration;
-import materia.sensor.LaserProfile;
-import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneSnapshot;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.scene.SceneRenderer;
+import materia.scene.SceneSnapshot;
+import materia.scene.SceneView;
+import materia.scene.Transform;
+import materia.sensor.laser.DepthLaserProfiler;
+import materia.sensor.laser.LaserCalibration;
+import materia.sensor.laser.LaserProfile;
 
 /** Frame and timing metadata attached to a captured laser profile. */
 typedef LaserCaptureStamp = {

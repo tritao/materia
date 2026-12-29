@@ -4,7 +4,7 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.project.SurfaceDetailRenderData;
 import materia.project.ThreadRenderData;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 /** Local display interval; nominal thread dimensions stay in the model's millimetres. */
 class CadThreadGeometry {

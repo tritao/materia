@@ -7,7 +7,7 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.SurfaceDetailRenderData;
 import materia.project.ThreadRenderData;
 import materia.project.scene.SceneObjectData;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import std.bytes.Bytes;
 
 /** Centered SceneKit mesh snapshot with its model-space center (mm) and scene-space extents (m). */

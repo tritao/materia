@@ -7,12 +7,12 @@ import materia.human.HumanLimb;
 import materia.human.HumanTargetBox;
 import materia.human.job.HumanJobSpec;
 import materia.human.sim.HumanWorker;
+import materia.scene.Scene;
+import materia.sim.MotionType;
+import materia.sim.MujocoSimWorld;
+import materia.sim.SimSession;
+import materia.sim.SimShape;
 import materia.spatial.Transform3;
-import nativekit.scene.Scene;
-import nativekit.sim.MotionType;
-import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimShape;
 
 /** How the rack and table are laid out: which hand fetches, the surfaces' height, and the layout's turn about the worker. */
 typedef RackLayout = {
@@ -33,7 +33,7 @@ typedef RackLayout = {
 }
 
 private typedef RackSceneObjects = {
-  part:nativekit.sim.SimObject,
+  part:materia.sim.SimObject,
   partStart:Array<Float>,
   placePoint:Array<Float>,
   rack:HumanTargetBox,
@@ -42,7 +42,7 @@ private typedef RackSceneObjects = {
 
 /** The rack-to-table job on a bare session: a worker fetches a part from a pedestal and sets it on a table. */
 class RackScenario {
-  public final part:nativekit.sim.SimObject;
+  public final part:materia.sim.SimObject;
   public final partStart:Array<Float>;
   public final placePoint:Array<Float>;
   public final rack:HumanTargetBox;
@@ -124,7 +124,7 @@ class RackScenario {
     targets.boxes.set("part", {center: partStart.copy(), halfExtents: half.copy(), yaw: layout.yaw});
     targets.boxes.set("table", tableBox);
     targets.boxes.set("rack", rackBox);
-    final objects:Map<String, nativekit.sim.SimObject> = Map();
+    final objects:Map<String, materia.sim.SimObject> = Map();
     objects.set("part", part);
     objects.set("table", tableObject);
     final hand = ',"hand":"' + layout.hand + '"';

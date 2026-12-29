@@ -1,4 +1,4 @@
-package sourcing;
+package materia.sourcing;
 
 import materia.machine.bomschema.BomV1.Item;
 import materia.machine.bomschema.BomV1.Line;

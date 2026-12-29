@@ -361,8 +361,8 @@ class PressBrakeProjectTests {
     final orientation = materia.machine.pressbrake.planning.BendOrientation(true, false, 0);
     final frame = Transform3.from(Vec3(-3, -3, 2), Quat.identity());
     space.session.stop();
-    final carrier = space.session.createObject(nativekit.sim.MotionType.Static,
-      nativekit.sim.SimShape.box(0.01, 0.01, 0.01), Transform3(-3, -3, 0));
+    final carrier = space.session.createObject(materia.sim.MotionType.Static,
+      materia.sim.SimShape.box(0.01, 0.01, 0.01), Transform3(-3, -3, 0));
     final process = materia.cad.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle,
       bend.edgeA.span.length());
     stock.sheet.beginStroke(bend.id, tooling, station, orientation, frame,

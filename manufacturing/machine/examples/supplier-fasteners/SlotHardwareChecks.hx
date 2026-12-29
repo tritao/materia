@@ -7,7 +7,7 @@ import materia.machine.component.SupplierRecipeLibrary;
 import materia.machine.structural.DrawingExtrusionProfile;
 import materia.machine.structural.SlideInSlotNut;
 import materia.machine.structural.TSlotExtrusion;
-import sourcing.SourcingPlan;
+import materia.sourcing.SourcingPlan;
 import std.json.JsonObject;
 
 private typedef SlotFitResult = {

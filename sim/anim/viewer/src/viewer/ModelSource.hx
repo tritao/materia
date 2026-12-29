@@ -3,8 +3,8 @@ package viewer;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import materia.anim.scene.SkinnedModel;
-import nativekit.scene.Scene;
-import nativekit.scene.SceneSnapshot;
+import materia.scene.Scene;
+import materia.scene.SceneSnapshot;
 
 /** An animated glTF in a scene of its own, posed at a clip and time, for a `SceneViewport` to draw. */
 class ModelSource implements SceneViewportSource implements std.Disposable {

@@ -16,7 +16,7 @@ import materia.motion.trajectory.ValidationLimits;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionMember;
 import materia.project.SceneArtifact.SceneArtifactAxisProgram;
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 import std.Int64;
 
 /** Executes the generated independent-axis program through the normal robot plan stream. */

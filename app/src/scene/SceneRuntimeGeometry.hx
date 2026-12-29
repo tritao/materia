@@ -1,13 +1,13 @@
 package app.scene;
 
 import app.scene.EditorSceneRenderBridge.RuntimeGeometryParts;
-import nativekit.scene.ChangeSet;
-import nativekit.scene.Geometry;
-import nativekit.scene.GeometryData;
-import nativekit.scene.NodeId;
-import nativekit.scene.Transaction;
-import nativekit.scene.Transform;
-import nativekit.scene.TransformUpdate;
+import materia.scene.ChangeSet;
+import materia.scene.Geometry;
+import materia.scene.GeometryData;
+import materia.scene.NodeId;
+import materia.scene.Transaction;
+import materia.scene.Transform;
+import materia.scene.TransformUpdate;
 
 /** Shows derived geometry in place of authored objects: contributor-supplied geometry and runtime meshes of machines and previews. */
 class SceneRuntimeGeometry {

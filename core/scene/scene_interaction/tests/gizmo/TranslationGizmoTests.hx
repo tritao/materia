@@ -1,11 +1,11 @@
+import materia.scene.gizmo.GizmoBasis;
+import materia.scene.gizmo.GizmoCamera;
+import materia.scene.gizmo.GizmoPoint;
+import materia.scene.gizmo.RotationGizmo;
+import materia.scene.gizmo.TranslationGizmo;
+import materia.scene.gizmo.TranslationHandle;
+import materia.scene.gizmo.TranslationShape;
 import materia.spatial.Vec3;
-import nativekit.scene.gizmo.GizmoBasis;
-import nativekit.scene.gizmo.GizmoCamera;
-import nativekit.scene.gizmo.GizmoPoint;
-import nativekit.scene.gizmo.RotationGizmo;
-import nativekit.scene.gizmo.TranslationGizmo;
-import nativekit.scene.gizmo.TranslationHandle;
-import nativekit.scene.gizmo.TranslationShape;
 
 class TranslationGizmoTests {
   static function check(value:Bool, message:String):Void {

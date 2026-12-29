@@ -14,7 +14,7 @@ import materia.motion.event.EventValue;
 import materia.motion.robot.ManipulatorMotion;
 import materia.motion.robot.MotionSystemBlueprint;
 import materia.motion.robot.ProgramCompiler;
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionBuildContext;
 import materia.process.session.SessionCapabilities.SessionPhysicsPresentation;
@@ -543,7 +543,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     if (geometry != null) project.runtimeGeometry().setRuntimeGeometryParts(stockId, 1, [0 => geometry]);
     project.runtimeGeometry().setRuntimeGeometryPartTransform(stockId,
       0,
-      nativekit.scene.Transform.identity().translated(LengthUnit.mmToMetres(local[0]),
+      materia.scene.Transform.identity().translated(LengthUnit.mmToMetres(local[0]),
       LengthUnit.mmToMetres(local[1]),
       LengthUnit.mmToMetres(lift)));
     if (handling != null) {
@@ -576,7 +576,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         final scale = 1 + clamp * h.radialTravel / (h.outside / 2);
         project.runtimeGeometry().setRuntimeGeometryPartTransform("project:" + h.sleeve,
           0,
-          nativekit.scene.Transform.identity().set(0, scale).set(5, scale).translated((scale - 1) * sleeveCenter[0],
+          materia.scene.Transform.identity().set(0, scale).set(5, scale).translated((scale - 1) * sleeveCenter[0],
           (scale - 1) * sleeveCenter[1],
           0));
         sleeveDisplay = clamp;

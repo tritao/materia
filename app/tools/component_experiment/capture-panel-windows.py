@@ -15,7 +15,7 @@ ROOT = HERE.parents[2]
 spec = importlib.util.spec_from_file_location("census", HERE / "analyze-calibrated-census.py")
 census = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(census)
-launch_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/haxeon_launch.py")
+launch_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/checks/haxeon_launch.py")
 haxeon_launch = importlib.util.module_from_spec(launch_spec)
 launch_spec.loader.exec_module(haxeon_launch)
 

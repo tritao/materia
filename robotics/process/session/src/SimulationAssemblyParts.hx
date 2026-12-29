@@ -7,8 +7,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.SimulatedTools.GripObject;
 import materia.robot.simulation.Simulation;
+import materia.sim.SimObject;
 import materia.spatial.Transform3;
-import nativekit.sim.SimObject;
 
 /** What physically carries a CAD occurrence in the simulation. Poses and pieces are metres in the occurrence frame. */
 interface SimulationPartCarrier extends materia.robot.simulation.SimulationObjectFixture {
@@ -33,7 +33,7 @@ class NativePartFixture implements materia.robot.simulation.SimulationObjectFixt
   final part:Null<AssemblyPart>;
   final object:Null<SimObject>;
   var fixedFollower:Null<nksim_joint> = null;
-  final rigidRetentions:Map<Int, nativekit.sim.SimFixedJoint> = [];
+  final rigidRetentions:Map<Int, materia.sim.SimFixedJoint> = [];
 
   public function new(final simulation:Simulation, ?part:AssemblyPart, ?object:SimObject) {
     if ((part == null) == (object == null)) throw "A fixture needs exactly one native carrier";
@@ -80,7 +80,7 @@ class NativePartFixture implements materia.robot.simulation.SimulationObjectFixt
   /** Final clamping must not drive a kinematic child against its free dynamic parent. */
   public function retainRigid(body:SimObject):Void {
     final carrier = object;
-    if (carrier != null && carrier.motion == nativekit.sim.MotionType.Dynamic) {
+    if (carrier != null && carrier.motion == materia.sim.MotionType.Dynamic) {
       final key = body.handle.rawValue;
       if (carries(body) && rigidRetentions.exists(key)) return;
       simulation.stopForTopologyChange();

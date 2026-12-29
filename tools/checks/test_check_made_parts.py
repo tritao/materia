@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for tools/check-made-parts.py."""
+"""Unit tests for tools/checks/check-made-parts.py."""
 
 import contextlib
 import importlib.util
@@ -32,7 +32,7 @@ class MadePartsGuardrailTests(unittest.TestCase):
             target = root / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding='utf-8')
-        baseline_file = root / 'tools' / 'made-parts-baseline.json'
+        baseline_file = root / 'tools' / 'checks' / 'made-parts-baseline.json'
         baseline_file.parent.mkdir(parents=True, exist_ok=True)
         baseline_file.write_text(json.dumps({} if baseline is None else baseline, indent=1) + '\n', encoding='utf-8')
         return baseline_file
@@ -44,7 +44,7 @@ class MadePartsGuardrailTests(unittest.TestCase):
             self.assertEqual(MOD.main(['--list']), 0)
         proc = subprocess.run(
             [sys.executable, '-B', str(SCRIPT)],
-            cwd=TOOLS_DIR.parent,
+            cwd=TOOLS_DIR.parent.parent,
             capture_output=True,
             text=True,
             check=False,

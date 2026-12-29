@@ -5,7 +5,7 @@ import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import haxeon.ui.properties.PropertyDescriptor;
 import materia.project.scene.SceneObjectData;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import std.Observable;
 
 /**

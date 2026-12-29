@@ -489,7 +489,7 @@ internal class MissionFastening {
     }) ? assemblyParts.get("project:" + job.presenter) : null;
     final clamped = assemblyParts.get("project:" + job.clamped);
     var clampedBody = clamped.freeObject ? clamped.freeBody() : null;
-    if (clampedBody != null && clampedBody.motion != nativekit.sim.MotionType.Dynamic) clampedBody = null;
+    if (clampedBody != null && clampedBody.motion != materia.sim.MotionType.Dynamic) clampedBody = null;
     final registeredFrame = requiresScrewRegistration(job);
     final workPose = () -> {
       if (registeredFrame) {

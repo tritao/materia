@@ -6,11 +6,11 @@ import app.scene.EditorSceneRenderBridge.SceneBridge;
 import materia.cad.ui.CadDocumentSession;
 import materia.cad.ui.CadRenderContributor;
 import materia.project.scene.SceneObjectData;
-import nativekit.scene.ChangeSet;
-import nativekit.scene.Geometry;
-import nativekit.scene.Material;
-import nativekit.scene.NodeId;
-import nativekit.scene.Transaction;
+import materia.scene.ChangeSet;
+import materia.scene.Geometry;
+import materia.scene.Material;
+import materia.scene.NodeId;
+import materia.scene.Transaction;
 
 /** Stages record reconciliation and commits scene, CAD, and selection changes atomically. */
 class SceneReconciler {

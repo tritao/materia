@@ -1,14 +1,14 @@
 package materia.sim.commands;
 
+import materia.scene.Scene;
+import materia.sim.MotionType;
+import materia.sim.SimObject;
+import materia.sim.SimSession;
+import materia.sim.SimShape;
+import materia.sim.SimWorld;
+import materia.sim.SimulationCheck;
 import materia.sim.commands.SimulationCommandService;
 import materia.spatial.Transform3;
-import nativekit.scene.Scene;
-import nativekit.sim.MotionType;
-import nativekit.sim.SimObject;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimShape;
-import nativekit.sim.SimWorld;
-import nativekit.sim.SimulationCheck;
 import std.rpc.ServiceDispatch.ProgressReporter;
 
 /** A session with the world and the scene it runs in, which it owns. */

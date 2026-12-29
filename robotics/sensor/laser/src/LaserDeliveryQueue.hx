@@ -1,4 +1,4 @@
-package materia.sensor;
+package materia.sensor.laser;
 
 /** Measurement and its capture context travel together through delayed delivery. */
 class LaserDeliverySample<T> {

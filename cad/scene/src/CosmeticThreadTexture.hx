@@ -2,7 +2,7 @@ package materia.cad.scene;
 
 import materia.cad.threads.ThreadTexture;
 import materia.project.ThreadSpecData;
-import nativekit.scene.ImageData;
+import materia.scene.ImageData;
 import std.bytes.Bytes;
 
 /** CadKit's ThreadTexture as a scene image with its mip levels. */

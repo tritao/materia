@@ -2,7 +2,7 @@
  "kit": "scene",
  "packages": [
   {
-   "name": "nativekit.scene",
+   "name": "materia.scene",
    "types": [
     {
      "name": "Bounds",
@@ -381,6 +381,71 @@
        "kind": "method",
        "signature": "(bytes:Bytes, format:NksceneVertexFormat, count:Int, stride:Int)",
        "doc": "Borrowed vertex stream; callers must keep its bytes immutable."
+      }
+     ]
+    },
+    {
+     "name": "HeadlessSceneBounds",
+     "kind": "typedef",
+     "file": "core/scene/scene_render/bindings/src/HeadlessSceneRenderer.hx",
+     "fields": [
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minZ",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "World-space axis-aligned bounding box used to frame headless `SceneSnapshot` renders."
+    },
+    {
+     "name": "HeadlessSceneRenderer",
+     "kind": "class",
+     "file": "core/scene/scene_render/bindings/src/HeadlessSceneRenderer.hx",
+     "implements": [
+      "ShadedMeshRenderBackend"
+     ],
+     "doc": "Shared headless GPU renderer backed by Materia's real `SceneRenderer.captureRgba8` over\n`Renderer.createHeadless()` (surfaceless EGL on Linux, Metal on macOS, D3D11 on Windows).\n\nSupports both mesh lists (`renderPng`, implementing `ShadedMeshRenderBackend`) and live\n`SceneSnapshot`s (`renderSceneSnapshot`) with desktop studio PBR lighting, contact AO (SSAO),\nanalytic GPU B-Rep strokes, MSAA, GPU section caps/contours, orthographic or perspective\ncameras, and optional z=0 workplane grids — with zero OS window or display server required.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "renderPng",
+       "kind": "method",
+       "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>"
+      },
+      {
+       "name": "renderSceneSnapshot",
+       "kind": "method",
+       "signature": "(snapshot:SceneSnapshot, bounds:HeadlessSceneBounds, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>",
+       "doc": "Render an existing `SceneSnapshot` headlessly into a multi-view or custom-orbit shaded PNG."
       }
      ]
     },

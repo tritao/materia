@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 /** One acceptance assertion bound to the concrete session that produced its
  * evidence. Test is diagnostic and cannot satisfy an engineering requirement.

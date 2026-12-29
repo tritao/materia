@@ -14,7 +14,7 @@ import materia.process.session.SessionMember;
 import materia.project.SceneArtifact.SceneArtifactEnclosureGuard;
 import materia.robot.core.RobotSnapshot;
 import materia.robot.simulation.Simulation;
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 import std.thread.Guarded;
 
 private class EnclosureGuardViewState {

@@ -6,7 +6,7 @@ Every `haxeon*.toml` manifest outside submodules/vendor must be listed in:
   * `.github/workflows/checks.yml` (under `Type-check secondary manifests`), or
   * `EXEMPT` below (only for test fixtures loaded dynamically by tests or archival design probes).
 
-Usage: tools/check-manifest-coverage.py
+Usage: tools/checks/check-manifest-coverage.py
 """
 import re
 import subprocess
@@ -14,8 +14,8 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools' / 'checks'))
 from haxeon_manifest import is_project, workspace_packages  # noqa: E402
 
 IGNORED_PREFIXES = ('haxeon/', 'exosuit/', 'third_party/', 'vendor/')
@@ -86,7 +86,7 @@ def main(root: Path = ROOT, exempt: dict[str, str] | None = None) -> int:
             print('  ' + m)
     if stale_exempt:
         failed = True
-        print('Stale EXEMPT entries in tools/check-manifest-coverage.py (deleted or now covered by CI):')
+        print('Stale EXEMPT entries in tools/checks/check-manifest-coverage.py (deleted or now covered by CI):')
         for m in stale_exempt:
             print('  ' + m)
     if failed:

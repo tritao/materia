@@ -19,8 +19,8 @@ class SimulatedContactSurfaces {
       HARD_FIXTURE_TIME_CONSTANT,
       1);
   }
-  public static function environmentPart(filter:nativekit.sim.SimContactFilter =
-    nativekit.sim.SimContactFilter.Layers):nativekit.sim.SimContactSurface return nativekit.sim.SimContactSurface(null,
+  public static function environmentPart(filter:materia.sim.SimContactFilter =
+    materia.sim.SimContactFilter.Layers):materia.sim.SimContactSurface return materia.sim.SimContactSurface(null,
     0,
     HARD_FIXTURE_TIME_CONSTANT,
     1,

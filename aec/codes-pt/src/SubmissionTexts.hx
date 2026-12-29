@@ -1,9 +1,9 @@
-package codes.pt;
+package materia.codes.pt;
 
-import codes.pt.Rule.RuleResult;
 import materia.arch.BoardSchedule;
 import materia.arch.Plan;
 import materia.arch.ServiceLayout;
+import materia.codes.pt.Rule.RuleResult;
 import std.text.TextCursor;
 
 /** One written piece. A line that starts with a tab is a table row, and the first row of a table is its heading. */

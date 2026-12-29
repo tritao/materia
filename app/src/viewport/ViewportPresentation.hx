@@ -11,8 +11,8 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
 import materia.project.presentation.PresentationEvaluator.PresentationFrame;
 import materia.project.scene.PresentationCopies;
+import materia.scene.SceneView;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import nativekit.scene.SceneView;
 import std.collections.ReadonlyMap;
 
 /** Where a presentation view points the camera: a scene point, the size to fit around it, and the angle. */
@@ -181,7 +181,7 @@ class ViewportPresentation {
     if (item == null) throw "Missing view anchor";
     final pose = poses.get(item.id);
     final center = pose?.position ?? [item.x, item.y, item.z];
-    final factor = 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1,
+    final factor = 0.5 / Math.tan(materia.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1,
       1 / aspect);
     final value = PresentationView(id, label, Anchored({occurrence: anchor, subtree: false},
       AssemblyVector((camera.targetX - center[0]) / scale,

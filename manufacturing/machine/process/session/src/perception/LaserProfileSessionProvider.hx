@@ -12,7 +12,7 @@ import materia.process.session.SessionMembers;
 import materia.process.session.SessionOrder;
 import materia.process.session.SessionProvider;
 import materia.process.session.WeldBeads;
-import nativekit.scene.SceneRenderer;
+import materia.scene.SceneRenderer;
 
 private final class LaserRendererSlot {
   public final value:() -> SceneRenderer;

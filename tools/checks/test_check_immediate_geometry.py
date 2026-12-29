@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for tools/check-immediate-geometry.py."""
+"""Unit tests for tools/checks/check-immediate-geometry.py."""
 
 import importlib.util
 import json
@@ -28,7 +28,7 @@ class ImmediateGeometryAllowlistTests(unittest.TestCase):
             target = root / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding='utf-8')
-        baseline = root / 'tools' / 'immediate-geometry-baseline.json'
+        baseline = root / 'tools' / 'checks' / 'immediate-geometry-baseline.json'
         baseline.parent.mkdir(parents=True, exist_ok=True)
         baseline.write_text(json.dumps(allowlist, indent=2) + '\n', encoding='utf-8')
         return baseline

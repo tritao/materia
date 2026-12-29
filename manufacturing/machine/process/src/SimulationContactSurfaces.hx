@@ -5,8 +5,8 @@ import materia.material.MaterialDef;
 import materia.material.MaterialLibrary;
 import materia.project.SceneContactSurface;
 import materia.robot.model.CollisionShape.ContactSurface;
-import nativekit.sim.SimContactFilter;
-import nativekit.sim.SimContactSurface;
+import materia.sim.SimContactFilter;
+import materia.sim.SimContactSurface;
 
 /**
  * Contact responses of simulated parts. Sliding friction comes from each part's material, and MuJoCo takes the

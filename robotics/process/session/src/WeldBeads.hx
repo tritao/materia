@@ -6,8 +6,8 @@ import materia.process.tool.WeldBead;
 import materia.process.tool.WeldPathBead;
 import materia.project.SceneArtifact.SceneArtifactWeld;
 import materia.robot.simulation.Simulation;
+import materia.scene.GeometryData;
 import materia.spatial.Transform3;
-import nativekit.scene.GeometryData;
 
 /** The weld metal laid along one seam of the mission, and where it is shown. */
 class SeamBead {

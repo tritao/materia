@@ -10,9 +10,9 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import materia.machine.process.cnc.StockSimulationSession;
-import nativekit.scene.Geometry;
-import nativekit.scene.Material;
-import nativekit.scene.NodeId;
+import materia.scene.Geometry;
+import materia.scene.Material;
+import materia.scene.NodeId;
 import materia.project.scene.SceneObjectData;
 
 /**

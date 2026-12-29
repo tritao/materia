@@ -2946,6 +2946,12 @@
        "doc": "Export an ADR-006 `.assembly.hxon` machine to `step`, `stl`, `bom_json`, `bom_csv`, `mjcf`,\n`drawing_pdf`, `drawing_svg`, `drawing_dxf`, `render_png` (zero-GPU shaded multi-angle PNG),\nor `bundle` (all 8 manufacturing/drawing artifacts into a directory)."
       },
       {
+       "name": "populateFasteners",
+       "kind": "method",
+       "signature": "(request:BlueprintPopulateFastenersRequest):Result<BlueprintPopulateFastenersResult, CommandError>",
+       "doc": "Add the ISO screws, washers and nuts that fasten the coaxial holes of an ADR-006 `.assembly.hxon` machine from `path`\nor `source`, and write the result to `outputPath` when given."
+      },
+      {
        "name": "sweepMotion",
        "kind": "method",
        "signature": "(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError>",
@@ -2982,6 +2988,12 @@
        "kind": "method",
        "signature": "(request:BlueprintExportRequest):Result<BlueprintExportResult, CommandError>",
        "doc": "Export an ADR-006 `.assembly.hxon` machine to `step`, `stl`, `bom_json`, `bom_csv`, `mjcf`,\n`drawing_pdf`, `drawing_svg`, `drawing_dxf`, `render_png` (zero-GPU shaded multi-angle PNG),\nor `bundle` (all 8 manufacturing/drawing artifacts into a directory)."
+      },
+      {
+       "name": "populateFasteners",
+       "kind": "method",
+       "signature": "(request:BlueprintPopulateFastenersRequest):Result<BlueprintPopulateFastenersResult, CommandError>",
+       "doc": "Add the ISO screws, washers and nuts that fasten the coaxial holes of an ADR-006 `.assembly.hxon` machine from `path`\nor `source`, and write the result to `outputPath` when given."
       },
       {
        "name": "sweepMotion",
@@ -3750,6 +3762,20 @@
        "doc": "`render_png`: render backend (`auto`, `gpu`, or `cpu`, default `auto`)."
       },
       {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`render_png`: use a 35 deg perspective camera instead of orthographic projection (default false)."
+      },
+      {
+       "name": "showGrid",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`render_png`: show infinite z=0 workplane grid on perspective GPU views (default false)."
+      },
+      {
        "name": "explode",
        "kind": "var",
        "signature": ":Null<Float>",
@@ -3773,7 +3799,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, linearDeflection:Null<Float> = null, overwrite:Bool = true, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, explode:Null<Float> = null, explodeMode:Null<String> = null, autoBalloons:Null<Bool> = null)",
+       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, linearDeflection:Null<Float> = null, overwrite:Bool = true, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, perspective:Null<Bool> = null, showGrid:Null<Bool> = null, explode:Null<Float> = null, explodeMode:Null<String> = null, autoBalloons:Null<Bool> = null)",
        "doc": "Parameters for `blueprint.export`. Provide `path` or `source`."
       }
      ]
@@ -3899,6 +3925,20 @@
        "doc": "True for clearance holes only, which a nut closes."
       },
       {
+       "name": "headStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`shcs`, `hex` or `countersunk`."
+      },
+      {
+       "name": "parametricMate",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when the fastener is mated to the holes rather than placed in world coordinates."
+      },
+      {
        "name": "designation",
        "kind": "method",
        "signature": "():String"
@@ -3906,8 +3946,60 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(size:String, length:Float, occurrences:Array<String>, through:Bool)",
+       "signature": "(size:String, length:Float, occurrences:Array<String>, through:Bool, headStyle:String, parametricMate:Bool)",
        "doc": "One screw chosen for a stack of coaxial holes."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintFastenerMatchInfo",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "One screw added by `blueprint.populate_fasteners`.",
+     "fields": [
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The occurrences whose holes the screw passes, from the head."
+      },
+      {
+       "name": "through",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True for clearance holes only, which a nut closes."
+      },
+      {
+       "name": "parametricMate",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(size:String, lengthMm:Float, headStyle:String, occurrences:Array<String>, through:Bool, parametricMate:Bool)",
+       "doc": "One screw added by `blueprint.populate_fasteners`."
       }
      ]
     },
@@ -3932,9 +4024,23 @@
        "doc": "A hex nut on a stack of clearance holes only."
       },
       {
+       "name": "headStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The head on a flat face: `auto` or `shcs`, `hex`, `countersunk`. A counterbore or countersink decides by itself."
+      },
+      {
+       "name": "parametricMates",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Mate the fasteners to the hole faces, so that they follow edits, instead of writing world coordinates."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(includeWashers:Bool = false, includeNuts:Bool = true)",
+       "signature": "(includeWashers:Bool = false, includeNuts:Bool = true, headStyle:String = \"auto\", parametricMates:Bool = true)",
        "doc": "Which parts of the fastener stack to add beside the screw."
       }
      ]
@@ -3995,7 +4101,7 @@
      "name": "BlueprintFastenerPopulator",
      "kind": "class",
      "file": "core/component/commands/src/BlueprintFastenerPopulator.hx",
-     "doc": "Finds coaxial holes across the occurrences of an assembly and adds the ISO screw, washer and nut that fasten them, as\n`component` blocks placed in world coordinates. The three components are pure data with native geometry, sized from\n`FastenerCatalog`, so the edited `.assembly.hxon` compiles with no external solid provider once `register` has run\non its registry (`ExtensionCatalog.registerBlueprints` does).\n\nThe screw is drawn at tap drill (core) diameter, so a seated screw does not register as a clash with its tapped hole.",
+     "doc": "Finds coaxial holes across the occurrences of an assembly and adds the ISO screw, washer and nut that fasten them, as\n`component` blocks mated to the hole faces (or placed in world coordinates). A threaded face fixes the size of its\nhole; a counterbore or countersink fixes the screw head. The components are pure data with native geometry, sized from\n`IsoFastenerCatalog`, so the edited `.assembly.hxon` compiles with no external solid provider once `register` has run\non its registry (`ExtensionCatalog.registerBlueprints` does).\n\nA screw is drawn at tap drill (core) diameter, so a seated screw does not register as a clash with its tapped hole.",
      "fields": [
       {
        "name": "SCREW_ID",
@@ -4019,11 +4125,25 @@
        "final": true
       },
       {
+       "name": "HEX_BOLT_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COUNTERSUNK_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "register",
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Result<Void, String>",
        "static": true,
-       "doc": "Add the screw, washer and nut components to `registry`; safe to call again."
+       "doc": "Add the screw, bolt, washer and nut components to `registry`; safe to call again."
       },
       {
        "name": "populateSource",
@@ -4999,6 +5119,145 @@
      ]
     },
     {
+     "name": "BlueprintPopulateFastenersRequest",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "Parameters for `blueprint.populate_fasteners`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Where `source` would live, so that sibling parts and sub-assemblies resolve."
+      },
+      {
+       "name": "outputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Where to write the updated assembly; nothing is written without it."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "headStyle",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The head on a flat face; a counterbore or countersink decides by itself (default `auto`)."
+      },
+      {
+       "name": "includeWashers",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "A flat washer under the head, and under the nut (default false)."
+      },
+      {
+       "name": "includeNuts",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "A hex nut on a stack of clearance holes only (default true)."
+      },
+      {
+       "name": "parametricMates",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "Mate the fasteners to the hole faces, so that they follow edits (default true)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, outputPath:Null<String> = null, overwrite:Bool = true, headStyle:Null<String> = null, includeWashers:Null<Bool> = null, includeNuts:Null<Bool> = null, parametricMates:Null<Bool> = null)",
+       "doc": "Parameters for `blueprint.populate_fasteners`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPopulateFastenersResult",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "Result of `blueprint.populate_fasteners`.",
+     "fields": [
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "insertedCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Screws, washers and nuts added."
+      },
+      {
+       "name": "skippedExisting",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Hole stacks that already held a fastener."
+      },
+      {
+       "name": "matches",
+       "kind": "var",
+       "signature": ":Array<BlueprintFastenerMatchInfo>",
+       "final": true
+      },
+      {
+       "name": "insertedOccurrences",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The updated assembly source."
+      },
+      {
+       "name": "outputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ok:Bool, insertedCount:Int, skippedExisting:Int, matches:Array<BlueprintFastenerMatchInfo>, insertedOccurrences:Array<String>, warnings:Array<String>, source:String, outputPath:Null<String>)",
+       "doc": "Result of `blueprint.populate_fasteners`."
+      }
+     ]
+    },
+    {
      "name": "BlueprintPoseSummary",
      "kind": "class",
      "file": "core/component/commands/src/BlueprintCommandService.hx",
@@ -5842,6 +6101,12 @@
        "name": "currentPartHxon",
        "kind": "var",
        "signature": ":() -> Null<DocumentHxon>"
+      },
+      {
+       "name": "renderBackend",
+       "kind": "var",
+       "signature": ":ShadedMeshRenderBackend",
+       "optional": true
       }
      ],
      "doc": "Live document access passed to `MateriaExtension.sessionCommandDomains` when assembling an MCP session."

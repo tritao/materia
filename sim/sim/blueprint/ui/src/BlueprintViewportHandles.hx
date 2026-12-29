@@ -783,7 +783,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
 
   public function preparePreview():Bool return false;
   public function previewKey():String return "";
-  public function applyPreview(view:nativekit.scene.SceneView):Void _ = view;
+  public function applyPreview(view:materia.scene.SceneView):Void _ = view;
   public function previewBounds():Null<Array<Float>> return null;
 
   public function cancelDraft():Bool {

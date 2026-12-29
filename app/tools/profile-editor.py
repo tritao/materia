@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app"
 # The headless scenarios are the editor profile's program; a bounded editor run is the editor's.
 PROFILE_PROJECT = APP / "tests/performance"
-launch_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/haxeon_launch.py")
+launch_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/checks/haxeon_launch.py")
 haxeon_launch = importlib.util.module_from_spec(launch_spec)
 launch_spec.loader.exec_module(haxeon_launch)
 

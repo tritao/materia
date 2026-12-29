@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for tools/haxeon_manifest.py."""
+"""Unit tests for tools/checks/haxeon_manifest.py."""
 
 import sys
 import tempfile

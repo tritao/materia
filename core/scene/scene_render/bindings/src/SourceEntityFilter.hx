@@ -1,4 +1,4 @@
-package nativekit.scene;
+package materia.scene;
 
 /**
  * Compatibility name for source-entity presentation rules.

@@ -4,7 +4,7 @@ import NativeKitScene;
 
 import materia.cad.scene.CadGeometryData.CadThreadGeometry;
 import materia.cad.threads.ThreadSurface;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import std.bytes.Bytes;
 
 /** A threaded face's overlay geometry for the scene: CadKit's ThreadSurface over the base mesh's own triangles. */

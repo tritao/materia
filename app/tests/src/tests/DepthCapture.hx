@@ -3,7 +3,7 @@ package tests;
 import app.viewport.ViewportDepth;
 import app.viewport.ViewportState;
 import materia.project.CanonicalJson;
-import nativekit.scene.DepthPrecision;
+import materia.scene.DepthPrecision;
 import std.bytes.Bytes;
 
 /**

@@ -5,7 +5,7 @@ import materia.process.foam.WireCutJob;
 import materia.process.foam.WireSupplyPlant;
 import materia.process.foam.WireSweepKerf;
 import materia.process.session.AssemblyRobot;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.spatial.Vec3;
 import std.Int64;
 import std.collections.ReadonlyArray;

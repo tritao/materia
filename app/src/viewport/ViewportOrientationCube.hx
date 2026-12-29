@@ -134,7 +134,7 @@ class ViewportOrientationCube implements std.Disposable {
   static function isoRect(width:Float):Rect
     return Rect(centerX(width) - ISO_W * 0.5, centerY() + CUBE_RADIUS + 14.0, ISO_W, ISO_H);
 
-  /** Camera basis matching `nativekit.scene.PerspectiveCamera` (Z-up orbit). */
+  /** Camera basis matching `materia.scene.PerspectiveCamera` (Z-up orbit). */
   static function basis(camera:PerspectiveCamera):{
     rx:Float, ry:Float, rz:Float,
     ux:Float, uy:Float, uz:Float,

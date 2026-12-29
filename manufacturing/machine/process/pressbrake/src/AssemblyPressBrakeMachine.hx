@@ -9,7 +9,7 @@ import materia.process.session.AssemblyRobot;
 import materia.project.SceneArtifact.SceneArtifactPressBrake;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.runtime.RobotRuntimeCylinderDriveBlueprint;
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 import std.Int64;
 
 /** A simulated assembly's press through its joints, measured switches, hydraulic ram and axis drives. */

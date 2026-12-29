@@ -137,7 +137,7 @@ moved (see [Simulation worlds](../execution/simulation-worlds.md#scene-sync)).
 | Document ids | `FeatureId`, `ElementId`, `DocumentId`, `PersistentReference` |
 | Assembly ids and paths | `materia.assembly.AssemblyDefinition`, `AssemblyDefinitionFlattener`, `AssemblyBodies` |
 | Robot ids | `materia.robot.model.JointId`, `LinkId`, `FrameId` |
-| Scene ids | `nativekit.scene.NodeId`, entities in [SceneKit](../../../core/scene/README.md) |
+| Scene ids | `materia.scene.NodeId`, entities in [SceneKit](../../../core/scene/README.md) |
 | Editor id-to-node map | `SceneBridge` in `app/src/EditorScene.hx` |
 
 ## What it isn't

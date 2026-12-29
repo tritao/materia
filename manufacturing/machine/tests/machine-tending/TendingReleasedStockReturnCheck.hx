@@ -11,8 +11,8 @@ import materia.kinematics.KinematicState;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.robot.runtime.RobotRuntimeIdentity;
 import materia.robot.simulation.Simulation;
+import materia.sim.SimObject;
 import materia.spatial.Transform3;
-import nativekit.sim.SimObject;
 import std.collections.ReadonlyArray;
 
 typedef TendingReturnProof = {

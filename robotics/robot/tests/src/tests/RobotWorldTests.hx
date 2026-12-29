@@ -103,7 +103,7 @@ class RobotWorldTests {
   static function testSimulationFidelity():Void {
     final space =
       materia.robot.simulation.SimulationSpace.create(materia.robot.simulation.SimulationSpace.DETERMINISTIC, 0.01);
-    if (space.session.fidelity != nativekit.sim.SimulationFidelity.Test || !space.session.modelLayers.testDynamics) {
+    if (space.session.fidelity != materia.sim.SimulationFidelity.Test || !space.session.modelLayers.testDynamics) {
       space.dispose();
       throw "deterministic backend declares diagnostic Test fidelity";
     }
@@ -113,17 +113,17 @@ class RobotWorldTests {
       materia.robot.simulation.SimulationSpace.create(materia.robot.simulation.SimulationSpace.DETERMINISTIC,
       0.01,
       1,
-      {fidelity: nativekit.sim.SimulationFidelity.Test});
-    if (explicit.session.fidelity != nativekit.sim.SimulationFidelity.Test) {
+      {fidelity: materia.sim.SimulationFidelity.Test});
+    if (explicit.session.fidelity != materia.sim.SimulationFidelity.Test) {
       explicit.dispose();
       throw "explicit Test selection agrees with deterministic backend default";
     }
     explicit.dispose();
     assertions++;
     for (level in [
-      nativekit.sim.SimulationFidelity.Physical,
-      nativekit.sim.SimulationFidelity.Ideal,
-      nativekit.sim.SimulationFidelity.Kinematic
+      materia.sim.SimulationFidelity.Physical,
+      materia.sim.SimulationFidelity.Ideal,
+      materia.sim.SimulationFidelity.Kinematic
     ]) {
       var rejected = false;
       try {

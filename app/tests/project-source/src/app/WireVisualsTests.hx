@@ -8,13 +8,13 @@ import materia.machine.process.foam.WireVisuals;
 import materia.process.foam.StockSource;
 import materia.process.foam.WireSupplyPlant;
 import materia.process.foam.WireThermalSpec;
+import materia.scene.GeometryData;
 import materia.spatial.Vec3;
 import materia.stock.CutMove;
 import materia.stock.StockAxis;
 import materia.stock.WireSweep;
 import materia.toolpath.path.Provenance;
 import materia.toolpath.tool.Tool;
-import nativekit.scene.GeometryData;
 import std.Int64;
 
 class WireVisualsTests {

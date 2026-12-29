@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 enum abstract MotionType(Int) from Int to Int {
   var Static = 0;

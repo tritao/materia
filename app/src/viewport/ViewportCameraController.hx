@@ -11,10 +11,10 @@ import materia.assembly.AssemblyRecord.AssemblyVector;
 import materia.cad.ui.CadFeatureEditing.SheetCameraTiltTracker;
 import materia.presentation.AssemblyPresentation.SectionPlane;
 import materia.project.presentation.PresentationEvaluator.PresentationCursor;
-import nativekit.scene.DepthPrecision;
-import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.scene.DepthPrecision;
+import materia.scene.SceneRenderer;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 import std.time.Clock;
 
 /**
@@ -334,7 +334,7 @@ class ViewportCameraController implements std.Disposable {
     if (extra != null) clipBounds.push(extra);
     defer if (extra != null) clipBounds.pop();
     final fovOverride = vp.readOnly
-      ? Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * vp.inspectionZoom)) : 0.0;
+      ? Math.max(5, Math.min(110, materia.scene.PerspectiveCamera.FOV_Y * vp.inspectionZoom)) : 0.0;
     vp.camera.fitClipRange(clipBounds,
       DepthPrecision(SceneRenderer.depthBits(), vp.viewportHeight, () -> centreFocusDepth(vp)),
       vp.aspect(),

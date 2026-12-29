@@ -19,10 +19,10 @@ import materia.machine.ui.RecipeDocuments;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
 import materia.project.scene.SceneObjectData;
+import materia.scene.GeometryData;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneInstall;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneTarget;
 import materia.sim.ui.SensorConfiguration;
-import nativekit.scene.GeometryData;
 import std.json.JsonObject;
 
 /** Installs generated and materialized projects as the live scene, sensors and assembly of a `ProjectDocumentSession`. */

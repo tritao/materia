@@ -7,7 +7,7 @@ import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
 import materia.robot.model.RobotModel;
 import materia.robot.world.RobotWorld;
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 
 /**
  * Plays the document's robot motion tracks: before each tick, every tracked

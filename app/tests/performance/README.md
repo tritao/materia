@@ -133,7 +133,7 @@ Three checks catch what the tests of one kit do not:
 - `haxeon workspace check --workspace materia.workspace.toml` type-checks every project the workspace lists, so a compiler
   change cannot break a kit nobody builds that day. `haxeon check --workspace materia.workspace.toml --libraries` does the
   same for every library package on its own, against only the dependencies it declares.
-- `tools/check-determinism.py` builds the performance project cold, then again incrementally after an edit, then cold from the
+- `tools/checks/check-determinism.py` builds the performance project cold, then again incrementally after an edit, then cold from the
   edited source, and requires the last two to be byte-identical (two edits: a line inserted at the top of
   `BuildContext.hx`, and a longer string literal). On a difference it decodes both with `hldump`. About 4 minutes per edit.
 - `app/tools/check-editor-performance.py --budgets` runs the headless scenarios and holds each action's median frame time

@@ -24,7 +24,7 @@ import materia.robot.profile.RobotProfile;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationSpace;
-import nativekit.sim.SimulationFidelity;
+import materia.sim.SimulationFidelity;
 import std.Int64;
 
 @:access(app.project.ProjectDocumentSession)

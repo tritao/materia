@@ -35,7 +35,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 import materia.sim.ui.MachineControlModel.MachineControlAxis;
 import materia.sim.ui.SimulationControlSurface.JointEditHandle;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;

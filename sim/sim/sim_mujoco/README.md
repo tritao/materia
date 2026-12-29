@@ -56,7 +56,7 @@ rate in inverse seconds so process timing references can include speed-change
 and stopping transients without duplicating the solver constant.
 
 Haxeon consumers use `bindings/nativekit-sim-mujoco.hxi` and the thin
-`nativekit.sim.MujocoSimWorld` façade. It creates a MuJoCo-backed world while
+`materia.sim.MujocoSimWorld` façade. It creates a MuJoCo-backed world while
 returning the engine-neutral `Shape`, `Body`, `Joint`, `StepResult`, and
 `SimSnapshot` types from `sim_core`; joint targets are staged and sent in one
 native batch at the next step. `haxeon ffi sync` regenerates the bindings,

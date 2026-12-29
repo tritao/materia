@@ -14,8 +14,8 @@ import materia.process.session.SessionKey;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneView;
+import materia.scene.SceneRenderer;
+import materia.scene.SceneView;
 import materia.project.scene.RepositoryFiles;
 
 private final class AttachedContributorsSlot {

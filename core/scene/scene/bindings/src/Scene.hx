@@ -1,7 +1,7 @@
-package nativekit.scene;
+package materia.scene;
 
 import NativeKitScene;
-import nativekit.scene.Image as SceneImage;
+import materia.scene.Image as SceneImage;
 
 /** Owns one mutable NativeKit scene and its explicitly created resources. */
 class Scene implements std.Disposable {

@@ -1,12 +1,12 @@
 package materia.cad.ui;
 
-import nativekit.scene.Geometry;
-import nativekit.scene.GeometryData;
-import nativekit.scene.Material;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.scene.Geometry;
+import materia.scene.GeometryData;
+import materia.scene.Material;
+import materia.scene.NodeId;
+import materia.scene.Scene;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 
 /** Display-only overlay resource tracked for a single highlighted source face (or whole preview body when `face < 0`). */
 typedef SourceFaceEntry = {

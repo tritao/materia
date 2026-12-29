@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 /** Optional collision filtering and inertial overrides for `SimWorld.createBodyWithOptions`. */
 typedef SimBodyOptions = {

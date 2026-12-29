@@ -1,11 +1,11 @@
 package materia.sim.ui;
 
 import app.core.workbench.ExtensionSlots.ExtensionKey;
+import materia.sim.SimulationFidelity;
 import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
 import materia.sim.ui.MissionController;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.sim.ui.SimulationControlSurface.SimulationFrameSummary;
-import nativekit.sim.SimulationFidelity;
 
 /** The host's simulation and the document it runs, read by the simulation and machining workbenches. */
 interface SimulationHostService {

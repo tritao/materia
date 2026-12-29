@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 /** Optional axis, limits, and drive parameters for `SimWorld.createJointWithOptions`. */
 typedef SimJointOptions = {

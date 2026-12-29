@@ -1,4 +1,4 @@
-package nativekit.scene;
+package materia.scene;
 
 /** World-space 3D line segment endpoints for camera projection. */
 typedef Segment3D = {

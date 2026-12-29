@@ -15,8 +15,8 @@ import materia.machine.component.MachineKitComponents;
 import materia.machine.component.SupplierRecipeLibrary;
 import materia.machine.motion.VallderSupportSeats;
 import materia.project.SceneArtifact;
-import sourcing.SourcingPlan;
-import sourcing.SupplierOffer;
+import materia.sourcing.SourcingPlan;
+import materia.sourcing.SupplierOffer;
 import std.json.JsonObject;
 
 class SupportedSfu20AxisChecks {

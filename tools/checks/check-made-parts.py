@@ -5,19 +5,19 @@ Every Haxe class outside CadKit that overrides `geometry` and does not record is
 its procurement (`Buy(` or `NotSupplied`) or inherits from a class that does; or it is made, stating `Make(` (even
 beside a `Buy(`: a part that can be made must record), or unmarked, and then it is listed here. A class states its
 procurement in its body (a `ProcurementIntent`; the body is its file's text from its declaration to the next class's)
-or through the recipe that builds it: a `new ComponentType(` whose text constructs the class and ends in `.procured(`. The list is compared with the checked-in baseline (tools/made-parts-baseline.json):
+or through the recipe that builds it: a `new ComponentType(` whose text constructs the class and ends in `.procured(`. The list is compared with the checked-in baseline (tools/checks/made-parts-baseline.json):
 classes may leave it, never join it. When classes have left, rerun with --write to tighten the baseline. Done means
 the list is empty.
 
-Usage: tools/check-made-parts.py [--write] [--list]
+Usage: tools/checks/check-made-parts.py [--write] [--list]
 """
 import json
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-BASELINE = ROOT / 'tools' / 'made-parts-baseline.json'
+ROOT = Path(__file__).resolve().parents[2]
+BASELINE = ROOT / 'tools' / 'checks' / 'made-parts-baseline.json'
 GEOMETRY = re.compile(r'override\s+(?:public\s+)?function\s+geometry\s*\(')
 RECORDS = re.compile(r'\b(?:record|DocumentHxon\.fromHxonDocument)\(')
 BOUGHT = re.compile(r'\b(?:Buy\(|NotSupplied\b)')
@@ -92,7 +92,7 @@ def classify(root: Path = ROOT):
 
 def main(argv: list[str] | None = None, root: Path = ROOT, baseline_path: Path | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    baseline_file = baseline_path if baseline_path is not None else (root / 'tools' / 'made-parts-baseline.json')
+    baseline_file = baseline_path if baseline_path is not None else (root / 'tools' / 'checks' / 'made-parts-baseline.json')
     kinds = classify(root)
     left = {path: kind for path, kind in kinds.items() if kind != 'bought'}
     if '--list' in args:

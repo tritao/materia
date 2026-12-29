@@ -7,10 +7,10 @@ import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.ui.StockSimulationKind.StockSimulationOverlay;
 import materia.machine.ui.StockSimulationKind.StockSimulationStore;
 import materia.project.FileAccess;
-import nativekit.scene.ChangeSet;
-import nativekit.scene.GeometryData;
-import nativekit.scene.MaterialData;
-import nativekit.scene.NodeId;
+import materia.scene.ChangeSet;
+import materia.scene.GeometryData;
+import materia.scene.MaterialData;
+import materia.scene.NodeId;
 import std.fs.Path;
 
 /**

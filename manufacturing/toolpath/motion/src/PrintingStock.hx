@@ -1,5 +1,6 @@
 package materia.toolpath.motion;
 
+import materia.scene.GeometryData;
 import materia.spatial.Vec3;
 import materia.stock.CutMotion;
 import materia.stock.CutMove;
@@ -12,7 +13,6 @@ import materia.toolpath.path.PrintFeature;
 import materia.toolpath.path.Provenance;
 import materia.toolpath.tool.CutterProfile;
 import materia.toolpath.tool.Tool;
-import nativekit.scene.GeometryData;
 
 /**
  * The material a printer has laid, built up as its nozzle actually moves. Each call to `follow` reads where the nozzle

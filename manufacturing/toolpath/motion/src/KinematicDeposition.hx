@@ -2,9 +2,9 @@ package materia.toolpath.motion;
 
 import materia.motion.kinematics.KinematicsSolver;
 import materia.motion.robot.KinematicReplaySample;
+import materia.sim.SimulationFidelity;
 import materia.spatial.Vec3;
 import materia.toolpath.path.Provenance;
-import nativekit.sim.SimulationFidelity;
 import std.Int64;
 
 /** Same deposition model, fed from the compiler's solver and exact planned

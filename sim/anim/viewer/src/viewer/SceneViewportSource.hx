@@ -1,6 +1,6 @@
 package viewer;
 
-import nativekit.scene.SceneSnapshot;
+import materia.scene.SceneSnapshot;
 
 /** What a `SceneViewport` shows: a scene that says when it changed and hands out snapshots to render. */
 interface SceneViewportSource {

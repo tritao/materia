@@ -9,7 +9,7 @@ import materia.cad.ui.MechanicalDrawingSession.DrawingPartInput;
 import materia.cad.ui.SheetBendOverlayLayer.SheetFlatOverlayData;
 import materia.cad.ui.SketchEditController;
 import haxeon.ui.properties.PropertyDescriptor;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 
 /**

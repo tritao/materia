@@ -48,8 +48,8 @@ import materia.robot.world.RobotWorld;
   static function matrixCase(stage:String, backend:Int):ProjectSourceCase {
     final name = backend == ApplicationSimulation.MUJOCO ? "mujoco" : "deterministic";
     return ProjectSourceCase.suite('screwdriver-pick-place-$stage-$name',
-      nativekit.sim.SimulationRequirement.AtLeast(backend == ApplicationSimulation.MUJOCO
-      ? nativekit.sim.SimulationFidelity.Physical : nativekit.sim.SimulationFidelity.Test,
+      materia.sim.SimulationRequirement.AtLeast(backend == ApplicationSimulation.MUJOCO
+      ? materia.sim.SimulationFidelity.Physical : materia.sim.SimulationFidelity.Test,
       false),
       root -> runSelected(root, stage, backend));
   }

@@ -24,7 +24,7 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.material.MaterialDef;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.presentation.PresentationEdits;
 import materia.project.scene.SceneObjectData;
 import std.document.DocumentVariant;

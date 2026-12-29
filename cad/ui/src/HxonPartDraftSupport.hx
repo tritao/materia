@@ -10,7 +10,7 @@ import materia.cad.scene.CadSceneGeometry;
 import materia.cad.scene.PartSketch;
 import materia.project.Appearance;
 import materia.material.MaterialLibrary;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 import std.document.Block;
 

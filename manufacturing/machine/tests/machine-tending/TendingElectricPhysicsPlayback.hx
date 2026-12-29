@@ -253,7 +253,7 @@ class TendingElectricPhysicsPlayback {
           pose: materia.assembly.AssemblyFrames.record(target)
         }));
         cell.harness.stop();
-        final object:nativekit.sim.SimObject = cell.stock.get(0) ?? throw Exception("Missing stock 0");
+        final object:materia.sim.SimObject = cell.stock.get(0) ?? throw Exception("Missing stock 0");
         object.teleport(TendingElectricSimCell.pose(target));
         cell.checkPlaced("vise", 0, selected.seating);
         events.push(CanonicalJson.toJsonValue({
@@ -291,7 +291,7 @@ class TendingElectricPhysicsPlayback {
         final slot = pickupSide == "a" ? 0 : 1;
         final profile = reviewed("vise-seat/" + pickupSide);
         final setup = materia.assembly.AssemblyFrames.translated(cell.seatingTarget("vise", slot), 0.002, 0, 0.5);
-        final object:nativekit.sim.SimObject = cell.stock.get(slot) ?? throw Exception('Missing stock $slot');
+        final object:materia.sim.SimObject = cell.stock.get(slot) ?? throw Exception('Missing stock $slot');
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         events.push(CanonicalJson.toJsonValue({
@@ -346,13 +346,13 @@ class TendingElectricPhysicsPlayback {
         final setup = materia.assembly.AssemblyFrames.compose(target,
           AssemblyFrame(0.0, 0.0, searchTravelMm - 0.82, rx, ry, rz,
           Math.sqrt(1 - rx * rx - ry * ry - rz * rz)));
-        final object:nativekit.sim.SimObject = cell.stock.get(slot) ?? throw Exception('Missing stock $slot');
+        final object:materia.sim.SimObject = cell.stock.get(slot) ?? throw Exception('Missing stock $slot');
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         final under = materia.assembly.AssemblyFrames.compose(setup,
           AssemblyFrame(0.0, 0.0, -0.5, 0.0, 0.0, 0.0, 1.0));
-        final pedestal = cell.harness.space.session.createObject(nativekit.sim.MotionType.Static,
-          nativekit.sim.SimShape.box(0.025, 0.025, 0.0005),
+        final pedestal = cell.harness.space.session.createObject(materia.sim.MotionType.Static,
+          materia.sim.SimShape.box(0.025, 0.025, 0.0005),
           TendingElectricSimCell.pose(under),
           0,
           null,
@@ -417,13 +417,13 @@ class TendingElectricPhysicsPlayback {
               AssemblyFrame(-0.004, -0.0217, -0.8837, 0.00010727455, 0.00072687094, 0.00003848764, 0.99999972933));
           }
         }
-        final object:nativekit.sim.SimObject = cell.stock.get(slot) ?? throw Exception('Missing stock $slot');
+        final object:materia.sim.SimObject = cell.stock.get(slot) ?? throw Exception('Missing stock $slot');
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         final under = materia.assembly.AssemblyFrames.compose(setup,
           AssemblyFrame(0.0, 0.0, -0.5, 0.0, 0.0, 0.0, 1.0));
-        final pedestal = cell.harness.space.session.createObject(nativekit.sim.MotionType.Static,
-          nativekit.sim.SimShape.box(0.025, 0.025, 0.0005),
+        final pedestal = cell.harness.space.session.createObject(materia.sim.MotionType.Static,
+          materia.sim.SimShape.box(0.025, 0.025, 0.0005),
           TendingElectricSimCell.pose(under),
           0,
           null,

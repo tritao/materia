@@ -4,7 +4,7 @@ import materia.cad.Shape;
 import materia.cad.parametric.Document;
 import materia.cad.parametric.ParametricError;
 import materia.cad.parametric.TopologyFingerprint;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 /** Generic authored CAD document adapter, including a valid featureless starting state. */
 class CadPartModel implements CadSessionModel {

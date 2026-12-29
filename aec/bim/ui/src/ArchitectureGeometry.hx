@@ -21,7 +21,7 @@ import materia.cad.parametric.CompiledBlueprintCache;
 import materia.cad.scene.CadSceneGeometry;
 import materia.cad.scene.CadSceneGeometry.CenteredSceneMesh;
 import materia.framing.SteelFraming;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;

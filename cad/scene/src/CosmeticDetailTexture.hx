@@ -3,7 +3,7 @@ package materia.cad.scene;
 import materia.cad.scene.CadGeometryData.CadDetailGeometry;
 import materia.cad.threads.DetailTexture;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailKinds;
-import nativekit.scene.ImageData;
+import materia.scene.ImageData;
 
 /** CadKit's DetailTexture as a scene image with its mip levels. */
 class CosmeticDetailTexture {

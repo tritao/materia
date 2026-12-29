@@ -3,7 +3,7 @@ package materia.cad.scene;
 import materia.cad.Shape;
 import materia.cad.parametric.Document;
 import materia.cad.parametric.TopologyFingerprint;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 /** Modeling-family adapter used by the editor's long-lived CAD document session. */
 interface CadSessionModel {

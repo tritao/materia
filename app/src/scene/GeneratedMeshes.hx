@@ -1,7 +1,7 @@
 package app.scene;
 
 import materia.project.PatternTexture;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 /** The geometry a scene's objects refer to by their `meshSnapshot`, and the printed-pattern textures of the same keys. */
 class GeneratedMeshes {

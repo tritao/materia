@@ -1,4 +1,4 @@
-package nativekit.scene;
+package materia.scene;
 
 /**
  * Native scene-view presentation filter.

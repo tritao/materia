@@ -1,4 +1,4 @@
-package nativekit.scene.gizmo;
+package materia.scene.gizmo;
 
 /** Local axis factors or uniform scaling about the selected pivot. */
 enum ScaleHandle {

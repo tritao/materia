@@ -93,7 +93,7 @@ layers = [
   # L3: Solid CAD kernel, native collision, runtime cores, GUI core primitives, headless AEC peers & L2 command packages
   ["aec/*", "app-core", "materia-collision-native", "materia-cad", "materia-fabrication", "materia-jobs", "materia-robot-core", "materia-human", "materia-sim-assembly", "materia-project-commands", "materia-cnc-commands", "materia-stock-commands", "materia-sim-commands"],
   # L4: CAD-backed & runtime-backed domain extensions
-  ["robotics/robot/*", "materia-arch-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal", "codes-pt", "materia-drawing-ui", "materia-framing-authoring", "materia-framing-geometry", "materia-bim", "materia-cam", "materia-stock-cad", "materia-machine-actuator", "materia-machine-catalog", "materia-machine-core", "materia-machine-operator", "materia-machine-panels"],
+  ["robotics/robot/*", "materia-arch-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal", "materia-codes-pt", "materia-drawing-ui", "materia-framing-authoring", "materia-framing-geometry", "materia-bim", "materia-cam", "materia-stock-cad", "materia-machine-actuator", "materia-machine-catalog", "materia-machine-core", "materia-machine-operator", "materia-machine-panels"],
   # L5: Domain delivery, autonomy, sourcing, pure app persistence & MachineKit component/drive/subsystem base
   ["app-persistence", "materia-bim-geometry", "materia-cad-sheetmetal-commands", "materia-cam-commands", "materia-component-commands", "materia-building", "materia-robot-autonomy", "materia-robot-recording", "materia-sourcing", "materia-machine-component", "materia-machine-pendant-native", "materia-machine-standard", "materia-machine-fluid", "materia-machine-power", "materia-machine-transmission", "materia-machine-design", "materia-machine-drive", "materia-machine-control", "materia-machine-foam", "materia-machine-hydraulic", "materia-machine-pneumatic", "materia-machine-printing", "materia-machine-routing", "materia-machine-vision"],
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
@@ -302,7 +302,7 @@ name = "materia-arch"
 
 [[projects]]
 path = "aec/codes-pt/tests/haxeon.toml"
-name = "codes-pt"
+name = "materia-codes-pt"
 
 [[projects]]
 path = "aec/building/tests/haxeon.toml"

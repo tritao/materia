@@ -1,6 +1,6 @@
 package app.viewport;
 
-import nativekit.scene.SceneView;
+import materia.scene.SceneView;
 
 /** 3D coordinates for clip-plane origin, normal, and camera eye position. */
 typedef ClipPoint3 = {

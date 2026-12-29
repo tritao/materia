@@ -12,7 +12,7 @@ import materia.bim.IfcReaderGeometry.IfcTriangleMesh;
 import materia.cad.scene.CadSceneGeometry;
 import materia.cad.scene.CadSceneGeometry.CenteredSceneMesh;
 import materia.project.Appearance.Appearances;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 import std.Observable;
 import std.bytes.Bytes;

@@ -64,7 +64,7 @@ class WorkerDemoTests {
     var releaseDistance = Math.POSITIVE_INFINITY;
     final partObject = editor.simulation.environmentObject("worker-demo-part");
     if (partObject == null) throw "Part has no simulation body";
-    if (partObject.motion != nativekit.sim.MotionType.Dynamic) throw "Placed part is not dynamic";
+    if (partObject.motion != materia.sim.MotionType.Dynamic) throw "Placed part is not dynamic";
     final noCarrier = Present.of(editor.simulation.activeSession()).objectCarrier(partObject);
     worker.onTick = (_, signals:HumanWorkerSignals) -> {
       if (signals.zones.contains("worker-demo-rack")) sawRack = true;

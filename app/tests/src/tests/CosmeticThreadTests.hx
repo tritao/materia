@@ -17,17 +17,17 @@ import haxeon.platform.event.EventPump;
 import haxeon.ui.host.UiHostContext;
 import materia.project.ThreadSpecData.ThreadHand;
 import materia.project.ThreadSpecData.ThreadProfile;
-import nativekit.scene.GeometryData;
-import nativekit.scene.GeometryData.GeometryStream;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.scene.GeometryData;
+import materia.scene.GeometryData.GeometryStream;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 import materia.project.scene.SceneObjectData;
 import std.bytes.Bytes;
 import std.reactive.Effect;
 import app.scene.GeneratedMeshes;
 
 /** Thread intervals use the published mesh, and their runtime children follow the owning object. */
-@:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(nativekit.scene.GeometryData) class CosmeticThreadTests {
+@:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(materia.scene.GeometryData) class CosmeticThreadTests {
   static var checks = 0;
   static function check(value:Bool, message:String):Void {
     checks++;

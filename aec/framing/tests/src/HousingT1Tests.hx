@@ -1,6 +1,6 @@
-import codes.pt.Rule.RuleResult;
-import codes.pt.Rule.RuleStatus;
 import materia.arch.ServiceReview;
+import materia.codes.pt.Rule.RuleResult;
+import materia.codes.pt.Rule.RuleStatus;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 

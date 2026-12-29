@@ -35,7 +35,7 @@ interface ViewportDraft {
   /** True while a deferred preview needs another owner frame. */
   public function preparePreview():Bool;
   public function previewKey():String;
-  public function applyPreview(view:nativekit.scene.SceneView):Void;
+  public function applyPreview(view:materia.scene.SceneView):Void;
   /** World bounds in scene metres for camera clipping. */
   public function previewBounds():Null<Array<Float>>;
   public function cancelDraft():Bool;

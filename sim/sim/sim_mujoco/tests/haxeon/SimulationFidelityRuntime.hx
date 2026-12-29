@@ -1,10 +1,10 @@
-import nativekit.scene.Scene;
-import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimWorldOptions;
-import nativekit.sim.SimulationAcceptance;
-import nativekit.sim.SimulationFidelity;
-import nativekit.sim.SimulationRequirement;
+import materia.scene.Scene;
+import materia.sim.MujocoSimWorld;
+import materia.sim.SimSession;
+import materia.sim.SimWorldOptions;
+import materia.sim.SimulationAcceptance;
+import materia.sim.SimulationFidelity;
+import materia.sim.SimulationRequirement;
 import std.thread.Semaphore;
 import std.thread.Thread;
 

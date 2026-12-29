@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 import NativeKitSim;
 import std.collections.ReadonlyArray;

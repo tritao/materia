@@ -2,8 +2,8 @@ package materia.sim.blueprint.ui;
 
 import app.core.ui.SceneSurface;
 import materia.project.scene.SceneObjectData;
+import materia.scene.GeometryData;
 import materia.sim.blueprint.BlueprintSimulationBridge;
-import nativekit.scene.GeometryData;
 
 /** Projects compiled ADR-006 `BlueprintAssemblySession` occurrences into live `EditorScene` meshes. */
 class BlueprintScene {

@@ -169,7 +169,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
           configured.printer.extruderIndex,
           gearRadius);
         if (old != null && id != null) {
-          scene.setRuntimeGeometryParts(id, 0, Map<Int, nativekit.scene.GeometryData>());
+          scene.setRuntimeGeometryParts(id, 0, Map<Int, materia.scene.GeometryData>());
           materialShown = true;
         }
       }
@@ -211,7 +211,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     final id = stockObject;
     if (material == null || id == null) return;
     if (!materialShown) {
-      scene.setRuntimeGeometryParts(id, 0, Map<Int, nativekit.scene.GeometryData>());
+      scene.setRuntimeGeometryParts(id, 0, Map<Int, materia.scene.GeometryData>());
       materialShown = true;
     }
     final chunks = material.takePreview();

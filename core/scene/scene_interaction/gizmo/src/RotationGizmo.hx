@@ -1,7 +1,7 @@
-package nativekit.scene.gizmo;
+package materia.scene.gizmo;
 
+import materia.scene.gizmo.TranslationHandle;
 import materia.spatial.Vec3;
-import nativekit.scene.gizmo.TranslationHandle;
 import std.collections.ReadonlyArray;
 
 /** Frozen axis rings. Perspective logical pixels; no scene, source or UI ownership. */

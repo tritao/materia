@@ -10,7 +10,7 @@ import materia.robot.runtime.RobotRuntime;
 import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import materia.robot.runtime.RobotRuntimeSensorBlueprint;
-import nativekit.sim.SimObject;
+import materia.sim.SimObject;
 import materia.spatial.Transform3;
 import std.Int64;
 

@@ -1,4 +1,4 @@
-package nativekit.scene;
+package materia.scene;
 
 import NativeKitScene.NksceneVertexFormat;
 import NativeKitScene.NksceneVertexSemantic;

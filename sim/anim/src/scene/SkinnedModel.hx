@@ -4,17 +4,17 @@ import NativeKitScene;
 
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
-import nativekit.scene.Geometry;
-import nativekit.scene.GeometryData;
-import nativekit.scene.ImageData;
-import nativekit.scene.Material;
-import nativekit.scene.MaterialData;
-import nativekit.scene.NodeId;
-import nativekit.scene.SamplerData;
-import nativekit.scene.Scene;
-import nativekit.scene.Texture;
-import nativekit.scene.TextureData;
-import nativekit.scene.Transform;
+import materia.scene.Geometry;
+import materia.scene.GeometryData;
+import materia.scene.ImageData;
+import materia.scene.Material;
+import materia.scene.MaterialData;
+import materia.scene.NodeId;
+import materia.scene.SamplerData;
+import materia.scene.Scene;
+import materia.scene.Texture;
+import materia.scene.TextureData;
+import materia.scene.Transform;
 import std.bytes.Bytes;
 
 /**

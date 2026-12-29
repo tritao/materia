@@ -347,10 +347,10 @@ class EditorChrome {
   /** What Preview does at the current level, or why the open project cannot use it. */
   static function previewExplanation(app:EditorApp):String {
     final level = app.previewFidelity;
-    final label = nativekit.sim.SimulationCheck.label(level);
+    final label = materia.sim.SimulationCheck.label(level);
     final blocked = app.simulation.previewBlock(level, app.session.surfaces.simulation);
     if (blocked != null) return label + " preview is unavailable: " + blocked;
-    return "Preview at " + label + " fidelity" + (level == nativekit.sim.SimulationFidelity.Kinematic
+    return "Preview at " + label + " fidelity" + (level == materia.sim.SimulationFidelity.Kinematic
       ? ", geometry only" : "") + "; the level is chosen in Sensors";
   }
 

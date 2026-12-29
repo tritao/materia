@@ -4,8 +4,8 @@ import haxeon.animation.AnimationAsset;
 import haxeon.animation.rig.HumanoidRig;
 import materia.human.HumanCharacter;
 import materia.project.scene.RepositoryFiles;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
+import materia.scene.NodeId;
+import materia.scene.Scene;
 
 /** Idle skinned character attached beneath an authored worker's transform. */
 class WorkerVisual {

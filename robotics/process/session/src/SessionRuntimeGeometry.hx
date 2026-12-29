@@ -1,10 +1,10 @@
 package materia.process.session;
 
-import nativekit.scene.ChangeSet;
-import nativekit.scene.GeometryData;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
-import nativekit.scene.Transform;
+import materia.scene.ChangeSet;
+import materia.scene.GeometryData;
+import materia.scene.NodeId;
+import materia.scene.Scene;
+import materia.scene.Transform;
 
 /**
  * The scene's runtime geometry and transient visual nodes, which session members replace while

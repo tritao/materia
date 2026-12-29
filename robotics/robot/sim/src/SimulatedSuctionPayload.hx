@@ -1,6 +1,6 @@
 package materia.robot.simulation;
 
-import nativekit.sim.SimObject;
+import materia.sim.SimObject;
 
 /** One carried root and the current bodies on which its tool can seal. */
 interface SimulatedSuctionPayload {

@@ -37,7 +37,7 @@ class TendingDoorStopTests {
       final parked = materia.spatial.Transform3(10, 10, -10);
       physics.stop();
       final obstructions = [
-        for (_ in 0...3) physics.createActor([nativekit.sim.SimShape.box(0.005, 0.008, 0.005)], [parked])
+        for (_ in 0...3) physics.createActor([materia.sim.SimShape.box(0.005, 0.008, 0.005)], [parked])
       ];
       // Publish the first completed physics snapshot before reading raw joints.
       simulation.step();

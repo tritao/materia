@@ -1,6 +1,6 @@
-package materia.sensor;
+package materia.sensor.laser;
 
-import materia.sensor.LaserProfile.LaserPoint;
+import materia.sensor.laser.LaserProfile.LaserPoint;
 
 /** Laser-sheet plane and continuity parameters in the camera frame. */
 typedef LaserSheetSpec = {

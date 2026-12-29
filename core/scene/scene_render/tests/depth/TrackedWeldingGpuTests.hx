@@ -16,17 +16,17 @@ import materia.robot.model.RobotModel;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import materia.sensor.LaserCalibration;
-import materia.sensor.LaserProfile;
-import materia.sensor.LaserProfile.LaserPoint;
+import materia.sensor.laser.LaserCalibration;
+import materia.sensor.laser.LaserProfile;
+import materia.sensor.laser.LaserProfile.LaserPoint;
 import materia.sensor.render.SceneLaserProfiler;
 import materia.sensor.render.SceneLaserSource;
-import nativekit.scene.GeometryData;
-import nativekit.scene.MaterialData;
-import nativekit.scene.Scene;
-import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.scene.GeometryData;
+import materia.scene.MaterialData;
+import materia.scene.Scene;
+import materia.scene.SceneRenderer;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
@@ -107,7 +107,8 @@ class TrackedWeldingGpuTests {
     final clock = robot.snapshot().sourceClockId;
     final source = SceneLaserSource<Transform3>(SceneLaserProfiler(calibration, 1), "camera", clock, 50, 0.02);
     var latest:Null<LaserProfileCapture> = null;
-    function measured(packet:materia.sensor.LaserDeliveryQueue.LaserDeliverySample<Transform3>):LaserProfileCapture {
+    function measured(packet:materia.sensor
+      .laser.LaserDeliveryQueue.LaserDeliverySample<Transform3>):LaserProfileCapture {
       final raw = packet.profile;
       final points = raw.points;
       final noisy = [

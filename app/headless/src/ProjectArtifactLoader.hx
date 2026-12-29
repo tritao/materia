@@ -13,7 +13,7 @@ import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.material.MaterialLibrary;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.process.foam.StockSource;
 import materia.process.foam.WireCutJob;
 import materia.process.session.PrintedPatternTextures;

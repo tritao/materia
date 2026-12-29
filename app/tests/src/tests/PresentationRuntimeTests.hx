@@ -61,7 +61,7 @@ import std.wire.JsonWire;
   static function run(events:haxeon.platform.event.EventPump):Void {
     final rawCap = new NativeKitSceneRender.nkscene_render_pick_result();
     rawCap.set_subelement(0x80000003);
-    final capHit = @:privateAccess nativekit.scene.PickResult(rawCap);
+    final capHit = @:privateAccess materia.scene.PickResult(rawCap);
     check(capHit.capPlane() == 3 && capHit.subelement() < 0 && (capHit.subelement() & 0x40000000) == 0,
       "A cap pick carries its plane and cannot be mistaken for a face or CAD edge");
     final assembly = materia.machine.assembly.MachineAssembly();
@@ -199,7 +199,7 @@ import std.wire.JsonWire;
     final selectedPaintKey = viewport.presentationKey();
     check(selectedPaintKey != initialPaintKey && viewport.presentationKey() == selectedPaintKey,
       "Replacing the presentation cursor invalidates the render once");
-    final view = nativekit.scene.SceneView();
+    final view = materia.scene.SceneView();
     viewport.sectionView(view);
     check(view.materialOverrideCount() == 1 && view.clipPlaneCount() == 1,
       "Typed visibility and general section planes reach the view");
@@ -252,7 +252,7 @@ import std.wire.JsonWire;
     if (jaw == null) throw "Missing procedure cover pose";
     check(jaw.y == 5, "SetJoints evaluates an independent display kinematic state");
     final stepOne = signature(opened);
-    final highlightView = nativekit.scene.SceneView();
+    final highlightView = materia.scene.SceneView();
     viewport.sectionView(highlightView);
     check(highlightView.diagnosticTintValues().length > 0 && opened.evidence == "Illustrative"
       && opened.view == "inside",

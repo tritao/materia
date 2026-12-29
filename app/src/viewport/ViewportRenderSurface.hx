@@ -21,12 +21,12 @@ import haxeon.ui.core.ViewRoot;
 import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.CanonicalJson;
+import materia.scene.SceneRenderer;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import materia.sim.ui.ViewportRobotAnnotations;
-import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
 import std.bytes.Bytes;
 import std.json.JsonValue;
 import std.time.Clock;
@@ -413,7 +413,7 @@ class ViewportRenderSurface {
     view.setCameraViewPose(vp.camera.eyePosition(), vp.camera.viewDirection());
     // The GPU grid casts its rays from the eye, which a parallel projection does not have.
     if (vp.gridVisible && vp.gridStep > 0.0 && !vp.camera.orthographic) {
-      final scale = Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360.0);
+      final scale = Math.tan(materia.scene.PerspectiveCamera.FOV_Y * Math.PI / 360.0);
       view.setWorkplaneGrid(vp.camera.eyePosition(),
         vp.camera.studioDirection(0.0, 0.0, -1.0),
         vp.camera.studioDirection(scale * vp.aspect(), 0.0, 0.0),
@@ -472,7 +472,7 @@ class ViewportRenderSurface {
       vp.updateViewportSize(shownWidth, shownHeight);
       vp.fitCameraClipRange();
     }
-    final fov = vp.readOnly ? inspectionFov(vp) : nativekit.scene.PerspectiveCamera.FOV_Y;
+    final fov = vp.readOnly ? inspectionFov(vp) : materia.scene.PerspectiveCamera.FOV_Y;
     vp.fitCameraClipRange();
     final view = prepareRenderView(vp, vp.camera.viewProjection(vp.aspect(), -1, -1, vp.readOnly ? fov : 0));
     final snapshot = vp.scene.renderSnapshot();
@@ -507,7 +507,7 @@ class ViewportRenderSurface {
       vp.updateViewportSize(shownWidth, shownHeight);
       vp.fitCameraClipRange();
     }
-    final fov = vp.readOnly ? inspectionFov(vp) : nativekit.scene.PerspectiveCamera.FOV_Y;
+    final fov = vp.readOnly ? inspectionFov(vp) : materia.scene.PerspectiveCamera.FOV_Y;
     vp.fitCameraClipRange();
     final view = prepareRenderView(vp, vp.camera.viewProjection(vp.aspect(), -1, -1, vp.readOnly ? fov : 0));
     final pixels = target.captureRgba8(vp.scene.renderSnapshot(), view, width, height,
@@ -561,5 +561,5 @@ class ViewportRenderSurface {
   }
 
   static function inspectionFov(vp:EditorPerspectiveViewport):Float
-    return Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * vp.inspectionZoom));
+    return Math.max(5, Math.min(110, materia.scene.PerspectiveCamera.FOV_Y * vp.inspectionZoom));
 }

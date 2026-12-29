@@ -178,7 +178,7 @@ class EditorSessionManager {
     };
     if (activeHost != null) {
       final gpuHost = activeHost;
-      app.simulation.laserRendererFactory = () -> nativekit.scene.SceneRenderer.createBorrowedId(gpuHost.gpuRendererId);
+      app.simulation.laserRendererFactory = () -> materia.scene.SceneRenderer.createBorrowedId(gpuHost.gpuRendererId);
       final viewport = EditorPerspectiveViewport("scene-perspective", app.scene, gpuHost, plugins: app.plugins);
       app.setPerspectiveViewport(viewport);
       viewport.selectionTree = app.treeModel;

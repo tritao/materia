@@ -637,8 +637,8 @@ class MachineTendingProductionTests {
       jammedSession.stop();
       // A fixed stop sits 0.2 mm beyond the closed door's right edge. The powered
       // cylinder must meet real contact and fail to reach the open limit switch.
-      final doorStop = jammedSession.createObject(nativekit.sim.MotionType.Static,
-        nativekit.sim.SimShape.box(stopHalf[0], stopHalf[1], stopHalf[2]),
+      final doorStop = jammedSession.createObject(materia.sim.MotionType.Static,
+        materia.sim.SimShape.box(stopHalf[0], stopHalf[1], stopHalf[2]),
         materia.spatial.Transform3(stopCenter[0],
         stopCenter[1],
         stopCenter[2],

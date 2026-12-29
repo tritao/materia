@@ -7,8 +7,8 @@ import materia.machine.component.ComponentDetail;
 import materia.machine.component.MachineComponent;
 import materia.machine.component.PartRecordings;
 import materia.machine.component.ProcurementIntent;
-import materia.sensor.LaserCalibration;
-import materia.sensor.LaserProfile.LaserPoint;
+import materia.sensor.laser.LaserCalibration;
+import materia.sensor.laser.LaserProfile.LaserPoint;
 
 /** Camera window at the origin, near the housing edge; +X forward, +Z up. */
 class LaserLineProfiler extends MachineComponent {

@@ -1,6 +1,5 @@
 package materia.building;
 
-import codes.pt.Rule.RuleStatus;
 import materia.arch.Plan;
 import materia.building.BuildingBudget;
 import materia.building.BuildingCheck;
@@ -8,6 +7,7 @@ import materia.building.BuildingWarnings;
 import materia.building.SiteBudget;
 import materia.building.SiteCheck;
 import materia.building.SiteDocument;
+import materia.codes.pt.Rule.RuleStatus;
 import materia.supply.SupplyCatalog;
 
 /** Threshold and pricing options for `BuildingVerify`. */

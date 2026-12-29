@@ -2,9 +2,9 @@ package materia.toolpath.motion;
 
 import NativeKitScene;
 
+import materia.scene.GeometryData;
 import materia.toolpath.tool.CutterProfile;
 import materia.toolpath.tool.CutterSegment;
-import nativekit.scene.GeometryData;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 

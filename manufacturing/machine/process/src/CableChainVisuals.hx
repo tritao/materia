@@ -12,7 +12,7 @@ import materia.process.session.SessionBuildContext;
 import materia.project.SceneArtifact.SceneArtifactCableChainVisual;
 import materia.project.SceneArtifact.SceneArtifactChainEnd;
 import materia.robot.simulation.SimulationPresentationSnapshot;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 private class ChainAttachment {
   public final part:AssemblyPart;

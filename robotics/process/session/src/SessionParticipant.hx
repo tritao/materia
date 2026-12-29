@@ -1,6 +1,6 @@
 package materia.process.session;
 
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 
 /**
  * A member that outlives any one session and joins each new one, such as a

@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 /** Every acceptance case names its evidence contract. Model is an explicit
  * simulation-free check, never an absent or unclassified fidelity value. */

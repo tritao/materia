@@ -3106,6 +3106,20 @@
      ]
     },
     {
+     "name": "SceneArtifactShadedItems",
+     "kind": "class",
+     "file": "core/project/src/image/SceneArtifactShadedItems.hx",
+     "doc": "Converts `.mtrg` `SceneArtifactData` parts and occurrences into `ShadedMeshItem`s for headless PNG rendering.",
+     "fields": [
+      {
+       "name": "fromSceneArtifact",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):Array<ShadedMeshItem>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ShadedMeshItem",
      "kind": "typedef",
      "file": "core/project/src/image/ShadedMeshRenderer.hx",
@@ -3219,6 +3233,13 @@
        "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String>",
        "static": true,
        "doc": "Resolve cameras, bounds, section plane, and multi-view panel layout for CPU or GPU backends."
+      },
+      {
+       "name": "resolvePlanForBounds",
+       "kind": "method",
+       "signature": "(bounds:{maxX:Float, maxY:Float, maxZ:Float, minX:Float, minY:Float, minZ:Float}, ?options:ShadedRenderOptions, triangleCount:Int = 0, bodyCount:Int = 0):Result<ShadedRenderPlan, String>",
+       "static": true,
+       "doc": "Resolve cameras, section plane, and multi-view panel layout directly from explicit world bounds."
       },
       {
        "name": "compositePanelTiles",
@@ -3365,6 +3386,12 @@
        "optional": true
       },
       {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
        "name": "sectionAxis",
        "kind": "var",
        "signature": ":String",
@@ -3384,6 +3411,12 @@
       },
       {
        "name": "showEdges",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "showGrid",
        "kind": "var",
        "signature": ":Bool",
        "optional": true
@@ -3489,6 +3522,11 @@
        "signature": ":Array<ShadedPanelPlan>"
       },
       {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
        "name": "rows",
        "kind": "var",
        "signature": ":Int"
@@ -3505,6 +3543,11 @@
       },
       {
        "name": "showEdges",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showGrid",
        "kind": "var",
        "signature": ":Bool"
       },

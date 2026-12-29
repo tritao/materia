@@ -1,11 +1,11 @@
 package materia.sensor.render;
 
-import materia.sensor.LaserDeliveryQueue;
-import materia.sensor.LaserDeliveryQueue.LaserDeliverySample;
-import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneSnapshot;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.sensor.laser.LaserDeliveryQueue;
+import materia.sensor.laser.LaserDeliveryQueue.LaserDeliverySample;
+import materia.scene.SceneRenderer;
+import materia.scene.SceneSnapshot;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 
 /** One rendered sensor epoch, paced and delivered on the host's source clock. */
 class SceneLaserSource<T> {

@@ -2,7 +2,7 @@
  "kit": "codes-pt",
  "packages": [
   {
-   "name": "codes.pt",
+   "name": "materia.codes.pt",
    "types": [
     {
      "name": "ClearFloor",

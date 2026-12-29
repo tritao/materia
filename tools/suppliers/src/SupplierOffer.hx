@@ -1,4 +1,4 @@
-package sourcing;
+package materia.sourcing;
 
 /** One sourcing option for an engineering BOM part. Prices are snapshot minor units.
  * A nominal geometric match must retain compatibilityVerified=false until reviewed.

@@ -136,7 +136,7 @@ that computes handles and drag proposals; committing the move is the caller's.
 
 | Piece | Where |
 |---|---|
-| Scene, transactions, snapshots, change sets | `nativekit.scene.Scene`, `Transaction`, `SceneSnapshot`, `ChangeSet`, `SceneFrame` (`core/scene/scene`) |
+| Scene, transactions, snapshots, change sets | `materia.scene.Scene`, `Transaction`, `SceneSnapshot`, `ChangeSet`, `SceneFrame` (`core/scene/scene`) |
 | Identities and nodes | `NodeId`, `SceneNode`; entity ids as `Int64` source values |
 | Resources | `Geometry`/`GeometryData`, `Material`/`MaterialData`, `Image`, `Texture`, `Sampler`, `Camera`, `Light` |
 | View and presentation rules | `SceneView`, `SceneViewPolicy`, `SceneViewFilter`, `VisibilityFilter` (`core/scene/scene_render`) |
@@ -145,7 +145,7 @@ that computes handles and drag proposals; committing the move is the caller's.
 | Spatial queries and CPU picking | `SpatialIndex` (`pickRayWithView`, `pickRayWithViewEdges`, `queryBounds`) |
 | GPU picking | `SceneRenderer.pickPixel`, `pickPixelAsync`, `PickRequest`, `PickResult` |
 | Selection and hover | `SelectionSet`; `SceneInteraction`, `ScenePresentation` (`core/scene/scene_interaction`) |
-| Gizmos | `nativekit.scene.gizmo`: `TranslationGizmo`, `RotationGizmo`, `ScaleGizmo` |
+| Gizmos | `materia.scene.gizmo`: `TranslationGizmo`, `RotationGizmo`, `ScaleGizmo` |
 | Kit README | [`core/scene/`](../../../core/scene/README.md) |
 
 The editor keeps one `Scene` for the open project
@@ -198,7 +198,7 @@ back through a transaction instead (see
   `ScenePresentation` are unused; the editor has its own
   `app.editor.ScenePresentation` (`app/src/editor/ScenePresentation.hx:25`)
   with the same name.
-- **Three names for one kit.** SceneKit is `nativekit.scene` in Haxe,
+- **Three names for one kit.** SceneKit is `materia.scene` in Haxe,
   `nkscene_` in C and `NKSCENE_` in CMake (`core/scene/README.md:56`), a remnant
   of living inside NativeKit.
 - **Change sets are opaque from Haxe.** The C interface exposes only a change

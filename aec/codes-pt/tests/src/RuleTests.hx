@@ -1,8 +1,8 @@
-import codes.pt.ClearFloor;
-import codes.pt.Rule.RuleResult;
 import materia.arch.BoardSchedule;
 import materia.arch.FloorMeasure.FloorSpan;
 import materia.arch.Plan;
+import materia.codes.pt.ClearFloor;
+import materia.codes.pt.Rule.RuleResult;
 import std.document.DocumentVariant;
 import std.test.Expect;
 

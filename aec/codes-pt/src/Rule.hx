@@ -1,4 +1,4 @@
-package codes.pt;
+package materia.codes.pt;
 
 enum abstract RuleStatus(String) to String {
   final Pass = "CUMPRE";

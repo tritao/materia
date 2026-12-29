@@ -1,4 +1,4 @@
-package nativekit.sim;
+package materia.sim;
 
 /** How a simulation world steps; unset fields keep the defaults. */
 typedef SimWorldOptions = {

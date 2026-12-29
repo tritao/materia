@@ -26504,7 +26504,7 @@
       {
        "name": "environmentPart",
        "kind": "method",
-       "signature": "(filter:SimContactFilter = nativekit.sim.SimContactFilter.Layers):SimContactSurface",
+       "signature": "(filter:SimContactFilter = materia.sim.SimContactFilter.Layers):SimContactSurface",
        "static": true
       }
      ]

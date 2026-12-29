@@ -1,4 +1,4 @@
-package nativekit.scene;
+package materia.scene;
 
 /**
  * Reusable base presentation rules for a SceneView.

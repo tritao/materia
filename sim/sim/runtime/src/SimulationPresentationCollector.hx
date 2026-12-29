@@ -16,14 +16,14 @@ import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationPresentationSnapshot;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
+import materia.sim.SimFrame;
+import materia.sim.SimObject;
+import materia.sim.SimulationFidelity;
 import materia.sim.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
 import materia.sim.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import materia.sim.runtime.SimulationEnvironmentBuilder.AssemblyVisual;
-import nativekit.sim.SimFrame;
-import nativekit.sim.SimObject;
-import nativekit.sim.SimulationFidelity;
 
 /** Live simulation state sampled when assembling a single UI presentation snapshot. */
 internal typedef PresentationCaptureInput = {

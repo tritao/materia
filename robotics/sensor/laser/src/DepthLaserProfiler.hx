@@ -1,6 +1,6 @@
-package materia.sensor;
+package materia.sensor.laser;
 
-import materia.sensor.LaserProfile.LaserPoint;
+import materia.sensor.laser.LaserProfile.LaserPoint;
 import std.bytes.Bytes;
 
 /** Intersects the calibrated laser sheet with the measured depth surface. */

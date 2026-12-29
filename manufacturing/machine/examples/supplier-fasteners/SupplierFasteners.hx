@@ -11,7 +11,7 @@ import materia.machine.structural.FrameAssembly.StructuralProfile;
 import materia.machine.structural.ProfileMember;
 import materia.machine.structural.TSlotExtrusion;
 import materia.project.CanonicalJson;
-import sourcing.SourcingPlan;
+import materia.sourcing.SourcingPlan;
 import std.json.JsonField;
 import std.json.JsonValue;
 import std.text.StringBuilder;

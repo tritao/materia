@@ -1,4 +1,4 @@
-package nativekit.scene.gizmo;
+package materia.scene.gizmo;
 
 /** Absolute dimensionless factor from pointer-down; invalid/zero/negative factors retain the last proposal. */
 class ScaleDrag {

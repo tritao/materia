@@ -1,7 +1,7 @@
 rootPackage = "materia.bim.ui"
 dependencies = [
   "app-core",
-  "codes-pt",
+  "materia-codes-pt",
   "haxeon-canvas",
   "haxeon-document",
   "haxeon-expression",

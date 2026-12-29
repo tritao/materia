@@ -21,14 +21,14 @@ import materia.human.sim.HumanWorker;
 import materia.human.sim.HumanZone;
 import materia.robot.mobile.Footprint;
 import materia.robot.navigation.Path;
+import materia.scene.Scene;
+import materia.sim.MotionType;
+import materia.sim.MujocoSimWorld;
+import materia.sim.SimFrame;
+import materia.sim.SimSession;
+import materia.sim.SimShape;
 import materia.spatial.Pose2;
 import materia.spatial.Transform3;
-import nativekit.scene.Scene;
-import nativekit.sim.MotionType;
-import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimFrame;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimShape;
 
 class HumanSimTests {
   static function main():Void {
@@ -97,7 +97,7 @@ class HumanSimTests {
     targets.boxes.set("part", {center: partStart.copy(), halfExtents: [partHalf, partHalf, partHalf], yaw: 0.0});
     targets.boxes.set("table",
       {center: [placePoint[0], placePoint[1], surface - 0.05], halfExtents: [0.2, 0.2, 0.05], yaw: 0.0});
-    final objectsById:Map<String, nativekit.sim.SimObject> = Map();
+    final objectsById:Map<String, materia.sim.SimObject> = Map();
     objectsById.set("part", part);
     objectsById.set("table", table);
     final spec =
@@ -223,7 +223,7 @@ class HumanSimTests {
     final targets = JobTargets();
     targets.boxes.set("wide-part", {center: [0.9, 0, 1.10], halfExtents: [0.18, 0.08, 0.04], yaw: 0.0});
     targets.boxes.set("table", {center: [1.9, 0, 1.01], halfExtents: [0.3, 0.3, 0.05], yaw: 0.0});
-    final objects:Map<String, nativekit.sim.SimObject> = Map();
+    final objects:Map<String, materia.sim.SimObject> = Map();
     objects.set("wide-part", part);
     objects.set("table", table);
     final spec =

@@ -21,10 +21,10 @@ import materia.sensor.render.SceneLaserProfiler;
 import materia.sensor.render.SceneLaserProfiler.LaserCaptureStamp;
 import materia.sensor.render.SceneLaserSource;
 import nativekit.ffi.NativeKitTypes.WindowKind;
-import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneSnapshot;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import materia.scene.SceneRenderer;
+import materia.scene.SceneSnapshot;
+import materia.scene.SceneView;
+import materia.scene.Transform;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 import std.bytes.Bytes;
@@ -43,7 +43,7 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
       snapshot:SceneSnapshot,
       cameraWorld:Transform,
       stamp:LaserCaptureStamp,
-      ?captureView:SceneView):materia.sensor.LaserProfile {
+      ?captureView:SceneView):materia.sensor.laser.LaserProfile {
     final c = profiler.calibration;
     final view = captureView ?? SceneView();
     view.setViewProjection(viewProjection(cameraWorld));
@@ -277,20 +277,20 @@ class LaserSourceTests {
             final vz = n.x * u.y - n.y * u.x;
             final measured = packet.profile;
             final samples = measured.points;
-            final points:Array<materia.sensor.LaserProfile.LaserPoint> = [];
+            final points:Array<materia.sensor.laser.LaserProfile.LaserPoint> = [];
             for (index in 0...samples.length) {
               final p = samples[index];
               final noise = 0.00002 * Math.sin(index * 3.7 + measured.sequence);
-              points.push(materia.sensor.LaserProfile.LaserPoint(p.x + noise * vx, p.y + noise * vy,
+              points.push(materia.sensor.laser.LaserProfile.LaserPoint(p.x + noise * vx, p.y + noise * vy,
                 p.z + noise * vz));
             }
-            final noisy = materia.sensor.LaserProfile(measured.frame,
+            final noisy = materia.sensor.laser.LaserProfile(measured.frame,
               measured.sequence,
               measured.captureTime,
               measured.deliveryTime,
               measured.clock,
               points);
-            host.latest.set(id, materia.sensor.LaserDeliveryQueue.LaserDeliverySample(noisy, packet.context));
+            host.latest.set(id, materia.sensor.laser.LaserDeliveryQueue.LaserDeliverySample(noisy, packet.context));
             noisySequence = measured.sequence;
           }
         }

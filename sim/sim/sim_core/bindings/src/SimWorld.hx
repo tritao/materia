@@ -1,10 +1,10 @@
-package nativekit.sim;
+package materia.sim;
 
 import NativeKitScene;
 import NativeKitSim;
+import materia.scene.NodeId;
+import materia.scene.Scene;
 import materia.spatial.Transform3;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
 
 /** Thin typed Haxeon façade over an explicitly stepped simulation world. */
 class SimWorld implements std.Disposable {

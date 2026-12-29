@@ -14,7 +14,7 @@ import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.extensions.MateriaExtensions;
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.scene.SceneObjectData;
 import std.document.Document;

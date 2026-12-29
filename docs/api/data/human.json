@@ -4980,6 +4980,28 @@
      ]
     },
     {
+     "name": "WorkerSceneSurfaces",
+     "kind": "class",
+     "file": "sim/human/ui/src/HumanWorkerKind.hx",
+     "doc": "The worker editing surface of a scene.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<WorkerSceneSurface>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(owner:Null<SceneSurface>):Null<WorkerSceneSurface>",
+       "static": true,
+       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
+      }
+     ]
+    },
+    {
      "name": "WorkerVisualStore",
      "kind": "class",
      "file": "sim/human/ui/src/HumanWorkerKind.hx",

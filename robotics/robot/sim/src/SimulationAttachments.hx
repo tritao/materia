@@ -6,11 +6,11 @@ import materia.robot.runtime.NativeRuntimeEndpoint;
 import materia.robot.runtime.RobotContact;
 import materia.robot.runtime.RobotContactOtherKind;
 import materia.robot.runtime.RobotRuntime;
+import materia.sim.MotionType;
+import materia.sim.SimObject;
+import materia.sim.SimSession;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
-import nativekit.sim.MotionType;
-import nativekit.sim.SimObject;
-import nativekit.sim.SimSession;
 
 /** Thread axis, pitch, limits, socket ratio, and compliance for a simulated screw joint. */
 typedef ObjectScrewJointSpec = {

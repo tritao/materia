@@ -24,7 +24,7 @@ import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ProjectModel.ProjectLink;
 import materia.project.authoring.ProjectModel.ProjectVariant;
 import materia.project.authoring.ProjectReader;
-import nativekit.scene.HeadlessSceneRenderer;
+import materia.scene.HeadlessSceneRenderer;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;

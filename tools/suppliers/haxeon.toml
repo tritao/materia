@@ -1,4 +1,4 @@
-rootPackage = "sourcing"
+rootPackage = "materia.sourcing"
 dependencies = ["materia-machine-catalog", "materia-project"]
 
 [package]

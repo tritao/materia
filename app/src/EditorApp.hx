@@ -133,7 +133,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   public function lastFailureMessage():Null<String> return console.lastFailure;
   public function viewportWidthPx():Float return viewportWidth;
   public function isSimulationTransitioning():Bool return simState.isTransitioning();
-  public function previewBlockFor(level:nativekit.sim.SimulationFidelity):Null<String>
+  public function previewBlockFor(level:materia.sim.SimulationFidelity):Null<String>
     return simulation.previewBlock(level, session.surfaces.simulation);
   public function isKinematicPreviewOpen():Bool return simState.kinematicPreview != null;
   public function hasViewport():Bool return perspectiveViewport != null;
@@ -174,7 +174,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     get return simState.collisionSummary;
   }
   /** The level Preview runs: the user's choice while the open project supports it, else the first level it supports. */
-  public var previewFidelity:nativekit.sim.SimulationFidelity {
+  public var previewFidelity:materia.sim.SimulationFidelity {
     get return simState.resolvePreviewFidelity(simulation, session);
     set(level) {
       simState.chosenPreviewFidelity = level;

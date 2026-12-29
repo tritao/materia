@@ -1,13 +1,13 @@
-package codes.pt;
+package materia.codes.pt;
 
-import codes.pt.Rule.LegalText;
-import codes.pt.Rule.RuleResult;
 import materia.arch.FloorMeasure.FloorSpan;
 import materia.arch.Plan;
 import materia.bim.core.Opening;
 import materia.bim.core.Space;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
+import materia.codes.pt.Rule.LegalText;
+import materia.codes.pt.Rule.RuleResult;
 import std.collections.ReadonlyArray;
 
 /** Least areas in m² for a home with this many bedrooms, RGEU art. 66 and 67. */

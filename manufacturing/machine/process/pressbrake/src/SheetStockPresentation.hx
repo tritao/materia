@@ -1,6 +1,6 @@
 package materia.machine.process.pressbrake;
 
-import nativekit.scene.GeometryData;
+import materia.scene.GeometryData;
 
 /** Complete sheet geometry for one captured frame; later captures never mutate these meshes. */
 class SheetStockPresentation {

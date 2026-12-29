@@ -3,7 +3,7 @@ import materia.human.HumanLimb;
 import materia.human.HumanTargetBox;
 import materia.human.quality.MotionQuality;
 import materia.human.sim.HumanWorker;
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 
 /**
  * Holds one worker's job to the same rules wherever it runs: both arms inside the motion-quality limits

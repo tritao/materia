@@ -9,7 +9,7 @@ import materia.machine.pressbrake.planning.SheetGrip;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.motion.robot.ServoPlan.ServoPlanOptions;
-import nativekit.sim.SimSession;
+import materia.sim.SimSession;
 import materia.process.pressbrake.BendRunner;
 import materia.process.pressbrake.BendRunner.BendRunnerSettings;
 import materia.process.pressbrake.PressBrakeChannels;

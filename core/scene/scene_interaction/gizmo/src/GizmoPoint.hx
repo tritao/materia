@@ -1,4 +1,4 @@
-package nativekit.scene.gizmo;
+package materia.scene.gizmo;
 
 /** Logical viewport pixels and positive eye-space depth. */
 class GizmoPoint {
