@@ -73453,9 +73453,30 @@
        "final": true
       },
       {
+       "name": "MILLWORK_URI_PREFIX",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
+      },
+      {
+       "name": "sheetUri",
+       "kind": "method",
+       "signature": "(sheetIndex:Int):String",
+       "static": true,
+       "doc": "Durable source URI for 1-based nested millwork `sheetIndex` (e.g. `\"millwork://sheet/1\"`)."
+      },
+      {
+       "name": "parseSheetIndex",
+       "kind": "method",
+       "signature": "(uri:String):Null<Int>",
+       "static": true,
+       "doc": "Parses the 1-based sheet index from a `\"millwork://sheet/<n>\"` URI, or returns `null`."
       },
       {
        "name": "manifest",
@@ -73468,6 +73489,13 @@
        "kind": "method",
        "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "attachToScene",
+       "kind": "method",
+       "signature": "(scene:StockSimulationSceneSurface, planProvider:() -> Null<Plan>):Void",
+       "static": true,
+       "doc": "Registers the `\"millwork://\"` source resolver and live sheet-switcher inspector property on `scene`."
       },
       {
        "name": "buildFirstSheetPreview",
@@ -74004,8 +74032,14 @@
       {
        "name": "createStockSimulation",
        "kind": "method",
-       "signature": "(?jobPath:String, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
-       "doc": "Adds a stock simulation, of the `.job.hxon` at `jobPath` or of the built-in demo (or offered standalone session)."
+       "signature": "(?source:String, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
+       "doc": "Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session."
+      },
+      {
+       "name": "setStockSimulationSource",
+       "kind": "method",
+       "signature": "(id:String, source:Null<String>, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
+       "doc": "Updates the source URI (and optionally dimensions and label) of an existing stock simulation object in one undoable edit."
       },
       {
        "name": "setStockSimulationPosition",
@@ -75679,6 +75713,14 @@
      "doc": "Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia.",
      "fields": [
       {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<SheetWorkflowSession>",
+       "static": true,
+       "final": true,
+       "doc": "Document session extension slot holding the cutting-plan workflow state for this document."
+      },
+      {
        "name": "panel",
        "kind": "method",
        "signature": "(app:WorkbenchHost):View",
@@ -75711,6 +75753,39 @@
        "kind": "method",
        "signature": "(app:WorkbenchHost):Null<View>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetWorkflowSession",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/SheetWorkflowPanel.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "What the panel keeps per document session between frames.",
+     "fields": [
+      {
+       "name": "workflow",
+       "kind": "var",
+       "signature": ":Null<SheetWorkflowState>"
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":SheetPlanFiles",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -75751,6 +75826,20 @@
        "signature": ":String",
        "static": true,
        "final": true
+      },
+      {
+       "name": "SOURCE_EXTENSION_KEY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "SceneObjectData extension key storing a `.job.hxon` path or pluggable source URI (e.g. `\"millwork://sheet/1\"`)."
+      },
+      {
+       "name": "sourceOf",
+       "kind": "method",
+       "signature": "(extensions:Null<Map<String, String>>):Null<String>",
+       "static": true
       },
       {
        "name": "new",
@@ -75910,6 +75999,12 @@
        "static": true
       },
       {
+       "name": "sourceProperties",
+       "kind": "method",
+       "signature": "(scene:StockSimulationSceneSurface, id:String, source:String, prefix:String):Array<PropertyDescriptor>",
+       "static": true
+      },
+      {
        "name": "attach",
        "kind": "method",
        "signature": "(host:SceneRenderHost, id:String, session:StockSimulationSession):Void",
@@ -75996,8 +76091,14 @@
       {
        "name": "createStockSimulation",
        "kind": "method",
-       "signature": "(?jobPath:String, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
-       "doc": "Adds a stock simulation, of the `.job.hxon` at `jobPath` or of the built-in demo (or offered standalone session)."
+       "signature": "(?source:String, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
+       "doc": "Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session."
+      },
+      {
+       "name": "setStockSimulationSource",
+       "kind": "method",
+       "signature": "(id:String, source:Null<String>, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
+       "doc": "Updates the source URI (and optionally dimensions and label) of an existing stock simulation object in one undoable edit."
       },
       {
        "name": "setStockSimulationPosition",
@@ -76046,6 +76147,30 @@
        "signature": "()"
       },
       {
+       "name": "registerSourceResolver",
+       "kind": "method",
+       "signature": "(prefix:String, resolve:(String) -> Null<StockSimulationSession>):Void",
+       "doc": "Registers a resolver for source URIs starting with `prefix` (e.g. `\"millwork://\"`), tried before file loading."
+      },
+      {
+       "name": "registerSourcePropertyProvider",
+       "kind": "method",
+       "signature": "(prefix:String, provider:StockSourcePropertyProvider):Void",
+       "doc": "Registers extra inspector properties for stock simulation objects whose source starts with `prefix`."
+      },
+      {
+       "name": "sourceProperties",
+       "kind": "method",
+       "signature": "(scene:StockSimulationSceneSurface, id:String, source:String, prefix:String):Array<PropertyDescriptor>",
+       "doc": "Extra inspector properties supplied by any provider matching `source`."
+      },
+      {
+       "name": "clearSessions",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Disposes active sessions and overlays while retaining registered source resolvers for subsequent undo/redo."
+      },
+      {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void",
@@ -76054,19 +76179,19 @@
       {
        "name": "attach",
        "kind": "method",
-       "signature": "(id:String, session:StockSimulationSession, ?jobPath:String):Void",
+       "signature": "(id:String, session:StockSimulationSession, ?source:String):Void",
        "doc": "Makes `session` object `id`'s simulation and takes it over; a job's stays whatever the object's size."
       },
       {
        "name": "offer",
        "kind": "method",
-       "signature": "(jobPath:String, session:StockSimulationSession):Void",
-       "doc": "Takes `session` over until an object asks for `jobPath`, so the job is not compiled twice."
+       "signature": "(source:String, session:StockSimulationSession):Void",
+       "doc": "Takes `session` over until an object asks for `source`, so the program is not compiled twice."
       },
       {
        "name": "withdraw",
        "kind": "method",
-       "signature": "(jobPath:String):Void",
+       "signature": "(source:String):Void",
        "doc": "Disposes the offered session no object took."
       },
       {
@@ -76084,8 +76209,8 @@
       {
        "name": "getOrCreate",
        "kind": "method",
-       "signature": "(id:String, width:Float, height:Float, depth:Float, ?jobPath:String, ?load:(String) -> Null<StockSimulationSession>):StockSimulationSession",
-       "doc": "Object `id`'s simulation. With a `jobPath`, `load` reads it; when it gives\nnone, the object shows an offered standalone session or the demo until its path or size changes."
+       "signature": "(id:String, width:Float, height:Float, depth:Float, ?source:String, ?load:(String) -> Null<StockSimulationSession>):StockSimulationSession",
+       "doc": "Object `id`'s simulation. With a `source`, checks offered sessions, registered URI prefix resolvers, then `load`.\nWhen none produces a session, falls back to the built-in demo clamped to its valid block bounds so oversized\nunresolved objects never throw during scene reconciliation."
       },
       {
        "name": "remove",
@@ -76098,6 +76223,13 @@
        "signature": "(keep:(String) -> Bool):Void"
       }
      ]
+    },
+    {
+     "name": "StockSourcePropertyProvider",
+     "kind": "typedef",
+     "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
+     "alias": "(StockSimulationSceneSurface, String, String, String) -> Array<PropertyDescriptor>",
+     "doc": "Supplies additional inspector properties for stock simulations whose source matches a registered URI prefix."
     },
     {
      "name": "WireCutJobCapability",

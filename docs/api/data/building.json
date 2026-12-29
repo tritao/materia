@@ -1611,6 +1611,195 @@
      ]
     },
     {
+     "name": "BuildingHandover",
+     "kind": "class",
+     "file": "aec/building/src/BuildingHandover.hx",
+     "doc": "Unified, pure-data, Wasm-GC-safe handover pipeline for buildings and multi-building sites.\n\nSingle source of truth for:\n`FramingPipeline.run` -> `BuildingBudget.compute` -> `BuildingVerify.verifyPlan` ->\n`BuildingMillwork.analyze` (+ optional CNC G-code) -> `IfcExporter.exportBuilding` ->\n`DrawingSet.createDeliverySet` -> `Sheets.compose` -> `SheetDxf` / `SheetSvg` / `SheetPdf`.\n\nConsumed by disk-backed delivery packages (`BuildingPackage`, `BuildingCli`, `AecCommandHandler`)\nand in-memory browser PKZIP handover bundles (`aec/web` `AecWebExports`).",
+     "fields": [
+      {
+       "name": "ifcFileName",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Deterministic filename of the pure-data IFC4 STEP building model."
+      },
+      {
+       "name": "assemble",
+       "kind": "method",
+       "signature": "(plan:Plan, ?options:HandoverOptions):Result<BuildingHandoverResult, String>",
+       "static": true,
+       "doc": "Assemble all requested pure-data handover artifacts in memory for a single `Plan`."
+      },
+      {
+       "name": "assembleSite",
+       "kind": "method",
+       "signature": "(doc:SiteDocument, ?options:SiteHandoverOptions):Result<SiteHandoverResult, String>",
+       "static": true,
+       "doc": "Assemble pure-data handover artifacts in memory for a multi-building `SiteDocument`."
+      },
+      {
+       "name": "writeFiles",
+       "kind": "method",
+       "signature": "(directory:String, files:ReadonlyArray<HandoverFile>):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Write a list of `HandoverFile` artifacts atomically under `directory`, creating nested subdirectories."
+      },
+      {
+       "name": "ensureDirectory",
+       "kind": "method",
+       "signature": "(dir:Path):Result<Void, String>",
+       "static": true,
+       "doc": "Recursively ensure `dir` exists (works on host and Wasm virtual FS)."
+      },
+      {
+       "name": "computeRevision",
+       "kind": "method",
+       "signature": "(source:String):String",
+       "static": true,
+       "doc": "Deterministic SHA-256 revision stamp (`R-<10 hex>`) for a building source document."
+      },
+      {
+       "name": "computeSiteRevision",
+       "kind": "method",
+       "signature": "(doc:SiteDocument):String",
+       "static": true,
+       "doc": "Deterministic SHA-256 revision stamp (`S-<10 hex>`) for a multi-building `SiteDocument`."
+      },
+      {
+       "name": "sheetFileName",
+       "kind": "method",
+       "signature": "(number:String, title:String, fallbackId:String = \"sheet\"):String",
+       "static": true,
+       "doc": "Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet."
+      },
+      {
+       "name": "uniqueSheetFileName",
+       "kind": "method",
+       "signature": "(number:String, title:String, fallbackId:String, used:Map<String, Bool>):String",
+       "static": true,
+       "doc": "Returns a deduplicated `<number>-<slug>.dxf` filename across a sheet set."
+      },
+      {
+       "name": "sheetFileStems",
+       "kind": "method",
+       "signature": "(plan:Plan, pages:ReadonlyArray<Sheet>):Array<String>",
+       "static": true,
+       "doc": "Compute deduplicated filename stems (without extension) for composed sheets."
+      }
+     ]
+    },
+    {
+     "name": "BuildingHandoverResult",
+     "kind": "class",
+     "file": "aec/building/src/BuildingHandover.hx",
+     "doc": "Pure-data, in-memory building handover bundle shared by CLI, MCP, and `aec/web`.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "pipeline",
+       "kind": "var",
+       "signature": ":FramingPipelineResult",
+       "final": true
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": ":BuildingBudget",
+       "final": true
+      },
+      {
+       "name": "verify",
+       "kind": "var",
+       "signature": ":Null<BuildingVerifyResult>",
+       "final": true
+      },
+      {
+       "name": "millwork",
+       "kind": "var",
+       "signature": ":BuildingMillworkReport",
+       "final": true
+      },
+      {
+       "name": "cncDialect",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ifcText",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sheets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Sheet>",
+       "final": true
+      },
+      {
+       "name": "sheetStems",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":ReadonlyArray<HandoverFile>",
+       "final": true
+      },
+      {
+       "name": "sheetCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Number of composed drawing sheets."
+      },
+      {
+       "name": "file",
+       "kind": "method",
+       "signature": "(path:String):Null<HandoverFile>",
+       "doc": "Look up one assembled artifact by relative path."
+      },
+      {
+       "name": "filePaths",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Relative paths of all assembled artifacts in deterministic order."
+      },
+      {
+       "name": "toZipEntries",
+       "kind": "method",
+       "signature": "():Array<ZipEntry>",
+       "doc": "Convert all assembled artifacts into in-memory PKZIP entries."
+      },
+      {
+       "name": "renderDrawingsPdf",
+       "kind": "method",
+       "signature": "():Result<Bytes, String>",
+       "doc": "Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String, plan:Plan, pipeline:FramingPipelineResult, budget:BuildingBudget, verify:Null<BuildingVerifyResult>, millwork:BuildingMillworkReport, cncDialect:String, ifcText:Null<String>, sheets:ReadonlyArray<Sheet>, sheetStems:ReadonlyArray<String>, files:ReadonlyArray<HandoverFile>)",
+       "doc": "Pure-data, in-memory building handover bundle shared by CLI, MCP, and `aec/web`."
+      }
+     ]
+    },
+    {
      "name": "BuildingMillwork",
      "kind": "class",
      "file": "aec/building/src/BuildingMillwork.hx",
@@ -1816,9 +2005,9 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(plan:Plan, revision:String = \"\", ?catalog:SupplyCatalog, includeSvg:Bool = true, includeDxf:Bool = true, includeIfc:Bool = true):Result<BuildingPackageResult, String>",
+       "signature": "(plan:Plan, revision:String = \"\", ?catalog:SupplyCatalog, includeSvg:Bool = true, includeDxf:Bool = true, includeIfc:Bool = true, cncDialect:String = \"\"):Result<BuildingPackageResult, String>",
        "static": true,
-       "doc": "Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, and BOM\nin memory from `plan`."
+       "doc": "Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, BOM,\nand millwork (plus optional CNC G-code when `cncDialect` is set) in memory from `plan`."
       },
       {
        "name": "renderDrawingsPdf",
@@ -1844,7 +2033,7 @@
       {
        "name": "write",
        "kind": "method",
-       "signature": "(house:String, directory:String):Result<String, String>",
+       "signature": "(house:String, directory:String, cncDialect:String = \"\"):Result<String, String>",
        "static": true
       }
      ]
@@ -2595,6 +2784,174 @@
        "signature": "(code:String):String",
        "static": true,
        "doc": "Format a framing audit code such as `LIP_NOTCH` into words: `\"Lip notch\"`."
+      }
+     ]
+    },
+    {
+     "name": "HandoverFile",
+     "kind": "class",
+     "file": "aec/building/src/BuildingHandover.hx",
+     "doc": "One pure-data artifact produced by `BuildingHandover` (UTF-8 text or binary bytes).",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mimeType",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "bytes",
+       "kind": "var",
+       "signature": ":Null<Bytes>",
+       "final": true
+      },
+      {
+       "name": "isBinary",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when the artifact carries binary bytes (e.g. PDF/A-2b) rather than UTF-8 text."
+      },
+      {
+       "name": "toBytes",
+       "kind": "method",
+       "signature": "():Bytes",
+       "doc": "Raw payload bytes suitable for PKZIP archiving or atomic disk output."
+      },
+      {
+       "name": "ofText",
+       "kind": "method",
+       "signature": "(path:String, text:String, mimeType:String, use:String = \"\"):HandoverFile",
+       "static": true,
+       "doc": "Construct a UTF-8 text handover artifact."
+      },
+      {
+       "name": "ofBytes",
+       "kind": "method",
+       "signature": "(path:String, bytes:Bytes, mimeType:String, use:String = \"\"):HandoverFile",
+       "static": true,
+       "doc": "Construct a binary handover artifact."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, mimeType:String, use:String, text:Null<String> = null, bytes:Null<Bytes> = null)",
+       "doc": "One pure-data artifact produced by `BuildingHandover` (UTF-8 text or binary bytes)."
+      }
+     ]
+    },
+    {
+     "name": "HandoverOptions",
+     "kind": "class",
+     "file": "aec/building/src/BuildingHandover.hx",
+     "doc": "Configuration for `BuildingHandover.assemble`.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Revision identifier; derived deterministically from document SHA-256 when empty."
+      },
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":Null<SupplyCatalog>",
+       "final": true,
+       "doc": "Optional `SupplyCatalog` for catalog-backed pricing."
+      },
+      {
+       "name": "cncDialect",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Optional CNC router post dialect (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`)."
+      },
+      {
+       "name": "includePdf",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include combined multi-page PDF/A-2b `drawings.pdf`."
+      },
+      {
+       "name": "includePerSheetPdf",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include individual per-sheet PDF/A-2b files under `sheets/<stem>.pdf`."
+      },
+      {
+       "name": "includeSvg",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include per-sheet vector SVG files under `sheets/<stem>.svg`."
+      },
+      {
+       "name": "includeDxf",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include per-sheet AutoCAD R12 DXF files under `sheets/<stem>.dxf` (and nested millwork DXFs)."
+      },
+      {
+       "name": "includeIfc",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include pure-data IFC4 STEP `model.ifc`."
+      },
+      {
+       "name": "includeMillwork",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include cabinetry/millwork analysis and export artifacts (`millwork/*` and optional `millwork/cnc/*`)."
+      },
+      {
+       "name": "includeBudgetCsv",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include reconciled `budget.csv` in the assembled file list."
+      },
+      {
+       "name": "includeVerify",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Run `BuildingVerify.verifyPlan` and populate `result.verify`."
+      },
+      {
+       "name": "strictSheets",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Fail immediately on any sheet layout/DXF/PDF issue instead of skipping invalid sheets."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String = \"\", catalog:Null<SupplyCatalog> = null, cncDialect:String = \"\", includePdf:Bool = true, includePerSheetPdf:Bool = false, includeSvg:Bool = false, includeDxf:Bool = true, includeIfc:Bool = true, includeMillwork:Bool = true, includeBudgetCsv:Bool = true, includeVerify:Bool = true, strictSheets:Bool = false)",
+       "doc": "Configuration for `BuildingHandover.assemble`."
       }
      ]
     },
@@ -4823,6 +5180,116 @@
      ]
     },
     {
+     "name": "SiteHandoverOptions",
+     "kind": "class",
+     "file": "aec/building/src/BuildingHandover.hx",
+     "doc": "Configuration for `BuildingHandover.assembleSite`.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Revision identifier; derived deterministically from site + building sources when empty."
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Housing assembly pricing mode (`\"self\"` or `\"hired\"`)."
+      },
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":Null<SupplyCatalog>",
+       "final": true,
+       "doc": "Optional `SupplyCatalog` for catalog-backed pricing."
+      },
+      {
+       "name": "includeVerify",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Run `BuildingVerify.verifySiteDocument` and populate `result.verify`."
+      },
+      {
+       "name": "sourceText",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional original site HXON source text to include as `site.hxon`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String = \"\", option:String = \"self\", catalog:Null<SupplyCatalog> = null, includeVerify:Bool = true, sourceText:Null<String> = null)",
+       "doc": "Configuration for `BuildingHandover.assembleSite`."
+      }
+     ]
+    },
+    {
+     "name": "SiteHandoverResult",
+     "kind": "class",
+     "file": "aec/building/src/BuildingHandover.hx",
+     "doc": "Pure-data, in-memory multi-building site handover bundle shared by CLI, MCP, and `aec/web`.",
+     "fields": [
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":ReadonlyArray<HandoverFile>",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "siteCheck",
+       "kind": "var",
+       "signature": ":SiteCheck",
+       "final": true
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": ":SiteBudget",
+       "final": true
+      },
+      {
+       "name": "verify",
+       "kind": "var",
+       "signature": ":Null<BuildingVerifyResult>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String, siteCheck:SiteCheck, budget:SiteBudget, verify:Null<BuildingVerifyResult>, files:Array<HandoverFile>)"
+      },
+      {
+       "name": "file",
+       "kind": "method",
+       "signature": "(path:String):Null<HandoverFile>",
+       "doc": "Look up one assembled site artifact by relative path."
+      },
+      {
+       "name": "filePaths",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Relative paths of all assembled site artifacts in deterministic order."
+      },
+      {
+       "name": "toZipEntries",
+       "kind": "method",
+       "signature": "():Array<ZipEntry>",
+       "doc": "Convert all assembled site artifacts into in-memory PKZIP entries."
+      }
+     ]
+    },
+    {
      "name": "SiteInput",
      "kind": "class",
      "file": "aec/building/src/SiteDocument.hx",
@@ -6723,9 +7190,16 @@
        "doc": "Optional subset of handover formats to include (`\"pdf\"`, `\"svg\"`, `\"dxf\"`, `\"ifc\"`). Defaults to all four."
       },
       {
+       "name": "cnc_dialect",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional CNC G-code post dialect (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`). When set, also emits `millwork/cnc/*.nc` and `millwork/cnc/cnc-summary.csv`."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_dir:String, catalog_path:Null<String> = null, formats:Null<Array<String>> = null)",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_dir:String, catalog_path:Null<String> = null, formats:Null<Array<String>> = null, cnc_dialect:Null<String> = null)",
        "doc": "Parameters for `aec.export_package`. Provide `path` or `source`, plus `output_dir`."
       }
      ]

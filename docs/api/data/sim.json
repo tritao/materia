@@ -3943,7 +3943,7 @@
       {
        "name": "syncBlueprintScene",
        "kind": "method",
-       "signature": "(host:BlueprintOpenHost, bpSession:BlueprintAssemblySession, target:BlueprintSceneTarget):Void",
+       "signature": "(host:BlueprintOpenHost, bpSession:BlueprintAssemblySession, target:SceneEditSurface):Void",
        "static": true
       },
       {
@@ -6636,10 +6636,15 @@
     },
     {
      "name": "BlueprintHostService",
-     "kind": "interface",
+     "kind": "class",
      "file": "sim/sim/blueprint/ui/src/BlueprintHostService.hx",
      "doc": "What the host offers the assembly workbench beyond the document's `BlueprintAssemblySession`.",
      "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(opener:() -> BlueprintOpenHost, drafts:() -> FamilyProjectSession, variants:() -> ProjectVariantSessionSurface, hooks:ProjectVariantModelHooks)"
+      },
       {
        "name": "retryBlueprintRegistry",
        "kind": "method",
@@ -8682,7 +8687,7 @@
       {
        "name": "installBlueprintScene",
        "kind": "method",
-       "signature": "(install:BlueprintSceneInstall):BlueprintSceneTarget"
+       "signature": "(install:BlueprintSceneInstall):SceneEditSurface"
       },
       {
        "name": "applyBlueprintAssembly",
@@ -9964,39 +9969,6 @@
       }
      ],
      "doc": "Parameters passed when installing a prepared blueprint assembly scene onto a `BlueprintOpenHost`."
-    },
-    {
-     "name": "BlueprintSceneTarget",
-     "kind": "interface",
-     "file": "sim/sim/blueprint/ui/src/BlueprintDocumentOpeners.hx",
-     "doc": "Live scene target returned when installing a compiled blueprint assembly onto a `BlueprintOpenHost`.",
-     "fields": [
-      {
-       "name": "sceneSurface",
-       "kind": "var",
-       "signature": "(get, never):SceneSurface"
-      },
-      {
-       "name": "hasObject",
-       "kind": "method",
-       "signature": "(id:String):Bool"
-      },
-      {
-       "name": "copyVisibilityOnto",
-       "kind": "method",
-       "signature": "(records:Array<SceneObjectData>):Void"
-      },
-      {
-       "name": "replaceGeneratedGeometry",
-       "kind": "method",
-       "signature": "(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void"
-      },
-      {
-       "name": "setOccurrenceTransforms",
-       "kind": "method",
-       "signature": "(transforms:Array<{id:String, rotation:Array<Float>, x:Float, y:Float, z:Float}>):Void"
-      }
-     ]
     },
     {
      "name": "BlueprintSectionFaces",
@@ -11291,46 +11263,6 @@
      "doc": "Real-time colliding or near-clearance occurrence pair detected during 60fps constrained drag."
     },
     {
-     "name": "EditorBlueprintHostService",
-     "kind": "class",
-     "file": "sim/sim/blueprint/ui/src/EditorBlueprintHostService.hx",
-     "implements": [
-      "BlueprintHostService"
-     ],
-     "doc": "The assembly workbench's services over the surfaces of the document in front.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(opener:() -> BlueprintOpenHost, drafts:() -> FamilyProjectSession, variants:() -> ProjectVariantSessionSurface, hooks:ProjectVariantModelHooks)"
-      },
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "(host:WorkbenchHost, service:EditorBlueprintHostService):Void",
-       "static": true
-      },
-      {
-       "name": "retryBlueprintRegistry",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Loads the component registry again after it failed, and evaluates the open assembly with it."
-      },
-      {
-       "name": "createVariantModel",
-       "kind": "method",
-       "signature": "():ProjectVariantModel",
-       "doc": "Makes the host's variant view-model, wired to its document and simulation. Called once per host."
-      },
-      {
-       "name": "familyDraft",
-       "kind": "method",
-       "signature": "():Null<FamilyPublishDraft>",
-       "doc": "The draft that publishes the open part as a family; null unless the open project links the part."
-      }
-     ]
-    },
-    {
      "name": "EditorBlueprintOpenHost",
      "kind": "class",
      "file": "sim/sim/blueprint/ui/src/EditorBlueprintOpenHost.hx",
@@ -11388,7 +11320,7 @@
       {
        "name": "installBlueprintScene",
        "kind": "method",
-       "signature": "(install:BlueprintSceneInstall):BlueprintSceneTarget"
+       "signature": "(install:BlueprintSceneInstall):SceneEditSurface"
       },
       {
        "name": "applyBlueprintAssembly",

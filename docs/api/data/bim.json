@@ -14453,6 +14453,71 @@
      ]
     },
     {
+     "name": "FloorGroupDrag",
+     "kind": "class",
+     "file": "aec/bim/ui/src/FloorPlanGestures.hx",
+     "fields": [
+      {
+       "name": "moved",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "remove",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "vector",
+       "kind": "var",
+       "signature": ":DraftVector",
+       "final": true
+      },
+      {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":TransformSnap",
+       "final": true
+      },
+      {
+       "name": "selection",
+       "kind": "var",
+       "signature": ":TransformSelection",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(vector:DraftVector, targets:TransformSnap, selection:TransformSelection, id:String, pointer:GroupDragPointer)"
+      }
+     ]
+    },
+    {
      "name": "FloorPlanAnnotations",
      "kind": "class",
      "file": "aec/bim/ui/src/FloorPlanAnnotations.hx",
@@ -14794,6 +14859,225 @@
      ]
     },
     {
+     "name": "FloorPlanGestures",
+     "kind": "class",
+     "file": "aec/bim/ui/src/FloorPlanGestures.hx",
+     "doc": "Pointer gesture state transitions and tool dispatch for `FloorPlanView`.",
+     "fields": [
+      {
+       "name": "isGestureActive",
+       "kind": "method",
+       "signature": "(state:FloorPlanState):Bool",
+       "static": true
+      },
+      {
+       "name": "activeCursor",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, tool:String):Null<NativeCursorShape>",
+       "static": true
+      },
+      {
+       "name": "cancelAll",
+       "kind": "method",
+       "signature": "(state:FloorPlanState):Void",
+       "static": true
+      },
+      {
+       "name": "applyHover",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, hit:HoverHit):Void",
+       "static": true
+      },
+      {
+       "name": "frameFor",
+       "kind": "method",
+       "signature": "(editor:ArchitectureSession, level:Storey, width:Float, height:Float):PlanFrame",
+       "static": true
+      },
+      {
+       "name": "beginFeatureDrag",
+       "kind": "method",
+       "signature": "(plan:Plan, frame:PlanFrame, feature:PlanFeature, pointer:DragPointer, ?roomId:String, shift:Bool = false):FloorPlanEdit",
+       "static": true,
+       "doc": "Creates the appropriate `FloorPlanEdit` drag session for a picked plan handle feature."
+      },
+      {
+       "name": "stepGroupBox",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, plan:Plan, activeSelection:TransformSelection, x:Float, y:Float):Bool",
+       "static": true,
+       "doc": "Updates a transform marquee box drag in local plan coordinates. Returns true if a box gesture was active."
+      },
+      {
+       "name": "finishGroupBox",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, activeSelection:TransformSelection):Void",
+       "static": true,
+       "doc": "Finalises a transform marquee box drag and clears transient box state."
+      },
+      {
+       "name": "stepGroupDrag",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, activeSelection:TransformSelection, guides:Array<PlanGuide>, vx:Float, vy:Float, keys:GroupDragKeys):Bool",
+       "static": true,
+       "doc": "Updates a transform group drag in viewport coordinates. Returns true if a group drag was active."
+      },
+      {
+       "name": "finishGroupDrag",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, activeSelection:TransformSelection):Void",
+       "static": true,
+       "doc": "Finalises a transform group drag, toggling off click-only re-selections, and clears transient drag state."
+      },
+      {
+       "name": "stepPlanDrag",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, vx:Float, vy:Float, layoutX:Float, layoutY:Float):Bool",
+       "static": true,
+       "doc": "Advances an active `FloorPlanEdit` drag once the pointer crosses the 3px click threshold.\nReturns true if `state.pending` needs animation tracking."
+      },
+      {
+       "name": "onScroll",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, editor:ArchitectureSession, bounds:ResolvedLayoutItem, event:UiEvent):Bool",
+       "static": true
+      },
+      {
+       "name": "onPointerDown",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, editor:ArchitectureSession, scene:SceneSurface, bounds:ResolvedLayoutItem, event:UiEvent):Bool",
+       "static": true,
+       "doc": "Handles pointer-down on the floor plan. Returns true when the pointer should be captured."
+      },
+      {
+       "name": "onPointerMove",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, editor:ArchitectureSession, scene:SceneSurface, bounds:Null<ResolvedLayoutItem>, event:UiEvent):Bool",
+       "static": true,
+       "doc": "Handles pointer-move on the floor plan. Returns true when `state.pending` should be tracked for animation."
+      },
+      {
+       "name": "onPointerUp",
+       "kind": "method",
+       "signature": "(state:FloorPlanState, editor:ArchitectureSession, scene:SceneSurface, bounds:Null<ResolvedLayoutItem>, event:UiEvent):Void",
+       "static": true,
+       "doc": "Handles pointer-up on the floor plan, flushing and committing any active gesture."
+      }
+     ]
+    },
+    {
+     "name": "FloorPlanHitTest",
+     "kind": "class",
+     "file": "aec/bim/ui/src/FloorPlanHitTest.hx",
+     "doc": "Pure spatial picking and hit-testing queries for 2D floor plans.",
+     "fields": [
+      {
+       "name": "WALL_BESIDE_PIPE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Pixels across a wall that leave room to click it on both sides of a pipe, which takes 4 on each side."
+      },
+      {
+       "name": "normalizePlanSelection",
+       "kind": "method",
+       "signature": "(selectedId:String):String",
+       "static": true,
+       "doc": "Normalises derived opening trim/frame scene IDs back to their authored opening scene ID."
+      },
+      {
+       "name": "selectedSpace",
+       "kind": "method",
+       "signature": "(level:Storey, selectedId:String, localRoom:String = \"\"):Null<Space>",
+       "static": true,
+       "doc": "Resolves the currently selected room space on `level` from scene selection and plan-local room ID."
+      },
+      {
+       "name": "shownRoutes",
+       "kind": "method",
+       "signature": "(plan:Plan, servicesVisible:Bool, tool:String):Null<ServiceRoutes>",
+       "static": true,
+       "doc": "The service routes that the plan shows: those of the 3D view, while they matter to the active tool."
+      },
+      {
+       "name": "pickMidpoint",
+       "kind": "method",
+       "signature": "(plan:Plan, routes:Null<ServiceRoutes>, frame:PlanFrame, selectedId:String, x:Float, y:Float):Null<MidpointHit>",
+       "static": true,
+       "doc": "The segment whose `+` midpoint grip is under the pointer."
+      },
+      {
+       "name": "cabinetsAt",
+       "kind": "method",
+       "signature": "(level:Storey, target:Null<String>, wx:Float, wy:Float):Null<Wall>",
+       "static": true,
+       "doc": "The wall whose cabinets are under the pointer. `target` is the element that the plan has there."
+      },
+      {
+       "name": "pickPipe",
+       "kind": "method",
+       "signature": "(routes:Null<ServiceRoutes>, frame:PlanFrame, target:Null<String>, x:Float, y:Float):Null<ServiceSegment>",
+       "static": true,
+       "doc": "The route segment under the pointer. Floors, decks and cabinets give way to it, openings do not. Pipes often run\nalong the middle of a wall, so a wall gives way only where it is drawn wide enough to be clicked beside the pipe."
+      },
+      {
+       "name": "pickStructuralMember",
+       "kind": "method",
+       "signature": "(plan:Plan, level:Storey, wx:Float, wy:Float):Null<String>",
+       "static": true,
+       "doc": "First stair, column or beam hit at world coordinates `(wx, wy)`."
+      },
+      {
+       "name": "removalTarget",
+       "kind": "method",
+       "signature": "(plan:Plan, routes:Null<ServiceRoutes>, frame:PlanFrame, x:Float, y:Float):Null<String>",
+       "static": true,
+       "doc": "The ID of what the Remove tool takes at the pointer, or null where there is nothing. Stairs, columns and beams come\nfirst, then what Select would pick there: service points, pipes, cabinets and the other elements of the plan."
+      },
+      {
+       "name": "pickHandle",
+       "kind": "method",
+       "signature": "(probe:PlanProbe):Null<PlanHandleHit>",
+       "static": true,
+       "doc": "Handles of the selection come before the service points, which can be anywhere on the storey."
+      },
+      {
+       "name": "pickSelectionHandle",
+       "kind": "method",
+       "signature": "(plan:Plan, floorIndex:Int, frame:PlanFrame, room:Null<Space>, selectedId:String, x:Float, y:Float):Null<PlanHandleHit>",
+       "static": true,
+       "doc": "Picks an interactive handle belonging to the current selection (polygon corner, wall, opening, cabinet, or room)."
+      },
+      {
+       "name": "pickTag",
+       "kind": "method",
+       "signature": "(probe:PlanProbe, showTags:Bool, checkPolygonLabels:Bool):Null<OpeningTag>",
+       "static": true,
+       "doc": "Picks a visible opening tag, giving priority to selected polygon dimension labels when active."
+      },
+      {
+       "name": "resizeCursor",
+       "kind": "method",
+       "signature": "(horizontal:Bool):NativeCursorShape",
+       "static": true
+      },
+      {
+       "name": "handleCursor",
+       "kind": "method",
+       "signature": "(feature:PlanFeature):NativeCursorShape",
+       "static": true
+      },
+      {
+       "name": "resolveHover",
+       "kind": "method",
+       "signature": "(probe:PlanProbe, options:HoverOptions):HoverHit",
+       "static": true,
+       "doc": "Pure hover hit resolution for Select mode (handle/tag/member/midpoint/pipe/element/room)."
+      }
+     ]
+    },
+    {
      "name": "FloorPlanOverlays",
      "kind": "class",
      "file": "aec/bim/ui/src/FloorPlanOverlays.hx",
@@ -15035,7 +15319,7 @@
       {
        "name": "tagDrag",
        "kind": "var",
-       "signature": ":Null<{base:Plan, frame:PlanFrame, tag:OpeningTag, x:Float, y:Float}>"
+       "signature": ":Null<TagDragState>"
       },
       {
        "name": "tagDx",
@@ -15055,7 +15339,7 @@
       {
        "name": "groupBox",
        "kind": "var",
-       "signature": ":Null<{add:Bool, frame:PlanFrame, selection:TransformSelection, x:Float, y:Float}>"
+       "signature": ":Null<GroupBoxState>"
       },
       {
        "name": "box",
@@ -15285,6 +15569,141 @@
        "name": "inspectFramingFinding",
        "kind": "method",
        "signature": "(state:ArchitectureSession, scene:SceneSurface, index:Int):Void"
+      }
+     ]
+    },
+    {
+     "name": "GroupBoxState",
+     "kind": "typedef",
+     "file": "aec/bim/ui/src/FloorPlanGestures.hx",
+     "fields": [
+      {
+       "name": "add",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":PlanFrame"
+      },
+      {
+       "name": "selection",
+       "kind": "var",
+       "signature": ":TransformSelection"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "GroupDragKeys",
+     "kind": "typedef",
+     "file": "aec/bim/ui/src/FloorPlanGestures.hx",
+     "fields": [
+      {
+       "name": "alt",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "shift",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "snap",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "GroupDragPointer",
+     "kind": "typedef",
+     "file": "aec/bim/ui/src/FloorPlanGestures.hx",
+     "fields": [
+      {
+       "name": "remove",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "HoverHit",
+     "kind": "class",
+     "file": "aec/bim/ui/src/FloorPlanHitTest.hx",
+     "doc": "Result of resolving a pointer hover over a floor plan in Select mode.",
+     "fields": [
+      {
+       "name": "hotId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "hotHandle",
+       "kind": "var",
+       "signature": ":Null<Rect>",
+       "final": true
+      },
+      {
+       "name": "cursor",
+       "kind": "var",
+       "signature": ":Null<NativeCursorShape>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(hotId:Null<String> = null, hotHandle:Null<Rect> = null, cursor:Null<NativeCursorShape> = null)",
+       "doc": "Result of resolving a pointer hover over a floor plan in Select mode."
+      }
+     ]
+    },
+    {
+     "name": "HoverOptions",
+     "kind": "typedef",
+     "file": "aec/bim/ui/src/FloorPlanHitTest.hx",
+     "fields": [
+      {
+       "name": "dimensionHit",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "editable",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showTags",
+       "kind": "var",
+       "signature": ":Bool"
       }
      ]
     },
@@ -15728,6 +16147,23 @@
        "name": "build",
        "kind": "method",
        "signature": "(editor:ArchitectureSession):View"
+      }
+     ]
+    },
+    {
+     "name": "MidpointHit",
+     "kind": "typedef",
+     "file": "aec/bim/ui/src/FloorPlanHitTest.hx",
+     "fields": [
+      {
+       "name": "rect",
+       "kind": "var",
+       "signature": ":Rect"
+      },
+      {
+       "name": "segment",
+       "kind": "var",
+       "signature": ":ServiceSegment"
       }
      ]
     },
@@ -16624,6 +17060,23 @@
      "doc": "Optional camera, reference storeys, columns, site, and guides for `PlanFrame`."
     },
     {
+     "name": "PlanHandleHit",
+     "kind": "typedef",
+     "file": "aec/bim/ui/src/FloorPlanHitTest.hx",
+     "fields": [
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":PlanFeature"
+      },
+      {
+       "name": "rect",
+       "kind": "var",
+       "signature": ":Rect"
+      }
+     ]
+    },
+    {
      "name": "PlanHandles",
      "kind": "class",
      "file": "aec/bim/ui/src/PlanHandles.hx",
@@ -17143,6 +17596,68 @@
        "kind": "method",
        "signature": "(deltaSeconds:Float):Bool",
        "doc": "Advances by a non-negative duration and returns whether it remains active."
+      }
+     ]
+    },
+    {
+     "name": "PlanProbe",
+     "kind": "class",
+     "file": "aec/bim/ui/src/FloorPlanHitTest.hx",
+     "doc": "A pointer position on a floor plan and what a pick there is made against.",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "floorIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":PlanFrame",
+       "final": true
+      },
+      {
+       "name": "selectedId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "routes",
+       "kind": "var",
+       "signature": ":Null<ServiceRoutes>",
+       "final": true
+      },
+      {
+       "name": "room",
+       "kind": "var",
+       "signature": ":Null<Space>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:Plan, floorIndex:Int, frame:PlanFrame, selectedId:String, x:Float, y:Float, routes:Null<ServiceRoutes> = null, room:Null<Space> = null)",
+       "doc": "A pointer position on a floor plan and what a pick there is made against."
       }
      ]
     },
@@ -18801,6 +19316,38 @@
        "kind": "method",
        "signature": "(state:ArchitectureSession, data:SurveyImport, tokens:ThemeTokens, style:LayoutStyle):View",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "TagDragState",
+     "kind": "typedef",
+     "file": "aec/bim/ui/src/FloorPlanGestures.hx",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Plan"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":PlanFrame"
+      },
+      {
+       "name": "tag",
+       "kind": "var",
+       "signature": ":OpeningTag"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },

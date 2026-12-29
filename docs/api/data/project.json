@@ -19746,15 +19746,41 @@
        "signature": ":Null<WorkerObjectData>"
       },
       {
-       "name": "jobPath",
+       "name": "extensions",
        "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "The `.job.hxon` a stock simulation cuts; null for other objects and the built-in demo."
+       "signature": ":Null<Map<String, String>>",
+       "doc": "Domain-owned string metadata keyed by namespaced ID (e.g. `\"materia.stock.source\"`)."
       },
       {
        "name": "new",
        "kind": "method",
        "signature": "()"
+      },
+      {
+       "name": "extension",
+       "kind": "method",
+       "signature": "(key:String):Null<String>",
+       "doc": "Returns the string value stored under `key`, or `null` when absent."
+      },
+      {
+       "name": "setExtension",
+       "kind": "method",
+       "signature": "(key:String, value:Null<String>):Void",
+       "doc": "Stores `value` under `key`, or removes `key` (clearing the map when empty) when `value` is `null`."
+      },
+      {
+       "name": "copyExtensions",
+       "kind": "method",
+       "signature": "(source:Null<Map<String, String>>):Null<Map<String, String>>",
+       "static": true,
+       "doc": "Returns a shallow copy of `source`, normalizing an empty map to `null`."
+      },
+      {
+       "name": "sameExtensions",
+       "kind": "method",
+       "signature": "(a:Null<Map<String, String>>, b:Null<Map<String, String>>):Bool",
+       "static": true,
+       "doc": "Value equality for nullable extension maps, treating `null` and an empty map as equal."
       }
      ]
     },
