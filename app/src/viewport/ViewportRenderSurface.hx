@@ -5,6 +5,7 @@ import haxeon.editor.ViewportLook;
 import haxeon.platform.window.SurfaceFrameStep;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
+import haxeon.ui.FontCollection;
 import haxeon.ui.GraphicsSurface;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -21,26 +22,14 @@ import haxeon.ui.core.ViewRoot;
 import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.CanonicalJson;
+import materia.scene.ScenePoseOverride;
 import materia.scene.SceneRenderer;
 import materia.scene.SceneView;
 import materia.scene.Transform;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
-import materia.sim.ui.RobotViewportOverlayLayer;
-import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
-import materia.sim.ui.ViewportRobotAnnotations;
 import materia.spatial.Vec3;
 import std.bytes.Bytes;
 import std.json.JsonValue;
 import std.time.Clock;
-
-private class ViewportAnnotationVisibilityAdapter implements RobotAnnotationVisibility {
-  public function new(final annotations:ViewportAnnotations) {}
-
-  public function linksVisible():Bool return annotations.linksVisible();
-  public function mountVisible(robot:String, sensor:String):Bool return annotations.mountVisible(robot, sensor);
-  public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
-}
 
 /**
  * GPU render surface lifecycle, offscreen image submission, render-thread watching,
@@ -131,7 +120,7 @@ class ViewportRenderSurface {
     + vp.parameterKey() + ":" + vp.runtimeRevision + ":" + vp.presentationRevision + ":"
     + vp.scene.cad.part?.overlaySketch?.id + ":cosmetic:" + vp.cosmeticThreadsVisible + ":overlays:"
     + vp.overlaysVisible
-    + ":annotations:" + vp.annotations.key() + ":" + vp.annotationSourceRevision + ":" + vp.sliceRevision + ":"
+    + ":annotations:" + vp.annotations.key() + ":" + vp.sliceRevision + ":"
     + vp.sectionClip.revision + ":section:" + sectionRevision(vp) + ":" + vp.sketchDragRevision + ":"
     + vp.scene.cad.sketchRevision() + ":" + vp.scene.cad.sketchPreviewRevision() + ":" + vp.assemblyDragRevision
     + ":hover:"
@@ -183,7 +172,7 @@ class ViewportRenderSurface {
   }
 
   public function setSimulationState(vp:EditorPerspectiveViewport, active:Bool,
-      poses:Array<SimulationPoseVisual>, revision:Int, ?robots:Array<SimulationRobotVisual>):Void {
+      poses:Array<ScenePoseOverride>, revision:Int):Void {
     if (active && vp.offsetOriginal != null) vp.cancelPresentationOffsetEdit();
     vp.simulationActive = active;
     vp.simulationPoses = poses == null ? [] : poses.copy();
@@ -197,7 +186,6 @@ class ViewportRenderSurface {
         }
       }
     }
-    vp.annotationRobots = ViewportRobotAnnotations.measured(robots ?? []);
   }
 
   public function paintCollisions(vp:EditorPerspectiveViewport, canvas:Canvas, width:Float, height:Float):Void {
@@ -208,16 +196,21 @@ class ViewportRenderSurface {
       occlusionView(vp, projection), width, height);
   }
 
-  public function paintSensors(vp:EditorPerspectiveViewport, canvas:Canvas, width:Float, height:Float):Void {
-    if (!vp.overlaysVisible || !vp.annotations.any() || vp.annotationRobots.length == 0) return;
-    final projection = vp.camera.viewProjection(width / Math.max(1.0, height));
-    final view = occlusionView(vp, projection);
-    final isVisible:Null<(Vec3, Float, Float, Float, Float) -> Bool> = view == null ? null
-      : (world, screenX, screenY, w, h) -> vp.overlays.visible(view, world, screenX, screenY, w, h);
-    final layer = RobotViewportOverlayLayer.forScene(vp.scene);
-    layer.sync(true, vp.annotationRobots, ViewportAnnotationVisibilityAdapter(vp.annotations),
-      vp.annotationSourceRevision + ":" + vp.annotations.key());
-    layer.paintWithOcclusion(canvas, vp.camera, width, height, isVisible);
+  public function paintSceneOverlays(vp:EditorPerspectiveViewport, canvas:Canvas, fonts:Null<FontCollection>,
+      width:Float, height:Float):Void {
+    if (!vp.overlaysVisible || !vp.overlayLayers.hasOccluded()) return;
+    var computedOcclusion = false;
+    var view:Null<SceneView> = null;
+    final isVisible:Null<(Vec3, Float, Float, Float, Float) -> Bool> = vp.annotations.throughGeometry ? null
+      : (world, screenX, screenY, w, h) -> {
+        if (!computedOcclusion) {
+          computedOcclusion = true;
+          final projection = vp.camera.viewProjection(width / Math.max(1.0, height));
+          view = occlusionView(vp, projection);
+        }
+        return vp.overlays.visible(view, world, screenX, screenY, w, h);
+      };
+    vp.overlayLayers.paintOccluded(canvas, fonts, vp.camera, width, height, isVisible);
   }
 
   /** The displayed scene to test annotations against, or null when they show through geometry. */
@@ -323,7 +316,7 @@ class ViewportRenderSurface {
       vp.overlays.paintWorkplane(canvas, vp.gridStep, geometry.width, geometry.height);
     }
     if (surface != null) canvas.drawSurface(surface, Rect(0, 0, geometry.width, geometry.height));
-    paintSensors(vp, canvas, geometry.width, geometry.height);
+    paintSceneOverlays(vp, canvas, vp.host.fonts, geometry.width, geometry.height);
     if (vp.simulationActive && vp.overlaysVisible) {
       vp.missionOverlay.paint(canvas, vp.camera, geometry.width, geometry.height);
     }

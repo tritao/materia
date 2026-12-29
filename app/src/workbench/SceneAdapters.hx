@@ -10,10 +10,10 @@ import materia.scene.GeometryData;
 import materia.scene.NodeId;
 import materia.scene.PerspectiveCamera.PerspectiveRay;
 import materia.scene.Scene;
+import materia.scene.ScenePoseOverride;
 import materia.scene.SceneSnapshot;
 import materia.scene.SceneView;
 import materia.scene.Transform;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.SceneCollision.SceneCollisionSource;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.spatial.ConvexHullVertices.CollisionHullResult;
@@ -60,8 +60,8 @@ class SceneSimulationAdapter implements SimulationSceneHost implements SceneColl
   public function prepareFrame(cosmeticThreads:Bool = true):Void scene.prepareFrame(cosmeticThreads);
   public function renderSnapshot():SceneSnapshot return scene.renderSnapshot();
   public function configurePosedView(view:SceneView, viewProjection:Transform,
-      poses:Array<SimulationPoseVisual>):SceneView return scene.configureRenderView(view, viewProjection, poses);
-  public function configureSensorView(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView
+      poses:Array<ScenePoseOverride>):SceneView return scene.configureRenderView(view, viewProjection, poses);
+  public function configureSensorView(view:SceneView, poses:Array<ScenePoseOverride>):SceneView
     return scene.configureSensorView(view, poses);
   public function pickRayWithView(view:SceneView, ray:PerspectiveRay, edgeAngularTolerance:Float = 0.0):String
     return scene.pickRayWithView(view, ray, edgeAngularTolerance);

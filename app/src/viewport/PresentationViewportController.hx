@@ -14,9 +14,7 @@ import materia.presentation.AssemblyPresentation.SectionPlane;
 import materia.presentation.AssemblyPresentation.StepAction;
 import materia.sim.runtime.SceneCollision;
 import materia.sim.runtime.SceneCollision.SceneCollisionEntry;
-import materia.sim.ui.RobotViewportOverlayLayer;
 import materia.sim.ui.SimulationEditorExtension;
-import materia.sim.ui.ViewportRobotAnnotations;
 import materia.project.scene.PresentationCopies;
 
 /** Presentation viewport wiring, saved views, explode offset editing, and illustrative step authoring. */
@@ -57,8 +55,7 @@ class PresentationViewportController {
         || sim.syncedPerspectiveActive != active) {
         viewport.setSimulationState(active,
           frame == null ? [] : frame.environment,
-          frame == null ? 0 : frame.revision,
-          frame?.robots);
+          frame == null ? 0 : frame.revision);
         sim.syncedPerspectiveViewport = viewport;
         sim.syncedPerspectiveFrame = frame;
         sim.syncedPerspectiveActive = active;
@@ -67,7 +64,7 @@ class PresentationViewportController {
       final inspectedSensor = EditorWorkspaceLayout.panelVisible(app.workspace.root, "sensors")
         ? SensorConfiguration.of(app.session).selected() : null;
       final annotationSettings = app.preferences.store;
-      viewport.setAnnotations(ViewportAnnotations({
+      final nextAnnotations = ViewportAnnotations({
         enabled: app.simulationOverlaysVisible,
         sensors: annotationSettings.getBool(SimulationEditorExtension.SENSOR_MOUNTS),
         readings: annotationSettings.getBool(SimulationEditorExtension.SENSOR_READINGS),
@@ -76,27 +73,11 @@ class PresentationViewportController {
         robotId: inspectedSensor == null ? null : SensorConfiguration.of(app.session).robotId,
         sensorId: inspectedSensor?.id,
         collisions: annotationSettings.getBool(SimulationEditorExtension.COLLISION_DETAILS)
-      }));
-      if (viewport.annotationsRequested()) {
-        final previewKey = app.session.generation + ":" + SensorConfiguration.of(app.session).document.revision + ":"
-          + app.scene.visualRevision;
-        if (sim.annotationPreviewKey != previewKey) {
-          sim.annotationPreview = ViewportRobotAnnotations.authored(SensorConfiguration.of(app.session),
-            app.session.liveAssemblyState,
-            app.session.assemblyUnitMetres());
-          sim.annotationPreviewKey = previewKey;
-        }
-        var annotationRevision = previewKey;
-        if (active && frame != null) {
-          annotationRevision += ":" + frame.revision;
-          for (robot in frame.robots) {
-            for (sensor in robot.sensors)
-              annotationRevision += ":" + robot.id + ":" + sensor.sensorId + ":" + sensor.sequence;
-          }
-        }
-        viewport.setAnnotationRobots(active && frame != null
-          ? ViewportRobotAnnotations.measured(frame.robots, sim.annotationPreview) : sim.annotationPreview,
-          annotationRevision);
+      });
+      viewport.setAnnotations(nextAnnotations);
+      if (sim.syncRobotOverlay(app.scene, app.session, active, frame, viewport.annotationsRequested(),
+        nextAnnotations)) {
+        viewport.host.requestFrame();
       }
       viewport.setCosmeticThreads(app.cosmeticThreadsVisible);
       viewport.setCollisions(editingCollisions(app));
@@ -190,11 +171,8 @@ class PresentationViewportController {
     app.activeDomain()?.attachViewportHandles(app.session, activeViewport, app.scene);
     final wbContext = app.session.workbenchContext(app.files);
     final collected = app.session.workbenches().collectViewportOverlays(wbContext);
-    final robotLayer = RobotViewportOverlayLayer.existing(app.scene);
     activeViewport.overlayLayers.clear();
-    for (layer in collected) {
-      if (layer != robotLayer) activeViewport.overlayLayers.add(layer);
-    }
+    for (layer in collected) activeViewport.overlayLayers.add(layer);
     final part = app.scene.cad.part;
     if (part != null && part.previewScheduler == null) part.previewScheduler = activeViewport.host.scheduler;
     if (activeViewport.parameters == null) {

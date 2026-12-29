@@ -7,13 +7,13 @@ import app.scene.EditorSceneRenderBridge.SceneBridge;
 import materia.cad.Shape;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.scene.ChangeSet;
 import materia.scene.Geometry;
 import materia.scene.GeometryData;
 import materia.scene.Material;
 import materia.scene.MaterialData;
 import materia.scene.NodeId;
+import materia.scene.ScenePoseOverride;
 import materia.scene.SceneSnapshot;
 import materia.scene.SceneView;
 import materia.scene.SelectionSet;
@@ -22,7 +22,7 @@ import materia.scene.Transform;
 
 /** Optional dynamic poses, hover highlight, collision pairs, and thread visibility for `configureRenderView`. */
 typedef RenderViewOptions = {
-  ?poses:Array<SimulationPoseVisual>,
+  ?poses:Array<ScenePoseOverride>,
   ?hoveredId:String,
   ?hoveredFaceIndex:Int,
   ?collisions:Array<app.core.ui.SceneCollisionPair>,
@@ -368,7 +368,7 @@ class ScenePresentation {
    * A view of the scene as it physically is for a sensor: the presentation's live poses and nothing of the editor's
    * selection, hover or collision highlights.
    */
-  public function configureSensorView(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView {
+  public function configureSensorView(view:SceneView, poses:Array<ScenePoseOverride>):SceneView {
     final poseNodes:Array<NodeId> = [];
     final poseTransforms:Array<Transform> = [];
     for (pose in poses) {

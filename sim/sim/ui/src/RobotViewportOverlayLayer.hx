@@ -1,6 +1,7 @@
 package materia.sim.ui;
 
 import app.core.editor.viewport.ViewportOverlayLayer;
+import app.core.editor.viewport.ViewportOverlayLayer.ViewportOcclusionPredicate;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
@@ -73,14 +74,21 @@ class RobotViewportOverlayLayer implements ViewportOverlayLayer {
 
   public function key():String return !enabled ? "robots:off" : "robots:" + sourceRevision;
 
+  public function drawsOccluded():Bool return true;
+
   public function paint(canvas:Canvas, _fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
     paintWithOcclusion(canvas, camera, width, height, null);
   }
 
+  public function paintOccluded(canvas:Canvas, _fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
+      height:Float, isVisible:Null<ViewportOcclusionPredicate>):Void {
+    paintWithOcclusion(canvas, camera, width, height, isVisible);
+  }
+
   /** Paints link frames, sensor mounts, and LiDAR rays with an optional occlusion predicate. */
   public function paintWithOcclusion(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float,
-      isVisible:Null<(Vec3, Float, Float, Float, Float) -> Bool>):Void {
+      isVisible:Null<ViewportOcclusionPredicate>):Void {
     final activeVisibility = visibility;
     if (!enabled || activeVisibility == null || robots.length == 0) return;
     paintRobots(canvas, camera, robots, activeVisibility, isVisible, {width: width, height: height}, paths);

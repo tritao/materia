@@ -41,10 +41,10 @@ import materia.scene.PickResult;
 import materia.scene.Scene;
 import materia.scene.SceneNode;
 import materia.scene.SceneSnapshot;
+import materia.scene.ScenePoseOverride;
 import materia.scene.SceneView;
 import materia.scene.Transform;
 import materia.project.scene.SceneObjectData;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.json.JsonValue;
@@ -393,7 +393,7 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     renderContributors.prepareFrame(this, cosmeticThreads);
   public function translucentViewMaterial():Material return presentation.translucentViewMaterial;
   public function configureRenderView(view:SceneView, viewProjection:Transform,
-      ?poses:Array<SimulationPoseVisual>, ?hoveredId:String, hoveredFaceIndex:Int = -1,
+      ?poses:Array<ScenePoseOverride>, ?hoveredId:String, hoveredFaceIndex:Int = -1,
       ?collisions:Array<SceneCollisionPair>, cosmeticThreads:Bool = true):SceneView
     return presentation.configureRenderView(this, view, viewProjection, {
       poses: poses,
@@ -403,8 +403,8 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
       cosmeticThreads: cosmeticThreads
     });
   public function configurePosedView(view:SceneView, viewProjection:Transform,
-      poses:Array<SimulationPoseVisual>):SceneView return configureRenderView(view, viewProjection, poses);
-  public function configureSensorView(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView
+      poses:Array<ScenePoseOverride>):SceneView return configureRenderView(view, viewProjection, poses);
+  public function configureSensorView(view:SceneView, poses:Array<ScenePoseOverride>):SceneView
     return presentation.configureSensorView(view, poses);
   internal static function poseTransform(position:Array<Float>, rotation:Array<Float>, ?target:Transform):Transform
     return EditorSceneRenderBridge.poseTransform(position, rotation, target);

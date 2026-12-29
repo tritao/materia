@@ -3,13 +3,26 @@ package app.simulation;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import app.viewport.EditorPerspectiveViewport;
+import app.viewport.ViewportAnnotations;
 import materia.sim.runtime.ProjectKinematicPreview;
 import materia.sim.runtime.SceneCollision;
 import materia.sim.ui.FidelityPanel;
 import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
+import materia.sim.ui.RobotViewportOverlayLayer;
+import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
+import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.ViewportRobotAnnotations;
 import materia.sim.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import materia.sim.SimulationFidelity;
 import std.Observable;
+
+private class ViewportAnnotationVisibilityAdapter implements RobotAnnotationVisibility {
+  public function new(final annotations:ViewportAnnotations) {}
+
+  public function linksVisible():Bool return annotations.linksVisible();
+  public function mountVisible(robot:String, sensor:String):Bool return annotations.mountVisible(robot, sensor);
+  public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
+}
 
 /** Simulation lifecycle jobs, kinematic preview transport, presentation frames, and collision state for the editor. */
 class SimulationHostState implements Observable {
@@ -93,6 +106,41 @@ class SimulationHostState implements Observable {
     closeGeometryPreview(log);
     kinematicPreview = candidate;
     previewTransport = GeometryPreviewTransport(candidate.cursor, log);
+  }
+
+  /** Synchronizes robot link/sensor overlay state onto the scene's `RobotViewportOverlayLayer`. Returns true if its key changed. */
+  public function syncRobotOverlay(scene:EditorScene, session:ProjectDocumentSession, active:Bool,
+      frame:Null<ApplicationPresentationSnapshot>, requested:Bool, annotations:ViewportAnnotations):Bool {
+    if (!requested) {
+      final existing = RobotViewportOverlayLayer.existing(scene);
+      if (existing == null) return false;
+      final previousKey = existing.key();
+      existing.sync(false, [], null, "");
+      return existing.key() != previousKey;
+    }
+    final sensors = SensorConfiguration.of(session);
+    final previewKey = session.generation + ":" + sensors.document.revision + ":" + scene.visualRevision;
+    if (annotationPreviewKey != previewKey) {
+      annotationPreview = ViewportRobotAnnotations.authored(sensors,
+        session.liveAssemblyState,
+        session.assemblyUnitMetres());
+      annotationPreviewKey = previewKey;
+    }
+    var annotationRevision = previewKey;
+    if (active && frame != null) {
+      annotationRevision += ":" + frame.revision;
+      for (robot in frame.robots) {
+        for (sensor in robot.sensors)
+          annotationRevision += ":" + robot.id + ":" + sensor.sensorId + ":" + sensor.sequence;
+      }
+    }
+    final layer = RobotViewportOverlayLayer.forScene(scene);
+    final previousKey = layer.key();
+    final robots = active && frame != null
+      ? ViewportRobotAnnotations.measured(frame.robots, annotationPreview) : annotationPreview;
+    layer.sync(true, robots, ViewportAnnotationVisibilityAdapter(annotations),
+      annotationRevision + ":" + annotations.key());
+    return layer.key() != previousKey;
   }
 
   /** Tears down active geometry preview, pending simulation jobs, and the collision world. */

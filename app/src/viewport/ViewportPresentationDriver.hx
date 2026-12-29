@@ -9,7 +9,7 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PresentationView;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import materia.scene.ScenePoseOverride;
 import std.collections.ReadonlyMap;
 
 /** Presentation state updates, camera framing, and explode-offset handle editing extracted from `EditorPerspectiveViewport`. */
@@ -216,7 +216,7 @@ class ViewportPresentationDriver {
     }
     final nextPoses = ViewportPresentation.scenePoses(vp.scene, flat, result, vp.presentationCenters,
       vp.presentationScale);
-    final nextPoseById:Map<String, SimulationPoseVisual> = [];
+    final nextPoseById:Map<String, ScenePoseOverride> = [];
     for (pose in nextPoses) nextPoseById.set(pose.id, pose);
     if (vp.simulationActive) {
       for (live in vp.simulationPoses) {

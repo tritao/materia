@@ -37,16 +37,14 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.presentation.AssemblyPresentation.SectionPlane;
+import materia.scene.ScenePoseOverride;
 import materia.scene.SceneRenderer;
 import materia.scene.SceneView;
 import materia.scene.Transform;
 import materia.project.presentation.PresentationEvaluator.PresentationCursor;
 import materia.project.presentation.PresentationEvaluator.PresentationFrame;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import materia.sim.ui.MissionController;
 import materia.sim.ui.MissionOverlayView;
-import materia.sim.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import std.Observable;
 import std.bytes.Bytes;
 import std.collections.ReadonlyMap;
@@ -121,8 +119,8 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   @:unobservable internal var presentationInputCursor:Null<PresentationCursor>;
   @:unobservable internal var presentationInputAnimating = false;
   @:unobservable internal var presentationFrameSerial = 0;
-  @:unobservable internal var presentationPoses:Array<SimulationPoseVisual> = [];
-  @:unobservable internal var presentationPoseById:Map<String, SimulationPoseVisual> = [];
+  @:unobservable internal var presentationPoses:Array<ScenePoseOverride> = [];
+  @:unobservable internal var presentationPoseById:Map<String, ScenePoseOverride> = [];
   @:unobservable internal var presentationCameraDirty = true;
   @:unobservable internal var presentationTarget:Null<Array<Float>>;
   @:unobservable internal var presentationCameraView:Null<String>;
@@ -217,7 +215,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
     cameraController.applyPendingViewCamera(this);
   }
 
-  internal function displayPoses():Null<Array<SimulationPoseVisual>> {
+  internal function displayPoses():Null<Array<ScenePoseOverride>> {
     if (presentation != null) return presentationPoses;
     return simulationActive ? simulationPoses : null;
   }
@@ -289,15 +287,13 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   /** Samples per pixel the editor asked for, and what the renderer was last given. */
   internal var sampleCountRequested:Int = 1;
   @:unobservable internal var runtimeRevision:Int = 0;
-  internal var simulationPoses:Array<SimulationPoseVisual> = [];
+  internal var simulationPoses:Array<ScenePoseOverride> = [];
   // Resolve each displayed pose once per simulation presentation, shared by clipping and framing.
-  internal var simulationPoseById:Map<String, SimulationPoseVisual> = Map();
+  internal var simulationPoseById:Map<String, ScenePoseOverride> = Map();
   @:unobservable internal var pendingViewState:Null<ViewportState> = null;
-  internal var annotationRobots:Array<ViewportRobotAnnotation> = [];
   internal final missionOverlay = MissionOverlayView();
   internal var overlaysVisible:Bool = true;
   internal var annotations = ViewportAnnotations();
-  internal var annotationSourceRevision:String = "";
 
   public function setCosmeticThreads(visible:Bool):Void {
     if (visible == cosmeticThreadsVisible) return;
@@ -493,22 +489,14 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   }
 
   public function setSimulationState(active:Bool,
-      poses:Array<SimulationPoseVisual>,
-      revision:Int,
-      ?robots:Array<SimulationRobotVisual>):Void
-    renderSurface.setSimulationState(this, active, poses, revision, robots);
+      poses:Array<ScenePoseOverride>,
+      revision:Int):Void
+    renderSurface.setSimulationState(this, active, poses, revision);
 
   /** Master visibility for inspection annotations and live mission overlays. */
   public function setSimulationOverlays(visible:Bool):Void overlaysVisible = visible;
 
   public function annotationsRequested():Bool return overlaysVisible && annotations.any();
-
-  public function setAnnotationRobots(robots:Array<ViewportRobotAnnotation>, revision:String):Void {
-    annotationRobots = robots;
-    if (annotationSourceRevision == revision) return;
-    annotationSourceRevision = revision;
-    host.requestFrame();
-  }
 
   public function setAnnotations(value:ViewportAnnotations):Void {
     if (value == null) throw "Viewport annotations require a visibility policy";
@@ -653,11 +641,11 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
     renderer = null;
   }
 
-  internal function paintSensors(canvas:Canvas, width:Float, height:Float):Void
-    renderSurface.paintSensors(this, canvas, width, height);
+  internal function paintSceneOverlays(canvas:Canvas, width:Float, height:Float):Void
+    renderSurface.paintSceneOverlays(this, canvas, host.fonts, width, height);
 
   /** The posed, visible, sectioned scene picking tests, without any hover or collision highlight. */
-  internal function pickView(poses:Null<Array<SimulationPoseVisual>>, ?projection:Transform):SceneView
+  internal function pickView(poses:Null<Array<ScenePoseOverride>>, ?projection:Transform):SceneView
     return sectionView(scene.configureRenderView(SceneView(), projection ?? camera.viewProjection(aspect()), poses,
       null, -1, null, cosmeticThreadsVisible));
 

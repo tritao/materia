@@ -11,8 +11,8 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
 import materia.project.presentation.PresentationEvaluator.PresentationFrame;
 import materia.project.scene.PresentationCopies;
+import materia.scene.ScenePoseOverride;
 import materia.scene.SceneView;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import std.collections.ReadonlyMap;
 
 /** Where a presentation view points the camera: a scene point, the size to fit around it, and the angle. */
@@ -58,7 +58,7 @@ class ViewportPresentation {
   /** Each occurrence's assembly frame, from its live pose where there is one and its authored place otherwise. */
   public static function solvedFrames(scene:EditorScene, flat:AssemblyDefinition,
       centers:Null<ReadonlyMap<String, Array<Float>>>, scale:Float,
-      livePoses:Null<Map<String, SimulationPoseVisual>>):Map<String, AssemblyFrame> {
+      livePoses:Null<Map<String, ScenePoseOverride>>):Map<String, AssemblyFrame> {
     final solved = Map<String, AssemblyFrame>();
     for (part in flat.occurrences) {
       final item = occurrenceItem(scene, part.id);
@@ -80,8 +80,8 @@ class ViewportPresentation {
 
   /** The scene poses that show an evaluated frame; it owns each generated occurrence's final transform in the view. */
   public static function scenePoses(scene:EditorScene, flat:AssemblyDefinition, frame:PresentationFrame,
-      centers:Null<ReadonlyMap<String, Array<Float>>>, scale:Float):Array<SimulationPoseVisual> {
-    final poses:Array<SimulationPoseVisual> = [];
+      centers:Null<ReadonlyMap<String, Array<Float>>>, scale:Float):Array<ScenePoseOverride> {
+    final poses:Array<ScenePoseOverride> = [];
     for (part in flat.occurrences) {
       final pose = frame.poses.get(part.id);
       if (pose == null) continue;
@@ -128,7 +128,7 @@ class ViewportPresentation {
    * bounds, null for a hidden one.
    */
   public static function focus(view:ViewCamera, scene:EditorScene, definition:AssemblyDefinition,
-      poses:Map<String, SimulationPoseVisual>, scale:Float,
+      poses:Map<String, ScenePoseOverride>, scale:Float,
       shownBounds:(EditorSceneObject) -> Null<Array<Float>>):Null<ViewportPresentationFocus> {
     switch view {
       case Anchored(anchor, offset, size, yaw, pitch):
@@ -163,7 +163,7 @@ class ViewportPresentation {
   final frame:PresentationFrame;
   final scene:EditorScene;
   final camera:PerspectiveCamera;
-  final poses:Map<String, SimulationPoseVisual>;
+  final poses:Map<String, ScenePoseOverride>;
   final scale:Float;
   final aspect:Float;
   }):PresentationView {

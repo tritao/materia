@@ -10,9 +10,19 @@ import haxeon.ui.DisplayList;
 import haxeon.ui.FontCollection;
 import haxeon.ui.host.UiHostContext;
 import materia.robot.core.SensorFrame;
+import materia.sim.ui.RobotViewportOverlayLayer;
+import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
 import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.ViewportRobotAnnotations;
 import std.Int64;
+
+private class TestAnnotationVisibility implements RobotAnnotationVisibility {
+  public function new(final annotations:ViewportAnnotations) {}
+
+  public function linksVisible():Bool return annotations.linksVisible();
+  public function mountVisible(robot:String, sensor:String):Bool return annotations.mountVisible(robot, sensor);
+  public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
+}
 
 /** Exercise actual annotation painting, posed occlusion and authored inspection. */
 @:access(app.viewport.EditorPerspectiveViewport)
@@ -28,12 +38,18 @@ class ViewportAnnotationsTests {
   static function commands(viewport:EditorPerspectiveViewport, collision:Bool = false):Int {
     final canvas = Canvas();
     if (collision) viewport.paintCollisions(canvas, 800, 600);
-    else viewport.paintSensors(canvas, 800, 600);
+    else viewport.paintSceneOverlays(canvas, 800, 600);
     final list = DisplayList.create();
     canvas.update(list);
     final count = list.info().commandCount;
     list.dispose();
     return count;
+  }
+
+  static function syncRobots(layer:RobotViewportOverlayLayer,
+      robots:Array<ViewportRobotAnnotations.ViewportRobotAnnotation>,
+      annotations:ViewportAnnotations, revision:String):Void {
+    layer.sync(annotations.any(), robots, TestAnnotationVisibility(annotations), revision + ":" + annotations.key());
   }
 
   public static function main():Int {
@@ -98,18 +114,27 @@ class ViewportAnnotationsTests {
       scene.dispose();
       fonts.dispose();
     }
-    viewport.setSimulationState(true, [], 1, robots);
+    final robotLayer = RobotViewportOverlayLayer.forScene(scene);
+    viewport.overlayLayers.add(robotLayer);
+    final measuredRobots = ViewportRobotAnnotations.measured(robots);
+    viewport.setSimulationState(true, [], 1);
+    syncRobots(robotLayer, measuredRobots, viewport.annotations, "live:1");
     check(commands(viewport) == 0, "Play alone must not reveal sensor or link markers");
     viewport.setAnnotations(ViewportAnnotations({sensors: true}));
+    syncRobots(robotLayer, measuredRobots, viewport.annotations, "live:1");
     check(commands(viewport) == 0, "enclosed sensor mounts respect occlusion");
     viewport.setAnnotations(ViewportAnnotations({sensors: true, throughGeometry: true}));
+    syncRobots(robotLayer, measuredRobots, viewport.annotations, "live:1");
     check(commands(viewport) > 0, "explicit show-through reveals enclosed mounts and axes");
     viewport.setAnnotations(ViewportAnnotations({throughGeometry: true, robotId: "other", sensorId: "probe"}));
+    syncRobots(robotLayer, measuredRobots, viewport.annotations, "live:1");
     check(commands(viewport) == 0, "sensor identity includes its owning robot");
     viewport.setAnnotations(ViewportAnnotations({throughGeometry: true, robotId: "robot", sensorId: "probe"}));
+    syncRobots(robotLayer, measuredRobots, viewport.annotations, "live:1");
     check(commands(viewport) > 0, "inspection reveals only the selected sensor without a global toggle");
     final key = viewport.paintKey();
     viewport.setAnnotations(ViewportAnnotations());
+    syncRobots(robotLayer, measuredRobots, viewport.annotations, "live:1");
     check(viewport.paintKey() != key, "selection changes invalidate retained annotation paint");
     check(commands(viewport) == 0, "leaving inspection restores a clean viewport");
     viewport.setAnnotations(ViewportAnnotations({
@@ -118,6 +143,7 @@ class ViewportAnnotationsTests {
       links: true,
       throughGeometry: true
     }));
+    syncRobots(robotLayer, measuredRobots, viewport.annotations, "live:1");
     viewport.setSimulationOverlays(false);
     check(commands(viewport) == 0, "the overlay master switch hides mounts, frames and readings");
     viewport.setSimulationOverlays(true);
@@ -128,10 +154,13 @@ class ViewportAnnotationsTests {
       links: true,
       throughGeometry: true
     }));
+    syncRobots(robotLayer, measuredRobots, viewport.annotations, "live:1");
     check(commands(viewport) == 0, "disabled policy suppresses all annotation categories");
     viewport.setAnnotations(ViewportAnnotations({links: true, throughGeometry: true}));
+    syncRobots(robotLayer, measuredRobots, viewport.annotations, "live:1");
     check(commands(viewport) > 0, "link frames can be enabled independently");
     viewport.setAnnotations(ViewportAnnotations({readings: true, throughGeometry: true}));
+    syncRobots(robotLayer, measuredRobots, viewport.annotations, "live:1");
     check(commands(viewport) > 0, "readings can be enabled without mount markers");
 
     final sensors = SensorConfiguration();
@@ -139,13 +168,14 @@ class ViewportAnnotationsTests {
     check(authored.length == 1 && authored[0].sensors.length == 1, "authored mounts exist before Play");
     check(authored[0].sensors[0].reading == null, "authored inspection never fabricates observations");
     viewport.setSimulationState(false, [], 2);
-    viewport.setAnnotationRobots(authored, "authored:1");
     viewport.setAnnotations(ViewportAnnotations({readings: true, throughGeometry: true}));
+    syncRobots(robotLayer, authored, viewport.annotations, "authored:1");
     check(commands(viewport) == 0, "no readings are drawn before measurements exist");
     viewport.setAnnotations(ViewportAnnotations({sensors: true, throughGeometry: true}));
+    syncRobots(robotLayer, authored, viewport.annotations, "authored:1");
     check(commands(viewport) > 0, "authored mounts and orientation work independently of Play");
     final beforeMountEdit = viewport.paintKey();
-    viewport.setAnnotationRobots(authored, "authored:2");
+    syncRobots(robotLayer, authored, viewport.annotations, "authored:2");
     check(viewport.paintKey() != beforeMountEdit,
       "authored mount edits invalidate retained paint without camera movement");
     sensors.dispose();

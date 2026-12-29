@@ -4,6 +4,7 @@ import materia.machine.process.pressbrake.SheetStockPresentation;
 
 import materia.robot.core.SensorFrame;
 import materia.robot.simulation.SimulationPresentationSnapshot;
+import materia.scene.ScenePoseOverride;
 import materia.sim.SimulationFidelity;
 
 typedef SimulationRobotVisual = {
@@ -14,11 +15,7 @@ typedef SimulationRobotVisual = {
   var links:Array<SimulationPoseVisual>;
 }
 
-typedef SimulationPoseVisual = {
-  var id:String;
-  var position:Array<Float>;
-  var rotation:Array<Float>;
-}
+typedef SimulationPoseVisual = ScenePoseOverride;
 
 /** Optional presentation epoch, sheet overlays, and kinematic clock override for `RuntimePresentationSnapshot`. */
 typedef PresentationSnapshotOptions = {
