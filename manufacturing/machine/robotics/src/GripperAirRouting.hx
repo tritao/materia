@@ -4,8 +4,8 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.Vector;
 import materia.machine.component.PortKind;
-import materia.machine.pneumatic.RoutedHose;
-import materia.machine.pneumatic.SolenoidValve;
+import materia.machine.fluid.pneumatic.RoutedHose;
+import materia.machine.fluid.pneumatic.SolenoidValve;
 
 /** Reference 6 mm service loops outside each gripper's -Y face. */
 class GripperAirRouting {

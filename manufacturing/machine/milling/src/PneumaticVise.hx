@@ -5,7 +5,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.MachineComponent;
-import materia.machine.pneumatic.PneumaticCylinder;
+import materia.machine.fluid.pneumatic.PneumaticCylinder;
 
 /** A preset fixed jaw, guided moving jaw, parallels and end stop.
  * Jaw travel closes the opening; the 6 mm air stroke is separate from the screw preset.

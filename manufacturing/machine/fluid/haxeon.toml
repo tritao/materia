@@ -1,5 +1,11 @@
 rootPackage = "materia.machine.fluid"
-dependencies = ["materia-cad", "materia-machine-component", "materia-project"]
+dependencies = [
+  "materia-cad",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-power",
+  "materia-project",
+]
 
 [package]
 name = "materia-machine-fluid"

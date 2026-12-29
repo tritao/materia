@@ -116,7 +116,8 @@ class CabinetToolExchange implements std.Disposable {
         final tooling = materia.machine.assembly.MachineAssembly();
         tooling.include(id, gripper);
         if (id != "lifter") {
-          tooling.addComponent("air", materia.machine.pneumatic.AirSupply(CabinetPlacementCell.GRIPPER_PRESSURE_PA),
+          tooling.addComponent("air",
+            materia.machine.fluid.pneumatic.AirSupply(CabinetPlacementCell.GRIPPER_PRESSURE_PA),
             AssemblyFrames.translation(1000, 0, 0));
           final inlet = gripper.port("air1");
           tooling.connectPorts("gripper-air", "air", "air", id + "/" + inlet.instanceId, inlet.portName);

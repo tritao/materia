@@ -102,7 +102,8 @@ class ParallelGripperSpec {
     // Keep the housing inside the jaw's swept face envelope. The carriage and
     // piston rod then run beside the housing instead of through its collision hull.
     this.bodyWidth = Math.min(catalogueWidth, expectedPartWidth + openingTravel - 2 * HOUSING_SIDE_CLEARANCE);
-    final cylinder = materia.machine.pneumatic.PneumaticCylinder(cylinderFamily, cylinderBore, totalJawTravel / 2.0,
+    final cylinder = materia.machine.fluid.pneumatic.PneumaticCylinder(cylinderFamily, cylinderBore,
+      totalJawTravel / 2.0,
       cylinderSpeed);
     this.ratedGripForce = cylinder.extendForce(600000);
     this.assumptions = [
@@ -123,8 +124,8 @@ class ParallelGripperSpec {
   public function jawTravel():Float return totalJawTravel / 2.0;
 
   /** The only physical cylinder specification used by the gripper assembly and housing frames. */
-  public function cylinder():materia.machine.pneumatic.PneumaticCylinder return materia.machine
-    .pneumatic.PneumaticCylinder(cylinderFamily,
+  public function cylinder():materia.machine.fluid.pneumatic.PneumaticCylinder return materia.machine
+    .fluid.pneumatic.PneumaticCylinder(cylinderFamily,
     cylinderBore,
     jawTravel(),
     cylinderSpeed);

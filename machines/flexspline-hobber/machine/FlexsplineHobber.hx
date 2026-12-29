@@ -22,7 +22,7 @@ typedef HobberTravel = {id:String, lower:Float, upper:Float, initial:Float};
 /** Six independent physical axes. There is deliberately no B/C mechanical gear coupling.
     CAD and prismatic coordinates mm; rotary coordinates rad. Nested joint IDs are explicit. */
 class FlexsplineHobber extends MachineAssembly {
-  public final zBellows:Array<materia.machine.cover.WayCover>;
+  public final zBellows:Array<materia.machine.enclosure.cover.WayCover>;
   public final zBellowsMounts:Array<String>;
   /** Collapsed sleeve to cup bore, diametral. The H5 bore (58.050/+0.013) against a sleeve OD of 58.040 -0.005/0 gives
       0.010-0.028 mm, mean 0.019: enough lead-in for the robot and for the oil to close in the 0.5-1.5 MPa contact window
@@ -150,8 +150,8 @@ class FlexsplineHobber extends MachineAssembly {
       [for (mount in precisionMounts) mount.name => mount.name]).throwIfErrors();
     deriveFasteners();
     checkJointLoads(HobberJointLoads.of(this));
-    addBomItem(materia.machine.cover.WayWiperCatalog.bomItem("WIPER-HG25-SCRAPER", 8));
-    addBomItem(materia.machine.cover.WayWiperCatalog.bomItem("WIPER-HG15-SCRAPER", 16));
+    addBomItem(materia.machine.enclosure.cover.WayWiperCatalog.bomItem("WIPER-HG25-SCRAPER", 8));
+    addBomItem(materia.machine.enclosure.cover.WayWiperCatalog.bomItem("WIPER-HG15-SCRAPER", 16));
     for (r in serviceRemovals()) addDesignRequirement(r);
   }
   public function serviceRemovals():Array<DesignRequirement> return HobberServiceAccess(this).serviceRemovals();

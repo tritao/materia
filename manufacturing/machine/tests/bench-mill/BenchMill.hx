@@ -12,16 +12,16 @@ import materia.machine.component.ComponentDetail;
 import materia.machine.component.ComponentValues;
 import materia.machine.component.MachineComponent;
 import materia.machine.component.Procurement.ProcurementCodec;
-import materia.machine.cover.WayCover;
-import materia.machine.cover.WayCoverCatalog;
-import materia.machine.cover.WayCoverMount;
-import materia.machine.cover.WayCoverMount.MountAttachment;
-import materia.machine.cover.WayCoverMount.MountBore;
-import materia.machine.cover.WayCoverMount.MountCut;
-import materia.machine.cover.WayCoverMount.MountStock;
-import materia.machine.cover.WayCoverPlan;
-import materia.machine.cover.WayCoverSection;
-import materia.machine.cover.WayWiperCatalog;
+import materia.machine.enclosure.cover.WayCover;
+import materia.machine.enclosure.cover.WayCoverCatalog;
+import materia.machine.enclosure.cover.WayCoverMount;
+import materia.machine.enclosure.cover.WayCoverMount.MountAttachment;
+import materia.machine.enclosure.cover.WayCoverMount.MountBore;
+import materia.machine.enclosure.cover.WayCoverMount.MountCut;
+import materia.machine.enclosure.cover.WayCoverMount.MountStock;
+import materia.machine.enclosure.cover.WayCoverPlan;
+import materia.machine.enclosure.cover.WayCoverSection;
+import materia.machine.enclosure.cover.WayWiperCatalog;
 import materia.machine.design.DesignRequirement;
 import materia.machine.milling.MillCasting;
 import materia.machine.milling.MillCasting.ColumnBoss;
@@ -117,7 +117,7 @@ private typedef MillSlideSpec = {
  * All mates are solved from the zero poses, as on the router. The rails, screw supports and
  * current motor parts decide room, speed and acceleration every time the machine is compiled.
  */
-class BenchMill extends MachineAssembly implements materia.machine.cover.WayCover.CoverMembers {
+class BenchMill extends MachineAssembly implements materia.machine.enclosure.cover.WayCover.CoverMembers {
   public static inline final RAIL:String = "HGH15CA";
   public static inline final STOCK_WIDTH:Float = 60;
   public static inline final STOCK_DEPTH:Float = 60;

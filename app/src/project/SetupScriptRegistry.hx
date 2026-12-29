@@ -6,37 +6,38 @@ import materia.project.scene.Sha256Digest;
 import materia.sim.ui.SetupScript;
 import materia.sim.ui.TwoRobotSetupScript;
 
+private typedef SetupScriptEntry = {
+  final factory:() -> SetupScript;
+  final identity:ScriptPackageIdentity;
+}
+
 /** Explicit allow-list of compiled, unsandboxed Haxe setup scripts. */
 class SetupScriptRegistry {
   public static inline final TWO_ROBOT_SOURCE_SHA256 = ScriptSourceManifest.TWO_ROBOT_SHA256;
-  @:processWide("explicit allow-list of compiled setup script providers registered on the main thread")
-  static final providers:Map<String, Void -> SetupScript> = builtins();
-  @:processWide("explicit allow-list of compiled setup script package identities registered on the main thread")
-  static final identities:Map<String, ScriptPackageIdentity> = builtinIdentities();
-  static function builtinIdentities():Map<String, ScriptPackageIdentity> {
-    final result = Map<String, ScriptPackageIdentity>();
-    result.set(TwoRobotSetupScript.REFERENCE,
-      {packageId: "materia.examples", packageVersion: "1", sourceSha256: TWO_ROBOT_SOURCE_SHA256});
-    return result;
-  }
-  static function builtins():Map<String, Void -> SetupScript> {
-    final result = Map<String, Void -> SetupScript>();
-    result.set(TwoRobotSetupScript.REFERENCE, () -> TwoRobotSetupScript());
+  @:processWide("explicit allow-list of compiled setup script providers and identities registered on the main thread")
+  static final scripts:Map<String, SetupScriptEntry> = builtins();
+  static function builtins():Map<String, SetupScriptEntry> {
+    final result = Map<String, SetupScriptEntry>();
+    result.set(TwoRobotSetupScript.REFERENCE, {
+      factory: () -> TwoRobotSetupScript(),
+      identity: {packageId: "materia.examples", packageVersion: "1", sourceSha256: TWO_ROBOT_SOURCE_SHA256}
+    });
     return result;
   }
   public static function references():Array<String> {
-    final result = [for (key in providers.keys()) key];
+    final result = [for (key in scripts.keys()) key];
     std.Comparison.sort(result);
     return result;
   }
   public static function provider(reference:String):() -> SetupScript {
-    final result = providers.get(reference);
-    if (result == null) throw 'Unknown setup script "$reference"';
-    return result;
+    final entry = scripts.get(reference);
+    if (entry == null) throw 'Unknown setup script "$reference"';
+    return entry.factory;
   }
   public static function identity(reference:String):ScriptPackageIdentity {
-    final result = identities.get(reference);
-    if (result == null) throw 'Unknown setup script identity "$reference"';
+    final entry = scripts.get(reference);
+    if (entry == null) throw 'Unknown setup script identity "$reference"';
+    final result = entry.identity;
     return {packageId: result.packageId, packageVersion: result.packageVersion, sourceSha256: result.sourceSha256};
   }
   /** Register or replace an explicitly allowed compiled Haxe setup provider. */
@@ -48,12 +49,13 @@ class SetupScriptRegistry {
       || !Sha256Digest.isHex(packageIdentity.sourceSha256)) {
       throw "Invalid setup script registration";
     }
-    providers.set(reference, factory);
-    identities.set(reference,
-      {
+    scripts.set(reference, {
+      factory: factory,
+      identity: {
         packageId: packageIdentity.packageId,
         packageVersion: packageIdentity.packageVersion,
         sourceSha256: packageIdentity.sourceSha256
-      });
+      }
+    });
   }
 }

@@ -5,9 +5,9 @@ import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.fluid.CylinderPhaseSpeeds;
-import materia.machine.hydraulic.HydraulicCylinder;
-import materia.machine.hydraulic.HydraulicSupply;
-import materia.machine.hydraulic.HydraulicValve;
+import materia.machine.fluid.hydraulic.HydraulicCylinder;
+import materia.machine.fluid.hydraulic.HydraulicSupply;
+import materia.machine.fluid.hydraulic.HydraulicValve;
 import materia.machine.milling.MillPanel;
 
 /** Hydraulic service, guide alignment and actual hose routing rebuild the saved drive. */
@@ -15,8 +15,8 @@ class HydraulicPartTests {
   public static function main():Void run();
   public static function run():Void {
     final millingRegistry = materia.machine.milling.MillingComponents.registry();
-    materia.machine.hydraulic.HydraulicComponents.register(millingRegistry);
-    materia.machine.pneumatic.PneumaticComponents.register(millingRegistry);
+    materia.machine.fluid.hydraulic.HydraulicComponents.register(millingRegistry);
+    materia.machine.fluid.pneumatic.PneumaticComponents.register(millingRegistry);
     for (distributed in [false, true]) {
       for (reversed in [false, true]) {
         final assembly = fixture(reversed, 10000000, distributed);
@@ -91,7 +91,7 @@ class HydraulicPartTests {
       CylinderPhaseSpeeds(120, 80, 8, 70, 68.5)),
       "Hydraulic binding needs explicit phase speeds");
     final wrongValve = unbound(false, 10000000);
-    wrongValve.addComponent("pneumatic-valve", materia.machine.pneumatic.SolenoidValve());
+    wrongValve.addComponent("pneumatic-valve", materia.machine.fluid.pneumatic.SolenoidValve());
     refuses(() -> wrongValve.addCylinder("ram-drive",
       "ram",
       "cylinder",

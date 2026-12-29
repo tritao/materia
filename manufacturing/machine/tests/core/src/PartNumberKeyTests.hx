@@ -53,23 +53,23 @@ class PartNumberKeyTests {
     final defaultFailures:Array<String> = [];
     final namingRegistry = materia.machine.component.MachineKitComponents.standard();
     materia.machine.control.ControlComponents.register(namingRegistry);
-    materia.machine.cover.CoverComponents.register(namingRegistry);
+    materia.machine.enclosure.cover.CoverComponents.register(namingRegistry);
     materia.machine.enclosure.EnclosureComponents.register(namingRegistry);
     materia.machine.extrusion.ExtrusionComponents.register(namingRegistry);
     materia.machine.foam.FoamComponents.register(namingRegistry);
     materia.machine.hmi.HmiComponents.register(namingRegistry);
     materia.machine.hobbing.HobbingComponents.register(namingRegistry);
-    materia.machine.hydraulic.HydraulicComponents.register(namingRegistry);
+    materia.machine.fluid.hydraulic.HydraulicComponents.register(namingRegistry);
     materia.machine.milling.MillingComponents.register(namingRegistry);
     materia.machine.pendant.PendantComponents.register(namingRegistry);
-    materia.machine.pneumatic.PneumaticComponents.register(namingRegistry);
+    materia.machine.fluid.pneumatic.PneumaticComponents.register(namingRegistry);
     materia.machine.pressbrake.PressBrakeComponents.register(namingRegistry);
     materia.machine.printing.PrintingComponents.register(namingRegistry);
     materia.machine.robotics.RoboticsComponents.register(namingRegistry);
     materia.machine.routing.RoutingComponents.register(namingRegistry);
     materia.machine.structural.StructuralComponents.register(namingRegistry);
     materia.machine.tooling.ToolingComponents.register(namingRegistry);
-    materia.machine.vision.VisionComponents.register(namingRegistry);
+    materia.machine.control.vision.VisionComponents.register(namingRegistry);
     for (type in namingRegistry.all()) {
       if (sourceDefaults.contains(type.id)) continue;
       // Unexpected construction errors, including overlong designations, must fail the gate.
@@ -318,9 +318,9 @@ class PartNumberKeyTests {
     final rectifier = materia.machine.power.ThreePhaseRectifier.recipeType().create().bom.partNumber;
     if (rectifier != "RECT-ASSUMED-400V-50HZ-20A-4O-8000W" || PartNumberLint.problems(rectifier).length != 0)
       throw "Rectifier identity must include the input and output requirements";
-    final air = materia.machine.pneumatic.AirSupply.recipeType().create().bom.partNumber;
-    final valve = materia.machine.pneumatic.SolenoidValve.recipeType().create().bom.partNumber;
-    final fitting = materia.machine.pneumatic.PushInFitting.recipeType().create().bom.partNumber;
+    final air = materia.machine.fluid.pneumatic.AirSupply.recipeType().create().bom.partNumber;
+    final valve = materia.machine.fluid.pneumatic.SolenoidValve.recipeType().create().bom.partNumber;
+    final fitting = materia.machine.fluid.pneumatic.PushInFitting.recipeType().create().bom.partNumber;
     if (air != "AIR-FRL-ASSUMED-600000PA" || valve != "VALVE-ASSUMED-5/2-SINGLE-NB"
       || fitting != "10.08.02.00203" || PartNumberLint.problems(fitting).length != 0) {
       throw "Pneumatic identities must distinguish requirements from catalogue designations";
@@ -409,7 +409,7 @@ class PartNumberKeyTests {
       materia.machine.motion.CrossedRollerBearing.recipeType().create().bom.partNumber,
       materia.machine.motion.TorqueMotor.recipeType().create().bom.partNumber,
       materia.machine.motion.RotaryEncoderRing.recipeType().create().bom.partNumber,
-      materia.machine.pneumatic.PneumaticCylinder.recipeType().create().bom.partNumber
+      materia.machine.fluid.pneumatic.PneumaticCylinder.recipeType().create().bom.partNumber
     ];
     final precisionExpected = [
       "AC-BEARING-ASSUMED-25x62x17-P4",
@@ -542,9 +542,9 @@ class PartNumberKeyTests {
       throw 'Cylinder rod identities: $pneumaticRod, $hydraulicRod';
     }
     final hydraulics = [
-      materia.machine.hydraulic.HydraulicCylinder.recipeType().create().bom.partNumber,
-      materia.machine.hydraulic.HydraulicSupply.recipeType().create().bom.partNumber,
-      materia.machine.hydraulic.HydraulicValve.recipeType().create().bom.partNumber,
+      materia.machine.fluid.hydraulic.HydraulicCylinder.recipeType().create().bom.partNumber,
+      materia.machine.fluid.hydraulic.HydraulicSupply.recipeType().create().bom.partNumber,
+      materia.machine.fluid.hydraulic.HydraulicValve.recipeType().create().bom.partNumber,
       materia.machine.fluid.FluidManifold.recipeType().create(ComponentValues().setToken("kind", "Hydraulic"))
         .bom.partNumber
     ];

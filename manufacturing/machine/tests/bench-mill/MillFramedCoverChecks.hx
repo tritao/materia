@@ -55,16 +55,16 @@ class MillFramedCoverChecks {
   /** Persistence must preserve the actual drilled stock, not merely the displayed mesh. */
   static function roundTrip(mill:MachineAssembly):Void {
     final registry = materia.machine.milling.MillingComponents.registry();
-    materia.machine.cover.CoverComponents.register(registry);
+    materia.machine.enclosure.cover.CoverComponents.register(registry);
     materia.machine.control.ControlComponents.register(registry);
-    materia.machine.pneumatic.PneumaticComponents.register(registry);
+    materia.machine.fluid.pneumatic.PneumaticComponents.register(registry);
     final restored = MachineAssembly.decode(mill.encode(), registry);
     final byId = Map<String, materia.machine.component.MachineComponent>();
     for (row in restored.components()) byId.set(row.id, row.component);
     var checked = 0;
     for (row in mill.components()) {
       if (row.id.startsWith("xyStage/cover")
-        && ((row.component is materia.machine.cover.WayCoverMount)
+        && ((row.component is materia.machine.enclosure.cover.WayCoverMount)
         || (row.component is materia.machine.milling.MillCoverOutrigger))) {
         final other = byId.get(row.id);
         if (other == null) throw "Saved assembly omitted " + row.id;
@@ -149,7 +149,7 @@ class MillFramedCoverChecks {
     final seen = Map<String, Bool>();
     for (entry in entries) {
       if (entry.id.startsWith("xyStage/cover") && entry.id.endsWith("-fixed")) {
-        final section = cast(entry.component, materia.machine.cover.WayCoverSection);
+        final section = cast(entry.component, materia.machine.enclosure.cover.WayCoverSection);
         final plan = section.plan;
         final id = entry.id.substr(0, entry.id.length - 6);
         final yAxis = id.contains("YFront");

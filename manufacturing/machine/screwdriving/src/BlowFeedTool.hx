@@ -53,7 +53,7 @@ class BlowFeedTool extends ArmScrewdrivingTool {
     result.addMate("receiver-mount", "fixed", "driver/slide", "receiverMount", "receiver", "mount");
     // This straight local section is carried by the non-rotating feed slide.
     result.addComponent("feedTube",
-      materia.machine.pneumatic.RoutedHose("CUSTOM-SCREW-FEED-TUBE",
+      materia.machine.fluid.pneumatic.RoutedHose("CUSTOM-SCREW-FEED-TUBE",
       [Vector(50, 0, -100), Vector(50, 0, 10)],
       outerDiameter,
       innerDiameter,

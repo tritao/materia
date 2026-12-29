@@ -58,7 +58,7 @@ class BendingVacuumToolChecks {
     assembly.group("Test");
     assembly.include("arm",
       materia.machine.robotics.CobotArm(materia.machine.robotics.CobotClass.Reach1300, BendingVacuumTool()));
-    assembly.addComponent("air", materia.machine.pneumatic.AirSupply(),
+    assembly.addComponent("air", materia.machine.fluid.pneumatic.AirSupply(),
       materia.assembly.AssemblyFrames.translation(2000, 0, 0));
     assembly.connectPorts("arm-air", "air", "air", "arm", "compressedAir");
     assembly.exposePort("vacuumControl", "arm/tool/valve", "control");

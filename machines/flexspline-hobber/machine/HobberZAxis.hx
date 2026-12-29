@@ -19,8 +19,8 @@ import materia.machine.design.DesignRequirement;
 import materia.machine.motion.LinearRailBlock;
 import std.collections.ReadonlyArray;
 
-class HobberZAxis extends HobberUnit implements materia.machine.cover.WayCover.CoverMembers {
-  public final zBellows:Array<materia.machine.cover.WayCover>= [];
+class HobberZAxis extends HobberUnit implements materia.machine.enclosure.cover.WayCover.CoverMembers {
+  public final zBellows:Array<materia.machine.enclosure.cover.WayCover>= [];
   public final zBellowsMounts:Array<String>= [];
   public function new(skeleton:HobberSkeleton) {
     super("zAxis", skeleton);
@@ -141,7 +141,7 @@ class HobberZAxis extends HobberUnit implements materia.machine.cover.WayCover.C
           zBellowsMounts.push(fixed);
         }
         final origin = layout.inMachine(layout.zBellowsPose(side, upper, true));
-        final cover = materia.machine.cover.WayCover.installOn(this, this, {
+        final cover = materia.machine.enclosure.cover.WayCover.installOn(this, this, {
           id: id, row: p.row.id, fixedParent: upper ? fixed : "Xbridge", movingParent: moving,
           leader: {id: "Z", lower: layout.zBellowsLowerLimit(), upper: layout.zBellowsUpperLimit(),
             initial: 0.0},
@@ -163,7 +163,7 @@ class HobberZAxis extends HobberUnit implements materia.machine.cover.WayCover.C
     return [0.0, 0, 1];
   }
   public function attach(id:String, component:MachineComponent, pose:AssemblyFrame, parent:String):Void {
-    if ((component is materia.machine.cover.WayCoverSection)) {
+    if ((component is materia.machine.enclosure.cover.WayCoverSection)) {
       final prefix = id.splitOnceLast("-")?.before ?? "";
       group("Protection/" + prefix + "/" + (id.endsWith("-fixed") ? "Fixed end" : "Moving end"));
       component = HobberZBellowsPart(component.values());
@@ -172,7 +172,7 @@ class HobberZAxis extends HobberUnit implements materia.machine.cover.WayCover.C
     else fixedPart(id, component, pose, parent);
   }
   public function hang(id:String, component:MachineComponent, pose:AssemblyFrame, parent:String):Void {
-    if ((component is materia.machine.cover.WayCoverSection)) {
+    if ((component is materia.machine.enclosure.cover.WayCoverSection)) {
       final prefix = id.splitOnceLast("-")?.before ?? "";
       group("Protection/" + prefix + "/Folds");
       component = HobberZBellowsPart(component.values());

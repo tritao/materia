@@ -31,7 +31,7 @@ class EndEffectorExampleChecks {
   }
 
   public static function run():Void {
-    materia.machine.pneumatic.PneumaticComponents.registerDefault();
+    materia.machine.fluid.pneumatic.PneumaticComponents.registerDefault();
     materia.machine.robotics.RoboticsComponents.registerDefault();
     final set = EndEffectorExample.build();
     final rebuiltSet = EndEffectorSet.decode(set.encode());

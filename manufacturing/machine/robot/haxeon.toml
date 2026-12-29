@@ -3,7 +3,7 @@ dependencies = [
   "materia-cad",
   "materia-machine",
   "materia-machine-component",
-  "materia-machine-pneumatic",
+  "materia-machine-fluid",
   "materia-machine-robotics",
   "materia-machine-screwdriving",
   "materia-machine-welding",

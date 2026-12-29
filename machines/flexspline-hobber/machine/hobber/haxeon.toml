@@ -8,7 +8,6 @@ dependencies = [
   "materia-machine",
   "materia-machine-catalog",
   "materia-machine-component",
-  "materia-machine-cover",
   "materia-machine-design",
   "materia-machine-drive",
   "materia-machine-enclosure",

@@ -1,9 +1,9 @@
 package hobber;
 
-import materia.machine.cover.WayCoverMount.MountStock;
-import materia.machine.cover.WayCoverCatalog;
-import materia.machine.cover.WayCoverMount;
-import materia.machine.cover.WayCoverPlan;
+import materia.machine.enclosure.cover.WayCoverMount.MountStock;
+import materia.machine.enclosure.cover.WayCoverCatalog;
+import materia.machine.enclosure.cover.WayCoverMount;
+import materia.machine.enclosure.cover.WayCoverPlan;
 
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

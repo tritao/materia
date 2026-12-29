@@ -3,8 +3,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.ComponentDetail;
 import materia.machine.component.MachineComponent;
+import materia.machine.control.vision.FiducialMarker;
 import materia.machine.milling.MillPanel;
-import materia.machine.vision.FiducialMarker;
 import std.collections.ReadonlyArray;
 
 typedef PartTraySlot = {

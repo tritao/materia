@@ -6,7 +6,7 @@ import materia.machine.assembly.AssemblyPreview;
 import materia.machine.control.DigitalSensor;
 import materia.machine.control.RobotController;
 import materia.machine.milling.FixtureBlock;
-import materia.machine.pneumatic.AirSupply;
+import materia.machine.fluid.pneumatic.AirSupply;
 import materia.machine.robot.RobotScene;
 import materia.machine.robotics.DualArmGripperTool;
 import materia.machine.robotics.ParallelGripperSpec;

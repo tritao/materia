@@ -32,11 +32,11 @@ class TendingCameraViewChecks {
   public static function run():Void {
     // A 520 by 280 mm label footprint, 14 mm below the aim plane: its long side cannot fit the old 300 mm / f=500 view.
     final corners = [for (y in [-0.26, 0.26]) for (z in [-0.14, 0.14]) Vec3(0.014, y, z)];
-    final model = materia.machine.vision.DepthCamera.model();
+    final model = materia.machine.control.vision.DepthCamera.model();
     function require(ok:Bool, why:String):Void if (!ok) throw why;
     function camera(rotation:Quat, distance:Float):Transform3
       return Transform3.from(rotation.rotate(Vec3(-distance, 0, 0)), rotation);
-    final oldModel = materia.machine.vision.DepthCamera.model();
+    final oldModel = materia.machine.control.vision.DepthCamera.model();
     final old:SceneArtifactCameraModel = {
       width: oldModel.width,
       height: oldModel.height,

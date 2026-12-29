@@ -4,7 +4,7 @@ import materia.cadbridge.AssemblyPhysicalPartView;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.pneumatic.AirSupply;
+import materia.machine.fluid.pneumatic.AirSupply;
 import materia.machine.robotics.CobotArm;
 import materia.project.SceneArtifact;
 import materia.robot.manipulation.Manipulator;

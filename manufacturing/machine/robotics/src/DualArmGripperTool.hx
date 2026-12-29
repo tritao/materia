@@ -4,7 +4,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.fluid.FluidManifold;
-import materia.machine.pneumatic.SolenoidValve;
+import materia.machine.fluid.pneumatic.SolenoidValve;
 
 /** Mounting, finger and camera options for `DualArmGripperTool`. */
 typedef DualArmGripperOptions = {
@@ -92,8 +92,8 @@ class DualArmGripperTool implements ArmTool {
     envelopeWidthMm = 2 * mountOffsetMm + hoseSideEnvelope - jawAxisMin;
     // The envelope's +Y side holds no cylinder, so it is the narrow one; a camera hangs past it.
     cameraCentreYMm = Math.max(sideMax, jawAxisMax) + INTER_GRIPPER_CLEARANCE_MM
-      + materia.machine.vision.DepthCamera.HOUSING_MM / 2;
-    final positiveY = withCamera ? cameraCentreYMm + materia.machine.vision.DepthCamera.HOUSING_MM / 2
+      + materia.machine.control.vision.DepthCamera.HOUSING_MM / 2;
+    final positiveY = withCamera ? cameraCentreYMm + materia.machine.control.vision.DepthCamera.HOUSING_MM / 2
       : Math.max(sideMax, jawAxisMax);
     envelopeDepthMm = positiveY - Math.min(sideMin, jawAxisMin);
   }
@@ -156,9 +156,9 @@ class DualArmGripperTool implements ArmTool {
         ? "toolBolt2" : "toolBolt4";
       final boltY = plate.connector(bolt).frame.y;
       if (!(boltY > 0)) throw "Dual gripper camera needs a tool bolt on the plate's +Y side";
-      result.addComponent("cameraBracket", materia.machine.vision.CameraBracket(cameraCentreYMm - boltY));
+      result.addComponent("cameraBracket", materia.machine.control.vision.CameraBracket(cameraCentreYMm - boltY));
       result.addMate("camera-bracket-mount", "fixed", "plate", bolt, "cameraBracket", "mount");
-      result.addComponent("camera", materia.machine.vision.DepthCamera());
+      result.addComponent("camera", materia.machine.control.vision.DepthCamera());
       result.addMate("camera-mount", "fixed", "cameraBracket", "camera", "camera", "mount");
     }
     result.workingFrame("contactA", "gripperA/body", "tcp", true);

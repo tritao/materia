@@ -2,10 +2,10 @@ package eoat;
 
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.Vector;
-import materia.machine.pneumatic.PushInFitting;
-import materia.machine.pneumatic.RoutedHose;
-import materia.machine.pneumatic.SuctionCup;
-import materia.machine.pneumatic.VacuumGenerator;
+import materia.machine.fluid.pneumatic.PushInFitting;
+import materia.machine.fluid.pneumatic.RoutedHose;
+import materia.machine.fluid.pneumatic.SuctionCup;
+import materia.machine.fluid.pneumatic.VacuumGenerator;
 import materia.machine.robotics.EndEffector;
 import materia.machine.robotics.EndEffectorPlate;
 import materia.machine.robotics.FrameBar;

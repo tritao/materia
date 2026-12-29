@@ -561,11 +561,11 @@ class HobberPartTests {
     final p = HobberSkeleton.reference().zBellowsPlan();
     check(p.stroke >= 210 && p.compressed <= p.space, "Z bellows spans travel and overtravel");
     for (role in [
-      materia.machine.cover.WayCoverSection.WayCoverRole.Fixed,
-      materia.machine.cover.WayCoverSection.WayCoverRole.Moving
+      materia.machine.enclosure.cover.WayCoverSection.WayCoverRole.Fixed,
+      materia.machine.enclosure.cover.WayCoverSection.WayCoverRole.Moving
     ]) {
-      final original = materia.machine.cover.WayCoverSection(p, role,
-        role == materia.machine.cover.WayCoverSection.WayCoverRole.Fixed ? p.fixedLevel() : p.movingLevel());
+      final original = materia.machine.enclosure.cover.WayCoverSection(p, role,
+        role == materia.machine.enclosure.cover.WayCoverSection.WayCoverRole.Fixed ? p.fixedLevel() : p.movingLevel());
       final made = HobberZBellowsPart(original.values());
       final shape = made.geometry();
       final b = materia.machine.assembly.PosedParts.boxOf(shape);

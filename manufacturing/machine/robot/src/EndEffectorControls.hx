@@ -143,7 +143,7 @@ class EndEffectorControls {
     var hasLock = false;
     var hasExplicitVacuumValve = false;
     for (member in configuration.components()) {
-      if (materia.machine.pneumatic.VacuumValveFacet.of(member.component)
+      if (materia.machine.fluid.pneumatic.VacuumValveFacet.of(member.component)
         != null) {
         hasExplicitVacuumValve = true;
       }
@@ -183,13 +183,13 @@ class EndEffectorControls {
               fingerPadFrictionCoefficient: grip.fingerPadFrictionCoefficient,
               fingerPadTorsionalFrictionMm: grip.fingerPadTorsionalFrictionMm
             });
-          case actuator is materia.machine.pneumatic.VacuumActuatorFacet:
+          case actuator is materia.machine.fluid.pneumatic.VacuumActuatorFacet:
             if (hasExplicitVacuumValve) continue;
             if (hasVacuum) throw "Ambiguous vacuum runtime ports";
             requireInlet(configuration, member.id, actuator.inletPort, [PortKind.Pneumatic, PortKind.Signal]);
             controls.push(Vacuum('$name.enable', member.id, actuator.inletPort));
             hasVacuum = true;
-          case valve is materia.machine.pneumatic.VacuumValveFacet:
+          case valve is materia.machine.fluid.pneumatic.VacuumValveFacet:
             if (hasVacuum) throw "Ambiguous vacuum runtime ports";
             requireInlet(configuration, member.id, valve.controlPort, [PortKind.Signal]);
             controls.push(Vacuum('$name.enable', member.id, valve.controlPort));
@@ -199,7 +199,7 @@ class EndEffectorControls {
             requireInlet(configuration, member.id, lock.inletPort, [PortKind.Pneumatic]);
             controls.push(Lock('$name.lock', member.id, lock.inletPort));
             hasLock = true;
-          case sensor is materia.machine.pneumatic.VacuumPressureSensorFacet:
+          case sensor is materia.machine.fluid.pneumatic.VacuumPressureSensorFacet:
             if (sensorId != null) throw "Ambiguous vacuum pressure sensors";
             requireInlet(configuration, member.id, sensor.vacuumPort, [PortKind.Vacuum]);
             final signal = member.component.port(sensor.signalPort);
@@ -208,7 +208,7 @@ class EndEffectorControls {
               throw 'Pressure sensor "$name" needs a signal supply';
             }
             sensorId = '$name.${sensor.signalPort}';
-          case suction is materia.machine.pneumatic.SuctionFacet:
+          case suction is materia.machine.fluid.pneumatic.SuctionFacet:
             suctions.push({member: member.id, connector: suction.contactConnector});
           case driver is materia.machine.screwdriving.ScrewdriverFacet:
             requireInlet(configuration, member.id, driver.controlPort, [PortKind.Signal]);

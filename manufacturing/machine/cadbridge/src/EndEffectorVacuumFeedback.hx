@@ -2,7 +2,7 @@ package materia.cadbridge;
 
 import materia.cad.modeling.AssemblyState;
 import materia.cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle;
-import materia.machine.pneumatic.SuctionCup;
+import materia.machine.fluid.pneumatic.SuctionCup;
 import materia.machine.robotics.EndEffectorSet;
 import materia.robot.runtime.RobotRuntime;
 import materia.robot.simulation.Simulation;

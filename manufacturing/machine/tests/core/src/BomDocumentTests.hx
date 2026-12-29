@@ -378,7 +378,7 @@ class BomDocumentTests {
     var crossAssemblyRejected = false;
     try split.bomDocument("split", "abc", "2026-01-01T00:00:00Z") catch (_:Exception) crossAssemblyRejected = true;
     if (!crossAssemblyRejected) throw "A purchase in another assembly cannot satisfy an orphan";
-    final cylinder = materia.machine.pneumatic.PneumaticCylinder("ISO6432", 16, 20, 100);
+    final cylinder = materia.machine.fluid.pneumatic.PneumaticCylinder("ISO6432", 16, 20, 100);
     final cylinderAssembly = MachineAssembly();
     cylinderAssembly.addComponent("cylinder", cylinder);
     cylinderAssembly.addComponent("rod", cylinder.movingRod());

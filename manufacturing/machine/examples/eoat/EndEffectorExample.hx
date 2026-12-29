@@ -2,8 +2,8 @@ package eoat;
 
 import materia.assembly.AssemblyFrames;
 import materia.machine.fluid.FluidManifold;
-import materia.machine.pneumatic.SuctionCup;
-import materia.machine.pneumatic.VacuumGenerator;
+import materia.machine.fluid.pneumatic.SuctionCup;
+import materia.machine.fluid.pneumatic.VacuumGenerator;
 import materia.machine.robotics.EndEffector;
 import materia.machine.robotics.EndEffectorPlate;
 import materia.machine.robotics.EndEffectorSet;

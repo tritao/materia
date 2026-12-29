@@ -3,7 +3,7 @@ import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.control.RobotController;
-import materia.machine.pneumatic.VacuumGenerator;
+import materia.machine.fluid.pneumatic.VacuumGenerator;
 import materia.machine.process.screwdriving.ScrewdrivingScene;
 import materia.machine.robotics.CobotArm;
 import materia.machine.robotics.CobotClass;

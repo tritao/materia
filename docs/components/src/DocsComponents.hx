@@ -54,23 +54,23 @@ class DocsComponents {
     final failures:Array<String> = [];
     final registry = MachineKitComponents.standard();
     materia.machine.control.ControlComponents.register(registry);
-    materia.machine.cover.CoverComponents.register(registry);
+    materia.machine.enclosure.cover.CoverComponents.register(registry);
     materia.machine.enclosure.EnclosureComponents.register(registry);
     materia.machine.extrusion.ExtrusionComponents.register(registry);
     materia.machine.foam.FoamComponents.register(registry);
     materia.machine.hmi.HmiComponents.register(registry);
     materia.machine.hobbing.HobbingComponents.register(registry);
-    materia.machine.hydraulic.HydraulicComponents.register(registry);
+    materia.machine.fluid.hydraulic.HydraulicComponents.register(registry);
     materia.machine.milling.MillingComponents.register(registry);
     materia.machine.pendant.PendantComponents.register(registry);
-    materia.machine.pneumatic.PneumaticComponents.register(registry);
+    materia.machine.fluid.pneumatic.PneumaticComponents.register(registry);
     materia.machine.pressbrake.PressBrakeComponents.register(registry);
     materia.machine.printing.PrintingComponents.register(registry);
     materia.machine.robotics.RoboticsComponents.register(registry);
     materia.machine.routing.RoutingComponents.register(registry);
     materia.machine.structural.StructuralComponents.register(registry);
     materia.machine.tooling.ToolingComponents.register(registry);
-    materia.machine.vision.VisionComponents.register(registry);
+    materia.machine.control.vision.VisionComponents.register(registry);
     final types = registry.all().copy();
     types.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (type in types) {

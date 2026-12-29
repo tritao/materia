@@ -4,6 +4,13 @@ import materia.material.MaterialCatalog.MaterialBlock;
 import materia.material.MaterialDef;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
+import std.thread.Once;
+
+private typedef MaterialIndex = {
+  final catalog:MaterialCatalog;
+  final byId:ReadonlyMap<String, MaterialBlock>;
+  final byLookupKey:ReadonlyMap<String, MaterialBlock>;
+}
 
 /**
  * Built-in material definitions shared by generators, the BOM, and the editor. They are written in `materials.hxon`, which is
@@ -12,20 +19,15 @@ import std.collections.ReadonlyMap;
  * Every definition returned is a new record, so changing one never changes the library.
  */
 class MaterialLibrary {
-  // The type is written in the call because an inferred `T` leaves its constructors out of programs that name them nowhere else.
-  @:processWide("immutable compile-time embedded material catalog; every public accessor returns a fresh copy")
-  static final catalog = Embed.hxon<MaterialCatalog>("../materials.hxon");
-  @:processWide("immutable index over compile-time embedded material catalog")
-  static final byId:ReadonlyMap<String, MaterialBlock> = [for (block in catalog.material) block.id() => block];
-  @:processWide("immutable lookup index over compile-time embedded material catalog")
-  static final byLookupKey:ReadonlyMap<String, MaterialBlock> = indexLookupKeys();
+  @:processWide("the compile-time embedded material catalog and its indexes, made once and never changed; accessors return copies")
+  static final library = Once<MaterialIndex>();
 
-  public static function all():Array<MaterialDef> return [for (block in catalog.material) block.definition()];
+  public static function all():Array<MaterialDef> return [for (block in index().catalog.material) block.definition()];
 
   public static function sheetMaterials():Array<MaterialDef>
-    return [for (block in catalog.material) if (block.sheet != null) block.definition()];
+    return [for (block in index().catalog.material) if (block.sheet != null) block.definition()];
 
-  public static function get(id:String):Null<MaterialDef> return byId.get(id)?.definition();
+  public static function get(id:String):Null<MaterialDef> return index().byId.get(id)?.definition();
 
   public static function require(id:String):MaterialDef {
     final result = get(id);
@@ -39,10 +41,17 @@ class MaterialLibrary {
    */
   public static function resolve(query:String):Null<MaterialDef> return find(query)?.definition();
 
-  static function find(query:String):Null<MaterialBlock> return byLookupKey.get(lookupKey(query));
+  static function index():MaterialIndex return library.get(load);
+
+  static function load():MaterialIndex {
+    // The type is written in the call because an inferred `T` leaves its constructors out of programs that name them nowhere else.
+    final catalog = Embed.hxon<MaterialCatalog>("../materials.hxon");
+    final byId:ReadonlyMap<String, MaterialBlock> = [for (block in catalog.material) block.id() => block];
+    return {catalog: catalog, byId: byId, byLookupKey: indexLookupKeys(catalog)};
+  }
 
   /** IDs and aliases come before specifications and display names, and of equal names the first material's counts. */
-  static function indexLookupKeys():Map<String, MaterialBlock> {
+  static function indexLookupKeys(catalog:MaterialCatalog):Map<String, MaterialBlock> {
     final index:Map<String, MaterialBlock> = [];
     function add(key:String, block:MaterialBlock):Void {
       if (!index.exists(key)) index.set(key, block);
@@ -57,6 +66,8 @@ class MaterialLibrary {
     }
     return index;
   }
+
+  static function find(query:String):Null<MaterialBlock> return index().byLookupKey.get(lookupKey(query));
 
   /** Density in kg/m3 of the material `query` resolves to, or `fallback` when it is missing or unknown. */
   public static function densityKgPerM3(query:Null<String>, fallback:Float = 1000.0):Float {
@@ -129,7 +140,7 @@ class MaterialLibrary {
 
   public static function specs():Array<String> {
     final result:Array<String> = [];
-    for (block in catalog.material) {
+    for (block in index().catalog.material) {
       if (!result.contains(block.spec)) result.push(block.spec);
     }
     return result;
@@ -138,8 +149,9 @@ class MaterialLibrary {
   public static function validateCustom(items:Array<MaterialDef>):Void {
     if (items == null || items.length > 1000) throw "Invalid custom material library";
     final seen = Map<String, Bool>();
+    final builtIns = index().byId;
     for (item in items) {
-      if (item == null || item.id == null || byId.exists(item.id) || seen.exists(item.id))
+      if (item == null || item.id == null || builtIns.exists(item.id) || seen.exists(item.id))
         throw "Invalid custom material";
       validateDefinition(item);
       seen.set(item.id, true);
@@ -208,7 +220,7 @@ class MaterialLibrary {
 
   public static function fromSpec(spec:Null<String>):String {
     if (spec == null) return "painted";
-    for (block in catalog.material) {
+    for (block in index().catalog.material) {
       if (block.spec == spec) return block.id();
     }
     throw 'Unknown material specification "$spec"';

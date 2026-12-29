@@ -6,11 +6,11 @@ import materia.machine.component.ComponentParameter;
 import materia.machine.component.ComponentType;
 import materia.machine.component.ComponentValues;
 import materia.machine.component.Procurement.ProcurementCodec;
-import materia.machine.cover.WayCoverCatalog;
-import materia.machine.cover.WayCoverPlan;
-import materia.machine.cover.WayCoverSection;
+import materia.machine.enclosure.cover.WayCoverCatalog;
+import materia.machine.enclosure.cover.WayCoverPlan;
+import materia.machine.enclosure.cover.WayCoverSection;
 import materia.machine.motion.ScrewLinearModuleSpec;
-import materia.machine.cover.WayCoverSection.WayCoverRole;
+import materia.machine.enclosure.cover.WayCoverSection.WayCoverRole;
 import materia.machine.component.ComponentRecipeSupport as P;
 import std.thread.Once;
 

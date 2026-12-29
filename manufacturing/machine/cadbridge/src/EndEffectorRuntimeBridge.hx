@@ -4,7 +4,7 @@ import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
 import materia.machine.component.PortKind;
 import materia.machine.component.PortRole;
-import materia.machine.pneumatic.VacuumPressureSensorFacet;
+import materia.machine.fluid.pneumatic.VacuumPressureSensorFacet;
 import materia.machine.robotics.EndEffector;
 import materia.machine.robotics.EndEffectorFrames;
 import materia.machine.robotics.EndEffectorSet;

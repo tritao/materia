@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyFrames;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.pneumatic.AirSupply;
+import materia.machine.fluid.pneumatic.AirSupply;
 import materia.machine.robotics.RobotFlange;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;

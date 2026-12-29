@@ -1,5 +1,5 @@
 rootPackage = "materia.machine.routing"
-dependencies = ["materia-cad", "materia-machine-component", "materia-machine-pneumatic", "materia-project"]
+dependencies = ["materia-cad", "materia-machine-component", "materia-machine-fluid", "materia-project"]
 
 [package]
 name = "materia-machine-routing"

@@ -1,7 +1,7 @@
 package materia.machine.robotics;
 
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.pneumatic.SolenoidValve;
+import materia.machine.fluid.pneumatic.SolenoidValve;
 
 /** Pneumatic two-jaw tool for a cobot flange. The jaws and cylinder remain real
  * assembly members; the controller exposes one close command and the simulator

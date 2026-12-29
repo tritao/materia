@@ -679,7 +679,7 @@ class TendingReachSceneSetup {
         }
       }
     }
-    final cameraModel = materia.machine.vision.DepthCamera.model();
+    final cameraModel = materia.machine.control.vision.DepthCamera.model();
     final opticalRotation = Quat(cameraInA.qx, cameraInA.qy, cameraInA.qz, cameraInA.qw);
     function viewFits(request:TendingReachRequest, yaw:Float):Bool {
       final aim = request.aim;

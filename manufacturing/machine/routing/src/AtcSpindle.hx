@@ -113,8 +113,8 @@ class AtcSpindle extends AssumedCatalogComponent {
       .line(0, length).close().turned(b), "ISO30 taper");
   }
   /** Reference cylinder body, assembled as a separate BOM component in SR3. */
-  public function releaseCylinder():materia.machine.pneumatic.PneumaticCylinder return materia.machine
-    .pneumatic.PneumaticCylinder("ISO15552",
+  public function releaseCylinder():materia.machine.fluid.pneumatic.PneumaticCylinder return materia.machine
+    .fluid.pneumatic.PneumaticCylinder("ISO15552",
     n("releaseBore"),
     n("releaseStroke"),
     50);

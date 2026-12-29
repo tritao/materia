@@ -3,11 +3,11 @@ package materia.machine.robotics;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.Vector;
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.pneumatic.PushInFitting;
-import materia.machine.pneumatic.RoutedHose;
-import materia.machine.pneumatic.SuctionCup;
-import materia.machine.pneumatic.VacuumGenerator;
-import materia.machine.pneumatic.VacuumPressureSensor;
+import materia.machine.fluid.pneumatic.PushInFitting;
+import materia.machine.fluid.pneumatic.RoutedHose;
+import materia.machine.fluid.pneumatic.SuctionCup;
+import materia.machine.fluid.pneumatic.VacuumGenerator;
+import materia.machine.fluid.pneumatic.VacuumPressureSensor;
 
 /** Suction tool for the arm's ISO 9409-1 style tool flange: an adapter plate, a frame bar, and a
  * catalog ejector, cup, fitting and hose, arranged like the fixed EOAT in `examples/eoat`, with an

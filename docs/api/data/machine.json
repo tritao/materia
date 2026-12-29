@@ -1177,6 +1177,936 @@
    ]
   },
   {
+   "name": "materia.machine.actuator",
+   "types": [
+    {
+     "name": "ActuatorCandidate",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/Sizing.hx",
+     "fields": [
+      {
+       "name": "additionalLengthMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "additionalMassKg",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "axialLayout",
+       "kind": "var",
+       "signature": ":AxialLayout"
+      },
+      {
+       "name": "boreMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "brakeLengthMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "motor",
+       "kind": "var",
+       "signature": ":MotorResult"
+      },
+      {
+       "name": "motorRatedOperatingSpeedRpm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "outerDiameterMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "reducer",
+       "kind": "var",
+       "signature": ":ReducerCandidate"
+      }
+     ]
+    },
+    {
+     "name": "AxialLayout",
+     "kind": "enum",
+     "file": "manufacturing/machine/core/src/actuator/Sizing.hx",
+     "doc": "How the motor and reducer share axial space inside the actuator housing.",
+     "fields": [
+      {
+       "name": "Stacked",
+       "kind": "case",
+       "signature": "",
+       "doc": "Motor and reducer sit in series along the axis."
+      },
+      {
+       "name": "Nested",
+       "kind": "case",
+       "signature": "",
+       "doc": "Motor and reducer nest radially (one fits inside the other's bore)."
+      }
+     ]
+    },
+    {
+     "name": "Basis",
+     "kind": "enum",
+     "file": "manufacturing/machine/core/src/actuator/Basis.hx",
+     "doc": "Provenance of an engineering value, independent of the transmission package.\nOrdered by epistemic strength: Assumed < Stated < Derived < Measured.",
+     "fields": [
+      {
+       "name": "Assumed",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Stated",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Derived",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Measured",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "DutySample",
+     "kind": "class",
+     "file": "manufacturing/machine/core/src/actuator/JointSpec.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Requirements, not a reducer design. Duty samples are consecutive and repeat.\nTorque and speed are signed at the joint output; opposite signs indicate regeneration.",
+     "fields": [
+      {
+       "name": "torqueNm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "speedRpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "durationS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(torqueNm:Float, speedRpm:Float, durationS:Float)"
+      }
+     ]
+    },
+    {
+     "name": "JointSpec",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/JointSpec.hx",
+     "fields": [
+      {
+       "name": "brake",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "busVoltageV",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dutyProfile",
+       "kind": "var",
+       "signature": ":Array<DutySample>"
+      },
+      {
+       "name": "ipRating",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "massTargetKg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxBacklashArcmin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxOuterDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxPhaseCurrentRmsA",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxPositionErrorArcmin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxSpeedRpm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minBoreMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minTorsionalStiffnessNmPerArcmin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mountPattern",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "outputBearingAxialLoadN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "outputBearingMomentNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "outputBearingRadialLoadN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "outputEncoder",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "peakTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pwmKhz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratedTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "reducerPreference",
+       "kind": "var",
+       "signature": ":ReducerPreference"
+      },
+      {
+       "name": "shockTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "speedAtRatedRpm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "torqueSensing",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "MotorInput",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/MotorModel.hx",
+     "fields": [
+      {
+       "name": "ambientTempC",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "busVoltageV",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "copperResistivity20COhmM",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "copperTempCoeffPerK",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "fluxPerTurnWb",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "inductancePerTurnSquaredH",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "innerBoreMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "maxPhaseCurrentRmsA",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "maxWindingRiseK",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "polePairs",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "rotorDensityKgM3",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "rotorInnerDiameterMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "rotorOuterDiameterMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "statorOuterDiameterMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "thermalTimeConstantS",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "turns",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "windingToHousingKPerW",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "wireAreaMm2",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "wireLengthPerTurnM",
+       "kind": "var",
+       "signature": ":Value"
+      }
+     ],
+     "doc": "Lumped three-phase surface-mounted PMSM model using sinusoidal per-phase RMS conventions.\n\nCurrent convention:\n- Phase currents are per-phase sinusoidal RMS (A_rms).\n- Peak sinusoidal phase current amplitude is sqrt(2) * I_rms (e.g. 15 A RMS = 21.21 A peak).\n- Torque constant Kt = T / I_rms (N m / A_rms), per-phase RMS back-EMF constant Ke = Kt / 3\n(V_rms / (rad/s) mechanical), and Kv = 180 / (2 * pi * Kt) (rpm / V_phase_rms).\n\nVoltage model:\n- Ideal linear SVM per-phase RMS ceiling is V_bus / sqrt(6).\n- Includes temperature-scaled phase resistance (I * R(T)) and synchronous inductive\nreactance (polePairs * omega_m * L * I) in quadrature under I_d = 0 control.\n- Field weakening (I_d < 0) is not modeled; voltage-limited speeds are base-speed ceilings."
+    },
+    {
+     "name": "MotorModel",
+     "kind": "class",
+     "file": "manufacturing/machine/core/src/actuator/MotorModel.hx",
+     "fields": [
+      {
+       "name": "COPPER_RESISTIVITY_20C_OHM_M",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Standard annealed copper (100% IACS) resistivity at 20 C, ohm m."
+      },
+      {
+       "name": "COPPER_TEMP_COEFF_PER_K",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Standard annealed copper temperature coefficient of resistance at 20 C, 1/K."
+      },
+      {
+       "name": "calculate",
+       "kind": "method",
+       "signature": "(p:MotorInput):MotorResult",
+       "static": true,
+       "doc": "Lumped PMSM relations: T = Kt I_rms, E_phase = (Kt/3) omega_m, R(T) = R_20 (1 + alpha (T - 20)),\nL = L_turn N^2, P_cu = 3 I_rms^2 R(T), and annular rotor inertia J = m (ro^2 + ri^2) / 2.\nSee Hughes & Drury, Electric Motors and Drives, 5th ed., chapters 2 and 9."
+      },
+      {
+       "name": "resistanceAtTemp",
+       "kind": "method",
+       "signature": "(m:MotorResult, tempC:Float):Float",
+       "static": true,
+       "doc": "Per-phase winding resistance at a given winding temperature, ohm."
+      },
+      {
+       "name": "phaseVoltageRms",
+       "kind": "method",
+       "signature": "(m:MotorResult, motorTorqueNm:Float, motorSpeedRpm:Float, ?resistanceOhm:Float):Float",
+       "static": true,
+       "doc": "Required per-phase RMS voltage magnitude at signed motor torque and speed under I_d = 0 control:\nV_phase = sqrt((Ke * |omega| +/- I * R)^2 + (polePairs * |omega| * L * I)^2),\nwith + for motoring and - for regenerating (opposite signs of torque and speed)."
+      },
+      {
+       "name": "speedRpm",
+       "kind": "method",
+       "signature": "(m:MotorResult, torqueNm:Float, ?resistanceOhm:Float):Float",
+       "static": true,
+       "doc": "Maximum motoring base speed (rpm) at |torqueNm| under I_d = 0 control (no field weakening),\nincluding both hot-winding resistive drop and synchronous inductive reactance."
+      }
+     ]
+    },
+    {
+     "name": "MotorResult",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/MotorModel.hx",
+     "fields": [
+      {
+       "name": "hotResistanceOhm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "inductanceH",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":MotorInput"
+      },
+      {
+       "name": "ktNmPerA",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "kvRpmPerV",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "outerDiameterMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "peakCurrentDensityAPerMm2",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "peakPhaseCurrentAmplitudeA",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "peakTorqueNm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "ratedCopperLossW",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "ratedCurrentDensityAPerMm2",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "ratedCurrentRmsA",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "ratedTorqueNm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "resistance20COhm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "rotorInertiaKgM2",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "rotorMassKg",
+       "kind": "var",
+       "signature": ":Value"
+      }
+     ]
+    },
+    {
+     "name": "PlaceholderReducer",
+     "kind": "class",
+     "file": "manufacturing/machine/core/src/actuator/PlaceholderReducer.hx",
+     "implements": [
+      "ReducerGenerator"
+     ],
+     "doc": "A fixed, explicitly assumed reducer; no geometry or manufacturing claims.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(candidate:ReducerCandidate)"
+      },
+      {
+       "name": "propose",
+       "kind": "method",
+       "signature": "(space:ReducerSpace, load:ReducerLoad, opts:Null<JsonValue>):ReducerProposal"
+      }
+     ]
+    },
+    {
+     "name": "ReducerCandidate",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/ReducerCandidate.hx",
+     "fields": [
+      {
+       "name": "backlashArcmin",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "design",
+       "kind": "var",
+       "signature": ":Null<JsonValue>"
+      },
+      {
+       "name": "efficiency",
+       "kind": "var",
+       "signature": ":(Float, Float) -> Value"
+      },
+      {
+       "name": "envelope",
+       "kind": "var",
+       "signature": ":ReducerEnvelope"
+      },
+      {
+       "name": "hysteresisArcmin",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "inertiaInputKgM2",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "inputInterface",
+       "kind": "var",
+       "signature": ":Null<JsonValue>"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "lifeHours",
+       "kind": "var",
+       "signature": ":Null<Value>"
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "maxInputSpeedRpm",
+       "kind": "var",
+       "signature": ":Null<Value>"
+      },
+      {
+       "name": "outputInterface",
+       "kind": "var",
+       "signature": ":Null<JsonValue>"
+      },
+      {
+       "name": "peakTorqueNm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "ratedTorqueNm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "shockTorqueNm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "torsionalStiffnessNmPerRad",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ]
+    },
+    {
+     "name": "ReducerEnvelope",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/ReducerCandidate.hx",
+     "fields": [
+      {
+       "name": "boreMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "outerDiameterMm",
+       "kind": "var",
+       "signature": ":Value"
+      }
+     ]
+    },
+    {
+     "name": "ReducerGenerator",
+     "kind": "interface",
+     "file": "manufacturing/machine/core/src/actuator/ReducerGenerator.hx",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "propose",
+       "kind": "method",
+       "signature": "(space:ReducerSpace, load:ReducerLoad, opts:Null<JsonValue>):ReducerProposal"
+      }
+     ]
+    },
+    {
+     "name": "ReducerLoad",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/ReducerLoad.hx",
+     "fields": [
+      {
+       "name": "peakTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratedTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shockTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "ReducerPreference",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/JointSpec.hx",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "options",
+       "kind": "var",
+       "signature": ":Null<JsonValue>"
+      }
+     ]
+    },
+    {
+     "name": "ReducerProposal",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/ReducerGenerator.hx",
+     "fields": [
+      {
+       "name": "candidates",
+       "kind": "var",
+       "signature": ":Array<ReducerCandidate>"
+      },
+      {
+       "name": "reasons",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ]
+    },
+    {
+     "name": "ReducerSpace",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/ReducerSpace.hx",
+     "fields": [
+      {
+       "name": "boreMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "inputSpeedMaxRpm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "outerDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "targetRatioMax",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "targetRatioMin",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "Sizing",
+     "kind": "class",
+     "file": "manufacturing/machine/core/src/actuator/Sizing.hx",
+     "fields": [
+      {
+       "name": "MIN_PWM_TO_ELECTRICAL_RATIO",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Minimum ratio of PWM switching frequency to fundamental electrical frequency for FOC."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(spec:JointSpec, c:ActuatorCandidate):SizingResult",
+       "static": true,
+       "doc": "Evaluates an actuator candidate against a joint specification.\n\nDuty-cycle physics:\n- Signed torque and speed distinguish motoring (T * speed >= 0, motor torque = T / (ratio * eta))\nfrom regeneration (T * speed < 0, motor torque = T * eta / ratio, assuming reverse efficiency\nequals forward efficiency until a bidirectional efficiency map is supplied).\n- Copper loss (3 * I^2 * R(T)) is always positive heating during both motoring and regeneration,\nwhile net electrical bus power P_bus = P_mech_motor + P_cu reverses sign during strong regen.\n- Thermal rise solves the exact periodic first-order ODE with linear copper resistance scaling."
+      }
+     ]
+    },
+    {
+     "name": "SizingResult",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/Sizing.hx",
+     "fields": [
+      {
+       "name": "dutyPeakCurrentRmsA",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "dutyPeakRegenPowerW",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "dutyPeakRiseK",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "dutyRmsCurrentA",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "efficiency",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "failures",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "peakTorqueNm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "ratedTorqueNm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "reflectedInertiaKgM2",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "speedAtRatedRpm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "speedAtRequiredTorqueRpm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "stackedLengthMm",
+       "kind": "var",
+       "signature": ":Value"
+      },
+      {
+       "name": "voltageLimitedSpeedAtRatedRpm",
+       "kind": "var",
+       "signature": ":Value"
+      }
+     ]
+    },
+    {
+     "name": "Value",
+     "kind": "typedef",
+     "file": "manufacturing/machine/core/src/actuator/Value.hx",
+     "fields": [
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":Basis"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "Values",
+     "kind": "class",
+     "file": "manufacturing/machine/core/src/actuator/Value.hx",
+     "fields": [
+      {
+       "name": "make",
+       "kind": "method",
+       "signature": "(value:Float, basis:Basis):Value",
+       "static": true
+      },
+      {
+       "name": "weakest",
+       "kind": "method",
+       "signature": "(bases:Array<Basis>):Basis",
+       "static": true,
+       "doc": "Weakest basis among inputs (Assumed < Stated < Derived < Measured)."
+      },
+      {
+       "name": "derived",
+       "kind": "method",
+       "signature": "(value:Float, inputs:Array<Basis>):Value",
+       "static": true,
+       "doc": "Basis for a model-computed quantity: capped at Derived (even if all inputs\nare Measured), and weakened to Stated or Assumed when any input carries that basis."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.machine.assembly",
    "types": [
     {
@@ -19297,6 +20227,360 @@
    ]
   },
   {
+   "name": "materia.machine.control.vision",
+   "types": [
+    {
+     "name": "CalibrationBoard",
+     "kind": "class",
+     "file": "manufacturing/machine/control/src/vision/CalibrationBoard.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A ChArUco calibration board printed on a rigid plate: `columns` x `rows` squares of `squareMm`, with markers of\n`markerMm` from VisionKit dictionary `dictionary`, filling the top face (+Z). The printed image reads with its\nright along +X. Origin at the centre of the plate's underside; `mount` there.",
+     "fields": [
+      {
+       "name": "columns",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "squareMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "markerMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dictionary",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(columns:Int, rows:Int, squareMm:Float, markerMm:Float, dictionary:Int = 1, thicknessMm:Float = 3)"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "printedPatterns",
+       "kind": "method",
+       "signature": "():Array<PrintedPattern>",
+       "doc": "Patterns printed on this part's faces for cameras to see."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "CameraBracket",
+     "kind": "class",
+     "file": "manufacturing/machine/control/src/vision/CameraBracket.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "An aluminium post and bar hold the camera `reachMm` along +Y and `standOffMm` along +Z from the mounting bolt.\nThe post starts at `mount`; the camera bolts to the bar's outer face at Z = standOffMm + thicknessMm.",
+     "fields": [
+      {
+       "name": "reachMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "standOffMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(reachMm:Float, widthMm:Float = 20, thicknessMm:Float = 5, standOffMm:Float = 60)"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "DepthCamera",
+     "kind": "class",
+     "file": "manufacturing/machine/control/src/vision/DepthCamera.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A compact short-range stereo depth camera with an RGB imager, in the style of an Intel RealSense D405: a\n`HOUSING_MM` square housing `DEPTH_MM` deep. Origin at the centre of its back face, `mount` there; it looks along\n+Z through the `optical` connector on its front face, whose +X is the view axis and +Z the image's up (+Y here).\nDesign values are assumed, not measured: 640 x 480 at f = 400 px (77 by 62 degrees), 0.07 to 0.5 m.",
+     "fields": [
+      {
+       "name": "HOUSING_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEPTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MASS_KG",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "model",
+       "kind": "method",
+       "signature": "():SceneArtifactCameraModel",
+       "static": true,
+       "doc": "Assumed pinhole model and noise: depth error grows with the square of range, as stereo matching's does."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "opticalFrame",
+       "kind": "method",
+       "signature": "():AssemblyFrame",
+       "static": true,
+       "doc": "Its optical centre on the front face: +X along the view (CAD +Z), +Z the image's up (CAD +Y)."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "FiducialMarker",
+     "kind": "class",
+     "file": "manufacturing/machine/control/src/vision/FiducialMarker.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A fiducial marker label on a thin plate: the marker, `markerMm` square with its black border, centred on the top\nface (+Z) inside a white margin of one marker cell's width on each side, the quiet zone detectors need. The image\nreads with its right along +X. Origin at the centre of the plate's underside; `mount` there.",
+     "fields": [
+      {
+       "name": "dictionary",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "VisionKit's dictionary codes: 1 ArUco 4x4_50, 2 ArUco 5x5_100, 3 AprilTag 36h11."
+      },
+      {
+       "name": "markerId",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "markerMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(dictionary:Int, markerId:Int, markerMm:Float, thicknessMm:Float = 1.0)"
+      },
+      {
+       "name": "sideMm",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Side of the plate: the marker and its quiet zone."
+      },
+      {
+       "name": "cells",
+       "kind": "method",
+       "signature": "(dictionary:Int):Int",
+       "static": true,
+       "doc": "A dictionary's marker side in cells, its border included."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "printedPatterns",
+       "kind": "method",
+       "signature": "():Array<PrintedPattern>",
+       "doc": "Patterns printed on this part's faces for cameras to see."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "VisionComponents",
+     "kind": "class",
+     "file": "manufacturing/machine/control/src/vision/VisionComponents.hx",
+     "doc": "The vision package's component recipes and catalogue classification.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "A fresh registry holding MachineKit's built-in recipes plus all vision recipes."
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "Ensures all vision recipes are registered in `MachineKitComponents.defaultRegistry()`."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.machine.design",
    "types": [
     {
@@ -23973,6 +25257,1823 @@
      "kind": "typedef",
      "file": "manufacturing/machine/fluid/src/ValveSpec.hx",
      "alias": "ValveSpec"
+    }
+   ]
+  },
+  {
+   "name": "materia.machine.fluid.hydraulic",
+   "types": [
+    {
+     "name": "HydraulicComponents",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/hydraulic/HydraulicComponents.hx",
+     "doc": "Hydraulic service component recipes and catalogue classification.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "A fresh registry holding MachineKit's built-in recipes plus all hydraulic recipes."
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "Ensures all hydraulic recipes are registered in `MachineKitComponents.defaultRegistry()`."
+      }
+     ]
+    },
+    {
+     "name": "HydraulicCylinder",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/hydraulic/HydraulicCylinder.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "CylinderSpec"
+     ],
+     "doc": "Assumed double-acting hydraulic cylinder body. Its guided ram owns the moving rod.\nDimensions are mm; pressure is Pa and force is N. Setup owns the flow phase speeds.",
+     "fields": [
+      {
+       "name": "bodyLength",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "outerDiameter",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "bore",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rod",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "capLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stemLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bore:Float, rod:Float, stroke:Float, wall:Float = 20, capLength:Float = 40, stemLength:Float = 50)"
+      },
+      {
+       "name": "boreMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "rodMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "controlSpec",
+       "kind": "method",
+       "signature": "():CylinderControlSpec"
+      },
+      {
+       "name": "cylinderSpec",
+       "kind": "method",
+       "signature": "():Null<CylinderSpec>",
+       "doc": "Typed fluid model when this component is a cylinder."
+      },
+      {
+       "name": "pistonArea",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "annularArea",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "extendForce",
+       "kind": "method",
+       "signature": "(pressurePa:Float):Float"
+      },
+      {
+       "name": "retractForce",
+       "kind": "method",
+       "signature": "(pressurePa:Float):Float"
+      },
+      {
+       "name": "movingRod",
+       "kind": "method",
+       "signature": "():FluidCylinderRod"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The barrel between its two end caps, bored for the piston and the rod bearing. Envelope detail keeps a plain barrel, which also sets the mass."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "HydraulicSupply",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/hydraulic/HydraulicSupply.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "PressureSource"
+     ],
+     "doc": "Assumed pressure-regulated hydraulic service, including its tank return.\nPressure is gauge Pa. The envelope declares no pump flow or power rating.",
+     "fields": [
+      {
+       "name": "pressurePa",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pressurePa:Float)"
+      },
+      {
+       "name": "outputPressure",
+       "kind": "method",
+       "signature": "(port:String):Float"
+      },
+      {
+       "name": "regulatedFrom",
+       "kind": "method",
+       "signature": "(port:String):Null<String>"
+      },
+      {
+       "name": "pressureSource",
+       "kind": "method",
+       "signature": "():Null<PressureSource>",
+       "doc": "Typed pressure data when this component supplies a fluid service."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "A power pack: the oil tank, the pump bell on it and the motor above. Envelope detail is the box, which also sets the mass."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "HydraulicValve",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/hydraulic/HydraulicValve.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "ValveSpec"
+     ],
+     "doc": "Assumed 4/3 hydraulic valve block: agreeing coils close every work port.\nP is the regulated feed, T the tank return, and A/B the cylinder work outlets.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "controlSpec",
+       "kind": "method",
+       "signature": "():ValveControlSpec"
+      },
+      {
+       "name": "valveSpec",
+       "kind": "method",
+       "signature": "():Null<ValveSpec>",
+       "doc": "Typed fluid model when this component is a directional valve."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "A double-solenoid spool valve on its block. Envelope detail is the block, which also sets the mass."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "materia.machine.fluid.pneumatic",
+   "types": [
+    {
+     "name": "AirSupply",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/AirSupply.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "PressureSource"
+     ],
+     "doc": "Regulated air service. Pressure is gauge pressure in Pa; the FRL envelope is assumed.",
+     "fields": [
+      {
+       "name": "pressurePa",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pressurePa:Float = 600000)"
+      },
+      {
+       "name": "outputPressure",
+       "kind": "method",
+       "signature": "(port:String):Float"
+      },
+      {
+       "name": "regulatedFrom",
+       "kind": "method",
+       "signature": "(port:String):Null<String>"
+      },
+      {
+       "name": "pressureSource",
+       "kind": "method",
+       "signature": "():Null<PressureSource>",
+       "doc": "Typed pressure data when this component supplies a fluid service."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "Head with its gauge, filter bowl and drain (`PneumaticBodies.frl`). The envelope box is also the mass model."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "CylinderBores",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/CylinderBores.hx",
+     "doc": "The void a fluid-power cylinder's barrel is bored with, along +Z from its base at 0.",
+     "fields": [
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, bore:Float, rodBore:Float, cap:Float, length:Float, overrun:Float):Feature",
+       "static": true,
+       "doc": "The piston bore of `bore` between the end caps (`cap` long at each end of a `length` barrel) and the rod bearing of\n`rodBore` through the head cap, standing `overrun` past the head so the cut leaves it open."
+      }
+     ]
+    },
+    {
+     "name": "HoseStockRow",
+     "kind": "typedef",
+     "file": "manufacturing/machine/fluid/src/pneumatic/RoutedHose.hx",
+     "fields": [
+      {
+       "name": "designation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "innerDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maker",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "massPerMetreKg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "outerDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A maker's stock hose, sold by length: its tube sizes and mass per metre."
+    },
+    {
+     "name": "PneumaticBodies",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/PneumaticBodies.hx",
+     "doc": "Drawings of purchased pneumatic parts inside their envelope, frame x across (centred), y through (centred, front\nat -y), z up from the mounting face at 0: valves with solenoid coils, manifolds, vacuum generators and sensors,\nthe FRL unit, suction cups and cylinder rods. Ports are drilled into faces rather than standing proud, so the\nenvelope stays the clearance shape; fittings are their own parts.",
+     "fields": [
+      {
+       "name": "valve",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, spec:PneumaticValveBodySpec):Feature",
+       "static": true,
+       "doc": "A spool valve: a chamfered body over the spool length `spec.spool`, solenoid coil blocks beyond it at one end, or\nboth when `spec.coils` is 2, and ports of `spec.portDiameter` drilled into the top at `spec.ports` (x). A push-in\nport's bore is the tube's outside diameter, so a tube started at the port's mouth sits on its rim."
+      },
+      {
+       "name": "manifold",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float, outlets:Int):Feature",
+       "static": true,
+       "doc": "A manifold bar along z with `outlets` ports drilled into its front and the inlet into its base."
+      },
+      {
+       "name": "vacuumGenerator",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature",
+       "static": true,
+       "doc": "A vacuum generator: a venturi body, a silencer on top, and its air and vacuum ports in the front."
+      },
+      {
+       "name": "sensor",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature",
+       "static": true,
+       "doc": "A pressure sensor or switch: a body with a display window on its front, on a port boss."
+      },
+      {
+       "name": "frl",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature",
+       "static": true,
+       "doc": "A filter-regulator: a head block with a gauge on its front, the filter bowl below it and a drain."
+      },
+      {
+       "name": "suctionCup",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, diameter:Float, height:Float):Feature",
+       "static": true,
+       "doc": "A bellows-free flat suction cup: a stem with its fitting at the base, flaring to the sealing lip at the top."
+      },
+      {
+       "name": "rod",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, diameter:Float, length:Float):Feature",
+       "static": true,
+       "doc": "A piston rod from z = -`length` to 0: chamfered ends, a wrench neck and a threaded-end shoulder at its tip."
+      }
+     ]
+    },
+    {
+     "name": "PneumaticComponents",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/PneumaticComponents.hx",
+     "doc": "The pneumatic package's component recipes and catalogue classification.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "A fresh registry holding MachineKit's built-in recipes plus all pneumatic recipes."
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "Ensures all pneumatic recipes are registered in `MachineKitComponents.defaultRegistry()`."
+      }
+     ]
+    },
+    {
+     "name": "PneumaticCylinder",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/PneumaticCylinder.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "CylinderSpec"
+     ],
+     "doc": "Double-acting cylinder body. Lengths are mm, pressure is Pa and forces are N.\nCatalogue bore/rod pairs are reference sizes; envelopes and flow-limited speeds are assumed.\nThe rod belongs to the guided moving member, so the cylinder adds no second mechanical joint.",
+     "fields": [
+      {
+       "name": "rod",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "endStopCompliance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Assumed compression of the internal end cushion under pressure, in mm."
+      },
+      {
+       "name": "capLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bodyLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bodyWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stemLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "family",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bore",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ratedSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(family:String, bore:Float, stroke:Float, ratedSpeed:Float)"
+      },
+      {
+       "name": "pistonArea",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "annularArea",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "extendForce",
+       "kind": "method",
+       "signature": "(pressurePa:Float):Float"
+      },
+      {
+       "name": "retractForce",
+       "kind": "method",
+       "signature": "(pressurePa:Float):Float"
+      },
+      {
+       "name": "boreMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "rodMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "controlSpec",
+       "kind": "method",
+       "signature": "():CylinderControlSpec"
+      },
+      {
+       "name": "cylinderSpec",
+       "kind": "method",
+       "signature": "():Null<CylinderSpec>",
+       "doc": "Typed fluid model when this component is a cylinder."
+      },
+      {
+       "name": "movingRod",
+       "kind": "method",
+       "signature": "():FluidCylinderRod"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The barrel, square for ISO 15552 and round for ISO 6432, bored for the piston between its caps and for the rod bearing."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "PneumaticValveBodySpec",
+     "kind": "typedef",
+     "file": "manufacturing/machine/fluid/src/pneumatic/PneumaticBodies.hx",
+     "fields": [
+      {
+       "name": "coils",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "portDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "spool",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Envelope, spool, coil and port dimensions for `PneumaticBodies.valve`."
+    },
+    {
+     "name": "PressureRegulator",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/PressureRegulator.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "PressureSource"
+     ],
+     "doc": "A precision relieving air regulator: it holds its outlet at `pressurePa` gauge from a higher supply at its inlet and\nvents what flows back, so a counterbalance's cylinders keep one pressure as the head moves. Body envelope assumed.",
+     "fields": [
+      {
+       "name": "pressurePa",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pressurePa:Float)"
+      },
+      {
+       "name": "outputPressure",
+       "kind": "method",
+       "signature": "(port:String):Float"
+      },
+      {
+       "name": "regulatedFrom",
+       "kind": "method",
+       "signature": "(port:String):Null<String>"
+      },
+      {
+       "name": "pressureSource",
+       "kind": "method",
+       "signature": "():Null<PressureSource>",
+       "doc": "Typed pressure data when this component supplies a fluid service."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "PushInFitting",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/PushInFitting.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A threaded push-in fitting from a maker's catalogue: thread to tube OD. Cylindrical envelope and centre/inertia\nare approximations; the published weight is retained.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":PushInFittingRow",
+       "final": true
+      },
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Catalog<PushInFittingRow>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(designation:String)"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>",
+       "doc": "Subclasses must declare their own recipe and saved values."
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      }
+     ]
+    },
+    {
+     "name": "PushInFittingRow",
+     "kind": "typedef",
+     "file": "manufacturing/machine/fluid/src/pneumatic/PushInFitting.hx",
+     "fields": [
+      {
+       "name": "designation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "envelopeDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "envelopeLengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maker",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "thread",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "tubeOdMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "RoutedHose",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/RoutedHose.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "One cut hose with an authored centreline in its member frame (millimetres): cut from a maker's stock\n(`stock`) or from custom tube sizes. The solid envelope follows the route; mass follows centreline length.",
+     "fields": [
+      {
+       "name": "CUSTOM",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "stockRow",
+       "kind": "var",
+       "signature": ":Null<HoseStockRow>",
+       "final": true,
+       "doc": "The stock it is cut from, or null for a custom hose."
+      },
+      {
+       "name": "route",
+       "kind": "var",
+       "signature": ":Array<Vector>",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "serviceKind",
+       "kind": "var",
+       "signature": ":PortKind",
+       "final": true
+      },
+      {
+       "name": "outerDiameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "innerDiameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "massPerMetreKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Catalog<HoseStockRow>",
+       "static": true
+      },
+      {
+       "name": "stock",
+       "kind": "method",
+       "signature": "(designation:String, route:Array<Vector>, serviceKind:PortKind = Vacuum):RoutedHose",
+       "static": true,
+       "doc": "A cut of stock `designation` along `route`; its part number is the stock and cut length."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(designation:String, route:Array<Vector>, outerDiameterMm:Float, innerDiameterMm:Float, massPerMetreKg:Float, ?options:RoutedHoseOptions)"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>",
+       "doc": "Subclasses must declare their own recipe and saved values."
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      }
+     ]
+    },
+    {
+     "name": "RoutedHoseOptions",
+     "kind": "typedef",
+     "file": "manufacturing/machine/fluid/src/pneumatic/RoutedHose.hx",
+     "fields": [
+      {
+       "name": "codeOnly",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "serviceKind",
+       "kind": "var",
+       "signature": ":PortKind",
+       "optional": true
+      },
+      {
+       "name": "stockRow",
+       "kind": "var",
+       "signature": ":HoseStockRow",
+       "optional": true
+      }
+     ],
+     "doc": "Optional service, material, recipe-visibility and catalogue metadata for `RoutedHose`."
+    },
+    {
+     "name": "SolenoidValve",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/SolenoidValve.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "ValveSpec"
+     ],
+     "doc": "Reference 5/2 valve. Exhausts are atmospheric; P supplies A or B, never both.\nA single coil reverses the spring-return state. Double coils select and latch A/B.\nInstalled 6 mm fittings and the valve envelope are assumed.",
+     "fields": [
+      {
+       "name": "bodyWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Assumed installed body envelope, in mm. Geometry and mounting clearances use these same dimensions."
+      },
+      {
+       "name": "bodyDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pilotChecks",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Physical dual pilot-check block; ideal leakage and 3:1 pilot area ratio are assumed."
+      },
+      {
+       "name": "bodyHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "doubleSolenoid",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "normallyToA",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(doubleSolenoid:Bool = false, normallyToA:Bool = false, pilotChecks:Bool = false)"
+      },
+      {
+       "name": "routesToA",
+       "kind": "method",
+       "signature": "(coilA:Bool, coilB:Bool, previousToA:Bool):Bool",
+       "doc": "Pure spool transition. Retain the previous state when double coils agree."
+      },
+      {
+       "name": "controlSpec",
+       "kind": "method",
+       "signature": "():ValveControlSpec"
+      },
+      {
+       "name": "valveSpec",
+       "kind": "method",
+       "signature": "():Null<ValveSpec>",
+       "doc": "Typed fluid model when this component is a directional valve."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "Spool body, solenoid coils and its P, A and B ports at their connectors (`PneumaticBodies.valve`). The envelope box is also the mass model."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "SuctionCup",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/SuctionCup.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A suction cup with a vacuum input and contact frame: a catalogue product (`model`, its maker's row: dimensions,\npublished mass, sealed area inferred from the maker's theoretical force at 60 kPa, not a measured guarantee) or\na custom cup from its dimensions.",
+     "fields": [
+      {
+       "name": "CUSTOM",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "row",
+       "kind": "var",
+       "signature": ":Null<SuctionCupRow>",
+       "final": true,
+       "doc": "The catalogue row it is, or null for a custom cup."
+      },
+      {
+       "name": "effectiveAreaMm2",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Measured or vendor-rated sealed area in mm²; null until specified."
+      },
+      {
+       "name": "ratedMomentNm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Rated overturning moment at the chosen vacuum, in N m; null if unknown."
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Catalog<SuctionCupRow>",
+       "static": true
+      },
+      {
+       "name": "model",
+       "kind": "method",
+       "signature": "(designation:String):SuctionCup",
+       "static": true,
+       "doc": "The catalogue cup `designation`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(diameter:Float, height:Float, ?effectiveAreaMm2:Float, ?ratedMomentNm:Float, ?vacuumInterface:PortInterface, ?row:SuctionCupRow)"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>",
+       "doc": "Subclasses must declare their own recipe and saved values."
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "Stem at the mount, flaring to the sealing lip at the contact face (`PneumaticBodies.suctionCup`). The envelope box is also the mass model."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      }
+     ]
+    },
+    {
+     "name": "SuctionCupRow",
+     "kind": "typedef",
+     "file": "manufacturing/machine/fluid/src/pneumatic/SuctionCup.hx",
+     "fields": [
+      {
+       "name": "designation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "envelopeDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maker",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nominalDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sourceUrl",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "theoreticalForceAt60KpaN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vacuumThread",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A maker's suction cup: published dimensions, mass, holding force at 60 kPa and vacuum thread."
+    },
+    {
+     "name": "SuctionFacet",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/SuctionFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "A suction contact: vacuum at `vacuumPort` holds work against `contactConnector`.",
+     "fields": [
+      {
+       "name": "effectiveAreaMm2",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Sealed area in mm², when known."
+      },
+      {
+       "name": "ratedMomentNm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Rated tilting moment in N m, when known."
+      },
+      {
+       "name": "vacuumPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "contactConnector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(effectiveAreaMm2:Null<Float>, ratedMomentNm:Null<Float>, vacuumPort:String, contactConnector:String)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<SuctionFacet>",
+       "static": true,
+       "doc": "The facet of this kind on `component`, or null."
+      }
+     ]
+    },
+    {
+     "name": "VacuumActuatorFacet",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/VacuumActuatorFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "A part that makes vacuum while `inletPort` is supplied, so switching that supply switches the vacuum.",
+     "fields": [
+      {
+       "name": "inletPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(inletPort:String)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<VacuumActuatorFacet>",
+       "static": true,
+       "doc": "The facet of this kind on `component`, or null."
+      }
+     ]
+    },
+    {
+     "name": "VacuumControlValve",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/VacuumControlValve.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Generic normally closed valve in a vacuum line, commanded by a signal.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tubeOdMm:Float = 4)"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>",
+       "doc": "Subclasses must declare their own recipe and saved values."
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "A valve body with its solenoid coil (`PneumaticBodies.valve`). The envelope box is also the mass model."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      }
+     ]
+    },
+    {
+     "name": "VacuumGenerator",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/VacuumGenerator.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "An ejector converting compressed air to vacuum: a catalogue product (`model`, its maker's row; an evacuation\nrating of 85 % becomes 85 kPa against a conservative 100 kPa ambient) or a custom generator.",
+     "fields": [
+      {
+       "name": "CUSTOM",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "row",
+       "kind": "var",
+       "signature": ":Null<VacuumGeneratorRow>",
+       "final": true,
+       "doc": "The catalogue row it is, or null for a custom generator."
+      },
+      {
+       "name": "ratedVacuumKpa",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Catalog maximum vacuum below ambient in kPa, not a guaranteed cup pressure."
+      },
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Catalog<VacuumGeneratorRow>",
+       "static": true
+      },
+      {
+       "name": "model",
+       "kind": "method",
+       "signature": "(designation:String):VacuumGenerator",
+       "static": true,
+       "doc": "The catalogue generator `designation`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?ratedVacuumKpa:Float, ?airInterface:PortInterface, ?vacuumInterface:PortInterface, ?row:VacuumGeneratorRow)"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>",
+       "doc": "Subclasses must declare their own recipe and saved values."
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "Venturi body with its ports and the silencer on top (`PneumaticBodies.vacuumGenerator`). The envelope box is also the mass model."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      }
+     ]
+    },
+    {
+     "name": "VacuumGeneratorRow",
+     "kind": "typedef",
+     "file": "manufacturing/machine/fluid/src/pneumatic/VacuumGenerator.hx",
+     "fields": [
+      {
+       "name": "airConsumptionLMin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "degreeOfEvacuationPercent",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "designation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "envelopeLengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maker",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "optimalAirPressureBar",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "suctionRateLMin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A maker's ejector: its box envelope (silencer included), mass and published performance."
+    },
+    {
+     "name": "VacuumPressureSensor",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/VacuumPressureSensor.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Generic inline vacuum sensor with a pressure feedback signal.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tubeOdMm:Float = 4)"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>",
+       "doc": "Subclasses must declare their own recipe and saved values."
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "Body with its display window, on its port boss (`PneumaticBodies.sensor`). The envelope box is also the mass model."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      }
+     ]
+    },
+    {
+     "name": "VacuumPressureSensorFacet",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/VacuumPressureSensorFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "A sensor reading the vacuum at `vacuumPort` out on `signalPort`.",
+     "fields": [
+      {
+       "name": "vacuumPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "signalPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(vacuumPort:String, signalPort:String)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<VacuumPressureSensorFacet>",
+       "static": true,
+       "doc": "The facet of this kind on `component`, or null."
+      }
+     ]
+    },
+    {
+     "name": "VacuumSourceFacet",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/VacuumSourceFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "A vacuum source delivering up to `ratedVacuumKpa` at `outputPort`.",
+     "fields": [
+      {
+       "name": "ratedVacuumKpa",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "outputPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ratedVacuumKpa:Null<Float>, outputPort:String)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<VacuumSourceFacet>",
+       "static": true,
+       "doc": "The facet of this kind on `component`, or null."
+      }
+     ]
+    },
+    {
+     "name": "VacuumValveFacet",
+     "kind": "class",
+     "file": "manufacturing/machine/fluid/src/pneumatic/VacuumValveFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "A valve switching vacuum on the signal at `controlPort`.",
+     "fields": [
+      {
+       "name": "controlPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(controlPort:String)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<VacuumValveFacet>",
+       "static": true,
+       "doc": "The facet of this kind on `component`, or null."
+      }
+     ]
     }
    ]
   },
@@ -39772,1501 +42873,6 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "materia.machine.pneumatic",
-   "types": [
-    {
-     "name": "AirSupply",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/AirSupply.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "PressureSource"
-     ],
-     "doc": "Regulated air service. Pressure is gauge pressure in Pa; the FRL envelope is assumed.",
-     "fields": [
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(pressurePa:Float = 600000)"
-      },
-      {
-       "name": "outputPressure",
-       "kind": "method",
-       "signature": "(port:String):Float"
-      },
-      {
-       "name": "regulatedFrom",
-       "kind": "method",
-       "signature": "(port:String):Null<String>"
-      },
-      {
-       "name": "pressureSource",
-       "kind": "method",
-       "signature": "():Null<PressureSource>",
-       "doc": "Typed pressure data when this component supplies a fluid service."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "Head with its gauge, filter bowl and drain (`PneumaticBodies.frl`). The envelope box is also the mass model."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "CylinderBores",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/CylinderBores.hx",
-     "doc": "The void a fluid-power cylinder's barrel is bored with, along +Z from its base at 0.",
-     "fields": [
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, bore:Float, rodBore:Float, cap:Float, length:Float, overrun:Float):Feature",
-       "static": true,
-       "doc": "The piston bore of `bore` between the end caps (`cap` long at each end of a `length` barrel) and the rod bearing of\n`rodBore` through the head cap, standing `overrun` past the head so the cut leaves it open."
-      }
-     ]
-    },
-    {
-     "name": "HoseStockRow",
-     "kind": "typedef",
-     "file": "manufacturing/machine/pneumatic/src/RoutedHose.hx",
-     "fields": [
-      {
-       "name": "designation",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "innerDiameterMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maker",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "massPerMetreKg",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "outerDiameterMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "A maker's stock hose, sold by length: its tube sizes and mass per metre."
-    },
-    {
-     "name": "PneumaticBodies",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/PneumaticBodies.hx",
-     "doc": "Drawings of purchased pneumatic parts inside their envelope, frame x across (centred), y through (centred, front\nat -y), z up from the mounting face at 0: valves with solenoid coils, manifolds, vacuum generators and sensors,\nthe FRL unit, suction cups and cylinder rods. Ports are drilled into faces rather than standing proud, so the\nenvelope stays the clearance shape; fittings are their own parts.",
-     "fields": [
-      {
-       "name": "valve",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, spec:PneumaticValveBodySpec):Feature",
-       "static": true,
-       "doc": "A spool valve: a chamfered body over the spool length `spec.spool`, solenoid coil blocks beyond it at one end, or\nboth when `spec.coils` is 2, and ports of `spec.portDiameter` drilled into the top at `spec.ports` (x). A push-in\nport's bore is the tube's outside diameter, so a tube started at the port's mouth sits on its rim."
-      },
-      {
-       "name": "manifold",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float, outlets:Int):Feature",
-       "static": true,
-       "doc": "A manifold bar along z with `outlets` ports drilled into its front and the inlet into its base."
-      },
-      {
-       "name": "vacuumGenerator",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature",
-       "static": true,
-       "doc": "A vacuum generator: a venturi body, a silencer on top, and its air and vacuum ports in the front."
-      },
-      {
-       "name": "sensor",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature",
-       "static": true,
-       "doc": "A pressure sensor or switch: a body with a display window on its front, on a port boss."
-      },
-      {
-       "name": "frl",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature",
-       "static": true,
-       "doc": "A filter-regulator: a head block with a gauge on its front, the filter bowl below it and a drain."
-      },
-      {
-       "name": "suctionCup",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, diameter:Float, height:Float):Feature",
-       "static": true,
-       "doc": "A bellows-free flat suction cup: a stem with its fitting at the base, flaring to the sealing lip at the top."
-      },
-      {
-       "name": "rod",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, diameter:Float, length:Float):Feature",
-       "static": true,
-       "doc": "A piston rod from z = -`length` to 0: chamfered ends, a wrench neck and a threaded-end shoulder at its tip."
-      }
-     ]
-    },
-    {
-     "name": "PneumaticComponents",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/PneumaticComponents.hx",
-     "doc": "The pneumatic package's component recipes and catalogue classification.",
-     "fields": [
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "(registry:ComponentRegistry):Void",
-       "static": true
-      },
-      {
-       "name": "registry",
-       "kind": "method",
-       "signature": "():ComponentRegistry",
-       "static": true,
-       "doc": "A fresh registry holding MachineKit's built-in recipes plus all pneumatic recipes."
-      },
-      {
-       "name": "registerDefault",
-       "kind": "method",
-       "signature": "():ComponentRegistry",
-       "static": true,
-       "doc": "Ensures all pneumatic recipes are registered in `MachineKitComponents.defaultRegistry()`."
-      }
-     ]
-    },
-    {
-     "name": "PneumaticCylinder",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/PneumaticCylinder.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "CylinderSpec"
-     ],
-     "doc": "Double-acting cylinder body. Lengths are mm, pressure is Pa and forces are N.\nCatalogue bore/rod pairs are reference sizes; envelopes and flow-limited speeds are assumed.\nThe rod belongs to the guided moving member, so the cylinder adds no second mechanical joint.",
-     "fields": [
-      {
-       "name": "rod",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "endStopCompliance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Assumed compression of the internal end cushion under pressure, in mm."
-      },
-      {
-       "name": "capLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "bodyLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "bodyWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stemLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "family",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "bore",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "ratedSpeed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(family:String, bore:Float, stroke:Float, ratedSpeed:Float)"
-      },
-      {
-       "name": "pistonArea",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "annularArea",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "extendForce",
-       "kind": "method",
-       "signature": "(pressurePa:Float):Float"
-      },
-      {
-       "name": "retractForce",
-       "kind": "method",
-       "signature": "(pressurePa:Float):Float"
-      },
-      {
-       "name": "boreMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "rodMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "strokeMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "controlSpec",
-       "kind": "method",
-       "signature": "():CylinderControlSpec"
-      },
-      {
-       "name": "cylinderSpec",
-       "kind": "method",
-       "signature": "():Null<CylinderSpec>",
-       "doc": "Typed fluid model when this component is a cylinder."
-      },
-      {
-       "name": "movingRod",
-       "kind": "method",
-       "signature": "():FluidCylinderRod"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The barrel, square for ISO 15552 and round for ISO 6432, bored for the piston between its caps and for the rod bearing."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "PneumaticValveBodySpec",
-     "kind": "typedef",
-     "file": "manufacturing/machine/pneumatic/src/PneumaticBodies.hx",
-     "fields": [
-      {
-       "name": "coils",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "depth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "portDiameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ports",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "spool",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Envelope, spool, coil and port dimensions for `PneumaticBodies.valve`."
-    },
-    {
-     "name": "PressureRegulator",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/PressureRegulator.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "PressureSource"
-     ],
-     "doc": "A precision relieving air regulator: it holds its outlet at `pressurePa` gauge from a higher supply at its inlet and\nvents what flows back, so a counterbalance's cylinders keep one pressure as the head moves. Body envelope assumed.",
-     "fields": [
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(pressurePa:Float)"
-      },
-      {
-       "name": "outputPressure",
-       "kind": "method",
-       "signature": "(port:String):Float"
-      },
-      {
-       "name": "regulatedFrom",
-       "kind": "method",
-       "signature": "(port:String):Null<String>"
-      },
-      {
-       "name": "pressureSource",
-       "kind": "method",
-       "signature": "():Null<PressureSource>",
-       "doc": "Typed pressure data when this component supplies a fluid service."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "PushInFitting",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/PushInFitting.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "A threaded push-in fitting from a maker's catalogue: thread to tube OD. Cylindrical envelope and centre/inertia\nare approximations; the published weight is retained.",
-     "fields": [
-      {
-       "name": "spec",
-       "kind": "var",
-       "signature": ":PushInFittingRow",
-       "final": true
-      },
-      {
-       "name": "catalog",
-       "kind": "method",
-       "signature": "():Catalog<PushInFittingRow>",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(designation:String)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>",
-       "doc": "Subclasses must declare their own recipe and saved values."
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "PushInFittingRow",
-     "kind": "typedef",
-     "file": "manufacturing/machine/pneumatic/src/PushInFitting.hx",
-     "fields": [
-      {
-       "name": "designation",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "envelopeDiameterMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "envelopeLengthMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maker",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "massKg",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "thread",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "tubeOdMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "RoutedHose",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/RoutedHose.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "One cut hose with an authored centreline in its member frame (millimetres): cut from a maker's stock\n(`stock`) or from custom tube sizes. The solid envelope follows the route; mass follows centreline length.",
-     "fields": [
-      {
-       "name": "CUSTOM",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "stockRow",
-       "kind": "var",
-       "signature": ":Null<HoseStockRow>",
-       "final": true,
-       "doc": "The stock it is cut from, or null for a custom hose."
-      },
-      {
-       "name": "route",
-       "kind": "var",
-       "signature": ":Array<Vector>",
-       "final": true
-      },
-      {
-       "name": "lengthMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "serviceKind",
-       "kind": "var",
-       "signature": ":PortKind",
-       "final": true
-      },
-      {
-       "name": "outerDiameterMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "innerDiameterMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "massPerMetreKg",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "catalog",
-       "kind": "method",
-       "signature": "():Catalog<HoseStockRow>",
-       "static": true
-      },
-      {
-       "name": "stock",
-       "kind": "method",
-       "signature": "(designation:String, route:Array<Vector>, serviceKind:PortKind = Vacuum):RoutedHose",
-       "static": true,
-       "doc": "A cut of stock `designation` along `route`; its part number is the stock and cut length."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(designation:String, route:Array<Vector>, outerDiameterMm:Float, innerDiameterMm:Float, massPerMetreKg:Float, ?options:RoutedHoseOptions)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>",
-       "doc": "Subclasses must declare their own recipe and saved values."
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "RoutedHoseOptions",
-     "kind": "typedef",
-     "file": "manufacturing/machine/pneumatic/src/RoutedHose.hx",
-     "fields": [
-      {
-       "name": "codeOnly",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "serviceKind",
-       "kind": "var",
-       "signature": ":PortKind",
-       "optional": true
-      },
-      {
-       "name": "stockRow",
-       "kind": "var",
-       "signature": ":HoseStockRow",
-       "optional": true
-      }
-     ],
-     "doc": "Optional service, material, recipe-visibility and catalogue metadata for `RoutedHose`."
-    },
-    {
-     "name": "SolenoidValve",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/SolenoidValve.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "ValveSpec"
-     ],
-     "doc": "Reference 5/2 valve. Exhausts are atmospheric; P supplies A or B, never both.\nA single coil reverses the spring-return state. Double coils select and latch A/B.\nInstalled 6 mm fittings and the valve envelope are assumed.",
-     "fields": [
-      {
-       "name": "bodyWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Assumed installed body envelope, in mm. Geometry and mounting clearances use these same dimensions."
-      },
-      {
-       "name": "bodyDepth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "pilotChecks",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Physical dual pilot-check block; ideal leakage and 3:1 pilot area ratio are assumed."
-      },
-      {
-       "name": "bodyHeight",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "doubleSolenoid",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "normallyToA",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(doubleSolenoid:Bool = false, normallyToA:Bool = false, pilotChecks:Bool = false)"
-      },
-      {
-       "name": "routesToA",
-       "kind": "method",
-       "signature": "(coilA:Bool, coilB:Bool, previousToA:Bool):Bool",
-       "doc": "Pure spool transition. Retain the previous state when double coils agree."
-      },
-      {
-       "name": "controlSpec",
-       "kind": "method",
-       "signature": "():ValveControlSpec"
-      },
-      {
-       "name": "valveSpec",
-       "kind": "method",
-       "signature": "():Null<ValveSpec>",
-       "doc": "Typed fluid model when this component is a directional valve."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "Spool body, solenoid coils and its P, A and B ports at their connectors (`PneumaticBodies.valve`). The envelope box is also the mass model."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "SuctionCup",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/SuctionCup.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "A suction cup with a vacuum input and contact frame: a catalogue product (`model`, its maker's row: dimensions,\npublished mass, sealed area inferred from the maker's theoretical force at 60 kPa, not a measured guarantee) or\na custom cup from its dimensions.",
-     "fields": [
-      {
-       "name": "CUSTOM",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "row",
-       "kind": "var",
-       "signature": ":Null<SuctionCupRow>",
-       "final": true,
-       "doc": "The catalogue row it is, or null for a custom cup."
-      },
-      {
-       "name": "effectiveAreaMm2",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "Measured or vendor-rated sealed area in mm²; null until specified."
-      },
-      {
-       "name": "ratedMomentNm",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "Rated overturning moment at the chosen vacuum, in N m; null if unknown."
-      },
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "catalog",
-       "kind": "method",
-       "signature": "():Catalog<SuctionCupRow>",
-       "static": true
-      },
-      {
-       "name": "model",
-       "kind": "method",
-       "signature": "(designation:String):SuctionCup",
-       "static": true,
-       "doc": "The catalogue cup `designation`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(diameter:Float, height:Float, ?effectiveAreaMm2:Float, ?ratedMomentNm:Float, ?vacuumInterface:PortInterface, ?row:SuctionCupRow)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>",
-       "doc": "Subclasses must declare their own recipe and saved values."
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "Stem at the mount, flaring to the sealing lip at the contact face (`PneumaticBodies.suctionCup`). The envelope box is also the mass model."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      }
-     ]
-    },
-    {
-     "name": "SuctionCupRow",
-     "kind": "typedef",
-     "file": "manufacturing/machine/pneumatic/src/SuctionCup.hx",
-     "fields": [
-      {
-       "name": "designation",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "envelopeDiameterMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "heightMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maker",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "massKg",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "nominalDiameterMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sourceUrl",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "theoreticalForceAt60KpaN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "vacuumThread",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "A maker's suction cup: published dimensions, mass, holding force at 60 kPa and vacuum thread."
-    },
-    {
-     "name": "SuctionFacet",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/SuctionFacet.hx",
-     "implements": [
-      "ComponentFacet"
-     ],
-     "doc": "A suction contact: vacuum at `vacuumPort` holds work against `contactConnector`.",
-     "fields": [
-      {
-       "name": "effectiveAreaMm2",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "Sealed area in mm², when known."
-      },
-      {
-       "name": "ratedMomentNm",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "Rated tilting moment in N m, when known."
-      },
-      {
-       "name": "vacuumPort",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "contactConnector",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(effectiveAreaMm2:Null<Float>, ratedMomentNm:Null<Float>, vacuumPort:String, contactConnector:String)"
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Void",
-       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The facet and its values in words, for diagnostics and comparisons."
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Null<SuctionFacet>",
-       "static": true,
-       "doc": "The facet of this kind on `component`, or null."
-      }
-     ]
-    },
-    {
-     "name": "VacuumActuatorFacet",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/VacuumActuatorFacet.hx",
-     "implements": [
-      "ComponentFacet"
-     ],
-     "doc": "A part that makes vacuum while `inletPort` is supplied, so switching that supply switches the vacuum.",
-     "fields": [
-      {
-       "name": "inletPort",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(inletPort:String)"
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Void",
-       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The facet and its values in words, for diagnostics and comparisons."
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Null<VacuumActuatorFacet>",
-       "static": true,
-       "doc": "The facet of this kind on `component`, or null."
-      }
-     ]
-    },
-    {
-     "name": "VacuumControlValve",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/VacuumControlValve.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Generic normally closed valve in a vacuum line, commanded by a signal.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(tubeOdMm:Float = 4)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>",
-       "doc": "Subclasses must declare their own recipe and saved values."
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A valve body with its solenoid coil (`PneumaticBodies.valve`). The envelope box is also the mass model."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      }
-     ]
-    },
-    {
-     "name": "VacuumGenerator",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/VacuumGenerator.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "An ejector converting compressed air to vacuum: a catalogue product (`model`, its maker's row; an evacuation\nrating of 85 % becomes 85 kPa against a conservative 100 kPa ambient) or a custom generator.",
-     "fields": [
-      {
-       "name": "CUSTOM",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "row",
-       "kind": "var",
-       "signature": ":Null<VacuumGeneratorRow>",
-       "final": true,
-       "doc": "The catalogue row it is, or null for a custom generator."
-      },
-      {
-       "name": "ratedVacuumKpa",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "Catalog maximum vacuum below ambient in kPa, not a guaranteed cup pressure."
-      },
-      {
-       "name": "catalog",
-       "kind": "method",
-       "signature": "():Catalog<VacuumGeneratorRow>",
-       "static": true
-      },
-      {
-       "name": "model",
-       "kind": "method",
-       "signature": "(designation:String):VacuumGenerator",
-       "static": true,
-       "doc": "The catalogue generator `designation`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?ratedVacuumKpa:Float, ?airInterface:PortInterface, ?vacuumInterface:PortInterface, ?row:VacuumGeneratorRow)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>",
-       "doc": "Subclasses must declare their own recipe and saved values."
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "Venturi body with its ports and the silencer on top (`PneumaticBodies.vacuumGenerator`). The envelope box is also the mass model."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      }
-     ]
-    },
-    {
-     "name": "VacuumGeneratorRow",
-     "kind": "typedef",
-     "file": "manufacturing/machine/pneumatic/src/VacuumGenerator.hx",
-     "fields": [
-      {
-       "name": "airConsumptionLMin",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "degreeOfEvacuationPercent",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "designation",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "envelopeLengthMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "heightMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maker",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "massKg",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "optimalAirPressureBar",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "suctionRateLMin",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "widthMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "A maker's ejector: its box envelope (silencer included), mass and published performance."
-    },
-    {
-     "name": "VacuumPressureSensor",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/VacuumPressureSensor.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Generic inline vacuum sensor with a pressure feedback signal.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(tubeOdMm:Float = 4)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>",
-       "doc": "Subclasses must declare their own recipe and saved values."
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "Body with its display window, on its port boss (`PneumaticBodies.sensor`). The envelope box is also the mass model."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      }
-     ]
-    },
-    {
-     "name": "VacuumPressureSensorFacet",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/VacuumPressureSensorFacet.hx",
-     "implements": [
-      "ComponentFacet"
-     ],
-     "doc": "A sensor reading the vacuum at `vacuumPort` out on `signalPort`.",
-     "fields": [
-      {
-       "name": "vacuumPort",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "signalPort",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(vacuumPort:String, signalPort:String)"
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Void",
-       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The facet and its values in words, for diagnostics and comparisons."
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Null<VacuumPressureSensorFacet>",
-       "static": true,
-       "doc": "The facet of this kind on `component`, or null."
-      }
-     ]
-    },
-    {
-     "name": "VacuumSourceFacet",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/VacuumSourceFacet.hx",
-     "implements": [
-      "ComponentFacet"
-     ],
-     "doc": "A vacuum source delivering up to `ratedVacuumKpa` at `outputPort`.",
-     "fields": [
-      {
-       "name": "ratedVacuumKpa",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "outputPort",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(ratedVacuumKpa:Null<Float>, outputPort:String)"
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Void",
-       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The facet and its values in words, for diagnostics and comparisons."
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Null<VacuumSourceFacet>",
-       "static": true,
-       "doc": "The facet of this kind on `component`, or null."
-      }
-     ]
-    },
-    {
-     "name": "VacuumValveFacet",
-     "kind": "class",
-     "file": "manufacturing/machine/pneumatic/src/VacuumValveFacet.hx",
-     "implements": [
-      "ComponentFacet"
-     ],
-     "doc": "A valve switching vacuum on the signal at `controlPort`.",
-     "fields": [
-      {
-       "name": "controlPort",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(controlPort:String)"
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Void",
-       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The facet and its values in words, for diagnostics and comparisons."
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Null<VacuumValveFacet>",
-       "static": true,
-       "doc": "The facet of this kind on `component`, or null."
       }
      ]
     }
@@ -73262,360 +74868,6 @@
        "kind": "method",
        "signature": "(surface:Null<MachineDocumentSurface>):Null<WireCutJob>",
        "static": true
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "materia.machine.vision",
-   "types": [
-    {
-     "name": "CalibrationBoard",
-     "kind": "class",
-     "file": "manufacturing/machine/vision/src/CalibrationBoard.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "A ChArUco calibration board printed on a rigid plate: `columns` x `rows` squares of `squareMm`, with markers of\n`markerMm` from VisionKit dictionary `dictionary`, filling the top face (+Z). The printed image reads with its\nright along +X. Origin at the centre of the plate's underside; `mount` there.",
-     "fields": [
-      {
-       "name": "columns",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "rows",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "squareMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "markerMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "dictionary",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(columns:Int, rows:Int, squareMm:Float, markerMm:Float, dictionary:Int = 1, thicknessMm:Float = 3)"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      },
-      {
-       "name": "printedPatterns",
-       "kind": "method",
-       "signature": "():Array<PrintedPattern>",
-       "doc": "Patterns printed on this part's faces for cameras to see."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "CameraBracket",
-     "kind": "class",
-     "file": "manufacturing/machine/vision/src/CameraBracket.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "An aluminium post and bar hold the camera `reachMm` along +Y and `standOffMm` along +Z from the mounting bolt.\nThe post starts at `mount`; the camera bolts to the bar's outer face at Z = standOffMm + thicknessMm.",
-     "fields": [
-      {
-       "name": "reachMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "widthMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "standOffMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(reachMm:Float, widthMm:Float = 20, thicknessMm:Float = 5, standOffMm:Float = 60)"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "DepthCamera",
-     "kind": "class",
-     "file": "manufacturing/machine/vision/src/DepthCamera.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "A compact short-range stereo depth camera with an RGB imager, in the style of an Intel RealSense D405: a\n`HOUSING_MM` square housing `DEPTH_MM` deep. Origin at the centre of its back face, `mount` there; it looks along\n+Z through the `optical` connector on its front face, whose +X is the view axis and +Z the image's up (+Y here).\nDesign values are assumed, not measured: 640 x 480 at f = 400 px (77 by 62 degrees), 0.07 to 0.5 m.",
-     "fields": [
-      {
-       "name": "HOUSING_MM",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEPTH_MM",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "MASS_KG",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "model",
-       "kind": "method",
-       "signature": "():SceneArtifactCameraModel",
-       "static": true,
-       "doc": "Assumed pinhole model and noise: depth error grows with the square of range, as stereo matching's does."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "opticalFrame",
-       "kind": "method",
-       "signature": "():AssemblyFrame",
-       "static": true,
-       "doc": "Its optical centre on the front face: +X along the view (CAD +Z), +Z the image's up (CAD +Y)."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "FiducialMarker",
-     "kind": "class",
-     "file": "manufacturing/machine/vision/src/FiducialMarker.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "A fiducial marker label on a thin plate: the marker, `markerMm` square with its black border, centred on the top\nface (+Z) inside a white margin of one marker cell's width on each side, the quiet zone detectors need. The image\nreads with its right along +X. Origin at the centre of the plate's underside; `mount` there.",
-     "fields": [
-      {
-       "name": "dictionary",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "VisionKit's dictionary codes: 1 ArUco 4x4_50, 2 ArUco 5x5_100, 3 AprilTag 36h11."
-      },
-      {
-       "name": "markerId",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "markerMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(dictionary:Int, markerId:Int, markerMm:Float, thicknessMm:Float = 1.0)"
-      },
-      {
-       "name": "sideMm",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Side of the plate: the marker and its quiet zone."
-      },
-      {
-       "name": "cells",
-       "kind": "method",
-       "signature": "(dictionary:Int):Int",
-       "static": true,
-       "doc": "A dictionary's marker side in cells, its border included."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      },
-      {
-       "name": "printedPatterns",
-       "kind": "method",
-       "signature": "():Array<PrintedPattern>",
-       "doc": "Patterns printed on this part's faces for cameras to see."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "VisionComponents",
-     "kind": "class",
-     "file": "manufacturing/machine/vision/src/VisionComponents.hx",
-     "doc": "The vision package's component recipes and catalogue classification.",
-     "fields": [
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "(registry:ComponentRegistry):Void",
-       "static": true
-      },
-      {
-       "name": "registry",
-       "kind": "method",
-       "signature": "():ComponentRegistry",
-       "static": true,
-       "doc": "A fresh registry holding MachineKit's built-in recipes plus all vision recipes."
-      },
-      {
-       "name": "registerDefault",
-       "kind": "method",
-       "signature": "():ComponentRegistry",
-       "static": true,
-       "doc": "Ensures all vision recipes are registered in `MachineKitComponents.defaultRegistry()`."
       }
      ]
     }

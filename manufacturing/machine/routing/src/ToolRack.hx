@@ -59,8 +59,8 @@ class ToolRack extends AssumedCatalogComponent {
       [b.boxBetween(-half - 1, half + 1, wall - side, side - wall, wall, height - wall)], ["Hollow section"]),
       "Hollow rack");
   }
-  public function coverCylinder():materia.machine.pneumatic.PneumaticCylinder return materia.machine
-    .pneumatic.PneumaticCylinder("ISO6432",
+  public function coverCylinder():materia.machine.fluid.pneumatic.PneumaticCylinder return materia.machine
+    .fluid.pneumatic.PneumaticCylinder("ISO6432",
     n("coverBore"),
     n("coverStroke"),
     200);

@@ -10,7 +10,7 @@ app-tests = { path = ".." }
 materia-machine-control = "workspace"
 materia-machine-gantry = "workspace"
 materia-machine-machine-tending-testing = "workspace"
-materia-machine-pneumatic = "workspace"
+materia-machine-fluid = "workspace"
 materia-machine-press-brake-testing = "workspace"
 materia-machine-pressbrake = "workspace"
 materia-machine-printing = "workspace"

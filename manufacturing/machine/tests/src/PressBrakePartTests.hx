@@ -1,5 +1,5 @@
 import materia.machine.fluid.CylinderPhaseSpeeds;
-import materia.machine.hydraulic.HydraulicCylinder;
+import materia.machine.fluid.hydraulic.HydraulicCylinder;
 
 /** Cylinder forces and volumes follow explicit dimensions rather than a guessed tonnage. */
 class PressBrakePartTests {

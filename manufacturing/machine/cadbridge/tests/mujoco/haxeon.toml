@@ -4,7 +4,7 @@ dependencies = [
   "materia-cad",
   "materia-cadbridge",
   "materia-machine-eoat-example",
-  "materia-machine-pneumatic",
+  "materia-machine-fluid",
   "materia-machine-robotics",
   "materia-robot",
 ]

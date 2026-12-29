@@ -3,7 +3,7 @@ import materia.cadbridge.AssemblyPhysicalPartView;
 import materia.cad.parametric.GeometricConnectors;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.pneumatic.AirSupply;
+import materia.machine.fluid.pneumatic.AirSupply;
 import materia.machine.robotics.DualArmGripperTool;
 import materia.machine.robotics.RobotFlange;
 import materia.assembly.AssemblyFrames;

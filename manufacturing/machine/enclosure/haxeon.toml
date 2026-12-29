@@ -2,7 +2,9 @@ rootPackage = "materia.machine.enclosure"
 dependencies = [
   "materia-cad",
   "materia-machine",
+  "materia-machine-catalog",
   "materia-machine-component",
+  "materia-machine-design",
   "materia-machine-drive",
   "materia-machine-panels",
   "materia-machine-standard",

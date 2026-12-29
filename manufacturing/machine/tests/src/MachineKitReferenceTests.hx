@@ -1,12 +1,12 @@
 import materia.machine.catalog.CatalogMetadata.Conformance;
 import materia.machine.catalog.CatalogMetadata.DimensionKind;
+import materia.machine.fluid.pneumatic.PushInFitting;
+import materia.machine.fluid.pneumatic.SuctionCup;
+import materia.machine.fluid.pneumatic.VacuumGenerator;
 import materia.machine.motion.LinearBearing;
 import materia.machine.motion.LinearRailSystem;
 import materia.machine.motion.NemaStepper;
 import materia.machine.motion.PillowBlock;
-import materia.machine.pneumatic.PushInFitting;
-import materia.machine.pneumatic.SuctionCup;
-import materia.machine.pneumatic.VacuumGenerator;
 import materia.machine.robotics.RobotFlange;
 import materia.machine.standard.DeepGrooveBearing;
 import materia.machine.standard.FlatWasher;

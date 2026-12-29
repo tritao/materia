@@ -95,23 +95,23 @@ class ProcurementTests {
     var assumedRecipes = 0;
     final catalogRegistry = materia.machine.component.MachineKitComponents.standard();
     materia.machine.control.ControlComponents.register(catalogRegistry);
-    materia.machine.cover.CoverComponents.register(catalogRegistry);
+    materia.machine.enclosure.cover.CoverComponents.register(catalogRegistry);
     materia.machine.enclosure.EnclosureComponents.register(catalogRegistry);
     materia.machine.extrusion.ExtrusionComponents.register(catalogRegistry);
     materia.machine.foam.FoamComponents.register(catalogRegistry);
     materia.machine.hmi.HmiComponents.register(catalogRegistry);
     materia.machine.hobbing.HobbingComponents.register(catalogRegistry);
-    materia.machine.hydraulic.HydraulicComponents.register(catalogRegistry);
+    materia.machine.fluid.hydraulic.HydraulicComponents.register(catalogRegistry);
     materia.machine.milling.MillingComponents.register(catalogRegistry);
     materia.machine.pendant.PendantComponents.register(catalogRegistry);
-    materia.machine.pneumatic.PneumaticComponents.register(catalogRegistry);
+    materia.machine.fluid.pneumatic.PneumaticComponents.register(catalogRegistry);
     materia.machine.pressbrake.PressBrakeComponents.register(catalogRegistry);
     materia.machine.printing.PrintingComponents.register(catalogRegistry);
     materia.machine.robotics.RoboticsComponents.register(catalogRegistry);
     materia.machine.routing.RoutingComponents.register(catalogRegistry);
     materia.machine.structural.StructuralComponents.register(catalogRegistry);
     materia.machine.tooling.ToolingComponents.register(catalogRegistry);
-    materia.machine.vision.VisionComponents.register(catalogRegistry);
+    materia.machine.control.vision.VisionComponents.register(catalogRegistry);
     for (recipe in catalogRegistry.all()) {
       var candidate:MachineComponent;
       try candidate = recipe.create() catch (_:Exception) continue;
@@ -460,10 +460,10 @@ class ProcurementTests {
       throw "A catalogue insert must retain its manufacturer and reference";
     }
     for (candidate in [
-      materia.machine.pneumatic.PneumaticCylinder.recipeType().create(),
+      materia.machine.fluid.pneumatic.PneumaticCylinder.recipeType().create(),
       materia.machine.fluid.FluidCylinderRod.recipeType().create(),
-      materia.machine.pneumatic.AirSupply.recipeType().create(),
-      materia.machine.pneumatic.SolenoidValve.recipeType().create(),
+      materia.machine.fluid.pneumatic.AirSupply.recipeType().create(),
+      materia.machine.fluid.pneumatic.SolenoidValve.recipeType().create(),
       materia.machine.fluid.FluidManifold.recipeType().create()
     ]) {
       final item = candidate.bom;
@@ -473,19 +473,19 @@ class ProcurementTests {
       }
     }
     final hoseRoute = [materia.cad.modeling.Vector(0, 0, 0), materia.cad.modeling.Vector(0, 0, 100)];
-    final stockHose = materia.machine.pneumatic.RoutedHose.stock("10.07.09.00001", hoseRoute).bom;
+    final stockHose = materia.machine.fluid.pneumatic.RoutedHose.stock("10.07.09.00001", hoseRoute).bom;
     if (stockHose.procurement == null || ProcurementCodec.document(stockHose.procurement).manufacturer != "Schmalz"
       || stockHose.maturity != "Catalog") {
       throw "A stock hose must retain its catalogue identity";
     }
-    final customHose = materia.machine.pneumatic.RoutedHose("TEST-HOSE", hoseRoute, 4, 2, 0.011).bom;
+    final customHose = materia.machine.fluid.pneumatic.RoutedHose("TEST-HOSE", hoseRoute, 4, 2, 0.011).bom;
     if (customHose.procurement == null || customHose.maturity != "Assumed" || customHose.requirements == null
       || customHose.requirements.length != 4) {
       throw "A custom hose must retain its tube requirements";
     }
-    final fitting = materia.machine.pneumatic.PushInFitting.recipeType().create().bom;
-    final cup = materia.machine.pneumatic.SuctionCup.model("10.01.01.11401").bom;
-    final generator = materia.machine.pneumatic.VacuumGenerator.model("10.02.01.00563").bom;
+    final fitting = materia.machine.fluid.pneumatic.PushInFitting.recipeType().create().bom;
+    final cup = materia.machine.fluid.pneumatic.SuctionCup.model("10.01.01.11401").bom;
+    final generator = materia.machine.fluid.pneumatic.VacuumGenerator.model("10.02.01.00563").bom;
     for (item in [fitting, cup, generator]) {
       if (item.procurement == null || item.maturity != "Catalog"
         || ProcurementCodec.document(item.procurement).manufacturer != "Schmalz") {
@@ -493,9 +493,9 @@ class ProcurementTests {
       }
     }
     for (candidate in [
-      materia.machine.pneumatic.SuctionCup.recipeType().create(),
-      materia.machine.pneumatic.VacuumGenerator.recipeType().create(),
-      materia.machine.pneumatic.VacuumPressureSensor.recipeType().create()
+      materia.machine.fluid.pneumatic.SuctionCup.recipeType().create(),
+      materia.machine.fluid.pneumatic.VacuumGenerator.recipeType().create(),
+      materia.machine.fluid.pneumatic.VacuumPressureSensor.recipeType().create()
     ]) {
       final item = candidate.bom;
       if (item.procurement == null || item.maturity != "Assumed" || item.requirements == null
@@ -524,10 +524,10 @@ class ProcurementTests {
       throw "The work clamp must be excluded from procurement";
     }
     for (candidate in [
-      materia.machine.hydraulic.HydraulicCylinder.recipeType().create(),
+      materia.machine.fluid.hydraulic.HydraulicCylinder.recipeType().create(),
       materia.machine.fluid.FluidCylinderRod.recipeType().create(ComponentValues().setToken("kind", "Hydraulic")),
-      materia.machine.hydraulic.HydraulicSupply.recipeType().create(),
-      materia.machine.hydraulic.HydraulicValve.recipeType().create(),
+      materia.machine.fluid.hydraulic.HydraulicSupply.recipeType().create(),
+      materia.machine.fluid.hydraulic.HydraulicValve.recipeType().create(),
       materia.machine.fluid.FluidManifold.recipeType().create(ComponentValues().setToken("kind", "Hydraulic")),
       materia.machine.pressbrake.GaugeFinger.recipeType().create()
     ]) {

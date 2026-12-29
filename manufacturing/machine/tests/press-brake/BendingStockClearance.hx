@@ -1,6 +1,6 @@
 import materia.collision.CollisionDescription;
 import materia.collision.CollisionWorld;
-import materia.machine.pneumatic.SuctionFacet;
+import materia.machine.fluid.pneumatic.SuctionFacet;
 import materia.machine.robotics.EndEffector;
 
 /** Stock approaches only typed suction contacts; all other tool and arm members keep the air margin. */

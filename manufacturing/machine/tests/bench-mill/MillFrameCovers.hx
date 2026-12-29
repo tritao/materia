@@ -4,12 +4,12 @@ import materia.machine.assembly.AxisBuilder;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.BoltedFace;
 import materia.machine.component.MachineComponent;
-import materia.machine.cover.WayCover;
-import materia.machine.cover.WayCoverCatalog;
-import materia.machine.cover.WayCoverMount;
-import materia.machine.cover.WayCoverMount.MountAttachment;
-import materia.machine.cover.WayCoverMount.MountStock;
-import materia.machine.cover.WayCoverPlan;
+import materia.machine.enclosure.cover.WayCover;
+import materia.machine.enclosure.cover.WayCoverCatalog;
+import materia.machine.enclosure.cover.WayCoverMount;
+import materia.machine.enclosure.cover.WayCoverMount.MountAttachment;
+import materia.machine.enclosure.cover.WayCoverMount.MountStock;
+import materia.machine.enclosure.cover.WayCoverPlan;
 import materia.machine.milling.MillCoverOutrigger;
 import materia.machine.milling.MillXYStage;
 import std.collections.ReadonlyArray;
@@ -96,11 +96,11 @@ class MillFrameCovers {
     for (entry in result.components()) {
       if ((entry.component is materia.machine.motion.LinearRailBlock)) wipers += 2;
     }
-    result.addBomItem(materia.machine.cover.WayWiperCatalog.bomItem("WIPER-HG15-SCRAPER", wipers));
+    result.addBomItem(materia.machine.enclosure.cover.WayWiperCatalog.bomItem("WIPER-HG15-SCRAPER", wipers));
   }
 }
 
-private class MillFrameCoverPlacer implements materia.machine.cover.WayCover.CoverMembers {
+private class MillFrameCoverPlacer implements materia.machine.enclosure.cover.WayCover.CoverMembers {
   final poses:Map<String, AssemblyFrame>;
   public function new(final mill:MachineAssembly) {
     poses = mill.solvedPoses();

@@ -4,7 +4,7 @@ dependencies = [
   "materia-cadbridge",
   "materia-collision-native",
   "materia-machine-control",
-  "materia-machine-pneumatic",
+  "materia-machine-fluid",
   "materia-machine-robotics",
   "materia-motion-robot",
   "materia-project",

@@ -139,8 +139,9 @@ class JointFastenerTests {
   public static function main():Void run();
 
   static function repeatedMachiningBom():Void {
-    function mount(name:String, x:Float, dx:Float = 0, thread:String = "M3"):materia.machine.cover.WayCoverMount {
-      final part = materia.machine.cover.WayCoverMount("REPEATED-MOUNT-TEST", 50, 50, 14);
+    function mount(name:String, x:Float, dx:Float = 0,
+        thread:String = "M3"):materia.machine.enclosure.cover.WayCoverMount {
+      final part = materia.machine.enclosure.cover.WayCoverMount("REPEATED-MOUNT-TEST", 50, 50, 14);
       part.machine([{
         name: name,
         frame: AssemblyFrames.fromRotationMatrix(dx, 25, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]),
@@ -157,7 +158,7 @@ class JointFastenerTests {
     final bom = materia.machine.component.Bom();
     final first = a.geometry();
     final second = b.geometry();
-    final stock = materia.machine.cover.WayCoverMount("REPEATED-MOUNT-TEST", 50, 50, 14).geometry();
+    final stock = materia.machine.enclosure.cover.WayCoverMount("REPEATED-MOUNT-TEST", 50, 50, 14).geometry();
     final common = first.intersect(second);
     check(Math.abs(stock.volume() - first.volume() - Math.PI * 1.25 * 1.25 * 8) < 0.01,
       "identity fixture drills a real blind bore in steel");
@@ -773,8 +774,8 @@ class JointFastenerTests {
         check((entry.component is materia.machine.milling.MillCasting)
           || entry.id.startsWith("screwXNearBridge") || entry.id.startsWith("screwXFarBridge")
           || entry.id.startsWith("screwYStand") || entry.id.startsWith("screwZStand")
-          || (entry.component is materia.machine.cover.WayCoverMount)
-          || (entry.component is materia.machine.cover.WayCoverSection),
+          || (entry.component is materia.machine.enclosure.cover.WayCoverMount)
+          || (entry.component is materia.machine.enclosure.cover.WayCoverSection),
           entry.id + " is machined but is not a casting, support stand or cover part");
       }
       for (hole in cuts) cut += hole.recess == null ? 1 : 2;

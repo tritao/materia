@@ -175,7 +175,8 @@ class MillWayCoverChecks {
     check(flangeJoints == 2 * covers.length,
       'each cover has a fixed and a moving flange bolted on, found $flangeJoints flange joints');
     final mounts =
-      [for (entry in mill.components()) if ((entry.component is materia.machine.cover.WayCoverMount)) entry.id];
+      [for (entry in mill.components()) if ((entry.component is materia.machine.enclosure.cover.WayCoverMount))
+      entry.id];
     check(mounts.length == 8, "six fixed end walls and two moving head carriers");
     var mountJoints = 0;
     for (id in mounts) {

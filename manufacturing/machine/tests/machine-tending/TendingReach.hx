@@ -9,7 +9,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.control.DigitalSensor;
-import materia.machine.pneumatic.AirSupply;
+import materia.machine.fluid.pneumatic.AirSupply;
 import materia.machine.robotics.CobotArm;
 import materia.machine.robotics.CobotClass;
 import materia.machine.robotics.DualArmGripperTool;

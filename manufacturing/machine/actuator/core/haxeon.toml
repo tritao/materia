@@ -1,5 +1,0 @@
-rootPackage = "materia.machine.actuator"
-dependencies = []
-
-[package]
-name = "materia-machine-actuator"

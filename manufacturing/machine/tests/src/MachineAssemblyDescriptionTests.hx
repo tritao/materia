@@ -12,8 +12,8 @@ import materia.machine.assembly.GearPair;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.Same;
 import materia.machine.document.MachineAssemblyDocuments;
+import materia.machine.fluid.pneumatic.SuctionCup;
 import materia.machine.motion.MotorDriver;
-import materia.machine.pneumatic.SuctionCup;
 import materia.machine.robotics.EndEffector;
 import materia.machine.robotics.RobotFlange;
 import materia.machine.standard.DeepGrooveBearing;
@@ -141,7 +141,7 @@ class MachineAssemblyDescriptionTests {
   }
 
   public static function run():Void {
-    materia.machine.pneumatic.PneumaticComponents.registerDefault();
+    materia.machine.fluid.pneumatic.PneumaticComponents.registerDefault();
     materia.machine.robotics.RoboticsComponents.registerDefault();
     final assembly = MachineAssembly();
     assembly.addComponent("first", RobotFlange(50));

@@ -7,7 +7,7 @@ import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.Same;
 import materia.machine.document.MachineAssemblyDocuments;
 import materia.machine.fluid.FluidManifold;
-import materia.machine.pneumatic.VacuumGenerator;
+import materia.machine.fluid.pneumatic.VacuumGenerator;
 import materia.machine.robotics.BayonetChangerMaster;
 import materia.machine.robotics.BayonetChangerTool;
 import materia.machine.robotics.EndEffector;
@@ -18,7 +18,7 @@ import std.wire.JsonWire;
 /** Machine assemblies saved in CadKit documents: round trips, edits, undo and recipe reconciliation. */
 class MachineAssemblyDocumentTests {
   public static function documentRoundTrip():Void {
-    materia.machine.pneumatic.PneumaticComponents.registerDefault();
+    materia.machine.fluid.pneumatic.PneumaticComponents.registerDefault();
     materia.machine.robotics.RoboticsComponents.registerDefault();
     final assembly = MachineAssembly();
     assembly.addComponent("manifold", FluidManifold(Pneumatic, 2));
@@ -55,7 +55,7 @@ class MachineAssemblyDocumentTests {
   }
 
   public static function changerDocumentRoundTrip():Void {
-    materia.machine.pneumatic.PneumaticComponents.registerDefault();
+    materia.machine.fluid.pneumatic.PneumaticComponents.registerDefault();
     materia.machine.robotics.RoboticsComponents.registerDefault();
     final set = EndEffectorSet();
     set.addComponent("master", BayonetChangerMaster("10.07.13.00013"));
@@ -107,7 +107,7 @@ class MachineAssemblyDocumentTests {
   }
 
   public static function fullEoatDocumentRoundTrip():Void {
-    materia.machine.pneumatic.PneumaticComponents.registerDefault();
+    materia.machine.fluid.pneumatic.PneumaticComponents.registerDefault();
     materia.machine.robotics.RoboticsComponents.registerDefault();
     final original = eoat.EndEffectorExample.build();
     final document = Document();

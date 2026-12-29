@@ -7,7 +7,7 @@ import materia.machine.component.MachineKitComponents;
 /** Application recipes keep their stable catalogue IDs while living with the machine. */
 class HobberComponents {
   public static function register(registry:ComponentRegistry):Void {
-    materia.machine.cover.CoverComponents.register(registry);
+    materia.machine.enclosure.cover.CoverComponents.register(registry);
     materia.machine.enclosure.EnclosureComponents.register(registry);
     materia.machine.hobbing.HobbingComponents.register(registry);
     for (recipe in [

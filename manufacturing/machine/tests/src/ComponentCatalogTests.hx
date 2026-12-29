@@ -61,11 +61,11 @@ import std.test.Shards;
 class ComponentCatalogTests {
   public static function componentRecipes():Void {
     materia.machine.control.ControlComponents.registerDefault();
-    materia.machine.cover.CoverComponents.registerDefault();
-    materia.machine.pneumatic.PneumaticComponents.registerDefault();
+    materia.machine.enclosure.cover.CoverComponents.registerDefault();
+    materia.machine.fluid.pneumatic.PneumaticComponents.registerDefault();
     materia.machine.robotics.RoboticsComponents.registerDefault();
     materia.machine.structural.StructuralComponents.registerDefault();
-    materia.machine.vision.VisionComponents.registerDefault();
+    materia.machine.control.vision.VisionComponents.registerDefault();
     for (recipe in MachineKitComponents.defaultRegistry().all()) {
       // A recipe with a required input and no fixture is only made from given values (its source part's).
       if (!recipe.hasDefaultPart() && !ComponentRecipeFixtures.hasFixture(recipe)) continue;
@@ -195,11 +195,11 @@ class ComponentCatalogTests {
 
   public static function documentRecipes():Void {
     materia.machine.control.ControlComponents.registerDefault();
-    materia.machine.cover.CoverComponents.registerDefault();
-    materia.machine.pneumatic.PneumaticComponents.registerDefault();
+    materia.machine.enclosure.cover.CoverComponents.registerDefault();
+    materia.machine.fluid.pneumatic.PneumaticComponents.registerDefault();
     materia.machine.robotics.RoboticsComponents.registerDefault();
     materia.machine.structural.StructuralComponents.registerDefault();
-    materia.machine.vision.VisionComponents.registerDefault();
+    materia.machine.control.vision.VisionComponents.registerDefault();
     MachineKitRecipes.register();
     MachineKitRecipes.register();
     final registryDocument = Document();

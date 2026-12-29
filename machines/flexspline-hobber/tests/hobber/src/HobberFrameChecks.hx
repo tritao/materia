@@ -340,9 +340,10 @@ class HobberFrameChecks {
     while (space < 400) {
       try {
         final plan =
-          materia.machine.cover.WayCoverPlan(materia.machine.cover.WayCoverCatalog.get("BELLOWS-LAMELLA-8x8"),
+          materia.machine.enclosure
+          .cover.WayCoverPlan(materia.machine.enclosure.cover.WayCoverCatalog.get("BELLOWS-LAMELLA-8x8"),
           width,
-          height, stroke, space, materia.machine.cover.WayCoverPlan.boxCover());
+          height, stroke, space, materia.machine.enclosure.cover.WayCoverPlan.boxCover());
         return {space: space, folds: plan.folds, half: plan.fullPlateHalf()};
       } catch (_:Exception) space += 1;
     }

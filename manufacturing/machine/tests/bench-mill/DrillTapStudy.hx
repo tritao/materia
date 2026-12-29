@@ -145,8 +145,8 @@ class DrillTapStudy {
       a.addMemberConnector("cabinet/body", '$id-seat', F.alongY(side + halfWidth, 0, z, 0, 0, 1));
       a.addMate('$id-on-cabinet', Fixed, "cabinet/body", '$id-seat', id, "mount");
     }
-    panel("airSupply", materia.machine.pneumatic.AirSupply(600000), 30, 800);
-    panel("counterbalanceRegulator", materia.machine.pneumatic.PressureRegulator(setting), 25, 650);
+    panel("airSupply", materia.machine.fluid.pneumatic.AirSupply(600000), 30, 800);
+    panel("counterbalanceRegulator", materia.machine.fluid.pneumatic.PressureRegulator(setting), 25, 650);
     panel("counterbalanceTee", materia.machine.fluid.FluidManifold(Pneumatic, 2), 10, 520);
     final hose:materia.machine.component.BomItem = {
       partNumber: "REF-PNEU-HOSE-6MM",
@@ -264,8 +264,8 @@ class DrillTapStudy {
     posed.close();
     final registry = MillingComponents.registry();
     materia.machine.control.ControlComponents.register(registry);
-    materia.machine.cover.CoverComponents.register(registry);
-    materia.machine.pneumatic.PneumaticComponents.register(registry);
+    materia.machine.enclosure.cover.CoverComponents.register(registry);
+    materia.machine.fluid.pneumatic.PneumaticComponents.register(registry);
     registry.register(DrillTapToolPart.recipeType());
     final poses:Map<String, AssemblyFrame> = a.solvedPoses();
     // Z drive on BK25/BF25 (DT3b): the screw's datums meet the audited support seats, the coupling grips shaft and

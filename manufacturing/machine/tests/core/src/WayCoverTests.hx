@@ -3,9 +3,9 @@ import materia.machine.assembly.AssemblyIntegrity;
 import materia.machine.assembly.AssemblyIntegrity.IntegrityReport;
 import materia.machine.assembly.AxisBuilder;
 import materia.machine.component.BoltedFace;
-import materia.machine.cover.WayCover;
-import materia.machine.cover.WayCoverCatalog;
-import materia.machine.cover.WayCoverPlan;
+import materia.machine.enclosure.cover.WayCover;
+import materia.machine.enclosure.cover.WayCoverCatalog;
+import materia.machine.enclosure.cover.WayCoverPlan;
 import materia.machine.design.DesignRequirement;
 import materia.machine.motion.LinearRail;
 import materia.machine.motion.LinearRailBlock;
@@ -76,7 +76,7 @@ class WayCoverTests {
   public static function main():Void run();
 
   public static function run():Void {
-    materia.machine.cover.CoverComponents.registerDefault();
+    materia.machine.enclosure.cover.CoverComponents.registerDefault();
     plans();
     final sound = axis("BELLOWS-PU-6x8", 120, 300);
     var report = AssemblyIntegrity.check(sound.builder, {runningGap: 1.0});
@@ -109,18 +109,19 @@ class WayCoverTests {
   static function mountRecipes():Void {
     for (foot in [false, true]) {
       final frame = AssemblyFrames.identity();
-      final attachment:Null<materia.machine.cover.WayCoverMount.MountAttachment> = foot ? {
+      final attachment:Null<materia.machine.enclosure.cover.WayCoverMount.MountAttachment> = foot ? {
         stock: [{x0: 30.0, x1: 50.0, y0: -10.0, y1: 0.0, z0: -14.0, z1: 0.0}],
         bolted: [BoltedFace.clamped("foot", frame, [{x: 40.0, y: -5.0}], 5.5, 14, {size: "M5", drawn: false})],
         pinned: [materia.machine.component.BoltedFace.PinnedFace("locate", frame,
           [{x: 35.0, y: -5.0}], 4, 7)]
       } : null;
-      final mount = materia.machine.cover.WayCoverMount("TEST-COVER-MOUNT" + (foot ? "-FOOT" : ""), 50, 50, 14, {
-        bores: [{x: -20.0, y: 25.0, d: 8.0}],
-        cuts: [{x0: 10.0, x1: 25.0, y0: 0.0, y1: 18.0}],
-        below: 5,
-        attachment: attachment
-      });
+      final mount = materia.machine.enclosure.cover.WayCoverMount("TEST-COVER-MOUNT" + (foot ? "-FOOT" : ""), 50, 50,
+        14, {
+          bores: [{x: -20.0, y: 25.0, d: 8.0}],
+          cuts: [{x0: 10.0, x1: 25.0, y0: 0.0, y1: 18.0}],
+          below: 5,
+          attachment: attachment
+        });
       // Drilled down from the top face (z = 0) through the 14 mm stock: the face frame's +Z points into the material.
       final top = AssemblyFrames.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
       mount.machine([{frame: top, x: 0.0, y: -30.0, diameter: 5.0, depth: 14.0, through: true, kind: Clearance({})}]);
@@ -244,7 +245,7 @@ class WayCoverTests {
       "reversed nesting: the fixed flange carries the largest skin");
     check(small.plan.plateHalf() <= 50 + 1e-9, "a flange plate is no wider than the host face it is bolted to");
     final moving = small.builder.component("box-moving");
-    check(cast(moving, materia.machine.cover.WayCoverSection).holes().length >= 3,
+    check(cast(moving, materia.machine.enclosure.cover.WayCoverSection).holes().length >= 3,
       "the narrow flange still has holes on the host");
     final report = AssemblyIntegrity.check(small.builder, {runningGap: 1.0});
     check(report.errors().length == 0, "reversed box cover should be sound on its bed, found: " + messages(report));

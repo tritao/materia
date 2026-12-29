@@ -3,7 +3,7 @@ package materia.machine.robotics;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.pneumatic.PneumaticCylinder;
+import materia.machine.fluid.pneumatic.PneumaticCylinder;
 import materia.machine.structural.BlockBracket;
 
 /** A complete, assumed double-acting pneumatic parallel gripper. One cylinder moves

@@ -22,7 +22,7 @@ import materia.cnc.controller.RobotInterfaceChannels;
 import materia.cnc.controller.RobotInterfaceClient;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
-import materia.machine.pneumatic.AirSupply;
+import materia.machine.fluid.pneumatic.AirSupply;
 import materia.machine.robot.RobotScene;
 import materia.machine.robotics.ArmGripperTool;
 import materia.machine.robotics.DualArmGripperTool;

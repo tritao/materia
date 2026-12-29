@@ -99,8 +99,8 @@ class DustShoe extends AssumedCatalogComponent {
       [b.cylinderZ(hose - 3, hoseLow - 1, hoseHigh + 1, hoseX, hoseY)], ["Hose bore"]);
     return b.label(b.unionAll([b.label(ring, "Shoe ring"), b.label(neck, "Hose tube")]), "Shoe");
   }
-  public function liftCylinder():materia.machine.pneumatic.PneumaticCylinder return materia.machine
-    .pneumatic.PneumaticCylinder("ISO6432",
+  public function liftCylinder():materia.machine.fluid.pneumatic.PneumaticCylinder return materia.machine
+    .fluid.pneumatic.PneumaticCylinder("ISO6432",
     n("liftBore"),
     n("liftStroke"),
     200);

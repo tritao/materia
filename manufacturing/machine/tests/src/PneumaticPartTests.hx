@@ -6,16 +6,16 @@ import materia.cad.parametric.DocumentCodec;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.CollisionHullFacet;
 import materia.machine.document.MachineAssemblyDocuments;
+import materia.machine.fluid.pneumatic.AirSupply;
+import materia.machine.fluid.pneumatic.PneumaticCylinder;
+import materia.machine.fluid.pneumatic.RoutedHose;
+import materia.machine.fluid.pneumatic.SolenoidValve;
 import materia.machine.milling.MillPanel;
-import materia.machine.pneumatic.AirSupply;
-import materia.machine.pneumatic.PneumaticCylinder;
-import materia.machine.pneumatic.RoutedHose;
-import materia.machine.pneumatic.SolenoidValve;
 
 /** Cylinder areas, valve state and air-service reconstruction before runtime integration. */
 class PneumaticPartTests {
   public static function run():Void {
-    materia.machine.pneumatic.PneumaticComponents.registerDefault();
+    materia.machine.fluid.pneumatic.PneumaticComponents.registerDefault();
     final door = PneumaticCylinder("ISO6432", 25, 460, 300);
     final vise = PneumaticCylinder("ISO15552", 32, 6, 30);
     close(door.extendForce(600000), 294.524311274, "25 mm advance force");
@@ -158,7 +158,7 @@ class PneumaticPartTests {
     close(drive.maxEffort, door.extendForce(600000), "bound cylinder effort");
     close(drive.maxRate, 300, "bound cylinder speed");
     final millingRegistry = materia.machine.milling.MillingComponents.registry();
-    materia.machine.pneumatic.PneumaticComponents.register(millingRegistry);
+    materia.machine.fluid.pneumatic.PneumaticComponents.register(millingRegistry);
     MachineAssemblyDescriptionTests.roundTrip(bound, "bound cylinder", false, millingRegistry);
     bound.addSwitch("door-open", "door-guide", {lower: 450, upper: 460, velocity: null, effort: null});
     final document = Document();

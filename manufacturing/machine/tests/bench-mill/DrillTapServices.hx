@@ -5,8 +5,8 @@ import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.assembly.PosedParts;
 import materia.machine.control.ControlCabinet;
-import materia.machine.cover.BellowsCover;
-import materia.machine.cover.TelescopicCover;
+import materia.machine.enclosure.cover.BellowsCover;
+import materia.machine.enclosure.cover.TelescopicCover;
 
 /** A box in world millimetres. */
 typedef ServiceBox = {min:Array<Float>, max:Array<Float>};

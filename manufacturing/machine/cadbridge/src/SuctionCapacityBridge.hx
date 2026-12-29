@@ -2,8 +2,8 @@ package materia.cadbridge;
 
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
-import materia.machine.pneumatic.SuctionFacet;
-import materia.machine.pneumatic.VacuumSourceFacet;
+import materia.machine.fluid.pneumatic.SuctionFacet;
+import materia.machine.fluid.pneumatic.VacuumSourceFacet;
 import materia.machine.robotics.EndEffector;
 import materia.machine.robotics.EndEffectorFrames;
 import materia.robot.tool.SuctionGrip;
