@@ -2,6 +2,7 @@ package app.core.workbench;
 
 import app.core.project.DocumentSessionSurface;
 import app.core.ui.SceneSurface;
+import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
 import app.core.workbench.Workbench.WorkbenchHost;
 import materia.component.extensions.ExtensionManifest;
 
@@ -27,4 +28,7 @@ interface EditorExtension {
 
   /** Optional hook called whenever a fresh `SceneSurface` is installed on a session. */
   function onSceneInit(_scene:SceneSurface):Void {}
+
+  /** Optional thumbnail mesh providers for unopened documents owned by this kit. */
+  function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return [];
 }

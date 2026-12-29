@@ -3,6 +3,7 @@ package materia.sim.blueprint.ui;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
 import app.core.workbench.WorkbenchContribution;
 import haxeon.ui.widgets.Keyed;
 import materia.cad.ui.CadWorkbench.PartInspectorCapability;
@@ -26,4 +27,7 @@ class AssemblyEditorExtension implements EditorExtension {
       .withDefaultHxonOpener(BlueprintDocumentOpeners.assemblyOpener())
       .withDocumentLifecycle(() -> BlueprintDocumentLifecycle())
       .withViewportInputHandler(() -> BlueprintViewportInputHandler());
+
+  public function thumbnailMeshProviders():Array<ThumbnailMeshProvider>
+    return [AssemblyThumbnailProvider.meshItemsForPath];
 }

@@ -418,8 +418,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
       ? EditorSessionManager.defaultWorkspacePath() : workspaceFile;
     preferencesValue = AppPreferences.besideWorkspace(workspacePath, plugins.createSettingsRegistry());
     thumbnails = app.chrome.DocumentThumbnails(workspacePath);
-    thumbnails.registerMeshProvider(materia.sim.blueprint.ui.AssemblyThumbnailProvider.meshItemsForPath);
-    thumbnails.registerMeshProvider(materia.bim.ui.BimThumbnailProvider.meshItemsForPath);
+    for (provider in plugins.thumbnailMeshProviders()) thumbnails.registerMeshProvider(provider);
     thumbnails.setWakeCallback(() -> {
       final events = hostContext?.events;
       if (events != null) events.post(() -> {});

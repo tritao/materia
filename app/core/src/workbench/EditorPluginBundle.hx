@@ -23,8 +23,12 @@ import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import haxeon.ui.settings.SettingsRegistry;
 import materia.component.extensions.ExtensionManifest;
 import materia.component.extensions.ExtensionOrder;
+import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 import materia.project.scene.SceneObjectValidator;
 import std.collections.ReadonlyArray;
+
+/** Optional domain-specific provider turning an unopened document path into shaded meshes. */
+typedef ThumbnailMeshProvider = (path:String) -> Null<Array<ShadedMeshItem>>;
 
 private struct WorkbenchFactory {
   /** The workbench's id if it takes contributions. */
@@ -57,6 +61,7 @@ private struct BundleData {
   public final hostInitHooks:Array<(WorkbenchHost) -> Void> = [];
   public final sessionInitHooks:Array<(DocumentSessionSurface) -> Void> = [];
   public final sceneInitHooks:Array<(SceneSurface) -> Void> = [];
+  public final thumbnailMeshProviders:Array<ThumbnailMeshProvider> = [];
 }
 
 /**
@@ -89,10 +94,11 @@ class EditorPluginBundle {
     var bundle = this;
     for (extension in ordered) {
       final composed = bundle.data.extensions.concat([extension.manifest()]);
-      final next = EditorPluginBundle(bundle.data.with(extensions: composed))
+      var next = EditorPluginBundle(bundle.data.with(extensions: composed))
         .withHostInit(host -> extension.onHostInit(host))
         .withSessionInit(session -> extension.onSessionInit(session))
         .withSceneInit(scene -> extension.onSceneInit(scene));
+      for (provider in extension.thumbnailMeshProviders()) next = next.withThumbnailMeshProvider(provider);
       bundle = extension.contribute(next);
     }
     return bundle;
@@ -207,6 +213,13 @@ class EditorPluginBundle {
   /** Return a copy with a scene initialization hook appended. */
   public function withSceneInit(escaping hook:(SceneSurface) -> Void):EditorPluginBundle
     return EditorPluginBundle(data.with(sceneInitHooks: data.sceneInitHooks.concat([hook])));
+
+  /** Return a copy with a thumbnail mesh provider appended. */
+  public function withThumbnailMeshProvider(escaping provider:ThumbnailMeshProvider):EditorPluginBundle
+    return EditorPluginBundle(data.with(thumbnailMeshProviders: data.thumbnailMeshProviders.concat([provider])));
+
+  /** Thumbnail mesh providers contributed by registered extensions, in composition order. */
+  public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return data.thumbnailMeshProviders.copy();
 
   /** Invoke all registered host initialization hooks in composition order. */
   public function notifyHostInit(host:WorkbenchHost):Void {

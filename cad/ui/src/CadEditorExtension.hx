@@ -3,6 +3,7 @@ package materia.cad.ui;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
@@ -43,4 +44,6 @@ class CadEditorExtension implements EditorExtension {
     .withViewportInputHandler(() -> PartTapeMeasureInput())
     .withViewportInputHandler(() -> PartProtractorInput())
     .withViewportInputHandler(() -> PartMaterialDropperInput());
+
+  public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return [CadThumbnailProvider.meshItemsForPath];
 }

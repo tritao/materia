@@ -1,11 +1,10 @@
 package app.chrome;
 
-import materia.cad.parametric.DocumentHxon;
+import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
 import materia.image.SceneArtifactShadedItems;
 import materia.image.ShadedMeshRenderer;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
-import materia.material.MaterialLibrary;
 import materia.project.SceneArtifact;
 import materia.project.authoring.ProjectReader;
 #if !wasm
@@ -18,9 +17,6 @@ import std.fs.Path;
 import std.thread.Guarded;
 import std.thread.Thread;
 #end
-
-/** Optional domain-specific provider turning an unopened document path into shaded meshes. */
-typedef ThumbnailMeshProvider = (path:String) -> Null<Array<ShadedMeshItem>>;
 
 /** Ready mesh bundle produced on the background worker and awaiting main-thread GPU rendering. */
 typedef ReadyThumbnailMeshes = {
@@ -41,14 +37,13 @@ private class ThumbnailWorkerState {
 #end
 
 /**
- * Extracts shaded mesh bundles for unopened Materia documents (`.mtrg`, `.part.hxon`, `.project.hxon`,
- * and any pluggable domain kinds like `.assembly.hxon`, building `.hxon`, `.site.hxon`) on a single
+ * Extracts shaded mesh bundles for unopened Materia documents (`.mtrg`, `.project.hxon`,
+ * and any pluggable domain kinds contributed via `EditorExtension.thumbnailMeshProviders()` such as
+ * `.part.hxon`, `.assembly.hxon`, building `.hxon`, `.site.hxon`, and `.job.hxon`) on a single
  * serial background worker thread, then renders them into PNG bytes on the main thread via
  * `HeadlessSceneRenderer` (with automatic CPU fallback).
  */
 class HeadlessDocumentThumbnailer {
-  static inline final LINEAR_DEFLECTION_MM:Float = 0.4;
-  static inline final ANGULAR_DEFLECTION_RAD:Float = 0.6;
   static inline final MAX_ARTIFACT_BYTES:Float = 150000000.0;
 
   final providers:Array<ThumbnailMeshProvider> = [];
@@ -187,10 +182,6 @@ class HeadlessDocumentThumbnailer {
       };
     }
 
-    if (lower.endsWith(".part.hxon")) {
-      return extractPartMeshes(path);
-    }
-
     if (lower.endsWith(".project.hxon")) {
       final source = switch Files.readText(path) {
         case Ok(text): text;
@@ -223,51 +214,5 @@ class HeadlessDocumentThumbnailer {
       if (items != null && items.length > 0) return items;
     }
     return null;
-  }
-
-  static function extractPartMeshes(path:String):Null<Array<ShadedMeshItem>> {
-    final source = switch Files.readText(path) {
-      case Ok(text): text;
-      case Err(_): return null;
-    };
-    final loaded = switch DocumentHxon.parse(source) {
-      case Ok(res): res;
-      case Err(_): return null;
-    };
-    final doc = loaded.document;
-    defer doc.close();
-    final shape = doc.outputFeatureOrNull()?.currentShape();
-    if (shape == null) return null;
-    final mesh = shape.tessellate(LINEAR_DEFLECTION_MM, ANGULAR_DEFLECTION_RAD);
-    if (mesh.vertexCount <= 0 || mesh.indexCount < 3) return null;
-    var r = 0.62;
-    var g = 0.68;
-    var b = 0.76;
-    var metallic = 0.55;
-    var roughness = 0.38;
-    final mat = MaterialLibrary.resolve("aluminum-6061-t6");
-    if (mat != null && mat.visual.baseColor.length >= 3) {
-      r = mat.visual.baseColor[0];
-      g = mat.visual.baseColor[1];
-      b = mat.visual.baseColor[2];
-      metallic = mat.visual.metallic;
-      roughness = mat.visual.roughness;
-    }
-    return [
-      {
-        label: Path.of(path).name(),
-        vertices: mesh.vertices,
-        normals: mesh.normals,
-        indices: mesh.indices,
-        edgeSegments: mesh.edgeSegments,
-        vertexCount: mesh.vertexCount,
-        indexCount: mesh.indexCount,
-        r: r,
-        g: g,
-        b: b,
-        metallic: metallic,
-        roughness: roughness
-      }
-    ];
   }
 }

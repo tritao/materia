@@ -228,23 +228,31 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(editor.startLoading == null && editor.startJob == null,
       "queued load can be cancelled before a worker starts");
 
-    // Headless thumbnail generation produces valid PNGs for unopened documents without a viewport.
+    // Headless thumbnail generation uses plugin-contributed providers and produces valid PNGs without a viewport.
     final thumbDir = directory + "/headless-thumbs";
     final headlessThumbs = app.chrome.DocumentThumbnails(directory + "/workspace.json", thumbDir);
-    headlessThumbs.registerMeshProvider(materia.bim.ui.BimThumbnailProvider.meshItemsForPath);
-    final housePath = "aec/arch/examples/house.hxon";
-    check(headlessThumbs.generateAndSave(housePath), "headless thumbnailer renders unopened building .hxon");
-    final houseThumbFile = headlessThumbs.fileFor(housePath);
-    check(houseThumbFile != null && std.fs.Files.metadata(houseThumbFile).isOk(),
-      "headless building thumbnail PNG exists on disk");
-    if (houseThumbFile != null) {
-      final png = std.fs.Files.read(houseThumbFile).unwrap();
-      check(png.length > 64 && png.get(0) == 0x89 && png.get(1) == 0x50 && png.get(2) == 0x4E && png.get(3) == 0x47,
-        "headless building thumbnail has PNG signature");
-      final w = (png.get(16) << 24) | (png.get(17) << 16) | (png.get(18) << 8) | png.get(19);
-      final h = (png.get(20) << 24) | (png.get(21) << 16) | (png.get(22) << 8) | png.get(23);
-      check(w == app.chrome.DocumentThumbnails.WIDTH && h == app.chrome.DocumentThumbnails.HEIGHT,
-        'headless thumbnail has expected dimensions (${w}x${h})');
+    final thumbProviders = app.workbench.BuiltinWorkbenches.defaultBundle().thumbnailMeshProviders();
+    check(thumbProviders.length == 4,
+      'BuiltinWorkbenches registers all 4 thumbnail mesh providers (found ${thumbProviders.length})');
+    for (provider in thumbProviders) headlessThumbs.registerMeshProvider(provider);
+    for (sample in [
+      {path: "aec/arch/examples/house.hxon", label: "building .hxon"},
+      {path: "machines/cnc-router/jobs/mount-plate.job.hxon", label: "machining .job.hxon"},
+      {path: "cad/examples/mounting-plate.part.hxon", label: "CAD .part.hxon"}
+    ]) {
+      check(headlessThumbs.generateAndSave(sample.path), 'headless thumbnailer renders unopened ${sample.label}');
+      final thumbFile = headlessThumbs.fileFor(sample.path);
+      check(thumbFile != null && std.fs.Files.metadata(thumbFile).isOk(),
+        'headless ${sample.label} thumbnail PNG exists on disk');
+      if (thumbFile != null) {
+        final png = std.fs.Files.read(thumbFile).unwrap();
+        check(png.length > 64 && png.get(0) == 0x89 && png.get(1) == 0x50 && png.get(2) == 0x4E && png.get(3) == 0x47,
+          'headless ${sample.label} thumbnail has PNG signature');
+        final w = (png.get(16) << 24) | (png.get(17) << 16) | (png.get(18) << 8) | png.get(19);
+        final h = (png.get(20) << 24) | (png.get(21) << 16) | (png.get(22) << 8) | png.get(23);
+        check(w == app.chrome.DocumentThumbnails.WIDTH && h == app.chrome.DocumentThumbnails.HEIGHT,
+          'headless ${sample.label} thumbnail has expected dimensions (${w}x${h})');
+      }
     }
     headlessThumbs.close();
 

@@ -4,11 +4,14 @@ import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
 import app.core.workbench.WorkbenchContribution;
 import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchPanel;
 import materia.cad.ui.CadWorkbench.CuttingPlanCapability;
 import materia.cad.ui.CadWorkbench.StepPropertyCapability;
+import materia.cam.commands.CamJobSceneRender;
+import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
@@ -16,6 +19,7 @@ import materia.machine.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionCatalogSource;
 import materia.machine.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import materia.sim.ui.MachineCapabilities.MachineGuardCapability;
+import std.fs.Files;
 
 /** Making parts: the `cnc` workbench, cutting plans for CAD parts, and extrusion frames in assemblies. */
 class MachineEditorExtension implements EditorExtension {
@@ -34,6 +38,20 @@ class MachineEditorExtension implements EditorExtension {
     .withRenderContributor(() -> StockSimulationRenderContributor())
     .withRenderContributor(() -> ExtrusionRenderContributor())
     .withSettingsContributor(MachiningCommands.defineSettings);
+
+  public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return [jobThumbnailItems];
+
+  static function jobThumbnailItems(path:String):Null<Array<ShadedMeshItem>> {
+    if (!path.toLowerCase().endsWith(".job.hxon")) return null;
+    final source = switch Files.readText(path) {
+      case Ok(text): text;
+      case Err(_): return null;
+    };
+    return switch CamJobSceneRender.buildItems(path, source) {
+      case Ok(result) if (result.items.length > 0): result.items;
+      default: null;
+    };
+  }
 
   static function cuttingPlans():WorkbenchContribution return WorkbenchContribution(capabilities: [
     CuttingPlanCapability(SheetWorkflowPanel.createPlan),

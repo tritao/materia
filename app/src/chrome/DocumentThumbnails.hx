@@ -1,6 +1,6 @@
 package app.chrome;
 
-import app.chrome.HeadlessDocumentThumbnailer.ThumbnailMeshProvider;
+import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
 import app.viewport.EditorPerspectiveViewport;
 import app.viewport.ViewportBackground;
 import haxeon.image.ImageTypes.PixelFormat;
