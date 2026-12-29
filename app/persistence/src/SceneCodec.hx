@@ -116,6 +116,8 @@ class SceneCodec {
         JsonField("zones", JsonValue.List([for (zone in worker.zones) JsonValue.Text(zone)]))
       ]))));
     }
+    final jobPath = object.jobPath;
+    if (jobPath != null) fields.push(JsonField("job_path", JsonValue.Text(jobPath)));
     fields.push(JsonField("materialId", JsonValue.Text(id)));
     final visualFields:Array<JsonField> = [];
     final color = material.visual.baseColor;
@@ -497,6 +499,9 @@ class SceneCodec {
       final cadGraph = optionalText(value, "cadGraph");
       final meshSnapshot = optionalText(value, "meshSnapshot");
       final sketchDraft = optionalText(value, "sketchDraft");
+      final jobPath = optionalText(value, "job_path");
+      if (jobPath != null && (kind != STOCK_SIMULATION_KIND || jobPath.trim() == "" || containsNul(jobPath)))
+        throw "Invalid stock simulation job path";
       var worker:Null<WorkerObjectData> = null;
       if (kind == "human-worker") {
         final source = field(value, "worker").asObject();
@@ -561,7 +566,8 @@ class SceneCodec {
         cadGraph,
         meshSnapshot,
         sketchDraft,
-        worker
+        worker,
+        jobPath
       });
     }
     return result;

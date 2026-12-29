@@ -52,12 +52,14 @@ class SceneModel {
     return id;
   }
 
-  public function createDefault(owner:EditorScene, kind:String, prefix:String, label:String):Bool {
+  public function createDefault(owner:EditorScene, kind:String, prefix:String, label:String,
+      ?configure:(SceneObjectData) -> Void):Bool {
     if (!owner.canCreate()) return false;
     final data = records();
     final id = allocateId(owner, prefix);
     final record = owner.objectKinds.require(kind).createDefaultRecord(id);
     record.x = clearX(data, record);
+    if (configure != null) configure(record);
     data.push(record);
     if (!changeObjects(owner, label, data, id)) return false;
     final created = onCreated;
@@ -136,7 +138,8 @@ class SceneModel {
       cadGraph,
       meshSnapshot = source.meshSnapshot,
       rotation = source.rotation,
-      worker = source.worker
+      worker = source.worker,
+      jobPath = source.jobPath
     });
     return changeObjects(owner, "Duplicate object", data, id);
   }
@@ -286,7 +289,8 @@ class SceneModel {
       appearance = item.appearance,
       materialId = item.materialId,
       hiddenBy = item.hiddenBy,
-      worker = item.worker
+      worker = item.worker,
+      jobPath = item.jobPath
     });
   }
 
@@ -316,7 +320,8 @@ class SceneModel {
         cadGraph = item.cadGraph,
         meshSnapshot = item.meshSnapshot,
         rotation = item.rotation,
-        worker = item.worker
+        worker = item.worker,
+        jobPath = item.jobPath
       });
     }
     return result;
@@ -415,7 +420,8 @@ class SceneModel {
       cadGraph = item.cadGraph,
       meshSnapshot = item.meshSnapshot,
       rotation = item.rotation,
-      worker = item.worker
+      worker = item.worker,
+      jobPath = item.jobPath
     };
   }
 
@@ -433,7 +439,7 @@ class SceneModel {
     final worker = record.worker;
     return 384 + estimatedStringBytes(record.id) + estimatedStringBytes(record.label)
       + estimatedStringBytes(record.type) + estimatedStringBytes(record.cadGraph)
-      + estimatedStringBytes(record.sketchDraft)
+      + estimatedStringBytes(record.sketchDraft) + estimatedStringBytes(record.jobPath)
       + estimatedMaskBytes(record.hiddenBy) + (worker == null ? 0 : estimatedStringBytes(worker.asset)
       + estimatedStringBytes(worker.job) + worker.zones.length * 32);
   }

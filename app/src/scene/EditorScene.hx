@@ -387,8 +387,9 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   public function createMountingPlate():Bool
     return model.createDefault(this, "cad-plate", "plate", "Create mounting plate");
   public function createBracket():Bool return model.createDefault(this, "cad-bracket", "bracket", "Create L bracket");
-  public function createStockSimulation():Bool
-    return model.createDefault(this, StockSimulationKind.KIND, "stock", "Create stock simulation");
+  public function createStockSimulation(?jobPath:String):Bool
+    return model.createDefault(this, StockSimulationKind.KIND, "stock", "Create stock simulation",
+      record -> record.jobPath = jobPath);
   public function createWorker():Bool return model.createDefault(this, HumanWorkerKind.KIND, "worker", "Create worker");
   public function createCadPart():Bool return model.createDefault(this, "cad-part", "part", "Create CAD part");
 
@@ -750,6 +751,7 @@ class EditorSceneObject implements SceneItemView implements Observable {
   public var cadGraph:Null<String>;
   public var meshSnapshot:Null<String>;
   public var worker:Null<WorkerObjectData>;
+  public var jobPath:Null<String>;
   public var rotation:Null<Array<Float>>;
   public var hiddenBy:Array<String>;
 
@@ -777,5 +779,6 @@ class EditorSceneObject implements SceneItemView implements Observable {
     materialId = data.materialId;
     hiddenBy = app.scene.SceneVisibility.masks(data.hiddenBy);
     worker = data.worker;
+    jobPath = data.jobPath;
   }
 }

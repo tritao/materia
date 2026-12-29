@@ -10,6 +10,9 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import machinekit.process.cnc.StockSimulationSession;
+import nativekit.scene.Geometry;
+import nativekit.scene.Material;
+import nativekit.scene.NodeId;
 import projectkit.scene.SceneObjectData;
 
 /**
@@ -18,7 +21,8 @@ import projectkit.scene.SceneObjectData;
 interface StockSimulationSceneSurface extends SceneRenderHost {
   /** Whether the scene takes another object. */
   public function canCreate():Bool;
-  public function createStockSimulation():Bool;
+  /** Adds a stock simulation, of the `.job.hxon` at `jobPath` or of the built-in demo. */
+  public function createStockSimulation(?jobPath:String):Bool;
   public function setStockSimulationPosition(id:String, position:Int):Void;
   public function setStockSimulationColouring(id:String, mode:String):Void;
 }
@@ -29,42 +33,106 @@ class StockSimulationStore implements std.Disposable {
     raw -> raw as? StockSimulationStore);
 
   public final sessions:Map<String, StockSimulationSession> = Map();
+  /** The overlay nodes' resources by object, for the sessions shown. */
+  public final overlays:Map<String, StockSimulationOverlay> = Map();
+  /** The job path each session was made for; absent for the demo of an object without one. */
+  final sources:Map<String, String> = Map();
+  /** Sessions already loaded from a job, by its path, waiting for their object to be made. */
+  final offered:Map<String, StockSimulationSession> = Map();
 
   public function new() {}
 
   public function dispose():Void {
+    for (overlay in overlays) overlay.dispose();
+    overlays.clear();
     for (session in sessions) session.dispose();
     sessions.clear();
+    for (session in offered) session.dispose();
+    offered.clear();
+    sources.clear();
   }
 
   /** Makes `session` object `id`'s simulation and takes it over; a job's stays whatever the object's size. */
-  public function attach(id:String, session:StockSimulationSession):Void {
+  public function attach(id:String, session:StockSimulationSession, ?jobPath:String):Void {
     final previous = sessions.get(id);
     if (previous != session) previous?.dispose();
     sessions.set(id, session);
+    remember(id, jobPath);
   }
 
-  @:borrowed public function getOrCreate(id:String, width:Float, height:Float,
-      depth:Float):StockSimulationSession {
+  /** Takes `session` over until an object asks for `jobPath`, so the job is not compiled twice. */
+  public function offer(jobPath:String, session:StockSimulationSession):Void {
+    offered.get(jobPath)?.dispose();
+    offered.set(jobPath, session);
+  }
+
+  /** Disposes the offered session no object took. */
+  public function withdraw(jobPath:String):Void {
+    offered.get(jobPath)?.dispose();
+    offered.remove(jobPath);
+  }
+
+  /**
+    Object `id`'s simulation. With a `jobPath`, `load` reads it; when it gives
+    none, the object shows the demo until its path or size changes.
+   **/
+  @:borrowed public function getOrCreate(id:String, width:Float, height:Float, depth:Float, ?jobPath:String,
+      ?load:(String) -> Null<StockSimulationSession>):StockSimulationSession {
     final existing = sessions.get(id);
-    if (existing != null && (existing.job != null
+    if (existing != null && sources.get(id) == jobPath && (existing.job != null
       || (existing.width == width && existing.height == height && existing.depth == depth))) {
       return existing;
     }
-    final created = StockSimulationSession(width, height, depth);
+    var created:Null<StockSimulationSession> = null;
+    if (jobPath != null) {
+      created = offered.get(jobPath);
+      offered.remove(jobPath);
+      if (created == null && load != null) created = load(jobPath);
+    }
+    final session = created ?? StockSimulationSession(width, height, depth);
     existing?.dispose();
-    sessions.set(id, created);
-    return created;
+    sessions.set(id, session);
+    remember(id, jobPath);
+    return session;
+  }
+
+  public function remove(id:String):Void {
+    overlays.get(id)?.dispose();
+    overlays.remove(id);
+    sessions.get(id)?.dispose();
+    sessions.remove(id);
+    sources.remove(id);
   }
 
   public function prune(keep:(String) -> Bool):Void {
     for (id in [for (key in sessions.keys()) key]) {
-      if (!keep(id)) {
-        final session = sessions.get(id);
-        session?.dispose();
-        sessions.remove(id);
-      }
+      if (!keep(id)) remove(id);
     }
+  }
+
+  function remember(id:String, jobPath:Null<String>):Void {
+    if (jobPath == null) sources.remove(id);
+    else sources.set(id, jobPath);
+  }
+}
+
+/**
+  The nodes showing a session's toolpath and clamps under its object's node,
+  with the geometry and material they own. The scene destroys the nodes with
+  their object; `dispose` releases the rest.
+ **/
+class StockSimulationOverlay implements std.Disposable {
+  public final nodes:Array<NodeId> = [];
+  public final geometries:Array<Geometry> = [];
+
+  /** The store owns the session; this only records which one is shown. */
+  public function new(@:borrowed public final session:StockSimulationSession, public final parent:NodeId,
+      public final material:Material) {}
+
+  public function dispose():Void {
+    for (geometry in geometries) geometry.dispose();
+    geometries.truncate(0);
+    material.dispose();
   }
 }
 

@@ -12,8 +12,9 @@ import nativekit.scene.TransformUpdate;
 /** Shows derived geometry in place of authored objects: contributor-supplied geometry and runtime meshes of machines and previews. */
 class SceneRuntimeGeometry {
   public static function plainGeometry(owner:EditorScene, id:String, kind:String, width:Float,
-      height:Float, depth:Float):GeometryData
+      height:Float, depth:Float, ?jobPath:String):GeometryData
     return owner.renderContributors.prepareGeometry(owner, {
+      jobPath: jobPath,
       id: id,
       kind: kind,
       width: width,

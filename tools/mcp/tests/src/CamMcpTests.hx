@@ -35,13 +35,13 @@ function camFixture(name:String):String {
   throw Exception('Cannot locate fixture "$name" from ${Files.workingDirectory()}');
 }
 
-/** Runs `body` on a fresh `cam` session, and checks that it leaves no kernel handle behind. */
-function withCam(body:(McpProtocol) -> Void):Void {
+/** Runs `body` on a fresh `cam` session, or one of `domain`, and checks that it leaves no kernel handle behind. */
+function withCam(body:(McpProtocol) -> Void, domain:String = "cam"):Void {
   final before = CadKit.resourceCountsGetChecked();
   {
     final session = McpSession();
     defer session.dispose();
-    body(session.protocol(["cam"]));
+    body(session.protocol([domain]));
   }
   final after = CadKit.resourceCountsGetChecked();
   Expect.equal(after.get_shapeCount(), before.get_shapeCount());
@@ -184,6 +184,31 @@ function toolNamed(answer:JsonValue, id:String):JsonValue {
     Expect.that(camNumber(done.field("totalCycleTimeSeconds")) > 0.0 && camNumber(done.field("peakForceN")) > 0.0);
     Expect.equal(refusal(server, "cam.export_gcode", args), "file_exists");
   });
+}
+
+@:test function projectExportCompilesAJobAgainstItsPart():Void {
+  final directory = ok(TempDir.create("materia-project-cam"));
+  defer directory.dispose();
+  final output = '${directory.path.toString()}/plate.nc';
+  final job = jsonText(camFixture("cam-mount-plate.job.hxon"));
+  var expected = "";
+  withCam(server -> expected = camText(call(server, "cam.compile_job",
+    '{"path":$job,"dialect":"grbl","includeGcode":true}').field("gcode")));
+  withCam(server -> {
+    // The job leaves depths and feeds to CAM, so only a compile against its part can post it.
+    final done = call(server, "project.export_cam", '{"path":$job,"output_path":${jsonText(output)}}');
+    Expect.equal(camText(done.field("kind")), "machining-job");
+    Expect.equal(camText(done.field("format")), "grbl");
+    Expect.equal(camText(done.field("extension")), "nc");
+    final gcode = ok(Files.readText(output));
+    Expect.equal(gcode, expected);
+    Expect.that(gcode.contains("M0 (load tool T2)"));
+    Expect.equal(camNumber(done.field("line_count")), gcode.split("\n").count(line -> line != "") + 0.0);
+    Expect.that(camNumber(done.field("estimated_cycle_time_s")) > 0.0);
+    final linux = call(server, "project.export_cam", '{"path":$job,"format":"linuxcnc"}');
+    Expect.equal(camText(linux.field("extension")), "ngc");
+    Expect.equal(refusal(server, "project.export_cam", '{"path":$job,"format":"klipper"}'), "post_failed");
+  }, "project");
 }
 
 @:test function camNestsSheetAndPlateBlanks():Void {

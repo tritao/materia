@@ -11,6 +11,10 @@ import componentkit.commands.BlueprintCommandService.BlueprintExportRequest;
 import componentkit.commands.BlueprintCommandService.BlueprintInspectRequest;
 import componentkit.extensions.CamPostProcessor;
 import componentkit.extensions.ExtensionCapability;
+import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
+import componentkit.extensions.MachiningJobExtension;
+import componentkit.extensions.MachiningJobExtension.MachiningJobDocumentKind;
+import camkit.commands.CamCommandService.CamCompileRequest;
 import haxeon.mcp.CommandError;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ProjectModel.ProjectLink;
@@ -30,7 +34,10 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
   @:minLength(1) public final path:String;
   /** Optional declarative variant ID when `path` is a `.project.hxon` manifest. */
   @:minLength(1) public final variant:Null<String> = null;
-  /** Target dialect (`auto`, `gcode`, `grbl`, `linuxcnc`, `klipper`, `marlin`, `xyuv`, `urscript`, `bend-csv`, `flat-dxf`). */
+  /**
+   * Target dialect (`auto`, `gcode`, `grbl`, `linuxcnc`, `klipper`, `marlin`, `xyuv`, `urscript`, `bend-csv`, `flat-dxf`,
+   * or `lathe` for a machining job that names its part).
+   */
   @:minLength(1) public final format:Null<String> = null;
   /** Optional output file path to write the generated CAM/robot program. */
   @:minLength(1) public final output_path:Null<String> = null;
@@ -82,10 +89,7 @@ class ProjectCamCommandHandler implements ProjectCamCommandService {
   public function exportFromProject(projectPath:String, variant:Null<String>, format:String,
       outputPath:Null<String>,
       params:Null<Array<componentkit.commands.BlueprintCommandService.BlueprintParamOverride>>):Result<ExportCamResult, CommandError> {
-    if (!CamPostProcessor.isSupportedCamFormat(format)) {
-      return Err(CommandError("invalid_format",
-        'Unsupported CAM format "$format" (expected auto, gcode, grbl, linuxcnc, klipper, marlin, xyuv, urscript, or bend-csv)'));
-    }
+    try checkFormat(format);
     final source = try Files.readText(projectPath)
       .mapErr(e -> CommandError("io_error", 'Cannot read "$projectPath": ${e.describe()}'));
     final model = try ProjectReader.parse(projectPath, source)
@@ -144,10 +148,7 @@ class ProjectCamCommandHandler implements ProjectCamCommandService {
 
   function exportFromStandaloneJob(jobPath:String, format:String,
       outputPath:Null<String>):Result<ExportCamResult, CommandError> {
-    if (!CamPostProcessor.isSupportedCamFormat(format)) {
-      return Err(CommandError("invalid_format",
-        'Unsupported CAM format "$format" (expected auto, gcode, grbl, linuxcnc, klipper, marlin, xyuv, urscript, or bend-csv)'));
-    }
+    try checkFormat(format);
     final handler = MateriaCli.findHandler(jobPath, session.catalog);
     final contrib = handler?.contribution();
     if (contrib == null) {
@@ -171,17 +172,62 @@ class ProjectCamCommandHandler implements ProjectCamCommandService {
     return finishCamExport(payload, format, outputPath);
   }
 
+  static function checkFormat(format:String):Result<Void, CommandError> {
+    if (format == "lathe" || CamPostProcessor.isSupportedCamFormat(format)) return Ok();
+    return Err(CommandError("invalid_format",
+      'Unsupported CAM format "$format" (expected auto, gcode, grbl, linuxcnc, lathe, klipper, marlin, xyuv, urscript, or bend-csv)'));
+  }
+
+  static function isMillingFormat(format:String):Bool return switch format {
+    case "auto" | "gcode" | "linuxcnc" | "grbl" | "lathe": true;
+    default: false;
+  };
+
+  /**
+   * A machining job that names its part is compiled against it by CamKit, which reads the part's faces and
+   * catalogue tools; every other job states its own cuts and goes through `CamPostProcessor`.
+   */
   function finishCamExport(payload:ExtensionCapability, format:String,
       outputPath:Null<String>):Result<ExportCamResult, CommandError> {
+    final writtenPath = outputPath != null && outputPath.trim() != "" ? outputPath.trim() : null;
+    if (payload is MachiningJobAttachment) {
+      final job:MachiningJobAttachment = payload;
+      final jobPath = job.path;
+      if (job.part != null && jobPath != null && isMillingFormat(format))
+        return exportCompiledJob(job, jobPath, format, writtenPath);
+    }
     final posted = try CamPostProcessor.post(payload, format)
       .mapErr(e -> CommandError("post_failed", e));
-    final writtenPath = outputPath != null && outputPath.trim() != "" ? outputPath.trim() : null;
-    if (writtenPath != null) {
-      try CliJson.writeTextFile(writtenPath, posted.programText)
+    return written(posted.kind, posted.format, posted.extension, writtenPath, posted.lineCount,
+      posted.estimatedCycleTimeSec, posted.programText);
+  }
+
+  function exportCompiledJob(job:MachiningJobAttachment, jobPath:String, format:String,
+      outputPath:Null<String>):Result<ExportCamResult, CommandError> {
+    final dialect = switch format {
+      case "auto": "grbl";
+      case "gcode": "linuxcnc";
+      default: format;
+    };
+    final compiled = try session.cam.compileJob(CamCompileRequest(jobPath, null, null, dialect, true));
+    final program = compiled.gcode;
+    if (program == null) return Err(CommandError("post_failed", 'No G-code was posted for "$jobPath"'));
+    // CamKit writes turning jobs for the lathe whatever dialect is asked for.
+    final turning = dialect == "lathe" || job.operations.exists(op -> MachiningJobDocumentKind.isTurningKind(op.kind));
+    final posted = turning ? "lathe" : dialect;
+    return written(MachiningJobExtension.DOCUMENT_KIND, posted,
+      CamPostProcessor.extensionForFormat(turning ? "linuxcnc" : dialect), outputPath, compiled.gcodeLineCount,
+      compiled.totalCycleTimeSeconds, program);
+  }
+
+  static function written(kind:String, format:String, extension:String, outputPath:Null<String>, lineCount:Int,
+      cycleTimeSec:Float, program:String):Result<ExportCamResult, CommandError> {
+    if (outputPath != null) {
+      try CliJson.writeTextFile(outputPath, program)
         .mapErr(e -> CommandError("io_error", e));
     }
-    return Ok(ExportCamResult(posted.kind, posted.format, posted.extension, writtenPath, posted.lineCount,
-      posted.estimatedCycleTimeSec, CamPostProcessor.previewHead(posted.programText), true));
+    return Ok(ExportCamResult(kind, format, extension, outputPath, lineCount, cycleTimeSec,
+      CamPostProcessor.previewHead(program), true));
   }
 
   function exportSheetFlat(request:ExportCamRequest, normFmt:String):Result<ExportCamResult, CommandError> {

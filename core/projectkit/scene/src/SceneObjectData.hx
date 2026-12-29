@@ -29,6 +29,8 @@ class SceneObjectData {
   public var meshSnapshot:Null<String> = null;
   public var sketchDraft:Null<String> = null;
   public var worker:Null<WorkerObjectData> = null;
+  /** The `.job.hxon` a stock simulation cuts; null for other objects and the built-in demo. */
+  public var jobPath:Null<String> = null;
 
   public function new() {}
 }

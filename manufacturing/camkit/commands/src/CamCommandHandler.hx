@@ -8,10 +8,7 @@ import camkit.CamNestDxf;
 import camkit.CamSheetNester;
 import camkit.CamToolCatalog;
 import camkit.commands.CamCommandService;
-import cnckit.CncController;
-import cnckit.CncGrblWriter;
-import cnckit.CncLatheWriter;
-import cnckit.CncWriter;
+import cnckit.CncPost;
 import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
 import haxeon.mcp.CommandError;
 import materia.project.HxonInput;
@@ -242,14 +239,10 @@ class CamCommandHandler implements CamCommandService {
       {partSourceOverride: request.partSource, extensions: partExtensions})
       .mapErr(reason -> CommandError("compile_failed", reason));
     final isTurning = compiled.setups.exists(setup -> setup.turning);
+    final dialect = try CncPost.parseDialect(request.dialect, isTurning)
+      .mapErr(reason -> CommandError("invalid_input", reason));
     final gcode = try {
-      if (isTurning || request.dialect == "lathe") {
-        CncLatheWriter.write(compiled.program);
-      } else if (request.dialect == "grbl") {
-        CncGrblWriter.write(compiled.program, CncController());
-      } else {
-        CncWriter.write(compiled.program, CncController());
-      }
+      CncPost.write(compiled.program, dialect);
     } catch (error:Exception) {
       return Err(CommandError("post_failed", error.message));
     }

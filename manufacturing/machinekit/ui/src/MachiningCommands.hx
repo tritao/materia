@@ -15,6 +15,7 @@ import machinekit.process.cnc.StockSimulationSession;
 import machinekit.ui.CncWorkbench.PrinterHostState;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
+import machinekit.ui.StockSimulationKind.StockSimulationStore;
 import materia.project.FileAccess;
 import std.bytes.Bytes;
 import std.fs.Path;
@@ -88,12 +89,11 @@ class MachiningCommands {
             case Ok(loaded): loaded;
             case Err(reason): throw reason;
           };
-        if (!scene.createStockSimulation()) {
-          session.dispose();
-          return false;
-        }
-        StockSimulationRenderContributor.attach(scene, scene.selectedId, session);
-        return true;
+        // The new object takes the session by its job path, which is saved with the scene.
+        final store = scene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
+        store.offer(path, session);
+        defer store.withdraw(path);
+        return scene.createStockSimulation(path);
       });
       host.invalidateView();
     }, null, () -> jobPath() != null && host.canEditObjects()

@@ -117,7 +117,8 @@ class SceneReconciler {
               record.type,
               record.width,
               record.height,
-              record.depth);
+              record.depth,
+              record.jobPath);
             owner.setGeometryData(geometry, geometryData);
             if (boxKey != null) boxes.set(boxKey, geometry);
           }
@@ -160,7 +161,7 @@ class SceneReconciler {
             || item.green != record.green || item.blue != record.blue
             || !EditorSceneRenderBridge.sameFinish(item.appearance,
             record.appearance) || !sameWorker(item.worker,
-            record.worker);
+            record.worker) || item.jobPath != record.jobPath;
           if (objectChanged) candidate = SceneModel.copyEditorSceneObject(item);
           if (item.label != record.label) prepared.transaction.setName(runtime.node, record.label);
           if (item.visible != record.visible || !SceneVisibility.same(item.hiddenBy,
@@ -182,7 +183,8 @@ class SceneReconciler {
             prepared.changed = true;
           }
           if (item.width != record.width || item.height != record.height || item.depth != record.depth
-            || item.kind != record.type || item.cadGraph != storedGraph || item.meshSnapshot != record.meshSnapshot) {
+            || item.kind != record.type || item.cadGraph != storedGraph || item.meshSnapshot != record.meshSnapshot
+            || item.jobPath != record.jobPath) {
             final boxKey = EditorSceneRenderBridge.boxKey(owner.objectKinds, record.type, record.width, record.height,
               record.depth);
             var geometry = if (record.type == "cad-preview")
@@ -202,7 +204,8 @@ class SceneReconciler {
                 record.type,
                 record.width,
                 record.height,
-                record.depth);
+                record.depth,
+                record.jobPath);
               owner.setGeometryData(geometry, geometryData);
               if (boxKey != null) boxes.set(boxKey, geometry);
             }
@@ -254,6 +257,7 @@ class SceneReconciler {
           candidate.meshSnapshot = record.meshSnapshot;
           candidate.rotation = record.rotation;
           candidate.worker = record.worker;
+          candidate.jobPath = record.jobPath;
           candidate.visible = record.visible;
           candidate.hiddenBy = SceneVisibility.masks(record.hiddenBy);
           if (objectChanged) prepared.changed = true;
