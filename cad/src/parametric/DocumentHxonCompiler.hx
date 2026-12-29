@@ -28,7 +28,6 @@ import materia.spatial.LengthUnit;
 import std.document.Block;
 import std.schema.Binding;
 import std.schema.BlockHeader;
-import std.schema.HxonPath;
 
 typedef FeatureEntry = {
   final kind:String;
@@ -123,7 +122,6 @@ class DocumentHxonCompiler {
       }
     }
     final bodies = Map<String, HxonPartBody>();
-    for (body in part.body) bodies.set(HxonPartGraph.headerPath(body.header), body);
 
     final cadDoc = Document(null, true, part.length_unit);
     cadDoc.assetStore = assetStore;
@@ -144,6 +142,8 @@ class DocumentHxonCompiler {
     final featureLookup = context.featureLookup;
     final bodyTable = context.bodyTable;
     final elementsByBodyId = Map<String, Element>();
+    final bodyBlocks = [for (child in binding.document.roots[0].children) if (child.kind == "body") child];
+    for (index in 0...part.body.length) bodies.set(context.keyOf(bodyBlocks[index]), part.body[index]);
     var lastSolidFeature:Null<Feature> = null;
     final bodyOutputs:Array<BodyOutput> = [];
 
@@ -153,7 +153,7 @@ class DocumentHxonCompiler {
     final bodyNodes:Array<{block:Block, body:HxonPartBody, featurePaths:Array<String>}> = [];
 
     function registerNode(node:Block, bodyName:Null<String>):Void {
-      final path = HxonPath.blockPath(node);
+      final path = context.keyOf(node);
       final rec:FeatureNode = {node: node, path: path, bodyName: bodyName};
       nodesInOrder.push(rec);
       final id = node.id;
@@ -171,14 +171,14 @@ class DocumentHxonCompiler {
         continue;
       }
       if (child.kind == "body") {
-        final bodyPath = HxonPath.blockPath(child);
+        final bodyPath = context.keyOf(child);
         final bodyData = bodies.get(bodyPath);
         if (bodyData == null) return Err('Missing bound body at $bodyPath');
         final bodyLabel = PartBodyTable.labelOf(child);
         final featurePaths:Array<String> = [];
         for (featNode in child.children) {
           registerNode(featNode, bodyLabel);
-          featurePaths.push(HxonPath.blockPath(featNode));
+          featurePaths.push(context.keyOf(featNode));
         }
         bodyNodes.push({block: child, body: bodyData, featurePaths: featurePaths});
         continue;

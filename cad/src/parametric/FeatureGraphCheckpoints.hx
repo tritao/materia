@@ -17,6 +17,9 @@ import materia.cad.modeling.Vector;
 import materia.cad.parametric.DocumentHxonSchema.HxonPart;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartChamfer;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartConstrained;
+import materia.cad.parametric.DocumentHxonSchema.HxonPartDatumAxis;
+import materia.cad.parametric.DocumentHxonSchema.HxonPartThread;
+import materia.cad.parametric.HxonThreadAttributes.ThreadMark;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartDatumPlane;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartDraft;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartFillet;
@@ -32,6 +35,7 @@ import materia.spatial.LengthUnit;
 import std.document.Block;
 import std.expression.Context;
 import std.schema.Binding;
+import std.collections.ReadonlyArray;
 import std.schema.HxonPath;
 
 /** What to lower a part document for. */
@@ -40,6 +44,11 @@ typedef CheckpointOptions = {
   ?documentNames:Bool,
   /** Keep the bodies the part does not export. */
   ?allBodies:Bool,
+  /**
+   * The caller puts the threads on the solids it takes (`threaded`). Without this a part with threads is not lowered, as
+   * its solids and graph would lack them.
+   */
+  ?attachesThreads:Bool,
   /** Imported solids by key, as bounds and as OCCT shapes. */
   ?importedMeshes:Map<String, FeatureGraphImportedMesh>,
   ?importedShapes:Map<String, Shape>,
@@ -72,6 +81,8 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
   final shells:Map<String, HxonPartShell>;
   final drafts:Map<String, HxonPartDraft>;
   final datumPlanes:Map<String, HxonPartDatumPlane>;
+  final datumAxes:Map<String, HxonPartDatumAxis>;
+  final threads:Map<String, HxonPartThread>;
   final mmPerUnit:Float;
   /** The solids that enter the graph as inputs, by feature ID, and those converted to its unit. */
   final documentSolids:Map<String, Shape> = Map();
@@ -81,26 +92,31 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
   final imports:Array<FeatureGraphImportedMesh> = [];
   final runs:Array<MultiBodyShapes> = [];
   final shapes:Map<String, Shape> = Map();
+  /** The face each hole was drilled into, by the ID of its feature. */
+  final drilled:Map<String, LoweredHoleFace> = Map();
   var executed:Int = 0;
 
   function new(final binding:Binding<HxonPart>, final options:CheckpointOptions) {
     final part = binding.value;
-    constrained = HxonPartGraph.featureIndex(part.constrained, part.body, body -> body.constrained,
+    constrained = HxonPartGraph.featureIndex(binding, part.constrained, part.body, body -> body.constrained,
       item -> item.header);
-    holes = HxonPartGraph.featureIndex(part.hole, part.body, body -> body.hole, item -> item.header);
-    fillets = HxonPartGraph.featureIndex(part.fillet, part.body, body -> body.fillet, item -> item.header);
-    chamfers = HxonPartGraph.featureIndex(part.chamfer, part.body, body -> body.chamfer, item -> item.header);
-    shells = HxonPartGraph.featureIndex(part.shell, part.body, body -> body.shell, item -> item.header);
-    drafts = HxonPartGraph.featureIndex(part.draft, part.body, body -> body.draft, item -> item.header);
-    datumPlanes = HxonPartGraph.featureIndex(part.datumPlane, part.body, body -> body.datumPlane,
+    holes = HxonPartGraph.featureIndex(binding, part.hole, part.body, body -> body.hole, item -> item.header);
+    fillets = HxonPartGraph.featureIndex(binding, part.fillet, part.body, body -> body.fillet, item -> item.header);
+    chamfers = HxonPartGraph.featureIndex(binding, part.chamfer, part.body, body -> body.chamfer, item -> item.header);
+    shells = HxonPartGraph.featureIndex(binding, part.shell, part.body, body -> body.shell, item -> item.header);
+    drafts = HxonPartGraph.featureIndex(binding, part.draft, part.body, body -> body.draft, item -> item.header);
+    datumPlanes = HxonPartGraph.featureIndex(binding, part.datumPlane, part.body, body -> body.datumPlane,
       item -> item.header);
+    datumAxes = HxonPartGraph.featureIndex(binding, part.datumAxis, part.body, body -> body.datumAxis,
+      item -> item.header);
+    threads = HxonPartGraph.featureIndex(binding, part.thread, part.body, body -> body.thread, item -> item.header);
     mmPerUnit = LengthUnit.tryMillimetresPerUnit(part.length_unit) ?? 0.0;
   }
 
   public static function lower(binding:Binding<HxonPart>, ?options:CheckpointOptions):FeatureGraphCheckpoints {
     final result = FeatureGraphCheckpoints(binding, options ?? {});
-    // Checkpoint solids carry no face attributes, so nothing of a threaded part is lowered.
-    if (HxonThreadAttributes.required(binding.value)) return result;
+    // Checkpoint solids carry no face attributes, and the document takes them as they are.
+    if (options?.attachesThreads != true && HxonThreadAttributes.required(binding.value)) return result;
     if (result.mmPerUnit == 1.0 || (options?.document != null && result.mmPerUnit > 0.0)) {
       result.graph = materia.cad.ir.FeatureGraphLowerer.tryLowerParsedDocument(binding.document, null, null, null,
         options?.importedMeshes, options?.allBodies ?? false, result);
@@ -214,7 +230,7 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
           arcSegments: requiresDocumentNames() ? FeatureGraphLowerer.EXACT_SEGMENTS : null
         });
       if (profile == null) return null;
-      solvedSketches.set(HxonPath.blockPath(node), profile);
+      solvedSketches.set(keyOf(node), profile);
       if (node.id != null) solvedSketches.set(node.id, profile);
       return profile;
     } catch (_:Exception) {
@@ -242,7 +258,7 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
     solved:SolvedSketch,
     workplane:Plane
   }> {
-    final data = constrained.get(HxonPath.blockPath(node));
+    final data = constrained.get(keyOf(node));
     if (data == null || !data.active) return null;
     final workplane = if (data.support != null) {
       attachedPlane(node, data.support, data.face_axis, data.face_name, data.face_position, resolve);
@@ -279,7 +295,7 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
   }
 
   public function supportPlane(node:Block, resolve:(String) -> Null<String>):Null<LoweredPlane3D> {
-    final data = datumPlanes.get(HxonPath.blockPath(node));
+    final data = datumPlanes.get(keyOf(node));
     if (data == null || data.support == null) return null;
     try {
       final plane = attachedPlane(node, data.support, data.face_axis, data.face_name, data.face_position, resolve);
@@ -373,7 +389,7 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
   }
 
   public function holeFace(node:Block, targetId:String):Null<LoweredHoleFace> {
-    final data = holes.get(HxonPath.blockPath(node));
+    final data = holes.get(keyOf(node));
     if (data == null) return null;
     try {
       final axis = HxonPartGraph.requireVector(data.face_axis, "face_axis");
@@ -383,12 +399,101 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
       final size = solidBounds(targetId);
       if (size == null) return null;
       final n = plane.normal;
-      return LoweredHoleFace(FeatureGraphLowerer.loweredPlane(plane), Math.abs(n.x) * (size.maxX - size.minX)
+      final face = LoweredHoleFace(FeatureGraphLowerer.loweredPlane(plane), Math.abs(n.x) * (size.maxX - size.minX)
         + Math.abs(n.y) * (size.maxY - size.minY) + Math.abs(n.z) * (size.maxZ - size.minZ));
+      drilled.set(node.id ?? HxonPath.blockPath(node), face);
+      return face;
     } catch (_:Exception) {
       return null;
     }
   }
+
+  /**
+   * A copy of `solid` with the threads of those of `features`, the ones that make it, that are tapped holes or cosmetic
+   * threads: what `DocumentHxon` puts on its faces. Fails where only the document can tell what becomes of a thread.
+   */
+  public function threaded(solid:Shape, features:ReadonlyArray<BlueprintFeature>):Result<Shape, String> {
+    var result = solid.cloneShape();
+    var committed = false;
+    defer {
+      if (!committed) result.close();
+    }
+    // Blocks by the ID of the feature they lower to: their own, or their path without one.
+    final blocks = Map<String, Block>();
+    final root = binding.document.roots[0];
+    for (child in root.children) {
+      for (block in child.kind == "body" ? child.children : [child]) {
+        final id = block.id ?? HxonPath.blockPath(block);
+        if (blocks.exists(id)) return Err('Two blocks are "$id"');
+        blocks.set(id, block);
+      }
+    }
+    // The features whose solids have a thread on them.
+    final carriers = Map<String, Bool>();
+    for (feature in features) {
+      final carries = LoweredFeatureGraph.inputsOf(feature).exists(id -> carriers.exists(id));
+      // The threads of moved copies are where only the history of the copy tells.
+      if (carries && (feature.kind == "linear_pattern" || feature.kind == "circular_pattern"
+        || feature.kind == "mirror")) {
+        return Err('"${feature.id}" copies a thread');
+      }
+      final block = blocks.get(feature.id);
+      final marks = block == null ? [] : try marksOf(block, feature);
+      if (carries || marks.length > 0) carriers.set(feature.id, true);
+      for (mark in marks) {
+        final next = HxonThreadAttributes.markCylinders(result, mark.spec, mark.placement);
+        if (next == null) return Err('thread ${mark.spec.designation} of "${feature.id}" has no face of its size');
+        result.close();
+        result = next;
+      }
+    }
+    committed = true;
+    return Ok(result);
+  }
+
+  /** The threads that block `node`, lowered to `feature`, puts on faces. */
+  function marksOf(node:Block, feature:BlueprintFeature):Result<Array<ThreadMark>, String> {
+    final key = keyOf(node);
+    final hole = holes.get(key);
+    if (hole != null && hole.active && HxonThreadAttributes.tapped(hole)) {
+      final face = drilled.get(feature.id);
+      if (face == null) return Err('No drilled face for "${feature.id}"');
+      return HxonThreadAttributes.holeMarks(hole, face);
+    }
+    final data = threads.get(key);
+    if (data == null || !data.active || !data.cosmetic) return Ok([]);
+    try {
+      final thread = HxonThreadAttributes.blockThread(data, node.field("side") != null, mmPerUnit);
+      final owner = 'thread "${HxonPartGraph.labelOf(data.header)}"';
+      final datum = data.datum_axis;
+      var origin = Vector(data.origin_x.value, data.origin_y.value, data.origin_z.value);
+      var direction:Vector;
+      if (datum == null) {
+        direction = HxonPartGraph.requireVector(data.axis, '$owner axis');
+      } else {
+        final block = binding.document.byId(datum);
+        final axis = block == null ? null : datumAxes.get(keyOf(block));
+        final resolved = axis == null || !axis.active ? null : HxonPartGraph.resolveDatumAxis(axis, mmPerUnit);
+        if (resolved == null) return Err('Datum axis "$datum" is inactive or unresolved in $owner datum_axis');
+        origin = resolved.origin;
+        direction = resolved.direction;
+      }
+      return Ok([{
+        spec: thread.mark,
+        placement: {
+          origin: origin,
+          axis: direction,
+          length: thread.spec.length,
+          majorDiameter: thread.spec.majorDiameter,
+          minorDiameter: thread.spec.minorDiameter
+        }
+      }]);
+    } catch (error:Exception) {
+      return Err(error.message);
+    }
+  }
+
+  function keyOf(node:Block):String return binding.key(node) ?? HxonPath.blockPath(node);
 
   @:borrowed function solid(id:String):Null<Shape> {
     return switch shape(id) {
@@ -398,7 +503,7 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
   }
 
   public function pickedElements(node:Block, sourceId:String):Null<Array<Int>> {
-    final path = HxonPath.blockPath(node);
+    final path = keyOf(node);
     final source = solid(sourceId);
     if (source == null) return null;
     try {

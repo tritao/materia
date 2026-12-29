@@ -16,6 +16,7 @@ import materia.cad.parametric.features.HoleFeature;
 import materia.cad.parametric.features.SketchFeature;
 import materia.cad.sheetmetal.SheetHxon;
 import materia.cad.threads.Threads;
+import materia.project.authoring.PurePartComponent;
 import std.document.DocumentVariant;
 import std.document.StructureEdit;
 import std.expression.Units;
@@ -1176,7 +1177,175 @@ part "Turned Bushing" #b001 {
       && after.get_operationCount() == before.get_operationCount(), "semanticThreads leaked handles");
   }
 
+  /** Every thread of `shape` as text, in a fixed order. */
+  static function threadText(shape:materia.cad.Shape):String {
+    final lines = [for (thread in shape.threadedFaces()) {
+      final indices = Threads.namedIndices(shape, thread.faceName);
+      check(indices.length == 1, 'thread face ${thread.faceName} resolves to ${indices.length} faces');
+      '${thread.spec.designation} ${thread.spec.majorDiameter} ${thread.spec.pitch} ${thread.spec.internal} '
+        + '${thread.faceName} ${Math.round(thread.start * 1e6)} ${thread.direction} '
+        + '${Math.round((thread.length ?? -1.0) * 1e6)}';
+    }];
+    lines.sort((a, b) -> std.Comparison.compare(a, b));
+    return lines.join("\n");
+  }
+
+  /** The part compiled by `BlueprintCompiler`, with the threads `DocumentHxon` gives, and without the document. */
+  static function fastThreads(name:String, source:String, count:Int, fast:Bool = true):Void {
+    final doc = DocumentHxon.parse(source).unwrap();
+    defer doc.close();
+    check(doc.result().threadedFaces().length == count,
+      '$name: the document has ${doc.result().threadedFaces().length} threads');
+    final part = PartComponent.describe("parts/" + name, source).unwrap().build(Map()).unwrap();
+    final compiled = BlueprintCompiler.compile(part).unwrap();
+    defer compiled.close();
+    check((compiled.document == null) == fast, '$name: compiled by the ${fast ? "document" : "FeatureGraph"}');
+    near(compiled.part.shape.volume(), doc.result().volume(), '$name volume', 1e-3);
+    final expected = threadText(doc.result());
+    final actual = threadText(compiled.part.shape);
+    check(actual == expected, '$name threads differ:\n$actual\nexpected:\n$expected');
+  }
+
+  static function fastPathThreads():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      final plate =
+        'part "Threaded Plate" #fp01 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 40mm y = 30mm z = 10mm }
+  hole "Bore" #h2 { x = 10mm diameter = 6.8mm }
+  thread "M8" #t1 {
+    target = #h2
+    major_diameter = 8mm
+    pitch = 1.25mm
+    length = 10mm
+    origin_x = 10mm
+    origin_z = -5mm
+    side = "internal"
+    cosmetic = true
+  }
+  hole "Tap" #h1 { x = -10mm diameter = 6.8mm thread = "M8" }
+  chamfer "Mouth" #c1 {
+    distance = 0.5mm
+    edge_geometry = "circle"
+    edge_position = "max"
+    edge_axis = [0, 0, 1]
+    expected_count = 2
+  }
+}';
+      fastThreads("plate", plate, 2);
+      fastThreads("bolt-circle",
+        'part "Flange" #fp02 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 60mm y = 60mm z = 10mm }
+  hole "Taps" #h1 { diameter = 6.8mm thread = "M8" depth = 8mm thread_depth = 6mm bolt_circle_radius = 20mm count = 3 }
+}',
+        3);
+      // The copies of a pattern carry threads only the document can follow.
+      fastThreads("pattern",
+        'part "Row" #fp03 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 30mm y = 30mm z = 10mm }
+  hole "Tap" #h1 { diameter = 6.8mm thread = "M8" }
+  linearPattern "Row" #p1 { source = #h1 count = 2 spacing = 40mm }
+}',
+        2, false);
+
+      // A sheet part has no document without its extension, so its threads come from the FeatureGraph run alone.
+      final sheet =
+        'part "Sheet" #fp04 {
+  length_unit = "mm"
+  constrained "Outline" #s1 {
+    plane = "XY"
+    point #p1 { x = -30mm y = -20mm }
+    point #p2 { x = 30mm y = -20mm }
+    point #p3 { x = 30mm y = 20mm }
+    point #p4 { x = -30mm y = 20mm }
+    line #l1 { start = "p1" end = "p2" }
+    line #l2 { start = "p2" end = "p3" }
+    line #l3 { start = "p3" end = "p4" }
+    line #l4 { start = "p4" end = "p1" }
+  }
+  sheetBase "Wall" #sh1 { source = "s1" material = "steel.mild" thickness = 3mm k_factor = 0.4 }
+  hole "Tap" #h1 { target = #sh1 diameter = 6.8mm thread = "M8" }
+}';
+      final sheetPart = PartComponent.describe("parts/sheet", sheet).unwrap().build(Map()).unwrap();
+      final compiled = BlueprintCompiler.compile(sheetPart).unwrap();
+      defer compiled.close();
+      check(compiled.document == null, "the sheet part runs on the FeatureGraph");
+      threadOn(compiled.part.shape, "M8", 3.4, true);
+      final unnamed = BlueprintCompiler.compile(PartComponent.describe("parts/sheet-unnamed",
+        sheet.replace(' #h1 {', ' {')).unwrap().build(Map()).unwrap()).unwrap();
+      defer unnamed.close();
+      threadOn(unnamed.part.shape, "M8", 3.4, true);
+    }
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount()
+      && after.get_operationCount() == before.get_operationCount(), "fastPathThreads leaked handles");
+  }
+
+  /** The bore of the one thread of `shape`, which has the given designation and stands at `x`. */
+  static function checkBody(shape:materia.cad.Shape, label:String, designation:String, radius:Float, x:Float):Void {
+    near(shape.volume(), 40.0 * 40.0 * 12.0 - Math.PI * radius * radius * 12.0, '$label volume', 1e-2);
+    final threads = shape.threadedFaces();
+    check(threads.length == 1 && threads[0].spec.designation == designation, '$label: expected one $designation');
+    final indices = Threads.namedIndices(shape, threads[0].faceName);
+    check(indices.length == 1, '$label: the thread face resolves');
+    final face = shape.subshape(CadKit.ShapeKind.Face, indices[0]);
+    defer face.close();
+    near(face.faceAxis().get_radius(), radius, '$label bore radius', 1e-6);
+    near(face.faceAxis().get_origin().get_x(), x, '$label bore position', 1e-6);
+  }
+
+  static function repeatedBlockLabels():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      final source =
+        'part "TwoBodies" #tb {
+  length_unit = "mm"
+  body "Left" {
+    block "Base" #b1 { x = 40mm y = 40mm z = 12mm align = ["max", "centre", "min"] }
+    hole "Tap" #h1 { x = 0mm y = 0mm diameter = 6.8mm thread = "M8" depth = 12mm }
+  }
+  body "Right" {
+    block "Base" #b2 { x = 40mm y = 40mm z = 12mm align = ["min", "centre", "min"] }
+    hole "Tap" #h2 { x = 0mm y = 0mm diameter = 5mm thread = "M6" depth = 12mm }
+  }
+}';
+      final doc = DocumentHxon.parse(source).unwrap();
+      defer doc.close();
+      check(doc.bodies.length == 2, "two bodies");
+      for (body in doc.bodies) {
+        final solid = body.output.currentShape() ?? throw Exception("Missing body solid");
+        if (body.name == "Left") checkBody(solid, "document Left", "M8", 3.4, -20.0);
+        else checkBody(solid, "document Right", "M6", 2.5, 20.0);
+      }
+      // A literal edit goes to the block it names, not to its namesake.
+      final wider = doc.editField("h2", "diameter", Units.lengthMm(5.2)).unwrap();
+      defer wider.close();
+      for (body in wider.bodies) {
+        final solid = body.output.currentShape() ?? throw Exception("Missing edited solid");
+        if (body.name == "Left") checkBody(solid, "edited Left", "M8", 3.4, -20.0);
+        else checkBody(solid, "edited Right", "M6", 2.6, 20.0);
+      }
+
+      final part = PartComponent.describe("parts/two-bodies", source).unwrap().build(Map()).unwrap();
+      final left = BlueprintCompiler.compile(PurePartComponent.bodyBlueprint(part, "Left").unwrap()).unwrap();
+      defer left.close();
+      checkBody(left.part.shape, "#Left", "M8", 3.4, -20.0);
+      final right = BlueprintCompiler.compile(PurePartComponent.bodyBlueprint(part, "Right").unwrap()).unwrap();
+      defer right.close();
+      checkBody(right.part.shape, "#Right", "M6", 2.5, 20.0);
+      fastThreads("two-bodies", source, 2);
+    }
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount()
+      && after.get_operationCount() == before.get_operationCount(), "repeatedBlockLabels leaked handles");
+  }
+
   public static function run():Void {
+    fastPathThreads();
+    repeatedBlockLabels();
     semanticThreads();
     wave7SketchPrimitivesAndSheetCutFlatPattern();
     wave6SplitThroughAllAndBoltCircleFeatures();

@@ -23,15 +23,19 @@ class DocumentHxonSketchBuilder {
   final profiles:Map<String, HxonPartProfile>;
 
   internal function new(final context:DocumentHxonCompileContext) {
-    sketches = HxonPartGraph.featureIndex(context.part.sketch, context.part.body, body -> body.sketch,
+    sketches = HxonPartGraph.featureIndex(context.binding, context.part.sketch, context.part.body, body -> body.sketch,
       item -> item.header);
-    datumPlaneDefs = HxonPartGraph.featureIndex(context.part.datumPlane, context.part.body, body -> body.datumPlane,
+    datumPlaneDefs = HxonPartGraph.featureIndex(context.binding, context.part.datumPlane, context.part.body,
+      body -> body.datumPlane,
       item -> item.header);
-    datumAxisDefs = HxonPartGraph.featureIndex(context.part.datumAxis, context.part.body, body -> body.datumAxis,
+    datumAxisDefs = HxonPartGraph.featureIndex(context.binding, context.part.datumAxis, context.part.body,
+      body -> body.datumAxis,
       item -> item.header);
-    constrained = HxonPartGraph.featureIndex(context.part.constrained, context.part.body, body -> body.constrained,
+    constrained = HxonPartGraph.featureIndex(context.binding, context.part.constrained, context.part.body,
+      body -> body.constrained,
       item -> item.header);
-    profiles = HxonPartGraph.featureIndex(context.part.profile, context.part.body, body -> body.profile,
+    profiles = HxonPartGraph.featureIndex(context.binding, context.part.profile, context.part.body,
+      body -> body.profile,
       item -> item.header);
   }
 

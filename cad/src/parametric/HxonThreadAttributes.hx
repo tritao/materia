@@ -1,24 +1,40 @@
 package materia.cad.parametric;
 
 import materia.cad.Shape;
+import materia.cad.ir.FeatureGraphLowerer.LoweredHoleFace;
+import materia.cad.ir.PartFeatureSemantics;
+import materia.cad.ir.PartFeatureSemantics.ResolvedThreadSpec;
 import materia.cad.modeling.Vector;
 import materia.cad.parametric.DocumentHxonSchema.HxonPart;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartHole;
+import materia.cad.parametric.DocumentHxonSchema.HxonPartThread;
 import materia.cad.standards.IsoFastenerCatalog;
 import materia.cad.threads.ThreadSpec;
 import materia.cad.threads.ThreadedFace;
 import materia.cad.threads.Threads;
+import materia.project.ThreadSpecData.ThreadHand;
+import materia.spatial.Millimetres;
 
 /** Nominal metric dimensions of a thread designation, mm. */
 typedef MetricThreadSize = {major:Float, pitch:Float}
 
-/** Where a `thread` block's thread runs, in the units of the shape: from `origin` along `axis` for `length`. */
+/** A thread to put on the cylindrical faces of a finished solid. */
+typedef ThreadMark = {
+  spec:ThreadSpec,
+  placement:ThreadPlacement
+}
+
+/**
+ * Where a thread runs, in the units of the shape: from `origin` along `axis` for `length`, or the whole face without one.
+ * `reach` is how far along the axis its faces lie, `length` unless given.
+ */
 typedef ThreadPlacement = {
   origin:Vector,
   axis:Vector,
-  length:Float,
+  length:Null<Float>,
   majorDiameter:Float,
-  minorDiameter:Float
+  minorDiameter:Float,
+  ?reach:Float
 }
 
 /**
@@ -29,14 +45,14 @@ typedef ThreadPlacement = {
 class HxonThreadAttributes {
   /**
    * Whether a part has a cosmetic `thread` block or a tapped hole. Those are face attributes, which the native `FeatureGraph`
-   * run does not carry, so such a part is evaluated by the document.
+   * run does not carry: whoever takes its solids puts them on (`FeatureGraphCheckpoints.threaded`).
    */
   public static function required(part:HxonPart):Bool {
     if (part.thread.any(thread -> thread.cosmetic) || part.hole.any(tapped)) return true;
     return part.body.any(body -> body.thread.any(thread -> thread.cosmetic) || body.hole.any(tapped));
   }
 
-  static function tapped(hole:HxonPartHole):Bool return hole.thread != null || hole.style == "tapped";
+  public static function tapped(hole:HxonPartHole):Bool return hole.thread != null || hole.style == "tapped";
 
   /** `M8` (ISO coarse pitch, from the fastener catalog) or `M8x1`; null when the text is neither. */
   public static function metricSize(designation:String):Null<MetricThreadSize> {
@@ -69,6 +85,108 @@ class HxonThreadAttributes {
   }
 
   /**
+   * The geometry of a `thread` block and, for a cosmetic one, the thread it names on its faces. `sideWritten` tells an
+   * authored `side` from its default. `mmPerUnit` is the length unit the result is in.
+   */
+  public static function blockThread(data:HxonPartThread, sideWritten:Bool,
+      mmPerUnit:Float):{
+        spec:ResolvedThreadSpec,
+        mark:ThreadSpec
+      } {
+    final label = HxonPartGraph.labelOf(data.header);
+    function length(value:Millimetres):Float return value.value / mmPerUnit;
+    function optional(value:Null<Millimetres>):Null<Float> return value == null ? null : length(value);
+    final sideIsInternal = switch data.side.trim().toLowerCase() {
+      case "external": false;
+      case "internal": true;
+      case other: throw ParametricError('thread "$label": unknown side "$other" (expected external or internal)');
+    };
+    final isInternal = data.is_internal ?? sideIsInternal;
+    if (data.is_internal != null && sideWritten && isInternal != sideIsInternal) {
+      throw ParametricError('thread "$label": conflicting side="${data.side}" and is_internal=$isInternal');
+    }
+    final spec = switch PartFeatureSemantics.resolveThreadSpec({
+      majorDiameter: optional(data.major_diameter),
+      diameter: optional(data.diameter),
+      nominalDiameter: optional(data.nominal_diameter),
+      minorDiameter: optional(data.minor_diameter),
+      pitch: length(data.pitch),
+      length: length(data.length),
+      internal: isInternal,
+      explicitLeftHanded: data.left_handed,
+      cosmetic: data.cosmetic,
+      startAngleDeg: data.start_angle.value * (180.0 / Math.PI),
+      segmentsPerTurn: data.segments_per_turn,
+      starts: data.starts,
+      leadInChamfer: length(data.lead_in_chamfer)
+    }) {
+      case Ok(value): value;
+      case Err(reason): throw ParametricError('thread "$label": $reason');
+    };
+    // The block label names the thread when it is a metric designation of this size; the dimensions are in mm.
+    final majorMm = spec.majorDiameter * mmPerUnit;
+    final pitchMm = spec.pitch * mmPerUnit;
+    final named = metricSize(label);
+    final labelled = named != null && Math.abs(named.major - majorMm) < 1e-6
+      && Math.abs(named.pitch - pitchMm) < 1e-6;
+    final mark = ThreadSpec(labelled ? label : 'M${majorMm}x$pitchMm', majorMm, pitchMm, {
+      starts: spec.starts,
+      hand: spec.leftHanded ? ThreadHand.LeftHand : ThreadHand.RightHand,
+      internal: spec.internal
+    });
+    return {spec: spec, mark: mark};
+  }
+
+  /**
+   * The threads of a tapped hole drilled into `face`, one per bore, placed as `HoleFeature` places its tool, so that both
+   * put the same attribute on the bore. In mm. Fails where `DocumentHxon` rejects the hole.
+   */
+  public static function holeMarks(data:HxonPartHole, face:LoweredHoleFace):Result<Array<ThreadMark>, String> {
+    final owner = 'hole "${HxonPartGraph.labelOf(data.header)}"';
+    final designation = data.thread;
+    if (designation == null) return Err('$owner: a tapped hole needs thread = "M..."');
+    final spec = try {
+      internalSpec(designation, owner);
+    } catch (error:Exception) {
+      return Err(error.message);
+    };
+    final diameter = data.diameter.value;
+    if (diameter >= spec.majorDiameter) {
+      return Err('$owner: the tap drill diameter must be below that of ${spec.designation}');
+    }
+    final through = data.through_all || data.mode == "through-all";
+    final threadDepth = data.thread_depth?.value;
+    if (threadDepth != null && (!(threadDepth > 0) || (!through && threadDepth > data.depth.value))) {
+      return Err('$owner: thread_depth must be positive and fit the bore');
+    }
+    final boltCircle = switch PartFeatureSemantics.resolveBoltCircle(data.bolt_circle_diameter?.value,
+      data.bolt_circle_radius?.value, data.count == null ? null : (data.count:Float),
+      data.start_angle.value * (180.0 / Math.PI), data.span_angle.value * (180.0 / Math.PI)) {
+        case Ok(value): value;
+        case Err(reason): return Err('$owner: $reason');
+      };
+    final centers = boltCircle == null
+      ? [{x: data.x.value, y: data.y.value}]
+      : PartFeatureSemantics.boltCircleHoleCenters(data.x.value, data.y.value, boltCircle);
+    final plane = face.plane;
+    final normal = Vector(plane.nx, plane.ny, plane.nz);
+    final margin = 1e-7 * Math.max(1.0, face.span);
+    return Ok([for (center in centers) {
+      spec: spec,
+      placement: {
+        origin: Vector(plane.ox + plane.xx * center.x + plane.yx * center.y + plane.nx * margin,
+          plane.oy + plane.xy * center.x + plane.yy * center.y + plane.ny * margin,
+          plane.oz + plane.xz * center.x + plane.yz * center.y + plane.nz * margin),
+        axis: normal.scale(-1),
+        length: threadDepth == null ? null : threadDepth + margin,
+        reach: through ? face.span + margin : data.depth.value + margin,
+        majorDiameter: diameter,
+        minorDiameter: diameter
+      }
+    }]);
+  }
+
+  /**
    * A copy of `shape` with `spec` on the cylindrical faces the thread runs on: those coaxial with it, between its minor
    * and major radius and within its length. Null when the shape has no such face.
    */
@@ -96,7 +214,7 @@ class HxonThreadAttributes {
       }
       final start = shift.dot(direction);
       final sense = along > 0 ? 1 : -1;
-      final end = start + sense * placement.length;
+      final end = start + sense * (placement.reach ?? placement.length ?? 0.0);
       final span = Threads.extent(face);
       if (Math.min(span.maximum, Math.max(start, end)) - Math.max(span.minimum, Math.min(start, end)) <= tolerance) {
         continue;

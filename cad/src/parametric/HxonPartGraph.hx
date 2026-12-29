@@ -3,9 +3,12 @@ package materia.cad.parametric;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.parametric.DocumentHxonCompiler.DatumAxisData;
+import materia.cad.parametric.DocumentHxonSchema.HxonPart;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartBody;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartDatumAxis;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartDatumPlane;
+import std.document.Block;
+import std.schema.Binding;
 import std.schema.BlockHeader;
 import std.schema.HxonPath;
 
@@ -22,14 +25,26 @@ class HxonPartGraph {
   public static function labelOf(header:BlockHeader):String
     return header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
 
-  public static function featureIndex<T>(root:Array<T>, bodies:Array<HxonPartBody>,
+  /**
+   * The bound features of one kind, from the part and its bodies, by the unique key of their block (`Binding.key`). A path
+   * of kind and label would not do: two bodies may each have a `block "Base"`.
+   */
+  public static function featureIndex<T>(binding:Binding<HxonPart>, root:Array<T>, bodies:Array<HxonPartBody>,
       children:(HxonPartBody) -> Array<T>, header:(T) -> BlockHeader):Map<String, T> {
     final result = Map<String, T>();
-    function add(items:Array<T>):Void {
-      for (item in items) result.set(headerPath(header(item)), item);
+    // Bound lists keep the source order of their blocks.
+    function add(container:Block, items:Array<T>):Void {
+      var next = 0;
+      for (child in container.children) {
+        if (next < items.length && child.kind == header(items[next]).kind) {
+          result.set(binding.key(child) ?? HxonPath.blockPath(child), items[next++]);
+        }
+      }
     }
-    add(root);
-    for (body in bodies) add(children(body));
+    final rootBlock = binding.document.roots[0];
+    add(rootBlock, root);
+    final bodyBlocks = [for (child in rootBlock.children) if (child.kind == "body") child];
+    for (index in 0...bodies.length) add(bodyBlocks[index], children(bodies[index]));
     return result;
   }
 

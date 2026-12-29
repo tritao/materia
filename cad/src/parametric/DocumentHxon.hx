@@ -233,7 +233,7 @@ class DocumentHxon implements std.Disposable {
       == DocumentHxonCompiler.labelOf(item.header)) : null;
     final solids:Array<FeatureEntry> = [];
     // An implicit output is the last solid: in source order for a body, in evaluation order for the part.
-    final paths = body != null ? owner.children.map(HxonPath.blockPath) : timeline().map(step -> step.id);
+    final paths = body != null ? owner.children.map(hxon.blockPath) : timeline().map(step -> step.id);
     for (key in paths) {
       final entry = entriesByPath.get(key) ?? entriesByBlockId.get(key);
       if (entry != null && entry.solid) solids.push(entry);

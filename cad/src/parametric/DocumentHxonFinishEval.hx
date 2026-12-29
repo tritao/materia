@@ -34,17 +34,23 @@ class DocumentHxonFinishEval {
   final drafts:Map<String, HxonPartDraft>;
 
   internal function new(final context:DocumentHxonCompileContext) {
-    holes = HxonPartGraph.featureIndex(context.part.hole, context.part.body, body -> body.hole, item -> item.header);
-    fillets = HxonPartGraph.featureIndex(context.part.fillet, context.part.body, body -> body.fillet,
+    holes = HxonPartGraph.featureIndex(context.binding, context.part.hole, context.part.body, body -> body.hole,
       item -> item.header);
-    deletedFaces = HxonPartGraph.featureIndex(context.part.deleteFace, context.part.body, body -> body.deleteFace,
+    fillets = HxonPartGraph.featureIndex(context.binding, context.part.fillet, context.part.body, body -> body.fillet,
       item -> item.header);
-    offsetFaces = HxonPartGraph.featureIndex(context.part.offsetFace, context.part.body, body -> body.offsetFace,
+    deletedFaces = HxonPartGraph.featureIndex(context.binding, context.part.deleteFace, context.part.body,
+      body -> body.deleteFace,
       item -> item.header);
-    chamfers = HxonPartGraph.featureIndex(context.part.chamfer, context.part.body, body -> body.chamfer,
+    offsetFaces = HxonPartGraph.featureIndex(context.binding, context.part.offsetFace, context.part.body,
+      body -> body.offsetFace,
       item -> item.header);
-    shells = HxonPartGraph.featureIndex(context.part.shell, context.part.body, body -> body.shell, item -> item.header);
-    drafts = HxonPartGraph.featureIndex(context.part.draft, context.part.body, body -> body.draft, item -> item.header);
+    chamfers = HxonPartGraph.featureIndex(context.binding, context.part.chamfer, context.part.body,
+      body -> body.chamfer,
+      item -> item.header);
+    shells = HxonPartGraph.featureIndex(context.binding, context.part.shell, context.part.body, body -> body.shell,
+      item -> item.header);
+    drafts = HxonPartGraph.featureIndex(context.binding, context.part.draft, context.part.body, body -> body.draft,
+      item -> item.header);
   }
 
   /** Compiles one block of a kind this class handles. */

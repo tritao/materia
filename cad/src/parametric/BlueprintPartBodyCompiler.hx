@@ -141,7 +141,10 @@ internal class BlueprintPartBodyCompiler {
     var preloaded:Null<PreloadedImportShapes> = null;
     var checkpoints:Null<FeatureGraphCheckpoints> = null;
     var committed = false;
+    // Solids with their threads, made for this compile.
+    final marked:Array<Shape> = [];
     defer {
+      for (shape in marked) shape.close();
       document?.close();
       executed?.close();
       checkpoints?.close();
@@ -167,9 +170,20 @@ internal class BlueprintPartBodyCompiler {
     final graph = exact?.graph;
     final lowered = graph != null || needsDocument(source) ? null : try FeatureGraphLowerer.tryLowerSource(source, null,
       null, options.importedMeshes, true);
+    // A thread only the document can place sends the whole part to it.
+    var unmarked = false;
     if (exact != null && graph != null) {
       for (body in graph.bodies) {
-        if (body.metadata.export) solids.set(body.name, try exact.shape(body.featureId));
+        if (!body.metadata.export) continue;
+        final selected = try graph.forBody(body.name);
+        switch exact.threaded(try exact.shape(body.featureId), selected.features) {
+          case Ok(shape):
+            marked.push(shape);
+            solids.set(body.name, shape);
+          case Err(reason):
+            if (!needsDocument(source)) return Err('body "${body.name}": $reason');
+            unmarked = true;
+        }
       }
       for (port in part.ports) {
         if (port.anchor is TopologyAnchor(target)) {
@@ -194,7 +208,10 @@ internal class BlueprintPartBodyCompiler {
         final shape = shapes.feature(id);
         if (shape != null) featureShapes.set(id, shape);
       }
-    } else {
+    }
+    if (unmarked || (graph == null && lowered == null)) {
+      solids.clear();
+      featureShapes.clear();
       final doc = try DocumentHxon.parse(source, null, null, null, null, assetStore);
       document = doc;
       mmPerUnit = LengthUnit.metresPerUnit(doc.part.length_unit) * 1000.0;
@@ -297,7 +314,14 @@ internal class BlueprintPartBodyCompiler {
         if (exact != null) {
           defer exact.close();
           final graph = exact.graph;
-          if (graph != null) return Ok(try checkpointOutput(exact, graph, blueprint.ports));
+          if (graph != null) {
+            switch checkpointOutput(exact, graph, blueprint.ports) {
+              case Ok(output): return Ok(output);
+              case Err(e):
+                if (!needsDocument(effectiveSource))
+                  return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+            }
+          }
         }
         if (!needsDocument(effectiveSource)) {
           lowered = switch FeatureGraphLowerer.tryLowerSource(effectiveSource, null, null, options.importedMeshes) {
@@ -338,8 +362,8 @@ internal class BlueprintPartBodyCompiler {
   }
 
   /**
-   * Whether the part's face attributes need `DocumentHxon`. Sheet metal stays on the FeatureGraph: the document here
-   * has no extension that evaluates it.
+   * Whether a part the checkpoints cannot give its threads goes to `DocumentHxon`, as the plain batch carries none. Sheet
+   * metal stays on the FeatureGraph: the document here has no extension that evaluates it.
    */
   static function needsDocument(source:String):Bool {
     return switch DocumentHxonSchema.open(source, Units.metricMm()) {
@@ -431,6 +455,7 @@ internal class BlueprintPartBodyCompiler {
     for (everyName in [true, false]) {
       final checkpoints = FeatureGraphCheckpoints.lower(hxon.binding, {
         documentNames: everyName,
+        attachesThreads: true,
         allBodies: options.allBodies,
         importedMeshes: options.importedMeshes,
         importedShapes: options.importedShapes
@@ -450,7 +475,15 @@ internal class BlueprintPartBodyCompiler {
     final outputId = graph.outputFeatureId;
     final outputs = [for (body in graph.bodies) if (outputId == null || body.featureId == outputId) body.featureId];
     if (outputs.length == 0) return Err("The part has no output body");
-    final solids = [for (id in outputs) try checkpoints.shape(id)];
+    final solids:Array<Shape> = [];
+    defer {
+      for (solid in solids) solid.close();
+    }
+    for (body in graph.bodies) {
+      if (!outputs.contains(body.featureId)) continue;
+      final selected = try graph.forBody(body.name);
+      solids.push(try checkpoints.threaded(try checkpoints.shape(body.featureId), selected.features));
+    }
     final finalFeatureIds = Map<String, Bool>();
     final featureShapes = Map<String, Shape>();
     for (port in ports) {

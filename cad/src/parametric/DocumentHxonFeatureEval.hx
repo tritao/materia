@@ -19,8 +19,6 @@ import materia.cad.parametric.features.HelixFeature;
 import materia.cad.parametric.features.RibFeature;
 import materia.cad.parametric.features.SplitFeature;
 import materia.cad.parametric.features.ThreadFeature;
-import materia.cad.threads.ThreadSpec;
-import materia.project.ThreadSpecData.ThreadHand;
 import materia.cad.parametric.PartHxonExtension.PartHxonBuildResult;
 import materia.cad.ir.PartBodyTable;
 import materia.cad.ir.PartFeatureSemantics;
@@ -62,32 +60,44 @@ class DocumentHxonFeatureEval {
   final combines:Map<String, HxonPartCombine>;
 
   internal function new(final context:DocumentHxonCompileContext) {
-    blocks = HxonPartGraph.featureIndex(context.part.block, context.part.body, body -> body.block, item -> item.header);
-    cylinders = HxonPartGraph.featureIndex(context.part.cylinder, context.part.body, body -> body.cylinder,
+    blocks = HxonPartGraph.featureIndex(context.binding, context.part.block, context.part.body, body -> body.block,
       item -> item.header);
-    imports = HxonPartGraph.featureIndex(context.part.imports, context.part.body, body -> body.imports,
+    cylinders = HxonPartGraph.featureIndex(context.binding, context.part.cylinder, context.part.body,
+      body -> body.cylinder,
       item -> item.header);
-    extrudes = HxonPartGraph.featureIndex(context.part.extrude, context.part.body, body -> body.extrude,
+    imports = HxonPartGraph.featureIndex(context.binding, context.part.imports, context.part.body, body -> body.imports,
       item -> item.header);
-    revolves = HxonPartGraph.featureIndex(context.part.revolve, context.part.body, body -> body.revolve,
+    extrudes = HxonPartGraph.featureIndex(context.binding, context.part.extrude, context.part.body,
+      body -> body.extrude,
       item -> item.header);
-    lines = HxonPartGraph.featureIndex(context.part.linearPattern, context.part.body, body -> body.linearPattern,
+    revolves = HxonPartGraph.featureIndex(context.binding, context.part.revolve, context.part.body,
+      body -> body.revolve,
       item -> item.header);
-    circles = HxonPartGraph.featureIndex(context.part.circularPattern, context.part.body, body -> body.circularPattern,
+    lines = HxonPartGraph.featureIndex(context.binding, context.part.linearPattern, context.part.body,
+      body -> body.linearPattern,
       item -> item.header);
-    sweeps = HxonPartGraph.featureIndex(context.part.sweep, context.part.body, body -> body.sweep, item -> item.header);
-    lofts = HxonPartGraph.featureIndex(context.part.loft, context.part.body, body -> body.loft, item -> item.header);
-    helices = HxonPartGraph.featureIndex(context.part.helix, context.part.body, body -> body.helix,
+    circles = HxonPartGraph.featureIndex(context.binding, context.part.circularPattern, context.part.body,
+      body -> body.circularPattern,
       item -> item.header);
-    ribs = HxonPartGraph.featureIndex(context.part.rib, context.part.body, body -> body.rib, item -> item.header);
-    threads = HxonPartGraph.featureIndex(context.part.thread, context.part.body, body -> body.thread,
+    sweeps = HxonPartGraph.featureIndex(context.binding, context.part.sweep, context.part.body, body -> body.sweep,
       item -> item.header);
-    mirrors = HxonPartGraph.featureIndex(context.part.mirror, context.part.body, body -> body.mirror,
+    lofts = HxonPartGraph.featureIndex(context.binding, context.part.loft, context.part.body, body -> body.loft,
       item -> item.header);
-    splits = HxonPartGraph.featureIndex(context.part.split, context.part.body, body -> body.split, item -> item.header);
-    booleans = HxonPartGraph.featureIndex(context.part.boolean, context.part.body, body -> body.boolean,
+    helices = HxonPartGraph.featureIndex(context.binding, context.part.helix, context.part.body, body -> body.helix,
       item -> item.header);
-    combines = HxonPartGraph.featureIndex(context.part.combine, context.part.body, _ -> [], item -> item.header);
+    ribs = HxonPartGraph.featureIndex(context.binding, context.part.rib, context.part.body, body -> body.rib,
+      item -> item.header);
+    threads = HxonPartGraph.featureIndex(context.binding, context.part.thread, context.part.body, body -> body.thread,
+      item -> item.header);
+    mirrors = HxonPartGraph.featureIndex(context.binding, context.part.mirror, context.part.body, body -> body.mirror,
+      item -> item.header);
+    splits = HxonPartGraph.featureIndex(context.binding, context.part.split, context.part.body, body -> body.split,
+      item -> item.header);
+    booleans = HxonPartGraph.featureIndex(context.binding, context.part.boolean, context.part.body,
+      body -> body.boolean,
+      item -> item.header);
+    combines = HxonPartGraph.featureIndex(context.binding, context.part.combine, context.part.body, _ -> [],
+      item -> item.header);
   }
 
   /** Compiles one block of a kind this class handles. */
@@ -367,45 +377,11 @@ class DocumentHxonFeatureEval {
           context.point(data.origin_x, data.origin_y, data.origin_z),
           'thread "$label"');
         final xAxis = data.x_axis == null ? null : HxonPartGraph.requireVector(data.x_axis, 'thread "$label" x_axis');
-        final sideIsInternal = switch data.side.trim().toLowerCase() {
-          case "external": false;
-          case "internal": true;
-          case other: throw ParametricError('thread "$label": unknown side "$other" (expected external or internal)');
-        };
-        final isInternal = data.is_internal ?? sideIsInternal;
-        if (data.is_internal != null && node.field("side") != null && isInternal != sideIsInternal) {
-          throw ParametricError('thread "$label": conflicting side="${data.side}" and is_internal=$isInternal');
-        }
-        final spec = context.valid(PartFeatureSemantics.resolveThreadSpec({
-          majorDiameter: context.mmOpt(data.major_diameter),
-          diameter: context.mmOpt(data.diameter),
-          nominalDiameter: context.mmOpt(data.nominal_diameter),
-          minorDiameter: context.mmOpt(data.minor_diameter),
-          pitch: context.mm(data.pitch),
-          length: context.mm(data.length),
-          internal: isInternal,
-          explicitLeftHanded: data.left_handed,
-          cosmetic: data.cosmetic,
-          startAngleDeg: data.start_angle.value * (180.0 / Math.PI),
-          segmentsPerTurn: data.segments_per_turn,
-          starts: data.starts,
-          leadInChamfer: context.mm(data.lead_in_chamfer)
-        }), 'thread "$label": ');
+        final thread = HxonThreadAttributes.blockThread(data, node.field("side") != null, context.mmPerUnit);
+        final spec = thread.spec;
         if (spec.cosmetic) {
-          // The block label names the thread when it is a metric designation of this size; the dimensions are in mm.
-          final majorMm = spec.majorDiameter * context.mmPerUnit;
-          final pitchMm = spec.pitch * context.mmPerUnit;
-          final named = HxonThreadAttributes.metricSize(label);
-          final labelled = named != null && Math.abs(named.major - majorMm) < 1e-6
-            && Math.abs(named.pitch - pitchMm) < 1e-6;
-          final designation = labelled ? label : 'M${majorMm}x$pitchMm';
-          final mark = ThreadSpec(designation, majorMm, pitchMm, {
-            starts: spec.starts,
-            hand: spec.leftHanded ? ThreadHand.LeftHand : ThreadHand.RightHand,
-            internal: spec.internal
-          });
           context.step(data.header, data.active,
-            cadDoc.add(ThreadFeature(spec, frame.origin, frame.direction, xAxis, targetFeat, mark)));
+            cadDoc.add(ThreadFeature(spec, frame.origin, frame.direction, xAxis, targetFeat, thread.mark)));
         } else {
           final threadTool = cadDoc.add(ThreadFeature(spec, frame.origin, frame.direction, xAxis));
           asTool(threadTool, label + ".tool");
