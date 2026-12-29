@@ -1,10 +1,14 @@
-import componentkit.commands.ExtensionCatalog;
+import componentkit.commands.ExtensionCatalog.DocumentKindExtension;
 import componentkit.commands.ExtensionCatalog.MateriaExtension;
+import componentkit.commands.ExtensionCatalog;
+import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
+import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.ExtensionCapability;
 import componentkit.extensions.ExtensionManifest;
-import componentkit.extensions.ExtensionOrder;
 import componentkit.extensions.ExtensionOrder.ExtensionOrderError;
+import componentkit.extensions.ExtensionOrder;
 import std.collections.ReadonlyArray;
+import std.json.JsonValue;
 import std.test.Expect;
 
 private class NamedCapability implements ExtensionCapability {
@@ -32,11 +36,18 @@ private class StubExtension implements MateriaExtension {
   public function capabilities():Array<ExtensionCapability> return [NamedCapability(name), OtherCapability()];
 }
 
-/** The ids `catalog` has besides the built-in job document kinds. */
-function added(catalog:ExtensionCatalog):String {
-  final builtin = ExtensionCatalog.createBuiltin();
-  return [for (ext in catalog.list()) if (!builtin.has(ext.id())) ext.id()].join(",");
+private class StubDocumentKind implements DocumentKindContribution {
+  public function new() {}
+  public function kind():String return "stub";
+  public function matchesPath(path:String):Bool return path.endsWith(".stub.hxon");
+  public function matchesRoot(rootKind:String):Bool return rootKind == "stub";
+  public function check(_path:Null<String>, _source:String):Result<DocumentKindCheckResult, String>
+    return Err("unused");
+  public function inspect(_path:Null<String>, _source:String):Result<JsonValue, String> return Err("unused");
 }
+
+/** The ids of the extensions in `catalog`, in order. */
+function ids(catalog:ExtensionCatalog):String return [for (ext in catalog.list()) ext.id()].join(",");
 
 function failure(action:() -> Void):String {
   try action() catch (error:Exception) return error.message;
@@ -59,29 +70,29 @@ function resolve(list:Array<ExtensionManifest>,
 }
 
 @:test function catalogCompositionIsImmutable():Void {
-  final builtin = ExtensionCatalog.createBuiltin();
+  final builtin = ExtensionCatalog.empty().withExtension(DocumentKindExtension("test.stub", StubDocumentKind()));
   final count = builtin.list().length;
   final extended = builtin.withExtension(PlainExtension("test.plain"));
   Expect.that(count > 0 && builtin.list().length == count && !builtin.has("test.plain"));
   Expect.that(extended.has("test.plain") && extended.list().length == count + 1);
   Expect.that(extended.withExtension(PlainExtension("test.plain")) == extended);
-  Expect.that(builtin.findDocumentKind("machining-job") != null);
+  Expect.that(builtin.findDocumentKind("stub") != null && builtin.findDocumentKind("a.stub.hxon") != null);
 }
 
 @:test function catalogOrdersExtensionsByDependency():Void {
-  final catalog = ExtensionCatalog.createBuiltin().withAll([
+  final catalog = ExtensionCatalog.empty().withAll([
     StubExtension("top", ["left", "right"]),
     PlainExtension("free"),
     StubExtension("right", ["base"]),
     StubExtension("left", ["base"]),
     PlainExtension("base")
   ]);
-  Expect.equal(added(catalog), "base,left,right,top,free");
-  Expect.equal(added(catalog.withExtension(StubExtension("later", ["top"]))), "base,left,right,top,free,later");
+  Expect.equal(ids(catalog), "base,left,right,top,free");
+  Expect.equal(ids(catalog.withExtension(StubExtension("later", ["top"]))), "base,left,right,top,free,later");
 }
 
 @:test function catalogRefusesMissingAndCyclicDependencies():Void {
-  final catalog = ExtensionCatalog.createBuiltin();
+  final catalog = ExtensionCatalog.empty();
   final missing = failure(() -> catalog.withExtension(StubExtension("needy", ["absent"])));
   Expect.that(missing.contains('"needy"') && missing.contains('"absent"'));
   final cycle = failure(() -> catalog.withAll([StubExtension("a", ["b"]), StubExtension("b", ["a"])]));
@@ -90,10 +101,10 @@ function resolve(list:Array<ExtensionManifest>,
 }
 
 @:test function catalogLooksUpCapabilitiesByType():Void {
-  final catalog = ExtensionCatalog.createBuiltin().withAll([StubExtension("a", []), StubExtension("b", ["a"])]);
+  final catalog = ExtensionCatalog.empty().withAll([StubExtension("a", []), StubExtension("b", ["a"])]);
   Expect.equal(catalog.capabilitiesMatching(cap -> cap as? NamedCapability).map(cap -> cap.name).join(","), "a,b");
   Expect.equal(catalog.capabilitiesMatching(cap -> cap as? OtherCapability).length, 2);
-  Expect.equal(ExtensionCatalog.createBuiltin().capabilitiesMatching(cap -> cap as? NamedCapability).length, 0);
+  Expect.equal(ExtensionCatalog.empty().capabilitiesMatching(cap -> cap as? NamedCapability).length, 0);
 }
 
 @:test function orderKeepsValidListsAndReportsTypedErrors():Void {

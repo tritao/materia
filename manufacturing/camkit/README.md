@@ -208,7 +208,7 @@ part retention remain explicit shop qualification inputs.
 
 ## Declarative machining jobs
 
-`CamJobCompiler.compile(job)` turns a `machiningJob` (`*.job.hxon`, parsed by `componentkit.extensions`) into a
+`CamJobCompiler.compile(job)` turns a `machiningJob` (`*.job.hxon`, parsed by `materia.jobs`) into a
 `ToolpathProgram` with per-operation cutting force, spindle power and cycle time estimates.
 
 ```hxon

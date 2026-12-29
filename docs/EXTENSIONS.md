@@ -14,9 +14,11 @@ Materia separates its core kernels (`core/`) from concrete domain kits (`aec/`, 
   - `ExtensionCatalog` is immutable. `withExtension(ext)` and `withAll(extensions)` return a new catalog, so hosts and tests never share one by accident.
     - Extensions are kept in dependency order: each comes after those in its `dependsOn`, and otherwise in the order given. An extension whose id is already there is left out.
     - A missing dependency or a cycle throws, naming the extensions involved (`componentkit.extensions.ExtensionOrder`).
+    - `ExtensionCatalog.empty()` has no extensions, and `DocumentKindExtension` wraps one document kind. The `.job.hxon` kinds and their post-processors are in `manufacturing/jobs` (`materia-jobs`).
+    - A `DocumentKindContribution` that runs a timed process implements `estimateCycleTime`, which the verification gate sums against its budget.
     - It exposes `parsePart`, `registerBlueprints`, `commandDomains`, `sessionCommandDomains`, and `capabilities` over all its extensions. `capabilitiesMatching(cap -> cap as? MyCapability)` returns the capabilities of one type.
 - **Built-in bundle (`tools/extensions/src/MateriaExtensions.hx`, package `materia-extensions`):**
-  - Composes Materia's built-in domain extensions (`SheetMetalExtension`, `FramingExtensionPlugin`, `AecDeliveryExtension`, `MechanicalBlueprintsExtension`) above the domain kits.
+  - Composes the `materia.jobs` document kinds and Materia's built-in domain extensions (`SheetMetalExtension`, `FramingExtensionPlugin`, `AecDeliveryExtension`, `MechanicalBlueprintsExtension`) above the domain kits.
   - Provides typed AEC helpers (`buildingExtensions`, `framingExtension`, `loadPlan`, `loadPlanWithImports`) backed by `BuildingExtensionCapability`.
   - Delegates AEC + cabinetry blueprint registration to `buildingkit.KitLockfile.registerDefaultBlueprints` so there is one source of truth.
 - **MCP & CLI hosts (`tools/mcp/`):**

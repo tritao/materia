@@ -1,7 +1,11 @@
-package componentkit.extensions;
+package materia.jobs;
 
+import componentkit.extensions.DocumentKindContribution.CycleTimeEstimate;
 import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
+import componentkit.extensions.DocumentKindContribution;
+import componentkit.extensions.ExtensionCapability;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import projectkit.authoring.ComponentAssembly;
 import std.collections.ReadonlyArray;
 import std.json.JsonField;
 import std.json.JsonValue;
@@ -332,4 +336,7 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
     });
     return Ok(attachment);
   }
+
+  public function estimateCycleTime(payload:ExtensionCapability):Null<CycleTimeEstimate>
+    return CamPostProcessor.estimateCycleTime(payload);
 }

@@ -11,7 +11,7 @@ import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import componentkit.commands.BlueprintCommandService.BlueprintParamOverride;
-import componentkit.extensions.CamPostProcessor;
+import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.ExtensionCapability;
 import haxeon.mcp.CommandError;
 import materia.project.HxonInput;
@@ -199,7 +199,7 @@ private typedef ResolvedAttachment = {
 
 private typedef EvaluatedJobAttachment = {
   final id:String;
-  final kind:String;
+  final contribution:DocumentKindContribution;
   final label:String;
   final payload:ExtensionCapability;
 }
@@ -226,11 +226,7 @@ class ProjectVerificationGate implements ProjectVerifyCommandService {
   static inline final DEFAULT_DENSITY_KG_M3:Float = 2700.0;
   static inline final TOTAL_CHECKS:Int = 5;
 
-  final catalog:ExtensionCatalog;
-
-  public function new(?catalog:ExtensionCatalog) {
-    this.catalog = catalog ?? ExtensionCatalog.createBuiltin();
-  }
+  public function new(final catalog:ExtensionCatalog) {}
 
   public function verify(request:ProjectVerifyRequest):Result<ProjectVerifyResult, CommandError> {
     _ = try validateRequestOptions(request);
@@ -664,7 +660,7 @@ class ProjectVerificationGate implements ProjectVerifyCommandService {
           } else {
             switch contrib.buildAttachmentPayload(fullPath, text, assembly) {
               case Ok(payload) if (payload != null):
-                payloads.push({id: link.id, kind: contrib.kind(), label: link.label, payload: payload});
+                payloads.push({id: link.id, contribution: contrib, label: link.label, payload: payload});
               case Ok(_):
               case Err(err):
                 attValid = false;
@@ -704,10 +700,10 @@ class ProjectVerificationGate implements ProjectVerifyCommandService {
     var totalSeconds = 0.0;
 
     for (entry in payloads) {
-      final est = CamPostProcessor.estimateCycleTime(entry.payload);
+      final est = entry.contribution.estimateCycleTime(entry.payload);
       if (est == null) continue;
       totalSeconds += est.seconds;
-      breakdown.push(CycleTimeBreakdown(entry.id, entry.kind, entry.label, round3(est.seconds),
+      breakdown.push(CycleTimeBreakdown(entry.id, entry.contribution.kind(), entry.label, round3(est.seconds),
         round3(est.distanceMm), est.operations));
     }
 

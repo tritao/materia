@@ -1,17 +1,18 @@
 package simkit.blueprint.ui;
 
 import app.core.project.DocumentSessionSurface;
-import app.core.project.HxonDocumentOpener;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
+import app.core.project.HxonDocumentOpener;
 import app.core.ui.SceneSurface;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.commands.ExtensionCatalog;
-import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
+import componentkit.extensions.DocumentKindContribution;
 import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.extensions.MateriaExtensions;
 import nativekit.scene.GeometryData;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.scene.SceneObjectData;
@@ -74,14 +75,14 @@ class BlueprintDocumentOpeners {
 
   /** Build HXON opener adapters for all `DocumentKindContribution`s registered in `catalog`. */
   public static function documentKindOpeners(?catalog:ExtensionCatalog):Array<HxonDocumentOpener> {
-    final active = catalog ?? ExtensionCatalog.createBuiltin();
+    final active = catalog ?? MateriaExtensions.createBuiltin();
     return [for (contribution in active.documentKinds()) DocumentKindOpenerAdapter(contribution)];
   }
 
   /** Find a registered `DocumentKindContribution` matching `rootKind` or `path` via `ExtensionCatalog`. */
   public static function findDocumentKind(rootKind:String, ?path:String,
       ?catalog:ExtensionCatalog):Null<DocumentKindContribution> {
-    final active = catalog ?? ExtensionCatalog.createBuiltin();
+    final active = catalog ?? MateriaExtensions.createBuiltin();
     return active.resolveDocumentKind(null, path, rootKind);
   }
 
@@ -92,7 +93,7 @@ class BlueprintDocumentOpeners {
    */
   public static function resolveAttachment(path:String, ?kind:String, ?source:String,
       ?assembly:EvaluatedAssembly, ?catalog:ExtensionCatalog):AttachedDocumentRecord {
-    final active = catalog ?? ExtensionCatalog.createBuiltin();
+    final active = catalog ?? MateriaExtensions.createBuiltin();
     var text = source;
     var rootKind:Null<String> = null;
     if (kind == null) {

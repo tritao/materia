@@ -1,14 +1,14 @@
 package simkit.blueprint.ui;
 
 import componentkit.commands.BlueprintAssemblyExport;
-import componentkit.extensions.CamPostProcessor;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.extensions.ExtensionCapability;
-import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
-import componentkit.extensions.MissionJobExtension.MissionJobAttachment;
-import componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
-import componentkit.extensions.PrintJobExtension.PrintJobAttachment;
-import componentkit.extensions.WireCutJobExtension.WireCutJobAttachment;
+import materia.jobs.CamPostProcessor;
+import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
+import materia.jobs.MissionJobExtension.MissionJobAttachment;
+import materia.jobs.PressBrakeJobExtension.PressBrakeJobAttachment;
+import materia.jobs.PrintJobExtension.PrintJobAttachment;
+import materia.jobs.WireCutJobExtension.WireCutJobAttachment;
 import std.Observable;
 import std.fs.Files;
 import std.fs.Path;

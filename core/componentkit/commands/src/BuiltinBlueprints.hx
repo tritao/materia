@@ -6,6 +6,6 @@ import componentkit.ComponentRegistry;
 class BuiltinBlueprints {
   /** Register all blueprint descriptors contributed by `catalog` into `registry`. */
   public static function registerAll(registry:ComponentRegistry,
-      ?catalog:ExtensionCatalog):Result<Array<String>, String>
-    return (catalog ?? ExtensionCatalog.createBuiltin()).registerBlueprints(registry);
+      catalog:ExtensionCatalog):Result<Array<String>, String>
+    return catalog.registerBlueprints(registry);
 }

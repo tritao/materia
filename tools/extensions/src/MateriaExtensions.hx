@@ -11,14 +11,16 @@ import cadkit.sheetmetal.SheetHxon;
 import cadkit.sheetmetal.commands.SheetCommandHandler;
 import cadkit.sheetmetal.commands.SheetCommandService.sheetCommands;
 import componentkit.ComponentRegistry;
-import componentkit.commands.ExtensionCatalog;
+import componentkit.commands.ExtensionCatalog.DocumentKindExtension;
 import componentkit.commands.ExtensionCatalog.ExtensionCommandDomain;
 import componentkit.commands.ExtensionCatalog.ExtensionSessionAccess;
 import componentkit.commands.ExtensionCatalog.MateriaExtension;
+import componentkit.commands.ExtensionCatalog;
 import componentkit.extensions.ExtensionCapability;
 import componentkit.extensions.ExtensionManifest;
 import framingkit.authoring.FramingAuthoring;
 import machinekit.blueprints.MachineKitBlueprints;
+import materia.jobs.JobDocumentCatalog;
 import simkit.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
 import std.document.ImportResolver;
 
@@ -34,13 +36,17 @@ class BuildingExtensionCapability implements ExtensionCapability {
  */
 class MateriaExtensions {
   /** `ExtensionCatalog` of the built-in job document kinds and all built-in Materia extensions. */
-  public static function createBuiltin():ExtensionCatalog return ExtensionCatalog.createBuiltin().withAll([
-    SheetMetalExtension(),
-    FramingExtensionPlugin(),
-    AecDeliveryExtension(),
-    MechanicalBlueprintsExtension(),
-    SimkitBlueprintExtension()
-  ]);
+  public static function createBuiltin():ExtensionCatalog return ExtensionCatalog.empty()
+    .withAll([
+      for (entry in JobDocumentCatalog.builtinEntries()) DocumentKindExtension(entry.extensionId, entry.docKind)
+    ])
+    .withAll([
+      SheetMetalExtension(),
+      FramingExtensionPlugin(),
+      AecDeliveryExtension(),
+      MechanicalBlueprintsExtension(),
+      SimkitBlueprintExtension()
+    ]);
 
   /** All `archkit.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`). */
   public static function buildingExtensions(?catalog:ExtensionCatalog):Array<BuildingExtension> return [

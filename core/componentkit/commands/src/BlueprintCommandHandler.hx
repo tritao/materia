@@ -61,11 +61,7 @@ private typedef ComposedSheet = {
 class BlueprintCommandHandler implements BlueprintCommandService {
   static inline final DEFAULT_SWEEP_SAMPLES:Int = 5;
   static final SECTIONS:ReadonlyArray<String> = ["summary", "poses", "mates", "mass", "bom", "clashes", "joints"];
-  final catalog:ExtensionCatalog;
-
-  public function new(?catalog:ExtensionCatalog) {
-    this.catalog = catalog ?? ExtensionCatalog.createBuiltin();
-  }
+  public function new(final catalog:ExtensionCatalog) {}
 
   /** True when the `.assembly.hxon` file at `path` uses the ADR-006 `ComponentAssembly` grammar. */
   public static function isBlueprintAssemblyFile(path:String):Bool {

@@ -11,6 +11,13 @@ struct DocumentKindCheckResult {
   public final errors:Array<String>;
 }
 
+/** Deterministic cycle-time and process-distance estimate shared by CAM post-processing and verification gates. */
+struct CycleTimeEstimate {
+  public final seconds:Float;
+  public final distanceMm:Float;
+  public final operations:Int;
+}
+
 /**
  * Typed record of an attached overlay document active on a project session (e.g. a validated
  * `.job.hxon` carrying a `MachiningJobAttachment` capability for Play Mode / MuJoCo execution).
@@ -63,4 +70,10 @@ interface DocumentKindContribution {
       _assembly:Null<EvaluatedAssembly>):Result<Null<ExtensionCapability>, String> {
     return Ok(null);
   }
+
+  /**
+   * Deterministic cycle-time estimate of a `payload` built by `buildAttachmentPayload`, for verification budgets.
+   * Returns null when this document kind runs no timed process.
+   */
+  function estimateCycleTime(_payload:ExtensionCapability):Null<CycleTimeEstimate> return null;
 }

@@ -7,7 +7,6 @@ import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.ExtensionCapability;
 import componentkit.extensions.ExtensionManifest;
 import componentkit.extensions.ExtensionOrder;
-import componentkit.extensions.JobDocumentCatalog;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
@@ -22,7 +21,8 @@ typedef ExtensionSessionAccess = {
   final currentPartHxon:() -> Null<DocumentHxon>;
 }
 
-private class DocumentKindExtension implements MateriaExtension {
+/** An extension that contributes one document kind and nothing else. */
+class DocumentKindExtension implements MateriaExtension {
   public function new(final extId:String, final docKind:DocumentKindContribution) {}
 
   public function id():String return extId;
@@ -68,10 +68,8 @@ interface MateriaExtension {
 class ExtensionCatalog {
   function new(final extensions:ReadonlyArray<MateriaExtension>) {}
 
-  /** A catalog of the built-in job document kinds alone. */
-  public static function createBuiltin():ExtensionCatalog return ExtensionCatalog([]).withAll([
-    for (entry in JobDocumentCatalog.builtinEntries()) DocumentKindExtension(entry.extensionId, entry.docKind)
-  ]);
+  /** A catalog without extensions, to compose with `withAll`. */
+  public static function empty():ExtensionCatalog return ExtensionCatalog([]);
 
   /** A copy with `extension` added; see `withAll`. */
   public function withExtension(extension:MateriaExtension):ExtensionCatalog return withAll([extension]);

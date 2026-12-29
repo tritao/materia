@@ -1,11 +1,6 @@
 package simkit.runtime;
 
 import componentkit.extensions.ExtensionCapability;
-import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
-import componentkit.extensions.MissionJobExtension.MissionJobAttachment;
-import componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
-import componentkit.extensions.PrintJobExtension.PrintJobAttachment;
-import componentkit.extensions.WireCutJobExtension.WireCutJobAttachment;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutAxis;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutJob;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutPath;
@@ -19,6 +14,11 @@ import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePres
 import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeJob;
 import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeSheet;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
+import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
+import materia.jobs.MissionJobExtension.MissionJobAttachment;
+import materia.jobs.PressBrakeJobExtension.PressBrakeJobAttachment;
+import materia.jobs.PrintJobExtension.PrintJobAttachment;
+import materia.jobs.WireCutJobExtension.WireCutJobAttachment;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJoint;
 import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJointTarget;

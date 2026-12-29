@@ -1,23 +1,18 @@
-package componentkit.extensions;
+package materia.jobs;
 
-import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
-import componentkit.extensions.MachiningJobExtension.MachiningJobExplicitOperation;
-import componentkit.extensions.MachiningJobExtension.MachiningJobExplicitTool;
-import componentkit.extensions.MissionJobExtension.MissionJobAttachment;
-import componentkit.extensions.MissionJobExtension.MissionJobStep;
-import componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
-import componentkit.extensions.PrintJobExtension.PrintJobAttachment;
-import componentkit.extensions.PrintJobExtension.PrintJobRegion;
-import componentkit.extensions.WireCutJobExtension.WireCutJobAttachment;
+import componentkit.extensions.DocumentKindContribution.CycleTimeEstimate;
+import componentkit.extensions.ExtensionCapability;
+import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
+import materia.jobs.MachiningJobExtension.MachiningJobExplicitOperation;
+import materia.jobs.MachiningJobExtension.MachiningJobExplicitTool;
+import materia.jobs.MissionJobExtension.MissionJobAttachment;
+import materia.jobs.MissionJobExtension.MissionJobStep;
+import materia.jobs.PressBrakeJobExtension.PressBrakeJobAttachment;
+import materia.jobs.PrintJobExtension.PrintJobAttachment;
+import materia.jobs.PrintJobExtension.PrintJobRegion;
+import materia.jobs.WireCutJobExtension.WireCutJobAttachment;
 import std.collections.ReadonlyArray;
 import std.text.StringBuilder;
-
-/** Deterministic cycle-time and process-distance estimate shared by CAM post-processing and verification gates. */
-struct CycleTimeEstimate {
-  public final seconds:Float;
-  public final distanceMm:Float;
-  public final operations:Int;
-}
 
 /** Structured shop-floor CAM / robot program output produced by `CamPostProcessor`. */
 struct CamPostResult {

@@ -8,6 +8,7 @@ dependencies = [
   "componentkit",
   "componentkit.extensions",
   "haxeon-mcp",
+  "materia-jobs",
   "materia-mcp",
   "projectkit",
   "simkit.commands",

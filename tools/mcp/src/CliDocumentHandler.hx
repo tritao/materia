@@ -1,5 +1,5 @@
 import componentkit.commands.BlueprintAssemblyExport;
-import componentkit.extensions.CamPostProcessor;
+import materia.jobs.CamPostProcessor;
 import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.ExtensionCapability;
 import materia.image.ShadedMeshRenderer;

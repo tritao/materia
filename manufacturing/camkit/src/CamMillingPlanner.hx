@@ -12,7 +12,7 @@ import camkit.CamSetupFrame.CamJobFrame;
 import camkit.CamSetupFrame.CamJobPart;
 import camkit.CamToolCatalog.CamCatalogTool;
 import camkit.CamToolCatalog.CamCutRecommendation;
-import componentkit.extensions.MachiningJobExtension.MachiningJobOperation;
+import materia.jobs.MachiningJobExtension.MachiningJobOperation;
 import spatialkit.Vec3;
 import std.Result;
 import toolpathkit.tool.CutterProfile;

@@ -12,6 +12,7 @@ dependencies = [
   "framingkit.authoring",
   "haxeon-document",
   "machinekit-core",
+  "materia-jobs",
   "simkit-blueprint",
 ]
 

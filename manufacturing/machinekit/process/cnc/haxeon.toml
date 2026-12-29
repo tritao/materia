@@ -4,7 +4,7 @@ dependencies = [
   "camkit",
   "camkit-commands",
   "cnckit",
-  "componentkit.extensions",
+  "materia-jobs",
   "scenekit",
   "spatialkit",
   "stockkit",

@@ -3,7 +3,7 @@ package machines.web;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentRegistry;
 import componentkit.QuantityUnits;
-import componentkit.extensions.CamPostProcessor;
+import materia.jobs.CamPostProcessor;
 import machines.web.MachineCatalog.MachineCatalogEntry;
 import projectkit.authoring.AssemblyMassEvaluator;
 import projectkit.authoring.ComponentAssembly;
@@ -657,7 +657,7 @@ class MachineConfigurator {
 
   /**
    * Generate shop-floor CAM / robot program output (`grbl`, `linuxcnc`, `klipper`, `marlin`, `xyuv`,
-   * `urscript`, `bend-csv`) directly in Wasm-GC using `componentkit.extensions.CamPostProcessor`.
+   * `urscript`, `bend-csv`) directly in Wasm-GC using `materia.jobs.CamPostProcessor`.
    * Validates the attached `.job.hxon` against the live configured assembly first and cleanly
    * refuses out-of-envelope jobs, matching Desktop and CLI behavior.
    */

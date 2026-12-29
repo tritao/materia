@@ -1,5 +1,5 @@
 rootPackage = "componentkit.extensions"
-dependencies = ["componentkit", "haxeon-document", "haxeon-expression", "projectkit.authoring"]
+dependencies = ["projectkit.authoring"]
 
 [package]
 name = "componentkit.extensions"

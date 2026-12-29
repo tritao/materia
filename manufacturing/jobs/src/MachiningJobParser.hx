@@ -1,14 +1,14 @@
-package componentkit.extensions;
+package materia.jobs;
 
-import componentkit.extensions.MachiningJobExtension;
-import componentkit.extensions.MachiningJobExtension.MachiningJobAxisBinding;
-import componentkit.extensions.MachiningJobExtension.MachiningJobDocumentKind;
-import componentkit.extensions.MachiningJobExtension.MachiningJobFixture;
-import componentkit.extensions.MachiningJobExtension.MachiningJobMachineBindings;
-import componentkit.extensions.MachiningJobExtension.MachiningJobOperation;
-import componentkit.extensions.MachiningJobExtension.MachiningJobSetup;
-import componentkit.extensions.MachiningJobExtension.MachiningJobStock;
-import componentkit.extensions.MachiningJobExtension.MachiningJobTool;
+import materia.jobs.MachiningJobExtension;
+import materia.jobs.MachiningJobExtension.MachiningJobAxisBinding;
+import materia.jobs.MachiningJobExtension.MachiningJobDocumentKind;
+import materia.jobs.MachiningJobExtension.MachiningJobFixture;
+import materia.jobs.MachiningJobExtension.MachiningJobMachineBindings;
+import materia.jobs.MachiningJobExtension.MachiningJobOperation;
+import materia.jobs.MachiningJobExtension.MachiningJobSetup;
+import materia.jobs.MachiningJobExtension.MachiningJobStock;
+import materia.jobs.MachiningJobExtension.MachiningJobTool;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.collections.ReadonlyArray;

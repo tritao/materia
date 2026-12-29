@@ -1,0 +1,5 @@
+rootPackage = "materia.jobs"
+dependencies = ["componentkit.extensions", "haxeon-document", "haxeon-expression", "projectkit.authoring"]
+
+[package]
+name = "materia-jobs"

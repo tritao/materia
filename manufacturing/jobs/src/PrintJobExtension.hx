@@ -1,6 +1,9 @@
-package componentkit.extensions;
+package materia.jobs;
 
+import componentkit.extensions.DocumentKindContribution.CycleTimeEstimate;
 import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
+import componentkit.extensions.DocumentKindContribution;
+import componentkit.extensions.ExtensionCapability;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.collections.ReadonlyArray;
 import std.document.Document;
@@ -642,4 +645,7 @@ class PrintJobDocumentKind implements DocumentKindContribution {
     if (attachment != null) fields.push(JsonField("attachment", attachment));
     return JobDocumentHelpers.obj(fields);
   }
+
+  public function estimateCycleTime(payload:ExtensionCapability):Null<CycleTimeEstimate>
+    return CamPostProcessor.estimateCycleTime(payload);
 }

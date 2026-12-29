@@ -13,7 +13,7 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDialect;
 import cnckit.CncWriter;
-import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
+import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import nativekit.scene.GeometryData;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;

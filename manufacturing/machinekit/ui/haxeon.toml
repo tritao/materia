@@ -21,6 +21,7 @@ dependencies = [
   "machinekit-process-pressbrake",
   "machinekit-process-session",
   "manufacturingkit.sheet",
+  "materia-jobs",
   "materialkit",
   "processkit.foam",
   "processkit.moonraker",

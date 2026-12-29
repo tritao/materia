@@ -10,6 +10,7 @@ dependencies = [
   "machinekit-process-foam",
   "machinekit-process-pressbrake",
   "machinekit-process-session",
+  "materia-jobs",
   "materialkit",
   "motionkit",
   "motionkit-robot",

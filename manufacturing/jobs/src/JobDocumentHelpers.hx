@@ -1,4 +1,4 @@
-package componentkit.extensions;
+package materia.jobs;
 
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;

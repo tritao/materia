@@ -9,6 +9,7 @@ dependencies = [
   "haxeon-expression",
   "haxeon-schema",
   "machinekit-core",
+  "materia-jobs",
   "projectkit.authoring",
 ]
 

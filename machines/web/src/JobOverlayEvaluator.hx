@@ -1,17 +1,17 @@
 package machines.web;
 
 import componentkit.Blueprint.BlueprintPose;
-import componentkit.extensions.CamPostProcessor;
 import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.ExtensionCapability;
-import componentkit.extensions.JobDocumentCatalog;
-import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
-import componentkit.extensions.MissionJobExtension.MissionJobAttachment;
-import componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
-import componentkit.extensions.PrintJobExtension.PrintJobAttachment;
-import componentkit.extensions.WireCutJobExtension.WireCutJobAttachment;
 import machines.web.MachineCatalog.EmbeddedVariantEntry;
 import machines.web.MachineCatalog.MachineCatalogEntry;
+import materia.jobs.CamPostProcessor;
+import materia.jobs.JobDocumentCatalog;
+import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
+import materia.jobs.MissionJobExtension.MissionJobAttachment;
+import materia.jobs.PressBrakeJobExtension.PressBrakeJobAttachment;
+import materia.jobs.PrintJobExtension.PrintJobAttachment;
+import materia.jobs.WireCutJobExtension.WireCutJobAttachment;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.Int64;
 import std.document.Document;
@@ -103,7 +103,7 @@ private typedef ResolvedJobDocument = {
  * Pure-data Wasm-GC 3D preview overlay generator for declarative `.job.hxon` project variants.
  *
  * Delegates 100% of `.job.hxon` parsing, schema checks, and live assembly envelope validation to
- * `componentkit.extensions.JobDocumentCatalog` (the exact same single source of truth used by
+ * `materia.jobs.JobDocumentCatalog` (the exact same single source of truth used by
  * Desktop, Headless CLI, and MCP) and converts the resulting typed `*JobAttachment` structs into
  * world-space 3D polylines, stock envelopes, waypoint markers, and process metrics.
  */

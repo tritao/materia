@@ -1923,7 +1923,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.that(jobContrib != null);
   final jobSource = Files.readText(jobPath).unwrap();
   final builtPayload = jobContrib?.buildAttachmentPayload(jobPath, jobSource, null)?.unwrap();
-  final jobAttachment = builtPayload as? componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
+  final jobAttachment = builtPayload as? materia.jobs.MachiningJobExtension.MachiningJobAttachment;
   Expect.that(jobAttachment != null);
   Expect.equal(jobAttachment?.label ?? "", "NEMA 23 Mount Plate Machining");
   Expect.equal(jobAttachment?.stock?.material ?? "", "aluminum-6061-t6");
@@ -2060,7 +2060,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.that(printContrib != null);
   final printPayload = printContrib?.buildAttachmentPayload(printerJob, Files.readText(printerJob).unwrap(), null)
     ?.unwrap();
-  final printAtt = printPayload as? componentkit.extensions.PrintJobExtension.PrintJobAttachment;
+  final printAtt = printPayload as? materia.jobs.PrintJobExtension.PrintJobAttachment;
   Expect.that(printAtt != null);
   Expect.equal(printAtt?.label ?? "", "20mm Calibration Cube");
   Expect.equal(printAtt?.regions?.length ?? 0, 1);
@@ -2068,7 +2068,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   final wireContrib = catalog.resolveDocumentKind("wirecut-job", foamJob, "wireCutJob");
   Expect.that(wireContrib != null);
   final wirePayload = wireContrib?.buildAttachmentPayload(foamJob, Files.readText(foamJob).unwrap(), null)?.unwrap();
-  final wireAtt = wirePayload as? componentkit.extensions.WireCutJobExtension.WireCutJobAttachment;
+  final wireAtt = wirePayload as? materia.jobs.WireCutJobExtension.WireCutJobAttachment;
   Expect.that(wireAtt != null);
   Expect.equal(wireAtt?.label ?? "", "Tapered Airfoil Wing Core");
   Expect.equal(wireAtt?.cuts?.length ?? 0, 1);
@@ -2294,7 +2294,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.that(missionContrib != null);
   final missionPayload = missionContrib?.buildAttachmentPayload(gantryJob, Files.readText(gantryJob).unwrap(), null)
     ?.unwrap();
-  final missionAtt = missionPayload as? componentkit.extensions.MissionJobExtension.MissionJobAttachment;
+  final missionAtt = missionPayload as? materia.jobs.MissionJobExtension.MissionJobAttachment;
   Expect.that(missionAtt != null);
   Expect.equal(missionAtt?.label ?? "", "Gantry Bin Pick-and-Place Cycle");
   Expect.equal(missionAtt?.tool?.mode ?? "", "gripper");
@@ -2305,7 +2305,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.that(pressContrib != null);
   final pressPayload = pressContrib?.buildAttachmentPayload(pressJob, Files.readText(pressJob).unwrap(), null)
     ?.unwrap();
-  final pressAtt = pressPayload as? componentkit.extensions.PressBrakeJobExtension.PressBrakeJobAttachment;
+  final pressAtt = pressPayload as? materia.jobs.PressBrakeJobExtension.PressBrakeJobAttachment;
   Expect.that(pressAtt != null);
   Expect.equal(pressAtt?.label ?? "", "90-Deg Mild Steel U-Channel");
   Expect.equal(pressAtt?.bends?.length ?? 0, 2);

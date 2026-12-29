@@ -15,6 +15,7 @@ dependencies = [
   "haxeon-ui-hxon",
   "kinematicskit",
   "materia-extensions",
+  "materia-jobs",
   "projectkit",
   "projectkit.authoring",
   "projectkit.drawing",

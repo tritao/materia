@@ -14,6 +14,7 @@ dependencies = [
   "haxeon-document",
   "haxeon-mcp",
   "materia-extensions",
+  "materia-jobs",
   "projectkit",
   "projectkit.authoring",
   "projectkit.commands",

@@ -1,6 +1,6 @@
 package camkit.commands;
 
-import componentkit.extensions.MachiningJobExtension;
+import materia.jobs.MachiningJobExtension;
 import std.document.Document;
 
 /** A face operation to add to a job; `side` applies to a profile. */
