@@ -78,14 +78,15 @@ class SimulationRobotDescBuilder {
     }
   }
 
-  internal static function acquireScratch():rk_simulation_robot_desc {
+  /**
+   * Holds the scratch mutex around `fn`, which receives the reset description. `build` fills that same
+   * description, so call it only from inside `fn`, and do not let it outlive the call.
+   */
+  internal static function withScratch<T>(fn:rk_simulation_robot_desc->T):T {
     shared.mutex.acquire();
+    defer shared.mutex.release();
     resetScratch(shared.desc);
-    return shared.desc;
-  }
-
-  internal static function releaseScratch():Void {
-    shared.mutex.release();
+    return fn(shared.desc);
   }
 
   internal static function build(blueprint:RobotRuntimeBlueprint,

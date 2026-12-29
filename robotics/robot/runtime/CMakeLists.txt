@@ -127,9 +127,24 @@ if(RK_BUILD_TESTS)
     add_test(NAME robotkit_u128_math_tests COMMAND robotkit_u128_math_tests)
     set_tests_properties(robotkit_u128_math_tests PROPERTIES LABELS "robot;runtime" TIMEOUT 30)
 
-    add_executable(robotkit_clock_estimator6_tests tests/clock_estimator6.cpp src/clock_estimator6.cpp)
-    target_compile_features(robotkit_clock_estimator6_tests PRIVATE cxx_std_20)
-    target_include_directories(robotkit_clock_estimator6_tests PRIVATE src)
+    # White-box tests reach classes the runtime library does not export, so they link these sources statically rather
+    # than the library. RK_STATIC is PUBLIC so that the sources and every test that includes their headers agree that
+    # RK_API is neither dllexport nor dllimport; never compile runtime sources straight into a test executable.
+    add_library(robotkit_runtime_whitebox STATIC
+        src/validation.cpp
+        src/clock_estimator6.cpp
+        src/device_compiler6.cpp
+        src/device_feedback_projection6.cpp
+        src/device_clock_certificate6.cpp
+        src/device_publication6.cpp
+        src/rkd6_endpoint.cpp src/rkd6_endpoint_runtime.cpp src/rkd6_restart.cpp)
+    target_compile_features(robotkit_runtime_whitebox PUBLIC cxx_std_20)
+    target_compile_definitions(robotkit_runtime_whitebox PUBLIC RK_STATIC)
+    target_include_directories(robotkit_runtime_whitebox PUBLIC src include generated)
+    target_link_libraries(robotkit_runtime_whitebox PUBLIC trajectory_core)
+
+    add_executable(robotkit_clock_estimator6_tests tests/clock_estimator6.cpp)
+    target_link_libraries(robotkit_clock_estimator6_tests PRIVATE robotkit_runtime_whitebox)
     add_test(NAME robotkit_clock_estimator6 COMMAND robotkit_clock_estimator6_tests)
     set_tests_properties(robotkit_clock_estimator6 PROPERTIES LABELS "robot;runtime;clock" TIMEOUT 30)
 
@@ -140,19 +155,13 @@ if(RK_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/tests/segment_vectors.tsv)
     set_tests_properties(robotkit_segment_vectors PROPERTIES LABELS "robot;wire;motion" TIMEOUT 30)
 
-    add_executable(robotkit_device_compiler6_tests tests/device_compiler6.cpp
-        src/device_publication6.cpp src/device_compiler6.cpp src/device_feedback_projection6.cpp src/device_clock_certificate6.cpp src/clock_estimator6.cpp)
-    target_compile_features(robotkit_device_compiler6_tests PRIVATE cxx_std_20)
-    target_include_directories(robotkit_device_compiler6_tests PRIVATE src include generated)
-    target_link_libraries(robotkit_device_compiler6_tests PRIVATE trajectory_core)
+    add_executable(robotkit_device_compiler6_tests tests/device_compiler6.cpp)
+    target_link_libraries(robotkit_device_compiler6_tests PRIVATE robotkit_runtime_whitebox)
     add_test(NAME robotkit_device_compiler6 COMMAND robotkit_device_compiler6_tests)
     set_tests_properties(robotkit_device_compiler6 PROPERTIES LABELS "robot;runtime;wire" TIMEOUT 30)
 
-    add_executable(robotkit_rkd6_endpoint_tests tests/rkd6_endpoint.cpp
-        src/validation.cpp src/rkd6_endpoint.cpp src/rkd6_endpoint_runtime.cpp src/rkd6_restart.cpp src/device_publication6.cpp src/device_compiler6.cpp src/device_feedback_projection6.cpp src/device_clock_certificate6.cpp src/clock_estimator6.cpp)
-    target_compile_features(robotkit_rkd6_endpoint_tests PRIVATE cxx_std_20)
-    target_include_directories(robotkit_rkd6_endpoint_tests PRIVATE src include generated)
-    target_link_libraries(robotkit_rkd6_endpoint_tests PRIVATE trajectory_core)
+    add_executable(robotkit_rkd6_endpoint_tests tests/rkd6_endpoint.cpp)
+    target_link_libraries(robotkit_rkd6_endpoint_tests PRIVATE robotkit_runtime_whitebox)
     add_test(NAME robotkit_rkd6_endpoint COMMAND robotkit_rkd6_endpoint_tests)
     set_tests_properties(robotkit_rkd6_endpoint PROPERTIES LABELS "robot;runtime;wire" TIMEOUT 30)
 
@@ -271,7 +280,7 @@ install(FILES generated/device_wire6.hpp generated/device_frame6.hpp
 # These tests use assert for setup calls as well as checks. Keep them active in Release.
 get_property(_assert_test_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(_assert_test_target IN LISTS _assert_test_targets)
-    if(_assert_test_target MATCHES "_tests$")
+    if(_assert_test_target MATCHES "_(tests|whitebox)$")
         # Fixtures keep whole blueprints and snapshots (~400 kB each) on the main thread's stack, so no frame limit.
         materia_target_warnings(${_assert_test_target} FRAME_LIMIT 0)
         if(MSVC)

@@ -150,21 +150,16 @@ class Simulation implements std.Disposable {
     final batched = !session.isUpdatingTopology() && SimulationRobotDescBuilder.hasCouplingLaws(blueprint);
     if (batched) session.beginTopologyUpdate();
     final result = try {
-      SimulationRobotDescBuilder.acquireScratch();
-      final added = try {
+      final added = SimulationRobotDescBuilder.withScratch(_ -> {
         final built = SimulationRobotDescBuilder.build(blueprint,
           initialPose,
           options,
           interpolatePosition);
-        RobotKitSimKit.rk_simulation_add_robot_with_hulls(owner.borrow(),
+        return RobotKitSimKit.rk_simulation_add_robot_with_hulls(owner.borrow(),
           blueprint.nativeValue(),
           built.desc,
           built.extraHulls);
-      } catch (error:Exception) {
-        SimulationRobotDescBuilder.releaseScratch();
-        throw error;
-      }
-      SimulationRobotDescBuilder.releaseScratch();
+      });
       check(added.status, "simulation.addRobot");
       SimulationRobotDescBuilder.applyCouplingLaws(owner, robots.length, blueprint);
       added;

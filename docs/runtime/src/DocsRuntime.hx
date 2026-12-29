@@ -34,7 +34,7 @@ typedef BeltJson = {teeth:Int, velocity:Float, acceleration:Float};
  */
 class DocsRuntime {
   @:processWide("single-threaded Wasm GC docs runtime input buffer accumulated across @:expose calls")
-  static var input = new StringBuilder();
+  static var input = StringBuilder();
 
   static function main() {}
 
@@ -48,34 +48,34 @@ class DocsRuntime {
    */
   @:expose("docs_gcode") static function gcode():Int {
     var source = input.toString();
-    input = new StringBuilder();
-    var result = CncCompiler.compileDetailed(source, new CncController());
+    input = StringBuilder();
+    var result = CncCompiler.compileDetailed(source, CncController());
     var errors = 0;
     var diagnostics:Array<JsonValue> = [];
     for (diagnostic in result.diagnostics) {
       if (diagnostic.severity == Error) errors++;
       diagnostics.push(Object(JsonObject.of([
-        new JsonField("severity", Text(diagnostic.severity == Error ? "error" : "warning")),
-        new JsonField("code", Text(diagnostic.code)),
-        new JsonField("line", Integer(Int64.ofInt(diagnostic.span.line))),
-        new JsonField("column", Integer(Int64.ofInt(diagnostic.span.column))),
-        new JsonField("message", Text(diagnostic.message))
+        JsonField("severity", Text(diagnostic.severity == Error ? "error" : "warning")),
+        JsonField("code", Text(diagnostic.code)),
+        JsonField("line", Integer(Int64.ofInt(diagnostic.span.line))),
+        JsonField("column", Integer(Int64.ofInt(diagnostic.span.column))),
+        JsonField("message", Text(diagnostic.message))
       ])));
     }
     var moves:Array<JsonValue> = [];
     for (op in result.program.ops) {
       if (op is Move(kind, geometry, _, _, provenance)) {
         moves.push(Object(JsonObject.of([
-          new JsonField("kind", Text('$kind'.toLowerCase())),
-          new JsonField("line", Integer(Int64.ofInt(provenance.line))),
-          new JsonField("points",
+          JsonField("kind", Text('$kind'.toLowerCase())),
+          JsonField("line", Integer(Int64.ofInt(provenance.line))),
+          JsonField("points",
             List([for (p in polyline(geometry)) List([for (c in p) Number(c)])]))
         ])));
       }
     }
     println(Json.print(Object(JsonObject.of([
-      new JsonField("diagnostics", List(diagnostics)),
-      new JsonField("moves", List(moves))
+      JsonField("diagnostics", List(diagnostics)),
+      JsonField("moves", List(moves))
     ]))));
     return errors;
   }
@@ -89,42 +89,42 @@ class DocsRuntime {
     var rows:Array<JsonValue> = [];
     var teeth = 12;
     while (teeth <= 60) {
-      var limits = beltAxis(teeth, mass, holding, corner).coupledLimits("carriage", new SteadyLoads());
+      var limits = beltAxis(teeth, mass, holding, corner).coupledLimits("carriage", SteadyLoads());
       rows.push(Object(JsonObject.of([
-        new JsonField("teeth", Integer(Int64.ofInt(teeth))),
-        new JsonField("velocity", Number(limits.requireVelocity())),
-        new JsonField("acceleration", Number(limits.requireAcceleration()))
+        JsonField("teeth", Integer(Int64.ofInt(teeth))),
+        JsonField("velocity", Number(limits.requireVelocity())),
+        JsonField("acceleration", Number(limits.requireAcceleration()))
       ])));
       teeth += 2;
     }
-    println(Json.print(Object(JsonObject.of([new JsonField("rows", List(rows))]))));
+    println(Json.print(Object(JsonObject.of([JsonField("rows", List(rows))]))));
     return rows.length;
   }
 
   static function beltAxis(teeth:Int, mass:Float, holding:Float, corner:Float):RobotModel {
-    var model = new RobotModel("belt-axis");
-    var frame = model.addLink(new Link("frame"));
-    var carriage = model.addLink(new Link("carriage"));
-    var rotor = model.addLink(new Link("pulley"));
+    var model = RobotModel("belt-axis");
+    var frame = model.addLink(Link("frame"));
+    var carriage = model.addLink(Link("carriage"));
+    var rotor = model.addLink(Link("pulley"));
     carriage.mass = mass;
     rotor.mass = 0.05;
     rotor.centerOfMass = [0.0, 0.0, 0.0];
     rotor.inertiaTensor = [1e-6, 0.0, 0.0, 0.0, 1e-6, 0.0, 0.0, 0.0, 1e-6];
-    var slide = model.addJoint(new Joint("carriage", JointType.Prismatic, frame, carriage));
+    var slide = model.addJoint(Joint("carriage", JointType.Prismatic, frame, carriage));
     // A horizontal axis: joints default to +Z, which would lift the carriage against gravity.
     slide.axis = [1.0, 0.0, 0.0];
-    slide.limits = new JointLimits(0.0, 1.0);
-    var shaft = model.addJoint(new Joint("pulley", JointType.Continuous, frame, rotor));
-    shaft.limits = new JointLimits(-1e9, 1e9);
+    slide.limits = JointLimits(0.0, 1.0);
+    var shaft = model.addJoint(Joint("pulley", JointType.Continuous, frame, rotor));
+    shaft.limits = JointLimits(-1e9, 1e9);
     // The pulley turns once per pitch length of belt: 2 pi rad per teeth x 2 mm.
-    var coupling = new JointCoupling("belt", "carriage", "pulley", 2 * Math.PI / (teeth * 0.002), 0.0);
+    var coupling = JointCoupling("belt", "carriage", "pulley", 2 * Math.PI / (teeth * 0.002), 0.0);
     coupling.efficiency = 0.97;
     model.addCoupling(coupling);
-    var motor = new Actuator("motor", holding, corner * 4, Transmission.SimpleTransmission("pulley", 1.0, 0.0));
-    motor.drive = new StepperDrive(200.0,
+    var motor = Actuator("motor", holding, corner * 4, Transmission.SimpleTransmission("pulley", 1.0, 0.0));
+    motor.drive = StepperDrive(200.0,
       5e-6,
       holding,
-      new TorqueSpeedCurve([0.0, corner, corner * 2, corner * 4], [holding, holding, holding / 2, holding / 4]));
+      TorqueSpeedCurve([0.0, corner, corner * 2, corner * 4], [holding, holding, holding / 2, holding / 4]));
     model.addActuator(motor);
     return model;
   }

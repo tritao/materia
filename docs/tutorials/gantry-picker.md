@@ -99,12 +99,13 @@ programmatic test fixture lives in `manufacturing/machine/tests/support/`.
 `GantryPickerFixture.hx` describes the hardware. The gantry itself comes from
 MachineKit's `Gantry`, configured by a `GantrySpec`:
 
-<!-- snippet: manufacturing/machine/tests/support/GantryPickerFixture.hx#L26-L56 -->
+<!-- snippet: manufacturing/machine/tests/support/GantryPickerFixture.hx#L26-L57 -->
 ```haxe
   public function new(headKind:GantryHead = GantryHead.None) {
     final belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
     final driveBus = headKind
-      == GantryHead.None ? materia.machine.power.DcVoltage(24) : materia.machine.motion.ServoMotor.LOW_VOLTAGE_BUS;
+      == GantryHead.None
+      ? materia.machine.control.power.DcVoltage(24) : materia.machine.motion.ServoMotor.LOW_VOLTAGE_BUS;
     // The suction tool projects in front of the slide. Keep the front crossbar
     // beyond its vertical sweep, including the guide's homing overtravel.
     // A rotating carton needs its diagonal reach, preserving the original
@@ -148,7 +149,7 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
 
 `GantryPickerPreviewFixture.hx` turns the machine into a scene and gives it its job:
 
-<!-- snippet: manufacturing/machine/tests/support/GantryPickerPreviewFixture.hx#L12-L65 -->
+<!-- snippet: manufacturing/machine/tests/support/GantryPickerPreviewFixture.hx#L12-L62 -->
 ```haxe
   static function build(yaw:Bool):Bytes {
     final picker = GantryPickerFixture(yaw
@@ -180,7 +181,7 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
       steps.push(place);
     }
     final scene:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: baseScene.sheets,
+      extensions: baseScene.extensions,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,
       parts: baseScene.parts,
@@ -189,17 +190,15 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
       presentation: baseScene.presentation,
       recipeDocument: baseScene.recipeDocument,
       recipeDiagnostics: baseScene.recipeDiagnostics,
-      machining: baseScene.machining,
       mobileBase: baseScene.mobileBase,
       missions: [{loop: false,
         steps: steps, powerUpSideOffsets: [{homeSwitch: "switchYRighthome", offset: 0.001}]}],
-      robotTools: materia.machine.robot.RobotScene.robotTools(picker.tool, "tool"),
+      robotTools: materia.cadbridge.robot.RobotScene.robotTools(picker.tool, "tool"),
       robotSensors: baseScene.robotSensors,
       machineMotion: baseScene.machineMotion,
       controllers: baseScene.controllers,
       signals: baseScene.signals,
-      project: baseScene.project,
-      printing: baseScene.printing
+      project: baseScene.project
     };
     return SceneArtifact.encode(scene);
   }
