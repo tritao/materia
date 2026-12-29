@@ -69,7 +69,7 @@ class BlueprintExportController implements Observable {
     default: null;
   };
 
-  public function exportComposedDrawing(sheet:drawingkit.Sheet, path:String, ext:String, fallbackName:String,
+  public function exportComposedDrawing(sheet:materia.drawing.Sheet, path:String, ext:String, fallbackName:String,
       bomLineCount:Int):Null<Result<Void, String>> {
     final kind = drawingExportKind(ext);
     if (kind == null) return null;

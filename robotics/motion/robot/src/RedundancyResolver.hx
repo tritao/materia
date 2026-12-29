@@ -4,7 +4,7 @@ import materia.motion.kinematics.KinematicsSolver;
 import materia.motion.kinematics.PathRequest;
 import materia.motion.kinematics.PathSolution;
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** One configuration in the beam: its cheapest cost from the path's start, and the previous sample's candidate it came from. */
 private class Candidate {

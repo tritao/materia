@@ -3,7 +3,7 @@ package materia.robot.simulation;
 import NativeKitSim;
 import RobotKitRuntime;
 import RobotKitSimKit;
-import collisionkit.CollisionGeometry;
+import materia.collision.CollisionGeometry;
 import materia.robot.core.HexDigits;
 import materia.robot.model.CollisionShape;
 import materia.robot.runtime.RobotRuntimeBlueprint;
@@ -166,7 +166,7 @@ class SimulationRobotDescBuilder {
       desc.set_flags(desc.get_flags() | RobotKitSimKitConstants.RK_SIMULATION_ROBOT_HOLD_AT_REST);
     }
     // The links exclude exactly these pairs (link indices, two per pair) from each other: a collision
-    // description's allowed pairs (collisionkit COLLISION.md CL3b).
+    // description's allowed pairs (materia-collision COLLISION.md CL3b).
     if (linkExcludes != null) {
       robotDesc = ensureDescription(robotDesc);
       fillLinkExcludes(requireRobotDescription(robotDesc), blueprint, linkExcludes);

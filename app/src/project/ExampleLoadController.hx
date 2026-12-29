@@ -6,7 +6,7 @@ import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.persistence.ProjectManifestSnapshot;
 import app.project.ProjectLoadJob.ExampleLoadJob;
 import materia.project.CanonicalJson;
-import projectkit.scene.ProjectLoadingStatus;
+import materia.project.scene.ProjectLoadingStatus;
 import std.json.Json;
 
 /** Queued example/project loading, progress polling, cancellation, and Start page coordination. */

@@ -31,9 +31,9 @@ import materia.robot.execution.FiredProcessEvent;
 import materia.robot.manipulation.ClearanceViolation;
 import materia.robot.manipulation.ClearanceWorld;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 private enum WeldingPhase {

@@ -2,9 +2,9 @@ import machinekit.process.assembly.AssemblyPoseInput;
 import materia.robot.core.SensorFrame;
 import materia.robot.spatial.FrameTransform3;
 import materia.robot.spatial.FrameTree3;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Real CAD placement consumes observations; canonical poses independently

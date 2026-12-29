@@ -1,8 +1,8 @@
 package materia.sim.blueprint.ui;
 
 import haxeon.ui.widgets.layout.Box;
-import componentkit.Blueprint.BlueprintPatternKind;
-import componentkit.MassBudget.AssemblyMassSummary;
+import materia.component.Blueprint.BlueprintPatternKind;
+import materia.component.MassBudget.AssemblyMassSummary;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -22,9 +22,9 @@ import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
-import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import materia.project.authoring.ComponentAssembly.AssemblyParameterState;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
 import materia.sim.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 import materia.sim.blueprint.ui.BlueprintKinematicController.KinematicJointState;
 import materia.sim.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;

@@ -7,8 +7,8 @@ dependencies = [
   "machinekit-screwdriving",
   "machinekit-welding",
   "materia-cad",
+  "materia-project",
   "materia-sensor-laser",
-  "projectkit",
 ]
 
 [package]

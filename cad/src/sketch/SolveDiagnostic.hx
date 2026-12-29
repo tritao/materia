@@ -1,6 +1,6 @@
 package materia.cad.sketch;
 
-import kinematicskit.solve.ConstraintDiagnosis;
+import materia.kinematics.solve.ConstraintDiagnosis;
 
 /** Fields used to construct a `SolveDiagnostic`. */
 typedef SolveDiagnosticData = {

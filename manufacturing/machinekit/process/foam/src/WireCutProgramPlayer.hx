@@ -27,7 +27,7 @@ import materia.robot.device.DeviceBinding;
 import materia.robot.runtime.EncoderMonitor;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationPresentationSnapshot;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 import std.time.Clock;
 import toolpathkit.motion.ToolpathLoweringResult;

@@ -1,8 +1,8 @@
 package camkit;
 
 import materia.cad.Shape;
-import spatialkit.LengthUnit;
-import spatialkit.Vec3;
+import materia.spatial.LengthUnit;
+import materia.spatial.Vec3;
 
 /** A point of a guide curve in work XY, millimetres. */
 struct CamGuidePoint implements Hashable {

@@ -1,10 +1,10 @@
-import drawingkit.Sheet.SheetDetails;
-import drawingkit.SheetSvg;
-import drawingkit.Table;
 import materia.arch.Plan;
 import materia.arch.Schedules;
 import materia.arch.SheetEdit;
 import materia.arch.Sheets;
+import materia.drawing.Sheet.SheetDetails;
+import materia.drawing.SheetSvg;
+import materia.drawing.Table;
 import std.test.Expect;
 
 @:test function tableFragments():Void {

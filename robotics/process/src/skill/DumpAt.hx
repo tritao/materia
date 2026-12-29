@@ -9,7 +9,7 @@ import materia.robot.skill.Skill;
 import materia.robot.skill.SkillLifecycle;
 import materia.robot.skill.SkillResult;
 import materia.robot.skill.SkillStatus;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Optional motion and IK tolerance settings for `DumpAt`. */
 typedef DumpAtOptions = {

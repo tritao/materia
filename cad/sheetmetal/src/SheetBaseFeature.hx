@@ -6,7 +6,7 @@ import materia.cad.parametric.FeatureId;
 import materia.cad.parametric.Parameter;
 import materia.cad.parametric.ParameterKind;
 import materia.cad.parametric.features.ConstrainedSketchFeature;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Base sheet from one validated constrained-sketch region; the sketch can describe either sheet surface. */

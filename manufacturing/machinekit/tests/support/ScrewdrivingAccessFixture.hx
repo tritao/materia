@@ -53,7 +53,7 @@ class ScrewdrivingAccessFixture implements ScrewAccess {
     moving = [for (item in cell.components()) if (item.id.startsWith("arm/")) item.id];
     fixed = [for (item in cell.components()) if (!item.id.startsWith("arm/")) item.id];
     final model = state.model.kinematics.model;
-    bodyGroups = kinematicskit.KinematicBodyPairs.rigidGroups(model);
+    bodyGroups = materia.kinematics.KinematicBodyPairs.rigidGroups(model);
     final identified = [for (joint in state.definition.joints) if (joint.id == spindle) joint];
     if (identified.length != 1) throw "Access needs its identified spindle joint";
     final carrier = model.bodyIndex(identified[0].child);
@@ -62,7 +62,7 @@ class ScrewdrivingAccessFixture implements ScrewAccess {
     for (id in moving) {
       if (model.bodyIndex(id) < 0) throw 'Access model has no CAD member "$id"';
     }
-    for (pair in kinematicskit.KinematicBodyPairs.of(model)) {
+    for (pair in materia.kinematics.KinematicBodyPairs.of(model)) {
       allowed.set('${pair.a}:${pair.b}', true);
       allowed.set('${pair.b}:${pair.a}', true);
     }

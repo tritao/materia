@@ -8,7 +8,7 @@ import materia.cad.parametric.features.ConstrainedSketchFeature;
 import materia.cad.sheetmetal.BendRadialCuts;
 import materia.cad.sheetmetal.HemSpec;
 import materia.cad.sheetmetal.HemType;
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 import materia.cad.sheetmetal.SheetBaseFeature;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetCutFeature;
@@ -27,8 +27,8 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** Developed cuts cross walls and bends with exact curves, conserved axes and named native faces. */
 class SheetBendCutSmoke {

@@ -27,8 +27,8 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** Production flange chains, saved picks, stock defaults and atomic edits through the document API. */
 class SheetFlangeSmoke {

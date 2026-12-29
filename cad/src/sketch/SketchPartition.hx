@@ -1,7 +1,7 @@
 package materia.cad.sketch;
 
-import kinematicskit.solve.EnvelopeCholesky;
-import kinematicskit.solve.SparseRow;
+import materia.kinematics.solve.EnvelopeCholesky;
+import materia.kinematics.solve.SparseRow;
 
 /**
   A sketch's parts: constraints grouped by what they reference (points, line

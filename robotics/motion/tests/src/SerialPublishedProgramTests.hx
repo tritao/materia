@@ -31,7 +31,7 @@ import materia.robot.model.RobotModel;
 import materia.robot.runtime.VirtualDeviceOptions;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /** Referenced Cartesian motion fixture: the real runner, UART and device own

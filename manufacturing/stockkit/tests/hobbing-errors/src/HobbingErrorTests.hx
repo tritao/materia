@@ -7,7 +7,7 @@ import gearkit.GearMeasurement;
 import gearkit.GearSpec;
 import gearkit.HobDesign;
 import gearkit.Involute;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.hobbing.HobbingAxes;
 import stockkit.hobbing.HobbingKeyframe;
 import stockkit.hobbing.HobbingMotion;

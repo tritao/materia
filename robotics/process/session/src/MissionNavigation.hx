@@ -20,10 +20,10 @@ import materia.robot.perception.LidarObstaclePerception;
 import materia.robot.perception.PerceptionSnapshot;
 import materia.robot.simulation.Simulation;
 import materia.robot.spatial.SpatialOps;
-import spatialkit.Pose2;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Pose2;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /**

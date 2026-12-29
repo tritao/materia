@@ -2,12 +2,12 @@ entry = "ReferenceArmsPreview"
 sourceRoots = [".", "build/assets"]
 dependencies = [
   "cadbridge",
-  "collisionkit-native",
   "machinekit-control",
   "machinekit-pneumatic",
   "machinekit-robotics",
+  "materia-collision-native",
   "materia-motion-robot",
-  "projectkit",
+  "materia-project",
 ]
 
 [package]

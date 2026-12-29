@@ -1,14 +1,14 @@
 package materia.robot.testing;
 
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMarginClass;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMarginClass;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.collision.CollisionClearanceLayout;
 import materia.robot.collision.CollisionSceneBuilder;
 import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
 import materia.robot.collision.RobotCollision.RobotLinkShape;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Standalone fixtures author mechanisms and work/obstacles explicitly through the kit adapters. */
 class CollisionFixture {
@@ -69,7 +69,7 @@ class CollisionFixture {
     return CollisionClearance(arm,
       layout.description,
       reference,
-      () -> collisionkit.native.NativeCollisionWorld(),
+      () -> materia.collision.native.NativeCollisionWorld(),
       layout.bodies);
   }
 }

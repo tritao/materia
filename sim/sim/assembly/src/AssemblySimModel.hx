@@ -1,8 +1,8 @@
 package materia.sim.assembly;
 
-import componentkit.Blueprint.BlueprintPose;
+import materia.component.Blueprint.BlueprintPose;
+import materia.spatial.Transform3;
 import nativekit.sim.MotionType;
-import spatialkit.Transform3;
 import std.collections.ReadonlyArray;
 import std.units.Angle;
 import std.units.Length;

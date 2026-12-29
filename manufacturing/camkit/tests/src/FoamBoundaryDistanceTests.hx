@@ -1,6 +1,6 @@
 import camkit.foam.FoamBoundaryDistance;
 import camkit.foam.FoamProfile;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.PathGeometry;
 
 class FoamBoundaryDistanceTests {

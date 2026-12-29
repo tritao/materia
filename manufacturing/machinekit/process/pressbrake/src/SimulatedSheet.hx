@@ -11,17 +11,17 @@ import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.ProcessTooling;
-import materialkit.MaterialDef.MaterialMechanical;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.MaterialDef.MaterialMechanical;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimFixedJoint;
 import nativekit.sim.SimInertialProperties;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
 
 /** Contact setup used to place a physical sheet at first punch-die contact. */
 typedef SimulatedSheetContact = {

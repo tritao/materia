@@ -5,7 +5,7 @@ import materia.motion.planner.JointPathSamples;
 import materia.motion.planner.PathTimingSnapshot;
 import materia.motion.trajectory.ExecutionPlanContext;
 import materia.motion.trajectory.Trajectory;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /** Materialized path geometry and feed metadata for a published execution context. */

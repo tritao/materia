@@ -3,12 +3,12 @@ package materia.cad.parametric;
 import materia.cad.Shape;
 import materia.cad.modeling.Plane;
 import materia.cad.parametric.FaceTopologyQuery.FaceProfileInfo;
-import spatialkit.SpatialInference3D;
-import spatialkit.SpatialInference3D.InferenceKind;
-import spatialkit.SpatialInference3D.InferenceResult;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.SpatialInference3D;
+import materia.spatial.SpatialInference3D.InferenceKind;
+import materia.spatial.SpatialInference3D.InferenceResult;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 struct SnapCircle {

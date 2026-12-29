@@ -3,11 +3,11 @@ package materia.sim.blueprint.ui;
 import materia.sim.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 import materia.sim.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import haxeon.ui.widgets.layout.Box;
-import componentkit.Blueprint.BlueprintFacet;
-import componentkit.ComponentContract.ParameterSource;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentDescriptor.ComponentSourceKind;
-import componentkit.ComponentDiagnostic;
+import materia.component.Blueprint.BlueprintFacet;
+import materia.component.ComponentContract.ParameterSource;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentDescriptor.ComponentSourceKind;
+import materia.component.ComponentDiagnostic;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -31,10 +31,10 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
-import projectkit.authoring.ComponentLockfile.LockDriftKind;
+import materia.project.authoring.ComponentAssembly.AssemblyParameterState;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentAssembly.InsertComponentOptions;
+import materia.project.authoring.ComponentLockfile.LockDriftKind;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 
@@ -45,9 +45,9 @@ private typedef InspectorStyle = {
 }
 
 private typedef TargetHeaderTarget = {
-  final resolved:Null<projectkit.authoring.ComponentAssembly.ResolvedOccurrence>;
-  final unresolved:Null<projectkit.authoring.ComponentAssembly.UnresolvedOccurrence>;
-  final variant:Null<projectkit.authoring.ComponentAssembly.AssemblyVariant>;
+  final resolved:Null<materia.project.authoring.ComponentAssembly.ResolvedOccurrence>;
+  final unresolved:Null<materia.project.authoring.ComponentAssembly.UnresolvedOccurrence>;
+  final variant:Null<materia.project.authoring.ComponentAssembly.AssemblyVariant>;
 }
 
 /**
@@ -132,7 +132,7 @@ class BlueprintInspectorPanel {
   }
 
   static function appendHostInputs(session:BlueprintAssemblySession,
-      resolved:projectkit.authoring.ComponentAssembly.ResolvedOccurrence, enabled:Bool, tokens:ThemeTokens,
+      resolved:materia.project.authoring.ComponentAssembly.ResolvedOccurrence, enabled:Bool, tokens:ThemeTokens,
       wrap:TextStyleOverride, rows:Array<Keyed>):Void {
     if (resolved.descriptor.hostInputs.length == 0) return;
     final unitSystem = session.displayUnitSystem;
@@ -164,7 +164,8 @@ class BlueprintInspectorPanel {
   }
 
   static function appendResolvedDetails(session:BlueprintAssemblySession,
-      resolved:projectkit.authoring.ComponentAssembly.ResolvedOccurrence, tokens:ThemeTokens, wrap:TextStyleOverride,
+      resolved:materia.project.authoring.ComponentAssembly.ResolvedOccurrence, tokens:ThemeTokens,
+      wrap:TextStyleOverride,
       caption:TextStyleOverride, rows:Array<Keyed>):Void {
     if (resolved.diagnostics.length > 0) {
       rows.push(Keyed("diag-divider", divider(tokens)));

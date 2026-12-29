@@ -1,6 +1,6 @@
 package machinekit.transmission;
 
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 /** Resolved motion and engineering allowances, in the coupling's units. */
 class TransmissionRelation {

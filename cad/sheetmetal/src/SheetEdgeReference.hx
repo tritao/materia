@@ -3,7 +3,7 @@ package materia.cad.sheetmetal;
 import CadKit;
 import materia.cad.Shape;
 import materia.cad.modeling.Vector;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /**
  * One wall boundary segment by permanent graph identity: the wall id and the segment's authored

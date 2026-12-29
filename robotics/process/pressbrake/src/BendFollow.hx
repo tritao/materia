@@ -8,8 +8,8 @@ import materia.robot.core.Robot;
 import materia.robot.core.RobotCommand;
 import materia.robot.core.RobotSnapshot;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** The measured runtime and Cartesian comparison from one follow update, before any stop. */

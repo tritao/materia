@@ -1,6 +1,6 @@
 package cnckit.interp;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.path.Provenance;
 
 /** Modal state. A block is committed only after its interpretation succeeds. */

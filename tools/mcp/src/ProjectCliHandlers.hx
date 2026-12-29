@@ -5,21 +5,21 @@ import MateriaMcpMain.openProject;
 import materia.cad.commands.CadCommandService.CadHxonInput;
 import materia.cad.sheetmetal.commands.SheetCommandService.ExportSheetFlatRequest;
 import camkit.commands.CamCommandService.CamCompileRequest;
-import componentkit.commands.BlueprintAssemblyExport;
-import componentkit.commands.BlueprintCommandHandler;
-import componentkit.commands.BlueprintCommandService.BlueprintCheckRequest;
-import componentkit.commands.BlueprintCommandService.BlueprintExportRequest;
-import componentkit.commands.BlueprintCommandService.BlueprintInspectRequest;
-import componentkit.extensions.ExtensionCapability;
+import materia.component.commands.BlueprintAssemblyExport;
+import materia.component.commands.BlueprintCommandHandler;
+import materia.component.commands.BlueprintCommandService.BlueprintCheckRequest;
+import materia.component.commands.BlueprintCommandService.BlueprintExportRequest;
+import materia.component.commands.BlueprintCommandService.BlueprintInspectRequest;
+import materia.component.extensions.ExtensionCapability;
 import haxeon.mcp.CommandError;
 import materia.jobs.CamPostProcessor;
 import materia.jobs.MachiningJobExtension;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.jobs.MachiningJobExtension.MachiningJobDocumentKind;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ProjectModel.ProjectLink;
-import projectkit.authoring.ProjectModel.ProjectVariant;
-import projectkit.authoring.ProjectReader;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ProjectModel.ProjectLink;
+import materia.project.authoring.ProjectModel.ProjectVariant;
+import materia.project.authoring.ProjectReader;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -88,7 +88,7 @@ class ProjectCamCommandHandler implements ProjectCamCommandService {
 
   public function exportFromProject(projectPath:String, variant:Null<String>, format:String,
       outputPath:Null<String>,
-      params:Null<Array<componentkit.commands.BlueprintCommandService.BlueprintParamOverride>>):Result<ExportCamResult, CommandError> {
+      params:Null<Array<materia.component.commands.BlueprintCommandService.BlueprintParamOverride>>):Result<ExportCamResult, CommandError> {
     try checkFormat(format);
     final source = try Files.readText(projectPath)
       .mapErr(e -> CommandError("io_error", 'Cannot read "$projectPath": ${e.describe()}'));

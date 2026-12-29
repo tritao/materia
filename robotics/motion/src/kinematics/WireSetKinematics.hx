@@ -1,7 +1,7 @@
 package materia.motion.kinematics;
 
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * Parallel installed wires share four tower axes. The selected base wire

@@ -44,7 +44,7 @@ class MountDrilledPlate extends MachinedPlate {
       v -> MountDrilledPlate(v),
       false,
       {materialEditable: false}).numbered(v -> v.token("partId") != "" ? 'HOST-PAD-${v.token("partId").toUpperCase()}'
-      : 'HOST-PAD-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materialkit.MaterialLibrary.fromSpec(v.token("hostMaterial")).toUpperCase()}')
+      : 'HOST-PAD-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materia.material.MaterialLibrary.fromSpec(v.token("hostMaterial")).toUpperCase()}')
       .procured(_ -> Make("CNC machining")));
   }
   public function holes():Array<materia.casting.InsertHole> return InsertHoles.records(InsertHoles.fromNeutral(drilling));

@@ -1,9 +1,9 @@
 package materia.sim.blueprint.ui;
 
-import componentkit.MassBudget.AssemblyMassSummary;
+import materia.component.MassBudget.AssemblyMassSummary;
+import materia.project.authoring.AssemblyMassEvaluator;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.sim.blueprint.BlueprintSolidMass;
-import projectkit.authoring.AssemblyMassEvaluator;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 
 /** How `BlueprintAssemblySession` is shown without being edited: the exploded view and the mass reticle. */
 class BlueprintDisplayController implements std.Observable {

@@ -6,7 +6,7 @@ import camkit.CamSheetProfile;
 import camkit.CamSheetProfiles;
 import camkit.CamSheetOrder.CamSheetOperation;
 import camkit.CamSheetProfile.CamSheetProfileSettings;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.CutMoves;
 import stockkit.Stock;
 import stockkit.StockComponents;
@@ -98,7 +98,7 @@ class SheetOperationsChecks {
       }
     }
     final circleText = "0\nSECTION\n2\nENTITIES\n0\nCIRCLE\n8\nCUT\n10\n50\n20\n50\n40\n30\n0\nENDSEC\n0\nEOF\n";
-    final imported = materia.cad.sheetmetal.DxfContours.assemble(drawingkit.dxf.Dxf.read(circleText).curves);
+    final imported = materia.cad.sheetmetal.DxfContours.assemble(materia.drawing.dxf.Dxf.read(circleText).curves);
     final mapped = CamSheetProfiles.fromDxf(imported.parts[0], 0.018);
     final circlePlan = CamSheetProfile.plan(mapped.outer,
       tool,

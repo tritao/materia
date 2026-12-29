@@ -79,7 +79,7 @@ the robot welder (W0–W4); see "On main since the first survey" below.
   `Plane`, `Location`, `Axis`, assemblies.
 
 **Elsewhere**
-- `projectkit` `MaterialDef`: visual properties plus `physical {density, spec}`. No strength
+- `materia-project` `MaterialDef`: visual properties plus `physical {density, spec}`. No strength
   or elastic data.
 - `manufacturingkit` `materia.sheet`: rectangular sheet stock, `SheetPartRequirement`
   (thickness ± tolerance, blank size, rotations, grain `directionConstraint`), guillotine cut
@@ -128,7 +128,7 @@ the robot welder (W0–W4); see "On main since the first survey" below.
   `CellSignals` (MT6);
   the machine-side `RobotInterface` state machine pattern (MT7); a real parallel gripper and the
   `gripper` robot-tool kind (MT8); mission steps `signal`/`waitFor`/`moveVia` (MT10).
-- Collision: `kinematicskit` `CollisionWorld` on coal exists only on branch `collision` (CL1,
+- Collision: `materia-kinematics` `CollisionWorld` on coal exists only on branch `collision` (CL1,
   335ef1b98, unmerged). No collision-aware planner (CL6).
 - SimKit: `hold_object`/`release_object`, kinematic actors, MuJoCo weld equalities (used for
   closures in `mujoco_backend.cpp`). No deformable bodies.
@@ -716,7 +716,7 @@ setbacks; these define new fixtures, with no existing baseline-number changes.
 - Tests: `cad/scripts/test-haxeon` with `--only <suite>`. Add a
   `SheetMetalSmoke.hx` entry in `cad/tests/` and keep `HaxeonSmoke` passing.
 - Gates: `/home/joao/dev/materia-cache/claude-scratch/sm-suite.sh <tag>` (quick: cadkit,
-  SheetMetalSmoke, projectkit, manufacturingkit, machinekit) and `sm-suite.sh <tag> full` (adds
+  SheetMetalSmoke, materia-project, manufacturingkit, machinekit) and `sm-suite.sh <tag> full` (adds
   `haxeon workspace test` over `materia.workspace.json`, the app build and the project-source
   tests). Phase C steps that touch RobotKit or ProcessKit also run
   `tools/robotkit-restructure-suite.sh <build-root>` (all stages) at their final commit.
@@ -850,7 +850,7 @@ This changes the implementation order, not the required correctness of a future 
 - `MaterialDef` gains `mechanical {uts, yield, youngs}` (optional: not every material is
   structural) and `sheet {kFactorTable, defaultRadiusRatio, minRadiusRatio, grain}`
   (optional: only sheet materials)
-  in `projectkit`. Extend the current schema, bump its version if the codec requires it, and
+  in `materia-project`. Extend the current schema, bump its version if the codec requires it, and
   regenerate fixtures and example projects; no compatibility path (repo rule).
 - `BendRule.Process(tooling)`: flat pattern for a chosen punch/die.
 - Tests:
@@ -898,11 +898,11 @@ This changes the implementation order, not the required correctness of a future 
 **SM8b. Hydraulic actuation.**
 - Prerequisite: MT5's pneumatic actuators and process-driven joints are on local `main`
   (`git log --oneline main | grep 'machine tending MT5'` shows the MT5 completion commit, and the
-  `Pneumatic` actuator kind exists in projectkit). Until then this step is blocked.
+  `Pneumatic` actuator kind exists in materia-project). Until then this step is blocked.
 - Add the `Hydraulic` actuator kind beside `Pneumatic` on the same mechanism (bore, rod, stroke,
   supply pressure, phase speeds, speed-change point), `addCylinder` for the ram cylinders with a
   valve block part, and the switches (top, speed change, bottom, finger contacts) through
-  `addSwitch`. Bump the projectkit format and regenerate fixtures.
+  `addSwitch`. Bump the materia-project format and regenerate fixtures.
 - `PressBrakeChecks` in the MachineKit smoke suite: tonnage capacity vs the SM6 formula for the
   bed length; the structural mount opening accepts the tallest tooling throughout the nominal stroke;
   conservative P1–P5 swing envelopes clear the ram beam and rear throat throughout that stroke;
@@ -1139,7 +1139,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   project configuration failure, not a new compiler issue.
   The full compile sweep builds 85/90 targets. Three other baseline manifests
   (`machinekit/tests/mobile-welder`, `machinekit/tests/weld-stations`, and
-  `robot/tests/tool-capabilities`) omit `collisionkit-native`, although their
+  `robot/tests/tool-capabilities`) omit `materia-collision-native`, although their
   existing sources import NativeCollisionWorld; these are unchanged from e6fc61d58.
   The remaining failure belongs to the press example: its preview-only manifest
   lacked an executable module main. The same standalone-check entry used by the

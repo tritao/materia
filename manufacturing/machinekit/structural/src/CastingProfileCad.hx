@@ -1,6 +1,5 @@
 package machinekit.structural;
 
-import drawingkit.dxf.Segment;
 import materia.cad.modeling.Curve;
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Scope;
@@ -10,7 +9,8 @@ import materia.cad.parametric.features.ProfileFeature.ProfileEdge;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 
 /** Shared exact source/panel boundary. Drawings use these same line/arc records. */
 class CastingProfileCad {

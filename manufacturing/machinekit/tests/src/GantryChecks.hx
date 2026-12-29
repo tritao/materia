@@ -16,7 +16,7 @@ import machinekit.transmission.TimingPulley;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 /** Physical FK, transmission and coupled-drive checks for each supported gantry drive. */
 class GantryChecks {

@@ -4,8 +4,8 @@ import app.core.ui.PerspectiveCamera;
 import app.scene.EditorScene.EditorSceneObject;
 import materia.cad.sketch.edit.SketchSpace;
 import materia.cad.ui.SketchOverlayCurve;
+import materia.spatial.Transform3;
 import nativekit.scene.Transform;
-import spatialkit.Transform3;
 
 /**
  * The boxes the viewport frames and clips by, and pointing the camera at a sketch. Bounds are world axis-aligned, as

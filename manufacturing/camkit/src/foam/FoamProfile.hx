@@ -3,7 +3,7 @@ package camkit.foam;
 import camkit.CamContour;
 import materia.cad.PlanarRegion;
 import materia.cad.Shape;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 

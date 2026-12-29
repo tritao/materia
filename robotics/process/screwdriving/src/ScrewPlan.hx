@@ -1,7 +1,7 @@
 package materia.process.screwdriving;
 
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Measured installed socket and retained thread advancement, in the same reference as the plan. */
 typedef ScrewFinalContact = {

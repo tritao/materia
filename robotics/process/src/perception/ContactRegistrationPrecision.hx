@@ -1,6 +1,6 @@
 package materia.process.perception;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** Allocate a rigid-registration error budget over a measured 3-2-1 pattern and its work extent. */
 class ContactRegistrationPrecision {

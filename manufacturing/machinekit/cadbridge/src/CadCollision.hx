@@ -3,14 +3,14 @@ package cadbridge;
 import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
 import materia.cad.Mesh;
 import materia.cad.Shape;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.ConvexDecomposer;
-import collisionkit.ConvexDecomposition;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.ConvexDecomposer;
+import materia.collision.ConvexDecomposition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.robot.collision.RobotCollision;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.bytes.Bytes;
 
 /** How a CAD part enters a collision description (CL-D8: solids are convex, meshes are surfaces). */

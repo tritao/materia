@@ -7,7 +7,7 @@ import materia.robot.localization.Localization;
 import materia.robot.localization.LocalizationQuality;
 import materia.robot.localization.LocalizationState;
 import materia.robot.mobile.Twist2;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.collections.ReadonlyArray;
 
 /** Optional speed-scaled lookahead time and lateral acceleration cap for Navigation. */

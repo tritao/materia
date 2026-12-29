@@ -1,7 +1,7 @@
 import materia.motion.robot.CartesianAdmittance;
 import materia.process.screwdriving.ScrewEntryController;
 import materia.robot.spatial.Wrench3;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** A hole in a plate, in hole-plane coordinates (metres); `depth` below the plate top is its seat, or none. */
 private typedef PlantHole = {u:Float, v:Float, radius:Float, chamfer:Float, ?depth:Float};

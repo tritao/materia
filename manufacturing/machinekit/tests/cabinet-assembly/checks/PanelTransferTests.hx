@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Isolated closure input: source modules are declared seated; shared process
  * results prepare their screws, then the real harness stage runs. No native
@@ -59,7 +59,7 @@ class PanelTransferTests {
     final poses = CabinetPoseInput.reference(owner.worldPose);
     final transfer = CabinetPanelTransfer(owner, product, poses);
     HarnessExecutionTests.prepare(assembly);
-    owner.moveTool(Transform3.from(Vec3(-0.25, -0.15, 0.5), spatialkit.Quat(1, 0, 0, 0)));
+    owner.moveTool(Transform3.from(Vec3(-0.25, -0.15, 0.5), materia.spatial.Quat(1, 0, 0, 0)));
     assembly.installHarnesses(assembly.harnesses.plan.referenceKit);
     owner.select("lifter");
     println("Mounted lifter; approaching populated plate.");
@@ -114,7 +114,7 @@ class PanelTransferTests {
     check(owner.worldPose("work/backplate").translation().z - start.translation().z > 0.1,
       "Certified arm playback must lift the complete populated panel above the shell");
     final screw = "work/controller-screw1";
-    final head = owner.worldPose(screw).compose(Transform3.from(Vec3(0, 0, 0.0012), spatialkit.Quat.identity()));
+    final head = owner.worldPose(screw).compose(Transform3.from(Vec3(0, 0, 0.0012), materia.spatial.Quat.identity()));
     final cube =
       [for (x in [-0.00005, 0.00005]) for (y in [-0.00005, 0.00005]) for (z in [-0.00005, 0.00005]) for (v in [
         x,
@@ -125,7 +125,7 @@ class PanelTransferTests {
     final q = owner.planner.coordinates();
     check(!owner.planner.certify(q, q) && owner.planner.failure != null && owner.planner.failure.contains(screw),
       "Arm collision queries must follow accepted screw geometry on the lifted panel: " + owner.planner.failure);
-    owner.cell.observe("panel-test-obstruction", Transform3.from(Vec3(5, 5, 5), spatialkit.Quat.identity()));
+    owner.cell.observe("panel-test-obstruction", Transform3.from(Vec3(5, 5, 5), materia.spatial.Quat.identity()));
     owner.planner.observationsChanged();
     check(owner.planner.certify(q, q),
       "Removing the observed obstruction must restore actual populated-panel clearance");

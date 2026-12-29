@@ -1,16 +1,16 @@
 rootPackage = "materia.building.commands"
 dependencies = [
   "codes-pt",
-  "drawingkit",
   "haxeon-document",
   "haxeon-mcp",
   "materia-arch",
   "materia-bim",
   "materia-building",
+  "materia-drawing",
   "materia-framing",
   "materia-framing-authoring",
-  "projectkit",
-  "supplykit",
+  "materia-project",
+  "materia-supply",
 ]
 
 [package]

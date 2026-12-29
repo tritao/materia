@@ -1,6 +1,3 @@
-import componentkit.Blueprint;
-import componentkit.ComponentDiagnostic;
-import componentkit.ComponentRegistry;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import machinekit.facets.PneumaticFacet;
@@ -15,6 +12,9 @@ import machinekit.mechanisms.PressRamBlueprint;
 import machinekit.mechanisms.RobotArmBlueprint;
 import machinekit.mechanisms.ScrewdriverHeadBlueprint;
 import machinekit.mechanisms.WorktableBlueprint;
+import materia.component.Blueprint;
+import materia.component.ComponentDiagnostic;
+import materia.component.ComponentRegistry;
 import std.expression.Value;
 import std.test.Expect;
 import std.test.TestCase;

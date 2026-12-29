@@ -1,6 +1,6 @@
 sourceRoots = ["sim_core/bindings/src", "sim_mujoco/bindings/src"]
 rootPackage = "nativekit.sim"
-dependencies = ["haxeon-platform", "scenekit", "spatialkit"]
+dependencies = ["haxeon-platform", "materia-scene", "materia-spatial"]
 
 [package]
 name = "materia-sim"
@@ -16,16 +16,16 @@ library = "nativekit_sim_core"
 interface = "NativeKitSim"
 depends = ["NativeKitScene"]
 dependencyHxi = [
-  "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
+  "${workspace}/core/scene/scene/bindings/nativekit-scene.hxi",
   "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
 ]
 includes = [
   "sim_core/include",
-  "${workspace}/core/scenekit/scene/include",
+  "${workspace}/core/scene/scene/include",
   "${workspace}/haxeon/vendor/nativekit/include",
 ]
 excludeHeaders = [
-  "${workspace}/core/scenekit/scene/include/nativekit_scene.h",
+  "${workspace}/core/scene/scene/include/nativekit_scene.h",
   "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
 ]
 
@@ -36,19 +36,19 @@ library = "nativekit_sim_mujoco"
 interface = "NativeKitSimMujoco"
 depends = ["NativeKitSim"]
 dependencyHxi = [
-  "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
+  "${workspace}/core/scene/scene/bindings/nativekit-scene.hxi",
   "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
   "sim_core/bindings/nativekit-sim.hxi",
 ]
 includes = [
   "sim_mujoco/include",
   "sim_core/include",
-  "${workspace}/core/scenekit/scene/include",
+  "${workspace}/core/scene/scene/include",
   "${workspace}/haxeon/vendor/nativekit/include",
 ]
 excludeHeaders = [
   "sim_core/include/nativekit_sim.h",
-  "${workspace}/core/scenekit/scene/include/nativekit_scene.h",
+  "${workspace}/core/scene/scene/include/nativekit_scene.h",
   "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
 ]
 

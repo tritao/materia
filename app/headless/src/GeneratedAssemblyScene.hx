@@ -6,8 +6,8 @@ import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.process.foam.WireCutJob;
 import materia.project.PatternTexture;
 import materia.project.RobotMotionTrack;
+import materia.project.scene.SceneObjectData;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
 import toolpathkit.motion.CncJob;
 
 class GeneratedAssemblyScene {

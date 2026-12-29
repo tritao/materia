@@ -1,23 +1,23 @@
 package materia.cad.modeling;
 
-import kinematicskit.ClosureTask;
-import kinematicskit.DampedLeastSquares;
-import kinematicskit.FrameOrientation;
-import kinematicskit.FrameTask;
-import kinematicskit.KinematicProblem;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
-import kinematicskit.KinematicStatus;
-import kinematicskit.SolverWorkspace;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.JointDetents;
-import spatialkit.LengthUnit;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.kinematics.ClosureTask;
+import materia.kinematics.DampedLeastSquares;
+import materia.kinematics.FrameOrientation;
+import materia.kinematics.FrameTask;
+import materia.kinematics.KinematicProblem;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
+import materia.kinematics.KinematicStatus;
+import materia.kinematics.SolverWorkspace;
+import materia.spatial.LengthUnit;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Why a drag update stopped where it did. */
 enum abstract AssemblyDragStatus(String) to String {

@@ -10,7 +10,7 @@ dependencies = [
   "materia-framing",
   "materia-framing-authoring",
   "materia-framing-geometry",
-  "projectkit.scene",
+  "materia-project-scene",
 ]
 
 [package]

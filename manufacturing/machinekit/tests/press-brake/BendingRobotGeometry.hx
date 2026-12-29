@@ -9,7 +9,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.Frame;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Robot geometry for the installed tool, shared by press reach and table handling. */
 class BendingRobotGeometry {

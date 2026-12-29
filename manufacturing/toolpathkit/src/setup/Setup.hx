@@ -1,6 +1,6 @@
 package toolpathkit.setup;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;

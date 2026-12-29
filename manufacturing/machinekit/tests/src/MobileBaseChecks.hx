@@ -93,7 +93,7 @@ class MobileBaseChecks {
     }
     near(robot.wheelSpeed(), 13.71, "the wheels turn at most about 13.7 rad/s", 0.01);
     near(robot.wheelSpeed() * drive.wheelRadius, 1.03, "which is about 1 m/s on the ground", 0.01);
-    final envelope = kinematicskit.UnicycleEnvelope(robot.wheelSpeed() * drive.wheelRadius, drive.trackWidth);
+    final envelope = materia.kinematics.UnicycleEnvelope(robot.wheelSpeed() * drive.wheelRadius, drive.trackWidth);
     final bounded = envelope.constrain(MobileBaseFixture.MAX_LINEAR_SPEED, MobileBaseFixture.MAX_ANGULAR_SPEED);
     if (Math.abs(bounded.linear) + Math.abs(bounded.angular) * drive.trackWidth / 2
       > robot.wheelSpeed() * drive.wheelRadius + 1e-12) {

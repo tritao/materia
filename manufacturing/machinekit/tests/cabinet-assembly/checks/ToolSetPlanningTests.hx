@@ -4,7 +4,7 @@ import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
-import spatialkit.Quat;
+import materia.spatial.Quat;
 
 /** Declared changer mounts and fitted tool frames, without BRep or dynamics. */
 class ToolSetPlanningTests {

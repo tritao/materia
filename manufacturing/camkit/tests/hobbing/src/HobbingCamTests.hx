@@ -7,7 +7,7 @@ import gearkit.HobDesign;
 import gearkit.Involute;
 import materia.motion.program.MotionOp;
 import materia.motion.trajectory.Trajectory;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.motion.ToolpathChannels;
 import toolpathkit.motion.ToolpathLowering;

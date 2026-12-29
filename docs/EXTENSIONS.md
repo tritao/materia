@@ -4,16 +4,16 @@ Materia separates its core kernels (`core/`) from concrete domain kits (`aec/`, 
 
 ## 1. Headless Extensions (`MateriaExtension` & `ExtensionCatalog`)
 
-- **Core contract (`core/componentkit/commands/src/ExtensionCatalog.hx`):**
+- **Core contract (`core/component/commands/src/ExtensionCatalog.hx`):**
   - `MateriaExtension` lets a domain kit or external plugin contribute:
     - `partExtensions()` (`materia.cad.parametric.PartHxonExtension`) for `.part.hxon` blocks, parameter edits, and material queries.
-    - `registerBlueprints(registry)` (`componentkit.ComponentRegistry`) for ADR-006 parametric components.
+    - `registerBlueprints(registry)` (`materia.component.ComponentRegistry`) for ADR-006 parametric components.
     - `commandDomains()` and `sessionCommandDomains(access)` for MCP / JSON-RPC command domains.
     - `capabilities()` (`ExtensionCapability`) for strongly typed domain capabilities (e.g. `materia.arch.BuildingExtension`) without coupling `core/` to upper kits.
-  - `manifest()` (`componentkit.extensions.ExtensionManifest`) gives the extension's `id`, `version`, `displayName`, and `dependsOn`. By default it holds only the `id()`.
+  - `manifest()` (`materia.component.extensions.ExtensionManifest`) gives the extension's `id`, `version`, `displayName`, and `dependsOn`. By default it holds only the `id()`.
   - `ExtensionCatalog` is immutable. `withExtension(ext)` and `withAll(extensions)` return a new catalog, so hosts and tests never share one by accident.
     - Extensions are kept in dependency order: each comes after those in its `dependsOn`, and otherwise in the order given. An extension whose id is already there is left out.
-    - A missing dependency or a cycle throws, naming the extensions involved (`componentkit.extensions.ExtensionOrder`).
+    - A missing dependency or a cycle throws, naming the extensions involved (`materia.component.extensions.ExtensionOrder`).
     - `ExtensionCatalog.empty()` has no extensions, and `DocumentKindExtension` wraps one document kind. The `.job.hxon` kinds and their post-processors are in `manufacturing/jobs` (`materia-jobs`).
     - A `DocumentKindContribution` that runs a timed process implements `estimateCycleTime`, which the verification gate sums against its budget.
     - It exposes `parsePart`, `registerBlueprints`, `commandDomains`, `sessionCommandDomains`, and `capabilities` over all its extensions. `capabilitiesMatching(cap -> cap as? MyCapability)` returns the capabilities of one type.

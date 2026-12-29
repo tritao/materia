@@ -1,9 +1,9 @@
 package materia.sheet;
 
+import materia.material.MaterialDef;
 import materia.sheet.SheetPolygon.SheetRemnant;
 import materia.sheet.SheetPolygon.SheetShape;
 import materia.sheet.SheetPolygon.SheetShapePlacement;
-import materialkit.MaterialDef;
 import std.text.StringBuilder;
 
 /** Independent polygon validation for version-2 free-form layouts; no nesting heuristic is trusted here. */
@@ -126,7 +126,7 @@ class SheetFreeLayout {
         throw "Free-form plan is stale: stock specification changed";
       }
       var known = false;
-      try known = materialkit.MaterialLibrary.get(stock.materialId) != null catch (_:Exception) {
+      try known = materia.material.MaterialLibrary.get(stock.materialId) != null catch (_:Exception) {
         // Not in built-in library; customMaterials are checked next before throwing.
       }
       if (customMaterials != null) {

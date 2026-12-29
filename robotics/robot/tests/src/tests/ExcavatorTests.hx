@@ -25,10 +25,10 @@ import materia.robot.skill.SkillRunner;
 import materia.robot.skill.SkillStatus;
 import materia.robot.tool.Tool;
 import materia.robot.tool.ToolGeometry;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /**

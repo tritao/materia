@@ -1,7 +1,7 @@
 package materia.process.screwdriving.simulation;
 
 import materia.process.screwdriving.ScrewdrivingMotion;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * Solver-free constant-attitude motion for planning. The optional planner

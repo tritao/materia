@@ -21,7 +21,7 @@ import materia.robot.model.JointType;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /** Ownership of a physically consumed prefix is independent of HOLD state. */

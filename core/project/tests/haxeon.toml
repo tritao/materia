@@ -1,0 +1,14 @@
+entry = "ProjectKitTests"
+dependencies = [
+  "haxeon-mcp",
+  "materia-drawing",
+  "materia-material",
+  "materia-project",
+  "materia-project-commands",
+  "materia-project-drawing",
+  "materia-project-presentation",
+  "materia-project-scene",
+]
+
+[package]
+name = "materia-project-tests"

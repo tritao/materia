@@ -3,7 +3,7 @@ import camkit.CamContour;
 import camkit.CamJob;
 import camkit.CamSheetOrder;
 import camkit.CamSheetOrder.CamSheetOperation;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.CutMoves;
 import stockkit.Stock;
 import stockkit.StockLattice;

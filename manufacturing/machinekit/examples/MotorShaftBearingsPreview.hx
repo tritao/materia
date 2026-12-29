@@ -10,7 +10,7 @@ import materia.cad.parametric.InstanceElement;
 import materia.cad.parametric.TypedProperty;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.bytes.Bytes;
 
 /** Materia project entrypoint for the MachineKit motor/shaft/bearing assembly. */

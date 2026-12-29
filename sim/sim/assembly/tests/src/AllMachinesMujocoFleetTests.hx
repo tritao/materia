@@ -1,4 +1,4 @@
-import componentkit.ComponentRegistry;
+import materia.component.ComponentRegistry;
 import machinekit.blueprints.MachineKitBlueprints;
 import materia.sim.assembly.AssemblyArticulationCompiler;
 import materia.sim.assembly.AssemblyMjcf;
@@ -8,9 +8,9 @@ import materia.sim.assembly.AssemblySimModel.AssemblyBackend;
 import materia.sim.assembly.AssemblySimModel.AssemblyCollisionMode;
 import materia.sim.assembly.AssemblySimModel.AssemblyJointKind;
 import nativekit.sim.MotionType;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentLockfile;
-import projectkit.authoring.PurePartComponent;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentLockfile;
+import materia.project.authoring.PurePartComponent;
 import std.test.Expect;
 
 private struct FleetPartBundle {

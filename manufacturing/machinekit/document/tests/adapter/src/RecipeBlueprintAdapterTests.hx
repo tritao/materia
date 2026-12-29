@@ -1,9 +1,9 @@
 package machinekit.document;
 
 import materia.cad.parametric.BlueprintCompiler;
-import componentkit.Blueprint;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
 import machinekit.assembly.MotorPlate;
 import machinekit.blueprints.XyzStageBlueprint;
 import machinekit.component.ComponentParameter;
@@ -15,7 +15,7 @@ import machinekit.document.RecipeBlueprintAdapter;
 import machinekit.standard.FlatWasher;
 import machinekit.standard.HexBolt;
 import machinekit.transmission.SpurGear;
-import projectkit.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly;
 import std.expression.Value;
 import std.test.Expect;
 import std.test.TestCase;

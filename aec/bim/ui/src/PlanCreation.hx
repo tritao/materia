@@ -6,8 +6,8 @@ import materia.arch.Plan;
 import materia.arch.PlanDrawing;
 import materia.bim.ui.FloorPlanEdit.PlanFrame;
 import haxeon.ui.Rect;
-import projectkit.drawing.DrawingSnap;
-import projectkit.drawing.DrawingSnap.SnapTarget;
+import materia.project.drawing.DrawingSnap;
+import materia.project.drawing.DrawingSnap.SnapTarget;
 import std.Observable;
 
 /** The run that the Cabinets tool places at the pointer, with its clearance from the services of the building. */

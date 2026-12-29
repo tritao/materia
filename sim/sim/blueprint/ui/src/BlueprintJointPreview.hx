@@ -1,8 +1,8 @@
 package materia.sim.blueprint.ui;
 
+import materia.project.authoring.ComponentAssembly.AssemblyMate;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.sim.blueprint.ui.BlueprintKinematicController.KinematicJointState;
-import projectkit.authoring.ComponentAssembly.AssemblyMate;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 
 /**
  * Pure kinematic joint preview calculations and mate-override helpers for `BlueprintAssemblySession`.

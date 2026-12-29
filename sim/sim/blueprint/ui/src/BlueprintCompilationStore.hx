@@ -9,12 +9,12 @@ import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintSweepReport;
 import materia.cad.parametric.CompiledBlueprintCache;
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentRegistry;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentProjectDiscovery;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentProjectDiscovery;
 
 /** Result of evaluating and compiling one candidate ADR-006 assembly revision. */
 typedef CompiledRevision = {

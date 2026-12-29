@@ -1,7 +1,7 @@
 entry = "PinPlatePreview"
 sources = ["PinPlatePreview.hx"]
 sourceRoots = ["."]
-dependencies = ["materia-cad", "projectkit"]
+dependencies = ["materia-cad", "materia-project"]
 
 [package]
 name = "pin-plate-fixture"

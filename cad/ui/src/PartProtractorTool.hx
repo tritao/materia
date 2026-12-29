@@ -23,10 +23,10 @@ import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
-import spatialkit.SpatialInference3D;
-import spatialkit.SpatialInference3D.InferenceResult;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Vec3;
+import materia.spatial.SpatialInference3D;
+import materia.spatial.SpatialInference3D.InferenceResult;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** What the protractor waits for next. */

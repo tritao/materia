@@ -37,9 +37,9 @@ import materia.robot.model.RobotModel;
 import materia.robot.model.Transmission;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Kinematics groups, their differentials and the mapping between axes and joints. */

@@ -8,7 +8,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import materia.project.Appearance.Appearances;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 
 /** Builds inspector descriptors against a retained scene and stable object identity. */
 class ScenePropertyProvider {

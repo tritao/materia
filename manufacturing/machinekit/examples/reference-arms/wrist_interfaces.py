@@ -37,7 +37,7 @@ def prepare_catalog(root):
             if port["matingFrame"] is not None and port["geometryStatus"] != "qualified":
                 raise ValueError("Unqualified mating location")
     wire = encode(value, "WristInterfaceCatalog", [root / "ReferenceWristInterfaces.hx",
-                  root.parents[3] / "core/projectkit/src/assembly/AssemblyRecord.hx"])
+                  root.parents[3] / "core/project/src/assembly/AssemblyRecord.hx"])
     data = (json.dumps(wire, allow_nan=False) + "\n").encode()
     target = root / "build/assets/wrist-interfaces.wire.json"
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -57,7 +57,7 @@ def stamp_prepared(root, models=("ur5e", "fairino5_v6")):
             raise ValueError("Source URDF changed before interface preparation")
         manifest["wristInterfaceCatalogSha256"] = digest
         wire = encode(manifest, "ReferenceManifest", [root / "ReferenceRobot.hx",
-                      root.parents[3] / "core/projectkit/src/assembly/AssemblyRecord.hx"])
+                      root.parents[3] / "core/project/src/assembly/AssemblyRecord.hx"])
         (directory / "manifest.json").write_text(json.dumps(manifest, indent=2, allow_nan=False) + "\n")
         (directory / "manifest.wire.json").write_text(json.dumps(wire, allow_nan=False) + "\n")
         print(f"{model}: added wrist interface provenance; source meshes and transforms unchanged")

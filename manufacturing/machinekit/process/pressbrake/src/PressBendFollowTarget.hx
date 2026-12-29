@@ -7,11 +7,11 @@ import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.SheetGrip;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetState;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.process.pressbrake.BendFollowTarget;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** The checked grip follows the physical sheet at the measured ram position, independent of cycle timing. */
 class PressBendFollowTarget implements BendFollowTarget {

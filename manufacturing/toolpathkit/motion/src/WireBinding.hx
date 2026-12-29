@@ -2,7 +2,7 @@ package toolpathkit.motion;
 
 import materia.motion.kinematics.RuledKinematics;
 import materia.motion.kinematics.WireSetKinematics;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.RuledGeometry;
 import toolpathkit.setup.Setup;

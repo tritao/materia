@@ -1,6 +1,6 @@
 package materia.motion.robot;
 
-import kinematicskit.ClearanceMotionEnvelope;
+import materia.kinematics.ClearanceMotionEnvelope;
 import materia.motion.path.PoseMath;
 import materia.motion.path.PosePath;
 import materia.motion.path.PosePrimitive;

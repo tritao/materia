@@ -24,7 +24,7 @@ import haxeon.ui.widgets.ImageView.ImageFit;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.ScopedStyleSheet;
-import projectkit.scene.RepositoryFiles;
+import materia.project.scene.RepositoryFiles;
 
 /**
  * The picture at the top of an example's card: a pre-rendered screenshot of the example or of its family when one ships

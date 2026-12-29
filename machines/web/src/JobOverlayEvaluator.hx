@@ -1,10 +1,10 @@
 package machines.web;
 
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.extensions.DocumentKindContribution;
-import componentkit.extensions.ExtensionCapability;
 import machines.web.MachineCatalog.EmbeddedVariantEntry;
 import machines.web.MachineCatalog.MachineCatalogEntry;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.extensions.DocumentKindContribution;
+import materia.component.extensions.ExtensionCapability;
 import materia.jobs.CamPostProcessor;
 import materia.jobs.JobDocumentCatalog;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
@@ -12,7 +12,7 @@ import materia.jobs.MissionJobExtension.MissionJobAttachment;
 import materia.jobs.PressBrakeJobExtension.PressBrakeJobAttachment;
 import materia.jobs.PrintJobExtension.PrintJobAttachment;
 import materia.jobs.WireCutJobExtension.WireCutJobAttachment;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.Int64;
 import std.document.Document;
 import std.json.JsonField;

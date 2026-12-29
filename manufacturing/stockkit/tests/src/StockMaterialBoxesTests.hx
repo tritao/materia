@@ -1,5 +1,5 @@
 import StockKitNative;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.CutMove;
 import stockkit.Stock;
 import stockkit.StockLattice;

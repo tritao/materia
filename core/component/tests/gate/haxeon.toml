@@ -1,0 +1,5 @@
+entry = "PrototypeGateTests"
+dependencies = ["machinekit-core", "materia-arch", "materia-cad", "materia-component", "materia-project-authoring"]
+
+[package]
+name = "materia-component-prototype-gate"

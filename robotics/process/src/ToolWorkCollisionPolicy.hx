@@ -1,8 +1,8 @@
 package materia.process;
 
-import collisionkit.CollisionMarginClass;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
+import materia.collision.CollisionMarginClass;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
 import materia.robot.collision.CollisionSceneBuilder;
 
 /** Tool clearance keeps the scene margin, with separate margins for named work. */

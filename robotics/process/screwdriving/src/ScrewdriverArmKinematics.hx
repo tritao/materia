@@ -1,7 +1,7 @@
 package materia.process.screwdriving;
 
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
 import materia.robot.kinematics.RobotKinematics;
 import materia.robot.manipulation.KinematicGroup;
 import materia.robot.manipulation.Manipulator;
@@ -61,9 +61,9 @@ class ScrewdriverArmKinematics {
    * The unit direction, in the uncompressed planning frame, in which the bit tip moves per positive metre of feed: the
    * measured tip is that frame plus this axis times the measured feed position.
    */
-  public static function feedAxisAtTip(model:RobotModel, tcp:FrameId, feedId:JointId):spatialkit.Vec3 {
+  public static function feedAxisAtTip(model:RobotModel, tcp:FrameId, feedId:JointId):materia.spatial.Vec3 {
     final compiled = RobotKinematics.compile(model);
-    function tip(feed:Float):spatialkit.Transform3 {
+    function tip(feed:Float):materia.spatial.Transform3 {
       final state = KinematicState(compiled);
       state.q[compiled.dofIndex('$feedId')] = feed;
       return KinematicSnapshot.of(state).framePose(compiled.frameIndex(tcp));

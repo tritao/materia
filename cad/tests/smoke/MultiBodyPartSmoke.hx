@@ -8,9 +8,9 @@ import materia.cad.parametric.CompiledBlueprintCache;
 import materia.cad.parametric.DocumentHxon;
 import materia.cad.parametric.FeatureGraph;
 import materia.cad.parametric.FeatureGraphLowerer;
-import componentkit.ComponentRegistry;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.PurePartComponent;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.PurePartComponent;
 
 /**
  * Multi-body `.part.hxon` parts and master modeling (ROADMAP C-2):

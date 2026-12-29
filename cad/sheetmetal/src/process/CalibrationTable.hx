@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal.process;
 
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Immutable measurements with exact lot, thickness and tool matching; no nearest-entry fallback. */

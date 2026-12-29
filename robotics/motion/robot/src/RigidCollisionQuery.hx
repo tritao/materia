@@ -1,10 +1,10 @@
 package materia.motion.robot;
 
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.DescribedObject;
-import collisionkit.kinematics.ModelBodies;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.DescribedObject;
+import materia.collision.kinematics.ModelBodies;
 
 /**
  * A query-only projection of immutable geometry. Shapes sharing a kinematic

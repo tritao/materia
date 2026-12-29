@@ -1,7 +1,7 @@
 package materia.process;
 
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
 import materia.robot.collision.CollisionSceneBuilder;
 
 /** Handling permissions name physical object sets, never assembly path conventions. */

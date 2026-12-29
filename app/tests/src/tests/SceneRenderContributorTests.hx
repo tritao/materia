@@ -11,7 +11,7 @@ import machinekit.ui.ExtrusionRenderContributor;
 import machinekit.ui.StockSimulationRenderContributor;
 import nativekit.scene.GeometryData;
 import nativekit.scene.NodeId;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /** Verifies `SceneRenderContributor` registration, render sync invocation, and removal/clear/dispose cleanup. */
 class SceneRenderContributorTests {

@@ -10,7 +10,7 @@ import materia.motion.path.WeaveFrame;
 import materia.motion.path.WeavePath;
 import materia.motion.path.WeavePattern;
 import materia.motion.path.WeaveProfile;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 class TurningFrame implements WeaveFrame {
   public function new() {}

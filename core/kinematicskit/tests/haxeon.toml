@@ -1,6 +1,0 @@
-entry = "KinematicsKitTests"
-sourceRoots = ["src", "step-limits"]
-dependencies = ["kinematicskit"]
-
-[package]
-name = "kinematicskit-tests"

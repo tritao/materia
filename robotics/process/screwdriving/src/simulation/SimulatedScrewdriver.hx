@@ -17,9 +17,9 @@ import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationObjectFixture;
 import materia.robot.simulation.SimulationStepObserver;
 import materia.robot.tool.ScrewdriverContract;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Starting head/socket frame (+Z into the screw), body pose and lead-in point, following the live work in metres. */

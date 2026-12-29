@@ -6,7 +6,7 @@ import materia.motion.kinematics.KinematicsSolver;
 import materia.motion.kinematics.PathRequest;
 import materia.motion.kinematics.Twist6;
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Joint-program planning for machines without a Cartesian tool frame. */
 class JointKinematics implements KinematicsSolver {

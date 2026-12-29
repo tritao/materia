@@ -5,8 +5,8 @@ import materia.process.session.MissionPerception;
 import materia.process.session.MissionPlayer;
 import materia.robot.simulation.SimulationStepObserver;
 import materia.sim.runtime.SimulatedCameras;
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 import std.Int64;
 import std.bytes.Bytes;
 

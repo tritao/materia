@@ -6,7 +6,7 @@ import materia.motion.path.OrientationPolicy;
 import materia.motion.robot.CartesianCandidateSampler.LatticeCandidate;
 import materia.motion.robot.ExternalAxisGrid.ExternalAxisRange;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Orientation lattice resolution and optional joint jump/interval bounds for `SerialCandidateSampler.sample`. */
 typedef SerialSamplingOptions = {

@@ -3,7 +3,7 @@ package materia.robot.navigation;
 import materia.robot.localization.LocalizationQuality;
 import materia.robot.localization.LocalizationState;
 import materia.robot.perception.PerceptionSnapshot;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /**
  * Goal-level layer over a Planner and Navigation path follower. It refreshes

@@ -18,10 +18,10 @@ import materia.cad.ui.PartTapeMeasureTool;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.editing.EditorDocument;
-import projectkit.authoring.AssemblyMassEvaluator;
-import projectkit.authoring.PurePartComponent;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Vec3;
+import materia.project.authoring.AssemblyMassEvaluator;
+import materia.project.authoring.PurePartComponent;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Vec3;
 
 /** Tracks S-6, S-8 and S-2: the tape measure and its guides, the paint bucket, and the push/pull and offset handles. */
 class TapeAndPaintSmoke {
@@ -223,7 +223,7 @@ class TapeAndPaintSmoke {
     final tool = PartMaterialDropper.of(scene) ?? throw Exception("No dropper");
     check(tool.begin(), "the dropper starts");
     final all = tool.swatches();
-    check(all.length == materialkit.MaterialLibrary.all().length && all.length > 40, "every library material");
+    check(all.length == materia.material.MaterialLibrary.all().length && all.length > 40, "every library material");
     for (category in PartMaterialDropper.categories()) check(tool.swatches(category).length > 0, 'some $category');
     final expected = [
       "aluminium" => "Metal",
@@ -275,7 +275,7 @@ class TapeAndPaintSmoke {
     same(material("base"), "stainless-304", "the base's new material");
     same(material("lid"), "aluminium", "the lid keeps its material");
     same(part.current.partDocument?.part?.material, "abs-black", "the part keeps its material");
-    near(materialkit.MaterialLibrary.densityKgPerM3(material("base")), 8000.0, "the base's density");
+    near(materia.material.MaterialLibrary.densityKgPerM3(material("base")), 8000.0, "the base's density");
     check(!PartMaterialDropper.applyToPart(part, "brass", "handle").isOk(), "an unknown body");
     check(owner.undo() && owner.undo() && part.current.source == before && !owner.canUndo, "one undo for each body");
   });

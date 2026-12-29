@@ -1,13 +1,13 @@
 rootPackage = "materia.bim.ifc"
 entry = "materia.bim.ifc.Main"
 dependencies = [
-  "drawingkit",
   "haxeon-document",
   "materia-arch",
   "materia-bim",
   "materia-bim-core",
   "materia-bim-geometry",
   "materia-cad",
+  "materia-drawing",
   "materia-framing",
   "materia-framing-authoring",
   "materia-framing-geometry",

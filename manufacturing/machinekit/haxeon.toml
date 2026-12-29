@@ -1,6 +1,5 @@
 rootPackage = "machinekit.assembly"
 dependencies = [
-  "componentkit",
   "machinekit-catalog",
   "machinekit-component",
   "machinekit-core",
@@ -11,10 +10,11 @@ dependencies = [
   "machinekit-standard",
   "machinekit-transmission",
   "materia-cad",
-  "materialkit",
-  "projectkit",
-  "projectkit.authoring",
-  "spatialkit",
+  "materia-component",
+  "materia-material",
+  "materia-project",
+  "materia-project-authoring",
+  "materia-spatial",
 ]
 
 [package]

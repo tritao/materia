@@ -6,16 +6,16 @@ import materia.cad.ui.MechanicalDrawingSession;
 import materia.cad.ui.MechanicalDrawingSession.DraggableAnnotationRef;
 import materia.cad.ui.MechanicalDrawingSession.DrawingPartInput;
 import materia.cad.ui.MechanicalDrawingSession.DrawingSceneSource;
-import componentkit.commands.BlueprintAssemblyExport;
-import drawingkit.SheetAnnotations.SectionCutSpec;
-import drawingkit.SheetDxf;
-import drawingkit.SheetPdf;
-import drawingkit.SheetSvg;
-import drawingkit.dxf.DxfReader;
-import projectkit.drawing.DrawingProjection;
-import projectkit.drawing.DrawingProjection.DrawingSectionSpec;
-import projectkit.drawing.HoleCalloutExtractor;
-import projectkit.drawing.MechanicalDrawingDocument;
+import materia.component.commands.BlueprintAssemblyExport;
+import materia.drawing.SheetAnnotations.SectionCutSpec;
+import materia.drawing.SheetDxf;
+import materia.drawing.SheetPdf;
+import materia.drawing.SheetSvg;
+import materia.drawing.dxf.DxfReader;
+import materia.project.drawing.DrawingProjection;
+import materia.project.drawing.DrawingProjection.DrawingSectionSpec;
+import materia.project.drawing.HoleCalloutExtractor;
+import materia.project.drawing.MechanicalDrawingDocument;
 
 /**
  * Part drawings: section and detail views, GD&T frames, surface finish and datum symbols, annotation hit-testing and drags
@@ -201,7 +201,7 @@ class DrawingsWave3Tests {
 
 private class TestWave3SceneSource implements DrawingSceneSource {
   public function new(final shape:materia.cad.Shape,
-      final features:projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata) {}
+      final features:materia.project.drawing.HoleCalloutExtractor.DrawingFeatureMetadata) {}
 
   public function drawingPartKey():Null<String> return "bh01-v1";
 

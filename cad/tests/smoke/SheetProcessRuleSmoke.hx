@@ -21,7 +21,7 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Production Process-rule feature rebuilding, calibrated development and current-format persistence. */
 class SheetProcessRuleSmoke {

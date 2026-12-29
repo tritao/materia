@@ -21,9 +21,9 @@ import materia.motion.path.PoseMath;
 import materia.motion.robot.EaikKinematics;
 import materia.motion.robot.ManipulatorKinematics;
 import materia.process.session.MissionPlayer;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 import materia.robot.world.RobotWorld;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 private class OverheadArmSceneFixture extends Gantry {
   public static inline final TABLE_TOP:Float = 800;
@@ -300,11 +300,11 @@ private class OverheadArmSceneFixture extends Gantry {
     // Fitted gantry hardware has a nominal 3 mm gap. A stated 2 mm planning
     // margin leaves positive room for the continuous displacement certificate.
     final scene = mission.collisionScene(cast(solver.manipulator, materia.robot.manipulation.Manipulator), []);
-    scene.description.setGroupMargins(collisionkit.CollisionMarginClass.Tool,
-      collisionkit.CollisionMarginClass.Air,
+    scene.description.setGroupMargins(materia.collision.CollisionMarginClass.Tool,
+      materia.collision.CollisionMarginClass.Air,
       0.002,
       0.0005);
-    final clearance = scene.clearance(() -> collisionkit.native.NativeCollisionWorld());
+    final clearance = scene.clearance(() -> materia.collision.native.NativeCollisionWorld());
     final closest = clearance.closest(entry);
     if (closest != null)
       println('overhead entry clearance: ${closest.a} / ${closest.b}, ${closest.distance} m, requires ${closest.required} m');

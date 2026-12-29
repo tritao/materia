@@ -41,9 +41,9 @@ import materia.robot.runtime.RuntimeRobotAdapter;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.tool.ScrewdriverContract;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Process-owned tool motion, live frames, holding, feedback and stop/resume on both backends. */

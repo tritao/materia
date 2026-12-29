@@ -1,10 +1,10 @@
-import collisionkit.CollisionBuild;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.CollisionBuild;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMargins;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.native.NativeCollisionWorld;
 import machinekit.pressbrake.planning.PressCollisionBody;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.motion.robot.ManipulatorPlannerSpace;
@@ -12,9 +12,9 @@ import materia.robot.collision.CollisionClearance;
 import materia.robot.collision.RobotCollision;
 import materia.robot.collision.RobotCollision.RobotCollisionOptions;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Optional cell fixtures and stock-contact policy for reach clearance checks. */
 typedef BendingReachClearanceOptions = {

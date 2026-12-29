@@ -1,0 +1,6 @@
+entry = "NativeKinematicsTests"
+sourceRoots = ["src", "step-limits"]
+dependencies = ["materia-kinematics-native"]
+
+[package]
+name = "materia-kinematics-native-tests"

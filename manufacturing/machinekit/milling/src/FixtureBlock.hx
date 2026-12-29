@@ -56,7 +56,7 @@ class FixtureBlock extends MachineComponent {
       ],
       v -> FixtureBlock(v.number("width"), v.number("depth"), v.number("height")),
       false, {materialInDesignation: true})
-      .numbered(v -> 'FIXTURE-BLOCK-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
+      .numbered(v -> 'FIXTURE-BLOCK-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materia.material.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
       .procured(_ -> Make("machining")));
   }
 

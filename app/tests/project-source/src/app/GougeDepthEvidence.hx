@@ -215,9 +215,9 @@ class GougeDepthEvidence {
       final goal = Stock.box(lattice, -0.005, -0.005, -0.01, 0.005, 0.005, 0.0);
       raw.cut([
         stockkit.CutMove(tool,
-          stockkit.CutMotion.Path(toolpathkit.geometry.PathGeometry.Line(spatialkit.Vec3(-0.003, 0.0,
+          stockkit.CutMotion.Path(toolpathkit.geometry.PathGeometry.Line(materia.spatial.Vec3(-0.003, 0.0,
           -depth),
-          spatialkit.Vec3(0.003, 0.0, -depth))),
+          materia.spatial.Vec3(0.003, 0.0, -depth))),
           toolpathkit.path.MoveKind.Cut,
           0,
           toolpathkit.path.Provenance.cam(0))

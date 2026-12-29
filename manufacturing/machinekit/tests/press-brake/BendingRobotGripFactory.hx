@@ -8,13 +8,13 @@ import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.robotics.EndEffector;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.collections.ReadonlyArray;
 
 /** Bind the actual mounted tool and robot placement to each authored press setup. */
 class BendingRobotGripFactory implements BendingGripCheckFactory {
   final ready:Array<Float>;
-  final fixtures:Null<collisionkit.CollisionDescription>;
+  final fixtures:Null<materia.collision.CollisionDescription>;
   final initialFaceAUp:Null<Bool>;
   final checks:Array<BendingRobotGripCheck> = [];
   final approaches:Array<{setup:BendSetupResult, previous:SheetGrip, next:SheetGrip, q:Null<Array<Float>>}> = [];
@@ -22,7 +22,7 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
 
   public function new(final mounted:EndEffector, final arm:Manipulator, ready:Array<Float>,
       final baseFromPress:Transform3,
-      final gripFromTcp:Transform3, ?fixtures:collisionkit.CollisionDescription, ?initialFaceAUp:Bool) {
+      final gripFromTcp:Transform3, ?fixtures:materia.collision.CollisionDescription, ?initialFaceAUp:Bool) {
     this.ready = ready.copy();
     this.fixtures = fixtures;
     this.initialFaceAUp = initialFaceAUp;
@@ -58,7 +58,7 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
     for (check in checks) {
       if (check.strokeFor(step.setup, step.grip, step.gauge) != null) {
         var q:Null<Array<Float>> = null;
-        try q = check.clampApproach(sheet, step, previous, entry) catch (_:materialkit.sheetmetal.SheetDiagnosis) {
+        try q = check.clampApproach(sheet, step, previous, entry) catch (_:materia.material.sheetmetal.SheetDiagnosis) {
           // Cache unreachable or invalid approach transitions as null.
         }
         approaches.push({setup: step.setup, previous: previous, next: step.grip, q: q});

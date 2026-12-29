@@ -4,15 +4,15 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.Shape;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import projectkit.commands.DrawingCommandHandler.DrawingAssemblyInput;
-import projectkit.commands.DrawingCommandHandler.DrawingPartInput;
-import projectkit.commands.DrawingCommandHandler.DrawingSourceProvider;
-import projectkit.commands.ProjectCommandHandler;
-import projectkit.drawing.HoleCalloutExtractor;
+import materia.project.commands.DrawingCommandHandler.DrawingAssemblyInput;
+import materia.project.commands.DrawingCommandHandler.DrawingPartInput;
+import materia.project.commands.DrawingCommandHandler.DrawingSourceProvider;
+import materia.project.commands.ProjectCommandHandler;
+import materia.project.drawing.HoleCalloutExtractor;
 
 /**
  * Adapter bridging `CadCommandHandler` and `ProjectCommandHandler` into the generic
- * `projectkit.commands.DrawingCommandHandler` (`cad.export_drawing`).
+ * `materia.project.commands.DrawingCommandHandler` (`cad.export_drawing`).
  */
 class CadDrawingSourceProvider implements DrawingSourceProvider {
 

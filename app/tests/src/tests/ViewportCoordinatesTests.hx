@@ -40,7 +40,7 @@ import nativekit.scene.SceneView;
     return style;
   }
   static function sectionInspection(events:EventPump):Void {
-    final scene = EditorScene([projectkit.scene.SceneObjectData {
+    final scene = EditorScene([materia.project.scene.SceneObjectData {
       id = "part",
       label = "Part",
       type = "rectangle",
@@ -68,7 +68,7 @@ import nativekit.scene.SceneView;
       occurrences: [{id: "part", definition: "part", initialPose: materia.assembly.AssemblyFrames.identity()}],
       joints: []
     };
-    var record = projectkit.presentation.Presentations.assembled(definition);
+    var record = materia.project.presentation.Presentations.assembled(definition);
     viewport.setPresentation(record, definition, null, 1);
     viewport.preparePresentationFrame();
     viewport.onSectionEdit = planes -> {
@@ -179,7 +179,7 @@ import nativekit.scene.SceneView;
 
   /** The checks on a runtime the caller started, so another entry can run them inside its own. */
   public static function run(events:EventPump):Void {
-    final scene = EditorScene([projectkit.scene.SceneObjectData {
+    final scene = EditorScene([materia.project.scene.SceneObjectData {
       id = "target",
       label = "Target",
       type = "rectangle",

@@ -10,7 +10,7 @@ import materia.framing.RoofPanelLayout;
 import materia.framing.RoomCourse;
 import materia.framing.SteelPreset;
 import materia.framing.authoring.FramingAuthoring;
-import supplykit.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyAccounting.QuantityBasis;
 
 /** Snapshot of a building's geometry, framing, enclosure, fitout, and service takeoffs. No live plan references. */
 class HousingMeasures {

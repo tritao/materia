@@ -51,9 +51,9 @@ import materia.robot.simulation.SimulationTruthLocalization;
 import materia.robot.skill.Skill;
 import materia.robot.skill.SkillRunner;
 import materia.robot.skill.SkillStatus;
-import spatialkit.Pose2;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Pose2;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import std.thread.Guarded;
 

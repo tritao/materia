@@ -5,9 +5,10 @@ import materia.arch.Plan;
 import materia.arch.WindowBlueprint.WindowBlueprintParams;
 import materia.bim.ui.HxonCodePanel;
 import materia.building.SiteDocument;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.drawing.MechanicalDrawingDocument;
-import projectkit.scene.RepositoryFiles;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.drawing.MechanicalDrawingDocument;
+import materia.project.scene.RepositoryFiles;
+import materia.supply.SupplyCatalog;
 import std.document.DocumentVariant;
 import std.document.ImportResolver;
 import std.fs.Files;
@@ -15,7 +16,6 @@ import std.fs.Path;
 import std.schema.HxonCodeHints;
 import std.schema.HxonCodeIndex;
 import std.schema.Schema;
-import supplykit.SupplyCatalog;
 
 /** What the Code panel says about HXON text, and what it offers at the caret via `std.schema.HxonAssist`. */
 class HxonCodeHintsTests {
@@ -246,7 +246,7 @@ Building "House" #1 {
       ?? throw Exception("Missing hover on Site platform.edge");
     has(edgeHover.detail, "one of vertical, batter, retained");
 
-    // 3. `SupplyCatalog` schema (`supplykit.SupplyCatalog.schema()`).
+    // 3. `SupplyCatalog` schema (`materia.supply.SupplyCatalog.schema()`).
     final supplyCode = HxonCodeState(SupplyCatalog.schema().unwrap());
     final supplySrc = 'SupplyCatalog "PT" #cat1 {\n'
       + '  supplier "Iberia" #sup_pt { country = "PT" }\n'

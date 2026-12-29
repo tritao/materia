@@ -110,7 +110,7 @@ import materia.robot.world.RobotWorld;
               final name = missing[index];
               final object = simulation.environmentObject("project:" + name);
               if (object == null) throw 'Supply failure lost screw $name';
-              object.setPoseForNextTick(spatialkit.Transform3(3 + index * 0.1, 3, 0.3));
+              object.setPoseForNextTick(materia.spatial.Transform3(3 + index * 0.1, 3, 0.3));
             }
           }
           final initialPlate = fastening.assemblyParts.get("project:work/plate");
@@ -173,7 +173,7 @@ import materia.robot.world.RobotWorld;
               });
               // Remove the released, detected plate before the fixture wait consumes that presence.
               if (plate != null && detected) {
-                plate.setPoseForNextTick(spatialkit.Transform3(3, 3, 0.3));
+                plate.setPoseForNextTick(materia.spatial.Transform3(3, 3, 0.3));
                 fixtureFaultInjected = true;
                 printProgress('Assembly fixture plate removed at ${clock.simulationTime()}');
               }
@@ -359,7 +359,7 @@ import materia.robot.world.RobotWorld;
         origin:AssemblyFrame):Void {
       final body = AssemblyFrames.compose(origin,
         AssemblyFrames.translation(part.center[0], part.center[1], part.center[2]));
-      part.freeBody().teleport(spatialkit.Transform3(body.x, body.y, body.z, body.qx, body.qy, body.qz, body.qw));
+      part.freeBody().teleport(materia.spatial.Transform3(body.x, body.y, body.z, body.qx, body.qy, body.qz, body.qw));
     }
     stage(plate, seat);
     final housingSeat = mission.assemblyParts.connectorFrame(plate.id, "housingSeat");
@@ -453,7 +453,7 @@ import materia.robot.world.RobotWorld;
       throw "Housing recovery lost its controllers or identified housing";
     }
     final original = handling.simulation.objectPose(housing);
-    housing.setPoseForNextTick(spatialkit.Transform3(3, 3, 0.3));
+    housing.setPoseForNextTick(materia.spatial.Transform3(3, 3, 0.3));
     simulation.step();
     if (!simulation.emergencyStopRobot(handling.robotId())) throw "Handling controller rejected targeted stop";
     for (_ in 0...10) {

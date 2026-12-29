@@ -1,9 +1,9 @@
 import TendingElectricAccessSupport.AccessStation;
 import TendingElectricRecords;
-import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.collision.native.NativeCollisionWorld;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;

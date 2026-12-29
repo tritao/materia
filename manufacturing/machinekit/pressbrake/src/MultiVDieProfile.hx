@@ -1,8 +1,8 @@
 package machinekit.pressbrake;
 
-import drawingkit.dxf.Segment;
 import materia.cad.sheetmetal.WallOutline;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 
 /** Four independent grooves on a square block. The active face is placed at z=0. */
 class MultiVDieProfile {

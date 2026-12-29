@@ -2,7 +2,6 @@ entry = "SheetSimulationChecks"
 sourceRoots = ["."]
 outputDir = "../../../../robotics/robot/tests/mujoco/build"
 dependencies = [
-  "drawingkit",
   "haxeon-platform",
   "machinekit-control",
   "machinekit-drive",
@@ -14,13 +13,14 @@ dependencies = [
   "machinekit-robotics",
   "machinekit-welding",
   "materia-cad-sheetmetal",
+  "materia-drawing",
+  "materia-material",
   "materia-motion-robot",
   "materia-process",
   "materia-process-pressbrake",
+  "materia-project-presentation",
   "materia-robot",
   "materia-robot-inference",
-  "materialkit",
-  "projectkit.presentation",
 ]
 
 [package]

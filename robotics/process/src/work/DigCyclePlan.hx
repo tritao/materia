@@ -1,7 +1,7 @@
 package materia.process.work;
 
 import materia.process.path.Toolpath;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** A planned dig cycle's `Toolpath`, plus the sweep to apply to a `HeightMap` once it executes. */
 class DigCyclePlan {

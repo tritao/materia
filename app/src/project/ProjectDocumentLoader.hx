@@ -88,7 +88,7 @@ class ProjectDocumentLoader {
   public static function openDesignVariant(session:ProjectDocumentSession, file:String, ?variantId:String):Bool {
     if (!file.endsWith(".project.hxon")) return tryOpenDesign(session, file);
     final absolute = FileAccess.canonical(file);
-    final opened = switch projectkit.authoring.ProjectFiles.open(absolute) {
+    final opened = switch materia.project.authoring.ProjectFiles.open(absolute) {
       case Ok(files): files;
       case Err(reason): throw Exception('Could not open $absolute: $reason');
     };
@@ -120,7 +120,7 @@ class ProjectDocumentLoader {
     if (project == null) return Err("No declarative design project is open");
     final trimmed = variantId?.trim();
     final requested = trimmed == null || trimmed == "" ? null : trimmed;
-    var selectedVariant:Null<projectkit.authoring.ProjectModel.ProjectVariant> = null;
+    var selectedVariant:Null<materia.project.authoring.ProjectModel.ProjectVariant> = null;
     if (requested != null) {
       selectedVariant = project.variants.find(v -> v.id == requested);
       if (selectedVariant == null && requested != "default") {

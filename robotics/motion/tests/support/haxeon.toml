@@ -10,7 +10,7 @@ dependencies = [
   "materia-robot-core",
   "materia-robot-recording",
   "materia-robot-sim",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

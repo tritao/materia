@@ -10144,7 +10144,7 @@
      "name": "MachineKitBlueprints",
      "kind": "class",
      "file": "manufacturing/machinekit/core/src/blueprints/MachineKitBlueprints.hx",
-     "doc": "Standard registration entry point for all pure-data MachineKit blueprints in `machinekit-core`.\n\nRegisters every reusable building-block, mechanism, and machine blueprint into a host-owned\n`componentkit.ComponentRegistry` with zero native CAD dependency (Host + Wasm-GC safe).",
+     "doc": "Standard registration entry point for all pure-data MachineKit blueprints in `machinekit-core`.\n\nRegisters every reusable building-block, mechanism, and machine blueprint into a host-owned\n`materia.component.ComponentRegistry` with zero native CAD dependency (Host + Wasm-GC safe).",
      "fields": [
       {
        "name": "allDescriptors",
@@ -23009,7 +23009,7 @@
      "name": "MotorDriveFacet",
      "kind": "class",
      "file": "manufacturing/machinekit/core/src/facets/MotorDriveFacet.hx",
-     "doc": "Pure-data motor drive rating facet (`machinekit.motor-rating`).\n\nUses `std.units` (`Power`, `Torque`, `AngularVelocity`, `Voltage`, `Current`) for typed\nengineering calculations while encoding into a standard `componentkit.BlueprintFacet`.",
+     "doc": "Pure-data motor drive rating facet (`machinekit.motor-rating`).\n\nUses `std.units` (`Power`, `Torque`, `AngularVelocity`, `Voltage`, `Current`) for typed\nengineering calculations while encoding into a standard `materia.component.BlueprintFacet`.",
      "fields": [
       {
        "name": "KIND",
@@ -23123,7 +23123,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(series:String, power:Power, ratedTorque:Torque, peakTorque:Torque, ratedSpeed:AngularVelocity, maxSpeed:AngularVelocity, brake:Bool, sealing:String, busVoltage:Null<Voltage> = null, ratedCurrent:Null<Current> = null, shaftPort:Null<String> = null, flangePort:Null<String> = null)",
-       "doc": "Pure-data motor drive rating facet (`machinekit.motor-rating`).\n\nUses `std.units` (`Power`, `Torque`, `AngularVelocity`, `Voltage`, `Current`) for typed\nengineering calculations while encoding into a standard `componentkit.BlueprintFacet`."
+       "doc": "Pure-data motor drive rating facet (`machinekit.motor-rating`).\n\nUses `std.units` (`Power`, `Torque`, `AngularVelocity`, `Voltage`, `Current`) for typed\nengineering calculations while encoding into a standard `materia.component.BlueprintFacet`."
       }
      ]
     },

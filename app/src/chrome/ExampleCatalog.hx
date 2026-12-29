@@ -5,7 +5,7 @@ import app.persistence.ExampleCatalogData;
 import app.persistence.ExampleCatalogData.ExampleCategory;
 import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.project.ExampleLoadJob;
-import projectkit.scene.RepositoryFiles;
+import materia.project.scene.RepositoryFiles;
 #if wasm
 import app.project.BrowserExamples;
 #end

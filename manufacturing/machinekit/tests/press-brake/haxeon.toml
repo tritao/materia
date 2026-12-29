@@ -56,8 +56,6 @@ sources = [
 sourceRoots = ["."]
 dependencies = [
   "cadbridge",
-  "collisionkit-native",
-  "drawingkit",
   "machinekit",
   "machinekit-control",
   "machinekit-drive",
@@ -72,13 +70,15 @@ dependencies = [
   "machinekit-welding",
   "materia-cad",
   "materia-cad-sheetmetal",
+  "materia-collision-native",
+  "materia-drawing",
+  "materia-material",
   "materia-motion-robot",
   "materia-process-pressbrake",
+  "materia-project",
+  "materia-project-presentation",
   "materia-robot",
   "materia-robot-autonomy",
-  "materialkit",
-  "projectkit",
-  "projectkit.presentation",
 ]
 
 [package]

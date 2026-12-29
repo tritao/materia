@@ -4,7 +4,7 @@ import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationRobotSource;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import materia.human.sim.WorkforceSessionProvider;
 import machinekit.process.AssemblyToolRuntimes;
 import machinekit.process.BeltVisuals;
@@ -50,8 +50,8 @@ import materia.process.session.SimulatedTools;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.process.simulation.SimulatedWelder;
 import materia.process.simulation.SimulationWelderSupply;
-import projectkit.scene.ProjectLoadControl;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.ProjectLoadControl;
+import materia.project.scene.SceneObjectData;
 import materia.robot.autonomy.mobile.MobileBase;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.execution.ProcessEventValue;
@@ -66,7 +66,7 @@ import materia.robot.simulation.SimulatedRobotZoneAdapter;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /** Geometry-centred part frame, prepared once for the active simulation configuration. */

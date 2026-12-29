@@ -2,7 +2,7 @@ import gearkit.CircularSpline;
 import gearkit.StrainWaveInput;
 import gearkit.StrainWavePair;
 import gearkit.ToothRegion;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** TD11: the circular spline as a concrete internal tooth (`CircularSpline`, `SampledInternalProfile`). */
 class CircularSplineTests {

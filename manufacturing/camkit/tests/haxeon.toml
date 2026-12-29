@@ -3,10 +3,10 @@ sourceRoots = ["src", "hobbing/src", "nesting", "sheets"]
 dependencies = [
   "camkit",
   "cnckit",
-  "drawingkit",
   "manufacturingkit.sheet",
   "materia-cad",
   "materia-cad-sheetmetal",
+  "materia-drawing",
   "materia-jobs",
   "stockkit",
   "stockkit-cad",

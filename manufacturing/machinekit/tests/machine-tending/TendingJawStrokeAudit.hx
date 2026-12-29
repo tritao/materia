@@ -1,12 +1,12 @@
 import TendingElectricRecords;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
-import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMargins;
+import materia.collision.native.NativeCollisionWorld;
 import materia.project.SceneArtifact.SceneArtifactData;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 typedef TendingFingerEnvelopeCheck = {
   var variant:String;
@@ -206,7 +206,7 @@ class TendingJawStrokeAudit {
         }
         for (b in boxes) pieces.push(points(b));
       } else {
-        pieces.push(spatialkit.ConvexHullVertices.enclosingFromMesh(part.vertices,
+        pieces.push(materia.spatial.ConvexHullVertices.enclosingFromMesh(part.vertices,
           part.vertexCount, 0.001, 0.151).vertices);
       }
       final body = world.addBody(0);

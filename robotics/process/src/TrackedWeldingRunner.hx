@@ -26,8 +26,8 @@ import materia.robot.core.Robot;
 import materia.robot.execution.FiredProcessEvent;
 import materia.robot.manipulation.ClearanceWorld;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 import std.collections.ReadonlyArray;
 

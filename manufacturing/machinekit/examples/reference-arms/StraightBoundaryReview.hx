@@ -66,7 +66,7 @@ class StraightBoundaryReview {
     final coarseStepDeg = StudyInput.number(config, "coarseStepDeg");
     final boundaryToleranceDeg = StudyInput.number(config, "boundaryToleranceDeg");
     final builder = CollisionSceneBuilder(arm, [for (_ in 0...6) 0.0], "arm", marginMm / 1000);
-    final clearance = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
+    final clearance = builder.clearance(() -> materia.collision.native.NativeCollisionWorld());
     final scans:Array<JsonObject> = [];
     var queries = 0;
     {

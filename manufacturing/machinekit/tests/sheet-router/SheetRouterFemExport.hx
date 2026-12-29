@@ -6,7 +6,7 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.DocumentCodec;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import std.json.JsonValue;
 
 /** Geometry-backed inputs for the explicitly reduced SR5 structural screen. */

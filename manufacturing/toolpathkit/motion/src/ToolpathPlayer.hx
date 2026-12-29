@@ -12,8 +12,8 @@ import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionCapabilities.SessionPlanAhead;
 import materia.process.session.SessionMember;
 import materia.robot.runtime.EncoderMonitor;
+import materia.spatial.Vec3;
 import nativekit.sim.SimSession;
-import spatialkit.Vec3;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathProgram;
 

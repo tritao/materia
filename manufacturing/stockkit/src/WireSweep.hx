@@ -1,6 +1,6 @@
 package stockkit;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /**
   A wire piece at the start and end of a move, thickened by its kerf radius.

@@ -1,5 +1,5 @@
 rootPackage = "supplier"
-dependencies = ["machinekit-component", "materia-cad", "projectkit"]
+dependencies = ["machinekit-component", "materia-cad", "materia-project"]
 
 [package]
 name = "provider-fixture"

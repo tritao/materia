@@ -1,9 +1,5 @@
 package materia.cad.modeling;
 
-import kinematicskit.ClosureKind;
-import kinematicskit.JointKind;
-import kinematicskit.KinematicModel;
-import kinematicskit.KinematicModelBuilder;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
@@ -11,10 +7,14 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import spatialkit.Vec3;
+import materia.kinematics.ClosureKind;
+import materia.kinematics.JointKind;
+import materia.kinematics.KinematicModel;
+import materia.kinematics.KinematicModelBuilder;
+import materia.spatial.Vec3;
 
 /**
- * A flattened `AssemblyDefinition` compiled into a `kinematicskit` model.
+ * A flattened `AssemblyDefinition` compiled into a `materia-kinematics` model.
  * Occurrences become bodies (roots placed at their initial pose), tree
  * joints become joints (`parent · parentConnector · motion · childConnector⁻¹`),
  * couplings become shared DOFs, every occurrence connector becomes a frame,

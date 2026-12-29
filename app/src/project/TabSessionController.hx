@@ -14,9 +14,9 @@ import app.session.EditorSessionManager;
 import app.simulation.SimulationSessionController;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.project.AtomicWrite;
-import projectkit.authoring.ProjectEdit;
-import projectkit.authoring.ProjectModel.DocumentKind;
-import projectkit.authoring.ProjectModel.ProjectLink;
+import materia.project.authoring.ProjectEdit;
+import materia.project.authoring.ProjectModel.DocumentKind;
+import materia.project.authoring.ProjectModel.ProjectLink;
 import materia.sim.ui.MissionController;
 import std.fs.Path;
 

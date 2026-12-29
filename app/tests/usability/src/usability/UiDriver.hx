@@ -76,7 +76,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
    */
   public static function openPart(fonts:FontCollection, events:EventPump, directory:String, example:String,
       width:Float, height:Float, ?change:(String) -> String):UiDriver {
-    final source = std.fs.Files.readText(projectkit.scene.RepositoryFiles.resolve(example)).unwrap();
+    final source = std.fs.Files.readText(materia.project.scene.RepositoryFiles.resolve(example)).unwrap();
     final folder = std.fs.Files.canonical(directory).unwrap().toString();
     final copy = folder + "/" + std.fs.Path.of(example).name();
     std.fs.Files.writeText(copy, change == null ? source : change(source)).unwrap();

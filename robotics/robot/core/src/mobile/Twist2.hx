@@ -1,6 +1,6 @@
 package materia.robot.mobile;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Body-frame planar velocity: +X forward, +Y lateral, and +Z yaw rate. */
 class Twist2 {

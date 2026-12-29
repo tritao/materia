@@ -3,10 +3,10 @@ package cadbridge.bim;
 import materia.bim.core.Building;
 import materia.robot.spatial.FrameTransform3;
 import materia.robot.spatial.FrameTree3;
-import spatialkit.LengthUnit;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.LengthUnit;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /**
  * Registers a `materia.bim.core.Building`'s spatial hierarchy

@@ -2,7 +2,7 @@ package materia.robot.simulation;
 
 import materia.robot.autonomy.mobile.MobileBase;
 import materia.robot.core.RobotSnapshot;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /**
  * Ideal rolling-kinematics plant for a differential-drive robot in SimKit.

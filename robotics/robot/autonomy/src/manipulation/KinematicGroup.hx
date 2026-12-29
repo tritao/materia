@@ -1,22 +1,22 @@
 package materia.robot.manipulation;
 
-import kinematicskit.DampedLeastSquares;
-import kinematicskit.DofDampingTask;
-import kinematicskit.FrameTask;
-import kinematicskit.FrameVelocityTask;
-import kinematicskit.JacobianLayout;
-import kinematicskit.KinematicModel;
-import kinematicskit.KinematicProblem;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
-import kinematicskit.KinematicStatus;
-import kinematicskit.LevenbergMarquardt;
-import kinematicskit.PostureTask;
-import kinematicskit.PrioritizedSolver;
-import kinematicskit.RootDampingTask;
-import kinematicskit.RootMotion;
-import kinematicskit.SolverWorkspace;
-import kinematicskit.SwivelTask;
+import materia.kinematics.DampedLeastSquares;
+import materia.kinematics.DofDampingTask;
+import materia.kinematics.FrameTask;
+import materia.kinematics.FrameVelocityTask;
+import materia.kinematics.JacobianLayout;
+import materia.kinematics.KinematicModel;
+import materia.kinematics.KinematicProblem;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
+import materia.kinematics.KinematicStatus;
+import materia.kinematics.LevenbergMarquardt;
+import materia.kinematics.PostureTask;
+import materia.kinematics.PrioritizedSolver;
+import materia.kinematics.RootDampingTask;
+import materia.kinematics.RootMotion;
+import materia.kinematics.SolverWorkspace;
+import materia.kinematics.SwivelTask;
 import materia.robot.core.JointTarget;
 import materia.robot.kinematics.RobotKinematics;
 import materia.robot.manipulation.IkOptions.IkMethod;
@@ -26,8 +26,8 @@ import materia.robot.model.Joint;
 import materia.robot.model.JointId;
 import materia.robot.model.LinkId;
 import materia.robot.model.RobotModel;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import std.thread.ThreadLocal;
 
@@ -496,7 +496,7 @@ class KinematicGroup {
 
   /**
    * A problem over the group's DOFs within their limits, columns in `q`
-   * order: for differential steps (`kinematicskit.native.DifferentialIk`) and
+   * order: for differential steps (`materia.kinematics.native.DifferentialIk`) and
    * other solves the group's own `solve` does not cover.
    */
   public function problem():KinematicProblem return limitedProblem();
@@ -528,7 +528,8 @@ class KinematicGroup {
   }
 
   function run(problem:KinematicProblem, seed:KinematicState,
-      o:IkOptions, method:IkMethod, workspace:SolverWorkspace):kinematicskit.KinematicSolution return switch method {
+      o:IkOptions, method:IkMethod,
+      workspace:SolverWorkspace):materia.kinematics.KinematicSolution return switch method {
         case Reaching:
           LevenbergMarquardt.solve(problem,
             seed, {
@@ -636,7 +637,7 @@ class KinematicGroup {
       o:IkOptions, d:KinematicGroupData, world:Bool = false):FrameTask {
     final pref = o.orientationPreference;
     final preferred = Transform3.from(target.translation(), pref ?? target.rotation());
-    final soft = o.copy().freedom(kinematicskit.FrameOrientation.Full, 0);
+    final soft = o.copy().freedom(materia.kinematics.FrameOrientation.Full, 0);
     final task = world ? FrameTask.atFrame(model,
       flangeFrameIndex,
       preferred,
@@ -644,7 +645,7 @@ class KinematicGroup {
       o.orientationTolerance, {
         extraOffset: o.atFlange ? null : flangeTTcp,
         positionAxes: 0,
-        orientation: kinematicskit.FrameOrientation.Full
+        orientation: materia.kinematics.FrameOrientation.Full
       }) : toolTask(preferred,
       soft,
       d);

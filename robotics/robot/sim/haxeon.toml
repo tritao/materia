@@ -1,12 +1,12 @@
 rootPackage = "materia.robot.simulation"
 dependencies = [
-  "collisionkit",
-  "kinematicskit",
+  "materia-collision",
+  "materia-kinematics",
   "materia-robot-autonomy",
   "materia-robot-core",
+  "materia-scene",
   "materia-sim",
-  "scenekit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]
@@ -25,20 +25,20 @@ depends = ["RobotKitRuntime", "NativeKitSim"]
 dependencyHxi = [
   "../runtime/bindings/robotkit-runtime.hxi",
   "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
-  "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
+  "${workspace}/core/scene/scene/bindings/nativekit-scene.hxi",
   "${workspace}/sim/sim/sim_core/bindings/nativekit-sim.hxi",
 ]
 includes = [
   "../runtime/include",
   "${workspace}/sim/sim/sim_core/include",
-  "${workspace}/core/scenekit/scene/include",
+  "${workspace}/core/scene/scene/include",
   "${workspace}/haxeon/vendor/nativekit/include",
 ]
 excludeHeaders = [
   "../runtime/include/robotkit_runtime.h",
   "${workspace}/sim/sim/sim_core/include/nativekit_sim.h",
   "${workspace}/sim/sim/sim_core/include/nativekit_sim_session.h",
-  "${workspace}/core/scenekit/scene/include/nativekit_scene.h",
+  "${workspace}/core/scene/scene/include/nativekit_scene.h",
   "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
 ]
 sourceLabel = "runtime/bindings/robotkit_simkit_import.h"

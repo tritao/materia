@@ -15,7 +15,7 @@ import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.runtime.RobotRuntimeJointBlueprint;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 import tests.RobotWorldTestSupport.FakeRobot;
 import tests.RobotWorldTestSupport.check;

@@ -4,11 +4,11 @@ import materia.cad.Mesh;
 import materia.cad.ir.FeatureGraphLowerer.LoweredFeatureGraph;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import materia.cad.parametric.BlueprintCompiler.FastPreviewMesh;
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintFeature;
-import componentkit.Blueprint.PartBodySource;
-import componentkit.ComponentRegistry;
-import projectkit.authoring.PurePartComponent;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.PartBodySource;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.PurePartComponent;
 import std.collections.ReadonlyArray;
 import std.expression.Units;
 

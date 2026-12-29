@@ -1,10 +1,10 @@
-import componentkit.commands.BlueprintAssemblyExport;
+import materia.component.commands.BlueprintAssemblyExport;
 import materia.jobs.CamPostProcessor;
-import componentkit.extensions.DocumentKindContribution;
-import componentkit.extensions.ExtensionCapability;
+import materia.component.extensions.DocumentKindContribution;
+import materia.component.extensions.ExtensionCapability;
 import materia.image.ShadedMeshRenderer;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
-import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
+import materia.project.commands.DrawingCommandService.ExportDrawingRequest;
 import std.bytes.Bytes;
 import std.document.Document;
 import std.fs.Files;

@@ -39,7 +39,7 @@ class ComponentRecipeSupport {
         if (!names.exists(name)) {
           if (name != "material" || !allowMaterial) throw 'Unknown component input "$name"';
           final spec = overrides.token(name);
-          materialkit.MaterialLibrary.fromSpec(spec);
+          materia.material.MaterialLibrary.fromSpec(spec);
           result.setToken(name, spec);
         }
       }

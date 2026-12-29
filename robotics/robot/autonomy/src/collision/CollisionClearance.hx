@@ -1,15 +1,15 @@
 package materia.robot.collision;
 
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionViolation;
-import collisionkit.CollisionWorld;
-import collisionkit.DescribedObject;
-import kinematicskit.ClearanceMotionBounds;
-import kinematicskit.ClearanceMotionEnvelope;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMargins;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.CollisionViolation;
+import materia.collision.CollisionWorld;
+import materia.collision.DescribedObject;
+import materia.kinematics.ClearanceMotionBounds;
+import materia.kinematics.ClearanceMotionEnvelope;
 import materia.robot.manipulation.ClearanceChange;
 import materia.robot.manipulation.ClearanceScene;
 import materia.robot.manipulation.ClearanceViolation;
@@ -18,7 +18,7 @@ import materia.robot.manipulation.KinematicGroup;
 import materia.robot.model.CollisionShape;
 import materia.robot.model.LinkId;
 import materia.robot.tool.ConvexSolid;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.collections.ReadonlyArray;
 
 private struct ClearanceWindow {
@@ -44,10 +44,10 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   public private(set) var world:CollisionWorld;
   final reference:Array<Float>;
-  final mapping:collisionkit.kinematics.ModelBodies;
-  var described:Null<collisionkit.CollisionBuild> = null;
-  var snapshot:Null<kinematicskit.KinematicSnapshot> = null;
-  var mechanics:Null<collisionkit.kinematics.ModelBodies> = null;
+  final mapping:materia.collision.kinematics.ModelBodies;
+  var described:Null<materia.collision.CollisionBuild> = null;
+  var snapshot:Null<materia.kinematics.KinematicSnapshot> = null;
+  var mechanics:Null<materia.collision.kinematics.ModelBodies> = null;
   final names:Array<String> = [];
   final bodyLinks:Array<LinkId> = [];
   final corners:Array<Array<Float>> = [];
@@ -63,7 +63,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   /** Exact placement clearance against an authored obstacle description. */
   public static function placementClear(description:CollisionDescription,
-      position:spatialkit.Vec3,
+      position:materia.spatial.Vec3,
       clearance:Float,
       makeWorld:() -> CollisionWorld):Bool {
     final scene = description.copy();
@@ -89,12 +89,12 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   /** Shapes on a named link, with explicit tool identity and margin classes. */
   public static function shapes(link:String, shapes:Array<CollisionShape>, isTool:Bool = false):CollisionDescription {
     final result = CollisionDescription(MARGIN);
-    result.setGroupMargins(collisionkit.CollisionMarginClass.Tool,
-      collisionkit.CollisionMarginClass.Air,
+    result.setGroupMargins(materia.collision.CollisionMarginClass.Tool,
+      materia.collision.CollisionMarginClass.Air,
       MARGIN,
       CONTACT_MARGIN);
     final body = result.addBody(link,
-      isTool ? collisionkit.CollisionMarginClass.Tool : collisionkit.CollisionMarginClass.Installed,
+      isTool ? materia.collision.CollisionMarginClass.Tool : materia.collision.CollisionMarginClass.Installed,
       false);
     for (i in 0...shapes.length) {
       final shape = shapes[i];
@@ -135,7 +135,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       case Convex(points) if (object.inflation == 0):
         return placed(ConvexSolid(points).cornerPoints(), object.offset);
       case _:
-        final bounds = collisionkit.CollisionBounds.of(object.geometry, object.offset, object.inflation);
+        final bounds = materia.collision.CollisionBounds.of(object.geometry, object.offset, object.inflation);
         return bounds.corners();
     }
   }
@@ -145,13 +145,13 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       final data:CollisionDescription,
       reference:Array<Float>,
       final makeWorld:() -> CollisionWorld,
-      ?mapping:collisionkit.kinematics.ModelBodies) {
+      ?mapping:materia.collision.kinematics.ModelBodies) {
     if (arm == null || data == null || reference == null || makeWorld
       == null) {
       throw "Collision clearance needs an arm, a description, a reference configuration and a world";
     }
     this.reference = reference.copy();
-    this.mapping = mapping ?? collisionkit.kinematics.ModelBodies.bind(data,
+    this.mapping = mapping ?? materia.collision.kinematics.ModelBodies.bind(data,
       arm.model, arm.stateOf(reference));
     world = makeWorld();
     resetState();
@@ -183,7 +183,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     final built = data.build(world);
     described = built;
     mechanics = source.copyForDescription(built.description);
-    snapshot = kinematicskit.KinematicSnapshot(source.model);
+    snapshot = materia.kinematics.KinematicSnapshot(source.model);
     for (i in 0...data.bodies.length) {
       if (built.bodies[i] != i) throw "Described clearance requires an initially empty collision world";
       final carrier = descriptionMechanics().carrier(i);
@@ -348,11 +348,11 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     final a = [for (i in 0...objects.length) if (objects[i].name == first || objects[i].member == first) i];
     final b = [for (i in 0...objects.length) if (objects[i].name == second || objects[i].member == second) i];
     if (a.length == 0 || b.length == 0) throw 'Clearance distance needs known objects "$first" and "$second"';
-    final pairs:Array<collisionkit.CollisionPair> = [];
+    final pairs:Array<materia.collision.CollisionPair> = [];
     for (i in a) {
       for (j in b) {
         if (i != j) {
-          pairs.push(collisionkit.CollisionPair(build.objects[i],
+          pairs.push(materia.collision.CollisionPair(build.objects[i],
             build.objects[j],
             build.bodies[objects[i].body],
             build.bodies[objects[j].body]));
@@ -602,19 +602,19 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     };
   }
 
-  function descriptionMechanics():collisionkit.kinematics.ModelBodies {
+  function descriptionMechanics():materia.collision.kinematics.ModelBodies {
     final value = mechanics;
     if (value == null) throw "Collision clearance has no live mechanical mapping";
     return value;
   }
 
-  function descriptionBuild():collisionkit.CollisionBuild {
+  function descriptionBuild():materia.collision.CollisionBuild {
     final built = described;
     if (built == null) throw "Clearance cell description has not been built";
     return built;
   }
 
-  function descriptionSnapshot():kinematicskit.KinematicSnapshot {
+  function descriptionSnapshot():materia.kinematics.KinematicSnapshot {
     final built = snapshot;
     if (built == null) throw "Clearance cell kinematics have not been initialized";
     return built;
@@ -623,7 +623,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   public static function placed(points:ReadonlyArray<Float>, pose:Transform3):Array<Float> {
     final out:Array<Float> = [];
     for (i in 0...(points.length / 3).toInt()) {
-      final p = pose.transformPointVec(spatialkit.Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));
+      final p = pose.transformPointVec(materia.spatial.Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));
       out.push(p.x);
       out.push(p.y);
       out.push(p.z);

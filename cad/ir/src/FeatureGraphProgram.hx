@@ -1,11 +1,11 @@
 package materia.cad.ir;
 
-import componentkit.Blueprint.BlueprintFeature;
 import materia.cad.ir.FeatureGraphCurveOps.HelixPathSpec;
 import materia.cad.ir.FeatureGraphCurveOps.Vec3;
 import materia.cad.ir.FeatureGraphOpBuilders.FeatureGraphBuildState;
 import materia.cad.ir.PartBodyTable.PartBodyHead;
 import materia.cad.ir.PartBodyTable.PartBodyMetadata;
+import materia.component.Blueprint.BlueprintFeature;
 import std.Int64;
 import std.collections.ReadonlyArray;
 import std.json.JsonField;

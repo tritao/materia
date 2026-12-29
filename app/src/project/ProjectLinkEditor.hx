@@ -10,9 +10,9 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import projectkit.authoring.ProjectEdit;
-import projectkit.authoring.ProjectModel.DocumentKind;
-import projectkit.authoring.ProjectModel.ProjectLink;
+import materia.project.authoring.ProjectEdit;
+import materia.project.authoring.ProjectModel.DocumentKind;
+import materia.project.authoring.ProjectModel.ProjectLink;
 import std.Observable;
 import std.fs.Path;
 

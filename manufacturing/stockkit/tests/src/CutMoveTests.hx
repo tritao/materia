@@ -1,7 +1,7 @@
 import camkit.CamContour;
 
 import camkit.CamJob;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.CutMoves;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;

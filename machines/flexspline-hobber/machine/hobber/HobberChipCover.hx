@@ -21,7 +21,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.sheetmetal.SheetEdgeFlangeFeature;
 import materia.cad.sheetmetal.SheetFeature;
 import materia.cad.sheetmetal.SheetMaterial;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 

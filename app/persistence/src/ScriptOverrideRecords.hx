@@ -1,7 +1,7 @@
 package app.persistence;
 
 import materia.project.CanonicalJson;
-import projectkit.scene.ScriptOverrideRecord;
+import materia.project.scene.ScriptOverrideRecord;
 import std.json.Json;
 
 /** Pure JSON encoding and decoding helpers for persisted script-owned scene override records. */

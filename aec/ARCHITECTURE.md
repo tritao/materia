@@ -44,23 +44,23 @@ flowchart TD
   framingauth --> app
 ```
 
-The workspace `[layering]` policy in [materia.workspace.toml](../materia.workspace.toml) enforces this order alongside `core/` packages (`materialkit`, `drawingkit`, `componentkit`, `supplykit`, `projectkit.authoring`, `materia-cad`).
+The workspace `[layering]` policy in [materia.workspace.toml](../materia.workspace.toml) enforces this order alongside `core/` packages (`materia-material`, `materia-drawing`, `materia-component`, `materia-supply`, `materia.project.authoring`, `materia-cad`).
 
 ### Package ownership
 
 | Package | Layer role | Owns | Must not depend on |
 | --- | --- | --- | --- |
-| `materia-terrain` | Site surfaces & geodetic math | Survey frames (`geokit.SurveyFrame`), triangulated terrain, parcel setbacks, polygonal cut/fill earthworks, survey contours | `materia.bim.core`, `materia-cad`, `supplykit` |
-| `materia.bim.core` | Single BIM & Site semantic model | `Building`, `Site`, `SiteReview`, `Storey`, `Space`, `Wall`, `Opening`, `Slab`, `Roof`, `Assembly`, `OrientedBox`, wall network, `QuantitySchedule` | `materia-cad`, `materia-arch`, `materia-framing`, `supplykit` |
-| `materia-arch` | Architectural authoring | HXON binding, spatial topology, constraints and dimension locks, services layout, explicit `FramingExtension` / `FramingDefaults` boundary, `WindowBlueprint` / ADR-006 architectural blueprints (6 components), 2D plan/section/elevation/sheet drawings, schedules, room finishes | `materia-cad`, `materia-framing`, `materia-cabinetry`, `supplykit`, `codes-pt`, project-specific pricing/takeoff |
-| `materia-framing` | Structural framing | Steel section profiles (`steelkit.*`), headless `MemberPose`, stable `PieceIdentity`, `RoofTopology` + `GeneralRoofFraming`, light-gauge steel wall/floor/roof framing, connections, sheathing/board layouts, shop panels, manufacturing audit, bar production plans | `materia-cad`, `materia-arch`, `supplykit`, `codes-pt` |
-| `materia.framing.authoring` | Framing-aware authoring | Interactive steel layout and editing (`SteelLayout`, `SteelFloorLayout`, `SteelRoofLayout`, `SteelSupports`, `SteelEdit`, `SteelTemplates`), panel-attributed `CableRun`, `WorkshopFrame` sheet elevations, `FramingAuthoring` implementation of `materia.arch.FramingExtension`, explicit staged `FramingPipeline` (`Building → Framing → MepRouter`) | `materia-cad`, `supplykit`, `codes-pt`, `materia-building` |
-| `materia-cabinetry` | Millwork & cabinetry | Base cabinet geometry, panel blanks, cut lists, ADR-006 `KitchenCabinetBlueprint` (`cabinetrykit.kitchen-cabinet`) | `materia-cad`, `materia-arch`, `materia-framing`, `supplykit` |
-| `codes-pt` | Jurisdiction compliance | Portuguese building rules (RGEU, RTIEBT, ITED, DL 163/2006, DR 23/95), regional climate/rainfall inputs, permit submission package | `materia-cad`, `materia-framing`, `materia-building`, `supplykit` |
-| `materia-building` | Cross-discipline delivery | Multi-building `Site` HXON authoring (`SiteDocument`, `SiteCheck`, `--check-site`), project measures, building/wall-lining/site budgets delegating to `supplykit.SupplyBudget`, procurement mapping (`supplykit`), quantity accounting/reconciliation, multi-discipline house check, review package export, CLI workflows | `materia-cad`, UI |
+| `materia-terrain` | Site surfaces & geodetic math | Survey frames (`geokit.SurveyFrame`), triangulated terrain, parcel setbacks, polygonal cut/fill earthworks, survey contours | `materia.bim.core`, `materia-cad`, `materia-supply` |
+| `materia.bim.core` | Single BIM & Site semantic model | `Building`, `Site`, `SiteReview`, `Storey`, `Space`, `Wall`, `Opening`, `Slab`, `Roof`, `Assembly`, `OrientedBox`, wall network, `QuantitySchedule` | `materia-cad`, `materia-arch`, `materia-framing`, `materia-supply` |
+| `materia-arch` | Architectural authoring | HXON binding, spatial topology, constraints and dimension locks, services layout, explicit `FramingExtension` / `FramingDefaults` boundary, `WindowBlueprint` / ADR-006 architectural blueprints (6 components), 2D plan/section/elevation/sheet drawings, schedules, room finishes | `materia-cad`, `materia-framing`, `materia-cabinetry`, `materia-supply`, `codes-pt`, project-specific pricing/takeoff |
+| `materia-framing` | Structural framing | Steel section profiles (`steelkit.*`), headless `MemberPose`, stable `PieceIdentity`, `RoofTopology` + `GeneralRoofFraming`, light-gauge steel wall/floor/roof framing, connections, sheathing/board layouts, shop panels, manufacturing audit, bar production plans | `materia-cad`, `materia-arch`, `materia-supply`, `codes-pt` |
+| `materia.framing.authoring` | Framing-aware authoring | Interactive steel layout and editing (`SteelLayout`, `SteelFloorLayout`, `SteelRoofLayout`, `SteelSupports`, `SteelEdit`, `SteelTemplates`), panel-attributed `CableRun`, `WorkshopFrame` sheet elevations, `FramingAuthoring` implementation of `materia.arch.FramingExtension`, explicit staged `FramingPipeline` (`Building → Framing → MepRouter`) | `materia-cad`, `materia-supply`, `codes-pt`, `materia-building` |
+| `materia-cabinetry` | Millwork & cabinetry | Base cabinet geometry, panel blanks, cut lists, ADR-006 `KitchenCabinetBlueprint` (`cabinetrykit.kitchen-cabinet`) | `materia-cad`, `materia-arch`, `materia-framing`, `materia-supply` |
+| `codes-pt` | Jurisdiction compliance | Portuguese building rules (RGEU, RTIEBT, ITED, DL 163/2006, DR 23/95), regional climate/rainfall inputs, permit submission package | `materia-cad`, `materia-framing`, `materia-building`, `materia-supply` |
+| `materia-building` | Cross-discipline delivery | Multi-building `Site` HXON authoring (`SiteDocument`, `SiteCheck`, `--check-site`), project measures, building/wall-lining/site budgets delegating to `materia.supply.SupplyBudget`, procurement mapping (`materia-supply`), quantity accounting/reconciliation, multi-discipline house check, review package export, CLI workflows | `materia-cad`, UI |
 | `materia-bim` / `materia.bim.geometry` | Native BIM geometry | CadKit-backed BIM projection runtime, live model updates, IFC4 export | `materia-building`, `codes-pt` |
 | `materia.framing.geometry` | Native framing geometry | CadKit solids for machined steel members and profiles, two-phase exact `SolidClashReview` | `materia-building`, `codes-pt` |
-| `materia.bim.ifc` | IFC export CLI | Composes `materia-arch`, `materia.framing.authoring`, `materia.bim.geometry`, and `materia.framing.geometry` to export buildings with decomposed framing to IFC4 | `materia-building`, `supplykit` |
+| `materia.bim.ifc` | IFC export CLI | Composes `materia-arch`, `materia.framing.authoring`, `materia.bim.geometry`, and `materia.framing.geometry` to export buildings with decomposed framing to IFC4 | `materia-building`, `materia-supply` |
 
 ### Resolved seam: `materia-arch` and `materia-framing` are independent peers
 
@@ -77,7 +77,7 @@ Do not add `materia-framing` imports to `materia-arch` or `materia-arch` imports
 
 ### 1. `materia-arch` owns architectural authoring and drawings only
 
-`materia-arch` owns HXON source binding, spatial topology, wall/room/opening editing, clear-dimension constraints, services layout, and 2D drawing sheets. It must not import `supplykit`, embed project-specific rate catalogues, compute project budgets, or assemble multi-discipline delivery packages. Those responsibilities live in `materia-building`.
+`materia-arch` owns HXON source binding, spatial topology, wall/room/opening editing, clear-dimension constraints, services layout, and 2D drawing sheets. It must not import `materia-supply`, embed project-specific rate catalogues, compute project budgets, or assemble multi-discipline delivery packages. Those responsibilities live in `materia-building`.
 
 ### 2. `materia.bim.core.Building` is the single BIM semantic model
 
@@ -85,7 +85,7 @@ All headless AEC packages consume or produce `materia.bim.core.Building`. Domain
 
 ### 3. ADR-006 `Blueprint` + struct-derived schemas for reusable components
 
-Reusable architectural components—openings (doors, windows, shading), plumbing and electrical fixtures, cabinets, pre-plumbed service frames, and HVAC/MEP equipment—follow [ADR 006](../core/componentkit/ADR-006-component-model.md) (live on `main` via `componentkit`, `BlueprintCompiler`, `ComponentAssembly`, `ComponentLockfile`, and `arch/src/WindowBlueprint.hx`):
+Reusable architectural components—openings (doors, windows, shading), plumbing and electrical fixtures, cabinets, pre-plumbed service frames, and HVAC/MEP equipment—follow [ADR 006](../core/component/ADR-006-component-model.md) (live on `main` via `materia-component`, `BlueprintCompiler`, `ComponentAssembly`, `ComponentLockfile`, and `arch/src/WindowBlueprint.hx`):
 
 - One component model backed by Haxeon structs (`StructDescriptor`) whose fields are the single source of truth for exported HXON schemas.
 - Components evaluate to plain-data `Blueprint` records (inputs, body, ports, facets, findings) with no CAD kernel handles, so headless inspection, schedules, BOM accounting, and code checks run without native geometry.
@@ -98,7 +98,7 @@ Multi-building plots are modelled with `Site` above `Building`. `Site` owns plot
 
 ### 5. Quantity accounting invariant (`audit/quantities`)
 
-Within a single model revision and a single chosen option, every physical item and costed requirement follows the accounting and budget contract in [SupplyAccounting](../core/supplykit/src/SupplyAccounting.hx), [SupplyBudget](../core/supplykit/src/SupplyBudget.hx), and [HousingAccounting](building/src/HousingAccounting.hx):
+Within a single model revision and a single chosen option, every physical item and costed requirement follows the accounting and budget contract in [SupplyAccounting](../core/supply/src/SupplyAccounting.hx), [SupplyBudget](../core/supply/src/SupplyBudget.hx), and [HousingAccounting](building/src/HousingAccounting.hx):
 
 - **Single supply status per physical item:** every item has exactly one `SupplyStatus`—`Supplied(line)`, `Included(owner)`, `NotSupplied`, or `Unresolved`. Duplicate physical paths are rejected, every `Included(owner)` must resolve to an existing supplied line or item, and `Unresolved` items are reported explicitly rather than silently dropped.
 - **Explicit basis and unit on every quantity:** every `MeasuredQuantity` states a non-empty `unit` and a `QuantityBasis` (`Net`, `Ordered`, or `Lot`). Totals never mix units or bases.

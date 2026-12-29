@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** The closed one-pitch polygon shared by the tooth profiles. `side` is the right-hand boundary in
     order: root circle point, root blend to the flank join, flank, tip blend to the tip circle. */

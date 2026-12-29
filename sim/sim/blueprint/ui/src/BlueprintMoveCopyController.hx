@@ -11,10 +11,10 @@ import materia.cad.ui.PartMoveCopyDraft.CopyArray;
 import materia.cad.ui.PartMoveCopyDraft.VcbKeys;
 import haxeon.ui.core.UiKey;
 import materia.sim.blueprint.ui.BlueprintPatternDraft.PatternKindOption;
-import spatialkit.SpatialInference3D;
-import spatialkit.SpatialInference3D.InferenceResult;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Vec3;
+import materia.spatial.SpatialInference3D;
+import materia.spatial.SpatialInference3D.InferenceResult;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Vec3;
 
 /** What a copy gesture knows about its source and surroundings when it starts, in world metres. */
 typedef MoveCopyFrame = {

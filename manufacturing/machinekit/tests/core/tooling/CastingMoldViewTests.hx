@@ -4,9 +4,9 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import projectkit.presentation.PresentationEvaluator;
-import projectkit.presentation.PresentationGeometry;
-import projectkit.presentation.Presentations;
+import materia.project.presentation.PresentationEvaluator;
+import materia.project.presentation.PresentationGeometry;
+import materia.project.presentation.Presentations;
 
 class CastingMoldViewTests {
   static var assertions = 0;
@@ -82,7 +82,7 @@ class CastingMoldViewTests {
     var frame = PresentationEvaluator.evaluate(definition, solved, presentation, cursor, fingerprint);
     check(frame.visibility.get(CastingMoldView.REFERENCE_ID) == Hidden, "Mold view hides the casting reference");
     check(frame.visibility.get("bed") == Shown, "Mold view still shows its tooling");
-    cursor = projectkit.presentation.PresentationEvaluator.PresentationCursor(CastingMoldView.REFERENCE_ID,
+    cursor = materia.project.presentation.PresentationEvaluator.PresentationCursor(CastingMoldView.REFERENCE_ID,
       cursor.explode, cursor.procedure, cursor.step, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, solved, presentation, cursor, fingerprint);
     check(frame.visibility.get("bed") == Hidden, "Finished view hides mold tooling");
@@ -102,20 +102,20 @@ class CastingMoldViewTests {
       check(originalPose.x == 2 * n && originalPose.y == 3 * n && originalPose.z == 5 * n && originalPose.qw == 1,
         "Engineering poses remain unchanged: " + id);
     }
-    cursor = projectkit.presentation.PresentationEvaluator.PresentationCursor(CastingMoldView.AS_POURED_ID,
+    cursor = materia.project.presentation.PresentationEvaluator.PresentationCursor(CastingMoldView.AS_POURED_ID,
       cursor.explode, cursor.procedure, cursor.step, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, solved, presentation, cursor, fingerprint);
     final poured = frame.poses.get(CastingMoldView.REFERENCE_ID);
     if (poured == null) throw "Missing as-poured pose";
     check(poured.z == 0 && poured.qw == 1, "As-poured view retains the mold orientation");
-    cursor = projectkit.presentation.PresentationEvaluator.PresentationCursor(CastingMoldView.LIFTING_ID,
+    cursor = materia.project.presentation.PresentationEvaluator.PresentationCursor(CastingMoldView.LIFTING_ID,
       cursor.explode, cursor.procedure, cursor.step, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, solved, presentation, cursor, fingerprint);
     check(frame.visibility.get(CastingMoldView.REFERENCE_ID) == Transparent,
       "Lifting view exposes source inserts through transparent resin");
     check(frame.visibility.get("lifting-insert") == Shown && frame.visibility.get("insert-seat") == Hidden,
       "Lifting view isolates the declared lifting inserts");
-    cursor = projectkit.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode,
+    cursor = materia.project.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode,
       "locate-casting-lifting-points", 0, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, solved, presentation, cursor, fingerprint);
     check(frame.highlight.contains("lifting-insert"), "Identification step highlights lifting inserts");
@@ -126,7 +126,7 @@ class CastingMoldViewTests {
       normal: AssemblyVector(0, 0, 1)
     }];
     cursor = PresentationEvaluator.reset(presentation);
-    cursor = projectkit.presentation.PresentationEvaluator.PresentationCursor(CastingMoldView.REFERENCE_ID,
+    cursor = materia.project.presentation.PresentationEvaluator.PresentationCursor(CastingMoldView.REFERENCE_ID,
       cursor.explode, cursor.procedure, cursor.step, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, solved, presentation, cursor, fingerprint);
     check(frame.sections[0].point.z == 27 && frame.sections[0].normal.z == -1,

@@ -17,9 +17,9 @@ import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import materialkit.MaterialDef;
-import materialkit.MaterialLibrary;
-import spatialkit.Radians;
+import materia.material.MaterialDef;
+import materia.material.MaterialLibrary;
+import materia.spatial.Radians;
 import std.collections.ReadonlyArray;
 
 /** CAD, sheet-metal, sketch, and reference-repair rows contributed to the Inspector by `CadWorkbench`. */

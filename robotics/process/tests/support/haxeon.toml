@@ -1,6 +1,6 @@
 sourceRoots = ["."]
 rootPackage = "materia.process.testing"
-dependencies = ["haxeon-platform", "materia-process", "materia-process-modbus", "materia-process-moonraker", "projectkit"]
+dependencies = ["haxeon-platform", "materia-process", "materia-process-modbus", "materia-process-moonraker", "materia-project"]
 
 [package]
 name = "materia-process-testing"

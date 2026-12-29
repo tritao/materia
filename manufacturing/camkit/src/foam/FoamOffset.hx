@@ -4,7 +4,7 @@ import materia.cad.PlanarRegion;
 import materia.cad.modeling.Curve;
 import materia.cad.modeling.Sketch;
 import materia.cad.modeling.Vector;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 
 /** Exact planar compensation at a material station, before tower

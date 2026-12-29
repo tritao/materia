@@ -1,6 +1,6 @@
 entry = "WebExampleExport"
 sourceRoots = ["."]
-dependencies = ["app-headless", "app-persistence", "machinekit-catalog", "projectkit", "projectkit.scene"]
+dependencies = ["app-headless", "app-persistence", "machinekit-catalog", "materia-project", "materia-project-scene"]
 
 [package]
 name = "materia-web-examples"

@@ -9,7 +9,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.cad.threads.ThreadedFace.ThreadStart;
-import spatialkit.Millimetres;
+import materia.spatial.Millimetres;
 import std.thread.Once;
 
 /** Nominal cylindrical envelope of a lead screw. The thread is semantic and shared with its nut;
@@ -40,17 +40,17 @@ class LeadScrew extends MachineComponent {
       nut.backlash(),
       nut.drag());
     result.setBasis("stiffness",
-      materialkit.ValueBasis.Assumed,
+      materia.material.ValueBasis.Assumed,
       screw.thread.family == Ball ? "ball screw drive stiffness (shaft, nut and support bearings in series)" : "rigid");
     if (screw.thread.family == Ball) {
       result.dampingRatio = ASSUMED_DAMPING_RATIO;
-      result.setBasis("dampingRatio", materialkit.ValueBasis.Assumed, "steel screw damping");
+      result.setBasis("dampingRatio", materia.material.ValueBasis.Assumed, "steel screw damping");
     }
     result.setBasis("efficiency",
-      materialkit.ValueBasis.Assumed,
+      materia.material.ValueBasis.Assumed,
       screw.thread.family == Ball ? "ball screw efficiency" : "nut friction");
-    result.setBasis("backlash", materialkit.ValueBasis.Assumed, "nut backlash");
-    result.setBasis("drag", materialkit.ValueBasis.Assumed, "nut drag");
+    result.setBasis("backlash", materia.material.ValueBasis.Assumed, "nut backlash");
+    result.setBasis("drag", materia.material.ValueBasis.Assumed, "nut drag");
     return result;
   }
 

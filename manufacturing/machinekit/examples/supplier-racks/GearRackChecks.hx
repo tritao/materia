@@ -6,7 +6,7 @@ import machinekit.transmission.GearRackSpec.GearRackCatalog;
 import machinekit.transmission.HelicalPinion;
 import machinekit.transmission.RackGeometry;
 import materia.assembly.AssemblyFrames as F;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 class GearRackChecks {
   static function check(ok:Bool, label:String):Void {

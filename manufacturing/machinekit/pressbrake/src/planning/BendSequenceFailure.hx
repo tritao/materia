@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** A failed action retains its completed state and authored bend/station identities. */

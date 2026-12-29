@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Four-arc oval standing in for a four-roller wave generator: contact is on a circular arc
     of radius `lobeRadius` centred on the major axis (|phi| < joinAngle) and on a larger arc

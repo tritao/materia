@@ -3,7 +3,7 @@ package materia.robot.perception;
 import materia.robot.core.SensorFrame;
 import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.runtime.RobotRuntimeSensorBlueprint;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Optional angular scan window and line-simplification tolerance for LidarObstaclePerception. */
 typedef LidarScanGeometry = {

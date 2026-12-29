@@ -1,8 +1,8 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.DxfReader.DxfCurve;
-import drawingkit.dxf.Segment;
-import spatialkit.Vec2;
+import materia.drawing.dxf.DxfReader.DxfCurve;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 
 typedef DxfContour = {id:String, layer:String, operation:String, segments:Array<Segment>, area:Float};
 struct DxfGap {

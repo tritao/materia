@@ -1,6 +1,6 @@
 package materia.robot.perception;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Detected dock pose and a configured approach pose in the same frame. */
 class DockingTarget {

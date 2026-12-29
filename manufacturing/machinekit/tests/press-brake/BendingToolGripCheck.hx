@@ -1,6 +1,3 @@
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
-import collisionkit.native.NativeCollisionWorld;
 import machinekit.pressbrake.planning.BackgaugeStroke;
 import machinekit.pressbrake.planning.BendSetupResult;
 import machinekit.pressbrake.planning.GeometricGripCheck;
@@ -15,12 +12,15 @@ import machinekit.robotics.EndEffector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.sheetmetal.Sheet;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMargins;
+import materia.collision.native.NativeCollisionWorld;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.robot.collision.CollisionClearance;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.ConvexHullVertices;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.ConvexHullVertices;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Mounted tool hulls filter supported grips before bend-order search; the robot filter extends this check. */
 class BendingToolGripCheck implements GripCheck {

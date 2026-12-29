@@ -10,7 +10,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 

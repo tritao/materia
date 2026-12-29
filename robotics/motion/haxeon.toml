@@ -1,11 +1,11 @@
 rootPackage = "materia.motion"
-dependencies = ["materia-trajectory", "spatialkit"]
+dependencies = ["materia-spatial", "materia-trajectory"]
 
 [package]
 name = "materia-motion"
 
 [native]
-cmake = { target = "motionkit_core", inputs = ["native/CMakeLists.txt", "native/include/motionkit.h", "native/src", "${workspace}/core/kinematicskit/native/vendor/proxsuite/include", "${workspace}/core/kinematicskit/native/src/proxsuite_config", "native/vendor/eaik/CPP/src", "native/vendor/eaik/CPP/external/ik-geo/cpp/subproblems"], library = "motionkit_core", source = "native" }
+cmake = { target = "motionkit_core", inputs = ["native/CMakeLists.txt", "native/include/motionkit.h", "native/src", "${workspace}/core/kinematics/native/vendor/proxsuite/include", "${workspace}/core/kinematics/native/src/proxsuite_config", "native/vendor/eaik/CPP/src", "native/vendor/eaik/CPP/external/ik-geo/cpp/subproblems"], library = "motionkit_core", source = "native" }
 
 [ffi]
 interfaces = ["native/bindings/motionkit.hxi"]

@@ -1,8 +1,8 @@
 package materia.arch;
 
-import drawingkit.Sheet.PaperContent;
-import drawingkit.Table;
 import materia.arch.BuildingSheetInput.ScheduleInput;
+import materia.drawing.Sheet.PaperContent;
+import materia.drawing.Table;
 
 struct RoomQuery {
   public final level:String = "";

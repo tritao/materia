@@ -7,12 +7,12 @@ import materia.human.HumanLimb;
 import materia.human.HumanTargetBox;
 import materia.human.job.HumanJobSpec;
 import materia.human.sim.HumanWorker;
+import materia.spatial.Transform3;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import spatialkit.Transform3;
 
 /** How the rack and table are laid out: which hand fetches, the surfaces' height, and the layout's turn about the worker. */
 typedef RackLayout = {

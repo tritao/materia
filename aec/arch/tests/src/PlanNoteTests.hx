@@ -3,7 +3,7 @@ import materia.arch.Plan;
 import materia.arch.PlanNote;
 import materia.arch.PlanNote.NoteAnchor;
 import materia.arch.Sheets;
-import drawingkit.SheetSvg;
+import materia.drawing.SheetSvg;
 import std.test.Expect;
 
 @:test function noteLifecycle():Void {

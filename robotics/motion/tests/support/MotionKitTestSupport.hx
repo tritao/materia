@@ -39,7 +39,7 @@ import materia.robot.runtime.RuntimeRobotAdapter;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 class MotionKitTestSupport {

@@ -1,7 +1,7 @@
 package materia.process.session;
 
 import materia.process.perception.LaserSeamTracker.LaserProfileCapture;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Active subscription to a simulated laser profiler source. */
 interface MissionLaserSubscription {

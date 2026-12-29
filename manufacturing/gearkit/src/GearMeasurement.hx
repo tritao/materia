@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Numerical spur-gear inspection. No datum recentering: eccentricity remains measurable.
     Both flanks of every tooth are inspected; missing coverage cannot earn a grade.

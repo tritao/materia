@@ -1,0 +1,5 @@
+rootPackage = "materia.material.tests"
+dependencies = ["haxeon-schema", "materia-material"]
+
+[package]
+name = "materia-material-tests"

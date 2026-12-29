@@ -17,7 +17,7 @@ import std.test.Expect;
   Expect.that(windows.csv(["name", "type", "width"]).contains('"West","Studio #e5",1600'));
   Expect.that(resized.binding.model.dependencies("window.id_d5.width").contains("windowType.id_e5.width"));
   final sheet = materia.arch.Sheets.compose(resized, "f3").unwrap();
-  Expect.that(drawingkit.SheetSvg.render(sheet).unwrap().contains("Studio #e5"));
+  Expect.that(materia.drawing.SheetSvg.render(sheet).unwrap().contains("Studio #e5"));
   Expect.that(plan.setLength("e5", "width", 3000).isErr());
   Expect.equal(plan.binding.document.source, source);
   final custom = OpeningTypes.overrideDimension(resized, "d2", "width", 1300).unwrap();

@@ -1,6 +1,6 @@
 package toolpathkit.motion;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.MoveKind;

@@ -1,6 +1,6 @@
 package materia.robot.spatial;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Static 3D transform edge: `parent_T_child`, the child frame's pose in the parent frame. */
 class FrameTransform3 {

@@ -1,6 +1,6 @@
 package stockkit;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.path.ToolpathFrame;
 import toolpathkit.path.ToolpathProgram;

@@ -7,7 +7,7 @@ import materia.motion.robot.ProgramCompiler;
 import materia.process.WeldPathProblem.WeldPathPhase;
 import materia.process.WeldTrackingMotion.WeldTrackingReference;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 private struct TrackingStage {
   public final timed:TimedPath;

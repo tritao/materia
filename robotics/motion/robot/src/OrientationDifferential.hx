@@ -1,6 +1,6 @@
 package materia.motion.robot;
 import materia.motion.robot.RedundancySpline.SplineSample;
-import spatialkit.Quat;
+import materia.spatial.Quat;
 import std.collections.ReadonlyArray;
 
 /** Analytic second-order quaternion composition for a moving orientation

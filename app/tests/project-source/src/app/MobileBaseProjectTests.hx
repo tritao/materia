@@ -352,7 +352,7 @@ class MobileBaseProjectTests {
     active.stop();
     final box = active.createObject(nativekit.sim.MotionType.Dynamic,
       nativekit.sim.SimShape.box(half[0], half[1], half[2]),
-      spatialkit.Transform3(spot.x, spot.y, half[2] + 0.05, 0, 0, 0, 1),
+      materia.spatial.Transform3(spot.x, spot.y, half[2] + 0.05, 0, 0, 0, 1),
       2.0);
     final dropped = active.simulationTime();
     function boxFloorPose():Array<Float> {
@@ -414,7 +414,7 @@ class MobileBaseProjectTests {
       throw "the overlay carries the odometry ghost";
     }
     // Odometry from the wheel joints follows the base's drive to within a few centimetres over the round.
-    final believed:spatialkit.Pose2 = ghost.odometry;
+    final believed:materia.spatial.Pose2 = ghost.odometry;
     final truth = chassis();
     check(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) < 0.05,
       'the odometry ghost follows the base (${Math.round(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) * 1000)} mm off)');
@@ -430,7 +430,7 @@ class MobileBaseProjectTests {
   /** The overlay outlines the costmap's blocked area as runs: a 2 x 2 block, a cell of margin all round, is four sides of 2 m. */
   public static function checkMissionOverlayEdge():Void {
     final grid = materia.robot.navigation.OccupancyGrid2(0.5,
-      spatialkit.Pose2(1.0, 2.0),
+      materia.spatial.Pose2(1.0, 2.0),
       6,
       5,
       "map",

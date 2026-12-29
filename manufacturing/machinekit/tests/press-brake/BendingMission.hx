@@ -6,9 +6,9 @@ import materia.cad.modeling.Location;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Inputs required to generate a robot mission for a planned bending program. */
 typedef BendingMissionRequest = {

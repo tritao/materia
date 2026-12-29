@@ -1,5 +1,5 @@
 import RobotKitRuntime;
-import kinematicskit.LinearAlgebra;
+import materia.kinematics.LinearAlgebra;
 import materia.motion.event.ChannelKind;
 import materia.motion.event.EventValue;
 import materia.motion.kinematics.Twist6;

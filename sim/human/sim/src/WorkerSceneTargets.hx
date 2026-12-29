@@ -2,7 +2,7 @@ package materia.human.sim;
 
 import materia.human.HumanTargetBox;
 import materia.human.job.HumanJobTargets;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /** Optional collision-bounds lookup supplied by CAD-capable scenes for part obstacle boxes. */
 interface WorkerTargetBounds {

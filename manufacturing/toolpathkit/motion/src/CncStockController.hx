@@ -6,7 +6,7 @@ import materia.process.session.SessionBuildContext;
 import materia.process.session.SimulationAssemblyParts;
 import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.robot.simulation.Simulation;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import toolpathkit.motion.CncJob.CncJobStock;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;

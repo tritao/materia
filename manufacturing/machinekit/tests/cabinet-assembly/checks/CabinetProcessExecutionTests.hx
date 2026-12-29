@@ -1,6 +1,6 @@
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Isolated process-stage input: declared seated modules and shared-model
  * retained screws, followed by actual harness process execution. No pickup or

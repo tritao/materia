@@ -1,7 +1,7 @@
 package materia.robot.tool;
 
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** One planned pose and acceleration of the workpiece centre in base axes.
  * The caller includes rotational acceleration terms in the COM acceleration. */

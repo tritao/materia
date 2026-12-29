@@ -11,7 +11,7 @@ import machinekit.panels.LaminatedPanel;
 import machinekit.panels.PanelCatalogue;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.Vector;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import std.thread.Once;
 
 /** Rectangular panel: width along X, layer stack along Y, height from Z=0. */

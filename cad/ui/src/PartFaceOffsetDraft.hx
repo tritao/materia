@@ -8,12 +8,12 @@ import materia.cad.parametric.HxonBlockWriter;
 import materia.cad.ui.PartFeatureDraft.PartDraftFields;
 import materia.cad.ui.PartFeatureDraft.PartFeatureInput;
 import materia.cad.ui.PartPushPullDraft.PartFacePick;
-import spatialkit.SpatialInference3D;
-import spatialkit.SpatialInference3D.InferenceKind;
-import spatialkit.SpatialInference3D.InferenceLock;
-import spatialkit.SpatialInference3D.InferenceResult;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Vec3;
+import materia.spatial.SpatialInference3D;
+import materia.spatial.SpatialInference3D.InferenceKind;
+import materia.spatial.SpatialInference3D.InferenceLock;
+import materia.spatial.SpatialInference3D.InferenceResult;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import std.document.StructureEdit;
 

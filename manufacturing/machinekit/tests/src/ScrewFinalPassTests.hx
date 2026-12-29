@@ -4,9 +4,9 @@ import materia.process.screwdriving.ScrewdriverSensor;
 import materia.process.screwdriving.ScrewdrivingMotion;
 import materia.process.screwdriving.ScrewdrivingRunner;
 import materia.robot.tool.ScrewdriverContract;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 private class FinalOutputs implements ScrewdriverOutputs {
   public var running = false;

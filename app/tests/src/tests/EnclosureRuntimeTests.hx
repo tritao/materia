@@ -230,9 +230,9 @@ class EnclosureRuntimeTests {
     check(!guard.status().allowCut && guard.status().locked,
       "Native E-stop removes cutting permission and keeps the door locked");
     final fonts = haxeon.ui.FontCollection.create();
-    fonts.add(projectkit.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
+    fonts.add(materia.project.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     final editor = app.EditorApp(fonts,
-      projectkit.scene.RepositoryFiles.resolve("build/enclosure-ui.json"), null, {demo: true});
+      materia.project.scene.RepositoryFiles.resolve("build/enclosure-ui.json"), null, {demo: true});
     final panel = machinekit.ui.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
     check(panel != null, "Runtime exposes operator guard controls");
     var tree = editor.ui.submit(Present.of(panel), haxeon.ui.LayoutFrame(900, 600));
@@ -514,7 +514,7 @@ class EnclosureRuntimeTests {
     final points = [for (x in [-1.0, 1.0]) for (y in [-1.0, 1.0]) for (z in [-1.0, 1.0]) for (v in [x, y, z]) v];
     for (i in 0...4) {
       shapes.push(materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(i,
-        materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(points))));
+        materia.robot.model.CollisionShape(materia.collision.CollisionGeometry.Convex(points))));
     }
     final surface = machinekit.process.SimulationContactSurfaces.robotPart();
     final pairs = [materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair(0, 2, surface)];
@@ -530,8 +530,8 @@ class EnclosureRuntimeTests {
       rejected = true;
     }
     check(rejected, "Combined collision capacity remains bounded");
-    shapes[1].shape.geometry = collisionkit.CollisionGeometry.Sphere(1);
-    shapes[3].shape.geometry = collisionkit.CollisionGeometry.Sphere(1);
+    shapes[1].shape.geometry = materia.collision.CollisionGeometry.Sphere(1);
+    shapes[3].shape.geometry = materia.collision.CollisionGeometry.Sphere(1);
     rejected = false;
     try {
       materia.robot.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);

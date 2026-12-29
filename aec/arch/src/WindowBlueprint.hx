@@ -1,11 +1,11 @@
 package materia.arch;
 
-import componentkit.Blueprint;
-import componentkit.ComponentContract.ParameterHints;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentDiagnostic;
-import componentkit.StructDescriptor;
 import materia.bim.core.Opening;
+import materia.component.Blueprint;
+import materia.component.ComponentContract.ParameterHints;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentDiagnostic;
+import materia.component.StructDescriptor;
 import std.expression.Value;
 import std.units.Length;
 

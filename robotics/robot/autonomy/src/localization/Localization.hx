@@ -1,7 +1,7 @@
 package materia.robot.localization;
 
 import materia.robot.core.RobotSnapshot;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Service that derives a framed pose estimate from robot observations. */
 interface Localization {

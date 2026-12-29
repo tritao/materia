@@ -1,4 +1,4 @@
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import materia.motion.robot.ManipulatorMotion;
 import materia.motion.robot.ServoSession;
 import materia.process.ContactProbeRunner;
@@ -23,9 +23,9 @@ import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.testing.ArmFixture;
 import materia.robot.testing.CollisionFixture;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 @:access(materia.process.ContactRegistrationRunner) @:access(materia.process.ContactProbeRunner) class ContactSearchMotionTests {
@@ -246,7 +246,7 @@ import std.Int64;
       final rimScene = materia.robot.collision.CollisionSceneBuilder(arm, [0.0], "cut-wire", 0.003);
       rimScene.addGeometry("rim obstacle",
         materia.robot.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
-        collisionkit.CollisionGeometry.Sphere(0.000005),
+        materia.collision.CollisionGeometry.Sphere(0.000005),
         Transform3.from(Vec3(0.000499, 0, -0.000001), Quat.identity()));
       materia.process.ProbeWire.describe(rimScene, arm, {
         link: tool.id,

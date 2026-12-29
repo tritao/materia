@@ -5,7 +5,7 @@ import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.PerspectiveCamera;
 import materia.cad.scene.CadSceneGeometry;
-import componentkit.Blueprint.BlueprintPose;
+import materia.component.Blueprint.BlueprintPose;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -21,9 +21,9 @@ import materia.sim.blueprint.ui.BlueprintJointGizmo.JointGizmoHandle;
 import materia.sim.blueprint.ui.BlueprintMateTool.PortMarker3D;
 import materia.sim.blueprint.ui.BlueprintOccurrenceSolids.BoundsMm;
 import materia.sim.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D;
-import spatialkit.SpatialInference3D;
-import spatialkit.SpatialInference3D.InferenceResult;
-import spatialkit.Vec3;
+import materia.spatial.SpatialInference3D;
+import materia.spatial.SpatialInference3D.InferenceResult;
+import materia.spatial.Vec3;
 
 /**
  * Draws what `BlueprintViewportHandles` lets the pointer work with, and the live state of the assembly around it, onto

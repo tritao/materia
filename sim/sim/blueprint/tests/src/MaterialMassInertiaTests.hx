@@ -1,22 +1,22 @@
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintChild;
-import componentkit.Blueprint.BlueprintFacet;
-import componentkit.Blueprint.BlueprintFeature;
-import componentkit.Blueprint.BlueprintPort;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
-import componentkit.MassBudget.BodyMassProps;
-import componentkit.MassBudget.InertiaTensor6;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintChild;
+import materia.component.Blueprint.BlueprintFacet;
+import materia.component.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintPort;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
+import materia.component.MassBudget.BodyMassProps;
+import materia.component.MassBudget.InertiaTensor6;
 import materia.sim.assembly.AssemblyArticulationCompiler;
 import materia.sim.assembly.AssemblyMjcf;
 import materia.sim.blueprint.ui.BlueprintAssemblyExporter;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import materia.sim.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
 import materia.sim.blueprint.ui.BlueprintMassOverlay;
-import projectkit.authoring.AssemblyMassEvaluator;
-import projectkit.authoring.ComponentAssembly;
-import spatialkit.Vec3;
+import materia.project.authoring.AssemblyMassEvaluator;
+import materia.project.authoring.ComponentAssembly;
+import materia.spatial.Vec3;
 import std.expression.Value;
 
 /** Exact B-Rep mass, centre of gravity and inertia, from the solid through to MuJoCo and the 3D overlay. */

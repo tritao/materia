@@ -7,7 +7,7 @@ import BendingStockPreview;
 import PressBrakePreview;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 
 /** In-process press-brake and robotic bending-cell scene fixtures for app/MuJoCo tests. */

@@ -93,7 +93,7 @@ class ProfileMember extends MachineComponent {
     });
 
   static function materialSuffix(v:ComponentValues):String return v.token("material") == "steel" ? ""
-    : "-" + materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase();
+    : "-" + materia.material.MaterialLibrary.fromSpec(v.token("material")).toUpperCase();
 
   override public function componentType():Null<ComponentType> {
     if ((profile is DrawingExtrusionProfile)) return drawingRecipeType();

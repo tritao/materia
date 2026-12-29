@@ -13,7 +13,7 @@ import materia.cad.scene.CadSceneGeometry;
 import materia.cad.scene.CadSceneGeometry.CenteredSceneMesh;
 import materia.project.Appearance.Appearances;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import std.Observable;
 import std.bytes.Bytes;
 import std.crypto.Sha256;

@@ -1,7 +1,7 @@
 package materia.process.tool;
 
 import materia.robot.tool.ConvexSolid;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Deposited station triangles extruded along the seam; shared by sensing and clearance. */
 class WeldBeadWork implements WeldWork {

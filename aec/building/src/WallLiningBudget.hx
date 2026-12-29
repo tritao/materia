@@ -6,18 +6,18 @@ import std.collections.ReadonlyArray;
 import std.text.Numbers;
 import std.text.StringBuilder;
 import std.time.DateTime;
-import supplykit.SupplyAccounting.AccountedItem;
-import supplykit.SupplyAccounting.MeasuredQuantity;
-import supplykit.SupplyAccounting.QuantityAccount;
-import supplykit.SupplyAccounting.QuantityBasis;
-import supplykit.SupplyAccounting.SupplyStatus;
-import supplykit.SupplyBudget;
-import supplykit.SupplyBudget.CatalogOfferMatch;
-import supplykit.SupplyBudget.SheetOrderQuote;
-import supplykit.SupplyBudget.SheetOrderSpec;
-import supplykit.SupplyCatalog;
-import supplykit.SupplyCatalog.ProductInput;
-import supplykit.SupplyPlan;
+import materia.supply.SupplyAccounting.AccountedItem;
+import materia.supply.SupplyAccounting.MeasuredQuantity;
+import materia.supply.SupplyAccounting.QuantityAccount;
+import materia.supply.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyAccounting.SupplyStatus;
+import materia.supply.SupplyBudget;
+import materia.supply.SupplyBudget.CatalogOfferMatch;
+import materia.supply.SupplyBudget.SheetOrderQuote;
+import materia.supply.SupplyBudget.SheetOrderSpec;
+import materia.supply.SupplyCatalog;
+import materia.supply.SupplyCatalog.ProductInput;
+import materia.supply.SupplyPlan;
 
 /** Configurable labour rates in euros per net m² (ex-VAT) for wall-lining installation and finishing. */
 struct LayerLabourRates {
@@ -221,7 +221,7 @@ private struct RawRoomLayer {
 /**
  * Computes a materials + sheet-count/waste + labour wall-linings budget directly from
  * `materia.bim.core.Building.wallFinishes` (net room wall finish areas around openings) and `SupplyKit`
- * board offers, reconciled into `supplykit.SupplyAccounting.QuantityAccount`.
+ * board offers, reconciled into `materia.supply.SupplyAccounting.QuantityAccount`.
  */
 class WallLiningBudget {
   public final roomLayers:ReadonlyArray<RoomLayerBudget>;

@@ -3,9 +3,9 @@ package materia.process.perception;
 import materia.process.work.WorkSurface;
 import materia.robot.perception.PointCloud;
 import materia.robot.perception.SeededRandom;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 
 /**
  * Samples points from a "true" wall that differs from a design `WorkSurface`

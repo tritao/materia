@@ -11,7 +11,7 @@ import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;
 import machinekit.transmission.TransmissionDesignError;
 import machinekit.transmission.TransmissionRelation;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 /** Resolve a saved source against the assembly's current members. */
 class TransmissionResolver {

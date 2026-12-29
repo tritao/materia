@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal;
 
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** The only sheet identity allocator: one per authored sheet chain (or code-built part), never per derived graph copy. */
 class SheetIdentityLedger {

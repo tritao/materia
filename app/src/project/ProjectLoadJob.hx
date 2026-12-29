@@ -5,8 +5,8 @@ import app.headless.ProjectArtifactLoader;
 import app.headless.ProjectSourceLoader;
 import haxeon.platform.event.EventPump;
 import materia.project.FileAccess;
-import projectkit.scene.PreparedSceneCaches;
-import projectkit.scene.ProjectLoadControl;
+import materia.project.scene.PreparedSceneCaches;
+import materia.project.scene.ProjectLoadControl;
 import std.thread.Guarded;
 #if !wasm
 import std.thread.Thread;

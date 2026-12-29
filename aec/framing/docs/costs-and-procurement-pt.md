@@ -2,7 +2,7 @@
 
 [Pilot overview](casa-patio-overview.md) · [LGS structure](lgs-structure.md) · [Envelope & MEP](envelope-and-mep.md) · [Fabrication & assembly](fabrication-and-assembly.md)
 
-Part 1 covers Materia's Pataias cost-comparison workflow, the `PT04` stock-loss rule, `supplykit` purchasing reports, and the M3 savings / 6% VAT analysis. Part 2 consolidates the five active Portuguese trade enquiry drafts (replacing the separate `PATAIAS-*.md` files) for indicative quoting.
+Part 1 covers Materia's Pataias cost-comparison workflow, the `PT04` stock-loss rule, `materia-supply` purchasing reports, and the M3 savings / 6% VAT analysis. Part 2 consolidates the five active Portuguese trade enquiry drafts (replacing the separate `PATAIAS-*.md` files) for indicative quoting.
 
 ---
 
@@ -43,12 +43,12 @@ Other line-group notes: `PT17` (80 mm EPS), `PT31` (wool fill), `PT64`/`PT65` (1
 
 ### SupplyKit purchasing reports
 
-Apply a [supply catalogue](../../../core/supplykit/README.md) (e.g. [supplies.hxon](../../../core/supplykit/examples/supplies.hxon)) to generate shopping lists, compare against cost lines, and evaluate shared shipments for 1, 2, 5, and 10 houses:
+Apply a [supply catalogue](../../../core/supply/README.md) (e.g. [supplies.hxon](../../../core/supply/examples/supplies.hxon)) to generate shopping lists, compare against cost lines, and evaluate shared shipments for 1, 2, 5, and 10 houses:
 
 ```sh
-haxeon/scripts/haxeon run --project aec/framing/examples -- --shopping "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framing/examples/housing-t2.hxon"
-haxeon/scripts/haxeon run --project aec/framing/examples -- --offers "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framing/examples/housing-t2.hxon"
-haxeon/scripts/haxeon run --project aec/framing/examples -- --shipments "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framing/examples/housing-t2.hxon"
+haxeon/scripts/haxeon run --project aec/framing/examples -- --shopping "$PWD/core/supply/examples/supplies.hxon" "$PWD/aec/framing/examples/housing-t2.hxon"
+haxeon/scripts/haxeon run --project aec/framing/examples -- --offers "$PWD/core/supply/examples/supplies.hxon" "$PWD/aec/framing/examples/housing-t2.hxon"
+haxeon/scripts/haxeon run --project aec/framing/examples -- --shipments "$PWD/core/supply/examples/supplies.hxon" "$PWD/aec/framing/examples/housing-t2.hxon"
 ```
 
 Supported `per` measures include any cost-catalogue measure plus: `window_*` / `door_*` / `internal_door_*`, `fixture_*`, `device_*`, `light_inside` / `light_outside`, `wall_boxes`, `breaker_*` / `rcbo_*`, `residual_switches`, `cable_*_m`, `run_water_*_m` / `run_waste_*_m` / `run_electrical_*_m`, `water_outlets`, `water_tees`, `extract_runs`, `room_*`, `wall_base_m`, `wall_height_mm`. Set `contract = false` on items ineligible for 6% VAT.

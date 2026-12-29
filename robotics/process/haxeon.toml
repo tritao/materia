@@ -1,14 +1,14 @@
 rootPackage = "materia.process"
 dependencies = [
-  "collisionkit",
+  "materia-collision",
   "materia-motion",
   "materia-motion-robot",
+  "materia-project",
   "materia-robot-autonomy",
   "materia-robot-core",
   "materia-robot-sim",
   "materia-sensor-laser",
-  "projectkit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

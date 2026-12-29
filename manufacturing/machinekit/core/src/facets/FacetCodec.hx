@@ -1,7 +1,7 @@
 package machinekit.facets;
 
-import componentkit.Blueprint.BlueprintFacet;
-import componentkit.Blueprint.BlueprintPose;
+import materia.component.Blueprint.BlueprintFacet;
+import materia.component.Blueprint.BlueprintPose;
 import std.expression.Value;
 import std.units.Angle;
 import std.units.AngularVelocity;

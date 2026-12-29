@@ -5,7 +5,7 @@ import materia.robot.model.Actuator;
 import materia.robot.model.DriveLoads.AxisLoad;
 import materia.robot.model.DriveLoads.MotorLoad;
 import materia.robot.model.Transmission;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.setup.TravelEnvelope;
 
 /** A homed start cell must not become a tolerance on G-code destinations. */

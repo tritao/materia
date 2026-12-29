@@ -989,10 +989,10 @@ convention.
 
 ## Kinematics and IK
 
-Kinematics run on `kinematicskit` (see `kinematicskit/plans/KINEMATICS.md`),
+Kinematics run on `materia-kinematics` (see `kinematics/plans/KINEMATICS.md`),
 a dependency-free kit that CadKit assemblies also use.
 `materia.robot.kinematics.RobotKinematics.compile(model)` turns a `RobotModel`
-into a `kinematicskit.KinematicModel`: every link becomes a body, every
+into a `materia.kinematics.KinematicModel`: every link becomes a body, every
 joint a tree joint using the joint-frame convention documented above,
 every `Frame` a frame, and `RobotModel.couplings` become shared degrees of
 freedom (a follower moves with its leader). Revolute and continuous joints
@@ -1021,7 +1021,7 @@ base link's frame. `pathJoints()` lists every joint from base to flange.
 for continuous joints — is treated as unlimited and is never clamped.
 
 `Manipulator.solveIk(target, seed, ...)` is damped least squares against
-`(J^T J + λ^2 I) dq = J^T e` (`kinematicskit.DampedLeastSquares`), with
+`(J^T J + λ^2 I) dq = J^T e` (`materia.kinematics.DampedLeastSquares`), with
 joint limits clamped every iteration. The orientation error is the exact
 axis-angle (log-map) rotation from the current flange orientation to the
 target, so it remains well-defined for large initial errors. It always
@@ -1339,7 +1339,7 @@ level's elevation (BimKit millimeters -> RobotKit meters).
 `machinekit/cadbridge/tests` is its own nested haxeon project (entry
 `tests.CadBridgeTests`), mirroring `robot/tests/haxeon.toml`'s
 `native.cmake` block (for RobotKit's own native runtime) and declaring
-`cadkit`/`materia-bim`/`projectkit`/`nativekit` alongside `robotkit`/`cadbridge`
+`cadkit`/`materia-bim`/`materia-project`/`nativekit` alongside `robotkit`/`cadbridge`
 as explicit dependencies — haxeon's dependency declarations are not
 transitive for source resolution. CadKit's own native library is prebuilt
 by its separate CMake/OCCT build (`cadkit/build/debug/core/libcadkit-core.so`),

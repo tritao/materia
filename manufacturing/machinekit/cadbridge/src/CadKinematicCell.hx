@@ -1,7 +1,7 @@
 package cadbridge;
 
 import materia.cad.modeling.AssemblyState;
-import collisionkit.CollisionWorld;
+import materia.collision.CollisionWorld;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;

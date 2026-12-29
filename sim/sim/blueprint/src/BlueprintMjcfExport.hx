@@ -1,13 +1,13 @@
 package materia.sim.blueprint;
 
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentRegistry;
-import componentkit.MassBudget.BodyMassProps;
-import componentkit.commands.BlueprintAssemblyExport;
-import componentkit.commands.BlueprintAssemblyExport.BlueprintMjcfExportCapability;
-import componentkit.commands.BlueprintAssemblyExport.BlueprintMjcfExportSummary;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentRegistry;
+import materia.component.MassBudget.BodyMassProps;
+import materia.component.commands.BlueprintAssemblyExport;
+import materia.component.commands.BlueprintAssemblyExport.BlueprintMjcfExportCapability;
+import materia.component.commands.BlueprintAssemblyExport.BlueprintMjcfExportSummary;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.sim.assembly.AssemblyArticulationCompiler;
 import materia.sim.assembly.AssemblyMjcf;
 import materia.sim.assembly.AssemblySimModel;
@@ -25,7 +25,7 @@ typedef BlueprintSimInputs = {
 
 /**
  * SimKit-backed articulation compilation and MuJoCo MJCF export for evaluated ADR-006
- * blueprint assemblies. Lives in `materia-sim-blueprint` so `core/componentkit/commands`
+ * blueprint assemblies. Lives in `materia-sim-blueprint` so `core/component/commands`
  * stays completely free of `simkit` dependencies.
  */
 class BlueprintMjcfExport {

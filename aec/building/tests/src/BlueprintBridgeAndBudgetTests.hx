@@ -17,22 +17,22 @@ import materia.building.WallLiningBudget.BoardOfferSpec;
 import materia.building.WallLiningBudget.LayerLabourRates;
 import materia.building.WallLiningBudget.WallLiningConfig;
 import materia.cabinetry.KitchenCabinetBlueprint;
-import componentkit.Blueprint;
-import componentkit.ComponentContract.ParameterHints;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
-import projectkit.authoring.ComponentLockfile;
+import materia.component.Blueprint;
+import materia.component.ComponentContract.ParameterHints;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly.InsertComponentOptions;
+import materia.project.authoring.ComponentLockfile;
 import std.document.DocumentVariant;
 import std.expression.Value;
 import std.test.Expect;
 import std.time.DateTime;
-import supplykit.SupplyAccounting.AccountedItem;
-import supplykit.SupplyAccounting.QuantityAccount;
-import supplykit.SupplyAccounting.QuantityBasis;
-import supplykit.SupplyAccounting.SupplyStatus;
-import supplykit.SupplyCatalog;
+import materia.supply.SupplyAccounting.AccountedItem;
+import materia.supply.SupplyAccounting.QuantityAccount;
+import materia.supply.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyAccounting.SupplyStatus;
+import materia.supply.SupplyCatalog;
 
 final wallFinishesSource = Embed.text("../../../arch/examples/wall-finishes.hxon");
 final cleanKitHouseSource = Embed.text("../../../arch/examples/clean-kit-house.hxon");
@@ -46,10 +46,10 @@ function approx(actual:Float, expected:Float, tol:Float = 1e-3):Void
   Expect.that((actual - expected).abs() <= tol, '$actual, expected $expected');
 
 function loadExampleCatalog():SupplyCatalog {
-  final main = Embed.text("../../../../core/supplykit/examples/supplies.hxon");
+  final main = Embed.text("../../../../core/supply/examples/supplies.hxon");
   return SupplyCatalog.load(main, path -> switch path {
-    case "suppliers.hxon": Ok(Embed.text("../../../../core/supplykit/examples/suppliers.hxon"));
-    case "materials.hxon": Ok(Embed.text("../../../../core/supplykit/examples/materials.hxon"));
+    case "suppliers.hxon": Ok(Embed.text("../../../../core/supply/examples/suppliers.hxon"));
+    case "materials.hxon": Ok(Embed.text("../../../../core/supply/examples/materials.hxon"));
     default: Err('Missing $path');
   }).unwrap();
 }

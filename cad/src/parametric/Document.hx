@@ -7,7 +7,7 @@ import materia.cad.modeling.Plane;
 import materia.cad.parametric.DefinitionInput;
 import materia.cad.parametric.RecomputeError;
 import materia.cad.parametric.RecomputeError.RecomputeOutcomeError;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 

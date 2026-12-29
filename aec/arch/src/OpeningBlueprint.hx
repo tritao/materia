@@ -1,10 +1,10 @@
 package materia.arch;
 
-import componentkit.Blueprint;
-import componentkit.BlueprintHash;
-import componentkit.ComponentDescriptor;
 import materia.bim.core.DoorTrim;
 import materia.bim.core.Opening;
+import materia.component.Blueprint;
+import materia.component.BlueprintHash;
+import materia.component.ComponentDescriptor;
 import std.expression.Value;
 
 /** Bridges `materia.bim.core.Opening` values and host wall context into ADR-006 `Blueprint`s

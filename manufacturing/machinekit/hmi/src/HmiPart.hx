@@ -14,7 +14,7 @@ import materia.assembly.AssemblyFrames;
 import materia.cad.Shape;
 import materia.cad.modeling.Footprint;
 import materia.cad.modeling.Vector;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 /** Parameters describing how an HMI part mounts to a panel. */
 typedef HmiMountSpec = {

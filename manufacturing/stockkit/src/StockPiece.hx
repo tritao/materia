@@ -1,6 +1,6 @@
 package stockkit;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /**
   A sampled connected piece from the native tri-dexel interval graph. ID is

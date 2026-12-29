@@ -1,14 +1,14 @@
 rootPackage = "materia.cad.sheetmetal"
 dependencies = [
-  "drawingkit",
   "haxeon-document",
   "haxeon-expression",
   "haxeon-schema",
   "materia-cad",
   "materia-cad-ir",
-  "materialkit",
-  "projectkit",
-  "spatialkit",
+  "materia-drawing",
+  "materia-material",
+  "materia-project",
+  "materia-spatial",
 ]
 
 [package]

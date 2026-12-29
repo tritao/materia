@@ -13,8 +13,8 @@ import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.image.ShadedMeshRenderer.ShadedRenderResult;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.ThreadRenderData;
-import materialkit.MaterialLibrary;
-import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
+import materia.material.MaterialLibrary;
+import materia.project.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
 

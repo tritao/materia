@@ -1,12 +1,12 @@
 package materia.cad.scene;
 
 import NativeKitScene;
-import projectkit.scene.PortableCadGeometry;
+import materia.project.scene.PortableCadGeometry;
 
 import materia.project.SceneArtifact.SceneArtifactPart;
 import nativekit.scene.GeometryData;
 
-import projectkit.scene.PortableCadGeometry.PreparedCadGeometry;
+import materia.project.scene.PortableCadGeometry.PreparedCadGeometry;
 
 /** Converts a code-generated CAD tessellation artifact into SceneKit geometry. */
 class CadPreviewGeometry {

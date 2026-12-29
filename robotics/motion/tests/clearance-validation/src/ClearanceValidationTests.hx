@@ -1,6 +1,6 @@
 import ClearanceBodyData;
 import TrajectoryCore;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import materia.motion.MotionOptions;
 import materia.motion.program.Blend;
 import materia.motion.program.MotionOp;
@@ -17,7 +17,7 @@ import materia.robot.manipulation.ClearanceWorld;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.testing.ArmFixture;
 import materia.robot.testing.CollisionFixture;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /**
@@ -366,9 +366,9 @@ class ClearanceValidationTests {
 
   /** CL5: jogging the torch down and sideways, the servo stops it at the margin above the table and slides along. */
   static function testServoStopsAboveTheTable():Void {
-    final description = collisionkit.CollisionDescription();
+    final description = materia.collision.CollisionDescription();
     final model = arm.model;
-    final bodies = collisionkit.kinematics.ModelBodies.describe(description,
+    final bodies = materia.collision.kinematics.ModelBodies.describe(description,
       model,
       "ur",
       0,
@@ -378,12 +378,12 @@ class ClearanceValidationTests {
     final wrist = bodies.bodies[model.bodyIndex("wrist_3_link")];
     description.addObject("torch",
       wrist,
-      spatialkit.Transform3.identity(),
-      collisionkit.CollisionGeometry.Convex(torch().vertices));
+      materia.spatial.Transform3.identity(),
+      materia.collision.CollisionGeometry.Convex(torch().vertices));
     bodies.declare();
     description.addFixed("table",
-      spatialkit.Transform3.identity(),
-      collisionkit.CollisionGeometry.Convex(table().vertices),
+      materia.spatial.Transform3.identity(),
+      materia.collision.CollisionGeometry.Convex(table().vertices),
       1);
     final world = NativeCollisionWorld();
     final build = description.build(world);

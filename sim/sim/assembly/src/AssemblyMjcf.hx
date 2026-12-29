@@ -1,18 +1,18 @@
 package materia.sim.assembly;
 
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentRegistry;
-import componentkit.MassBudget.InertiaTensor6;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentRegistry;
+import materia.component.MassBudget.InertiaTensor6;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.sim.assembly.AssemblySimModel.AssemblyBodySpec;
 import materia.sim.assembly.AssemblySimModel.AssemblyCollisionMode;
 import materia.sim.assembly.AssemblySimModel.AssemblyJointKind;
 import materia.sim.assembly.AssemblySimModel.AssemblyJointSpec;
 import materia.sim.assembly.AssemblySimModel.AssemblyProxyBox;
 import materia.sim.assembly.AssemblySimModel.AssemblySimOptions;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import nativekit.sim.MotionType;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
 import std.text.StringBuilder;
 
 /** Configuration options for emitting MuJoCo MJCF XML from an `AssemblySimModel`. */

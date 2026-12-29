@@ -12,8 +12,8 @@ import materia.robot.core.StopMode;
 import materia.robot.manipulation.ClearanceChange;
 import materia.robot.manipulation.ClearanceScene;
 import materia.robot.manipulation.ClearanceViolation;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 private enum ProbePhase {

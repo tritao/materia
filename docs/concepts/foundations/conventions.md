@@ -125,11 +125,11 @@ them.
 | Convention | Where it is defined or enforced |
 |---|---|
 | Frames, transforms, units, quaternions | `robotics/robot/ARCHITECTURE.md` (Frames and units) |
-| Length unit of a scene | `SceneArtifact.metresPerUnit` (`projectkit`) |
+| Length unit of a scene | `SceneArtifact.metresPerUnit` (`materia-project`) |
 | mm → SI conversion | `AssemblySimulationBridge.toRobotModel` (`manufacturing/machinekit/cadbridge`) |
 | Joint axis and placement | `AssemblyModel.mate` / `mateOnAxis` (CadKit), `MachineAssembly.addMate` / `addMateOnAxis` (MachineKit) |
 | World-aligned axis connectors | `AxisBuilder.connect` and `AxisBuilder.slide` (MachineKit) |
-| Couplings | `AssemblyJointCoupling` (projectkit), `JointCoupling` (RobotKit) |
+| Couplings | `AssemblyJointCoupling` (materia-project), `JointCoupling` (RobotKit) |
 | Transmissions | `SimpleTransmission` (RobotKit) |
 
 ## What it isn't

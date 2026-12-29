@@ -109,8 +109,8 @@ class PlanDimension {
     return canLock() && DimensionLock.pinned(base, target, kind);
   }
 
-  public function axis(scale:Float):projectkit.drawing.DimensionAxis
-    return projectkit.drawing.DimensionAxis(x, y, horizontal, polygon == null ? length * scale : 0);
+  public function axis(scale:Float):materia.project.drawing.DimensionAxis
+    return materia.project.drawing.DimensionAxis(x, y, horizontal, polygon == null ? length * scale : 0);
 
   public function hit(px:Float, py:Float, scale:Float):Bool
     return polygon != null ? Math.abs(px - x) <= labelWidth() / 2

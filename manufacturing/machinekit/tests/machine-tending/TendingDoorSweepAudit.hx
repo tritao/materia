@@ -1,11 +1,11 @@
 import TendingElectricRecords;
-import collisionkit.CollisionMargins;
-import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.collision.CollisionMargins;
+import materia.collision.native.NativeCollisionWorld;
 import materia.project.SceneArtifact.SceneArtifactData;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Inputs for auditing robot and tool clearance across the full prismatic door stroke. */
 typedef TendingDoorSweepInput = {
@@ -74,7 +74,8 @@ class TendingDoorSweepAudit {
       }
       final id = world.add(fixed,
         Transform3.identity(),
-        Convex(spatialkit.ConvexHullVertices.enclosingFromMesh(vertices, part.vertexCount * 2, 0.001, 0.151).vertices));
+        Convex(materia.spatial.ConvexHullVertices.enclosingFromMesh(vertices, part.vertexCount * 2, 0.001,
+        0.151).vertices));
       names.set(id, "tool/" + o.id);
     }
     final shut = AssemblyState(fixtures.definition, fixtures.record());

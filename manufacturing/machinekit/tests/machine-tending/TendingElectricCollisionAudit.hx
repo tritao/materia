@@ -1,7 +1,4 @@
 import TendingElectricRecords;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPair;
-import collisionkit.native.NativeCollisionWorld;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -12,8 +9,11 @@ import materia.cad.modeling.Location;
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionPair;
+import materia.collision.native.NativeCollisionWorld;
 import materia.project.SceneArtifact;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Independent backend calibration and exact-CAD audit of one reported cable/arm clash. */
 class TendingElectricCollisionAudit {

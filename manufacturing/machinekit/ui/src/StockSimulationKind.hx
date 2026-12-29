@@ -13,7 +13,7 @@ import machinekit.process.cnc.StockSimulationSession;
 import nativekit.scene.Geometry;
 import nativekit.scene.Material;
 import nativekit.scene.NodeId;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /**
  * Minimal scene capability for stock-simulation objects, implemented directly by `app.ui.EditorScene`.

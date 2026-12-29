@@ -5,9 +5,9 @@ import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import app.core.ui.SceneSurface;
 import materia.cad.scene.CadSceneGeometry;
+import materia.project.authoring.ComponentAssembly.AssemblyParameterState;
+import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
 import materia.sim.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D;
-import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 
 private typedef DimensionCandidate = {
   final param:AssemblyParameterState;

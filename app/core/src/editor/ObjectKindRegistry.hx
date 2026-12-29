@@ -2,7 +2,7 @@ package app.core.editor;
 
 import app.core.ui.SceneSurface;
 import haxeon.ui.properties.PropertyDescriptor;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
 
 /** Per-host/per-scene registry of object kinds: the editor's own primitive, plus those workbenches contribute. */

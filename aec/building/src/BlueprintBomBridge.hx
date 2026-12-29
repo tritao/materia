@@ -1,19 +1,19 @@
 package materia.building;
 
-import componentkit.Blueprint;
-import componentkit.ComponentRegistry;
 import materia.arch.Plan;
-import projectkit.authoring.ComponentAssembly.AssemblyBomItem;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.component.Blueprint;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly.AssemblyBomItem;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.supply.SupplyAccounting.AccountedItem;
+import materia.supply.SupplyAccounting.MeasuredQuantity;
+import materia.supply.SupplyAccounting.QuantityAccount;
+import materia.supply.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyAccounting.SupplyStatus;
+import materia.supply.SupplyCatalog;
+import materia.supply.SupplyPlan;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
-import supplykit.SupplyAccounting.AccountedItem;
-import supplykit.SupplyAccounting.MeasuredQuantity;
-import supplykit.SupplyAccounting.QuantityAccount;
-import supplykit.SupplyAccounting.QuantityBasis;
-import supplykit.SupplyAccounting.SupplyStatus;
-import supplykit.SupplyCatalog;
-import supplykit.SupplyPlan;
 
 /** Configuration fields for `BlueprintBomOptions`. */
 typedef BlueprintBomConfig = {
@@ -65,7 +65,7 @@ struct BlueprintEntry {
 /**
  * Bridges evaluated ADR-006 `Blueprint`s (supply/purchasing/BOM facets, opening-schedule facets, and
  * recursive `BlueprintBody.SubAssembly` children) and `ComponentAssembly` `AssemblyBomItem` entries
- * into `supplykit.SupplyAccounting.QuantityAccount` with explicit units, bases, and supply status.
+ * into `materia.supply.SupplyAccounting.QuantityAccount` with explicit units, bases, and supply status.
  */
 class BlueprintBomBridge {
   /** Reconciles a single evaluated `Blueprint` (recursing into `SubAssembly` children) into a `QuantityAccount`. */

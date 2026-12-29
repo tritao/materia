@@ -1,11 +1,11 @@
 package camkit;
 
 import materia.cad.Face;
-import spatialkit.Degrees;
-import spatialkit.Metres;
-import spatialkit.Millimetres;
-import spatialkit.Radians;
-import spatialkit.Vec3;
+import materia.spatial.Degrees;
+import materia.spatial.Metres;
+import materia.spatial.Millimetres;
+import materia.spatial.Radians;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;

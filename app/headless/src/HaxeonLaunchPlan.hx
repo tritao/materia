@@ -1,6 +1,6 @@
 package app.headless;
 
-import projectkit.scene.ProjectLoadControl;
+import materia.project.scene.ProjectLoadControl;
 #if !wasm
 import materia.project.JsonText;
 import std.fs.Files;

@@ -8,7 +8,7 @@ import materia.process.work.Provenance;
 import materia.process.work.SourceKind;
 import materia.process.work.WorkSurface;
 import materia.process.work.WorkSurfaceId;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /**
  * Converts a `LiveModel` wall's side face into a `WorkSurface`. Hosted

@@ -2,9 +2,9 @@ package materia.robot.perception;
 
 import materia.robot.core.SensorFrame;
 import materia.robot.streams.ImageDetectionObservation;
+import materia.spatial.Pose2;
+import materia.spatial.Transform3;
 import materia.vision.CameraModel;
-import spatialkit.Pose2;
-import spatialkit.Transform3;
 import std.Int64;
 
 /** Synchronous image-to-planar adapter. Depth is axial camera X in metres. */

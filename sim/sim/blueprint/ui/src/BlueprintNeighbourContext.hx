@@ -4,14 +4,14 @@ import materia.cad.Shape;
 import materia.cad.modeling.Vector;
 import materia.cad.parametric.ShapeSnapIndex;
 import materia.cad.ui.ModelessFaceSketchController.ExternalSnapPoint;
-import componentkit.Blueprint.BlueprintPose;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import spatialkit.SpatialInference3D;
-import spatialkit.SpatialInference3D.DragInferenceResult;
-import spatialkit.SpatialInference3D.InferenceResult;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.component.Blueprint.BlueprintPose;
+import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
+import materia.spatial.SpatialInference3D;
+import materia.spatial.SpatialInference3D.DragInferenceResult;
+import materia.spatial.SpatialInference3D.InferenceResult;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** A solid to read geometry from, with the millimetres one of its model units measures. */

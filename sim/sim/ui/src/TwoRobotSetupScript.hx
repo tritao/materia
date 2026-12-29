@@ -1,10 +1,10 @@
 package materia.sim.ui;
 
+import materia.project.scene.SceneObjectData;
 import materia.robot.model.Frame;
 import materia.robot.model.Joint;
 import materia.robot.model.JointType;
 import materia.robot.model.Link;
-import projectkit.scene.SceneObjectData;
 
 /** Example used by Materia and the headless scripted-setup runner. */
 class TwoRobotSetupScript implements SetupScript {

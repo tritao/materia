@@ -8,7 +8,7 @@ import materia.building.BuildingWarnings;
 import materia.building.SiteBudget;
 import materia.building.SiteCheck;
 import materia.building.SiteDocument;
-import supplykit.SupplyCatalog;
+import materia.supply.SupplyCatalog;
 
 /** Threshold and pricing options for `BuildingVerify`. */
 struct BuildingVerifyOptions {

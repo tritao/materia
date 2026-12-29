@@ -1,0 +1,8 @@
+rootPackage = "materia.supply.tests"
+dependencies = ["materia-supply"]
+
+[package]
+name = "materia-supply-tests"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

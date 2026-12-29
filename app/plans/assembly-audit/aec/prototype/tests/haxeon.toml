@@ -7,4 +7,4 @@ name = "aec-occurrence-audit"
 "materia-cabinetry" = { workspace = true }
 "materia-building" = { workspace = true }
 "materia-framing" = { workspace = true }
-"projectkit" = { workspace = true }
+"materia-project" = { workspace = true }

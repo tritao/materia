@@ -1,7 +1,6 @@
 package materia.bim.ui;
 
 import app.core.editor.viewport.DrawingSurface;
-import drawingkit.ui.DrawingOverlayHelpers;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -19,6 +18,7 @@ import materia.bim.core.Storey;
 import materia.bim.ui.FloorPlanAnnotations.FloorPlanRenderContext;
 import materia.bim.ui.FloorPlanEdit.PlanFrame;
 import materia.bim.ui.PlanCreation.CabinetGhost;
+import materia.drawing.ui.DrawingOverlayHelpers;
 
 /** Room annotations use model coordinates for placement and pixels for text clearance. */
 struct RoomLabel {
@@ -677,12 +677,12 @@ class FloorPlanRenderer {
       final gy = snap.guideY;
       if (gx != null) {
         DrawingOverlayHelpers.guide(canvas, frame.view,
-          projectkit.drawing.DrawingSnap.SnapTarget(gx.x, gx.y, Alignment),
+          materia.project.drawing.DrawingSnap.SnapTarget(gx.x, gx.y, Alignment),
           true, {width: width, height: height - 30, color: t.success});
       }
       if (gy != null) {
         DrawingOverlayHelpers.guide(canvas, frame.view,
-          projectkit.drawing.DrawingSnap.SnapTarget(gy.y, gy.x, Alignment),
+          materia.project.drawing.DrawingSnap.SnapTarget(gy.y, gy.x, Alignment),
           false, {width: width, height: height - 30, color: t.success});
       }
       if (gx != null && gy != null
@@ -699,12 +699,12 @@ class FloorPlanRenderer {
       final gy = pick.guideY;
       if (gx != null) {
         DrawingOverlayHelpers.guide(canvas, frame.view,
-          projectkit.drawing.DrawingSnap.SnapTarget(pick.x, gx, Alignment),
+          materia.project.drawing.DrawingSnap.SnapTarget(pick.x, gx, Alignment),
           true, {width: width, height: height - 30, color: color});
       }
       if (gy != null) {
         DrawingOverlayHelpers.guide(canvas, frame.view,
-          projectkit.drawing.DrawingSnap.SnapTarget(pick.y, gy, Alignment),
+          materia.project.drawing.DrawingSnap.SnapTarget(pick.y, gy, Alignment),
           false, {width: width, height: height - 30, color: color});
       }
       annotations.snapMarker(frame.x(pick.x), frame.y(pick.y), pick.label, color);

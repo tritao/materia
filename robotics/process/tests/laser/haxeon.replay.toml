@@ -1,7 +1,7 @@
 entry = "LaserCaptureReplay"
 sourceRoots = ["."]
 outputDir = "build-replay"
-dependencies = ["materia-process", "materia-sensor-laser", "spatialkit"]
+dependencies = ["materia-process", "materia-sensor-laser", "materia-spatial"]
 
 [package]
 name = "materia-process-laser-capture-replay"

@@ -2,7 +2,7 @@ import materia.process.tool.GroundedWork;
 import materia.process.tool.WeldArcModel;
 import materia.process.tool.WeldBead;
 import materia.process.tool.WeldBeadWork;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 class WeldBeadWorkTests {
   static var checks:Int = 0;

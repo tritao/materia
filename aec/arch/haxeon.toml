@@ -1,13 +1,13 @@
 rootPackage = "materia.arch"
 dependencies = [
-  "componentkit",
-  "drawingkit",
   "haxeon-document",
   "haxeon-expression",
   "haxeon-schema",
   "materia-bim-core",
+  "materia-component",
+  "materia-drawing",
+  "materia-material",
   "materia-terrain",
-  "materialkit",
 ]
 
 [package]

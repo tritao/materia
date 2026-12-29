@@ -2,8 +2,8 @@ package nativekit.sim;
 
 import NativeKitScene;
 import NativeKitSim;
+import materia.spatial.Transform3;
 import nativekit.scene.Scene;
-import spatialkit.Transform3;
 
 /**
  * One shared simulated space around a borrowed world and scene: the fixed

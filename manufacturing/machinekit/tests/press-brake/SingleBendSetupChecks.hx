@@ -15,7 +15,7 @@ import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.CalibrationEntry;
 import materia.cad.sheetmetal.process.CalibrationTable;
 import materia.cad.sheetmetal.process.ProcessBendRule;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Whole single-bend setup acceptance and named manufacturing refusals. */
 class SingleBendSetupChecks {

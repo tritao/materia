@@ -7,8 +7,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.SimulatedTools.GripObject;
 import materia.robot.simulation.Simulation;
+import materia.spatial.Transform3;
 import nativekit.sim.SimObject;
-import spatialkit.Transform3;
 
 /** What physically carries a CAD occurrence in the simulation. Poses and pieces are metres in the occurrence frame. */
 interface SimulationPartCarrier extends materia.robot.simulation.SimulationObjectFixture {

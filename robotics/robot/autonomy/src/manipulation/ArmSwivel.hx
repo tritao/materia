@@ -2,7 +2,7 @@ package materia.robot.manipulation;
 
 import materia.robot.model.Joint;
 import materia.robot.model.LinkId;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /**
  * Where a redundant arm's swivel (elbow) angle is measured: a shoulder, an
@@ -11,7 +11,7 @@ import spatialkit.Vec3;
  * line and `reference` (a direction in the arm's base frame, base Z by
  * default), positive by the right-hand rule about shoulder -> wrist. On a
  * 7-axis arm it is the one motion left once the tool pose is fixed, so it
- * names the arm's configuration (see kinematicskit `SwivelTask`).
+ * names the arm's configuration (see materia-kinematics `SwivelTask`).
  */
 class ArmSwivel {
   public final reference:Vec3;

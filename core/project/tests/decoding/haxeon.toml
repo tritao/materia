@@ -1,0 +1,6 @@
+entry = "ArtifactDecodingBenchmark"
+sourceRoots = ["."]
+dependencies = ["materia-project"]
+
+[package]
+name = "artifact-decoding-benchmark"

@@ -7,7 +7,7 @@ import gearkit.Quadrature;
 import gearkit.ResalCam;
 import gearkit.StrainWaveKinematics;
 import gearkit.WaveDeformation;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** TD3: cams, neutral-line w/v/mu, and flexspline tooth poses. */
 class KinematicsTests {

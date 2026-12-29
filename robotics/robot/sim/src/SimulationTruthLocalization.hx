@@ -6,7 +6,7 @@ import materia.robot.localization.LocalizationQuality;
 import materia.robot.localization.LocalizationState;
 import materia.robot.localization.PoseCovariance2;
 import materia.robot.mobile.PlanarMath;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Projects an owned Simulation robot base pose into a map-frame estimate. */
 class SimulationTruthLocalization implements Localization {

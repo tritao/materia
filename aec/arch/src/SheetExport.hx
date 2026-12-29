@@ -1,8 +1,8 @@
 package materia.arch;
 
-import drawingkit.Sheet;
-import drawingkit.SheetDxf;
-import drawingkit.SheetPdf;
+import materia.drawing.Sheet;
+import materia.drawing.SheetDxf;
+import materia.drawing.SheetPdf;
 
 /** Keep the exact pages reviewed by the user until the file chooser returns. */
 class SheetReview {

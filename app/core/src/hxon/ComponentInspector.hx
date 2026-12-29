@@ -1,7 +1,7 @@
 package app.core.hxon;
 
-import componentkit.ComponentContract;
-import componentkit.ComponentContract.ParameterState;
+import materia.component.ComponentContract;
+import materia.component.ComponentContract.ParameterState;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;

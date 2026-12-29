@@ -2,7 +2,7 @@ import cnckit.CncCompileResult;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDialect;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.ToolLibrary;

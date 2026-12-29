@@ -18,7 +18,7 @@ import materia.cad.ui.CadFeatureEditing.CadFeatureSceneSurface;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import materia.project.SceneSourceMap;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /**
  * Minimal scene hooks for CAD history rollback, face/edge selection, and sketch-draft lifecycle.

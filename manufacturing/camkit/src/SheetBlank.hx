@@ -2,8 +2,8 @@ package camkit;
 
 import materia.cad.sheetmetal.FlatPattern;
 import materia.cad.sheetmetal.SheetTolerance;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheet.SheetPartRequirement;
-import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Rectangular stock requirement derived from the exact flat pattern and explicit production context. */
 class SheetBlank {

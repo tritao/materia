@@ -1,15 +1,15 @@
 package tests;
 
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import materia.robot.planning.KinematicCell;
 import materia.robot.tool.SimulatedChangerLock;
 import materia.robot.tool.Tool;
 import materia.robot.tool.ToolChangeTransaction;
 import materia.robot.tool.ToolRuntime;
 import materia.robot.tool.ToolRuntimeSelection;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 class KinematicCellTests {

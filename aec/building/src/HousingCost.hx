@@ -1,8 +1,8 @@
 package materia.building;
 
+import materia.supply.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyBudget;
 import std.collections.ReadonlyArray;
-import supplykit.SupplyAccounting.QuantityBasis;
-import supplykit.SupplyBudget;
 
 struct PriceLine {
   public final id:String;

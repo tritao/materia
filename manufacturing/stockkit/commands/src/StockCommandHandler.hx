@@ -1,6 +1,6 @@
 package stockkit.commands;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch.ProgressReporter;
 import stockkit.commands.StockCommandService;

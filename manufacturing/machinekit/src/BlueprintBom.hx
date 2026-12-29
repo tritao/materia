@@ -1,6 +1,6 @@
 package machinekit.assembly;
 
-import componentkit.ComponentRegistry;
+import materia.component.ComponentRegistry;
 import machinekit.assembly.BomDocument.BomAssemblyNode;
 import machinekit.assembly.BomDocument.BomUseKind;
 import machinekit.blueprints.MachineKitBlueprints;
@@ -8,10 +8,10 @@ import machinekit.catalog.RepositoryRoot;
 import machinekit.component.BomItem;
 import machinekit.component.BomReleases;
 import machinekit.component.Procurement;
-import projectkit.authoring.BlueprintBomDocument;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentProjectDiscovery;
+import materia.project.authoring.BlueprintBomDocument;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentProjectDiscovery;
 import std.fs.Files;
 import std.fs.Path;
 

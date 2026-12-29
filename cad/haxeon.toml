@@ -1,14 +1,14 @@
 rootPackage = "materia.cad"
 dependencies = [
-  "componentkit",
   "haxeon-document",
   "haxeon-expression",
   "haxeon-schema",
-  "kinematicskit",
   "materia-cad-ir",
-  "projectkit",
-  "projectkit.authoring",
-  "spatialkit",
+  "materia-component",
+  "materia-kinematics",
+  "materia-project",
+  "materia-project-authoring",
+  "materia-spatial",
 ]
 
 [package]

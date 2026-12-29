@@ -13,7 +13,7 @@ import materia.robot.navigation.Path;
 import materia.robot.navigation.PathSpeedLimit;
 import materia.robot.navigation.Trajectory;
 import materia.robot.navigation.TrajectorySample;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 import tests.RobotWorldTestSupport.FakeRobot;
 import tests.RobotWorldTestSupport.check;

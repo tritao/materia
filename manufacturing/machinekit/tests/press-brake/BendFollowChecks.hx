@@ -9,12 +9,12 @@ import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.ProcessBendRule;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.process.pressbrake.BendFollowTarget;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 
 /** Measured ram inputs preserve the checked grip through signed strokes and moved reference frames. */
 class BendFollowChecks {

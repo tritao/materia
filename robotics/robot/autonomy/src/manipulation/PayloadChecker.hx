@@ -2,7 +2,7 @@ package materia.robot.manipulation;
 
 import materia.robot.tool.Tool;
 import materia.robot.tool.WorkpieceLoad;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** Sample a joint path against a robot's static carried-load chart. Gravity
  * is in base -Z; acceleration and dynamic joint torques are outside this check. */

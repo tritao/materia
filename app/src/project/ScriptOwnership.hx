@@ -13,9 +13,9 @@ import materia.sim.ui.ScriptOverrides.ScriptSettings;
 import materia.sim.ui.ScriptedSetup;
 import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SensorPanel.ScriptOwnershipSurface;
-import projectkit.scene.SceneObjectData;
-import projectkit.scene.ScriptOverrideRecord;
-import projectkit.scene.ScriptOwnershipRecord;
+import materia.project.scene.SceneObjectData;
+import materia.project.scene.ScriptOverrideRecord;
+import materia.project.scene.ScriptOwnershipRecord;
 import std.json.Json;
 import std.json.JsonValue;
 

@@ -1,6 +1,6 @@
 package stockkit;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 struct StockMaterialBox {
   public final min:Vec3;

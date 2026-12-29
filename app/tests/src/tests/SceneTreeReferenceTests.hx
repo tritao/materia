@@ -11,7 +11,7 @@ import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.overlays.Menu;
 import materia.cad.modeling.AssemblyModel;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 class SceneTreeReferenceTests {
   static var checks = 0;

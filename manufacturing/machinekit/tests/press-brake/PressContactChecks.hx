@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import machinekit.pressbrake.ToolContactPrism;
 import machinekit.pressbrake.ToolHorn;
 import machinekit.pressbrake.ToolHornEnd;
@@ -28,7 +27,8 @@ import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.WallOutline;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.ProcessBendRule;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** Exact rounded sections distinguish intended contact from physical material penetration. */

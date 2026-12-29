@@ -11,8 +11,8 @@ import machinekit.extrusion.ExtrusionMount;
 import machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import spatialkit.Metres;
-import spatialkit.Millimetres;
+import materia.spatial.Metres;
+import materia.spatial.Millimetres;
 
 typedef ExtrusionTarget = {
   var member:ExtrusionMember;

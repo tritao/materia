@@ -8,7 +8,7 @@ import machinekit.component.MachineComponent;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.recording.DocumentBuilder;
 import materia.cad.parametric.recording.Outline;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.CutterSegment;
 import toolpathkit.tool.CutterZone;

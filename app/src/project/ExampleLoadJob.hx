@@ -3,8 +3,8 @@ package app.project;
 import app.headless.GeneratedAssemblyScene;
 import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.project.ProjectLoadJob.WakingLoadControl;
-import projectkit.scene.ProjectLoadControl;
-import projectkit.scene.RepositoryFiles;
+import materia.project.scene.ProjectLoadControl;
+import materia.project.scene.RepositoryFiles;
 
 /** Opening an example may acquire resources first, then use the ordinary project loader. */
 class ExampleLoadJob {

@@ -1,10 +1,10 @@
 package materia.sim.blueprint.ui;
 
 import materia.cad.scene.CadSceneGeometry;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import spatialkit.LengthUnit;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Vec3;
+import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
+import materia.spatial.LengthUnit;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Vec3;
 
 /** Extents of a solid in its own frame, in millimetres. */
 typedef BoundsMm = {

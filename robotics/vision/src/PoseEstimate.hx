@@ -1,6 +1,6 @@
 package materia.vision;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 class PoseEstimate {
   public final camera_T_object:Transform3;

@@ -12,9 +12,9 @@ import materia.robot.spatial.Inertia3;
 import materia.robot.tool.MassProperties;
 import materia.robot.tool.Tool;
 import materia.robot.tool.ToolGeometry;
-import spatialkit.Millimetres;
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Millimetres;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 
 /** Convert one end-effector working frame into a RobotKit tool. */
 class EndEffectorBridge {

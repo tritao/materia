@@ -3,7 +3,7 @@ package materia.robot.navigation;
 import materia.robot.autonomy.mobile.MobileBase;
 import materia.robot.mobile.PlanarMath;
 import materia.robot.mobile.Twist2;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Immutable time-parameterized planar path. */
 class Trajectory {

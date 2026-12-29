@@ -1,17 +1,17 @@
 package materia.robot.simulation;
 
 import NativeKitSim;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionWorld;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.CollisionWorld;
 import materia.robot.runtime.RobotContact;
 import materia.robot.runtime.RobotRuntime;
 import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import materia.robot.runtime.RobotRuntimeSensorBlueprint;
 import nativekit.sim.SimObject;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /** Another controller's mechanism whose links a robot zone watches. */

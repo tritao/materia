@@ -1,7 +1,7 @@
 package materia.bim.ui;
 
 import app.core.ui.SceneSurface;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /** Optional hook implemented by architecture workbenches that project derived records onto building geometry. */
 interface ArchitectureProjector {

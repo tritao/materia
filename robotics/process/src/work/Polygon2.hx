@@ -1,6 +1,6 @@
 package materia.process.work;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Axis-aligned bounding box of a Polygon2, in its own plane. */
 struct PolygonBounds {

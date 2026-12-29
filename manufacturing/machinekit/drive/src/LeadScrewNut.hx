@@ -349,7 +349,7 @@ class LeadScrewNut extends MachineComponent {
         return 'NUT-${LeadScrewThread.partNumberFromValues(v)}-$kind-${v.integer("boltCount")}'
           + (v.boolean("flanged") ? "F" : "N")
           + (if (material == "bronze") "" else if (material == "steel") "-STEEL" else "-"
-          + materialkit.MaterialLibrary.fromSpec(material).toUpperCase());
+          + materia.material.MaterialLibrary.fromSpec(material).toUpperCase());
       }).procured(_ -> Buy(null, null, null))
         .requiringInputs([
           "family",

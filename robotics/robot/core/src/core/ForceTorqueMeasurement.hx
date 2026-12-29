@@ -4,7 +4,7 @@ import materia.robot.spatial.Wrench3;
 import materia.robot.time.ClockMapping;
 import materia.robot.time.ClockMappings;
 import materia.robot.time.MappedTimestamp;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Sequence and dual-clock timing attached to a force/torque observation. */

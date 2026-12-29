@@ -4,7 +4,7 @@ import cnckit.CncDiagnostic.CncSeverity;
 import cnckit.interp.CncInterpreter;
 import cnckit.parse.CncLexer;
 import cnckit.printer.PrinterInterpreter;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;

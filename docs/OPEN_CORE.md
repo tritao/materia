@@ -102,7 +102,7 @@ others). Licenses already recorded in the repo:
 | Open CASCADE (`cad/THIRD_PARTY.md`) | LGPL-2.1 + OCCT exception 1.0 | The only copyleft dependency found so far; see below |
 | Eigen (`robotics/motion/native/THIRD_PARTY.md`) | MPL-2.0 | File-level copyleft; changes to Eigen's own files must be shared |
 | MuJoCo (`sim/sim/THIRD_PARTY.md`), OpenCV 4.14, Descartes Light | Apache-2.0 | None |
-| Ruckig, TOPP-RA, ozz-animation, cgltf, HashLink, Haxe stdlib, MCAP (`robotics/robot/THIRD_PARTY.md`), meshoptimizer (`core/scenekit/THIRD_PARTY.md`), miniz, tinyobjloader | MIT | Keep notices |
+| Ruckig, TOPP-RA, ozz-animation, cgltf, HashLink, Haxe stdlib, MCAP (`robotics/robot/THIRD_PARTY.md`), meshoptimizer (`core/scene/THIRD_PARTY.md`), miniz, tinyobjloader | MIT | Keep notices |
 | coal, V-HACD, EAIK, libccd | BSD-3-Clause | Keep notices |
 | ProxSuite, LZ4 `lib/` (`robotics/robot/THIRD_PARTY.md`) | BSD-2-Clause | Keep notices; RobotKit excludes LZ4's GPL-2.0 `programs/` and `tests/` |
 | lodepng, tinyxml2 | Zlib | Keep notices |

@@ -1,6 +1,6 @@
 package camkit.foam;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.path.RuledGeometry.StationPoints;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;

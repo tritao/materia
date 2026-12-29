@@ -129,7 +129,7 @@
      "name": "BlueprintBomBridge",
      "kind": "class",
      "file": "aec/building/src/BlueprintBomBridge.hx",
-     "doc": "Bridges evaluated ADR-006 `Blueprint`s (supply/purchasing/BOM facets, opening-schedule facets, and\nrecursive `BlueprintBody.SubAssembly` children) and `ComponentAssembly` `AssemblyBomItem` entries\ninto `supplykit.SupplyAccounting.QuantityAccount` with explicit units, bases, and supply status.",
+     "doc": "Bridges evaluated ADR-006 `Blueprint`s (supply/purchasing/BOM facets, opening-schedule facets, and\nrecursive `BlueprintBody.SubAssembly` children) and `ComponentAssembly` `AssemblyBomItem` entries\ninto `materia.supply.SupplyAccounting.QuantityAccount` with explicit units, bases, and supply status.",
      "fields": [
       {
        "name": "fromBlueprint",
@@ -712,7 +712,7 @@
      "name": "BuildingBudget",
      "kind": "class",
      "file": "aec/building/src/BuildingBudget.hx",
-     "doc": "Generalized, Pataias-independent materials + waste + explicit labour budget for both residential\nand industrial/warehouse buildings. Covers structural steel framing (shop + bought-in roof purlins/beams\n+ general roof framing), foundations & concrete slabs, floor finishes, roof panels & exterior cladding,\ninterior wall linings (delegated to `WallLiningBudget`), and doors/windows, reconciled into a single\nverified `supplykit.SupplyAccounting.QuantityAccount`.",
+     "doc": "Generalized, Pataias-independent materials + waste + explicit labour budget for both residential\nand industrial/warehouse buildings. Covers structural steel framing (shop + bought-in roof purlins/beams\n+ general roof framing), foundations & concrete slabs, floor finishes, roof panels & exterior cladding,\ninterior wall linings (delegated to `WallLiningBudget`), and doors/windows, reconciled into a single\nverified `materia.supply.SupplyAccounting.QuantityAccount`.",
      "fields": [
       {
        "name": "floorAreaM2",
@@ -3140,7 +3140,7 @@
      "name": "KitLockfile",
      "kind": "class",
      "file": "aec/building/src/KitLockfile.hx",
-     "doc": "AEC kit pinning, blueprint-hash drift detection, and upgrade workflow built directly on\n`projectkit.authoring.ComponentLockfile` and `componentkit.BlueprintHash`.",
+     "doc": "AEC kit pinning, blueprint-hash drift detection, and upgrade workflow built directly on\n`materia.project.authoring.ComponentLockfile` and `materia.component.BlueprintHash`.",
      "fields": [
       {
        "name": "registerDefaultBlueprints",
@@ -5401,7 +5401,7 @@
      "name": "WallLiningBudget",
      "kind": "class",
      "file": "aec/building/src/WallLiningBudget.hx",
-     "doc": "Computes a materials + sheet-count/waste + labour wall-linings budget directly from\n`materia.bim.core.Building.wallFinishes` (net room wall finish areas around openings) and `SupplyKit`\nboard offers, reconciled into `supplykit.SupplyAccounting.QuantityAccount`.",
+     "doc": "Computes a materials + sheet-count/waste + labour wall-linings budget directly from\n`materia.bim.core.Building.wallFinishes` (net room wall finish areas around openings) and `SupplyKit`\nboard offers, reconciled into `materia.supply.SupplyAccounting.QuantityAccount`.",
      "fields": [
       {
        "name": "roomLayers",

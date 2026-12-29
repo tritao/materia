@@ -1,12 +1,13 @@
 package machinekit.tooling;
 
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Segment;
-import drawingkit.dxf.Svg;
 import materia.casting.CastingProfileGeometry;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.Dxf;
+import materia.drawing.dxf.Segment;
+import materia.drawing.dxf.Svg;
 import materia.project.FileAccess;
+import materia.spatial.Vec2;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
@@ -18,7 +19,6 @@ import materia.tooling.export.ToolingFabrication.FabricationPlan;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelPlan;
-import spatialkit.Vec2;
 
 enum abstract HardwareClassification(String) to String {
   var NonHardware = "non-hardware";

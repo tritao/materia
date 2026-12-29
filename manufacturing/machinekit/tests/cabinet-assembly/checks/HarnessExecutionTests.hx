@@ -3,9 +3,9 @@ import materia.process.screwdriving.TighteningModel;
 import materia.process.screwdriving.TighteningProgram;
 import materia.process.screwdriving.simulation.ClockedTighteningProcess;
 import materia.robot.tool.ScrewdriverContract;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Isolated stage-seven fixture: all modules are declared seated, and shared
  * process-model results prepare the twelve preceding screw attachments. This

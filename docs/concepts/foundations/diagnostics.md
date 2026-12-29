@@ -101,7 +101,7 @@ same shape (severity, code, subject, message), but not the same class.
 | Plan limit failures, per check | `materia.motion.trajectory.PlanLimitError` (`ValidationReport`) |
 | Plan-check findings (`stepper-stall`, `servo-peak-torque`, ...) | `materia.motion.trajectory.PlanDiagnostic`; `PlanCheckOptions.rejects` |
 | Runtime faults (code, fatal flag) | `materia.robot.core.RobotFault` |
-| Scene artifact schema check | `materia.project.SceneArtifact` (`projectkit`) |
+| Scene artifact schema check | `materia.project.SceneArtifact` (`materia-project`) |
 
 ### How they reach the user
 

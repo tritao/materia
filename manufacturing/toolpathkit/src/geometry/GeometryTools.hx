@@ -1,6 +1,6 @@
 package toolpathkit.geometry;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 /** Preview queries that do not require MotionKit. */
 class GeometryTools {
   public static function length(geometry:PathGeometry):Float return switch geometry {

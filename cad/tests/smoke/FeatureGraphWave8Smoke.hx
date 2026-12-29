@@ -6,8 +6,8 @@ import materia.cad.ir.PartFeatureSemantics;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.sheetmetal.SheetDrawing;
 import materia.cad.sheetmetal.SheetHxon;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.DxfReader;
+import materia.drawing.dxf.Dxf;
+import materia.drawing.dxf.DxfReader;
 
 /**
  * Wave 8 FeatureGraph parity & sheet-metal verification suite:

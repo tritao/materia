@@ -3,7 +3,7 @@ package app.core.editor;
 import app.core.ui.SceneSurface;
 import app.core.workbench.WorkbenchRegistry;
 import haxeon.ui.properties.PropertyDescriptor;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /** Object-kind behavior consumed by creation, menus, inspection and picking. */
 interface ObjectKindProvider {

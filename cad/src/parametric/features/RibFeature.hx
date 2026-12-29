@@ -1,6 +1,5 @@
 package materia.cad.parametric.features;
 
-import componentkit.Blueprint.BlueprintFeature;
 import materia.cad.ir.FeatureGraphLowerer.LoweredPoint2D;
 import materia.cad.ir.FeatureGraphProgram;
 import materia.cad.ir.PartFeatureSemantics;
@@ -14,7 +13,8 @@ import materia.cad.parametric.FeatureId;
 import materia.cad.parametric.ParametricError;
 import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SolvedSketch;
-import spatialkit.LengthUnit;
+import materia.component.Blueprint.BlueprintFeature;
+import materia.spatial.LengthUnit;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 

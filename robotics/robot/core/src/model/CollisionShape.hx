@@ -1,6 +1,6 @@
 package materia.robot.model;
 
-import collisionkit.CollisionGeometry;
+import materia.collision.CollisionGeometry;
 import materia.hardware.ContactSurfaceSpec.ContactFilter;
 import materia.hardware.ContactSurfaceSpec.SurfaceResponseSpec;
 

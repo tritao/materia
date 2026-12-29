@@ -1,7 +1,7 @@
 package materia.motion.kinematics;
 
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Transport-neutral forward, inverse, differential and path kinematics contract. */
 interface KinematicsSolver {

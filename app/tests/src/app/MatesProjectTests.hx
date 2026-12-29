@@ -1,9 +1,9 @@
 package app;
 
 import app.project.ProjectDocumentSession;
-import kinematicskit.AssemblyMateInference.InferredJointKind;
+import materia.kinematics.AssemblyMateInference.InferredJointKind;
+import materia.project.authoring.ComponentAssembly;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
-import projectkit.authoring.ComponentAssembly;
 import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
@@ -99,7 +99,7 @@ class MatesProjectTests {
     check(undone.rotationErrorRad(pinPose0) < 1e-3, "undo restores pre-drag pin rotation");
     check(bp.redo().unwrap(), "pin drag redoes cleanly");
 
-    // 4. Conflicting mate is diagnosed cleanly by the unified kinematicskit solver.
+    // 4. Conflicting mate is diagnosed cleanly by the unified materia-kinematics solver.
     final conflictSource =
       asmSource.replace('mate "Shaft" #shaft { from = "plate.bore" to = "pin.side" kind = "coaxial" }\n',
       'mate "Shaft" #shaft { from = "plate.bore" to = "pin.side" kind = "coaxial" }\n'

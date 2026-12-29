@@ -2,14 +2,14 @@ package materia.sim.blueprint.ui;
 
 import materia.cad.parametric.AssetStore;
 
-import componentkit.ComponentRegistry;
+import materia.component.ComponentRegistry;
 import materia.sim.blueprint.ui.BlueprintCompilationStore.CompiledRevision;
-import projectkit.authoring.BlueprintLockfileController;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentLockfile;
-import projectkit.authoring.ComponentLockfile.LockDriftKind;
-import projectkit.authoring.ComponentLockfile.LockTransition;
-import projectkit.authoring.ComponentLockfile.LockVerification;
+import materia.project.authoring.BlueprintLockfileController;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentLockfile;
+import materia.project.authoring.ComponentLockfile.LockDriftKind;
+import materia.project.authoring.ComponentLockfile.LockTransition;
+import materia.project.authoring.ComponentLockfile.LockVerification;
 import std.fs.Files;
 
 /** Result of executing an assembly-wide lockfile upgrade before session state swap. */

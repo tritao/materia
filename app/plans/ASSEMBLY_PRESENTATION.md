@@ -30,14 +30,14 @@ procedures. The viewer supplies the controls.
 
 | Existing | Where | Becomes |
 | --- | --- | --- |
-| Inspection camera presets (`hiddenPrefixes` string match) | `projectkit/.../SceneArtifact.hx:120`, `app/src/editor/InspectionCameraPanel.hx` | `PresentationView` with typed selectors |
+| Inspection camera presets (`hiddenPrefixes` string match) | `project/.../SceneArtifact.hx:120`, `app/src/editor/InspectionCameraPanel.hx` | `PresentationView` with typed selectors |
 | `initialView` yaw/pitch | `SceneArtifactProject` | the `default` view |
 | Enclosure visible/transparent/hidden | `app/src/editor/HobberScenePanel.hx`, `Main.setEnclosurePresentation` | per-view visibility rules |
 | Viewport-only vertical section plane | `app/src/EditorPerspectiveViewport.hx:156` | persisted general section planes in views |
 | `exploded:Bool` assembly builders and separate `*-exploded.mtrg` | `BoxMoldCad`, `CastingMoldCad`, `PanelKit`, `SocketFixtureCad`, `HobberSocketFixture` | stored explode offsets on the single assembly |
 | `demoldingSteps`, `removalOrder`, `demoldingMotions` (review JSON only) | `CastingMoldCad`, `SweptRemoval.RemovalReport` | planner-generated `Procedure` with checked motions |
 
-## Data model (`projectkit`, `materia.presentation`)
+## Data model (`materia-project`, `materia.presentation`)
 
 ```haxe
 @:wire typedef AssemblyPresentation = {
@@ -141,9 +141,9 @@ Notes:
 
 ## Phases
 
-### AP0 — Data model and validation (projectkit)
-Implementation status: implemented in `projectkit/src/materia/presentation`, with
-coverage in `projectkit/tests/src/PresentationTests.hx`. Scene artifact version 42
+### AP0 — Data model and validation (materia-project)
+Implementation status: implemented in `project/src/materia/presentation`, with
+coverage in `project/tests/src/PresentationTests.hx`. Scene artifact version 42
 transports the validated optional record. The remaining phases are tracked below.
 
 `materia.presentation` types, codec, a validator (selectors resolve, view ids
@@ -374,7 +374,7 @@ hollow core and a cavity in front of a back surface (cavity walls stay uncapped,
 at a cap boundary match the plane, MSAA shows no cap leakage at silhouettes, and a
 mirrored instance caps correctly. Recapture socket fixture **See inside** and
 gripper **Jaw detail**, review them, and record them in their READMEs. Update
-`scenekit/scene_render/shaders/README.md`.
+`scene/scene_render/shaders/README.md`.
 
 ### AP9 — Section outlines (renderer)
 Implementation status: local render-triangle/plane intersections now supply
@@ -454,7 +454,7 @@ boundary. Two intersecting planes clip outlines correctly, uncut parts get no
 outline, and outlines follow explode offsets and joint motion. Non-closed or
 uncapped parts get no outline. Dragging a plane stays interactive on the socket
 fixture and the gripper. Recapture See inside and Jaw detail and update
-`scenekit/scene_render/shaders/README.md`.
+`scene/scene_render/shaders/README.md`.
 
 ## Ordering and dependencies
 

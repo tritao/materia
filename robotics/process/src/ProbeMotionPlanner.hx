@@ -15,8 +15,8 @@ import materia.robot.manipulation.ClearanceWorld;
 import materia.robot.manipulation.JointRoute;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.JointType;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** A complete checked air move; its end state comes from the compiled trajectory. */

@@ -1,9 +1,9 @@
-import drawingkit.SheetSvg;
 import materia.arch.Plan;
 import materia.arch.PlanNorth;
 import materia.arch.PlanScale;
 import materia.arch.Sheets;
 import materia.arch.Survey;
+import materia.drawing.SheetSvg;
 import std.test.Expect;
 
 @:test function northArrow():Void {

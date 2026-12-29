@@ -1,8 +1,8 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Nominal straight seam in a wall frame; material cuts may interrupt it without moving the bend datum. */
 class BendAttachment {

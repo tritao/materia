@@ -4,7 +4,7 @@ import materia.arch.PlanDrawing;
 import materia.bim.core.Opening;
 import materia.bim.core.Wall;
 import materia.bim.ui.FloorPlanEdit.PlanFrame;
-import projectkit.drawing.DrawingSnap.SnapTarget;
+import materia.project.drawing.DrawingSnap.SnapTarget;
 
 /** Measurements relative to the host baseline, including an uncommitted pointer position. */
 struct PlanOpening {

@@ -1,13 +1,13 @@
 package materia.motion.robot;
 
 import KinematicsKitNative;
-import kinematicskit.AvoidancePair;
-import kinematicskit.FrameVelocityTask;
-import kinematicskit.KinematicProblem;
-import kinematicskit.SolverWorkspace;
-import kinematicskit.StepLimits;
-import kinematicskit.native.DifferentialIk;
-import kinematicskit.native.NativeQpStep;
+import materia.kinematics.AvoidancePair;
+import materia.kinematics.FrameVelocityTask;
+import materia.kinematics.KinematicProblem;
+import materia.kinematics.SolverWorkspace;
+import materia.kinematics.StepLimits;
+import materia.kinematics.native.DifferentialIk;
+import materia.kinematics.native.NativeQpStep;
 import materia.motion.kinematics.Twist6;
 import materia.robot.manipulation.KinematicGroup;
 
@@ -55,7 +55,7 @@ class ServoStep {
  * Bounded differential IK for live servoing (jogging, teleoperation): each
  * tick turns a requested tool twist (at the TCP, in the group's reference
  * frame) into joint velocities for the next period `dt`. It is
- * kinematicskit's `DifferentialIk` on the group's tool `FrameVelocityTask`,
+ * materia-kinematics's `DifferentialIk` on the group's tool `FrameVelocityTask`,
  * natively on ProxQP:
  *
  *   minimize ½‖W·(J·Δ − twist·dt)‖² + ½λ²‖Δ‖²   subject to `StepLimits`
@@ -72,7 +72,7 @@ class ServoStep {
  *
  * With `avoidance` set, each tick asks it for the pairs near the arm at `q`
  * (bodies of the group's model; another robot or the environment is -1) and
- * adds their velocity-damper rows (`kinematicskit.AvoidanceRows`, closing at
+ * adds their velocity-damper rows (`materia.kinematics.AvoidanceRows`, closing at
  * most `avoidanceSpeed`): the servo stops short of obstacles and slides
  * along them instead of finding out afterwards (COLLISION.md CL5).
  *
@@ -84,7 +84,7 @@ class ManipulatorServo implements std.Disposable {
   final task:FrameVelocityTask;
   final workspace = SolverWorkspace();
   /** The pairs near the arm at a state of the group's model (COLLISION.md CL5), or null for none. */
-  public var avoidance:Null<(kinematicskit.KinematicState) -> Array<AvoidancePair>> = null;
+  public var avoidance:Null<(materia.kinematics.KinematicState) -> Array<AvoidancePair>> = null;
   /** The speed avoidance rows let a pair close at, far from its safety margin. */
   public var avoidanceSpeed:Float = 0.1;
 

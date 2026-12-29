@@ -1,6 +1,6 @@
 package materia.process;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** A parking pose supplied by the CAD-derived candidate generator. */
 class WeldStationCandidate {

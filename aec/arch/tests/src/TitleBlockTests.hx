@@ -1,8 +1,8 @@
-import drawingkit.Sheet.SheetDetails;
-import drawingkit.SheetSvg;
 import materia.arch.Plan;
 import materia.arch.SheetEdit;
 import materia.arch.Sheets;
+import materia.drawing.Sheet.SheetDetails;
+import materia.drawing.SheetSvg;
 import std.test.Expect;
 
 @:test function titleBlock():Void {

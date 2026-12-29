@@ -251,9 +251,9 @@ class WelderProjectTests {
             final desired = seam.poseAt(welding.travelled());
             final actual =
               motion.compiler.solver.forward([for (index in motion.jointIndices) observed.positions.get(index)]);
-            final axis = spatialkit.Vec3(0, 0, 1);
-            final wanted = spatialkit.Quat(desired.qx, desired.qy, desired.qz, desired.qw).rotate(axis);
-            final seen = spatialkit.Quat(actual.qx, actual.qy, actual.qz, actual.qw).rotate(axis);
+            final axis = materia.spatial.Vec3(0, 0, 1);
+            final wanted = materia.spatial.Quat(desired.qx, desired.qy, desired.qz, desired.qw).rotate(axis);
+            final seen = materia.spatial.Quat(actual.qx, actual.qy, actual.qz, actual.qw).rotate(axis);
             wireError = Math.max(wireError, Math.acos(Math.max(-1.0, Math.min(1.0, wanted.dot(seen)))));
           }
         }

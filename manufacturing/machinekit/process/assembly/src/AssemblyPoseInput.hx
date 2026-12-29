@@ -2,7 +2,7 @@ package machinekit.process.assembly;
 
 import materia.robot.core.SensorFrame;
 import materia.robot.spatial.FrameTree3;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 typedef AssemblyPoseObservation = {

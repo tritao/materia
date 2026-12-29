@@ -11,7 +11,7 @@ import gearkit.MeshingAnalysis;
 import gearkit.StrainWaveInput;
 import gearkit.StrainWavePair;
 import gearkit.ToothProfile;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** The D1 (involute 20 deg) against D3 (involute 30 deg, kappa 0.8 to 1.2) and D2 (double-circular-arc)

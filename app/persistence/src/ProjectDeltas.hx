@@ -5,7 +5,7 @@ import app.persistence.ProjectSceneRecord.ProjectSceneInstance;
 import materia.project.Appearance.Appearances;
 import materia.project.FileAccess;
 import materia.project.LaunchPaths;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
 import std.fs.Path;
 

@@ -1,6 +1,6 @@
 package materia.sim.runtime;
 
-import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
+import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import machinekit.process.MissionCellAdapters;
 import machinekit.process.SimulatedMobilePower;
 import machinekit.process.perception.LaserProfileSessionProvider;
@@ -16,7 +16,7 @@ import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
-import projectkit.scene.RepositoryFiles;
+import materia.project.scene.RepositoryFiles;
 
 private final class AttachedContributorsSlot {
   public final value:Array<AttachedDocumentRecord>;

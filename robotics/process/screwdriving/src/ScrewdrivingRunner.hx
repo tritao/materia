@@ -1,7 +1,7 @@
 package materia.process.screwdriving;
 
 import materia.robot.tool.ScrewdriverContract;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** A measured result belongs to the fastening, including failed pickup and engagement. */
 typedef TighteningResult = {

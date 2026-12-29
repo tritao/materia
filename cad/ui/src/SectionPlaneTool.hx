@@ -10,12 +10,12 @@ import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
-import projectkit.drawing.MechanicalDrawingDocument.DrawingSectionViewInput;
-import spatialkit.SpatialInference3D;
-import spatialkit.SpatialInference3D.InferenceKind;
-import spatialkit.SpatialInference3D.InferenceResult;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Vec3;
+import materia.project.drawing.MechanicalDrawingDocument.DrawingSectionViewInput;
+import materia.spatial.SpatialInference3D;
+import materia.spatial.SpatialInference3D.InferenceKind;
+import materia.spatial.SpatialInference3D.InferenceResult;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Vec3;
 import std.schema.BlockHeader;
 
 /** A flat face a section plane can be dropped on, in world metres with its outward normal. */

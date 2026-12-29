@@ -5,9 +5,9 @@ import machinekit.welding.WeldingRecipe;
 import materia.process.TrackedWeldingRunner;
 import materia.process.WeldScenePlan;
 import materia.robot.spatial.SpatialOps;
-import spatialkit.Pose2;
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Pose2;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 
 /** Diagnose a complete CAD fillet with checked viewing poses, without device submission. */
 class StationViewTests {

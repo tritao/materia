@@ -1,6 +1,6 @@
 import machinekit.robotics.CobotClass;
 import materia.project.SceneArtifact;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 import std.bytes.Bytes;
 
 /** Reference cell missions use checked mounted-tool reach and preserve the same physical stock through every bend. */

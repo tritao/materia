@@ -1,12 +1,12 @@
 package materia.cad.modeling;
 
-import kinematicskit.ClosureTask;
-import kinematicskit.KinematicProblem;
-import kinematicskit.solve.ConstraintDiagnosis;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.cad.modeling.AssemblySolve.AssemblySolveOptions;
+import materia.kinematics.ClosureTask;
+import materia.kinematics.KinematicProblem;
+import materia.kinematics.solve.ConstraintDiagnosis;
 
 /** Tolerances and iteration settings for joint-coordinate loop solving (see `AssemblySolveOptions`). */
 typedef AssemblyLoopSolveOptions = AssemblySolveOptions;
@@ -70,7 +70,7 @@ class AssemblyLoopSolveResult {
   Solves closed mechanisms by varying selected tree-joint coordinates. Other
   tree coordinates remain fixed and closure joints contribute geometric
   residuals; closure joints are never treated as additional FK edges. Runs
-  `kinematicskit.LevenbergMarquardt` on closure tasks with analytic Jacobians.
+  `materia.kinematics.LevenbergMarquardt` on closure tasks with analytic Jacobians.
  */
 class AssemblyLoopSolver {
   /**

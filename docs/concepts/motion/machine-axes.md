@@ -123,8 +123,8 @@ temporarily widened to a stated finite limit, never switched off.
 | Resolving followers into axes | `MotionSystemBlueprint.fromRobotModel`, `MotionAxisCouplings` (`expand`, `derived`), `CouplingProjection` |
 | Gantry to axis view | `MachineKitRobotCompiler.compileGantry`, from `machinekit.gantry.Gantry` / `GantrySpec` |
 | Exact XYZ kinematics over an axis view | `materia.motion.robot.AxisKinematics` (used by CNC through `MachineBinding`) |
-| Tool freedom | `materia.motion.path.OrientationPolicy` → `materia.motion.robot.ToolFreedom` → `kinematicskit.FrameOrientation` |
-| Arms, groups and external axes | `materia.robot.manipulation.KinematicGroup`, `Manipulator`, `ExternalAxes.derive`, `ArmSwivel`; `kinematicskit.DofDampingTask` |
+| Tool freedom | `materia.motion.path.OrientationPolicy` → `materia.motion.robot.ToolFreedom` → `materia.kinematics.FrameOrientation` |
+| Arms, groups and external axes | `materia.robot.manipulation.KinematicGroup`, `Manipulator`, `ExternalAxes.derive`, `ArmSwivel`; `materia.kinematics.DofDampingTask` |
 | Redundancy along a path | `RedundancyResolver`, `RedundancyParameterization`: `SwivelParameterization`, `ExternalAxesParameterization` |
 | Track as an external axis | `machinekit.gantry.LinearTrack` |
 | Skew groups | `materia.robot.device.DeviceTransmission`, `DeviceLayout.forActuators`, `DeviceBinding`; racking tolerance on the leader's joint limits |

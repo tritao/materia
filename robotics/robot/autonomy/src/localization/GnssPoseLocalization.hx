@@ -3,7 +3,7 @@ package materia.robot.localization;
 import materia.robot.core.RobotSnapshot;
 import materia.robot.core.SensorFrame;
 import materia.robot.model.RobotModel;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 
 /** Local ENU origin latitude and longitude in WGS84 degrees. */

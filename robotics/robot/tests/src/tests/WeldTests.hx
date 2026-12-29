@@ -12,9 +12,9 @@ import materia.process.tool.WeldPathBead;
 import materia.process.tool.WeldSensor;
 import materia.process.tool.WeldSensor.WeldReading;
 import materia.robot.tool.ConvexSolid;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 private typedef WeldStepOptions = {
   ?wire:Float,

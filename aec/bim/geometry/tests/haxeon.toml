@@ -1,6 +1,5 @@
 rootPackage = "materia.bim.geometry.tests"
 dependencies = [
-  "componentkit",
   "materia-arch",
   "materia-bim",
   "materia-bim-core",
@@ -8,6 +7,7 @@ dependencies = [
   "materia-bim-geometry",
   "materia-cabinetry",
   "materia-cad",
+  "materia-component",
   "materia-terrain",
 ]
 

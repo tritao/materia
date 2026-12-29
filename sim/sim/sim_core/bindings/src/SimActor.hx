@@ -1,7 +1,7 @@
 package nativekit.sim;
 
 import NativeKitSim;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * A group of kinematic parts a session moves along a timed trajectory. They

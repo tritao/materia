@@ -1,8 +1,8 @@
 package materia.cad.sketch;
 
-import kinematicskit.solve.ConstraintDiagnosis;
-import kinematicskit.solve.SparseRow;
 import materia.cad.parametric.EvaluationCancelled;
+import materia.kinematics.solve.ConstraintDiagnosis;
+import materia.kinematics.solve.SparseRow;
 import std.collections.HashMap;
 
 /** Typed outcomes for non-throwing `SketchSolver.trySolve`. */
@@ -67,7 +67,7 @@ class SketchSolver {
     };
 
   /**
-    Test hook for `kinematicskit.solve.JacobianCheck`: the authored variables (point
+    Test hook for `materia.kinematics.solve.JacobianCheck`: the authored variables (point
     x/y pairs, then radii) and the residuals and analytic Jacobian as
     functions of them, in sketch units, with each row's constraint and the
     residual a solve accepts as satisfied. Tangent sides and branches are

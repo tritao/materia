@@ -1,13 +1,13 @@
 package materia.cad.ui;
 
-import drawingkit.dxf.Segment;
 import materia.cad.sheetmetal.FlatBend;
 import materia.cad.sheetmetal.FlatPattern;
-import projectkit.drawing.DrawingProjection.DrawingArc;
-import projectkit.drawing.DrawingProjection.DrawingBounds;
-import projectkit.drawing.DrawingProjection.DrawingCallout;
-import projectkit.drawing.DrawingProjection.DrawingLine;
-import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
+import materia.drawing.dxf.Segment;
+import materia.project.drawing.DrawingProjection.DrawingArc;
+import materia.project.drawing.DrawingProjection.DrawingBounds;
+import materia.project.drawing.DrawingProjection.DrawingCallout;
+import materia.project.drawing.DrawingProjection.DrawingLine;
+import materia.project.drawing.DrawingProjection.ProjectedDrawingView;
 
 /**
  * A developed sheet-metal flat pattern as a drawing view: outline, dash-dot bend lines and one bend note

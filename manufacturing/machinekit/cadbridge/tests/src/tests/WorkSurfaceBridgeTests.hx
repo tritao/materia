@@ -18,7 +18,7 @@ import materia.cad.modeling.Sketch;
 import materia.cad.modeling.Vector;
 import materia.process.manipulation.WorkPatchPlanner;
 import materia.robot.spatial.FrameTree3;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import tests.CadBridgeTestSupport.approx;
 import tests.CadBridgeTestSupport.buildUR5Fixture;
 import tests.CadBridgeTestSupport.check;
@@ -182,7 +182,7 @@ class WorkSurfaceBridgeTests {
     return result;
   }
 
-  static function reflexVertices(points:Array<spatialkit.Vec2>):Int {
+  static function reflexVertices(points:Array<materia.spatial.Vec2>):Int {
     var result = 0;
     for (i in 0...points.length) {
       final previous = points[(i + points.length - 1) % points.length];

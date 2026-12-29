@@ -1,0 +1,5 @@
+rootPackage = "materia.project.drawing"
+dependencies = ["haxeon-document", "haxeon-expression", "haxeon-schema", "materia-drawing", "materia-project"]
+
+[package]
+name = "materia-project-drawing"

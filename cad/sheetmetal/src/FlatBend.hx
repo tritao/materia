@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
 import std.collections.ReadonlyArray;
 

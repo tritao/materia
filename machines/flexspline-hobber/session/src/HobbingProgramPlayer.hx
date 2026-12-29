@@ -22,7 +22,7 @@ import materia.process.session.SessionCapabilities.SessionWallClock;
 import materia.process.session.SessionMember;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationStepObserver;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.Int64;
 import std.Observable;
 import stockkit.hobbing.HobbingAxes;

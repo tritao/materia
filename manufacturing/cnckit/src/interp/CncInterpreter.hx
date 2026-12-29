@@ -6,7 +6,7 @@ import cnckit.CncDiagnostic;
 import cnckit.interp.CncInterpOp;
 import cnckit.parse.CncBlock;
 import cnckit.parse.CncWord;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import toolpathkit.geometry.ArcPlane;
 import toolpathkit.geometry.PathGeometry;

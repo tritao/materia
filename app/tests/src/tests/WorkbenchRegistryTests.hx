@@ -51,7 +51,7 @@ import materia.process.session.SessionController;
 import materia.process.session.SessionKey;
 import materia.process.session.SessionProvider;
 import materia.process.session.SimulatedToolsSessionProvider;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import materia.robot.world.RobotWorld;
 import materia.sim.blueprint.ui.AssemblyWorkbench;
 import materia.sim.blueprint.ui.BlueprintAssemblyCommands;

@@ -1,12 +1,12 @@
 rootPackage = "materia.sim.assembly"
 dependencies = [
-  "componentkit",
   "haxeon-expression",
-  "kinematicskit",
+  "materia-component",
+  "materia-kinematics",
+  "materia-project-authoring",
+  "materia-scene",
   "materia-sim",
-  "projectkit.authoring",
-  "scenekit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

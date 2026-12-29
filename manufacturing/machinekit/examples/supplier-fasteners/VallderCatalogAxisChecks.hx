@@ -173,7 +173,7 @@ class VallderCatalogAxisChecks {
       parts: scene.parts,
       assemblyDefinition: scene.assemblyDefinition,
       assemblyState: scene.assemblyState,
-      presentation: projectkit.presentation.Presentations.assembled(definition,
+      presentation: materia.project.presentation.Presentations.assembled(definition,
         Math.PI - 0.9652516631899266,
         0.5639426413606289,
         "supplier-fasteners"),

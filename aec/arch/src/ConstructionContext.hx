@@ -5,7 +5,8 @@ import materia.arch.BuildingOpeningInput.WindowInput;
 import materia.bim.core.Assembly;
 import materia.bim.core.Storey;
 
-internal typedef MaterialLinks = Map<String, {definition:materialkit.MaterialDef, ref:materialkit.MaterialRef}>;
+internal typedef MaterialLinks = Map<String, {definition:materia.material.MaterialDef,
+  ref:materia.material.MaterialRef}>;
 
 /** A door that a space places on one of its faces, in the coordinates of the boundary wall that hosts it. */
 internal typedef HostedDoor = {door:DoorInput, along:Int, inside:Int};

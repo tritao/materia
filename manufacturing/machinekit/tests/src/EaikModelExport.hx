@@ -6,8 +6,8 @@ import machinekit.robotics.CobotArm;
 import machinekit.testing.RobotArmFixture;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.JointType;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Export compiler-derived geometry and independent FK to the native spike. */
 class EaikModelExport {

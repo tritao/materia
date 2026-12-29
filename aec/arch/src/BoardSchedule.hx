@@ -1,10 +1,10 @@
 package materia.arch;
 
-import drawingkit.Sheet.PaperContent;
-import drawingkit.Table;
 import materia.arch.BuildingMepInput.CircuitInput;
 import materia.arch.ElectricalLayout.CableTrace;
 import materia.bim.core.ServiceBox;
+import materia.drawing.Sheet.PaperContent;
+import materia.drawing.Table;
 import std.collections.ReadonlyArray;
 
 /** Starting sizes for one kind of final circuit. The electrical designer confirms them. */

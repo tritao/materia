@@ -17,8 +17,8 @@ import materia.process.skill.WeldPlan;
 import materia.robot.manipulation.ClearanceViolation;
 import materia.robot.manipulation.ClearanceWorld;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** Optional approach speed, restart offset, air clearance, and orientation policy for `WeldPathProblem`. */

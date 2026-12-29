@@ -1,20 +1,20 @@
 entry = "AssemblySimBridgeTests"
 dependencies = [
-  "componentkit",
   "machinekit-core",
+  "materia-component",
+  "materia-project-authoring",
+  "materia-scene",
   "materia-sim",
   "materia-sim-assembly",
-  "projectkit.authoring",
-  "scenekit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]
 name = "materia-sim-assembly-tests"
 
 [native]
-cmake = { target = "simkit_assembly_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/sim/sim/CMakeLists.txt", "${workspace}/core/scenekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "nativekit_sim_mujoco"], source = "native" }
+cmake = { target = "simkit_assembly_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/sim/sim/CMakeLists.txt", "${workspace}/core/scene/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "nativekit_sim_mujoco"], source = "native" }
 
 [lint]
-# scenekit: provides nativekit_scene native CMake library for [native] build
-allowUnusedDependencies = ["scenekit"]
+# materia-scene: provides nativekit_scene native CMake library for [native] build
+allowUnusedDependencies = ["materia-scene"]

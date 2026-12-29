@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import machinekit.pressbrake.planning.BackgaugeStroke;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.BendSetup;
@@ -25,8 +24,9 @@ import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.ProcessBendRule;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** Whole-patch support and physical gripper clearance through registration, withdrawal and bending. */
 class GripChecks {

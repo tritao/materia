@@ -1,10 +1,10 @@
 package materia.cad.ir;
 
-import componentkit.Blueprint.BlueprintFeature;
 import materia.cad.ir.FeatureGraphCurveOps.Vec3;
 import materia.cad.ir.FeatureGraphGeometry2D.Pt2;
 import materia.cad.ir.FeatureGraphOpBuilders.FeatureGraphBuildState;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpCode;
+import materia.component.Blueprint.BlueprintFeature;
 
 /**
  * Internal opcode builders for 2D profile- and 3D curve-driven features (`loft`, `sweep`, `helix`,

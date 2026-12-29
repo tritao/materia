@@ -1,6 +1,6 @@
 # One sketch editor for Materia
 
-Migration • 2026-12-22 • [Authoring ownership](../../componentkit/ADR-002-project-and-feature-authoring.md)
+Migration • 2026-12-22 • [Authoring ownership](../../component/ADR-002-project-and-feature-authoring.md)
 
 ## Decision
 

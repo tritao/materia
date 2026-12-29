@@ -21,8 +21,8 @@ import materia.robot.manipulation.Manipulator;
 import materia.robot.model.SteadyLoads;
 import materia.robot.simulation.Simulation;
 import materia.robot.spatial.SpatialOps;
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 
 /** Where a handling tool's contact sits: on which robot link, and the tip frame on it. */
 typedef HandlingToolKinematics = {

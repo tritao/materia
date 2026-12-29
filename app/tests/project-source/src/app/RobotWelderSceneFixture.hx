@@ -4,7 +4,7 @@ import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import machinekit.testing.MobileWelderPreviewFixture;
 import machinekit.testing.RobotWelderPreviewFixture;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 
 /** In-process fixed and mobile robot welding scene fixtures for app/MuJoCo tests. */

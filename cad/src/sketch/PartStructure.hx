@@ -1,6 +1,6 @@
 package materia.cad.sketch;
 
-import kinematicskit.solve.ConstraintDiagnosis;
+import materia.kinematics.solve.ConstraintDiagnosis;
 
 /**
   What a sketch part's structure fixes, kept in its `SolvedSketch` so a

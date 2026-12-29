@@ -1,8 +1,8 @@
 package machinekit.pressbrake;
 
-import drawingkit.dxf.Segment;
 import materia.cad.sheetmetal.WallOutline;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 
 /** Single-V die section with exact circular shoulders, top at z=0 and mounting face at -height. */
 class DieProfile {

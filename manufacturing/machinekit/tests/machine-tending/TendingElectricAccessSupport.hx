@@ -1,15 +1,15 @@
-import collisionkit.CollisionGeometry;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Vector;
+import materia.collision.CollisionGeometry;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.bytes.Bytes;
 import std.text.StringBuilder;
 

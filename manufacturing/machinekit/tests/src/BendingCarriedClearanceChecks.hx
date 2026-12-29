@@ -1,14 +1,14 @@
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import kinematicskit.KinematicSnapshot;
 import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.PressCollisionBody;
 import machinekit.pressbrake.planning.PressCollisionOwner;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import materia.cad.modeling.Vector;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.kinematics.KinematicSnapshot;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Endpoints and a clear robot do not prove clearance of the complete carried material. */
 class BendingCarriedClearanceChecks {
@@ -105,7 +105,7 @@ class BendingCarriedClearanceChecks {
       preferUnwound: false,
       stockCarried: true
     })
-    catch (failure:materialkit.sheetmetal.SheetDiagnosis) {
+    catch (failure:materia.material.sheetmetal.SheetDiagnosis) {
       final detail = failure.toString();
       refused = detail.contains("SheetWall(2)") && detail.contains("material-overlap");
     }

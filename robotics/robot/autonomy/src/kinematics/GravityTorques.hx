@@ -1,11 +1,11 @@
 package materia.robot.kinematics;
 
-import kinematicskit.KinematicModel;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
+import materia.kinematics.KinematicModel;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
 import materia.robot.model.RobotModel;
 import materia.robot.runtime.RobotRuntimeIdentity;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * The effort each joint must exert to hold a robot still against gravity, from its own links' masses and centres of mass:

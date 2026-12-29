@@ -2,8 +2,8 @@ package camkit;
 
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetPartPlacement;
-import spatialkit.LengthUnit;
-import spatialkit.Vec3;
+import materia.spatial.LengthUnit;
+import materia.spatial.Vec3;
 
 /** Rectangular MachineKit sheet blanks as CNC profile inputs. */
 class CamSheetProfiles {
@@ -18,18 +18,18 @@ class CamSheetProfiles {
       || chordToleranceMetres <= 0) {
       throw "DXF CAM needs a part, finite surface and positive chord tolerance";
     }
-    function contour(loop:Array<drawingkit.dxf.Segment>):CamContour {
-      final boundary:Array<drawingkit.dxf.Segment> = [];
+    function contour(loop:Array<materia.drawing.dxf.Segment>):CamContour {
+      final boundary:Array<materia.drawing.dxf.Segment> = [];
       final points:Array<Vec3> = [];
       for (s in loop) {
         final count = s.isLine() ? 1 : Math.max(1, Math.ceil(Math.abs(s.sweep) / Math.PI)).toInt();
         for (i in 0...count) {
           final segment = s.isLine()
-            ? drawingkit.dxf.Segment.line(spatialkit.Vec2(LengthUnit.mmToMetres(s.start.x),
+            ? materia.drawing.dxf.Segment.line(materia.spatial.Vec2(LengthUnit.mmToMetres(s.start.x),
             LengthUnit.mmToMetres(s.start.y)),
-            spatialkit.Vec2(LengthUnit.mmToMetres(s.end.x),
-            LengthUnit.mmToMetres(s.end.y))) : drawingkit.dxf.Segment
-            .arc(spatialkit.Vec2(LengthUnit.mmToMetres(s.arcCenter().x),
+            materia.spatial.Vec2(LengthUnit.mmToMetres(s.end.x),
+            LengthUnit.mmToMetres(s.end.y))) : materia.drawing.dxf.Segment
+            .arc(materia.spatial.Vec2(LengthUnit.mmToMetres(s.arcCenter().x),
             LengthUnit.mmToMetres(s.arcCenter().y)),
             LengthUnit.mmToMetres(s.radius),
             s.startAngle + s.sweep * i / count,
@@ -72,8 +72,8 @@ class CamSheetProfiles {
             LengthUnit.mmToMetres(v.y), surfaceZMetres)],
             contour = CamContour(points);
           contour.exactBoundary = [for (i in 0...loop.length)
-            drawingkit.dxf.Segment.line(spatialkit.Vec2(points[i].x, points[i].y),
-            spatialkit.Vec2(points[(i + 1) % points.length].x, points[(i + 1) % points.length].y))];
+            materia.drawing.dxf.Segment.line(materia.spatial.Vec2(points[i].x, points[i].y),
+            materia.spatial.Vec2(points[(i + 1) % points.length].x, points[(i + 1) % points.length].y))];
           contours.push(contour);
         }
         return {outer: contours[0], holes: [for (i in 1...contours.length) contours[i]]};

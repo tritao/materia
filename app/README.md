@@ -137,7 +137,7 @@ tabs too.
 Opening a `.project.hxon` generator project through **Open** asks for approval before
 running project code. Only approve projects whose code and dependencies you
 trust. A changed scene or manifest requires a fresh review. Launching with
-`--project` is an explicit request to run the selected project. See [ProjectKit](../core/projectkit/authoring/README.md) for the manifest format and migration instructions.
+`--project` is an explicit request to run the selected project. See [ProjectKit](../core/project/authoring/README.md) for the manifest format and migration instructions.
 
 ## Creating a design project
 
@@ -159,7 +159,7 @@ Open a saved project part in millimetres with a material. In the Inspector, expa
 
 ## Working with assemblies
 
-Assemblies are [blueprint documents](../core/componentkit/ADR-006-component-model.md) with the `.assembly.hxon` extension. A `use` block names a component, a `component` block places one, and `mate` and `pattern` blocks relate them. The [XYZ stage](../machines/xyz-stage/xyz-stage.assembly.hxon) is a complete example.
+Assemblies are [blueprint documents](../core/component/ADR-006-component-model.md) with the `.assembly.hxon` extension. A `use` block names a component, a `component` block places one, and `mate` and `pattern` blocks relate them. The [XYZ stage](../machines/xyz-stage/xyz-stage.assembly.hxon) is a complete example.
 
 ```hxon
 use "servo" { component = "machinekit.motion.servo" version = "1.0.0" }
@@ -991,7 +991,7 @@ Artifact decoding borrows mesh streams from the immutable snapshot through
 `SceneArtifact.decodeView`. Read-only assembly validation uses `flattenView`,
 avoiding JSON round-trip copies of already-flat definitions. Editable callers
 retain the independent-copy `decode` and `flatten` APIs. Native and browser decoder
-measurements are documented in [the decoding benchmark](../core/projectkit/tests/decoding/README.md).
+measurements are documented in [the decoding benchmark](../core/project/tests/decoding/README.md).
 
 Derived preparation is cached separately in `materia/prepared-scenes`. Each `.mtrp`
 entry contains packed vertex streams, original bounds, mass properties, and collision
@@ -1021,7 +1021,7 @@ it through `AssemblyState.fromModel`. Each state owns its joint values, root pos
 and evaluated pose buffers. Authored topology changes create a new model. Existing
 `new AssemblyState(editableDefinition)` callers keep independent snapshot semantics.
 The shared definition's nested records and arrays must remain read-only, matching
-`kinematicskit.KinematicModel`'s ownership contract.
+`materia.kinematics.KinematicModel`'s ownership contract.
 
 
 In the browser, use **Open**, **Open folder...** on the Start page, drop files or a folder
@@ -1113,7 +1113,7 @@ register the rest for each document, whether they are on or off, from `editor/Ca
 `editor/SketchCommands`, `editor/AssemblyCommands`, `editor/MachiningCommands`,
 and `editor/SimulationCommands`; those reach the editor only through
 `WorkbenchHost`. `Main` composes these modules and the desktop host.
-The orbit camera lives in `scenekit`; `app/PerspectiveCamera` retains the
+The orbit camera lives in `materia-scene`; `app/PerspectiveCamera` retains the
 existing import names for callers.
 
 The Sensors workspace tab edits RobotKit sensor definitions without exposing

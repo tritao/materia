@@ -1,5 +1,6 @@
 package materia.building;
 
+import materia.supply.SupplyPlan;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 import std.crypto.Sha256;
@@ -7,7 +8,6 @@ import std.fs.Files;
 import std.fs.Path;
 import std.text.Numbers;
 import std.text.StringBuilder;
-import supplykit.SupplyPlan;
 
 /** One file written as part of a multi-building site review package. */
 struct SitePackageFile {

@@ -1,7 +1,7 @@
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionWorld;
 import machinekit.pneumatic.SuctionFacet;
 import machinekit.robotics.EndEffector;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionWorld;
 
 /** Stock approaches only typed suction contacts; all other tool and arm members keep the air margin. */
 class BendingStockClearance {

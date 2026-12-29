@@ -49,7 +49,7 @@ class BimEditorProjectionTests {
     session.open(path);
     final editing = session.architecture ?? throw Exception("Missing building");
     final scene = session.scene;
-    function at(id:String):projectkit.scene.SceneObjectData
+    function at(id:String):materia.project.scene.SceneObjectData
       return scene.records().find(r -> r.id == id) ?? throw Exception("Missing 3D object " + id);
     function count():Int
       return scene.records().count(r -> r.id.contains(":derived:segment/") || r.id.startsWith("hxon:p"));

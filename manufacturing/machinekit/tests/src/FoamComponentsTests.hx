@@ -18,7 +18,7 @@ import machinekit.power.PowerCable;
 import machinekit.power.PowerSwitch;
 import machinekit.power.PowerSwitch.PowerSwitchKind;
 import machinekit.testing.FoamCutterFixture;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.motion.WireBinding;
 import toolpathkit.setup.WireFrame;
 

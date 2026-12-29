@@ -51,7 +51,7 @@ class MillPanel extends MachineComponent {
       ],
       v -> MillPanel(v.number("width"), v.number("depth"), v.number("height")),
       false, {materialInDesignation: true})
-      .numbered(v -> 'MILL-PANEL-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
+      .numbered(v -> 'MILL-PANEL-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materia.material.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
       .procured(_ -> Make("cutting and machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();

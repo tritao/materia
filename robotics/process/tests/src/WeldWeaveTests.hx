@@ -7,9 +7,9 @@ import materia.process.skill.WeldPlan;
 import materia.process.skill.WeldPlan.WeldParameters;
 import materia.process.skill.WeldPlan.WeldSegment;
 import materia.process.tool.WeldBead;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 class WeldWeaveTests {
   static var assertions:Int = 0;

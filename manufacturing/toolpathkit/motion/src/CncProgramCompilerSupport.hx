@@ -15,7 +15,7 @@ import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
 import materia.robot.model.SteadyLoads;
 import nativekit.scene.GeometryData;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;

@@ -10,9 +10,9 @@ import materia.project.SceneBlowFeed;
 import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.robot.runtime.RobotRuntime;
 import materia.robot.simulation.SimulationStepObserver;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Places the separated identified body at a named live tool socket; receipt and sealing remain physical. */

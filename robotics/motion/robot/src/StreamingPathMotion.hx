@@ -37,7 +37,7 @@ typedef StreamingPathSpec = {
 /** Optional merging, blend reference and retiming budget for `StreamingPathMotion`. */
 typedef StreamingPathOptions = {
   ?mergeBudget:PathMergeBudget,
-  ?referencePolyline:Array<spatialkit.Transform3>,
+  ?referencePolyline:Array<materia.spatial.Transform3>,
   ?blendTolerance:Float,
   ?retimingBudget:RetimingErrorBudget
 }
@@ -57,7 +57,7 @@ class StreamingPathMotion implements std.Disposable {
   final authored:Array<PathEvent>;
   final mergeBudget:Null<PathMergeBudget>;
   final retimingBudget:Null<RetimingErrorBudget>;
-  final referencePolyline:Null<Array<spatialkit.Transform3>>;
+  final referencePolyline:Null<Array<materia.spatial.Transform3>>;
   final blendTolerance:Float;
   final assigned:Array<Bool>;
   final eventClocks:Array<Null<Int64>>;

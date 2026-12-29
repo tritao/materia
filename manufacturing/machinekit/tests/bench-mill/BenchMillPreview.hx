@@ -494,7 +494,7 @@ class BenchMillChecks {
     controller.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
     final compiled = cnckit.CncCompiler.compileDetailed(program,
       controller,
-      spatialkit.Vec3(mill.specs[0].initial / 1000,
+      materia.spatial.Vec3(mill.specs[0].initial / 1000,
       mill.specs[1].initial / 1000,
       mill.specs[2].initial / 1000));
     if (compiled.diagnostics.length != 0) throw 'Mill exported G-code does not recompile: ${compiled.diagnostics}';
@@ -796,9 +796,9 @@ class EnclosedMillChecks {
     probeController.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
     final probe = cnckit.CncCompiler.compileDetailed("G21 G90 G54\nG0 X0 Y0 Z0\nM2",
       probeController,
-      spatialkit.Vec3(0, 0, 0));
+      materia.spatial.Vec3(0, 0, 0));
     if (probe.diagnostics.length != 0) throw "G54 datum probe does not compile";
-    var commanded:Null<spatialkit.Vec3> = null;
+    var commanded:Null<materia.spatial.Vec3> = null;
     final probeFrame = toolpathkit.path.ToolpathFrame.of(probe.program);
     for (op in probe.program.ops) {
       probeFrame.advance(op);
@@ -836,7 +836,7 @@ class EnclosedMillChecks {
     controller.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
     final compiled = cnckit.CncCompiler.compileDetailed(program,
       controller,
-      spatialkit.Vec3(cell.mill.specs[0].initial / 1000,
+      materia.spatial.Vec3(cell.mill.specs[0].initial / 1000,
       cell.mill.specs[1].initial / 1000,
       cell.mill.specs[2].initial / 1000));
     if (compiled.diagnostics.length != 0) throw "Enclosed CNC program does not compile";
@@ -846,7 +846,7 @@ class EnclosedMillChecks {
       case _:
         null;
     }];
-    var end:Null<spatialkit.Vec3> = null;
+    var end:Null<materia.spatial.Vec3> = null;
     for (geometry in machineMoves) {
       if (geometry != null) {
         end = toolpathkit.geometry.GeometryTools.pointAt(geometry,
@@ -863,7 +863,7 @@ class EnclosedMillChecks {
     for (id in cell.panelIds.concat(cell.doorIds)) {
       final occurrence = [for (o in definition.occurrences) if (o.id == id) o][0];
       final part = [for (p in scene.parts) if (p.id == occurrence.definition) p][0];
-      final hull = spatialkit.ConvexHullVertices.enclosingFromMesh(part.vertices, part.vertexCount, 0.1, 0);
+      final hull = materia.spatial.ConvexHullVertices.enclosingFromMesh(part.vertices, part.vertexCount, 0.1, 0);
       if (hull.warning != null || hull.errorRatio > 0.05) throw '$id has an inaccurate collision hull';
     }
     trace('Enclosed mill: bounds ${cell.envelope.low}..${cell.envelope.high}, opening ${cell.opening.x},${cell.opening.y},${cell.opening.z}, load ${cell.loadPosition}, G54 $offset');

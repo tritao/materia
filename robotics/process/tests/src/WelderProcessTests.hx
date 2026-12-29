@@ -23,7 +23,7 @@ import materia.process.tool.WeldSensor;
 import materia.process.tool.WeldSensor.WeldReading;
 import materia.robot.execution.FiredProcessEvent;
 import materia.robot.execution.ProcessEventValue;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /**

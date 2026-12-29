@@ -17,8 +17,8 @@ import materia.process.perception.ContactPoseEnvelope;
 import materia.process.perception.ContactRegistrationPrecision;
 import materia.process.perception.ContactRegistrationSequence;
 import materia.process.perception.ContactRegistrationSequence.ContactRegistrationStage;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.bytes.BytesBuffer;
 
 /** Bridge saved nominal CAD patches to measured registration and checked arm probe preparation. */

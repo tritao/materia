@@ -1,4 +1,4 @@
-import kinematicskit.KinematicSnapshot;
+import materia.kinematics.KinematicSnapshot;
 import materia.motion.robot.JointLifts;
 import std.wire.JsonWire;
 

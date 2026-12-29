@@ -9,15 +9,15 @@ import materia.building.BuildingBudget;
 import materia.building.BuildingCli;
 import materia.building.BuildingCheck;
 import materia.building.BuildingPackage;
-import drawingkit.SheetSvg;
+import materia.drawing.SheetSvg;
 import materia.framing.authoring.FramingPipeline;
 import std.bytes.Bytes;
 import std.fs.Files;
 import std.fs.TempDir;
 import std.test.Expect;
 import std.time.DateTime;
-import supplykit.SupplyCatalog;
-import supplykit.SupplyPlan;
+import materia.supply.SupplyCatalog;
+import materia.supply.SupplyPlan;
 
 final twoStoreyHipPath = "../../framing/examples/housing-two-storey-hip.hxon";
 final housingT2Path = "../../framing/examples/housing-t2.hxon";
@@ -333,10 +333,10 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
 
 @:test function unifiedBuildingBudgetAndSuppliesWorkAcrossSingleStoreyTwoStoreyAndWarehouse():Void {
   WasmTestFs.ensure();
-  final catalog = SupplyCatalog.load(Embed.text("../../../../core/supplykit/examples/supplies.hxon"),
+  final catalog = SupplyCatalog.load(Embed.text("../../../../core/supply/examples/supplies.hxon"),
     path -> switch path {
-      case "suppliers.hxon": Ok(Embed.text("../../../../core/supplykit/examples/suppliers.hxon"));
-      case "materials.hxon": Ok(Embed.text("../../../../core/supplykit/examples/materials.hxon"));
+      case "suppliers.hxon": Ok(Embed.text("../../../../core/supply/examples/suppliers.hxon"));
+      case "materials.hxon": Ok(Embed.text("../../../../core/supply/examples/materials.hxon"));
       default: Err('Missing $path');
     }).unwrap();
   final today = DateTime.parseIso("2026-12-24").unwrap();

@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal.process;
 
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Measured calibration record for one lot, tooling pair, and half-open angle band. */
 typedef CalibrationEntrySpec = {

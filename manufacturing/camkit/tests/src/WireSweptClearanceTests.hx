@@ -1,4 +1,4 @@
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.setup.Fixture;
 import toolpathkit.setup.WireFrame;

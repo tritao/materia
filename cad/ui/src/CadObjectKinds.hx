@@ -23,9 +23,9 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
-import projectkit.scene.SceneObjectData;
-import spatialkit.Degrees;
-import spatialkit.Radians;
+import materia.project.scene.SceneObjectData;
+import materia.spatial.Degrees;
+import materia.spatial.Radians;
 import std.collections.ReadonlyArray;
 
 /** A topology reference of the selected CAD feature that needs a look (plans/TOPOLOGICAL_NAMING.md, TN5). */

@@ -1,0 +1,5 @@
+rootPackage = "materia.drawing"
+dependencies = ["materia-spatial"]
+
+[package]
+name = "materia-drawing"

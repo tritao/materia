@@ -39,7 +39,7 @@ import materia.robot.runtime.RobotRuntimeError;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
 import materia.trajectory.validation.ValidationGuarantee;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 import std.crypto.Sha256;
 import std.fs.Files;

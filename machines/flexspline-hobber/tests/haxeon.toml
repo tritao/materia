@@ -18,11 +18,11 @@ dependencies = [
   "machinekit-enclosure",
   "machinekit-hobbing",
   "machinekit-structural",
+  "materia-material",
   "materia-process",
-  "materialkit",
-  "projectkit",
-  "projectkit.presentation",
-  "projectkit.scene",
+  "materia-project",
+  "materia-project-presentation",
+  "materia-project-scene",
   "stockkit",
 ]
 

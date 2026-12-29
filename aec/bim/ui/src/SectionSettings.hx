@@ -2,7 +2,7 @@ package materia.bim.ui;
 
 import materia.arch.NamedSection;
 import materia.arch.Plan;
-import projectkit.drawing.DrawingCamera;
+import materia.project.drawing.DrawingCamera;
 import std.Observable;
 
 /** Working plane and camera. Only an explicit save writes a named view. */

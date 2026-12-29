@@ -2,7 +2,7 @@ package app.core.editor.viewport;
 
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** A kept half-space in world metres: a point stays when `nx*x + ny*y + nz*z + d >= 0`. */
 typedef SectionClipEquation = {

@@ -1,4 +1,4 @@
-import kinematicskit.LinearAlgebra;
+import materia.kinematics.LinearAlgebra;
 import materia.motion.kinematics.IkTolerance;
 import materia.motion.kinematics.PathRequest;
 import materia.motion.kinematics.Twist6;
@@ -23,9 +23,9 @@ import materia.robot.model.Joint;
 import materia.robot.model.JointType;
 import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Tool freedom reaches pose IK, differential IK, path search and checked plans. */

@@ -1,7 +1,7 @@
 package materia.process.tool;
 
 import materia.robot.tool.ConvexSolid;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * Grounded work made of convex solids, each carried by a body whose pose is read when asked, so the work

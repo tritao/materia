@@ -55,7 +55,7 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
 import materia.trajectory.validation.ValidationGuarantee;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 class PlannerTests extends MotionKitTestSupport {

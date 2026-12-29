@@ -1,6 +1,6 @@
 # BimKit Core
 
-`materia.bim.core` defines the shared building snapshot in pure Haxeon. Its only dependency is [MaterialKit](../../materialkit). A linked layer exposes the shared `materialkit.MaterialDef` through `definition`. An HXON document, an importer and a programmatic author can all produce a [Building](src/Building.hx).
+`materia.bim.core` defines the shared building snapshot in pure Haxeon. Its only dependency is [MaterialKit](../../material). A linked layer exposes the shared `materia.material.MaterialDef` through `definition`. An HXON document, an importer and a programmatic author can all produce a [Building](src/Building.hx).
 
 ```haxe
 import materia.bim.core.Building;

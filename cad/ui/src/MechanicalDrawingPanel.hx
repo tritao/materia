@@ -1,16 +1,16 @@
 package materia.cad.ui;
 
-import drawingkit.ui.PaperSheetCanvas;
-import drawingkit.ui.PaperSheetCanvas.PaperSheetCanvasConfig;
+import materia.drawing.ui.PaperSheetCanvas;
+import materia.drawing.ui.PaperSheetCanvas.PaperSheetCanvasConfig;
 import app.core.project.BackgroundExport;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
 import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
 import materia.cad.ui.MechanicalDrawingSession.DrawingSceneSource;
 import materia.cad.ui.MechanicalDrawingSession.DrawingTool;
-import drawingkit.Sheet;
-import drawingkit.SheetPdf;
-import projectkit.drawing.AssemblyExplodePlanner.ExplodeMode;
+import materia.drawing.Sheet;
+import materia.drawing.SheetPdf;
+import materia.project.drawing.AssemblyExplodePlanner.ExplodeMode;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

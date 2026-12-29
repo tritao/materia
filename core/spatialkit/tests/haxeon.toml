@@ -1,5 +1,0 @@
-entry = "SpatialKitTests"
-dependencies = ["spatialkit"]
-
-[package]
-name = "spatialkit-tests"

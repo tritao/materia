@@ -1,16 +1,16 @@
 package materia.sim.blueprint.ui;
 
 import app.core.ui.SceneCollisionPair;
-import componentkit.MassBudget.AssemblyMassSummary;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintMateContact;
 import materia.cad.scene.CadSceneGeometry;
+import materia.component.MassBudget.AssemblyMassSummary;
+import materia.project.authoring.ComponentAssembly.AssemblyCoupling;
+import materia.project.authoring.ComponentAssembly.AssemblyMate;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.sim.blueprint.ui.BlueprintDragInterference.DragInterferenceKind;
 import materia.sim.blueprint.ui.BlueprintDragInterference.DragInterferencePair;
-import projectkit.authoring.ComponentAssembly.AssemblyCoupling;
-import projectkit.authoring.ComponentAssembly.AssemblyMate;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.collections.ReadonlyArray;
 
 /** Category of a 3D physical integrity issue highlighted on an occurrence. */

@@ -5,11 +5,11 @@ dependencies = [
   "materia-cad",
   "materia-cad-ir",
   "materia-cad-sheetmetal",
-  "materialkit",
-  "projectkit",
-  "projectkit.commands",
-  "projectkit.drawing",
-  "spatialkit",
+  "materia-material",
+  "materia-project",
+  "materia-project-commands",
+  "materia-project-drawing",
+  "materia-spatial",
 ]
 
 [package]

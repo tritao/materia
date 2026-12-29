@@ -28,7 +28,7 @@ import materia.robot.model.SteadyLoads;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /** The two axes of a Cartesian machine as a two-joint chain: the pose is where the joints are. */

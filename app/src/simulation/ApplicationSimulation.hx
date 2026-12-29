@@ -3,6 +3,7 @@ package app.simulation;
 import app.core.workbench.EditorPluginBundle;
 import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
+import materia.project.scene.ProjectLoadControl;
 import materia.sim.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
 import materia.sim.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
@@ -17,7 +18,6 @@ import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import materia.sim.ui.SimulationControlSurface;
 import nativekit.sim.SimulationFidelity;
-import projectkit.scene.ProjectLoadControl;
 
 /** The robots of the Sensors panel's configuration, as the headless runtime reads them. */
 final class SensorRobotSource implements SimulationRobotSource {

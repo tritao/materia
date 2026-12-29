@@ -1,5 +1,3 @@
-import componentkit.Blueprint;
-import componentkit.BlueprintHash;
 import materia.arch.DoorBlueprint;
 import materia.arch.WindowBlueprint;
 import materia.bim.core.Assembly;
@@ -13,6 +11,8 @@ import materia.bim.geometry.OpeningDefinition;
 import materia.cabinetry.KitchenCabinetBlueprint;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.CompiledBlueprintCache;
+import materia.component.Blueprint;
+import materia.component.BlueprintHash;
 import std.expression.Value;
 import std.test.Expect;
 import std.time.Instant;

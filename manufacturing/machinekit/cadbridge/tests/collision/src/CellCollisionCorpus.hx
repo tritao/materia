@@ -1,7 +1,7 @@
 import cadbridge.CellCollisionSnapshot;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.native.NativeCollisionWorld;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.motion.robot.ManipulatorPlannerSpace;
 import materia.robot.collision.CollisionSceneBuilder;
@@ -12,9 +12,9 @@ import materia.robot.model.Joint;
 import materia.robot.model.JointType;
 import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 private typedef CellPairFixture = {
   var name:String;
@@ -122,7 +122,7 @@ class CellCollisionCorpus {
   static function linkShapes(data:Array<{part:String,
     link:Int, vertices:Array<Float>}>):Array<materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> {
     return [for (row in data) {
-      final shape = materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(row.vertices));
+      final shape = materia.robot.model.CollisionShape(materia.collision.CollisionGeometry.Convex(row.vertices));
       shape.name = row.part;
       materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(row.link, shape);
     }];
@@ -452,7 +452,7 @@ class CellCollisionCorpus {
     final scene = captured.describe(arm, [0.0], 0.005);
     final id = scene.object("loose");
     final original = scene.description.objects[id];
-    scene.description.objects[id] = collisionkit.DescribedObject(original.name,
+    scene.description.objects[id] = materia.collision.DescribedObject(original.name,
       original.body,
       original.offset,
       original.geometry,

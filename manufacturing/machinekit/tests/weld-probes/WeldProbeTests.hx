@@ -12,9 +12,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.process.perception.ContactPoseEnvelope;
 import materia.process.perception.ContactRegistration;
 import materia.process.perception.ContactRegistration.PlaneContact;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 class WeldProbeTests {
   static var checks = 0;

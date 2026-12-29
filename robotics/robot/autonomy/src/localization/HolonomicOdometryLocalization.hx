@@ -2,7 +2,7 @@ package materia.robot.localization;
 
 import materia.robot.autonomy.mobile.HolonomicOdometry;
 import materia.robot.core.RobotSnapshot;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Optional frames, variance rates, and initial pose for HolonomicOdometryLocalization. */
 typedef HolonomicOdometryOptions = {

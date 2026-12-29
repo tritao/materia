@@ -1,7 +1,7 @@
 package app;
 
-import projectkit.scene.PreparedSceneCodec;
-import projectkit.scene.ProjectScenePreparation;
+import materia.project.scene.PreparedSceneCodec;
+import materia.project.scene.ProjectScenePreparation;
 #if wasm
 import materia.project.SceneArtifact;
 

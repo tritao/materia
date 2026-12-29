@@ -1,9 +1,9 @@
 package app.project;
 
 import materia.bim.ui.ArchitectureSession;
+import materia.project.scene.HxonFileWatcher;
 import materia.sim.blueprint.ui.BlueprintAssemblyController;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
-import projectkit.scene.HxonFileWatcher;
 /**
  * External `.hxon` OS file-watcher management and disk hot-reload orchestration extracted from
  * `ProjectDocumentSession`.

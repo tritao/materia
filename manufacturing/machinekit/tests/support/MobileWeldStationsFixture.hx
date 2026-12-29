@@ -5,7 +5,7 @@ import cadbridge.AssemblySimulationBridge;
 import cadbridge.CellCollisionSnapshot;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Vector;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import machinekit.assembly.Diagnostics;
 import machinekit.process.welding.WeldContactSelection;
 import machinekit.welding.WeldMetal;
@@ -42,10 +42,10 @@ import materia.robot.navigation.Costmap2;
 import materia.robot.navigation.FloorMap;
 import materia.robot.navigation.FloorMap.FloorBox;
 import materia.robot.spatial.SpatialOps;
-import spatialkit.Pose2;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Pose2;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** CAD integration of the ProcessKit station policy and the execution motion checks. */

@@ -9,10 +9,10 @@ import materia.arch.SheetEdit;
 import materia.arch.SheetExport.SheetReview;
 import materia.arch.SheetExport;
 import materia.arch.Sheets;
-import drawingkit.Sheet.SheetDetails;
-import drawingkit.ui.SheetAnnotationDrag.SheetAnnotationHandle;
-import drawingkit.ui.SheetAnnotationDrag.SheetAnnotationKind;
-import drawingkit.ui.SheetToolController.SheetAnnotationTool;
+import materia.drawing.Sheet.SheetDetails;
+import materia.drawing.ui.SheetAnnotationDrag.SheetAnnotationHandle;
+import materia.drawing.ui.SheetAnnotationDrag.SheetAnnotationKind;
+import materia.drawing.ui.SheetToolController.SheetAnnotationTool;
 import std.Observable;
 import std.time.DateTime;
 

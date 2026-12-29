@@ -11,7 +11,7 @@ import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.controls.SliderGestures.SliderGestureHandlers;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import materia.sim.ui.MachineControlModel;
 import materia.sim.ui.MachineControlPanel;
 

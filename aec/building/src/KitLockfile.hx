@@ -15,12 +15,12 @@ import materia.arch.ServiceLayout;
 import materia.bim.core.FootprintPart;
 import materia.bim.core.Space;
 import materia.cabinetry.KitchenCabinetBlueprint;
-import componentkit.Blueprint;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
 import materia.framing.authoring.FramingAuthoring;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentLockfile;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentLockfile;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 import std.json.Json;
@@ -121,7 +121,7 @@ struct KitUpgradeResult {
 
 /**
  * AEC kit pinning, blueprint-hash drift detection, and upgrade workflow built directly on
- * `projectkit.authoring.ComponentLockfile` and `componentkit.BlueprintHash`.
+ * `materia.project.authoring.ComponentLockfile` and `materia.component.BlueprintHash`.
  */
 class KitLockfile {
   /** Register all standard AEC and cabinetry component descriptors into `registry` (idempotent). */

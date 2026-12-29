@@ -6,9 +6,9 @@ import materia.cad.sheetmetal.SheetDefinitionCodec;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.project.SceneArtifactBend.SceneArtifactPressBending;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Press, mounted robot, stock supports and perimeter at an explicit reach-study placement. */
 class BendingCell extends BendingControllers {

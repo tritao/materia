@@ -8,7 +8,7 @@ dependencies = [
   "machinekit-drive",
   "machinekit-structural",
   "materia-cad",
-  "projectkit",
+  "materia-project",
 ]
 
 [package]

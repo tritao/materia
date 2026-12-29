@@ -1,17 +1,17 @@
 package materia.robot.kinematics;
 
-import kinematicskit.JointKind;
-import kinematicskit.KinematicModel;
-import kinematicskit.KinematicModelBuilder;
+import materia.kinematics.JointKind;
+import materia.kinematics.KinematicModel;
+import materia.kinematics.KinematicModelBuilder;
 import materia.robot.model.Joint;
 import materia.robot.model.JointType;
 import materia.robot.model.RobotModel;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /**
- * Compiles a `RobotModel` into a `kinematicskit.KinematicModel`. Compiled
+ * Compiles a `RobotModel` into a `materia.kinematics.KinematicModel`. Compiled
  * IDs are the robot's own: body IDs are `LinkId`s, joint and DOF IDs are
  * `JointId`s, frame IDs are `FrameId`s. Joints follow ARCHITECTURE.md's
  * joint-frame convention: `child = parent · parentFrame · motion · childFrame⁻¹`.
@@ -39,7 +39,7 @@ class RobotKinematics {
   }
 
   /** Sensor positions at the scalar RobotModel boundary, converted once into full DOF state. */
-  public static function observedState(robot:RobotModel, positions:Array<Float>):kinematicskit.KinematicState {
+  public static function observedState(robot:RobotModel, positions:Array<Float>):materia.kinematics.KinematicState {
     if (positions == null
       || positions.length != robot.joints.length) {
       throw "Robot observations need one scalar position per model joint";
@@ -48,7 +48,7 @@ class RobotKinematics {
       if (!Math.isFinite(position)) throw "Robot joint observations must be finite";
     }
     final model = compile(robot);
-    return kinematicskit.KinematicState(model, [for (dof in 0...model.dofCount()) positions[model.dofJoint[dof]]]);
+    return materia.kinematics.KinematicState(model, [for (dof in 0...model.dofCount()) positions[model.dofJoint[dof]]]);
   }
 
   static function addJoint(builder:KinematicModelBuilder, joint:Joint, bodies:Map<String, Int>):Void {

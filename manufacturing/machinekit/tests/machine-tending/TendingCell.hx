@@ -52,7 +52,7 @@ class TendingCell {
   }
 
   public static function presentation(definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
-    var presentation = projectkit.presentation.Presentations.assembled(definition, -1.1, 0.35, "machine-tending");
+    var presentation = materia.project.presentation.Presentations.assembled(definition, -1.1, 0.35, "machine-tending");
     function view(id:String, label:String, occurrence:String, yaw:Float):Void {
       presentation.views.push(materia.presentation.AssemblyPresentation.PresentationView(id,
         label,

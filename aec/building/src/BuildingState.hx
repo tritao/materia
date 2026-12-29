@@ -16,7 +16,7 @@ import std.Observable;
 import std.document.Document;
 import std.fs.Files;
 import std.fs.Path;
-import supplykit.SupplyAccounting.QuantityAccount;
+import materia.supply.SupplyAccounting.QuantityAccount;
 
 /**
  * Headless, WASM-safe live AEC delivery, compliance, accounting, wall-linings, ADR-006 kit lockfile,

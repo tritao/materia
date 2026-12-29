@@ -7,12 +7,12 @@ import materia.cad.parametric.BlueprintCompiler.FastPreviewMesh;
 import materia.cad.parametric.BlueprintIntegrity;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentRegistry;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import projectkit.authoring.ComponentProjectDiscovery;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
+import materia.project.authoring.ComponentProjectDiscovery;
 
 /** Outcome of staging a live Manifold fast-preview source candidate. */
 typedef PreviewStageOutcome = {

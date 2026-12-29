@@ -1,5 +1,5 @@
-import drawingkit.Sheet;
-import drawingkit.SheetSvg;
+import materia.drawing.Sheet;
+import materia.drawing.SheetSvg;
 import materia.framing.AssemblyPlan;
 import materia.framing.AssemblyPlan.KitLimits;
 import materia.framing.FabricationSheets;

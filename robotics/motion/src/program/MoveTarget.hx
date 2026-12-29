@@ -1,6 +1,6 @@
 package materia.motion.program;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Joint-space or framed Cartesian endpoint for a MoveJ operation. */
 enum MoveTarget {

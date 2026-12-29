@@ -8,9 +8,9 @@ import materia.motion.path.PoseMath;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Reproducible shared task, geometry/frame checks and portable scene exports. */
 class ComparisonReview {
@@ -75,7 +75,7 @@ class ComparisonReview {
     }
     check(maxJump < 0.1, id + " Cartesian branch jump");
     final builder = materia.robot.collision.CollisionSceneBuilder(arm, samples[0], id, 0.0005);
-    final world = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
+    final world = builder.clearance(() -> materia.collision.native.NativeCollisionWorld());
     final violations:Array<std.json.JsonObject> = [];
     {
       defer world.world.dispose();

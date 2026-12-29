@@ -1,7 +1,7 @@
 package app;
 
-import collisionkit.CollisionGeometry;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.CollisionGeometry;
+import materia.collision.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.motion.MotionOptions;
 import materia.motion.axis.MotionAxisBlueprint;
@@ -28,8 +28,8 @@ import materia.robot.model.RobotModel;
 import materia.robot.profile.RobotProfile;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.KinematicGeometry;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 import toolpathkit.motion.KinematicDeposition;
 import toolpathkit.motion.MachiningStock;

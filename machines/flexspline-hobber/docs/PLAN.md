@@ -60,7 +60,7 @@ Surveyed 2026-10-17 on local main 4a18a19b7.
 
 **Couplings and motion.**
 - Multi-leader couplings `follower = Σ(ratioᵢ·leaderᵢ + offsetᵢ)` run end to end (X5, CoreXY):
-  - projectkit `AssemblyJointCoupling`, RobotKit `JointCoupling`;
+  - materia-project `AssemblyJointCoupling`, RobotKit `JointCoupling`;
   - the native runtime derives followers;
   - SimKit enforces them (MuJoCo `mjEQ_JOINT` / tendon);
   - MotionKit `MotionAxisCouplings`.
@@ -462,7 +462,7 @@ r 30 mm. HB7 and HB11 must show this.
   - `Hob`: the part from a `gearkit.HobDesign`.
   - `ExpandingMandrel`: hydraulic, runout, clamping pressure.
   - `SwivelHead`: servo with worm or direct drive, plus a clamp.
-  - `mineral-cast` material in `projectkit` `MaterialLibrary`: density ≈ 2400 kg/m³,
+  - `mineral-cast` material in `materia-project` `MaterialLibrary`: density ≈ 2400 kg/m³,
     Young's modulus ≈ 35 GPa, plus loss factor (damping, ≈ 6–10× cast iron), thermal
     expansion (≈ 12–16 µm/m/K) and conductivity, all marked assumed. If `MaterialDef`
     has no damping/thermal expansion fields, add optional physical fields used only

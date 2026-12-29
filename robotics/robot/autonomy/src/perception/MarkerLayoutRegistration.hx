@@ -1,9 +1,9 @@
 package materia.robot.perception;
 
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import materia.vision.CameraModel;
 import materia.vision.MarkerObservation;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
 
 /**
  * One marker fixed to a rigid target: its four corners in the target's frame (metres), in VisionKit's order

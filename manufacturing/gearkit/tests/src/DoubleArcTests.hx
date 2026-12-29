@@ -4,7 +4,7 @@ import gearkit.GearSpec;
 import gearkit.HobCheck;
 import gearkit.HobDesign;
 import gearkit.ToothProfile;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** TD2: the double-circular-arc flexspline tooth, checked against its own definitions (not the paper's
     printed equations; see TOOTH_DESIGN_PLAN.md TD2 notes). */

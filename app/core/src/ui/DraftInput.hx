@@ -1,7 +1,7 @@
 package app.core.ui;
 
 import haxeon.ui.core.UiKey;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.collections.ReadonlyArray;
 
 /**

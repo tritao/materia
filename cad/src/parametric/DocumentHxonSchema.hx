@@ -1,7 +1,7 @@
 package materia.cad.parametric;
 
-import spatialkit.Millimetres;
-import spatialkit.Radians;
+import materia.spatial.Millimetres;
+import materia.spatial.Radians;
 import std.document.Block;
 import std.document.ImportResolver;
 import std.expression.Context;

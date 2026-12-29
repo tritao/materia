@@ -217,7 +217,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     }
     final startLoads = [for (id in job.axes) materia.robot.model.DriveLoads.basicForAxis(machineModel, id)];
     final loadPositionCopy = loadPosition;
-    function compileFromPosition(position:spatialkit.Vec3) {
+    function compileFromPosition(position:materia.spatial.Vec3) {
       return CncProgramCompilerSupport.compileProgram(job, controller, machine, position, {
         startLoads: startLoads,
         clearanceStocks: clearanceStocks,
@@ -249,7 +249,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     }
     atSpeedSensorId = sensorId;
     spindleVelocityJoint = sensorJoint;
-    final initialCompiled = compileFromPosition(spatialkit.Vec3(start[0], start[1], start[2]));
+    final initialCompiled = compileFromPosition(materia.spatial.Vec3(start[0], start[1], start[2]));
     kindBySource = initialCompiled.kinds;
     parkingComplete = !interfaceManaged;
     if (interfaceManaged) {

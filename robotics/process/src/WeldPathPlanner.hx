@@ -7,9 +7,9 @@ import materia.process.WeldCorner.WristLimits;
 import materia.process.skill.WeldPlan.WeldSegment;
 import materia.process.skill.WeldPlan;
 import materia.robot.manipulation.ClearanceWorld;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** How the torch comes in to the start of a weld: a joint move to `joints`, then straight moves through `moves` (the last is the approach pose). */

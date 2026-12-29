@@ -2,10 +2,10 @@ import materia.arch.Plan;
 import materia.arch.SheetEdit;
 import materia.arch.SheetExport;
 import materia.arch.Sheets;
-import drawingkit.Sheet;
-import drawingkit.Sheet.SheetDetails;
-import drawingkit.SheetSnap;
-import drawingkit.SheetSvg;
+import materia.drawing.Sheet;
+import materia.drawing.Sheet.SheetDetails;
+import materia.drawing.SheetSnap;
+import materia.drawing.SheetSvg;
 import std.fs.Files;
 import std.fs.TempDir;
 import std.test.Expect;
@@ -867,7 +867,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   // R12 DXF emits one LINE on layer CENTER (with CENTER linetype) per floor plan viewport and parses cleanly.
   final dxf = SheetExport.dxfText(house, "f10").unwrap();
   Expect.that(dxf.contains("0\nLAYER\n2\nCENTER\n70\n0\n62\n4\n6\nCENTER\n"));
-  final doc = drawingkit.dxf.DxfReader.tryRead(dxf).unwrap();
+  final doc = materia.drawing.dxf.DxfReader.tryRead(dxf).unwrap();
   Expect.equal(doc.warnings.length, 0);
   final centerLines = doc.curves.filter(c -> c.layer == "CENTER" && c.entity.startsWith("LINE:"));
   Expect.equal(centerLines.length, 2);

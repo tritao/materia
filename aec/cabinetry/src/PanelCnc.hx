@@ -7,7 +7,7 @@ import cnckit.CncController;
 import cnckit.CncDialect;
 import cnckit.CncPost;
 import cnckit.CncPost.CncPostDialect;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Comparison;
 import std.collections.ReadonlyArray;
 import std.text.Numbers;

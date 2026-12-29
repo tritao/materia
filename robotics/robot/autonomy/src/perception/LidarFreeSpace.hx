@@ -2,7 +2,7 @@ package materia.robot.perception;
 
 import materia.robot.core.SensorFrame;
 import materia.robot.runtime.RobotRuntimeSensorBlueprint;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /**
  * What a planar LiDAR's scans say about free space. A scan sees past a disk when every ray that would

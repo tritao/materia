@@ -16,7 +16,7 @@ import materia.motion.program.Blend;
 import materia.motion.program.MoveTarget;
 import materia.motion.robot.ProgramCompiler.PendingMotion;
 import materia.motion.trajectory.Trajectory;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /** Frame, feed, blend and orientation policy for a linear or circular Cartesian move. */

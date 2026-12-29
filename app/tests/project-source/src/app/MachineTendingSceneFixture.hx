@@ -4,8 +4,8 @@ import TendingCell;
 import TendingControllers;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
-import projectkit.scene.PreparedSceneCaches;
-import projectkit.scene.ProjectLoadControl;
+import materia.project.scene.PreparedSceneCaches;
+import materia.project.scene.ProjectLoadControl;
 import std.bytes.Bytes;
 
 /** In-process machine-tending scene fixtures preserving exact dynamic-part lists from the retired manifests. */

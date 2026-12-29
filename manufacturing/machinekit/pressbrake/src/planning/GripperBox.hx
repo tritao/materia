@@ -4,8 +4,8 @@ import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.OutlineBoolean;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.WallOutline;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** Explicit Phase-B suction patch and outward gripper envelope, in mm; no inferred holding rating. */
 class GripperBox {

@@ -5,9 +5,9 @@ import materia.process.perception.ContactRegistration;
 import materia.process.perception.ContactRegistration.PlaneContact;
 import materia.process.perception.ContactRegistrationSequence;
 import materia.process.perception.ContactRegistrationSequence.ContactRegistrationStage;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 class ContactRegistrationSequenceTests {

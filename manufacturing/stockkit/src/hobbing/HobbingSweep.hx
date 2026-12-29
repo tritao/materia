@@ -2,7 +2,7 @@ package stockkit.hobbing;
 
 import StockKitNative;
 import gearkit.HobDesign;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.hobbing.HobbingSweepProgress.HobbingDomainChange;
 import stockkit.ring.RingStock;
 

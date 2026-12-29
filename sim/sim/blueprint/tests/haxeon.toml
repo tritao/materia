@@ -2,7 +2,6 @@ entry = "BlueprintTests"
 dependencies = [
   "app-core",
   "app-core-testing",
-  "componentkit",
   "haxeon-expression",
   "haxeon-schema",
   "haxeon-ui",
@@ -14,13 +13,14 @@ dependencies = [
   "materia-cabinetry",
   "materia-cad",
   "materia-cad-ui",
+  "materia-component",
   "materia-extensions",
+  "materia-project-authoring",
+  "materia-project-scene",
+  "materia-scene",
   "materia-sim-assembly",
   "materia-sim-blueprint-ui",
-  "projectkit.authoring",
-  "projectkit.scene",
-  "scenekit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

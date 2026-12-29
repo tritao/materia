@@ -21,7 +21,7 @@ import materia.robot.simulation.DifferentialDrivePlant;
 import materia.robot.simulation.HolonomicDrivePlant;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 import tests.RobotWorldTestSupport.check;
 import tests.RobotWorldTestSupport.equal;

@@ -5,9 +5,9 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import materia.cad.ui.MechanicalDrawingSession;
 import materia.cad.ui.SectionPlaneTool;
+import materia.project.scene.SceneObjectData;
 import materia.sim.blueprint.ui.BlueprintScene;
-import projectkit.scene.SceneObjectData;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** The section gizmo: placing, dragging, typing, and the drawing entry it writes, on a box and on an assembly. */
 class SectionPlaneTests {

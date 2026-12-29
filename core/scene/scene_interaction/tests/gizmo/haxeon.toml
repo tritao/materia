@@ -1,0 +1,6 @@
+entry = "TranslationGizmoTests"
+sourceRoots = ["."]
+dependencies = ["materia-scene-gizmo", "materia-spatial"]
+
+[package]
+name = "materia-scene-translation-gizmo-tests"

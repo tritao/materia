@@ -27,7 +27,7 @@ function closeWallArea(actual:Float, expected:Float):Void {
   Expect.equal(totals.rows.length, 2);
   Expect.equal(totals.total.elements.length, 2);
   closeWallArea(totals.total.volumeM3, (studio + kitchen) * 0.012 + kitchen * 0.008);
-  final svg = drawingkit.SheetSvg.render(materia.arch.Sheets.compose(plan, "f4").unwrap()).unwrap();
+  final svg = materia.drawing.SheetSvg.render(materia.arch.Sheets.compose(plan, "f4").unwrap()).unwrap();
   Expect.that(svg.contains("Wall tile") && svg.contains("70.458"));
   final bare = AssemblyEdit.roomAssembly(plan, "a1", "", "wallFinish").unwrap();
   Expect.that(!bare.building.wallFinishes.exists("a1"));

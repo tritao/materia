@@ -21,7 +21,7 @@ import materia.motion.planner.StreamingPathTimingBackend;
 import materia.motion.robot.ProgramCompiler.PendingMotion;
 import materia.motion.robot.ProgramCompiler.PreparedProgramPath;
 import materia.motion.trajectory.Trajectory;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 import std.collections.ReadonlyArray;
 

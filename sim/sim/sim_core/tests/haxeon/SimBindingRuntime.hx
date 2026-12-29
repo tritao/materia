@@ -1,3 +1,4 @@
+import materia.spatial.Transform3;
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
 import nativekit.sim.MotionType;
@@ -5,7 +6,6 @@ import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorld;
 import nativekit.sim.SimulationFidelity;
-import spatialkit.Transform3;
 
 /** Runtime smoke for scene ownership, simulation stepping, and Haxe resource cleanup. */
 class SimBindingRuntime {

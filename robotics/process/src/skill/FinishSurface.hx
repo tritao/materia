@@ -1,7 +1,7 @@
 package materia.process.skill;
 
 import RobotKitRuntime;
-import collisionkit.CollisionDescription;
+import materia.collision.CollisionDescription;
 import materia.process.manipulation.WorkPatch;
 import materia.process.manipulation.WorkPatchPlanner;
 import materia.process.work.CoverageMap;
@@ -20,8 +20,8 @@ import materia.robot.skill.SkillResult;
 import materia.robot.skill.SkillStatus;
 import materia.robot.spatial.SpatialOps;
 import materia.robot.tool.ChannelToolAdapter;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
 
 /**
  * Process parameters for one `FinishSurface` run: raster geometry

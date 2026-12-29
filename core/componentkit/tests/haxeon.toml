@@ -1,5 +1,0 @@
-rootPackage = "componentkit.tests"
-dependencies = ["componentkit", "spatialkit"]
-
-[package]
-name = "componentkit-tests"

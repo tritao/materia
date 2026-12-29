@@ -3,9 +3,9 @@ package materia.bim.ui;
 import materia.arch.DimensionLock;
 import materia.arch.Plan;
 import materia.bim.core.Storey;
-import projectkit.drawing.DrawingSnap;
-import projectkit.drawing.DrawingSnap.SnapKind as DrawSnapKind;
-import projectkit.drawing.DrawingSnap.SnapTarget;
+import materia.project.drawing.DrawingSnap;
+import materia.project.drawing.DrawingSnap.SnapKind as DrawSnapKind;
+import materia.project.drawing.DrawingSnap.SnapTarget;
 
 /** Semantic provenance of a floor-plan snap guide or lock-blocked edge. */
 enum SnapKind {

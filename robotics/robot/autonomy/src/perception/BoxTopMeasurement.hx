@@ -1,7 +1,7 @@
 package materia.robot.perception;
 
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.bytes.Bytes;
 
 /** A box's top face measured in a region's frame: centre and yaw about the region's +Z, height and support. */

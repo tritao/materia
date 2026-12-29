@@ -1,7 +1,7 @@
 package app.persistence;
 
 import materia.cad.parametric.PartComponent;
-import projectkit.authoring.ProjectModel.ProjectFamily;
+import materia.project.authoring.ProjectModel.ProjectFamily;
 
 /**
  * Discovers published project part interfaces from their self-describing `.part.hxon` declarations

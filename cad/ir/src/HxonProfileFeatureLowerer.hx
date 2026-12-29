@@ -1,12 +1,12 @@
 package materia.cad.ir;
 
-import componentkit.Blueprint.BlueprintFeature;
 import materia.cad.ir.FeatureGraphCurveOps.Vec3;
 import materia.cad.ir.FeatureGraphLowerer.LoweredPoint2D;
 import materia.cad.ir.FeatureGraphLowerer.LoweredProfile2D;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import materia.cad.ir.HxonFeatureLowerer.HxonLowererState;
 import materia.cad.ir.HxonLowererValues.HxonLoweredPath3D;
+import materia.component.Blueprint.BlueprintFeature;
 import std.document.Block;
 import std.expression.Value;
 

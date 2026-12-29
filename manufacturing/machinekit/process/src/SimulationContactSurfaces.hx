@@ -1,10 +1,10 @@
 package machinekit.process;
 
 import machinekit.component.HoldingContact;
+import materia.material.MaterialDef;
+import materia.material.MaterialLibrary;
 import materia.project.SceneContactSurface;
 import materia.robot.model.CollisionShape.ContactSurface;
-import materialkit.MaterialDef;
-import materialkit.MaterialLibrary;
 import nativekit.sim.SimContactFilter;
 import nativekit.sim.SimContactSurface;
 

@@ -11,8 +11,8 @@ dependencies = [
   "machinekit-structural",
   "machinekit-vision",
   "materia-cad",
-  "projectkit",
-  "spatialkit",
+  "materia-project",
+  "materia-spatial",
 ]
 
 [package]

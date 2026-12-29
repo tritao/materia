@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal;
 
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Closure and relief geometry parameters for a sheet-metal corner. */
 typedef SheetCornerSpec = {

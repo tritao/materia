@@ -2,8 +2,8 @@ package materia.motion.robot;
 
 import materia.robot.manipulation.KinematicGroup;
 import materia.robot.model.Joint;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** A necessary reach condition, independent of joint limits and IK seeds.
  * Fixed spans between revolute pivots retain their length at every posture.

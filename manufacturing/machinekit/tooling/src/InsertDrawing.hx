@@ -1,13 +1,13 @@
 package machinekit.tooling;
 
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.DrawingLayer;
-import drawingkit.dxf.Segment;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingBounds;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.DrawingLayer;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
-import spatialkit.Vec2;
 
 typedef InsertDrawingReview = {
   var drawing:Drawing2D;

@@ -26,7 +26,7 @@ class ToolExchangeTests {
       assets.scene.assemblyState).worldPose("work/controller"));
     var refused = false;
     try CabinetToolExchange(assets,
-      spatialkit.Transform3.from(nominal.translation().add(spatialkit.Vec3(0.002, 0, 0)), nominal.rotation()))
+      materia.spatial.Transform3.from(nominal.translation().add(materia.spatial.Vec3(0.002, 0, 0)), nominal.rotation()))
     catch (_:Exception) refused = true;
     check(refused, "A mis-seated controller must refuse tool exchange before movement");
     final blocked = CabinetToolExchange(assets);

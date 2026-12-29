@@ -1,7 +1,7 @@
 package camkit.foam;
 
 import camkit.foam.RuledProfiles.ProfileSync;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.RuledGeometry.StationPoints;

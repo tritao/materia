@@ -1,23 +1,23 @@
 package materia.sim.runtime;
 
 import materia.cad.modeling.AssemblyState;
-import collisionkit.CollisionBuild;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionWorld;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.CollisionBuild;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.CollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Box collision bounds for an object whose collision shape differs from its authored extents (e.g. a CAD part). */
 typedef CollisionBoxBounds = {
@@ -64,7 +64,7 @@ class SceneCollisionEntry {
 
 /**
  * Headless scene collision world (COLLISION.md CL-D14, CL8a): a scene's collision-enabled objects,
- * and an open project's assembly occurrences with their collision pieces, in one collisionkit world.
+ * and an open project's assembly occurrences with their collision pieces, in one materia-collision world.
  * The world is rebuilt only when what collides changes (objects, shapes, the collision flag, the
  * assembly); a moved object or a jogged joint only re-poses its body. `query` answers the pairs
  * closer than the near distance at the scene's current poses, once per scene revision.

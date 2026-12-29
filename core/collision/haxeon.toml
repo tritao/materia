@@ -1,0 +1,5 @@
+rootPackage = "materia.collision"
+dependencies = ["materia-kinematics", "materia-spatial"]
+
+[package]
+name = "materia-collision"

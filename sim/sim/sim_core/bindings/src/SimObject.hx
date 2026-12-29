@@ -1,7 +1,7 @@
 package nativekit.sim;
 
 import NativeKitSim;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** One environment body owned by a session. */
 class SimObject implements std.Disposable {

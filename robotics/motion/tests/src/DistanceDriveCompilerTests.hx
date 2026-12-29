@@ -25,7 +25,7 @@ import materia.motion.trajectory.ValidationLimits;
 import materia.robot.manipulation.ClearanceViolation;
 import materia.robot.manipulation.ClearanceWorld;
 import materia.robot.model.JointCoupling;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 private class OldProcessProof implements JointPathClearanceProof {

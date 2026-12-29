@@ -12,7 +12,7 @@ import materia.cad.scene.SketchDraftCodec;
 import materia.cad.ui.CadSketchPicking.CadSketchPickingSurface;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import std.Disposable;
 import std.Observable;
 

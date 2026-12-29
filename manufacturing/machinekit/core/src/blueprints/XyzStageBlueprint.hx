@@ -1,10 +1,10 @@
 package machinekit.blueprints;
 
-import componentkit.Blueprint;
-import componentkit.ComponentContract.ParameterHints;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentDiagnostic;
-import componentkit.StructDescriptor;
+import materia.component.Blueprint;
+import materia.component.ComponentContract.ParameterHints;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentDiagnostic;
+import materia.component.StructDescriptor;
 import machinekit.blueprints.ServoBlueprint.ServoFrameCatalogRow;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.BoltedFaceFacet.BoltHole2D;
@@ -35,7 +35,7 @@ struct XyzStageBlueprintParams {
  * ADR-006 Order of Work #3: Coded Assembly as a pure-data `SubAssembly` Blueprint.
  *
  * Modeled on `XyzStage.hx` (`travelX`, `travelY`, `travelZ`, `servoSeries`, `brake`), with
- * ZERO CadKit or collisionkit imports. Emits a `BlueprintBody.SubAssembly` placing X, Y, Z
+ * ZERO CadKit or materia-collision imports. Emits a `BlueprintBody.SubAssembly` placing X, Y, Z
  * `ServoBlueprint` child occurrences at calculated poses, promoted named `BlueprintPort`s
  * (`base_mount`, `tool_head`, `power_in`), and typed envelope/BOM/mounting facets so the entire
  * generated stage can be placed as ONE occurrence inside a fixed-grammar `.assembly.hxon`

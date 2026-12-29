@@ -1,6 +1,6 @@
 package materia.cad.parametric;
 
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 
 /** Explicit conversion to canonical mm, rad, count, mm², and mm³ values. */
 class UnitConversion {

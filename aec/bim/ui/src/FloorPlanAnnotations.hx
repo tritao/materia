@@ -1,7 +1,6 @@
 package materia.bim.ui;
 
 import app.core.editor.viewport.DrawingSurface;
-import drawingkit.ui.DrawingOverlayHelpers;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -15,6 +14,7 @@ import materia.bim.core.Storey;
 import materia.bim.ui.DimensionEdit.DimensionLayout;
 import materia.bim.ui.FloorPlanRenderer.PlanPresentation;
 import materia.bim.ui.PlanCreation.CabinetGhost;
+import materia.drawing.ui.DrawingOverlayHelpers;
 
 /** Shared transient dimension visual styling options. */
 typedef TempDimStyle = {
@@ -43,7 +43,8 @@ class FloorPlanAnnotations {
     final frame = ctx.view.frame;
     final pos = line.vertical ? frame.x(line.at) : frame.y(line.at);
     if (pos < 0 || pos > (line.vertical ? frame.width : frame.height)) return;
-    DrawingOverlayHelpers.guide(ctx.canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
+    DrawingOverlayHelpers.guide(ctx.canvas, frame.view,
+      materia.project.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
       line.vertical, {
         width: frame.width,
         height: frame.height,

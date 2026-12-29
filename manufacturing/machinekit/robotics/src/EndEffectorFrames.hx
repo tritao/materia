@@ -2,8 +2,8 @@ package machinekit.robotics;
 
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import spatialkit.LengthUnit;
-import spatialkit.Transform3;
+import materia.spatial.LengthUnit;
+import materia.spatial.Transform3;
 
 /** Frame conversions for end effector (EOAT) integration with RobotKit. */
 class EndEffectorFrames {

@@ -11,7 +11,7 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.editing.EditorDocument;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.collections.ReadonlyArray;
 
 /** What an in-context face sketch is opened with. */

@@ -20,7 +20,7 @@ import materia.cad.ir.SolidEdit.SolidEdits;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartHole;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartDeleteFace;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartOffsetFace;
-import spatialkit.Millimetres;
+import materia.spatial.Millimetres;
 import std.document.Block;
 
 /** Compiles holes, face edits and finishes of a body, and the face and edge selections they take. */

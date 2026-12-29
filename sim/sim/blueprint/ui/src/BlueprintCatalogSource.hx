@@ -11,7 +11,7 @@ import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
-import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import materia.project.authoring.ComponentAssembly.InsertComponentOptions;
 import std.Observable;
 
 /** Retained search and selection state for the ADR-006 blueprint components catalog source. */

@@ -1,12 +1,12 @@
 package materia.cad.modeling;
 
-import kinematicskit.ClosureTask;
-import kinematicskit.KinematicProblem;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
-import kinematicskit.RootMotion;
-import kinematicskit.solve.ConstraintDiagnosis;
-import kinematicskit.solve.SparseRow;
+import materia.kinematics.ClosureTask;
+import materia.kinematics.KinematicProblem;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
+import materia.kinematics.RootMotion;
+import materia.kinematics.solve.ConstraintDiagnosis;
+import materia.kinematics.solve.SparseRow;
 
 /**
   The rows of a closure (or mate) problem at a state, diagnosed over the

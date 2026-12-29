@@ -89,15 +89,15 @@ sit on the other side of a published interface, never a private hook. See
 | Platform | Haxeon | Compiler, HashLink runtime, `haxeon` CLI, packages | [`haxeon/`](../../../haxeon/README.md) |
 | Platform | NativeKit | Windows, surfaces, input, GPU | `haxeon/vendor/nativekit/` |
 | UI and scene | Haxeon UI | Layout, text, widgets, docking | [`haxeon/packages/ui/`](../../../haxeon/packages/ui/README.md) |
-| UI and scene | SceneKit | Retained scene, rendering, picking, selection | [`core/scenekit/`](../../../core/scenekit/README.md) |
-| Shared data | ProjectKit | Scene artifacts, assembly records, units | [`core/projectkit/`](../../../core/projectkit/README.md) |
+| UI and scene | SceneKit | Retained scene, rendering, picking, selection | [`core/scene/`](../../../core/scene/README.md) |
+| Shared data | ProjectKit | Scene artifacts, assembly records, units | [`core/project/`](../../../core/project/README.md) |
 | Modelling | CadKit | Headless CAD over Open CASCADE, parametric documents, assemblies | [`cad/`](../../../cad/README.md) |
 | Modelling | MachineKit | Machine components, catalogs, transmissions, BOM, examples | [`manufacturing/machinekit/`](../../../manufacturing/machinekit/README.md) |
-| Modelling | CollisionKit | Collision world and distance queries over coal | [`core/collisionkit/`](../../../core/collisionkit/README.md) |
+| Modelling | CollisionKit | Collision world and distance queries over coal | [`core/collision/`](../../../core/collision/README.md) |
 | Modelling | GearKit | Gear geometry, tooth profiles, inspection | `manufacturing/gearkit/` |
 | Modelling | BimKit | Buildings as typed CadKit documents, IFC export | [`aec/bim/`](../../../aec/bim/README.md) |
 | Modelling | AnimKit, HumanKit | Skinned characters; human workers with landmarks and held props | [`sim/anim/`](../../../sim/anim/README.md), [`sim/human/`](../../../sim/human/README.md) |
-| Motion | KinematicsKit | One kinematics core: forest, forward kinematics, Jacobians, solvers | [`core/kinematicskit/`](../../../core/kinematicskit/README.md) |
+| Motion | KinematicsKit | One kinematics core: forest, forward kinematics, Jacobians, solvers | [`core/kinematics/`](../../../core/kinematics/README.md) |
 | Motion | MotionKit | Paths, planners (Ruckig, TOPP-RA), machine-axis views | [`robotics/motion/`](../../../robotics/motion/README.md) |
 | Motion | TrajectoryKit | Joint polynomials and immutable execution plans | [`robotics/trajectory/`](../../../robotics/trajectory/README.md) |
 | Process | ProcessKit | Work surfaces, process paths, welding, finishing, screwdriving skills | [`robotics/process/`](../../../robotics/process/README.md) |

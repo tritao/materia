@@ -472,16 +472,16 @@ class PrintingBenchmark {
     final source = ToolpathProgram([
       ToolpathOp.SetSetup("offset", tag),
       ToolpathOp.Move(Cut,
-        toolpathkit.geometry.PathGeometry.Line(spatialkit.Vec3(0.01, 0.01, 0.01),
-        spatialkit.Vec3(0.02, 0.01, 0.01)),
+        toolpathkit.geometry.PathGeometry.Line(materia.spatial.Vec3(0.01, 0.01, 0.01),
+        materia.spatial.Vec3(0.02, 0.01, 0.01)),
         0.02,
         0,
         tag)
     ],
       toolpathkit.tool.ToolLibrary(),
       [
-        toolpathkit.setup.Setup("1", spatialkit.Vec3(0, 0, 0)),
-        toolpathkit.setup.Setup("offset", spatialkit.Vec3(0.1, 0.1, 0))
+        toolpathkit.setup.Setup("1", materia.spatial.Vec3(0, 0, 0)),
+        toolpathkit.setup.Setup("offset", materia.spatial.Vec3(0.1, 0.1, 0))
       ]);
     final lowered = ToolpathMotion.lower(motionOnly(source), machine.binding.machine);
     final motion = lowered.program;
@@ -505,7 +505,7 @@ class PrintingBenchmark {
     machine.binding.compiler.planCheck = materia.motion.robot.PlanCheck(model, ids, options);
     final motors = ["pulleyA-turn", "pulleyB-turn"];
     final rates = [for (id in motors) model.coupledLimits(id, null, true).requireVelocity()];
-    final origin = spatialkit.Vec3(0, 0, 0);
+    final origin = materia.spatial.Vec3(0, 0, 0);
     final report:Array<String> = [];
     final seconds = Map<String, Float>();
     for (move in [
@@ -515,8 +515,8 @@ class PrintingBenchmark {
       {name: "135", dx: -1.0, dy: 1.0}
     ]) {
       final length = Math.sqrt(move.dx * move.dx + move.dy * move.dy);
-      final from = spatialkit.Vec3(0.11 - 0.05 * move.dx / length, 0.11 - 0.05 * move.dy / length, 0.01);
-      final to = spatialkit.Vec3(0.11 + 0.05 * move.dx / length, 0.11 + 0.05 * move.dy / length, 0.01);
+      final from = materia.spatial.Vec3(0.11 - 0.05 * move.dx / length, 0.11 - 0.05 * move.dy / length, 0.01);
+      final to = materia.spatial.Vec3(0.11 + 0.05 * move.dx / length, 0.11 + 0.05 * move.dy / length, 0.01);
       final program = ToolpathProgram([ToolpathOp.Move(Cut,
         toolpathkit.geometry.PathGeometry.Line(from, to),
         1.0,
@@ -618,7 +618,7 @@ class PrintingBenchmark {
    */
   static function shapingChecks(machine:PrinterAxes, settings:SlicerSettings, profile:PrinterProfile):Void {
     final shaped = PrinterAxes(0.0, true);
-    final origin = spatialkit.Vec3(0, 0, 0);
+    final origin = materia.spatial.Vec3(0, 0, 0);
     final ids = [for (joint in machine.planning.joints) joint.id];
     final resonances = Map<String, {mass:Float, stiffness:Float, frequency:Float}>();
     final tails = Map<String, Float>();
@@ -640,9 +640,9 @@ class PrintingBenchmark {
     final report:Array<String> = [];
     for (move in [{name: "x", dx: 1.0, dy: 0.0}, {name: "y", dx: 0.0, dy: 1.0}, {name: "45", dx: 1.0, dy: 1.0}]) {
       final length = Math.sqrt(move.dx * move.dx + move.dy * move.dy);
-      final from = spatialkit.Vec3(0.11 - 0.025 * move.dx / length,
+      final from = materia.spatial.Vec3(0.11 - 0.025 * move.dx / length,
         0.11 - 0.025 * move.dy / length, 0.01);
-      final to = spatialkit.Vec3(0.11 + 0.025 * move.dx / length, 0.11 + 0.025 * move.dy / length, 0.01);
+      final to = materia.spatial.Vec3(0.11 + 0.025 * move.dx / length, 0.11 + 0.025 * move.dy / length, 0.01);
       function plans(axes:PrinterAxes):ExecutionPlan {
         final program = ToolpathProgram([ToolpathOp.Move(Cut,
           toolpathkit.geometry.PathGeometry.Line(from, to),
@@ -1162,7 +1162,7 @@ class PrintingBenchmark {
       final began = std.time.Clock.unixTime();
       final read = CncCompiler.compileDetailed(std.fs.Files.readText(file).unwrap(),
         machine.controller,
-        spatialkit.Vec3(0.0, 0.0, 0.01));
+        materia.spatial.Vec3(0.0, 0.0, 0.01));
       for (item in read.diagnostics) {
         if (item.severity
           == cnckit.CncDiagnostic.CncSeverity.Error) {
@@ -1185,7 +1185,7 @@ class PrintingBenchmark {
       final controller = machine.controller;
       final text = PrinterWriter.write(sliced.program, controller, PrinterFlavour.Klipper);
       final began = std.time.Clock.unixTime();
-      final read = CncCompiler.compileDetailed(text, machine.controller, spatialkit.Vec3(0.0, 0.0, 0.01));
+      final read = CncCompiler.compileDetailed(text, machine.controller, materia.spatial.Vec3(0.0, 0.0, 0.01));
       for (item in read.diagnostics) {
         if (item.severity
           == cnckit.CncDiagnostic.CncSeverity.Error) {

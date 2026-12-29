@@ -1,6 +1,6 @@
 package materia.robot.navigation;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** A posed obstacle box, with dimensions in metres and yaw in radians. */
 typedef FloorBox = {

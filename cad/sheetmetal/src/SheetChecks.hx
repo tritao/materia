@@ -3,8 +3,8 @@ package materia.cad.sheetmetal;
 import materia.cad.sheetmetal.FlatDomain.FlatOwner;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.ProcessTooling;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** Pure manufacturability checks retain exact offending geometry and explicit assumed rules. */

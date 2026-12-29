@@ -1,5 +1,6 @@
 package tests;
 
+import materia.spatial.Transform3;
 import materia.vision.BoardSpec;
 import materia.vision.CameraCalibration;
 import materia.vision.CameraModel;
@@ -8,7 +9,6 @@ import materia.vision.ImageView;
 import materia.vision.MarkerDetector;
 import materia.vision.UndistortMap;
 import materia.vision.VisionKit;
-import spatialkit.Transform3;
 import std.bytes.Bytes;
 
 class VisionKitSmokeTests {

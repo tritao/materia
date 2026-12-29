@@ -17,7 +17,7 @@ typedef TendingRetentionFault = {
   var object:Null<String>;
   var time:Float;
   var openingM:Float;
-  var pose:spatialkit.Transform3;
+  var pose:materia.spatial.Transform3;
   var contacts:Array<{
     link:Int,
     jaw:Bool,

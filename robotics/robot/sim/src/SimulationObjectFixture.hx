@@ -1,8 +1,8 @@
 package materia.robot.simulation;
 
 import NativeKitSim;
+import materia.spatial.Transform3;
 import nativekit.sim.SimObject;
-import spatialkit.Transform3;
 
 /** Retains an identified environment body on a live fixture and reports its actual native ownership. */
 interface SimulationObjectFixture {

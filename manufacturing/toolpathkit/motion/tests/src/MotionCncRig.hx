@@ -1,5 +1,5 @@
 import cnckit.CncController;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.motion.MachineBinding;
 
 /** CNC controller and physical binding for integration tests pending relocation. */

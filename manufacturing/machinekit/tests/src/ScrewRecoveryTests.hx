@@ -16,9 +16,9 @@ import materia.robot.skill.SkillLifecycle;
 import materia.robot.skill.SkillResult;
 import materia.robot.skill.SkillStatus;
 import materia.robot.tool.ScrewdriverContract;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 private class RecoveryOutputs implements ScrewdriverOutputs {
   public var startOn = false;

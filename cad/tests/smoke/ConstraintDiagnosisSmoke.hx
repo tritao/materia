@@ -1,5 +1,5 @@
-import kinematicskit.solve.ConstraintDiagnosis;
-import kinematicskit.solve.SparseRow;
+import materia.kinematics.solve.ConstraintDiagnosis;
+import materia.kinematics.solve.SparseRow;
 
 /** Rank, dependency groups and feasibility on hand-built Jacobians whose answers are known. */
 class ConstraintDiagnosisSmoke {

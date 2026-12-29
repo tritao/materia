@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** One tooth of one gear, centred on +Y with the right flank at positive X, in the gear's own
     frame: flank, root blend, tip blend and outline, whatever the tooth form. The rack, hob and

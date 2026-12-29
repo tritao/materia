@@ -1,7 +1,7 @@
 package materia.vision;
 
 import VisionKitNative;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Optional lens distortion model and radial/tangential coefficients. */
 typedef CameraDistortion = {

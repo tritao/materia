@@ -2,7 +2,7 @@ package materia.cad.sketch;
 
 import materia.cad.modeling.Plane;
 import materia.cad.sketch.SketchSolver;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.collections.HashMap;
 import std.collections.ReadonlyArray;
 

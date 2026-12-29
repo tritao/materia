@@ -8,7 +8,7 @@ import materia.motion.robot.ProgramCompiler;
 import materia.motion.robot.StartTolerances;
 import materia.motion.robot.WireAxisKinematics;
 import materia.motion.trajectory.ValidationLimits;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.TravelEnvelope;

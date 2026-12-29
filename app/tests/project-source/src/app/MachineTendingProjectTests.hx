@@ -27,10 +27,10 @@ import materia.process.session.MissionHandling;
 import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import materia.project.scene.ProjectLoadControl;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.SimulatedCameras;
-import projectkit.scene.ProjectLoadControl;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.CncSessionProvider;
@@ -151,7 +151,7 @@ class MachineTendingProjectTests {
     final machineIndex = cnc.robot.parts[0].robotIndex;
     final root = physics.linkPose(machineIndex, 0);
     final pose = physics.objectPose(blank);
-    final local = spatialkit.Transform3.fromArrays(root.position, root.rotation).inverse()
+    final local = materia.spatial.Transform3.fromArrays(root.position, root.rotation).inverse()
       .transformPoint(pose.x, pose.y, pose.z);
     final sensors =
       [for (sensor in cnc.robot.blueprint.externalSensorLayout()) if (sensor.kind == "zone_input") sensor];
@@ -176,7 +176,7 @@ class MachineTendingProjectTests {
         mechanisms: [{robotIndex: mission.robotIndex, shapes: mission.robot.blueprint.linkCollisionShapes}],
         objects: [blank],
         margin: 0,
-        makeWorld: () -> collisionkit.native.NativeCollisionWorld(),
+        makeWorld: () -> materia.collision.native.NativeCollisionWorld(),
         grippers: tools.grippers
       });
     defer {
@@ -238,15 +238,15 @@ class MachineTendingProjectTests {
           check(measured.length > 0, "A nominal tray approach must have a camera measurement before insertion");
           final base = mission.handling.designFrame(tray.id + "/base");
           final target = mission.handling.designFrame(at.occurrence);
-          final local = spatialkit.Quat(base.qx, base.qy, base.qz, base.qw).conjugate()
-            .multiply(spatialkit.Quat(target.qx, target.qy, target.qz, target.qw));
+          final local = materia.spatial.Quat(base.qx, base.qy, base.qz, base.qw).conjugate()
+            .multiply(materia.spatial.Quat(target.qx, target.qy, target.qz, target.qw));
           final frame = tray.frame;
-          carrierRotation = spatialkit.Quat(frame.qx, frame.qy, frame.qz, frame.qw).multiply(local);
+          carrierRotation = materia.spatial.Quat(frame.qx, frame.qy, frame.qz, frame.qw).multiply(local);
         }
       }
       final rotation = MissionHandling.yawRotation(yaw).multiply(carrierRotation.multiply(grasp.toolRotation));
       final pose = materia.motion.robot.ManipulatorKinematics(group, 1e-8).forward(q);
-      final desired = spatialkit.Transform3(pose.x,
+      final desired = materia.spatial.Transform3(pose.x,
         pose.y,
         pose.z,
         rotation.x,
@@ -286,7 +286,7 @@ class MachineTendingProjectTests {
       // C5d/C5e obstructions: a stop behind the moving jaw, one in its closing gap and debris on the door rail, parked
       // well below the cell until a scenario keyframes one into place. Made before any tick: adding bodies rebuilds
       // the physics model, which a moving robot does not survive.
-      final parked = [for (index in 0...3) spatialkit.Transform3(10.0 + index, 10.0, -10.0)];
+      final parked = [for (index in 0...3) materia.spatial.Transform3(10.0 + index, 10.0, -10.0)];
       final obstaclePoses = parked.copy();
       physics.stop();
       final obstacles = physics.createActor([
@@ -417,7 +417,7 @@ class MachineTendingProjectTests {
       runUntil("the second collect", () -> Present.of(mission).stepIndex >= pocket - 1, 120);
       final missing = object("infeed/blank-0-1");
       final missingPose = mission.simulation.objectPose(missing);
-      missing.setPoseForNextTick(spatialkit.Transform3(3.0, 3.0, 3.0));
+      missing.setPoseForNextTick(materia.spatial.Transform3(3.0, 3.0, 3.0));
       expectAlarm("a part missing mid-run", RobotCellAlarm.EmptyInfeed, 15);
       missing.setPoseForNextTick(missingPose);
       for (_ in 0...12) simulation.step();
@@ -437,7 +437,7 @@ class MachineTendingProjectTests {
       final seat = mission.handling.liveConnectorFrame(outfeedTarget);
       final center = mission.assemblyParts.get("project:infeed/blank-1-2").center;
       final strayAt = AssemblyFrames.transformPoint(seat, center[0], center[1], center[2]);
-      stray.setPoseForNextTick(spatialkit.Transform3(strayAt.x, strayAt.y, strayAt.z + 0.001,
+      stray.setPoseForNextTick(materia.spatial.Transform3(strayAt.x, strayAt.y, strayAt.z + 0.001,
         seat.qx, seat.qy, seat.qz, seat.qw));
       expectAlarm("an occupied outfeed pocket", RobotCellAlarm.OutfeedOccupied, 15);
       stray.setPoseForNextTick(strayPose);
@@ -486,7 +486,7 @@ class MachineTendingProjectTests {
       // Each obstruction is a part of the kinematic actor made before the run, keyframed in and back to its park.
       function obstruction(part:Int, frame:AssemblyFrame, centre:Array<Float>):Int {
         final at = AssemblyFrames.transformPoint(frame, centre[0], centre[1], centre[2]);
-        obstaclePoses[part] = spatialkit.Transform3(at.x, at.y, at.z, frame.qx, frame.qy, frame.qz, frame.qw);
+        obstaclePoses[part] = materia.spatial.Transform3(at.x, at.y, at.z, frame.qx, frame.qy, frame.qz, frame.qw);
         final moving = partFrame("mill/mill/vise/movingJaw");
         final fixed = partFrame("mill/mill/vise/fixedJaw");
         placedObstruction =
@@ -501,7 +501,7 @@ class MachineTendingProjectTests {
         // velocity to debris still in contact with the stopped mechanism.
         obstacles.pushKeyframe(now(), obstaclePoses.copy());
         final at = obstaclePoses[part];
-        obstaclePoses[part] = spatialkit.Transform3(at.x, at.y, at.z + 0.05, at.qx, at.qy, at.qz, at.qw);
+        obstaclePoses[part] = materia.spatial.Transform3(at.x, at.y, at.z + 0.05, at.qx, at.qy, at.qz, at.qw);
         final withdrawn = now() + 0.5;
         obstacles.pushKeyframe(withdrawn, obstaclePoses.copy());
         while (now() < withdrawn) simulation.step();

@@ -1,6 +1,6 @@
 package materia.process.session;
 
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.motion.kinematics.SixAxisConfiguration;
 import materia.motion.robot.ManipulatorMotion;
@@ -40,9 +40,9 @@ import materia.robot.manipulation.Manipulator;
 import materia.robot.model.SteadyLoads;
 import materia.robot.skill.Skill;
 import materia.robot.spatial.SpatialOps;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Torch definition, arm kinematics and acceleration cap for `MissionWelding`. */
 typedef MissionWeldingTorch = {

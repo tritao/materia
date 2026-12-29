@@ -11,7 +11,7 @@ class SolverSettings {
   public final rankTolerance:Float;
 
   public function new(tolerance:Float = 1e-8,
-      rankTolerance:Float = kinematicskit.solve.ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE,
+      rankTolerance:Float = materia.kinematics.solve.ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE,
       public final maxIterations:Int = 80,
       public final initialDamping:Float = 1e-3) {
     this.tolerance = tolerance;

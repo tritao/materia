@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Nominal action seconds are separate from simulation wall time. */
 class BendTimeBreakdown {

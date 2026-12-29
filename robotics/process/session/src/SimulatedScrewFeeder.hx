@@ -10,9 +10,9 @@ import materia.project.SceneScrewFeeder;
 import materia.robot.runtime.RobotRuntime;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationStepObserver;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Deposits identified inventory into a supported CAD nest; presence still comes from physical geometry. */

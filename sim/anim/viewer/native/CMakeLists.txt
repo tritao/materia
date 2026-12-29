@@ -27,8 +27,8 @@ endif()
 
 set(NKSCENE_NATIVEKIT_DIR "${MATERIA_NATIVEKIT_DIR}")
 set(NK_LIBRARY_TYPE SHARED)
-add_subdirectory("${MATERIA_ROOT}/core/scenekit/scene" scene)
-add_subdirectory("${MATERIA_ROOT}/core/scenekit/scene_render" scene_render)
+add_subdirectory("${MATERIA_ROOT}/core/scene/scene" scene)
+add_subdirectory("${MATERIA_ROOT}/core/scene/scene_render" scene_render)
 
 set(AK_BUILD_SHARED ON CACHE BOOL "Build AnimKit as a shared library" FORCE)
 set(VIEWER_OWN_BUILD_TESTING ${BUILD_TESTING})

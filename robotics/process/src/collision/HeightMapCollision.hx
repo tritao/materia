@@ -1,9 +1,9 @@
 package materia.process.collision;
 
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
 import materia.process.work.HeightMap;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * A `HeightMap` as a collision height field (COLLISION.md CL3a, CL-D6). The

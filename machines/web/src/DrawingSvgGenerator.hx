@@ -1,24 +1,24 @@
 package machines.web;
 
 import materia.cad.ir.FeatureGraphProgram;
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentRegistry;
-import componentkit.MassBudget.AssemblyMassSummary;
-import drawingkit.Sheet;
-import drawingkit.Sheet.Mark;
-import drawingkit.Sheet.MarkStyle;
-import drawingkit.Sheet.PaperContent;
-import drawingkit.Sheet.SheetDetails;
-import drawingkit.Sheet.TitleBlock;
-import drawingkit.Sheet.Viewport;
-import drawingkit.SheetAnnotations;
-import drawingkit.SheetAnnotations.AutoBalloonAnchor;
-import drawingkit.SheetAnnotations.LinearDimSpec;
-import drawingkit.SheetSvg;
-import drawingkit.Table;
-import projectkit.authoring.AssemblyMassEvaluator;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentRegistry;
+import materia.component.MassBudget.AssemblyMassSummary;
+import materia.drawing.Sheet;
+import materia.drawing.Sheet.Mark;
+import materia.drawing.Sheet.MarkStyle;
+import materia.drawing.Sheet.PaperContent;
+import materia.drawing.Sheet.SheetDetails;
+import materia.drawing.Sheet.TitleBlock;
+import materia.drawing.Sheet.Viewport;
+import materia.drawing.SheetAnnotations;
+import materia.drawing.SheetAnnotations.AutoBalloonAnchor;
+import materia.drawing.SheetAnnotations.LinearDimSpec;
+import materia.drawing.SheetSvg;
+import materia.drawing.Table;
+import materia.project.authoring.AssemblyMassEvaluator;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.Comparison;
 
 private typedef WorldBox = {
@@ -72,7 +72,7 @@ private typedef OrthoProj = {
 }
 
 /**
- * Pure Layer-1 client-side engineering drawing SVG generator powered by `drawingkit`.
+ * Pure Layer-1 client-side engineering drawing SVG generator powered by `materia-drawing`.
  *
  * Produces an A3 landscape multi-view orthographic sheet (Front XZ, Right YZ, Top XY,
  * Isometric 3D) with occurrence silhouettes, overall dimensions, auto-placed BOM perimeter

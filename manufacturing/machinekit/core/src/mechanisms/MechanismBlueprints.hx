@@ -1,7 +1,7 @@
 package machinekit.mechanisms;
 
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
 
 /**
  * Convenience catalog of all Tier-2 reusable mechanism blueprints in `machinekit-core`.

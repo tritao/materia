@@ -1,7 +1,7 @@
 import materia.project.SceneArtifact.SceneArtifactCameraModel;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** A planned camera view must contain every label and its quiet zone; corners are world metres. */
 class TendingCameraView {

@@ -15,8 +15,8 @@ import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
-import componentkit.extensions.ExtensionManifest;
-import componentkit.extensions.ExtensionOrder;
+import materia.component.extensions.ExtensionManifest;
+import materia.component.extensions.ExtensionOrder;
 import haxeon.ui.settings.SettingsRegistry;
 import std.collections.ReadonlyArray;
 

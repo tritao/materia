@@ -48,10 +48,10 @@ import std.collections.ReadonlyArray;
     Present.of(simulation.activeSession()).stop();
     final physics:materia.robot.simulation.Simulation = Present.of(simulation.simulation);
     final base = physics.linkPose(mission.robotIndex, 0);
-    final before = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(base.position),
-      spatialkit.Quat.fromArray(base.rotation));
-    final shifted = before.compose(spatialkit.Transform3.from(spatialkit.Vec3(0.012, -0.009, 0),
-      spatialkit.Quat.fromRollPitchYaw(0, 0, 0.025)));
+    final before = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(base.position),
+      materia.spatial.Quat.fromArray(base.rotation));
+    final shifted = before.compose(materia.spatial.Transform3.from(materia.spatial.Vec3(0.012, -0.009, 0),
+      materia.spatial.Quat.fromRollPitchYaw(0, 0, 0.025)));
     physics.placeRobotBase(mission.robotIndex, shifted.translation().toArray(), shifted.rotation().toArray());
     mission.robot.robot.stop(materia.robot.core.StopMode.Normal);
     final job:materia.project.SceneContactRegistration.SceneContactWork = Present.of(authored.steps[1].contactWork);
@@ -69,8 +69,8 @@ import std.collections.ReadonlyArray;
     ];
     final seedPose = planner.arm.tcpPose(seed);
     final nominal = job.nominal;
-    final workPose = spatialkit.Transform3.from(spatialkit.Vec3(nominal.x, nominal.y, nominal.z),
-      spatialkit.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw));
+    final workPose = materia.spatial.Transform3.from(materia.spatial.Vec3(nominal.x, nominal.y, nominal.z),
+      materia.spatial.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw));
     final rootInverse = shifted.inverse();
     var selected:Null<Array<Float>> = null;
     var nearest = Math.POSITIVE_INFINITY;
@@ -79,13 +79,13 @@ import std.collections.ReadonlyArray;
     // The old posture is only an IK seed; the contact point follows current CAD and the moved base.
     for (face in job.faces) {
       if (face.target) {
-        final outward = workPose.rotation().rotate(spatialkit.Vec3.fromArray(face.normal));
-        final worldPoint = workPose.transformPointVec(spatialkit.Vec3.fromArray(face.centre))
+        final outward = workPose.rotation().rotate(materia.spatial.Vec3.fromArray(face.normal));
+        final worldPoint = workPose.transformPointVec(materia.spatial.Vec3.fromArray(face.centre))
           .sub(outward.scale(job.measurementError));
         final point = rootInverse.transformPointVec(worldPoint);
         final normal = rootInverse.rotation().rotate(outward);
         final rotation = materia.process.ProbePosePlanner.orientations(normal, seedPose.rotation(), 1)[0];
-        final candidate = analytic.solvePose(spatialkit.Transform3.fromArrays(point.toArray(), rotation.toArray()),
+        final candidate = analytic.solvePose(materia.spatial.Transform3.fromArrays(point.toArray(), rotation.toArray()),
           seed,
           materia.motion.kinematics.IkTolerance(job.measurementError / 2, 1e-5));
         final distance = point.sub(seedPose.translation()).norm();
@@ -117,12 +117,12 @@ import std.collections.ReadonlyArray;
     final welder:materia.process.simulation.SimulatedWelder =
       Present.of(materia.process.session.SimulatedToolsSessionProvider.welder(simulation));
     final tool = physics.linkPose(mission.robotIndex, welder.linkIndex);
-    final actualWorld = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(tool.position),
-      spatialkit.Quat.fromArray(tool.rotation))
-      .transformPointVec(spatialkit.Vec3.fromArray(welder.tipPosition));
+    final actualWorld = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(tool.position),
+      materia.spatial.Quat.fromArray(tool.rotation))
+      .transformPointVec(materia.spatial.Vec3.fromArray(welder.tipPosition));
     final rootBody = physics.linkPose(mission.robotIndex, 0);
-    final rootPose = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(rootBody.position),
-      spatialkit.Quat.fromArray(rootBody.rotation));
+    final rootPose = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(rootBody.position),
+      materia.spatial.Quat.fromArray(rootBody.rotation));
     final actual = rootPose.inverse().transformPointVec(actualWorld);
     final clearance = planner.clearance;
     if (clearance == null) throw "The wire fixture lost its shared clearance world";
@@ -190,14 +190,15 @@ import std.collections.ReadonlyArray;
           && (!cutoffInjected || Present.of(simulation.activeSession()).simulationTime() < cutoffAt + 60)) {
           if (mission.stepIndex == 1 && !injected) {
             final base = physics.linkPose(mission.robotIndex, 0);
-            final old = spatialkit.Transform3.from(spatialkit.Vec3(base.position[0], base.position[1],
+            final old = materia.spatial.Transform3.from(materia.spatial.Vec3(base.position[0], base.position[1],
               base.position[2]),
-              spatialkit.Quat.fromArray(base.rotation));
+              materia.spatial.Quat.fromArray(base.rotation));
             final error =
-              spatialkit.Transform3.from(spatialkit.Vec3(if (boundary) 0.020 else if (voltageCutoff) 0.006 else 0.012,
+              materia.spatial.Transform3
+              .from(materia.spatial.Vec3(if (boundary) 0.020 else if (voltageCutoff) 0.006 else 0.012,
               if (boundary) -0.020 else if (voltageCutoff) -0.007 else -0.009,
               0),
-              spatialkit.Quat.fromRollPitchYaw(0,
+              materia.spatial.Quat.fromRollPitchYaw(0,
               0,
               if (boundary) 2 * Math.PI / 180 else if (voltageCutoff) 0.75 * Math.PI / 180 else 0.025));
             final shifted = old.compose(error);
@@ -231,13 +232,13 @@ import std.collections.ReadonlyArray;
             }
             final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(authored.steps[weldStep].weld);
             final live = mission.assemblyParts.get("project:" + job.frame).pose();
-            final work = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(live.position),
-              spatialkit.Quat.fromArray(live.rotation));
+            final work = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(live.position),
+              materia.spatial.Quat.fromArray(live.rotation));
             final tip = mission.toolContact(torchChannel);
             var nearest = Math.POSITIVE_INFINITY;
             for (segment in weld.path) {
-              final a = work.transformPointVec(spatialkit.Vec3.fromArray(segment.start.position));
-              final b = work.transformPointVec(spatialkit.Vec3.fromArray(segment.stop.position));
+              final a = work.transformPointVec(materia.spatial.Vec3.fromArray(segment.start.position));
+              final b = work.transformPointVec(materia.spatial.Vec3.fromArray(segment.stop.position));
               final edge = b.sub(a);
               final relative = tip.sub(a);
               final square = edge.dot(edge);
@@ -264,11 +265,11 @@ import std.collections.ReadonlyArray;
                   final stage:materia.process.perception.ContactRegistrationSequence.ContactRegistrationStage =
                     Present.of(sequence.activeStage());
                   final body = physics.linkPose(mission.robotIndex, 0);
-                  final observedRoot = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(body.position),
-                    spatialkit.Quat.fromArray(body.rotation));
+                  final observedRoot = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(body.position),
+                    materia.spatial.Quat.fromArray(body.rotation));
                   final live = mission.assemblyParts.get("project:" + job.frame).pose();
-                  final actualWork = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(live.position),
-                    spatialkit.Quat.fromArray(live.rotation));
+                  final actualWork = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(live.position),
+                    materia.spatial.Quat.fromArray(live.rotation));
                   final point =
                     actualWork.inverse()
                     .transformPointVec(observedRoot.transformPointVec(Present.of(registration.probe.contact)));
@@ -283,8 +284,8 @@ import std.collections.ReadonlyArray;
               final planner = registration.probe.planner;
               final joints = [for (index in planner.arm.jointIndices()) snapshot.positions.get(index)];
               final body = physics.linkPose(mission.robotIndex, 0);
-              final rootPose = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(body.position),
-                spatialkit.Quat.fromArray(body.rotation));
+              final rootPose = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(body.position),
+                materia.spatial.Quat.fromArray(body.rotation));
               final expectedTip = rootPose.transformPointVec(planner.arm.tcpPose(joints).translation());
               final error = expectedTip.sub(mission.toolContact(torchChannel)).norm();
               throw 'Unexpected wire touch during checked air approach: FK error $error m, clearance ${materia.project.CanonicalJson.write(planner.violation(joints))}, joints ${joints.join(",")}';
@@ -316,17 +317,17 @@ import std.collections.ReadonlyArray;
           continue;
         }
         final registration = mission.registeredWork.get(job.frame);
-        final measuredWorld:Null<spatialkit.Transform3> = registration?.world;
+        final measuredWorld:Null<materia.spatial.Transform3> = registration?.world;
         if (!injected || !mission.finished || measuredWorld == null || registration == null
           || registration.measurements.length != 6 || !registration.envelope.containsWorkFrame(registration.rootWork)) {
           throw "Mobile contact registration did not retain its accepted pose, bounds and six typed observations";
         }
         final base = physics.linkPose(mission.robotIndex, 0);
-        final baseFrame = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(base.position),
-          spatialkit.Quat.fromArray(base.rotation));
+        final baseFrame = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(base.position),
+          materia.spatial.Quat.fromArray(base.rotation));
         final live = mission.assemblyParts.get("project:" + job.frame).pose();
-        final actualWorld = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(live.position),
-          spatialkit.Quat.fromArray(live.rotation));
+        final actualWorld = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(live.position),
+          materia.spatial.Quat.fromArray(live.rotation));
         final estimated = cast(Present.of(mission.wheels),
           materia.robot.localization.WheelOdometryLocalization).state();
         if (estimated == null || Math.sqrt(Math.pow(estimated.pose.x - baseFrame.translation().x,
@@ -348,7 +349,7 @@ import std.collections.ReadonlyArray;
         final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(authored.steps[2].weld);
         for (segment in weld.path) {
           for (pose in [segment.start, segment.stop]) {
-            final point = spatialkit.Vec3.fromArray(pose.position);
+            final point = materia.spatial.Vec3.fromArray(pose.position);
             error = Math.max(error,
               measuredRoot.transformPointVec(point).sub(actualRoot.transformPointVec(point)).norm());
           }
@@ -727,7 +728,7 @@ import std.collections.ReadonlyArray;
             stowClearance = mission.collisionScene(mission.toolArm(tool),
               [for (step in authored.steps) if (step.kind == "weld") cast(Present.of(step.weld),
               materia.project.SceneArtifact.SceneArtifactWeld).metal])
-              .clearance(() -> collisionkit.native.NativeCollisionWorld());
+              .clearance(() -> materia.collision.native.NativeCollisionWorld());
           }
           if (tick % 5 == 0) {
             final clear:materia.robot.collision.CollisionClearance = Present.of(stowClearance);
@@ -879,7 +880,7 @@ import std.collections.ReadonlyArray;
       final object = [for (entry in simulation.simulatedObjects) if (entry.id == frame.id) entry.object][0];
       final physics:materia.robot.simulation.Simulation = Present.of(simulation.simulation);
       final body = physics.objectPose(object);
-      object.teleport(spatialkit.Transform3(body.x + 0.012,
+      object.teleport(materia.spatial.Transform3(body.x + 0.012,
         body.y - 0.008,
         body.z,
         body.qx,
@@ -905,16 +906,16 @@ import std.collections.ReadonlyArray;
       final positions = mission.robot.robot.snapshot().positions;
       final q = [for (target in arm.toJointTargets([for (_ in 0...arm.dofCount()) 0.0])) positions.get(target.joint)];
       final clear = mission.collisionScene(arm, [step.metal])
-        .clearance(() -> collisionkit.native.NativeCollisionWorld());
+        .clearance(() -> materia.collision.native.NativeCollisionWorld());
       final prior = clear.violation(q);
       if (prior != null) throw 'Mobile carrier ready pose is not clear: ${prior.a}/${prior.b}';
       final nozzlePart = mission.assemblyParts.get("project:robot/arm/tool/nozzle");
       final nozzlePose = nozzlePart.pose();
       final rotatedCenter = AssemblyRobot.rotate(nozzlePose.rotation, nozzlePart.center);
       final nozzle = [for (axis in 0...3) nozzlePose.position[axis] + rotatedCenter[axis]];
-      object.teleport(spatialkit.Transform3(nozzle[0], nozzle[1], nozzle[2], body.qx, body.qy, body.qz, body.qw));
+      object.teleport(materia.spatial.Transform3(nozzle[0], nozzle[1], nozzle[2], body.qx, body.qy, body.qz, body.qw));
       final blocked = mission.collisionScene(arm, [step.metal])
-        .clearance(() -> collisionkit.native.NativeCollisionWorld()).violation(q);
+        .clearance(() -> materia.collision.native.NativeCollisionWorld()).violation(q);
       final workpiece = step.frame;
       if (blocked == null || (blocked.a != workpiece && blocked.b != workpiece))
         throw "External workpiece collision is missing from the weld planner";

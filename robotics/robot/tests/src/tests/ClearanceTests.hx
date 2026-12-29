@@ -1,6 +1,6 @@
 package tests;
 
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.manipulation.ClearanceChange;
 import materia.robot.manipulation.Manipulator;
@@ -11,8 +11,8 @@ import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
 import materia.robot.testing.CollisionFixture;
 import materia.robot.tool.ConvexDistance;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /**
  * `CollisionClearance` on a planar two-link arm in a cell with a post and a table: clear poses, a pose that hits the post, a
@@ -49,24 +49,26 @@ class ClearanceTests {
     slide.limits.upper = 0.1;
     final frame = model.addFrame(Frame("tip", tool));
     final arm = Manipulator(model, base.id, frame.id);
-    final shape = materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Box(0.01, 0.01, 0.01)) {
+    final shape = materia.robot.model.CollisionShape(materia.collision.CollisionGeometry.Box(0.01, 0.01, 0.01)) {
       name = "tool skin",
       inflation = 0.002
     };
     final scene = CollisionClearance.shapes(tool.id, [shape], true);
     final wall = scene.addFixed("wall",
       Transform3.fromTranslation(0.03, 0, 0),
-      collisionkit.CollisionGeometry.Box(0.01, 0.01, 0.01),
+      materia.collision.CollisionGeometry.Box(0.01, 0.01, 0.01),
       0);
     final clearance = CollisionClearance(arm, scene, [0.02], () -> NativeCollisionWorld());
     check(clearance.violation([0.02]) != null,
       "environment overlap at reference stays checked beside an adjacent link");
     check(clearance.violation([0.005]) != null && clearance.violation([0.005], true) == null,
       "general shape inflation and tool contact margins come from the described tool body");
-    scene.setObjectRule(0, wall, collisionkit.CollisionPairRule.Allow, collisionkit.CollisionPairStatus.ProcessContact);
+    scene.setObjectRule(0, wall, materia.collision.CollisionPairRule.Allow,
+      materia.collision.CollisionPairStatus.ProcessContact);
     clearance.reset();
     check(clearance.violation([0.02]) == null, "description contact rules are honored by clearance");
-    scene.setObjectRule(0, wall, collisionkit.CollisionPairRule.Check, collisionkit.CollisionPairStatus.Checked);
+    scene.setObjectRule(0, wall, materia.collision.CollisionPairRule.Check,
+      materia.collision.CollisionPairStatus.Checked);
     clearance.reset();
     check(clearance.violation([0.02]) != null, "an explicit description check restores collision checking");
     clearance.world.dispose();
@@ -84,7 +86,7 @@ class ClearanceTests {
     final frame = model.addFrame(Frame("tip", upper));
     final arm = Manipulator(model, base.id, frame.id);
     function cube(name:String, x:Float):materia.robot.model.CollisionShape {
-      final shape = materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Box(0.02, 0.02, 0.02),
+      final shape = materia.robot.model.CollisionShape(materia.collision.CollisionGeometry.Box(0.02, 0.02, 0.02),
         [x, 0, 0],
         [0, 0, 0, 1]);
       shape.name = name;

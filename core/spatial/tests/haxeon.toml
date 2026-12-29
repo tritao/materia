@@ -1,0 +1,5 @@
+entry = "SpatialKitTests"
+dependencies = ["materia-spatial"]
+
+[package]
+name = "materia-spatial-tests"

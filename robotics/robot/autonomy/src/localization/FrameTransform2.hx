@@ -1,6 +1,6 @@
 package materia.robot.localization;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Static planar transform: child frame pose expressed in the parent frame. */
 class FrameTransform2 {

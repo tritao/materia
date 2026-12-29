@@ -1,8 +1,8 @@
 package materia.sim.blueprint.ui;
 
-import componentkit.Blueprint.BlueprintPose;
 import materia.cad.scene.CadSceneGeometry;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.component.Blueprint.BlueprintPose;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 
 /** Classification of a real-time interference or clearance event during constrained drag. */
 enum DragInterferenceKind {

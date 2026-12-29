@@ -7,7 +7,7 @@ edges, and applies radius-2 fillets. Its `build()` method returns an owning
 
 The example is compiled and exercised by `./scripts/test-haxeon`. To run it
 standalone after building CadKit, set `entry` of a manifest beside it to
-`MountingPlate`, with `materia-cad` and `projectkit` as its dependencies, and pass that
+`MountingPlate`, with `materia-cad` and `materia-project` as its dependencies, and pass that
 manifest to `scripts/run-haxeon`.
 
 See [the modeling API](../../haxe/MODELING.md) for ownership, selections,

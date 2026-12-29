@@ -1,6 +1,6 @@
 package camkit;
 
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import std.collections.ReadonlyArray;
 import std.schema.BlockHeader;
 import std.schema.meta.Block;

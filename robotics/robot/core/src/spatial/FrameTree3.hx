@@ -1,6 +1,6 @@
 package materia.robot.spatial;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * Tree of static 3D frame transforms with explicit parent/child direction.

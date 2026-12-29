@@ -199,7 +199,7 @@ class DesignProjectTests {
     final startup = reloaded.rootId;
     final originalCount = reloaded.links.length;
     final tabCount = editor.openTabs.length;
-    for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
+    for (kind in [materia.project.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
       final label = "Linked " + kind;
       final command = app.persistence.DesignProject.newDocument(kind, label);
       editor.editProject(reloaded, reloaded.links[0], command);
@@ -226,7 +226,7 @@ class DesignProjectTests {
     editor.createProject(created.path, Existing(directory + "/house.hxon"));
     check(editor.documents.error != null && editor.session.designProject == created, "Overwrote a project");
     editor.documents.dismissError();
-    for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
+    for (kind in [materia.project.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
       final title = "Starter " + kind;
       final target = directory + "/" + title + ".project.hxon";
       editor.createProject(target, Template(kind));

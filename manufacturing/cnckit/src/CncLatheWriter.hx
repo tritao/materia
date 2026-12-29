@@ -1,6 +1,6 @@
 package cnckit;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.ArcPlane;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;

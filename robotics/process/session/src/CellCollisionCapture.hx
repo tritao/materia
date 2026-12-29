@@ -5,7 +5,7 @@ import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
 import materia.robot.manipulation.KinematicGroup;
 import materia.robot.model.RobotModel;
 import materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * The cell's collision geometry as a mission captures it for planning: the controller's own
@@ -19,7 +19,7 @@ interface CellCollisionCapture {
       geometry:Array<RobotRuntimeLinkShape>,
       poses:Array<Transform3>,
       ?toolMembers:Array<String>,
-      ?state:kinematicskit.KinematicState):Void;
+      ?state:materia.kinematics.KinematicState):Void;
 
   /** Whether object `id` is already part of the capture. */
   function includes(id:String):Bool;

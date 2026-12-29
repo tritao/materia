@@ -1,19 +1,19 @@
 import TendingElectricRecords;
 import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.kinematics.ModelBodies;
-import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.kinematics.ModelBodies;
+import materia.collision.native.NativeCollisionWorld;
 import materia.motion.planner.CachedPlannerSpace;
 import materia.motion.planner.RrtConnect;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.motion.robot.ManipulatorPlannerSpace;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Configuration for constructing one immutable `TendingElectricPlanner` collision space. */
 typedef TendingElectricPlannerConfig = {
@@ -41,7 +41,7 @@ class TendingElectricPlanner implements materia.motion.planner.PlannerSpace {
   static final MESH_RESERVE = 0.00015;
   final native:NativeCollisionWorld;
   final manipulator:Manipulator;
-  final contactPairs:Array<collisionkit.CollisionPair> = [];
+  final contactPairs:Array<materia.collision.CollisionPair> = [];
   final contactNames:Array<String> = [];
   public private(set) var lastEdgeReason:Null<String> = null;
   final continuous:CollisionPlannerSpace;
@@ -99,7 +99,7 @@ class TendingElectricPlanner implements materia.motion.planner.PlannerSpace {
     // Validate metre conversion and every CAD-to-link carrier against independent assembly FK.
     final zero = AssemblyState(armState.definition);
     for (i in 0...arm.dofCount()) zero.setJoint("j" + (i + 1), 0);
-    final snapshot = kinematicskit.KinematicSnapshot.of(reference);
+    final snapshot = materia.kinematics.KinematicSnapshot.of(reference);
     for (id => value in converted.partLinks) {
       final mapping:cadbridge.AssemblySimulationBridge.AssemblyPartLink = value;
       if (mapping == null) throw 'Missing arm mapping $id';
@@ -209,7 +209,7 @@ class TendingElectricPlanner implements materia.motion.planner.PlannerSpace {
       final rendered = [for (p in tool.parts) if (p.id == o.definition) p][0];
       final vertices = [for (i in 0...rendered.vertexCount * 3) rendered.vertices.getDouble(i * 8) / 1000];
       final geometry:CollisionGeometry = o.id.endsWith("blank-60")
-        ? Convex([for (v in spatialkit.ConvexHullVertices.fromMesh(rendered.vertices,
+        ? Convex([for (v in materia.spatial.ConvexHullVertices.fromMesh(rendered.vertices,
         rendered.vertexCount)) v / 1000]) : Mesh(vertices,
         [for (i in 0...rendered.indexCount) rendered.indices.getInt32(i * 4)]);
       final local = AssemblyFrames.compose(flange.offset,
@@ -330,12 +330,12 @@ class TendingElectricPlanner implements materia.motion.planner.PlannerSpace {
     // Tool and carrier share one rigid transform. Qualify only pairs whose
     // enclosing boxes in that common frame already prove the required gap.
     // No adjacency inheritance and no surface-mesh containment assumption.
-    final bounds:Map<Int, collisionkit.CollisionBounds> = [];
-    function box(id:Int):collisionkit.CollisionBounds {
+    final bounds:Map<Int, materia.collision.CollisionBounds> = [];
+    function box(id:Int):materia.collision.CollisionBounds {
       var value = bounds.get(id);
       if (value == null) {
         final object = description.objects[id];
-        value = collisionkit.CollisionBounds.of(object.geometry, object.offset, object.inflation);
+        value = materia.collision.CollisionBounds.of(object.geometry, object.offset, object.inflation);
         bounds.set(id, value);
       }
       return value;
@@ -375,7 +375,7 @@ class TendingElectricPlanner implements materia.motion.planner.PlannerSpace {
         final a = description.objects[rule.a];
         final b = description.objects[rule.b];
         if (description.bodies[a.body].fixed && description.bodies[b.body].fixed) continue;
-        contactPairs.push(collisionkit.CollisionPair(build.objects[rule.a],
+        contactPairs.push(materia.collision.CollisionPair(build.objects[rule.a],
           build.objects[rule.b],
           build.bodies[a.body],
           build.bodies[b.body]));

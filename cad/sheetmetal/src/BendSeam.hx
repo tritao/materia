@@ -1,9 +1,9 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
 import materia.cad.sheetmetal.BendSeam.SeamInterval;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Exact seam intervals from analytic boundary intersections, with material on one side only. */
 class BendSeam {

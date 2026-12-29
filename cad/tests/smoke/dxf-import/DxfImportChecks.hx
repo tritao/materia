@@ -1,13 +1,13 @@
 import materia.cad.sheetmetal.DxfContours;
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.DxfReader;
-import drawingkit.dxf.DxfSpline;
-import drawingkit.dxf.Segment;
-import drawingkit.dxf.DxfError.DxfErrors;
-import drawingkit.dxf.DxfReader.DxfCurve;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.Dxf;
+import materia.drawing.dxf.DxfReader;
+import materia.drawing.dxf.DxfSpline;
+import materia.drawing.dxf.Segment;
+import materia.drawing.dxf.DxfError.DxfErrors;
+import materia.drawing.dxf.DxfReader.DxfCurve;
+import materia.spatial.Vec2;
 
 class DxfImportChecks {
   static var assertions = 0;

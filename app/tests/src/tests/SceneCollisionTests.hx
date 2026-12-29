@@ -16,24 +16,25 @@ import nativekit.scene.Transform;
 @:access(app.scene.EditorScene) @:access(app.scene.ScenePresentation) @:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class SceneCollisionTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
-  static function box(id:String, x:Float):projectkit.scene.SceneObjectData return projectkit.scene.SceneObjectData {
-    id,
-    label = id,
-    type = "rectangle",
-    x,
-    y = 0.0,
-    z = 0.05,
-    width = 0.1,
-    height = 0.1,
-    depth = 0.1,
-    collisionEnabled = true,
-    dynamicBody = false,
-    mass = 1.0,
-    red = 0.5,
-    green = 0.5,
-    blue = 0.5,
-    visible = true
-  };
+  static function box(id:String,
+      x:Float):materia.project.scene.SceneObjectData return materia.project.scene.SceneObjectData {
+        id,
+        label = id,
+        type = "rectangle",
+        x,
+        y = 0.0,
+        z = 0.05,
+        width = 0.1,
+        height = 0.1,
+        depth = 0.1,
+        collisionEnabled = true,
+        dynamicBody = false,
+        mass = 1.0,
+        red = 0.5,
+        green = 0.5,
+        blue = 0.5,
+        visible = true
+      };
 
   public static function main():Int {
     try {

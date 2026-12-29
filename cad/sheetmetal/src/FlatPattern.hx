@@ -1,12 +1,12 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.BendSeam.SeamInterval;
 import materia.cad.sheetmetal.FlatDomain.FlatOwner;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** A fresh exact developed blank. Its X axis follows material grain when grain is authored. */

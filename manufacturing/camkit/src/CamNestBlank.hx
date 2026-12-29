@@ -9,12 +9,12 @@ import materia.cad.parametric.PartHxonExtension;
 import materia.cad.sheetmetal.FlatPattern;
 import materia.cad.sheetmetal.SheetHxon;
 import materia.cad.sheetmetal.SheetTolerance;
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 import materia.sheet.SheetPartRequirement;
 import materia.sheet.SheetPolygon;
 import materia.sheet.SheetPolygon.SheetPoint;
-import materialkit.MaterialLibrary;
-import spatialkit.LengthUnit;
+import materia.material.MaterialLibrary;
+import materia.spatial.LengthUnit;
 import std.Result;
 
 /** A part's flat blank as a nesting requirement; its `shape` (mm) starts at the origin. */

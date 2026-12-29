@@ -29,9 +29,9 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
-import spatialkit.SpatialInference3D;
-import spatialkit.SpatialInference3D.InferenceResult;
-import spatialkit.Vec3;
+import materia.spatial.SpatialInference3D;
+import materia.spatial.SpatialInference3D.InferenceResult;
+import materia.spatial.Vec3;
 
 /** Routes the pointer and keys to the section gizmo while it is out. */
 class SectionPlaneInput implements ViewportInputHandler {

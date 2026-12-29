@@ -58,7 +58,7 @@ class PathDifferential {
       request.set_task_acceleration(row, 0);
     }
     final originalJacobian = group.tcpJacobian(q);
-    var pose = spatialkit.Transform3();
+    var pose = materia.spatial.Transform3();
     var rows:Array<Array<Float>> = [];
     if (freeToolAxis) {
       pose = group.tcpPose(q);

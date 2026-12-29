@@ -275,7 +275,7 @@ class InsertStageTests {
     for (entity in drawing.entities()) {
       switch entity {
         case Curve(layer, segment):
-          if (drawingkit.dxf.Drawing2D.layerName(layer) == "HOLE_ENTRY") {
+          if (materia.drawing.dxf.Drawing2D.layerName(layer) == "HOLE_ENTRY") {
             entries++;
             near(segment.arcCenter().x, -12, "raw drawing entry follows the pre-cast hole position");
           }

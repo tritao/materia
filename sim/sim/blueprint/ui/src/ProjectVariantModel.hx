@@ -1,8 +1,8 @@
 package materia.sim.blueprint.ui;
 
-import componentkit.commands.BlueprintAssemblyExport;
-import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
-import componentkit.extensions.ExtensionCapability;
+import materia.component.commands.BlueprintAssemblyExport;
+import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
+import materia.component.extensions.ExtensionCapability;
 import materia.jobs.CamPostProcessor;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.jobs.MissionJobExtension.MissionJobAttachment;

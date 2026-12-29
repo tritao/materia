@@ -9,6 +9,6 @@ app-core-testing = "workspace"
 app-tests = { path = ".." }
 materia-human-ui = "workspace"
 machinekit-ui = "workspace"
-"projectkit.presentation" = "workspace"
+"materia-project-presentation" = "workspace"
 materia-sim-runtime = "workspace"
 materia-sim-ui = "workspace"

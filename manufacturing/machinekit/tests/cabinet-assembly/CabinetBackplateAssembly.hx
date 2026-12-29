@@ -1,6 +1,6 @@
 import CabinetToolExchange.CabinetExchangeAssets;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** One continuous planning owner through module placement, tool transfers and
  * the shared physical-entry/process-fastening runner. Grip and fixture retention

@@ -1,7 +1,5 @@
 package materia.cad.modeling;
 
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
 import materia.assembly.AssemblyCodec;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
@@ -18,7 +16,9 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyLoopSolver.AssemblyLoopSolveOptions;
 import materia.cad.modeling.AssemblyLoopSolver.AssemblyLoopSolveResult;
-import spatialkit.LengthUnit;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
+import materia.spatial.LengthUnit;
 
 typedef AssemblyClosureResidual = {
   var joint:String;

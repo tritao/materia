@@ -12,7 +12,7 @@
 | Recipe assembly | H [RecipeAssembly](../../../../manufacturing/machinekit/authoring/src/RecipeAssembly.hx) `build`, [AxisDriver](../../../../manufacturing/machinekit/authoring/src/AxisDriver.hx) `ordered` | None found for poses. Blocks are read by kind, then drivers are sorted by dependency. |
 | Structural assembly | H [AssemblyMateSolver](../../../../cad/src/modeling/AssemblyMateSolver.hx) `setup` | Semantic by accident. With nothing grounded, the first root holds still. |
 | Undo | H [ProjectEditCoordinator](../../../../app/src/ProjectEditCoordinator.hx), [RecipeProject](../../../../app/src/RecipeProject.hx) `apply` | Chronological source snapshots. Never saved. |
-| Document variants | U `core/projectkit/authoring/src/DocumentVariant.hx` | File order inside one variant. Unrelated overlays must agree. |
+| Document variants | U `core/project/authoring/src/DocumentVariant.hx` | File order inside one variant. Unrelated overlays must agree. |
 
 Rollback in a part is view state that adds no undo entry (H `HxdPartProject.showStep`). An assembly has no equivalent intermediate solid.
 

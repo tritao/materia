@@ -2,8 +2,8 @@ package materia.sim.blueprint.ui;
 
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
-import componentkit.extensions.ExtensionCapability;
+import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
+import materia.component.extensions.ExtensionCapability;
 
 /** Per-document extension slot storing attached overlay document contributor records. */
 final class SessionContributorStore {

@@ -29,8 +29,8 @@ import materia.robot.model.TorqueSpeedCurve;
 import materia.robot.model.Transmission;
 import materia.robot.profile.RobotDriveConfiguration;
 import materia.robot.profile.RobotMobileConfiguration;
-import spatialkit.Degrees;
-import spatialkit.Millimetres;
+import materia.spatial.Degrees;
+import materia.spatial.Millimetres;
 
 /**
  * An assembly as one simulated robot. Parts that fixed joints hold together form one rigid body and
@@ -553,7 +553,7 @@ class AssemblySimulationBridge {
             vertices.push(point.y * scale);
             vertices.push(point.z * scale);
           }
-          final shape = materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(vertices));
+          final shape = materia.robot.model.CollisionShape(materia.collision.CollisionGeometry.Convex(vertices));
           shape.name = id;
           links[index].collisionShapes.push(shape);
         }

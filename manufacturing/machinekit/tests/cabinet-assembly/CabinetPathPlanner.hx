@@ -1,21 +1,21 @@
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.CellCollisionSnapshot;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.native.NativeCollisionWorld;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.motion.robot.ManipulatorPlannerSpace;
 import materia.project.SceneArtifact;
 import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.Frame;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 private typedef CabinetProofSpace = {
@@ -655,7 +655,7 @@ class CabinetPathPlanner {
       // Arm casings already use a single convex proxy. Other parts use a box;
       // authored contact compounds are available to local refinement.
       final hull = (part.id).startsWith("arm/")
-        ? spatialkit.ConvexHullVertices.safeFromMesh(part.vertices, part.vertexCount,
+        ? materia.spatial.ConvexHullVertices.safeFromMesh(part.vertices, part.vertexCount,
         0.0005 / scene.metresPerUnit) : {
           vertices: CabinetCollisionProxies.meshBox(part.vertices, part.vertexCount, 0.0005 / scene.metresPerUnit),
           warning: null,
@@ -665,7 +665,7 @@ class CabinetPathPlanner {
         id: part.id, materialId: material, volume: part.volume ?? throw Exception("Missing volume"),
         centerOfMass: part.centerOfMass ?? throw Exception("Missing center of mass"),
         inertia: part.inertia ?? throw Exception("Missing inertia"),
-        density: part.materialDensity ?? materialkit.MaterialLibrary.require(material).physical.density,
+        density: part.materialDensity ?? materia.material.MaterialLibrary.require(material).physical.density,
         physicalMassKg: part.physicalMassKg, physicalInertiaKgM2: part.physicalInertiaKgM2,
         physicalMassDeclared: part.physicalMassDeclared,
         collisionHull: hull.vertices, collisionWarning: hull.warning, collisionErrorRatio: hull.errorRatio

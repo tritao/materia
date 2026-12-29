@@ -1,6 +1,6 @@
 package materia.motion.robot;
 
-import kinematicskit.LinearAlgebra;
+import materia.kinematics.LinearAlgebra;
 import materia.motion.kinematics.AffineJointMap;
 import materia.motion.kinematics.IkTolerance;
 import materia.motion.kinematics.KinematicsSolver;
@@ -13,7 +13,7 @@ import materia.motion.path.PoseMath;
 import materia.robot.manipulation.IKResult;
 import materia.robot.manipulation.IkOptions;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * KinematicsSolver adapter over RobotKit's deterministic DLS manipulator.

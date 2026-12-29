@@ -8,7 +8,7 @@ import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import app.scene.EditorSceneTree;
 import machinekit.assembly.MachineAssembly;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /** Real generated membership through the editor, without tessellating machine geometry. */
 class MachineGroupTreeTests {

@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import materia.cad.parametric.Document;
 import materia.cad.parametric.DocumentCodec;
 import materia.cad.parametric.features.ConstrainedSketchFeature;
@@ -14,7 +13,8 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 
 /** Exact flat blank union, independent tray contour, interrupted fold lines and authored grain frames. */
 class SheetFlatPatternSmoke {

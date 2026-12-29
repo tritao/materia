@@ -1,9 +1,9 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.IndustrialArmClass;
 import machinekit.testing.RobotArmFixture;
+import materia.collision.native.NativeCollisionWorld;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.ActuatorDrive.ServoDrive;
@@ -40,7 +40,7 @@ class RobotArmPhysicalTests {
     final flange = [for (frame in model.frames) if (frame.name == "toolFlange robot flange") frame][0];
     final arm = Manipulator(model, model.links[0].id, flange.id);
     final home = [for (_ in 0...6) 0.0];
-    final collisionDescription = collisionkit.CollisionDescription(materia.process.WeldPathPlanner.AIR_MARGIN);
+    final collisionDescription = materia.collision.CollisionDescription(materia.process.WeldPathPlanner.AIR_MARGIN);
     final collisionOptions = materia.robot.collision.RobotCollision.RobotCollisionOptions("cad-fixture");
     collisionOptions.reference = arm.stateOf(home).q;
     final collisionRobot = cadbridge.CadCollision.describeMechanism(collisionDescription, converted, collisionOptions);
@@ -92,7 +92,7 @@ class RobotArmPhysicalTests {
       var energy = 0.0;
       for (index in 0...model.links.length) {
         final link = model.links[index];
-        final centre = poses[index].transformPointVec(spatialkit.Vec3.fromArray(link.centerOfMass));
+        final centre = poses[index].transformPointVec(materia.spatial.Vec3.fromArray(link.centerOfMass));
         energy += link.mass * 9.81 * centre.z;
       }
       return energy;

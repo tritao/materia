@@ -8,9 +8,9 @@ dependencies = [
   "materia-cad",
   "materia-motion",
   "materia-motion-robot",
+  "materia-project",
   "materia-robot-core",
   "materia-robot-serial",
-  "projectkit",
 ]
 
 [package]

@@ -69,7 +69,7 @@ import materia.robot.simulation.SimulationTruthLocalization;
 import materia.robot.skill.Skill;
 import materia.robot.skill.SkillRunner;
 import materia.robot.skill.SkillStatus;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 import tests.RobotWorldTestSupport.FakePower;
 import tests.RobotWorldTestSupport.FakeRobot;

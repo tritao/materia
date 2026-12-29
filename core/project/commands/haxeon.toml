@@ -1,0 +1,5 @@
+rootPackage = "materia.project.commands"
+dependencies = ["haxeon-mcp", "materia-project", "materia-project-drawing", "materia-project-presentation"]
+
+[package]
+name = "materia-project-commands"

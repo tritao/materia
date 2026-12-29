@@ -10,7 +10,7 @@ import materia.robot.simulation.KinematicGeometry;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 import std.Observable;
 import toolpathkit.motion.KinematicDeposition;
@@ -139,7 +139,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
           center[2] * physical.metresPerUnit))
       });
     }
-    final query = collisionkit.native.NativeCollisionWorld();
+    final query = materia.collision.native.NativeCollisionWorld();
     var builtGeometry:KinematicGeometry;
     try builtGeometry = KinematicGeometry(model, initial, query)
     catch (error:Exception) {

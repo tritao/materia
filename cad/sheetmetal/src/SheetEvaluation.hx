@@ -2,7 +2,7 @@ package materia.cad.sheetmetal;
 
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Vector;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** A fresh, native-free evaluation of wall placements and bend strips. */
 class SheetEvaluation {

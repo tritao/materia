@@ -1,8 +1,8 @@
 package machinekit.pressbrake.planning;
 
 import materia.cad.sheetmetal.Sheet;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** Geometric stand-in follows its authored wall through the stroke, without exempting contact bodies. */
 class GeometricGripCheck implements GripCheck {

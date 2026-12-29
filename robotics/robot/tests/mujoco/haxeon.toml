@@ -1,5 +1,5 @@
 entry = "tests.WallFinishingMuJoCoRunner"
-dependencies = ["collisionkit-native", "materia-robot", "materia-robot-inference", "materia-robot-scenarios", "spatialkit"]
+dependencies = ["materia-collision-native", "materia-robot", "materia-robot-inference", "materia-robot-scenarios", "materia-spatial"]
 
 [package]
 name = "materia-robot-world-tests-mujoco"

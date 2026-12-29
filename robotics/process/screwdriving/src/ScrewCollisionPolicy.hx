@@ -1,7 +1,7 @@
 package materia.process.screwdriving;
 
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
 import materia.process.ToolWorkCollisionPolicy;
 import materia.robot.collision.CollisionSceneBuilder;
 

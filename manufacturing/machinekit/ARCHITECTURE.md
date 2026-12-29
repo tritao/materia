@@ -28,10 +28,10 @@ compiled for WebAssembly and their data shared with tools that have no CAD kerne
 
 | Package | Holds | Depends on |
 |---|---|---|
-| `core` | ADR-006 blueprints, mechanisms and facets; `machines/web` compiles it to WebAssembly | `componentkit` |
+| `core` | ADR-006 blueprints, mechanisms and facets; `machines/web` compiles it to WebAssembly | `materia-component` |
 | `actuator/core` (`machinekit-actuator`) | Actuator data and arithmetic | nothing |
-| `operator` | Operator profiles, jog rules, pendant wire codec | `projectkit` |
-| `panels` | Panel layout data | `materialkit` |
+| `operator` | Operator profiles, jog rules, pendant wire codec | `materia-project` |
+| `panels` | Panel layout data | `materia-material` |
 
 These stay separate however small they are. Folding one into a tier 2 package would put OCCT in the closure of its users.
 

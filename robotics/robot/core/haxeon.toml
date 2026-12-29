@@ -1,5 +1,5 @@
 rootPackage = "materia.robot"
-dependencies = ["collisionkit", "haxeon-platform", "materia-trajectory", "projectkit", "spatialkit"]
+dependencies = ["haxeon-platform", "materia-collision", "materia-project", "materia-spatial", "materia-trajectory"]
 
 [package]
 name = "materia-robot-core"

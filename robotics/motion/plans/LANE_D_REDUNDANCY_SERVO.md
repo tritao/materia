@@ -6,8 +6,8 @@ D4. Before it starts, expand each item below into the full handoff format
 used by Lanes A–C: problem, code locations, what to change, tests.
 
 **Moved (2026-09-30):** D1–D3 (the QP differential IK core and 7-axis
-redundancy) are now item K3 of `kinematicskit/plans/KINEMATICS.md`, and the
-native core lives in `kinematicskit/native` rather than `motion/native`,
+redundancy) are now item K3 of `kinematics/plans/KINEMATICS.md`, and the
+native core lives in `kinematics/native` rather than `motion/native`,
 so RobotKit (humanoid H7) and CadKit can use it without depending on
 MotionKit. D4–D6 (collision limits, live servoing, external axes) stay in
 this lane and build on that core.
@@ -52,7 +52,7 @@ MuJoCo) is the design reference. It is **not** a runtime dependency.
   - Jacobians from our own kinematics (RobotKit's chain now, Pinocchio when
     it arrives), never from the simulator;
   - (Superseded: the first backend is ProxQP's dense solver, shared with
-    humanoid H7; see `kinematicskit/plans/KINEMATICS.md` KK-D13.)
+    humanoid H7; see `kinematics/plans/KINEMATICS.md` KK-D13.)
   - OSQP as the first QP backend, behind a solver interface so it can be
     swapped.
 - **LD-D2 — It implements contract C4's `solveDifferential`** and replaces
@@ -99,7 +99,7 @@ MuJoCo) is the design reference. It is **not** a runtime dependency.
 
 - Lane C: C4 (`KinematicsSolver` + OPW); C5 (configuration selection), for
   D3.
-- Collision checking (`collisionkit/plans/COLLISION.md`), for D4: it is
+- Collision checking (`collision/plans/COLLISION.md`), for D4: it is
   that plan's CL5.
 - Lane A: the virtual device, for realistic servo-latency tests in D5.
 - Pinocchio (optional, later): only if humanoid H7 picks TSID or
@@ -185,14 +185,14 @@ MuJoCo) is the design reference. It is **not** a runtime dependency.
   - Still open: a device underflow latches a fault, so after a host stall
     on a device the operator must reset safety before servoing again.
 - 2026-09-30 — **Status of D1–D3.** D1 (the QP differential IK core) and
-  D2 (MJCF export for the mink oracle) were done inside kinematicskit (K3,
-  see `kinematicskit/plans/KINEMATICS.md`). They use ProxQP rather than
+  D2 (MJCF export for the mink oracle) were done inside materia-kinematics (K3,
+  see `kinematics/plans/KINEMATICS.md`). They use ProxQP rather than
   OSQP (KK-D13).
 - 2026-09-30 — **D3 done: 7-axis redundancy along a path.**
   - RobotKit's `Manipulator` has an `ArmSwivel`. By default a 7-DOF arm
     uses the pivots of its 2nd, 4th and 6th joints; the definition can be
     overridden. It also has `swivelAngle(q)` and `solveIkAtSwivel`
-    (exact or preferred), both on kinematicskit's `SwivelTask`.
+    (exact or preferred), both on materia-kinematics's `SwivelTask`.
   - `ManipulatorKinematics` for a redundant arm:
     - `solvePose` keeps the seed's swivel as a preference, so the elbow no
       longer drifts with each solve.
@@ -225,7 +225,7 @@ MuJoCo) is the design reference. It is **not** a runtime dependency.
   it and a positioner holding the workpiece are one robot model, so one
   plan over all their joints runs on one runtime clock. That shared clock
   is the synchronized-execution contract.
-  - kinematicskit:
+  - materia-kinematics:
     - `FrameTask.relativeTo(body, offset)` targets a frame relative to
       another moving body. Its rows are J_frame − J_reference, the
       reference's taken at the target point (exact for position).

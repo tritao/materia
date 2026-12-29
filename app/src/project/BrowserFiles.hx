@@ -1,8 +1,8 @@
 package app.project;
 
 import app.headless.ProjectSourceLoader;
-import projectkit.scene.DocumentSet;
-import projectkit.scene.PreparedProjectCache;
+import materia.project.scene.DocumentSet;
+import materia.project.scene.PreparedProjectCache;
 #if wasm
 import app.core.project.BrowserFileStorage;
 import app.core.project.BrowserFileStorage.BrowserOpenedFile;

@@ -1,7 +1,7 @@
 package materia.robot.navigation;
 
 import materia.robot.mobile.PlanarMath;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Immutable polyline of planar poses expressed in one named frame. */
 class Path {

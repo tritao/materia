@@ -1,7 +1,7 @@
 entry = "ProcessKitTests"
 sourceRoots = ["src", "contact-clock", "contact-registration", "contact-search-motion", "device", "guard", "laser", "modbus", "planning", "runs", "stations"]
 dependencies = [
-  "collisionkit-native",
+  "materia-collision-native",
   "materia-process",
   "materia-process-foam",
   "materia-process-modbus",
@@ -9,7 +9,7 @@ dependencies = [
   "materia-process-testing",
   "materia-robot-testing",
   "materia-sensor-laser",
-  "spatialkit",
+  "materia-spatial",
   "stockkit",
   "toolpathkit",
   "toolpathkit-motion",

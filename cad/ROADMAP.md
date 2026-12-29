@@ -158,7 +158,7 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
 `.part.hxon` / `.assembly.hxon` AST edits.
 
 ### S-1 — Shared 3D Spatial Inference Engine & VCB Shorthand *(Done — `a96fbee9a`)*
-- Build ONE pure-math `SpatialInference3D` engine (`core/spatialkit` /
+- Build ONE pure-math `SpatialInference3D` engine (`core/spatial` /
   `app/core`) shared across Part Push/Pull, Modeless On-Face Sketching, and
   Assembly Drag/Patterning:
   - RGB world/local axis locks (`→`/`←`/`↑`), `Shift` plane/direction lock,
@@ -246,7 +246,7 @@ Wave 3 without adding any destructive mesh editing:
 - Click paints the part or the body under the pointer, `Alt`-click picks a material
   up, `Esc` puts the bucket away.
 - An occurrence takes a material only through a declared `material` input.
-- Pick any material from `core/materialkit/materials.hxon` (or a project
+- Pick any material from `core/material/materials.hxon` (or a project
   `materials.hxon` overlay) and 1-click apply it to any part, multi-body
   (`#base` / `#lid`), or assembly occurrence directly in the 3D viewport —
   updating PBR appearance, `.part.hxon` / `.assembly.hxon` `material`, BOM,

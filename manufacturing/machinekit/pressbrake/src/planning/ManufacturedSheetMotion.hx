@@ -3,7 +3,7 @@ package machinekit.pressbrake.planning;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.process.ProcessTooling;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /**
  * Physical contact motion of a fixed blank from measured initial angles, shared by the simulated stock and

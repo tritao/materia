@@ -1,13 +1,15 @@
 package materia.sim.assembly;
 
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.sim.assembly.AssemblySimModel.AssemblyBackend;
 import materia.sim.assembly.AssemblySimModel.AssemblyCollisionMode;
 import materia.sim.assembly.AssemblySimModel.AssemblyJointKind;
 import materia.sim.assembly.AssemblySimModel.AssemblyJointSpec;
 import materia.sim.assembly.AssemblySimModel.AssemblyProxyBox;
 import materia.sim.assembly.AssemblySimModel.AssemblySimOptions;
+import materia.spatial.Transform3;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
@@ -24,8 +26,6 @@ import nativekit.sim.SimInertialProperties;
 import nativekit.sim.SimJointOptions;
 import nativekit.sim.SimWorld;
 import nativekit.sim.SimWorldOptions;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import spatialkit.Transform3;
 import std.units.Angle;
 import std.units.AngularVelocity;
 import std.units.Length;

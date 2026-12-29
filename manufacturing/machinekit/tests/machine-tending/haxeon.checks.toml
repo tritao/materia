@@ -4,7 +4,6 @@ dependencies = [
   "cadbridge",
   "camkit",
   "cnckit",
-  "collisionkit-native",
   "machinekit",
   "machinekit-bench-mill-testing",
   "machinekit-control",
@@ -16,11 +15,12 @@ dependencies = [
   "machinekit-testing",
   "machinekit-vision",
   "materia-cad",
+  "materia-collision-native",
   "materia-motion-robot",
   "materia-process",
+  "materia-project",
+  "materia-project-presentation",
   "materia-robot",
-  "projectkit",
-  "projectkit.presentation",
   "toolpathkit",
 ]
 

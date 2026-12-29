@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
 import materia.cad.ir.PartFeatureSemantics;
 import materia.cad.ir.PartFeatureSemantics.ResolvedSketchPrimitive2D;
@@ -9,8 +9,8 @@ import materia.cad.modeling.Vector;
 import materia.cad.parametric.features.ProfileFeature;
 import materia.cad.sketch.ProfileCurve;
 import materia.cad.sketch.ProfileRegion;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** One solved sketch region mapped exactly into a parallel sheet-wall frame, preserving authored curve identities. */

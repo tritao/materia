@@ -42,8 +42,8 @@ endif()
 # Build the scene model and spatial queries used by the editor document.
 set(NKSCENE_NATIVEKIT_DIR "${MATERIA_NATIVEKIT_DIR}")
 set(NK_LIBRARY_TYPE SHARED)
-add_subdirectory("${MATERIA_ROOT}/core/scenekit/scene" scene)
-add_subdirectory("${MATERIA_ROOT}/core/scenekit/scene_render" scene_render)
+add_subdirectory("${MATERIA_ROOT}/core/scene/scene" scene)
+add_subdirectory("${MATERIA_ROOT}/core/scene/scene_render" scene_render)
 
 # Sensor editing can atomically compile and rebuild the same RobotKit/SimKit
 # runtime used by robotd. Reuse the already-created SceneKit targets instead of

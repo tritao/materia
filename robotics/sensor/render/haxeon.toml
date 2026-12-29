@@ -1,5 +1,5 @@
 rootPackage = "materia.sensor.render"
-dependencies = ["materia-sensor-laser", "scenekit"]
+dependencies = ["materia-scene", "materia-sensor-laser"]
 
 [package]
 name = "materia-sensor-render"

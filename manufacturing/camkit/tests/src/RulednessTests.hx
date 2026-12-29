@@ -8,7 +8,7 @@ import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Sketch;
 import materia.cad.modeling.Vector;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 class RulednessTests {
   static var checks = 0;

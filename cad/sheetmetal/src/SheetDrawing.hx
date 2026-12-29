@@ -1,10 +1,10 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.DrawingLayer;
-import drawingkit.dxf.Segment;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.DrawingLayer;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 
 /** Builds an exact 2D drawing from a developed sheet-metal flat pattern. */
 class SheetDrawing {

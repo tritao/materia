@@ -11,7 +11,7 @@ concept with more than one leader.
 
 One coupling, `follower = leader × ratio + offset`, already runs end to end:
 
-- **Assembly** (`projectkit` `AssemblyJointCoupling {id, source, target,
+- **Assembly** (`materia-project` `AssemblyJointCoupling {id, source, target,
   ratio, offset}`): validated (non-zero ratio, one source per target, no
   cycles, a target is never `driven`), flattened through nesting, and
   propagated by `AssemblyState`. CadKit authors it with
@@ -876,7 +876,7 @@ when nonempty, and plan findings name the assumptions along the relevant motor p
 - A small wire enum `ValueBasis { Derived; Catalog; Stated; Assumed; }` and, on the resolved
   relation and on a motor's actuator, the set of fields whose basis is `Assumed`. Not a wrapper
   around every float: generics and the wire format make `EngineeringValue<T>` costly for little gain.
-- Carried as an optional `assumed:ReadOnlyArray<String>` on projectkit `AssemblyJointCoupling` and
+- Carried as an optional `assumed:ReadOnlyArray<String>` on materia-project `AssemblyJointCoupling` and
   `AssemblyActuator`, then RobotKit `JointCoupling`/actuator via the CadKit bridge, then the `PlanCheck`
   diagnostics: "predicted deviation 1.9 mm (assumed: belt stiffness, drag)". Written only when
   non-empty, so other models keep their bytes.
@@ -1237,7 +1237,7 @@ Delete, with their tests and fixtures:
   step/dir actuators.
 - Comments and plan text that justify behaviour by old data ("older models still load", "legacy
   models may state…", "retired id").
-- Other compatibility paths in the kits this work touches (machinekit, projectkit, robotkit,
+- Other compatibility paths in the kits this work touches (machinekit, materia-project, robotkit,
   motionkit). Survey them, remove those that only serve old saved data, and record each one here.
   Known candidates:
   - the `machinekit.legacy-derived-properties` document migration and the edited-defaults version
@@ -1462,7 +1462,7 @@ This review follows X9 on local main `4b952231f` (X9 merged with the robot welde
 - CadKit: `MODELING.md` ("older documents remain readable"), `TopologyFingerprint.hx` comments,
   `cad/plans/TOPOLOGICAL_NAMING.md` and `CONSTRAINT_SOLVING.md` (the deleted pre-v10
   `BOX_FILLET_V10` case is still listed as passing).
-- `projectkit/README.md` (scene artifact v10) and `machinekit/TODO.md` (compatibility reader).
+- `project/README.md` (scene artifact v10) and `machinekit/TODO.md` (compatibility reader).
 
 Also record in this plan that X9b removed CadKit `DocumentCodec` v1–v10 and the BimKit v2 import,
 beyond the kits X9b listed. The user accepted it with the no-compatibility policy.

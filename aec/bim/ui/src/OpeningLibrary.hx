@@ -146,7 +146,7 @@ class OpeningLibrary implements std.Observable {
             choices.push(SelectOption<String>("project:" + m.header.id, m.header.labels[0],
               "project:" + m.header.id));
           }
-          for (m in materialkit.MaterialLibrary.all())
+          for (m in materia.material.MaterialLibrary.all())
             choices.push(SelectOption<String>("catalog:" + m.id, m.name + " · Catalog", "catalog:" + m.id));
         }
         function change(v:String):Void {

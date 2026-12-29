@@ -1,18 +1,18 @@
 package materia.cabinetry;
 
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.DrawingLayer;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Segment;
-import drawingkit.dxf.Svg;
 import materia.cabinetry.CabinetUnits.CabinetHardware;
 import materia.cabinetry.CabinetUnits.EdgeBanding;
 import materia.cabinetry.CabinetUnits.EdgeBandingSummary;
 import materia.cabinetry.CabinetUnits.GrainDirection;
 import materia.cabinetry.CabinetUnits.PanelCutout;
 import materia.cabinetry.CabinetUnits.PanelPiece;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.DrawingLayer;
+import materia.drawing.dxf.Dxf;
+import materia.drawing.dxf.Segment;
+import materia.drawing.dxf.Svg;
+import materia.spatial.Vec2;
 import std.Comparison;
 import std.collections.ReadonlyArray;
 import std.text.Numbers;

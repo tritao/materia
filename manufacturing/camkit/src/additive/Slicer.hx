@@ -7,7 +7,7 @@ import materia.cad.PlanarRegion.PlanarSegment;
 import materia.cad.modeling.Part;
 import camkit.CamContour;
 import camkit.CamPocketPlanner;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.PrintFeature;

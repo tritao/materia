@@ -9,8 +9,8 @@ import materia.assembly.AssemblyFrames;
 import materia.cad.scene.CadModelDimensions;
 import materia.cad.ui.CadDocumentSession;
 import materia.cad.ui.CadPartCreation;
-import projectkit.scene.SceneObjectData;
-import spatialkit.Millimetres;
+import materia.project.scene.SceneObjectData;
+import materia.spatial.Millimetres;
 
 /** Scene editing hooks needed to insert, import, mount, resize, and detach extrusion objects. */
 interface ExtrusionEditingSurface extends ExtrusionSceneSurface {

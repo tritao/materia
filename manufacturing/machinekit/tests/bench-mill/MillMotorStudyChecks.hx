@@ -24,7 +24,7 @@ class MillMotorStudyChecks {
     }
     final assumed = machinekit.motion.ServoMotor.model("GENERIC-SERVO-400W");
     if (assumed.mounting() == null) throw "Named assumed mounting must remain explicit";
-    final generic = machinekit.motion.ServoMotor(assumed.rating, materialkit.ValueBasis.Assumed);
+    final generic = machinekit.motion.ServoMotor(assumed.rating, materia.material.ValueBasis.Assumed);
     if (generic.mounting() != null) throw "Unspecified mounting must remain unknown";
     final sweep = generic.axialEnvelope(-50, 10, true);
     final bounds = PosedParts.boxOf(sweep);

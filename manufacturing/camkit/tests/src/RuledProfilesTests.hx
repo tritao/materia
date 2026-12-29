@@ -1,7 +1,7 @@
 import camkit.CamContour;
 import camkit.foam.RuledProfiles;
 import camkit.foam.RuledProfiles.ProfileSync;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 class RuledProfilesTests {
   static var checks = 0;

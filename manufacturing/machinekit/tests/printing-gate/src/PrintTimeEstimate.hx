@@ -81,7 +81,7 @@ class PrintTimeEstimate {
   static function segmentsOf(program:ToolpathProgram,
       axisSpeed:Array<Float>, axisAcceleration:Array<Float>):Array<Segment> {
     final result:Array<Segment> = [];
-    function add(from:spatialkit.Vec3, to:spatialkit.Vec3, feed:Float):Void {
+    function add(from:materia.spatial.Vec3, to:materia.spatial.Vec3, feed:Float):Void {
       final dx = to.x - from.x;
       final dy = to.y - from.y;
       final dz = to.z - from.z;

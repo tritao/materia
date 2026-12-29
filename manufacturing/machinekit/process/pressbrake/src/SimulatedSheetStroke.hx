@@ -7,12 +7,12 @@ import machinekit.pressbrake.planning.SheetGrip;
 import materia.cad.modeling.Location;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.process.ProcessTooling;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.process.pressbrake.BendFollowTarget;
 import materia.process.pressbrake.PressBrakeDevice.PressBrakeFeedback;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Measured displacement from the installed contact pose, in world metres and radians. */
 struct SheetRegistrationError {

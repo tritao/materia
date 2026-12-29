@@ -1,5 +1,5 @@
 rootPackage = "machinekit.design"
-dependencies = ["machinekit-component", "machinekit-standard", "manufacturingkit", "materia-cad", "projectkit"]
+dependencies = ["machinekit-component", "machinekit-standard", "manufacturingkit", "materia-cad", "materia-project"]
 
 [package]
 name = "machinekit-design"

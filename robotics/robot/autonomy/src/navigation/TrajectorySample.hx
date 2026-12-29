@@ -1,7 +1,7 @@
 package materia.robot.navigation;
 
 import materia.robot.mobile.Twist2;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** One immutable pose and body velocity sample along a trajectory. */
 class TrajectorySample {

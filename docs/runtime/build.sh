@@ -17,10 +17,10 @@ scoped_kits=("cnckit=$repo/manufacturing/cnckit/src" "toolpathkit=$repo/manufact
 # runtime does not link.
 libraries=("$repo/robotics/trajectory/src")
 scoped_libraries=(
-	"materia=$repo/core/projectkit/src"
+	"materia=$repo/core/project/src"
 	"materia.robot=$repo/robotics/robot/core/src"
-	"spatialkit=$repo/core/spatialkit/src"
-	"collisionkit=$repo/core/collisionkit/src"
+	"materia.spatial=$repo/core/spatial/src"
+	"materia.collision=$repo/core/collision/src"
 )
 sources=("$here/src/DocsRuntime.hx")
 for entry in "${scoped_kits[@]}"; do

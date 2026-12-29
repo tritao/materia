@@ -8,10 +8,10 @@ import materia.cad.ui.PartContextPopover;
 import materia.cad.ui.PartFaceOffsetDraft;
 import materia.cad.ui.PartFeatureDraft.PartFeatureInput;
 import materia.cad.ui.PartPushPullDraft;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /**

@@ -21,7 +21,7 @@ import nativekit.scene.GeometryData;
 import nativekit.scene.GeometryData.GeometryStream;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import std.bytes.Bytes;
 import std.reactive.Effect;
 import app.scene.GeneratedMeshes;

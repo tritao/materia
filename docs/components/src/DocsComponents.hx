@@ -17,7 +17,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.MachineKitComponents;
 import materia.image.Png;
 import materia.project.FileAccess;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 import std.json.Json;

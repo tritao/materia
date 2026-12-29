@@ -1,15 +1,15 @@
 package materia.process;
 
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
 import materia.robot.collision.CollisionSceneBuilder;
 import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.LinkId;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** CAD wire dimensions, attachment link, tip pose, and collision pairing rules for `ProbeWire.describe`. */
 typedef ProbeWireSpec = {

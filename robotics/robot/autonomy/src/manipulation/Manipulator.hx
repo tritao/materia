@@ -1,10 +1,10 @@
 package materia.robot.manipulation;
 
-import kinematicskit.KinematicModel;
+import materia.kinematics.KinematicModel;
 import materia.robot.model.FrameId;
 import materia.robot.model.LinkId;
 import materia.robot.model.RobotModel;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * An arm of a robot: the `KinematicGroup` of the joints from `baseLink` to

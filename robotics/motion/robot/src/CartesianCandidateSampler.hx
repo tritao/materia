@@ -5,7 +5,7 @@ import TrajectoryCore;
 import materia.motion.kinematics.SixAxisConfiguration;
 import materia.motion.path.OrientationPolicy;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** One native Cartesian orientation/branch/lift call, with model-derived limits. */
 class CartesianCandidateSampler {

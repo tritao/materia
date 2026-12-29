@@ -1,6 +1,6 @@
 package materia.cad.sketch;
 
-import kinematicskit.solve.SparseRow;
+import materia.kinematics.solve.SparseRow;
 
 /**
   Each sketch constraint kind's residual and analytic Jacobian block, side by

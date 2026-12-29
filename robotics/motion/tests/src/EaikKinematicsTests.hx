@@ -24,8 +24,8 @@ import materia.robot.model.Joint;
 import materia.robot.model.JointType;
 import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** The EAIK closed-form inverse of general six-axis arms. */

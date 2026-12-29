@@ -9,8 +9,8 @@ import materia.motion.robot.ManipulatorKinematics;
 import materia.motion.robot.PlanningLimits;
 import materia.motion.robot.ProgramCompiler;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 import std.collections.ReadonlyArray;
 

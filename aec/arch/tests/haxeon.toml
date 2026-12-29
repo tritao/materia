@@ -1,5 +1,5 @@
 rootPackage = "materia.arch.tests"
-dependencies = ["materia-arch", "materia-arch-commands", "materia-cabinetry", "materialkit"]
+dependencies = ["materia-arch", "materia-arch-commands", "materia-cabinetry", "materia-material"]
 
 [package]
 name = "materia-arch-tests"

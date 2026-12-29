@@ -1,6 +1,6 @@
 package materia.process.work;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /**
  * A regular grid over a `WorkSurface`'s boundary bounding box, tracking

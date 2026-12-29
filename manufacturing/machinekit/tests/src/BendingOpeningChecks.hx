@@ -10,8 +10,8 @@ import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.robotics.CobotClass;
 import materia.cad.sheetmetal.process.AirBending;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** A closing-safe grip can still put the tool in the rising punch's path. */
 class BendingOpeningChecks {

@@ -35,7 +35,7 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.streams.CameraImage;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 import std.wire.MessagePack;
 import tests.RobotWorldTestSupport.check;

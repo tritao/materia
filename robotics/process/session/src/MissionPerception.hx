@@ -23,8 +23,8 @@ import materia.vision.CameraModel;
 import materia.vision.HandEye;
 import materia.vision.ImageView;
 import materia.vision.MarkerDetector;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** One calibration view: where the camera's mount link stood and where the camera saw the target. */

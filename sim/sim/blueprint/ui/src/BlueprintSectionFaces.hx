@@ -2,7 +2,7 @@ package materia.sim.blueprint.ui;
 
 import materia.cad.ui.SectionPlaneTool.SectionAnchor;
 import materia.cad.ui.SectionPlaneTool.SectionFaceSource;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** Flat faces of assembly occurrences, for dropping the section plane on. */
 class BlueprintSectionFaces implements SectionFaceSource {

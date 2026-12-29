@@ -8,7 +8,7 @@ import haxeon.ui.theme.Theme;
 import materia.arch.Plan;
 import materia.bim.ui.BuildingPanel;
 import materia.building.BuildingState;
-import projectkit.scene.RepositoryFiles;
+import materia.project.scene.RepositoryFiles;
 import std.fs.Files;
 
 /** Live `BuildingState` and `BuildingPanel` on the housing and site example projects. */

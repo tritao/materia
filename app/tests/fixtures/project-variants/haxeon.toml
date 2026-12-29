@@ -1,7 +1,7 @@
 entry = "VariantPreview"
 sources = ["VariantPreview.hx"]
 sourceRoots = ["."]
-dependencies = ["materia-cad", "projectkit"]
+dependencies = ["materia-cad", "materia-project"]
 
 [package]
 name = "project-variant-fixture"

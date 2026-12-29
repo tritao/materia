@@ -8,7 +8,7 @@ import cnckit.interp.CncInterpreter;
 import cnckit.parse.CncBlock;
 import cnckit.parse.CncComment;
 import cnckit.parse.CncWord;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;

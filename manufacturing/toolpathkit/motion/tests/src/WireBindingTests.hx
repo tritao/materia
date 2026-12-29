@@ -15,7 +15,7 @@ import materia.robot.profile.RobotProfile;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.geometry.PathGeometry;

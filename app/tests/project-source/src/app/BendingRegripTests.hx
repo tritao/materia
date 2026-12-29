@@ -9,7 +9,7 @@ import materia.process.session.SimulatedToolsSessionProvider;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.robot.world.RobotWorld;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.fs.Files;
 
 /** A supported release and a shifted material grip must carry the same native stock root. */

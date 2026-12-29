@@ -78,7 +78,7 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
     }
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  public var ratingsBasis:materialkit.ValueBasis {
+  public var ratingsBasis:materia.material.ValueBasis {
     get {
       final metadata = EngineeringMetadata.of(this);
       if (metadata == null) throw "Motor engineering metadata missing";

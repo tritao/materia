@@ -13,7 +13,7 @@ import materia.bim.ui.ArchitectureInspector;
 import materia.bim.ui.BuildingPanel;
 import materia.cad.ui.HxonDocumentSession;
 import materia.framing.ConnectionAudit.AuditFinding;
-import projectkit.scene.RepositoryFiles;
+import materia.project.scene.RepositoryFiles;
 import std.fs.Files;
 import std.fs.TempDir;
 

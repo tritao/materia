@@ -2,7 +2,7 @@
 
 > For the current package tiers and why each package is separate, see [ARCHITECTURE.md](ARCHITECTURE.md). This file is the extraction history and the plan; `machinekit-sizing` and `machinekit-electrical`, named below, have since been folded into `machinekit-drive` and into `machinekit-power` / `machinekit-document`.
 
-> Grounded in the live import-graph audit of `manufacturing/machinekit/haxe/src/machinekit/` (originally 38 subdirectories, 929 `.hx` files, 111,686 LOC), `RESTRUCTURE_PLAN.md` (MK0–MK10), and ADR-006 (`componentkit`, `machinekit-core`, `projectkit.authoring`, `machinekit.authoring`, `std.units`).
+> Grounded in the live import-graph audit of `manufacturing/machinekit/haxe/src/machinekit/` (originally 38 subdirectories, 929 `.hx` files, 111,686 LOC), `RESTRUCTURE_PLAN.md` (MK0–MK10), and ADR-006 (`materia-component`, `machinekit-core`, `materia.project.authoring`, `machinekit.authoring`, `std.units`).
 >
 > **MK3 Milestone (Stage 0):** Extracted `machinekit-milling` (77 files, 8,402 LOC) and `machinekit-pressbrake` (82 files, 4,997 LOC) — **159 files / 13,355 pre-extraction LOC (12.0% of the monolith)** — into standalone Layer 6 packages with zero circular dependencies, decentralized recipe registration, and zero workspace lint findings.
 >
@@ -28,10 +28,10 @@ Workspace `[layering]` orders packages strictly bottom-up (dependencies may only
 
 | Layer | MachineKit / Adjacent Packages | Role |
 |---:|---|---|
-| 0 | `core/*` (`componentkit`, `materialkit`, `spatialkit`, `supplykit`, …) | Pure-data contracts, materials, math, ADR-006 `Blueprint` / `ComponentDescriptor` |
-| 1 | `projectkit`, `gearkit`, `machinekit-actuator`, `machinekit-core` | Pure-data schemas, actuator data, ADR-006 MachineKit blueprints (`ServoBlueprint`, `XyzStageBlueprint`, `GantryWelderBlueprint`) |
-| 2 | `manufacturing/*` (`manufacturingkit`), `machinekit-operator` *(1,388 LOC)*, `machinekit-panels`, `collisionkit` | Kernel-free manufacturing/tooling data, operator profiles/wire protocol, panel layouts |
-| 3 | `materia-cad`, `collisionkit-native` | OCCT B-Rep modeling, Coal/V-HACD collision |
+| 0 | `core/*` (`materia-component`, `materia-material`, `materia-spatial`, `materia-supply`, …) | Pure-data contracts, materials, math, ADR-006 `Blueprint` / `ComponentDescriptor` |
+| 1 | `materia-project`, `gearkit`, `machinekit-actuator`, `machinekit-core` | Pure-data schemas, actuator data, ADR-006 MachineKit blueprints (`ServoBlueprint`, `XyzStageBlueprint`, `GantryWelderBlueprint`) |
+| 2 | `manufacturing/*` (`manufacturingkit`), `machinekit-operator` *(1,388 LOC)*, `machinekit-panels`, `materia-collision` | Kernel-free manufacturing/tooling data, operator profiles/wire protocol, panel layouts |
+| 3 | `materia-cad`, `materia-collision-native` | OCCT B-Rep modeling, Coal/V-HACD collision |
 | 4 | **`machinekit-catalog`** *(1,792 LOC)* | Shared caches (`Memo`/`Memos`), supplier catalogs, `MetricThreadCatalog`, `HzMotionCatalog`/`RbkMountData`, `BomSchema` |
 | 5 | **`machinekit-component`** *(6,515 LOC)* | `MachineComponent`, `ComponentRegistry`, `Bom`, `ManufacturingRoute`, `GroundStock`, `BlockBracket`, `MachinedPlate`, `MountingFace`, `BoltedFace`, `machinekit.contracts` (`Diagnostics`, `AxisDriveBuilder`, …), `sensing` facets |
 | 6 | **`machinekit-standard`** *(2,775 LOC)*, **`machinekit-power`** *(1,434 LOC)*, **`machinekit-fluid`** *(340 LOC)* | ISO/DIN fasteners/bearings/keys, electrical power & supplies, shared fluid bodies/manifolds/rods |
@@ -74,7 +74,7 @@ An AST/import scan across all 929 `.hx` files in `manufacturing/machinekit/haxe/
 | `pneumatic` | **Extracted (`machinekit-pneumatic`)** | 18 | 1,580 | 0 | 1 | Layer 6 via `FluidBodies.{manifold,rod}` (MK3e) |
 | `pendant` | **Extracted (`machinekit-pendant`)** | 10 | 1,534 | 0 | 3 | Pure leaf via `machine.definition()` (MK3c) |
 | `power` | **Extracted (`machinekit-power`)** | 24 | 1,434 | 0 | 2 | Layer 6 VFDs, supplies (`PowerSupply`), rectifiers, breakers, contactors, batteries (MK3f) |
-| `operator` | **Extracted (`machinekit-operator`)** | 27 | 1,388 | 0 | 0 | Layer 2 pure-data leaf (`projectkit` only; MK3c) |
+| `operator` | **Extracted (`machinekit-operator`)** | 27 | 1,388 | 0 | 0 | Layer 2 pure-data leaf (`materia-project` only; MK3c) |
 | `printing` | **Extracted (`machinekit-printing`)** | 12 | 1,240 | 0 | 3 | Pure leaf (MK3b) |
 | `document` | **Extracted (`machinekit-document`)** | 5 | 1,188 | 0 | 2 | Layer 6 CadKit document bridge (`MachineKitDocuments`, `MachineKitRecipes`; MK3e) |
 | `cover` | **Extracted (`machinekit-cover`)** | 7 | 1,224 | 0 | 1 | Layer 6 way covers (`AxisBuilderCoverMembers` adapter, `BoltedFace.clampedRecord`; MK3e) |
@@ -109,7 +109,7 @@ Audit of the live codebase against the original MK0–MK10 plan:
 | **MK2 + MK3** | Hierarchical `include()`, single cached flatten, schema 10, delete `Frozen*` | **DONE** | `FrozenAssemblyDefinitions.hx` deleted; `MachineLevelRecord` and `EndEffectorDescription` landed. |
 | **MK4** | Split `MachineAssembly` (1,656 LOC) into façade + subsystems | **DONE** | `MachineAssembly.hx` is now **465 LOC** delegating to `MechanicalAssembly`, `ServiceNetwork`, `DriveSystem`, and `AssemblyInventory`. |
 | **MK5** | Typed `ComponentFacet` interface replacing `ComponentCapability` enum | **DONE** | `ComponentCapability.hx` deleted; `ComponentFacet` implemented across domains; `machinekit.sensing` created; `component` core no longer imports `welding`. |
-| **MK6** | Structured `ComponentValue` (`Vector`, `List`, `Record`) | **OPEN** | `ComponentValue.hx` still has only `Number`, `Integer`, `Boolean`, `Token`, `Unset`; `SteppedShaft` and `RoutedHose` still encode JSON inside `Token`. Superseded/aligned with ADR-006 `std.expression.Value` in `componentkit`. |
+| **MK6** | Structured `ComponentValue` (`Vector`, `List`, `Record`) | **OPEN** | `ComponentValue.hx` still has only `Number`, `Integer`, `Boolean`, `Token`, `Unset`; `SteppedShaft` and `RoutedHose` still encode JSON inside `Token`. Superseded/aligned with ADR-006 `std.expression.Value` in `materia-component`. |
 | **MK7** | Extract `machinekit-robot` (`RobotScene`, `EndEffectorControls`) | **DONE** | `manufacturing/machinekit/robot/haxeon.toml` (`machinekit-robot`, Layer 6) landed. |
 | **MK8** | Welding split: process → `machinekit-process`, hardware stays | **PARTIAL** | Welding *process* lives in `manufacturing/machinekit/process/haxe/machinekit/process/welding/`; `Weldment` / `WeldmentSeams` remain in `machinekit.welding` (imported by `structural/{StructuralFrame,WeldedFrame}.hx`). |
 | **MK9** | Mechanical renames (`machinekit.motion` → `machinekit.drive`, etc.) | **OPEN** | Deferred until package decomposition settles so callers do not churn twice. |
@@ -119,11 +119,11 @@ Audit of the live codebase against the original MK0–MK10 plan:
 
 ## 3. Six Foundational Post-ADR-006 Shifts
 
-ADR-006 introduces kernel-free component descriptors (`componentkit`), pure-data blueprints (`machinekit-core`), fixed-grammar `.assembly.hxon` documents (`projectkit.authoring`), and typed physical units (`std.units`). MachineKit's post-ADR-006 architecture pivots around six shifts:
+ADR-006 introduces kernel-free component descriptors (`materia-component`), pure-data blueprints (`machinekit-core`), fixed-grammar `.assembly.hxon` documents (`materia.project.authoring`), and typed physical units (`std.units`). MachineKit's post-ADR-006 architecture pivots around six shifts:
 
-### Shift 1 — Blueprint Unification (`componentkit.Blueprint` ↔ `MachineComponent`)
+### Shift 1 — Blueprint Unification (`materia.component.Blueprint` ↔ `MachineComponent`)
 - **Today:** Two parallel worlds coexist:
-  - Pure-data ADR-006 descriptors in `machinekit-core` (Layer 1: `ServoBlueprint`, `XyzStageBlueprint`, `GantryWelderBlueprint`) emitting `componentkit.Blueprint` (`FeatureGraph`, `HxonPart`, `PinnedAsset`, `SubAssembly`, `BlueprintPort`, `BlueprintFacet`, `ComponentDiagnostic`).
+  - Pure-data ADR-006 descriptors in `machinekit-core` (Layer 1: `ServoBlueprint`, `XyzStageBlueprint`, `GantryWelderBlueprint`) emitting `materia.component.Blueprint` (`FeatureGraph`, `HxonPart`, `PinnedAsset`, `SubAssembly`, `BlueprintPort`, `BlueprintFacet`, `ComponentDiagnostic`).
   - ~240 legacy OCCT-coupled `MachineComponent` / `ComponentType` recipes in `machinekit` (Layer 5), bridged outward via `machinekit.document.RecipeBlueprintAdapter`.
   - Pure-data ADR-006 blueprints in `machinekit-core` live under their own `machinekit.blueprints` and `machinekit.mechanisms` namespaces (`machinekit.facets` for shared facets), retiring `[lint.allow] split-packages` completely (0 workspace-wide allowlist exceptions).
 - **Target:** Every component exposes a pure-data `ComponentDescriptor` producing a `Blueprint` (no OCCT handles required for parameter validation, BOM, port frames, or facet inspection). Geometry materialization moves to a single CadKit/host evaluator over `BlueprintBody`. Legacy `MachineComponent` subclasses gradually become thin wrappers or migrate directly to `machinekit-core` blueprints, retiring `RecipeBlueprintAdapter`.
@@ -141,7 +141,7 @@ ADR-006 introduces kernel-free component descriptors (`componentkit`), pure-data
   - **Layer 6 (domain & fabrication leaves)**: `machinekit-milling`, `machinekit-pressbrake`, `machinekit-tooling`, `machinekit-hobbing`, `machinekit-welding`, `machinekit-hmi`, `machinekit-printing`, `machinekit-routing`, `machinekit-enclosure`, `machinekit-foam`, `machinekit-screwdriving`, `machinekit-robot`, etc., each registering its own recipes via `*Components.register(registry)`.
 
 ### Shift 4 — `.assembly.hxon` ↔ `MachineAssembly` Bridge
-- **Today:** `projectkit.authoring.ComponentAssembly` parses and evaluates `.assembly.hxon` (`use`, `param`, `variant`, `occurrence`, `mate`, `joint`, `pattern`) into `ResolvedOccurrence` + `Blueprint` graphs, and is the only assembly document the desktop editor opens. Programmatic machines (`BenchMill`, `PressBrake`, `FlexsplineHobber`, `RobotWelder`) still construct `MachineAssembly` directly in Haxe.
+- **Today:** `materia.project.authoring.ComponentAssembly` parses and evaluates `.assembly.hxon` (`use`, `param`, `variant`, `occurrence`, `mate`, `joint`, `pattern`) into `ResolvedOccurrence` + `Blueprint` graphs, and is the only assembly document the desktop editor opens. Programmatic machines (`BenchMill`, `PressBrake`, `FlexsplineHobber`, `RobotWelder`) still construct `MachineAssembly` directly in Haxe.
 - **Target:** Provide a clean bidirectional projection between `ComponentAssembly` (`.assembly.hxon`) and `MachineAssembly`:
   - `ComponentAssembly → MachineAssembly` lowers resolved occurrences, mates, joints, transmissions, and service ports into the same `FlatAssembly` / `AssemblyDefinition` pipeline used by CadBridge, RobotKit, MotionKit, and MuJoCo.
   - Programmatic `MachineAssembly` factories can emit `.assembly.hxon` definitions (replacing legacy schema-10 JSON for authored assemblies) and share one BOM/validation/preview path.
@@ -164,7 +164,7 @@ Every stage below is ordered by real dependency edges from the audit so that eve
 |---|---|---|---:|---:|---|---:|
 | **0 (Done — MK3)** | `machinekit-milling`, `machinekit-pressbrake` | `milling`, `pressbrake` | **159** | **13,355** | Decentralized `MillingComponents` & `PressBrakeComponents` registration/classification | 6 |
 | **1A (Done — MK3b)** | `machinekit-printing`, `machinekit-routing`, `machinekit-enclosure`, `machinekit-foam`, `machinekit-guarding`, `machinekit-hydraulic` | `printing`, `routing`, `enclosure`, `foam`, `guarding`, `hydraulic` | **45** | **3,853** | Decentralized `<Domain>Components.{register,registry,registerDefault}` registration & classification (`hydraulic` preserves `machinekit.pressbrake.hydraulic-*` recipe IDs for schema compatibility) | 6 |
-| **2A (Done — MK3c)** | `machinekit-operator`, `machinekit-electrical`, `machinekit-hmi`, `machinekit-pendant` | `operator`, `electrical`, `hmi`, `pendant` | **67** | **6,192** | Removed `@:allow(machinekit.pendant.PendantMachine)` in `MachineAssembly.hx` (`PendantMachine` uses `machine.definition()`); `machinekit-operator` placed in Layer 2 (`projectkit` only), `machinekit-pendant-native` decoupled from `machinekit`; decentralized `HmiComponents` & `PendantComponents` | 2 / 6 |
+| **2A (Done — MK3c)** | `machinekit-operator`, `machinekit-electrical`, `machinekit-hmi`, `machinekit-pendant` | `operator`, `electrical`, `hmi`, `pendant` | **67** | **6,192** | Removed `@:allow(machinekit.pendant.PendantMachine)` in `MachineAssembly.hx` (`PendantMachine` uses `machine.definition()`); `machinekit-operator` placed in Layer 2 (`materia-project` only), `machinekit-pendant-native` decoupled from `machinekit`; decentralized `HmiComponents` & `PendantComponents` | 2 / 6 |
 | **2B (Done — MK3c)** | `machinekit-hobbing` | `hobbing` | **23** | **2,120** | Added `PrecisionMountFacet` (`machinekit.component`) on `TableHousing`, replacing `is machinekit.hobbing.TableHousing` in `FoundationIntegrity.hx`; decentralized `HobbingComponents` | 6 |
 | **2C (Done — MK3c)** | `machinekit-extrusion` | `extrusion` | **14** | **1,704** | Moved `geometryPartId` / `productForPartId` from `MotedisCatalog` into `SupplierExtrusions`; decentralized `ExtrusionComponents` | 6 |
 | **2D (Done — MK3d)** | `machinekit-welding` | `welding` | **26** | **3,002** | Moved frame weldment helpers to `Weldment.{of,seamsOf,require}Structural/WeldedFrame`, breaking `structural/{StructuralFrame,WeldedFrame}` → `welding`; moved `GantryWelderBlueprint` to `machinekit-core/src/machinekit/component/`, retiring `"machinekit.welding"` from `split-packages`. | 6 |

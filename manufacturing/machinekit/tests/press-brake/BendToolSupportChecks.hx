@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import machinekit.pressbrake.ToolContactPrism;
 import machinekit.pressbrake.ToolHorn;
 import machinekit.pressbrake.ToolHornEnd;
@@ -17,7 +16,8 @@ import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.BendZone;
 import materia.cad.sheetmetal.SheetDemoParts;
 import materia.cad.sheetmetal.WallOutline;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 
 /** Independent extrema and interior witnesses constrain the exact separation certificate. */
 class BendToolSupportChecks {

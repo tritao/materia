@@ -6,7 +6,7 @@ import cnckit.hotwire.HotWireSettings;
 import cnckit.hotwire.HotWireWriter;
 import cnckit.hotwire.MarlinFoamSettings;
 import cnckit.hotwire.MarlinRapidMode;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.RuledGeometry;
 import toolpathkit.path.ToolpathOp;

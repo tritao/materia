@@ -36,12 +36,12 @@ import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
-import spatialkit.SpatialInference3D;
-import spatialkit.SpatialInference3D.InferenceKind;
-import spatialkit.SpatialInference3D.InferenceLock;
-import spatialkit.SpatialInference3D.InferenceResult;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Vec3;
+import materia.spatial.SpatialInference3D;
+import materia.spatial.SpatialInference3D.InferenceKind;
+import materia.spatial.SpatialInference3D.InferenceLock;
+import materia.spatial.SpatialInference3D.InferenceResult;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** The pointer over the 3D view, with what a modeless gesture needs to resolve it. */
@@ -627,7 +627,8 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
     final lock = InferenceLock.OnPlane(at, normal);
     if (free) return SpatialInference3D.resolvePoint(origin, dir, null, lock, [], reach);
     final snaps = sketch == null ? on.snaps.copy() : strokeSnaps(on);
-    for (target in PartTapeMeasureTool.targetsOf(part.scene, spatialkit.LengthUnit.METRES_PER_MM)) snaps.push(target);
+    for (target in PartTapeMeasureTool.targetsOf(part.scene, materia.spatial.LengthUnit.METRES_PER_MM))
+      snaps.push(target);
     final external = externalSnap(at, normal, origin, dir, reach);
     if (sketch == null && workplaneLocked) {
       final held = SpatialInference3D.resolvePoint(origin, dir, null, lock, snaps, reach);
@@ -659,7 +660,7 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
     var best:Null<InferenceResult> = null;
     var nearest = reach;
     for (target in externalSnapPoints) {
-      final point = Vec3(target.x, target.y, target.z).scale(spatialkit.LengthUnit.METRES_PER_MM);
+      final point = Vec3(target.x, target.y, target.z).scale(materia.spatial.LengthUnit.METRES_PER_MM);
       final projected = point.sub(normal.scale(point.sub(at).dot(normal)));
       final gap = SpatialInference3D.distanceToRay(projected, origin, dir);
       if (gap > nearest || (best != null && gap > nearest - 1e-9)) continue;
@@ -1021,7 +1022,7 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
       inference = InferenceResult(drag.point, InferenceKind.LocalAxis, active.origin, drag.point, "",
         SpatialInference3D.COLOR_BLUE_Z);
     }
-    active.depthMm = (metres * spatialkit.LengthUnit.MM_PER_METRE).roundTo(1);
+    active.depthMm = (metres * materia.spatial.LengthUnit.MM_PER_METRE).roundTo(1);
     final now = haxeon.platform.app.PlatformClock.now();
     if (now - lastPreviewAt < PREVIEW_INTERVAL_SECONDS) return;
     lastPreviewAt = now;

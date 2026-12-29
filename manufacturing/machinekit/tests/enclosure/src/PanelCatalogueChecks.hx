@@ -1,6 +1,6 @@
 import machinekit.panels.LaminatedPanel;
 import machinekit.panels.PanelCatalogue;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 
 class PanelCatalogueChecks {
   static var checks = 0;
@@ -66,7 +66,7 @@ class PanelCatalogueChecks {
         RouterCut,
         "trim",
         None,
-        {stiffnessPa: {value: 1e9, basis: materialkit.ValueBasis.Measured, source: ""}});
+        {stiffnessPa: {value: 1e9, basis: materia.material.ValueBasis.Measured, source: ""}});
     }, "missing source");
     rejected(() -> {
       PanelCatalogue.require("missing");

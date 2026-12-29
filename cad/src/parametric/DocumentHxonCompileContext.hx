@@ -15,7 +15,7 @@ import materia.cad.ir.PartBodyTable;
 import materia.cad.ir.PartBodyTable.PartBodyScope;
 import materia.cad.ir.PartBodyTable.SplitBodyNames;
 import materia.cad.ir.PartFeatureSemantics;
-import spatialkit.Millimetres;
+import materia.spatial.Millimetres;
 import std.document.Block;
 import std.schema.Binding;
 import std.schema.BlockHeader;

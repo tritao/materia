@@ -1,8 +1,8 @@
 import materia.cad.ir.FeatureGraphLowerer;
 import materia.cad.ir.FeatureGraphProgram;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpCode;
-import componentkit.Blueprint.BlueprintFeature;
-import componentkit.Blueprint.PartBodySource;
+import materia.component.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.PartBodySource;
 import std.expression.Units;
 import std.expression.Value;
 import std.test.Expect;

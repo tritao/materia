@@ -23,7 +23,7 @@ import materia.process.moonraker.MoonrakerStatus;
 import materia.process.moonraker.PrinterLink;
 import materia.process.moonraker.PrinterLink.PrinterPhase;
 import materia.process.testing.FakeMoonrakerServer;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 import materia.robot.device.DeviceBinding;
 import materia.robot.device.DeviceLayout;
 import materia.robot.model.JointType;
@@ -275,7 +275,7 @@ class PrinterProjectTests {
         authored = Math.max(authored,
           Math.max(Math.abs(got.x - wanted.x), Math.max(Math.abs(got.y - wanted.y), Math.abs(got.z - wanted.z))));
         authoredTurn = Math.max(authoredTurn,
-          spatialkit.Quat(got.qx, got.qy, got.qz, got.qw).angularDistance(spatialkit.Quat(wanted.qx,
+          materia.spatial.Quat(got.qx, got.qy, got.qz, got.qw).angularDistance(materia.spatial.Quat(wanted.qx,
           wanted.qy,
           wanted.qz,
           wanted.qw)));
@@ -321,13 +321,13 @@ class PrinterProjectTests {
           final pose = placement.worldPose(item.id);
           final center = session.assemblyPreviewCenter(item.definition);
           if (center == null) throw 'no preview center for ${item.definition}';
-          final turn = spatialkit.Quat(pose.qx, pose.qy, pose.qz, pose.qw);
-          final expected = turn.rotate(spatialkit.Vec3(center[0], center[1], center[2]));
+          final turn = materia.spatial.Quat(pose.qx, pose.qy, pose.qz, pose.qw);
+          final expected = turn.rotate(materia.spatial.Vec3(center[0], center[1], center[2]));
           final want = [(pose.x + expected.x) * scale, (pose.y + expected.y) * scale, (pose.z + expected.z) * scale];
           final distance = Math.sqrt(Math.pow(visual.position[0] - want[0],
             2) + Math.pow(visual.position[1] - want[1], 2) + Math.pow(visual.position[2] - want[2],
             2));
-          final angle = spatialkit.Quat(visual.rotation[0],
+          final angle = materia.spatial.Quat(visual.rotation[0],
             visual.rotation[1],
             visual.rotation[2],
             visual.rotation[3]).angularDistance(turn);
@@ -377,9 +377,9 @@ class PrinterProjectTests {
         result.distanceMember = id;
       }
     }
-    function turned(id:String, local:Int):spatialkit.Vec3 {
+    function turned(id:String, local:Int):materia.spatial.Vec3 {
       final r = part(id).rotation;
-      return spatialkit.Quat(r[0], r[1], r[2], r[3]).rotate(spatialkit.Vec3(local == 0 ? 1 : 0,
+      return materia.spatial.Quat(r[0], r[1], r[2], r[3]).rotate(materia.spatial.Vec3(local == 0 ? 1 : 0,
         local == 1 ? 1 : 0,
         local == 2 ? 1 : 0));
     }

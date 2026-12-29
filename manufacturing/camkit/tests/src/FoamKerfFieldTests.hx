@@ -1,5 +1,5 @@
 import camkit.foam.FoamKerfField;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.foam.KerfMeasurement;
 import toolpathkit.geometry.PathGeometry;

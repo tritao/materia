@@ -1,10 +1,10 @@
 package materia.sheet;
 
+import materia.material.MaterialDef;
+import materia.material.MaterialLibrary;
 import materia.project.CanonicalJson;
 import materia.sheet.SheetPolygon.SheetPoint;
-import materialkit.MaterialDef;
-import materialkit.MaterialLibrary;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;

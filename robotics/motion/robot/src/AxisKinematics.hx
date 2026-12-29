@@ -7,7 +7,7 @@ import materia.motion.kinematics.KinematicsSolver;
 import materia.motion.kinematics.PathRequest;
 import materia.motion.kinematics.Twist6;
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Exact Cartesian kinematics for an XYZ machine's logical axis mapping. */
 class AxisKinematics implements KinematicsSolver {

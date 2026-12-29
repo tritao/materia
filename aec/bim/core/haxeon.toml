@@ -1,5 +1,5 @@
 rootPackage = "materia.bim.core"
-dependencies = ["materia-terrain", "materialkit"]
+dependencies = ["materia-material", "materia-terrain"]
 
 [package]
 name = "materia-bim-core"

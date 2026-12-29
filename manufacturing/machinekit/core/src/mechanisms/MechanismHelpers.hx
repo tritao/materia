@@ -1,8 +1,8 @@
 package machinekit.mechanisms;
 
-import componentkit.Blueprint.BlueprintFacet;
-import componentkit.Blueprint.BlueprintFeature;
-import componentkit.Blueprint.BlueprintPose;
+import materia.component.Blueprint.BlueprintFacet;
+import materia.component.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintPose;
 import std.expression.Value;
 import std.units.Angle;
 import std.units.Length;

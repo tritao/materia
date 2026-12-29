@@ -2,8 +2,8 @@ package materia.sim.blueprint.ui;
 
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
-import componentkit.commands.BlueprintCommandService.BlueprintJointCoordinate;
-import componentkit.commands.BlueprintCommandService.BlueprintSweepMotionResult;
+import materia.component.commands.BlueprintCommandService.BlueprintJointCoordinate;
+import materia.component.commands.BlueprintCommandService.BlueprintSweepMotionResult;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;

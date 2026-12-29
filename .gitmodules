@@ -14,11 +14,11 @@
 	url = https://github.com/tritao/toppra.git
 	branch = materia
 [submodule "kinematicskit/native/vendor/proxsuite"]
-	path = core/kinematicskit/native/vendor/proxsuite
+	path = core/kinematics/native/vendor/proxsuite
 	url = https://github.com/Simple-Robotics/proxsuite.git
 	shallow = true
 [submodule "kinematicskit/native/vendor/coal"]
-	path = core/collisionkit/native/vendor/coal
+	path = core/collision/native/vendor/coal
 	url = https://github.com/tritao/coal.git
 	branch = materia
 [submodule "motionkit/native/vendor/eigen"]
@@ -68,7 +68,7 @@
 	url = https://github.com/tritao/EAIK.git
 	branch = materia-asan-fixes
 [submodule "collisionkit/native/vendor/v-hacd"]
-	path = core/collisionkit/native/vendor/v-hacd
+	path = core/collision/native/vendor/v-hacd
 	url = https://github.com/kmammou/v-hacd.git
 	shallow = true
 [submodule "pcbkit"]

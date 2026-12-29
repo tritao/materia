@@ -1,0 +1,20 @@
+sourceRoots = ["bindings/src"]
+rootPackage = "materia.kinematics.native"
+dependencies = ["materia-kinematics"]
+
+[package]
+name = "materia-kinematics-native"
+
+[native]
+cmake = { target = "kinematicskit_core", inputs = ["CMakeLists.txt", "include/kinematicskit.h", "src/api.cpp", "src/model.cpp", "src/model.hpp", "src/handles.hpp", "src/qp.cpp", "src/qp.hpp", "src/proxsuite_config/proxsuite/config.hpp"], library = "kinematicskit_core", source = "." }
+
+[ffi]
+interfaces = ["bindings/kinematicskit.hxi"]
+
+[[ffi.audit]]
+header = "bindings/kinematicskit_import.h"
+output = "bindings/kinematicskit.hxi"
+library = "kinematicskit_core"
+interface = "KinematicsKitNative"
+includes = ["include"]
+sourceLabel = "native/bindings/kinematicskit_import.h"

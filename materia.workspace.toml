@@ -87,15 +87,15 @@ layers = [
   # L0: Core leaf primitives
   ["core/*"],
   # L1: Core shared data, 2D drawing/DXF, scene & pure domain leaves
-  ["materia-terrain", "materia-cad-ir", "drawingkit", "projectkit", "projectkit.authoring", "gearkit", "toolpathkit", "materia-trajectory", "scenekit", "scenekit.gizmo", "materia-sensor-laser"],
+  ["materia-terrain", "materia-cad-ir", "materia-drawing", "materia-project", "materia-project-authoring", "gearkit", "toolpathkit", "materia-trajectory", "materia-scene", "materia-scene-gizmo", "materia-sensor-laser"],
   # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
-  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "materia-sensor-wire", "sim/*", "materia-bim-core", "collisionkit", "componentkit.extensions", "kinematicskit-native", "materia-sensor-render", "projectkit.drawing", "projectkit.presentation", "projectkit.scene", "materia-process-moonraker"],
+  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "materia-sensor-wire", "sim/*", "materia-bim-core", "materia-collision", "materia-component-extensions", "materia-kinematics-native", "materia-sensor-render", "materia-project-drawing", "materia-project-presentation", "materia-project-scene", "materia-process-moonraker"],
   # L3: Solid CAD kernel, native collision, runtime cores, GUI core primitives, headless AEC peers & L2 command packages
-  ["aec/*", "app-core", "collisionkit-native", "materia-cad", "manufacturingkit", "materia-jobs", "materia-robot-core", "materia-human", "materia-sim-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "materia-sim-commands"],
+  ["aec/*", "app-core", "materia-collision-native", "materia-cad", "manufacturingkit", "materia-jobs", "materia-robot-core", "materia-human", "materia-sim-assembly", "materia-project-commands", "cnckit.commands", "stockkit.commands", "materia-sim-commands"],
   # L4: CAD-backed & runtime-backed domain extensions
-  ["robotics/robot/*", "materia-arch-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal", "codes-pt", "drawingkit-ui", "materia-framing-authoring", "materia-framing-geometry", "materia-bim", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
+  ["robotics/robot/*", "materia-arch-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal", "codes-pt", "materia-drawing-ui", "materia-framing-authoring", "materia-framing-geometry", "materia-bim", "camkit", "stockkit-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
   # L5: Domain delivery, autonomy, sourcing, pure app persistence & MachineKit component/drive/subsystem base
-  ["app-persistence", "materia-bim-geometry", "materia-cad-sheetmetal-commands", "camkit-commands", "componentkit.commands", "materia-building", "materia-robot-autonomy", "materia-robot-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
+  ["app-persistence", "materia-bim-geometry", "materia-cad-sheetmetal-commands", "camkit-commands", "materia-component-commands", "materia-building", "materia-robot-autonomy", "materia-robot-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
   ["materia-bim-ifc", "materia-cad-ui", "materia-building-commands", "materia-robot-sim", "materia-sim-blueprint", "materia-motion-robot", "materia-automation", "machinekit", "machinekit-structural"],
   # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
@@ -118,10 +118,10 @@ app = [
   "materia-bim-core",
   "materia-bim-geometry",
   "materia-bim-ifc",
-  "collisionkit-native",
-  "componentkit",
-  "componentkit.commands",
-  "componentkit.extensions",
+  "materia-collision-native",
+  "materia-component",
+  "materia-component-commands",
+  "materia-component-extensions",
   "materia-framing",
   "materia-framing-authoring",
   "materia-framing-geometry",
@@ -155,12 +155,17 @@ app = [
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "core/*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"collisionkit-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-drawingkit-ui = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"componentkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"kinematicskit-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"projectkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"scenekit.gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"materia-collision-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-drawing-ui = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-component-commands = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-component-extensions = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"materia-kinematics-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-project-authoring = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-project-commands = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-project-drawing = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-project-presentation = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-project-scene = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"materia-scene-gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-headless = [
@@ -181,7 +186,7 @@ app-headless = [
 # core stays free of simulation, vision, kinematics, ONNX and sibling robotkit packages;
 # SimKit enters only through materia-robot-sim; VisionKit enters only through materia-robot-autonomy
 # or materia-robot-inference; ONNX packages remain explicit opt-ins outside the materia-robot umbrella.
-materia-robot-core = ["kinematicskit*", "materia-robot*", "materia-sim*", "materia-vision*"]
+materia-robot-core = ["materia-kinematics*", "materia-robot*", "materia-sim*", "materia-vision*"]
 materia-robot = ["materia-robot-inference", "materia-robot-policy", "materia-sim*", "materia-vision*"]
 materia-robot-sim = ["materia-vision*"]
 materia-robot-remote = ["materia-sim*", "materia-vision*"]
@@ -196,12 +201,17 @@ materia-robot-policy = ["materia-sim*", "materia-vision*"]
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "core/*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"collisionkit-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-drawingkit-ui = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"componentkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"kinematicskit-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"projectkit.*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"scenekit.gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"materia-collision-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-drawing-ui = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-component-commands = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-component-extensions = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"materia-kinematics-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-project-authoring = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-project-commands = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-project-drawing = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-project-presentation = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+materia-project-scene = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"materia-scene-gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-headless = [
@@ -249,15 +259,7 @@ redundant-package-dirs = [
 # Legacy dotted package names scheduled for removal in the *kit -> materia-* rename.
 kebab-case-package-names = [
   "cnckit.commands",
-  "componentkit.commands",
-  "componentkit.extensions",
   "manufacturingkit.sheet",
-  "projectkit.authoring",
-  "projectkit.commands",
-  "projectkit.drawing",
-  "projectkit.presentation",
-  "projectkit.scene",
-  "scenekit.gizmo",
   "stockkit.commands",
 ]
 
@@ -300,8 +302,8 @@ shared-mutable-static = [
   "**/studies/**",
   "app/plans/**",
   "app/scripted/**",
-  "core/scenekit/scene_interaction/bindings/**",
-  "core/scenekit/scene_interaction/gizmo/uikit/**",
+  "core/scene/scene_interaction/bindings/**",
+  "core/scene/scene_interaction/gizmo/uikit/**",
   "machines/flexspline-hobber/fem/**",
   "machines/flexspline-hobber/supplier-packages/**",
   "machines/flexspline-hobber/tools/**",
@@ -349,17 +351,17 @@ path = "cad/ir/tests/haxeon.toml"
 name = "materia-cad-ir"
 
 [[projects]]
-path = "core/componentkit/tests/haxeon.toml"
-name = "componentkit"
+path = "core/component/tests/haxeon.toml"
+name = "materia-component"
 
 [[projects]]
-path = "core/componentkit/commands/tests/haxeon.toml"
-name = "componentkit-commands"
+path = "core/component/commands/tests/haxeon.toml"
+name = "materia-component-commands"
 tags = ["cadkit"]
 
 [[projects]]
-path = "core/drawingkit/tests/haxeon.toml"
-name = "drawingkit"
+path = "core/drawing/tests/haxeon.toml"
+name = "materia-drawing"
 
 [[projects]]
 path = "aec/framing/tests/haxeon.toml"
@@ -375,12 +377,12 @@ path = "aec/terrain/tests/haxeon.toml"
 name = "materia-terrain"
 
 [[projects]]
-path = "core/materialkit/tests/haxeon.toml"
-name = "materialkit"
+path = "core/material/tests/haxeon.toml"
+name = "materia-material"
 
 [[projects]]
-path = "core/supplykit/tests/haxeon.toml"
-name = "supplykit"
+path = "core/supply/tests/haxeon.toml"
+name = "materia-supply"
 
 [[projects]]
 path = "sim/anim/tests/haxeon.toml"
@@ -484,12 +486,12 @@ name = "materia-process-moonraker-web"
 tags = ["native", "web"]
 
 [[projects]]
-path = "core/projectkit/authoring/tests/haxeon.toml"
-name = "projectkit-authoring"
+path = "core/project/authoring/tests/haxeon.toml"
+name = "materia-project-authoring"
 
 [[projects]]
-path = "core/projectkit/tests/haxeon.toml"
-name = "projectkit"
+path = "core/project/tests/haxeon.toml"
+name = "materia-project"
 
 [[projects]]
 path = "robotics/sensor/tests/haxeon.toml"
@@ -511,8 +513,8 @@ tags = ["cadkit", "mujoco"]
 shards = 2
 
 [[projects]]
-path = "core/spatialkit/tests/haxeon.toml"
-name = "spatialkit"
+path = "core/spatial/tests/haxeon.toml"
+name = "materia-spatial"
 
 [[projects]]
 path = "robotics/robot/core/tests/haxeon.toml"
@@ -643,27 +645,27 @@ name = "app-usability"
 tags = ["cadkit"]
 
 [[projects]]
-path = "core/kinematicskit/tests/haxeon.toml"
-name = "kinematicskit"
+path = "core/kinematics/tests/haxeon.toml"
+name = "materia-kinematics"
 
 [[projects]]
-path = "core/kinematicskit/native/tests/haxeon.toml"
-name = "kinematicskit-native"
+path = "core/kinematics/native/tests/haxeon.toml"
+name = "materia-kinematics-native"
 tags = ["native"]
 
 [[projects]]
-path = "core/collisionkit/native/tests/haxeon.toml"
-name = "collisionkit-native"
+path = "core/collision/native/tests/haxeon.toml"
+name = "materia-collision-native"
 tags = ["native"]
 
 [[projects]]
-path = "core/scenekit/scene_interaction/tests/gizmo/haxeon.toml"
-name = "scenekit.gizmo"
+path = "core/scene/scene_interaction/tests/gizmo/haxeon.toml"
+name = "materia-scene-gizmo"
 
 # Renders in a window, so it needs a display and a GPU.
 [[projects]]
-path = "core/scenekit/scene_render/tests/depth/haxeon.toml"
-name = "scenekit-depth"
+path = "core/scene/scene_render/tests/depth/haxeon.toml"
+name = "materia-scene-depth"
 tags = ["native", "display"]
 
 [[projects]]
@@ -692,8 +694,8 @@ path = "manufacturing/machinekit/tests/actuator/haxeon.toml"
 name = "machinekit-actuator"
 
 [[projects]]
-path = "core/componentkit/tests/gate/haxeon.toml"
-name = "componentkit-prototype-gate"
+path = "core/component/tests/gate/haxeon.toml"
+name = "materia-component-prototype-gate"
 tags = ["cadkit"]
 
 [[projects]]

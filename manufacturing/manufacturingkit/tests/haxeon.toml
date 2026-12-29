@@ -1,6 +1,6 @@
 entry = "ManufacturingKitTests"
 sourceRoots = ["src", "foundation/src", "tooling/src"]
-dependencies = ["manufacturingkit", "manufacturingkit-testing", "manufacturingkit.sheet", "materialkit"]
+dependencies = ["manufacturingkit", "manufacturingkit-testing", "manufacturingkit.sheet", "materia-material"]
 
 [package]
 name = "manufacturingkit-tests"

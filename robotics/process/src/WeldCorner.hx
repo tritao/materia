@@ -1,7 +1,7 @@
 package materia.process;
 
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 
 /** What the arm's wrist can do, in radians per second and per second squared: the limits of the torch's turn. */
 struct WristLimits {

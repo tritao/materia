@@ -3,8 +3,8 @@ package materia.cad.ui;
 import app.core.ui.SceneSurface.SceneItemView;
 import materia.cad.parametric.BlueprintCompiler.FastPreviewMesh;
 import materia.cad.scene.CadSceneGeometry;
+import materia.project.scene.SceneObjectData;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
 import std.async.Future;
 import std.async.Scheduler;
 

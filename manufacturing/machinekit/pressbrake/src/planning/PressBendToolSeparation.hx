@@ -6,7 +6,7 @@ import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.BendZone;
 import materia.cad.sheetmetal.OutlineBoolean;
 import materia.cad.sheetmetal.WallOutline;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Exact support intervals certify clearance; failure to separate is not a collision verdict. */
 class PressBendToolSeparation {

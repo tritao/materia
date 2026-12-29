@@ -40,8 +40,8 @@ import materia.robot.execution.ProcessEventValue;
 import materia.robot.manipulation.Grasp;
 import materia.robot.manipulation.Grasp.GraspPlane;
 import materia.robot.tool.GripperChannels;
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 
 class EndEffectorComponentTests {
   static function ratedArea(cup:SuctionCup):Float

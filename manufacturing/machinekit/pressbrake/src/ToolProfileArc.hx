@@ -1,7 +1,7 @@
 package machinekit.pressbrake;
 
-import drawingkit.dxf.Segment;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 
 /** Circular section arc with a conservative tangent-facet cover. Angles are radians. */
 class ToolProfileArc {

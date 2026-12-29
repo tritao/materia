@@ -15,8 +15,8 @@ import materia.framing.geometry.CassetteGeometry;
 import materia.framing.geometry.JointGeometry;
 import materia.framing.geometry.MachinedProfile;
 import materia.framing.geometry.PurlinGeometry;
+import materia.project.scene.SceneObjectData;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
 
 /** Shared mutable buffers passed into framing/hardware projection helpers during `ArchitectureGeometry.prepare`. */
 internal typedef FramingSceneTarget = {

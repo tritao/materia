@@ -3,9 +3,9 @@ import materia.process.screwdriving.ForceGuidedScrewEntry;
 import materia.process.screwdriving.ScrewEntryController;
 import materia.robot.spatial.SpatialOps;
 import materia.robot.spatial.Wrench3;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 class ScrewEntryTests {
   static var checks = 0;

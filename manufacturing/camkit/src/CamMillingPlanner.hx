@@ -13,7 +13,7 @@ import materia.cad.Shape;
 import materia.cad.modeling.Vector;
 import materia.cad.parametric.FaceTopologyQuery;
 import materia.jobs.MachiningJobExtension.MachiningJobOperation;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Result;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;

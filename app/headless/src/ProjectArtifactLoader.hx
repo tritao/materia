@@ -12,17 +12,17 @@ import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import nativekit.scene.GeometryData;
 import materia.process.foam.StockSource;
 import materia.process.foam.WireCutJob;
 import materia.process.session.PrintedPatternTextures;
-import projectkit.scene.PreparedProjectCache;
-import projectkit.scene.PreparedSceneCaches;
-import projectkit.scene.PreparedSceneCodec;
-import projectkit.scene.ProjectLoadControl;
-import projectkit.scene.ProjectScenePreparation;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.PreparedProjectCache;
+import materia.project.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCodec;
+import materia.project.scene.ProjectLoadControl;
+import materia.project.scene.ProjectScenePreparation;
+import materia.project.scene.SceneObjectData;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import toolpathkit.motion.CncJob;
@@ -254,7 +254,7 @@ class ProjectArtifactLoader {
       navigation = project?.navigation,
       histories = project?.histories,
       presentation = artifact.presentation,
-      presentationGeometryFingerprint = projectkit.presentation.PresentationGeometry.fingerprint(artifact),
+      presentationGeometryFingerprint = materia.project.presentation.PresentationGeometry.fingerprint(artifact),
       projectVariant = project?.variant,
       robotMotions = motions,
       geometryBySnapshot,

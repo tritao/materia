@@ -9,8 +9,8 @@ import materia.robot.core.SensorFrame;
 import materia.robot.spatial.SpatialOps;
 import materia.robot.spatial.Wrench3;
 import materia.robot.time.ClockMappings;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Force/torque sensor identity, transform and clock freshness bounds for `ForceGuidedScrewEntry`. */

@@ -205,8 +205,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       materia.motion.path.PathPoint(0.1, 0.001, 0)
     ]);
     var path = materia.motion.path.PosePath("work",
-      [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(spatialkit.Transform3(0), 0.002, 0.02),
-      materia.motion.path.PoseWaypoint(spatialkit.Transform3(0.1), 0.002, 0.02),
+      [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(materia.spatial.Transform3(0), 0.002, 0.02),
+      materia.motion.path.PoseWaypoint(materia.spatial.Transform3(0.1), 0.002, 0.02),
       materia.motion.path.OrientationPolicy.Fixed,
       0.02,
       0.02)]);
@@ -327,8 +327,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         });
       compiler.maximumPathPlanSeconds = 0.05;
       final path = materia.motion.path.PosePath("work",
-        [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(spatialkit.Transform3(0.0), 0.005, 0.02),
-        materia.motion.path.PoseWaypoint(spatialkit.Transform3(0.1), 0.005, 0.02),
+        [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(materia.spatial.Transform3(0.0), 0.005, 0.02),
+        materia.motion.path.PoseWaypoint(materia.spatial.Transform3(0.1), 0.005, 0.02),
         materia.motion.path.OrientationPolicy.Fixed,
         0.1,
         0.1)]);
@@ -466,8 +466,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       limits.jerk(joint, 10);
     }
     final path = materia.motion.path.PosePath("work",
-      [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(spatialkit.Transform3(0), 0.005, 0.02),
-      materia.motion.path.PoseWaypoint(spatialkit.Transform3(2.0), 0.005, 0.02),
+      [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(materia.spatial.Transform3(0), 0.005, 0.02),
+      materia.motion.path.PoseWaypoint(materia.spatial.Transform3(2.0), 0.005, 0.02),
       materia.motion.path.OrientationPolicy.Fixed,
       0.1,
       0.1)]);
@@ -535,8 +535,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         cartesianResolution: 0.05
       });
     final path = materia.motion.path.PosePath("work",
-      [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(spatialkit.Transform3(0.0), 0.005, 0.02),
-      materia.motion.path.PoseWaypoint(spatialkit.Transform3(0.1), 0.005, 0.02),
+      [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(materia.spatial.Transform3(0.0), 0.005, 0.02),
+      materia.motion.path.PoseWaypoint(materia.spatial.Transform3(0.1), 0.005, 0.02),
       materia.motion.path.OrientationPolicy.Fixed,
       0.1,
       0.1)]);

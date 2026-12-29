@@ -2,7 +2,7 @@ package materia.human.sim;
 
 import materia.robot.model.CollisionShape;
 import materia.robot.model.RobotModel;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Bounding spheres for a robot model's authored link collision shapes. */
 class RobotLinkBounds {
@@ -17,7 +17,7 @@ class RobotLinkBounds {
     return result;
   }
 
-  public static function radius(shape:CollisionShape):Float return collisionkit.CollisionBounds.of(shape.geometry,
+  public static function radius(shape:CollisionShape):Float return materia.collision.CollisionBounds.of(shape.geometry,
     Transform3.identity(),
     shape.inflation).radius;
 

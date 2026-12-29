@@ -70,7 +70,7 @@ Board IDs use running indexes in `WallSheathing` and `WallInfill`. They are unsa
 
 This section is untested beyond the prototype.
 
-1. Add a read-only `PhysicalPiece` view beside the generators with storey, host, component, part key, local frame and source. Keep the building document as the only editable source, following [ADR-001](../../../../core/componentkit/ADR-001-component-authoring.md).
+1. Add a read-only `PhysicalPiece` view beside the generators with storey, host, component, part key, local frame and source. Keep the building document as the only editable source, following [ADR-001](../../../../core/component/ADR-001-component-authoring.md).
 2. Map that view to `AssemblyDefinition` in an adapter outside the AEC kits. `materia-framing` and `materia-cabinetry` have no ProjectKit dependency today and should stay that way.
 3. Nest by building structure. Use wall, then cabinet or workshop panel, then piece. Treat a panel as a delivery grouping with a derived frame, and leave seam pieces on the wall.
 4. Move the pure frame rules of `placementFor` into `materia-framing` so views and CAD share one source.

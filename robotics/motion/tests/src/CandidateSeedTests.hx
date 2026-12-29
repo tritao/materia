@@ -7,7 +7,7 @@ import materia.robot.model.Joint;
 import materia.robot.model.JointType;
 import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 class CandidateSeedTests {
   static var checks = 0;

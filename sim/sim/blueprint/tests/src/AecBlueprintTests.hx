@@ -1,16 +1,16 @@
 import app.core.testing.ContextView;
 import app.core.testing.TestFonts;
 import app.core.testing.UiQuery;
-import componentkit.ComponentRegistry;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import machinekit.blueprints.ServoBlueprint;
 import materia.arch.AecComponentRegistry;
 import materia.cabinetry.KitchenCabinetBlueprint;
+import materia.component.ComponentRegistry;
 import materia.extensions.MateriaExtensions;
+import materia.project.authoring.ComponentAssembly.InsertComponentOptions;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import materia.sim.blueprint.ui.BlueprintInspectorPanel;
-import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import std.expression.Value;
 
 /** All seven ADR-006 AEC descriptors in `BlueprintAssemblySession` and `BlueprintInspectorPanel`. */

@@ -39,7 +39,7 @@ class OriginalArmReview {
       final arm = Manipulator(converted.model, converted.model.links[0].id, flange.id);
       final solver = ReferenceKinematics(arm);
       final builder = CollisionSceneBuilder(arm, probes[0], id, 0.0005);
-      final clearance = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
+      final clearance = builder.clearance(() -> materia.collision.native.NativeCollisionWorld());
       final observations:Array<JsonObject> = [];
       final loadObservations:Array<JsonObject> = [];
       {

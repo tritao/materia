@@ -1,6 +1,6 @@
 package stockkit;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /**
   Mass/inertia of represented remaining material, using exact Z intervals

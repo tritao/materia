@@ -1,16 +1,16 @@
 package materia.bim.ui.tests;
 
-import drawingkit.ui.SheetToolController;
-import drawingkit.ui.SheetToolController.SheetAnnotationTool;
+import materia.drawing.ui.SheetToolController;
+import materia.drawing.ui.SheetToolController.SheetAnnotationTool;
 import materia.arch.Plan;
 import materia.arch.SheetEdit;
 import materia.arch.Sheets;
-import drawingkit.Sheet;
-import drawingkit.Sheet.MarkStyle;
-import drawingkit.Sheet.PaperContent;
-import drawingkit.Sheet.Viewport;
-import drawingkit.Sheet.ViewportTransform;
-import drawingkit.SheetSnap;
+import materia.drawing.Sheet;
+import materia.drawing.Sheet.MarkStyle;
+import materia.drawing.Sheet.PaperContent;
+import materia.drawing.Sheet.Viewport;
+import materia.drawing.Sheet.ViewportTransform;
+import materia.drawing.SheetSnap;
 import std.fs.Files;
 
 /** Verifies shared `SheetToolController` reticle, snapped-dim, and detail resolution on AEC and mechanical sheets. */
@@ -26,7 +26,8 @@ class SheetToolControllerTests {
   }
 
   static function checkAecSheet():Void {
-    final source = Files.readText(projectkit.scene.RepositoryFiles.resolve("aec/arch/examples/house.hxon")).unwrap();
+    final source =
+      Files.readText(materia.project.scene.RepositoryFiles.resolve("aec/arch/examples/house.hxon")).unwrap();
     final plan = Plan.load(source).unwrap();
     final page = Sheets.compose(plan, "f10").unwrap();
     final snaps = SheetSnap.extract(page);

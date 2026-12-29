@@ -16,7 +16,7 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Production corner chains preserve picks, shared dimensions, names and atomic save/edit behavior. */
 class SheetCornerFeatureSmoke {

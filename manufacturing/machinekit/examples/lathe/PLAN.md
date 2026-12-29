@@ -137,7 +137,7 @@ Registration:
   `app/tests/src/tests/StartPageTests.hx`;
 - `app/tests/src/app/ProjectSourceTests.hx` (`PROJECT_SOURCE_ONLY=<id>`, the `mill` group) and
   `app/haxeon.project-source.json` source roots;
-- the scene job schema `SceneArtifactMachining` (`projectkit/src/materia/project/SceneArtifact.hx`),
+- the scene job schema `SceneArtifactMachining` (`project/src/materia/project/SceneArtifact.hx`),
   which assumes a milling job.
 
 ## What is missing

@@ -1,7 +1,7 @@
 package materia.vision;
 
 import VisionKitNative;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.bytes.Bytes;
 
 /** One detected board corner: its row-major inner-corner index and pixel. */

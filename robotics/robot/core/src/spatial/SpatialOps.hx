@@ -1,10 +1,10 @@
 package materia.robot.spatial;
 
-import spatialkit.Pose2;
-import spatialkit.Quat;
-import spatialkit.Transform3;
+import materia.spatial.Pose2;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
 
-/** Rigid-body screw operations and planar bridges on `spatialkit.Transform3`. */
+/** Rigid-body screw operations and planar bridges on `materia.spatial.Transform3`. */
 class SpatialOps {
   /**
    * Adjoint action: moves a twist expressed in `frame`'s local frame into its parent frame.

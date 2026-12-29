@@ -28,8 +28,8 @@ jobs:
       # Resolving a package checks its native sources even for `haxeon doc`: the vendored libraries the editor's native
       # packages build from.
       - run: |
-          git submodule update --init --depth 1 core/collisionkit/native/vendor/coal core/collisionkit/native/vendor/v-hacd \
-            core/kinematicskit/native/vendor/proxsuite robotics/motion/native/vendor/eaik
+          git submodule update --init --depth 1 core/collision/native/vendor/coal core/collision/native/vendor/v-hacd \
+            core/kinematics/native/vendor/proxsuite robotics/motion/native/vendor/eaik
           git -C robotics/motion/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
         working-directory: .
       # Fails when docs/api/data no longer matches the kits' public API. Regenerate it in the same change with

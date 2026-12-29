@@ -1,7 +1,7 @@
-import collisionkit.CollisionGeometry;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.collision.CollisionGeometry;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.bytes.Bytes;
 
 typedef CabinetProxyPrimitive = {

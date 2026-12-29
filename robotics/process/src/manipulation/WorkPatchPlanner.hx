@@ -1,7 +1,7 @@
 package materia.process.manipulation;
 
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionWorld;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionWorld;
 import materia.process.manipulation.ReachabilityChecker.ReachabilityResult;
 import materia.process.work.Polygon2;
 import materia.process.work.Provenance;
@@ -12,11 +12,11 @@ import materia.robot.collision.CollisionClearance;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.CollisionShape;
 import materia.robot.spatial.SpatialOps;
-import spatialkit.Pose2;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Pose2;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 
 /** Required patch-splitting, raster, and standoff-band specification for `WorkPatchPlanner.plan`. */
 typedef WorkPatchPlanSpec = {

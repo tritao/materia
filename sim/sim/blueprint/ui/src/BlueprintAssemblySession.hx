@@ -19,27 +19,27 @@ import materia.cad.ui.MechanicalDrawingSession.DrawingDetailPartInput;
 import materia.cad.ui.MechanicalDrawingSession.DrawingSourceSnapshot;
 import materia.cad.ui.SectionPlaneTool;
 import materia.cad.ui.SectionPlaneTool.SectionFaceSource;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
-import componentkit.MassBudget.AssemblyMassSummary;
-import componentkit.commands.BuiltinBlueprints;
-import componentkit.commands.ExtensionCatalog;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
+import materia.component.MassBudget.AssemblyMassSummary;
+import materia.component.commands.BuiltinBlueprints;
+import materia.component.commands.ExtensionCatalog;
 import haxeon.ui.editing.EditHistory;
 import materia.extensions.MateriaExtensions;
-import projectkit.authoring.BlueprintLockfileController;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
-import projectkit.authoring.ComponentAssembly.AssemblyPatternOptions;
-import projectkit.authoring.ComponentAssembly.AssemblyVariant;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import projectkit.authoring.ComponentAssembly.UnresolvedOccurrence;
-import projectkit.authoring.ComponentLockfile.LockTransition;
-import projectkit.authoring.ComponentLockfile.LockVerification;
-import projectkit.authoring.ComponentProjectDiscovery;
-import projectkit.authoring.ConstrainedAssemblyDrag.ConstrainedAssemblyDragUpdate;
+import materia.project.authoring.BlueprintLockfileController;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly.AssemblyParameterState;
+import materia.project.authoring.ComponentAssembly.AssemblyPatternOptions;
+import materia.project.authoring.ComponentAssembly.AssemblyVariant;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentAssembly.InsertComponentOptions;
+import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
+import materia.project.authoring.ComponentAssembly.UnresolvedOccurrence;
+import materia.project.authoring.ComponentLockfile.LockTransition;
+import materia.project.authoring.ComponentLockfile.LockVerification;
+import materia.project.authoring.ComponentProjectDiscovery;
+import materia.project.authoring.ConstrainedAssemblyDrag.ConstrainedAssemblyDragUpdate;
 import materia.sim.assembly.AssemblySimModel;
 import materia.sim.blueprint.BlueprintSimulationBridge.BlueprintSceneSource;
 import materia.sim.blueprint.ui.BlueprintAssemblyExporter.BlueprintBundleExportSummary;
@@ -269,7 +269,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   public function suggestedDrawingFileName(ext:String):Null<String>
     return parts.exports.suggestedDrawingFileName(ext);
 
-  public function exportComposedDrawing(sheet:drawingkit.Sheet, path:String, ext:String, fallbackName:String,
+  public function exportComposedDrawing(sheet:materia.drawing.Sheet, path:String, ext:String, fallbackName:String,
       bomLineCount:Int):Null<Result<Void, String>>
     return parts.exports.exportComposedDrawing(sheet, path, ext, fallbackName, bomLineCount);
 

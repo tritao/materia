@@ -156,7 +156,7 @@ class CastingPackageExport {
     final byWeight = body.castingByWeight();
     final volume = asCast.volume();
     final mass = byWeight.kg;
-    final physical = materialkit.MaterialLibrary.require("mineral-cast").physical;
+    final physical = materia.material.MaterialLibrary.require("mineral-cast").physical;
     asCast.shape.exportStep('$dir/$kind-casting.step');
 
     // Cavities: every design cut that reaches the body, except the insert recesses (listed with their inserts).

@@ -1,0 +1,5 @@
+rootPackage = "materia.drawing.ui"
+dependencies = ["app-core", "haxeon-ui", "materia-drawing", "materia-project-drawing"]
+
+[package]
+name = "materia-drawing-ui"

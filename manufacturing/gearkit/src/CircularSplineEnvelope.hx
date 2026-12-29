@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 typedef EnvelopeSweepDomain = {
   from:Float,

@@ -1,5 +1,5 @@
 rootPackage = "materia.anim"
-dependencies = ["haxeon-animation", "scenekit"]
+dependencies = ["haxeon-animation", "materia-scene"]
 
 [package]
 name = "materia-anim"

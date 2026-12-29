@@ -26,11 +26,11 @@ import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.presentation.AssemblyPresentation.Procedure;
 import materia.project.CanonicalJson;
-import projectkit.presentation.PresentationEdits;
-import projectkit.presentation.PresentationEdits.AuthoredPresentation;
-import projectkit.scene.PresentationCopies;
-import spatialkit.LengthUnit;
-import spatialkit.Vec3;
+import materia.project.presentation.PresentationEdits;
+import materia.project.presentation.PresentationEdits.AuthoredPresentation;
+import materia.project.scene.PresentationCopies;
+import materia.spatial.LengthUnit;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** Optional runtime metadata when installing an assembly definition and state onto a session. */

@@ -1,9 +1,9 @@
 import cadbridge.CadKinematicCell;
-import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.collision.native.NativeCollisionWorld;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Uses production cabinet CAD solids; no BRep rendering or physics engine. */
 class ControllerPlanningTests {

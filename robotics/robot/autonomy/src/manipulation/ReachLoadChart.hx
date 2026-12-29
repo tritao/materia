@@ -1,6 +1,6 @@
 package materia.robot.manipulation;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Piecewise robot load chart keyed by 3D flange distance from the base.
  * More detailed vendor charts can implement RobotLoadChart directly. */

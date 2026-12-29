@@ -8,9 +8,9 @@ import materia.robot.model.Joint;
 import materia.robot.model.JointType;
 import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 class RevoluteReachBoundTests {
   static var assertions = 0;

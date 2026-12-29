@@ -1,12 +1,12 @@
 package app.persistence;
 
 import materia.project.FileAccess;
-import projectkit.authoring.ProjectEdit;
-import projectkit.authoring.ProjectFiles;
-import projectkit.authoring.ProjectFiles.LinkedDocument;
-import projectkit.authoring.ProjectModel.DocumentKind;
-import projectkit.authoring.ProjectModel.ProjectLink;
-import projectkit.authoring.ProjectModel.ProjectVariant;
+import materia.project.authoring.ProjectEdit;
+import materia.project.authoring.ProjectFiles;
+import materia.project.authoring.ProjectFiles.LinkedDocument;
+import materia.project.authoring.ProjectModel.DocumentKind;
+import materia.project.authoring.ProjectModel.ProjectLink;
+import materia.project.authoring.ProjectModel.ProjectVariant;
 import std.Observable;
 import std.fs.Path;
 

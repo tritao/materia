@@ -1,7 +1,7 @@
 package machinekit.process.perception;
 
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
 import materia.process.perception.LaserSeamTracker.LaserProfileCapture;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionLaserHost;
@@ -20,8 +20,8 @@ import materia.sensor.render.SceneLaserProfiler;
 import materia.sensor.render.SceneLaserSource;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.Transform;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Captures one depth-rendered laser profile frame against the host scene. */
@@ -43,7 +43,7 @@ class LaserProfileSubscription implements MissionLaserSubscription implements st
 /** Plant geometry produces measurements; encoder FK/localization supplies their capture context. */
 class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThread implements MissionLaserHost {
   public private(set) var failure:Null<String> = null;
-  final model:kinematicskit.KinematicModel;
+  final model:materia.kinematics.KinematicModel;
   final kinematics:KinematicSnapshot;
   final jointIndices:Array<Int>;
   var sources = Map<String, SceneLaserSource<Transform3>>();

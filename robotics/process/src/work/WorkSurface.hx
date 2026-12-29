@@ -1,7 +1,7 @@
 package materia.process.work;
 
 import materia.robot.spatial.FrameTransform3;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Optional tolerance, material tag, provenance, and local frame name for `WorkSurface`. */
 typedef WorkSurfaceOptions = {

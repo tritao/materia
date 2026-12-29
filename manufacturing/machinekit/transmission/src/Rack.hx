@@ -15,7 +15,7 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.recording.DocumentBuilder;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 import std.thread.Once;
 
 /** Involute rack: the straight-flank limit of a spur gear's tooth profile (infinite pitch
@@ -44,7 +44,7 @@ class Rack extends MachineComponent {
       null,
       pinion.backlash + (rack?.backlash ?? 0));
     result.setBasis("efficiency", ValueBasis.Assumed, "rack efficiency");
-    result.setBasis("stiffness", materialkit.ValueBasis.Assumed, "rigid");
+    result.setBasis("stiffness", materia.material.ValueBasis.Assumed, "rigid");
     return result;
   }
 

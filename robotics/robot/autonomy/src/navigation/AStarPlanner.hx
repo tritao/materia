@@ -1,6 +1,6 @@
 package materia.robot.navigation;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.collections.ReadonlyArray;
 
 /**

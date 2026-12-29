@@ -3,7 +3,7 @@ import cnckit.CncController;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.ToolpathFrame;
 import toolpathkit.tool.CutterProfile;

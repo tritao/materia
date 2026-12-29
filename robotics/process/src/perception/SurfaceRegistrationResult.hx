@@ -2,7 +2,7 @@ package materia.process.perception;
 
 import materia.process.work.WorkSurface;
 import materia.robot.perception.PlaneEstimate;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * Result of `SurfaceRegistration.register`. `correction` is the minimal

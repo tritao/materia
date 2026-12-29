@@ -1,10 +1,10 @@
-import drawingkit.dxf.DxfReader;
 import materia.bim.core.ServiceBox;
 import materia.bim.core.ServiceFrame;
 import materia.cabinetry.CabinetMepAudit;
 import materia.cabinetry.CabinetModel;
 import materia.cabinetry.CabinetUnits;
 import materia.cabinetry.PanelNesting;
+import materia.drawing.dxf.DxfReader;
 import std.test.Expect;
 
 function buildSampleKitchenUnits():Array<MillworkUnit> {
@@ -197,7 +197,7 @@ function buildSampleKitchenUnits():Array<MillworkUnit> {
       }
     }
 
-    // Round-trip every nested sheet through AutoCAD R12 DXF via drawingkit.dxf.DxfReader.tryRead!
+    // Round-trip every nested sheet through AutoCAD R12 DXF via materia.drawing.dxf.DxfReader.tryRead!
     final dxfText = PanelNesting.toDxf(sheet);
     final parsed = DxfReader.tryRead(dxfText).unwrap();
     Expect.equal(parsed.warnings.length, 0);

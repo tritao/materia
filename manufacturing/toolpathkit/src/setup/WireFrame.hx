@@ -1,6 +1,6 @@
 package toolpathkit.setup;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.RuledGeometry;
 import toolpathkit.path.RuledGeometry.StationPoints;

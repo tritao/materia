@@ -1,6 +1,5 @@
 rootPackage = "machinekit.tooling"
 dependencies = [
-  "drawingkit",
   "machinekit",
   "machinekit-catalog",
   "machinekit-component",
@@ -9,10 +8,11 @@ dependencies = [
   "machinekit-structural",
   "manufacturingkit",
   "materia-cad",
-  "materialkit",
-  "projectkit",
-  "projectkit.presentation",
-  "spatialkit",
+  "materia-drawing",
+  "materia-material",
+  "materia-project",
+  "materia-project-presentation",
+  "materia-spatial",
 ]
 
 [package]

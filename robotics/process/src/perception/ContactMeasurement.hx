@@ -1,6 +1,6 @@
 package materia.process.perception;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Source identity, clock facts, metre-valued contact point, and uncertainty for `ContactMeasurement`. */

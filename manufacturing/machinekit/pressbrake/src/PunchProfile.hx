@@ -1,8 +1,8 @@
 package machinekit.pressbrake;
 
-import drawingkit.dxf.Segment;
 import materia.cad.sheetmetal.WallOutline;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 
 /** Authored punch contact dimensions and its upper section, in millimetres and radians.
  * The upper section begins above the rounded tip's tangent points; the contact nose is derived

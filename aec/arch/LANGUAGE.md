@@ -939,7 +939,7 @@ assembly "Lining" #e0 {
 
 `color` is a six-digit sRGB hex string. `density` is a finite positive number in kg/m³. The example values are illustrative. Layer mass in kg equals its net volume in m³ times the material density. Unlinked layers have no assumed density. Omit `material` or use `material = ""` to keep the layer label and default appearance. An unknown material ID is an error.
 
-A layer can also reference a built-in [MaterialKit](../materialkit) ID directly, for example `layer "Deck" #e3 { thickness = 18mm material = "plywood-birch" }`. This resolves the same record used by manufacturing and project tools. The HXON document stores the ID alone, so future catalog changes apply when the document is reopened. Local definitions retain their authored color and density. Editing a local layer label never changes the catalog.
+A layer can also reference a built-in [MaterialKit](../material) ID directly, for example `layer "Deck" #e3 { thickness = 18mm material = "plywood-birch" }`. This resolves the same record used by manufacturing and project tools. The HXON document stores the ID alone, so future catalog changes apply when the document is reopened. Local definitions retain their authored color and density. Editing a local layer label never changes the catalog.
 
 ### Wall layers
 

@@ -14,9 +14,9 @@ import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.robot.collision.CollisionClearance;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 typedef TendingReachResult = {
   var cls:CobotClass;

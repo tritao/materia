@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** One double-circular-arc tooth centred on +Y, right flank at positive X (external gear).
     The flat construction of `DoubleCircularArc` is wrapped onto the pitch circle: flat point (x, y) with y

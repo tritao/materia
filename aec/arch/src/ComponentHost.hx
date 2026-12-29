@@ -4,10 +4,10 @@ import materia.arch.BuildingRoomInput.ComponentInput;
 import materia.arch.BuildingRoomInput.UseInput;
 import materia.bim.core.Building;
 import materia.bim.core.Storey;
-import componentkit.Blueprint;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentDiagnostic;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentDiagnostic;
+import materia.component.ComponentRegistry;
 import std.expression.Value;
 import std.json.JsonValue;
 

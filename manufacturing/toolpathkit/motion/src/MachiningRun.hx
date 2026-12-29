@@ -9,7 +9,7 @@ import materia.motion.program.MotionProgram;
 import materia.motion.robot.ManipulatorMotion;
 import materia.motion.robot.SessionState;
 import materia.process.ProcessPathSlice;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Runs a machining program and prepares a safe mid-path continuation. */
 class MachiningRun {

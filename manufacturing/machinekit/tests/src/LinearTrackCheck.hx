@@ -1,6 +1,5 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentDetail;
@@ -8,6 +7,7 @@ import machinekit.gantry.LinearTrack;
 import machinekit.testing.RobotArmFixture;
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
+import materia.collision.native.NativeCollisionWorld;
 import materia.project.SceneArtifact;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.manipulation.Manipulator;
@@ -71,7 +71,7 @@ class LinearTrackCheck {
     for (index in 1...7) check(!manipulator.external[index], "six arm joints retain arm ownership");
     check(manipulator.swivel == null, "six-axis arm on a track has no fabricated swivel");
     final reference = [for (_ in 0...7) 0.0];
-    final collisionDescription = collisionkit.CollisionDescription(0.003);
+    final collisionDescription = materia.collision.CollisionDescription(0.003);
     final collisionOptions = materia.robot.collision.RobotCollision.RobotCollisionOptions("cad-fixture");
     collisionOptions.reference = manipulator.stateOf(reference).q;
     final collisionRobot = cadbridge.CadCollision.describeMechanism(collisionDescription, converted, collisionOptions);

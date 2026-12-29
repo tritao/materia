@@ -1,7 +1,7 @@
 import camkit.HobbingJob;
 import camkit.HobbingLimits;
 import camkit.HobbingSettings;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** HB8 adapter: CAM dimensions/limits come from the assembled HB6 reference machine. */
 class FlexsplineHobberCam {

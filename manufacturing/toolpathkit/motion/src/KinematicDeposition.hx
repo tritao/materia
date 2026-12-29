@@ -2,8 +2,8 @@ package toolpathkit.motion;
 
 import materia.motion.kinematics.KinematicsSolver;
 import materia.motion.robot.KinematicReplaySample;
+import materia.spatial.Vec3;
 import nativekit.sim.SimulationFidelity;
-import spatialkit.Vec3;
 import std.Int64;
 import toolpathkit.path.Provenance;
 

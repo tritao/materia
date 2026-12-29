@@ -1,5 +1,0 @@
-entry = "NativeCollisionTests"
-dependencies = ["collisionkit-native", "kinematicskit-native"]
-
-[package]
-name = "collisionkit-native-tests"

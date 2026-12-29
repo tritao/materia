@@ -3,7 +3,7 @@ package app;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import machinekit.testing.MobileBasePreviewFixture;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 
 /** In-process mobile base cell scene fixture for app/MuJoCo tests. */
 class MobileBaseSceneFixture {

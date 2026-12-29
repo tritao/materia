@@ -20,10 +20,10 @@ import materia.building.commands.AecVerificationGate.AecVerifyRequest;
 import materia.building.commands.AecVerificationGate.AecVerifyResult;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
-import drawingkit.Sheet;
-import drawingkit.SheetDxf;
-import drawingkit.SheetPdf;
-import drawingkit.SheetSvg;
+import materia.drawing.Sheet;
+import materia.drawing.SheetDxf;
+import materia.drawing.SheetPdf;
+import materia.drawing.SheetSvg;
 import materia.framing.ConnectionAudit;
 import materia.framing.ManufacturingAudit;
 import materia.framing.ResolvedFraming;
@@ -33,7 +33,7 @@ import std.fs.Files;
 import std.fs.Path;
 import std.text.StringBuilder;
 import std.time.DateTime;
-import supplykit.SupplyPlan;
+import materia.supply.SupplyPlan;
 
 /** Headless AEC verification, budgeting, sheet export, and multi-building site command handler. */
 class AecCommandHandler implements AecCommandService {

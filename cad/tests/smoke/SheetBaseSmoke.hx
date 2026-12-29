@@ -15,8 +15,8 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materialkit.sheetmetal.KFactorTable;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.KFactorTable;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Production sheet-base creation, stock persistence, source edits and workplane semantics. */
 class SheetBaseSmoke {

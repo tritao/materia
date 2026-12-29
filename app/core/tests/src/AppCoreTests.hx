@@ -7,10 +7,10 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspaceModel;
-import spatialkit.SpatialInference3D;
-import spatialkit.SpatialInference3D.InferenceKind;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Vec3;
+import materia.spatial.SpatialInference3D;
+import materia.spatial.SpatialInference3D.InferenceKind;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Vec3;
 
 class AppCoreTests {
   static var assertions = 0;

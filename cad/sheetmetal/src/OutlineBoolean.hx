@@ -1,11 +1,11 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
 import materia.cad.sheetmetal.OutlineBoolean.OutlineMode;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.BoundaryOrigin;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Analytic line/arc region booleans; callers choose whether disconnected components are valid. */
 class OutlineBoolean {

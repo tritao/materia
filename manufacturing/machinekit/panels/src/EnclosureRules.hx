@@ -95,7 +95,7 @@ class EnclosureRules {
         if (layer.materialId == "polycarbonate") polycarbonate = true;
       }
       // Only a sourced heat limit is acceptance evidence. An assumed value remains planning data.
-      if (q.heatLimitC == null || q.heatLimitC.basis == materialkit.ValueBasis.Assumed) {
+      if (q.heatLimitC == null || q.heatLimitC.basis == materia.material.ValueBasis.Assumed) {
         issue(use.panelId,
           "all",
           "heat-qualification",

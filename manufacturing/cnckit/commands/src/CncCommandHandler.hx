@@ -1,7 +1,7 @@
 package cnckit.commands;
 
 import cnckit.commands.CncCommandService;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 import std.fs.Files;

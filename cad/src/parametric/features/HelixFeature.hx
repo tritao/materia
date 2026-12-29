@@ -1,6 +1,5 @@
 package materia.cad.parametric.features;
 
-import componentkit.Blueprint.BlueprintFeature;
 import materia.cad.ir.FeatureGraphProgram;
 import materia.cad.ir.PartFeatureSemantics;
 import materia.cad.modeling.Vector;
@@ -10,6 +9,7 @@ import materia.cad.parametric.Feature;
 import materia.cad.parametric.FeatureGraph;
 import materia.cad.parametric.FeatureId;
 import materia.cad.parametric.ParametricError;
+import materia.component.Blueprint.BlueprintFeature;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 

@@ -8,9 +8,9 @@ import materia.cad.sheetmetal.SheetFlange;
 import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.BoundaryOrigin;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Exact corner reliefs retain graph datums and material purpose through walls and bend strips. */
 class SheetCornerReliefSmoke {

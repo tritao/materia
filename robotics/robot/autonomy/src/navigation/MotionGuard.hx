@@ -8,7 +8,7 @@ import materia.robot.mobile.Twist2;
 import materia.robot.perception.Obstacle;
 import materia.robot.perception.PerceptionSnapshot;
 import materia.robot.safety.StoppingEnvelope;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.collections.ReadonlyArray;
 
 /**

@@ -9,7 +9,7 @@ import materia.arch.ServiceLayout.ServiceRoutes;
 import materia.arch.ServiceLayout.ServiceSegment;
 import materia.cad.scene.CadSceneGeometry;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import std.bytes.Bytes;
 
 /** Desktop SceneKit adapter for shared pure-data `BuildingSceneMesh` service routes and triangle meshes. */

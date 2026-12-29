@@ -17,7 +17,7 @@ import materia.motion.planner.RrtConnect;
 typedef CandidatePlacement = {
   var armPlacement:AssemblyFrame;
   var baseFlange:AssemblyFrame;
-  var inverse:spatialkit.Transform3;
+  var inverse:materia.spatial.Transform3;
 }
 
 typedef CandidateEndpoints = {
@@ -128,7 +128,7 @@ class TendingReachSolver {
   }
 
   static function solveEndpoints(ctx:TendingStudyContext,
-      inverse:spatialkit.Transform3,
+      inverse:materia.spatial.Transform3,
       reuse:Null<TendingReachResult>):CandidateEndpoints {
     final arm = ctx.arm;
     final requests = ctx.requests;

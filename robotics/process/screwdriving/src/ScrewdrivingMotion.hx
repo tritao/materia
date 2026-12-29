@@ -1,6 +1,6 @@
 package materia.process.screwdriving;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Position motion of the arm alone; feed and spindle belong to the screwdriver. */
 interface ScrewdrivingMotion {

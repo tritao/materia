@@ -1,12 +1,12 @@
 import TrajectoryCore;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
-import collisionkit.kinematics.ModelBodies;
-import collisionkit.native.NativeCollisionWorld;
-import kinematicskit.JointKind;
-import kinematicskit.KinematicModelBuilder;
-import kinematicskit.KinematicState;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMargins;
+import materia.collision.kinematics.ModelBodies;
+import materia.collision.native.NativeCollisionWorld;
+import materia.kinematics.JointKind;
+import materia.kinematics.KinematicModelBuilder;
+import materia.kinematics.KinematicState;
 import materia.motion.MotionOptions;
 import materia.motion.planner.RrtConnect;
 import materia.motion.program.Blend;
@@ -19,8 +19,8 @@ import materia.motion.robot.StructuredJointPathPlanner;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.testing.ArmFixture;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 import std.text.StringBuilder;
 
@@ -55,7 +55,7 @@ private class CountingSpace implements materia.motion.planner.PlannerSpace {
 
 /**
  * Free-space planning (COLLISION.md CL-D7, CL7): RRT-Connect over a
- * collisionkit world through a narrow passage; start and goal in collision,
+ * materia-collision world through a narrow passage; start and goal in collision,
  * named; determinism from a seed; and on main's weld arm, a planned joint
  * move around a post whose timed path runs along the checked edges and
  * passes validation.
@@ -115,8 +115,8 @@ class FreeSpacePlannerTests {
     final carried = follower ? bodies.follow(tool, "carried", 0) : bodies.bodies[tool];
     final second = description.addObject("second", carried, Transform3.identity(), CollisionGeometry.Sphere(0.1));
     // Held workpieces deliberately restore checks even against rigid tool members.
-    description.setObjectRule(first, second, collisionkit.CollisionPairRule.Check,
-      collisionkit.CollisionPairStatus.Checked);
+    description.setObjectRule(first, second, materia.collision.CollisionPairRule.Check,
+      materia.collision.CollisionPairStatus.Checked);
     if (obstacle) {
       description.addFixed("obstacle", Transform3.fromTranslation(0.205, 0, 0),
         CollisionGeometry.Sphere(0.01), 1);
@@ -207,8 +207,8 @@ class FreeSpacePlannerTests {
     final first = description.addObject("bound-link", link, Transform3.identity(), CollisionGeometry.Sphere(0.1));
     final second = description.addObject("bound-tool", tool, Transform3.identity(), CollisionGeometry.Sphere(0.1));
     final bodies = ModelBodies.bind(description, model, KinematicState(model));
-    description.setObjectRule(first, second, collisionkit.CollisionPairRule.Check,
-      collisionkit.CollisionPairStatus.Checked);
+    description.setObjectRule(first, second, materia.collision.CollisionPairRule.Check,
+      materia.collision.CollisionPairStatus.Checked);
     bodies.declare();
     final world = NativeCollisionWorld();
     final build = description.build(world);
@@ -708,8 +708,8 @@ class FreeSpacePlannerTests {
     function reals(values:Array<Float>):Array<String> return [for (v in values) '$v'];
     final model = space.bodies.model;
     final description = space.description;
-    line("ints", [for (v in kinematicskit.native.NativeKinematics.packInts(model)) '$v']);
-    line("reals", reals(kinematicskit.native.NativeKinematics.packReals(model)));
+    line("ints", [for (v in materia.kinematics.native.NativeKinematics.packInts(model)) '$v']);
+    line("reals", reals(materia.kinematics.native.NativeKinematics.packReals(model)));
     final reference = space.bodies.reference;
     var roots:Array<Float> = [];
     for (body in 0...model.bodyCount()) {

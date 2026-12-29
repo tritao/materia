@@ -1,6 +1,6 @@
 package materia.robot.perception;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Sequence and dual-clock timestamps attached to a semantic detection. */
 typedef DetectionStamp = {

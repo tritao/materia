@@ -3,7 +3,7 @@ package materia.robot.perception;
 import materia.robot.core.SensorFrame;
 import materia.robot.navigation.OccupancyGrid2;
 import materia.robot.runtime.RobotRuntimeSensorBlueprint;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /**
  * Drops the planar LiDAR returns that a known map already explains, so what perception reports is

@@ -37,7 +37,7 @@ typedef TendingGraspObservation = {
   var commandComplete:Bool;
   var openingMm:Float;
   var wristFrame:TendingFrameRecord;
-  var pose:spatialkit.Transform3;
+  var pose:materia.spatial.Transform3;
 }
 
 /** Released or clamped stock measured against its fixture datum. */
@@ -54,7 +54,7 @@ typedef TendingSeatObservation = {
   var speedMmPerSecond:Float;
   var angularSpeedRadPerSecond:Float;
   var stableSamples:Int;
-  var pose:spatialkit.Transform3;
+  var pose:materia.spatial.Transform3;
 }
 
 typedef TendingExtractionObservation = {
@@ -121,7 +121,7 @@ class TendingElectricSimCell implements std.Disposable {
   final doorOpenFrame:AssemblyFrame;
   final viseOpenFrame:AssemblyFrame;
   final viseClosedFrame:AssemblyFrame;
-  final stockField:spatialkit.Transform3;
+  final stockField:materia.spatial.Transform3;
   public var progressPath = "manufacturing/machinekit/tests/machine-tending/build/electric-physics-progress.json";
   public final graspObservations:Array<TendingGraspObservation> = [];
   public final seatObservations:Array<TendingSeatObservation> = [];
@@ -156,7 +156,7 @@ class TendingElectricSimCell implements std.Disposable {
     final backend = config.backend;
     final initialOpenSide = config.initialOpenSide;
     final initialDoorOpen = config.initialDoorOpen ?? false;
-    scene.gravity.mount(spatialkit.Transform3(placement.x * 0.001, placement.y * 0.001, placement.z * 0.001,
+    scene.gravity.mount(materia.spatial.Transform3(placement.x * 0.001, placement.y * 0.001, placement.z * 0.001,
       placement.qx, placement.qy, placement.qz,
       placement.qw));
     solverOptions = {
@@ -202,7 +202,7 @@ class TendingElectricSimCell implements std.Disposable {
     if (occurrence == null || connector == null) throw "Stock-present sensor requires occurrence and connector";
     final stockMount = fixtureState.worldConnector(occurrence, connector);
     final centre = AssemblyFrames.transformPoint(stockMount, 0, 0, 12.5);
-    stockField = spatialkit.Transform3(centre.x * 0.001,
+    stockField = materia.spatial.Transform3(centre.x * 0.001,
       centre.y * 0.001,
       centre.z * 0.001,
       stockMount.qx,
@@ -234,7 +234,7 @@ class TendingElectricSimCell implements std.Disposable {
       var pieces = materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, part);
       if (d.collisionHulls == null) {
         final rendered = [for (p in fixturesScene.parts) if (p.id == o.definition) p][0];
-        pieces = [spatialkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
+        pieces = [materia.spatial.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
           rendered.vertexCount, 0.001, 0).vertices];
       }
       if (pieces.length == 0) continue;
@@ -313,7 +313,7 @@ class TendingElectricSimCell implements std.Disposable {
     zone = TendingElectricZone(scene, harness.simulation, fixtureState, stock);
     tick();
   }
-  public static function pose(f:AssemblyFrame):spatialkit.Transform3 return spatialkit.Transform3(f.x * 0.001,
+  public static function pose(f:AssemblyFrame):materia.spatial.Transform3 return materia.spatial.Transform3(f.x * 0.001,
     f.y * 0.001,
     f.z * 0.001,
     f.qx,

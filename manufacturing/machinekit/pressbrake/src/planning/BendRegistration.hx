@@ -1,11 +1,11 @@
 package machinekit.pressbrake.planning;
 
-import drawingkit.dxf.Segment;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.OutlineGeometry;
 import materia.cad.sheetmetal.Sheet;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** One common nominal X/R setting derived from a placed sheet boundary and real finger datums. */

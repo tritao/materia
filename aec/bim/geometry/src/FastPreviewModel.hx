@@ -22,8 +22,8 @@ import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintCompiler.FastPreviewMesh;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.cad.parametric.Document;
-import componentkit.Blueprint;
-import componentkit.BlueprintHash;
+import materia.component.Blueprint;
+import materia.component.BlueprintHash;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 

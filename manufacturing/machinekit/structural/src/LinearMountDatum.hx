@@ -140,7 +140,7 @@ class LinearMountDatum {
     }
     for (id in [hostMember(), sideBar, receiver]) {
       final c = require(id);
-      final material = materialkit.MaterialLibrary.require(c.materialId);
+      final material = materia.material.MaterialLibrary.require(c.materialId);
       if (material.physical.density < 7000 || !c.materialSpec().toLowerCase().contains("steel"))
         throw "Linear-mount clamp/load path must engage steel: " + id;
     }

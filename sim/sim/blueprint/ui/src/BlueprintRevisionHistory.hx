@@ -1,7 +1,7 @@
 package materia.sim.blueprint.ui;
 
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
-import componentkit.ComponentRegistry;
+import materia.component.ComponentRegistry;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
 

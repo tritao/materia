@@ -1,12 +1,12 @@
 package materia.motion.robot;
 
-import kinematicskit.FrameOrientation;
+import materia.kinematics.FrameOrientation;
 import materia.motion.kinematics.IkTolerance;
 import materia.motion.path.OrientationPolicy;
 import materia.motion.path.PoseMath;
 import materia.robot.manipulation.IkOptions;
-import spatialkit.Quat;
-import spatialkit.Transform3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
 import std.collections.ReadonlyArray;
 
 /** The hard tool task shared by pose IK, differential IK and path checks. */

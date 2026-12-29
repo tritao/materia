@@ -6,7 +6,7 @@ import app.scene.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
-import projectkit.scene.WorkerObjectData;
+import materia.project.scene.WorkerObjectData;
 
 /** Document worker creation, inspection, persistence and undo. */
 class WorkerObjectTests {

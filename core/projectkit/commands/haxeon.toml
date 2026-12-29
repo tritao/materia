@@ -1,5 +1,0 @@
-rootPackage = "projectkit.commands"
-dependencies = ["haxeon-mcp", "projectkit", "projectkit.drawing", "projectkit.presentation"]
-
-[package]
-name = "projectkit.commands"

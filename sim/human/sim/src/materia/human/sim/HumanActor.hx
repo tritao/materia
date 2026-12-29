@@ -3,10 +3,10 @@ package materia.human.sim;
 import haxeon.animation.rig.HumanPose;
 import materia.human.CapsulePlacement;
 import materia.human.HumanBodyProxy;
+import materia.spatial.Transform3;
 import nativekit.sim.SimActor;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import spatialkit.Transform3;
 
 /**
  * A person taking part in a SimKit session: the body proxy's capsules as one

@@ -148,8 +148,8 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   public final quantities = QuantityPanel();
   public final buildingState = BuildingState();
   public final sheets = SheetSettings();
-  public final sheetCamera = projectkit.drawing.DrawingCamera();
-  public final camera = projectkit.drawing.DrawingCamera();
+  public final sheetCamera = materia.project.drawing.DrawingCamera();
+  public final camera = materia.project.drawing.DrawingCamera();
 
   /** Whether the plan pane has room for labels on its level buttons. The toolbar's layout sets it. */
   public var widePlan:Bool = false;

@@ -1,6 +1,6 @@
 package materia.robot.perception;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Semantic meaning and geometry assigned to one detector marker ID. */
 class FiducialTargetConfig {

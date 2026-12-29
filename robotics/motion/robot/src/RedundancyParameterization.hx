@@ -2,7 +2,7 @@ package materia.motion.robot;
 
 import materia.motion.kinematics.IkTolerance;
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * Names the motion a group has left once its tool pose is fixed, so

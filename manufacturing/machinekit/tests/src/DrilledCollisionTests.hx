@@ -1,7 +1,7 @@
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import machinekit.component.DrilledCollision;
 import machinekit.component.DrilledCollision.CollisionBore;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Checks actual solid queries for drilled plates and tubes, not just hole-labelled geometry. */
 class DrilledCollisionTests {

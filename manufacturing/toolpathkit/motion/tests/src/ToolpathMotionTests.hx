@@ -3,7 +3,7 @@ import materia.motion.path.GeometricPath;
 import materia.motion.path.PathPoint;
 import materia.motion.program.MotionOp;
 import materia.motion.testing.MotionKitTestSupport;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.motion.MachineBinding;

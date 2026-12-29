@@ -1,6 +1,5 @@
 rootPackage = "machinekit.structural"
 dependencies = [
-  "drawingkit",
   "haxeon-schema",
   "machinekit",
   "machinekit-catalog",
@@ -11,9 +10,10 @@ dependencies = [
   "machinekit-transmission",
   "manufacturingkit",
   "materia-cad",
-  "materialkit",
-  "projectkit",
-  "spatialkit",
+  "materia-drawing",
+  "materia-material",
+  "materia-project",
+  "materia-spatial",
 ]
 
 [package]

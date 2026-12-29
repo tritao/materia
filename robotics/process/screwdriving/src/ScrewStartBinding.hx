@@ -2,7 +2,7 @@ package materia.process.screwdriving;
 
 import materia.robot.manipulation.FasteningEvidence.FasteningAcquisition;
 import materia.robot.manipulation.FasteningPolicy;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /**
  * CAD entry/seat and measured socket at drive start, all in the same threaded

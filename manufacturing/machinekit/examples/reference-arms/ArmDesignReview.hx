@@ -7,9 +7,9 @@ import materia.project.SceneArtifact;
 import materia.robot.collision.CollisionSceneBuilder;
 import materia.robot.manipulation.ClearanceViolation;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.json.JsonObject;
 import std.text.StringBuilder;
 
@@ -104,7 +104,7 @@ class ArmDesignReview {
       }
       final probes:Array<Array<Float>> = StudyInput.table(row, "probes");
       final builder = CollisionSceneBuilder(arm, probes[0], id, StudyInput.number(input, "collisionMarginMetres"));
-      final clearance = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
+      final clearance = builder.clearance(() -> materia.collision.native.NativeCollisionWorld());
       final observations:Array<JsonObject> = [];
       final queries:Array<JsonObject> = [];
       final paths:Array<JsonObject> = [];

@@ -1,8 +1,8 @@
 package tests;
 
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.native.NativeCollisionWorld;
 import materia.motion.robot.PlanningLimits;
 import materia.process.motion.SurfacePlanRunner;
 import materia.process.perception.SimulatedSurfaceScanner;
@@ -52,11 +52,11 @@ import materia.robot.tool.SimulatedSander;
 import materia.robot.tool.SimulatedSprayer;
 import materia.robot.tool.Tool;
 import materia.robot.tool.ToolGeometry;
-import spatialkit.Pose2;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Pose2;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /**

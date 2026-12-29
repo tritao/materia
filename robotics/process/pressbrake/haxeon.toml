@@ -3,10 +3,10 @@ dependencies = [
   "materia-motion",
   "materia-motion-robot",
   "materia-process",
+  "materia-project",
   "materia-robot-autonomy",
   "materia-robot-core",
-  "projectkit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

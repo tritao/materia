@@ -51,7 +51,7 @@ import materia.sheet.SheetPlanValidation;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
 import materia.sheet.SheetProjectRecord;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import std.Observable;
 
 /** Where an action's button is, and so where its result shows. */

@@ -39,7 +39,7 @@ class ToolingBlock extends MachineComponent {
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.tooling.block", parameters(), v -> ToolingBlock(v), false,
       {materialInDesignation: true})
-      .numbered(v -> 'TOOL-BLOCK-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
+      .numbered(v -> 'TOOL-BLOCK-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materia.material.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
       .procured(_ -> Make("CNC machining")));
   }
 

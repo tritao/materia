@@ -1,9 +1,9 @@
 package nativekit.sim;
 
 import NativeKitSim;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
-/** Converts between `spatialkit.Transform3` and the native `nksim_pose` FFI struct. */
+/** Converts between `materia.spatial.Transform3` and the native `nksim_pose` FFI struct. */
 class SimPoseNative {
   public static function toNative(pose:Transform3):nksim_pose {
     final value = new nksim_pose();

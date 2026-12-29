@@ -5,17 +5,17 @@ import app.scene.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import app.scene.EditorSceneRenderBridge.SceneBridge;
 import materia.cad.ui.CadDocumentSession;
 import materia.cad.ui.CadRenderContributor;
+import materia.project.scene.SceneObjectData;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.Material;
 import nativekit.scene.NodeId;
 import nativekit.scene.Transaction;
-import projectkit.scene.SceneObjectData;
 
 /** Stages record reconciliation and commits scene, CAD, and selection changes atomically. */
 class SceneReconciler {
-  static function sameWorker(a:Null<projectkit.scene.WorkerObjectData>,
-      b:Null<projectkit.scene.WorkerObjectData>):Bool {
+  static function sameWorker(a:Null<materia.project.scene.WorkerObjectData>,
+      b:Null<materia.project.scene.WorkerObjectData>):Bool {
     if (a == null || b == null) return a == null && b == null;
     if (a.asset != b.asset || a.job != b.job || a.zones.length != b.zones.length) return false;
     for (index in 0...a.zones.length) {

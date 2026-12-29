@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal;
 
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Authored asymmetric dimensional acceptance, in millimetres. */
 struct SheetTolerance implements Hashable {

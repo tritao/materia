@@ -1,6 +1,6 @@
 sourceRoots = ["sensor_sim/bindings/src"]
 rootPackage = "nativekit.sensor"
-dependencies = ["haxeon-gpu", "haxeon-platform", "scenekit"]
+dependencies = ["haxeon-gpu", "haxeon-platform", "materia-scene"]
 
 [package]
 name = "materia-sensor"
@@ -18,20 +18,20 @@ depends = ["NativeKitScene", "NativeKitSceneRender", "NativeKitGpu"]
 dependencyHxi = [
   "${workspace}/haxeon/packages/platform-core/bindings/nativekit.hxi",
   "${workspace}/haxeon/packages/platform/bindings/nativekit-window.hxi",
-  "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
+  "${workspace}/core/scene/scene/bindings/nativekit-scene.hxi",
   "${workspace}/haxeon/packages/gpu/bindings/nativekit-gpu.hxi",
-  "${workspace}/core/scenekit/scene_render/bindings/nativekit-scene-render.hxi",
+  "${workspace}/core/scene/scene_render/bindings/nativekit-scene-render.hxi",
 ]
 includes = [
   "sensor_sim/include",
-  "${workspace}/core/scenekit/scene/include",
-  "${workspace}/core/scenekit/scene_render/include",
+  "${workspace}/core/scene/scene/include",
+  "${workspace}/core/scene/scene_render/include",
   "${workspace}/haxeon/vendor/nativekit/include",
   "${workspace}/haxeon/vendor/nativekit/modules/gpu/include",
 ]
 excludeHeaders = [
-  "${workspace}/core/scenekit/scene/include/nativekit_scene.h",
-  "${workspace}/core/scenekit/scene_render/include/nativekit_scene_render.h",
+  "${workspace}/core/scene/scene/include/nativekit_scene.h",
+  "${workspace}/core/scene/scene_render/include/nativekit_scene_render.h",
   "${workspace}/haxeon/vendor/nativekit/include/nativekit_graphics.h",
   "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
   "${workspace}/haxeon/vendor/nativekit/modules/gpu/include/nativekit_gpu.h",

@@ -4,10 +4,10 @@ import app.headless.ProjectSourceLoader;
 import app.project.ProjectLoadJob.WakingLoadControl;
 import app.simulation.ApplicationSimulation;
 import haxeon.platform.event.EventPump;
-import projectkit.scene.ProjectLoadingStatus;
-import projectkit.scene.ProjectSceneId;
-import projectkit.scene.ProjectVariants;
-import projectkit.scene.ProjectVariants.ProjectVariant;
+import materia.project.scene.ProjectLoadingStatus;
+import materia.project.scene.ProjectSceneId;
+import materia.project.scene.ProjectVariants;
+import materia.project.scene.ProjectVariants.ProjectVariant;
 import std.Observable;
 
 typedef ProjectVariantState = {

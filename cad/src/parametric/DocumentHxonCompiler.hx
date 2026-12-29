@@ -24,7 +24,7 @@ import materia.cad.parametric.PartHxonExtension.PartHxonBuildResult;
 import materia.cad.ir.PartBodyTable;
 import materia.cad.ir.PartBodyTable.PartBodyMetadata;
 import materia.cad.ir.PartBodyTable.PartBodyScope;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.document.Block;
 import std.schema.Binding;
 import std.schema.BlockHeader;

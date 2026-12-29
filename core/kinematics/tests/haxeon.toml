@@ -1,0 +1,6 @@
+entry = "KinematicsKitTests"
+sourceRoots = ["src", "step-limits"]
+dependencies = ["materia-kinematics"]
+
+[package]
+name = "materia-kinematics-tests"

@@ -3,9 +3,9 @@ import materia.cad.Shape;
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
-import spatialkit.Quat;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 
 /** Check the logical suction group and the complete physical tool, including its service hardware. */
 class BendingVacuumToolChecks {
@@ -21,7 +21,7 @@ class BendingVacuumToolChecks {
       var refused = false;
       try {
         machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, invalidRotation);
-      } catch (failure:materialkit.sheetmetal.SheetDiagnosis) {
+      } catch (failure:materia.material.sheetmetal.SheetDiagnosis) {
         if (failure.code != "press.grip-rotation") throw failure;
         refused = true;
       }

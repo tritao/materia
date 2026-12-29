@@ -1,6 +1,6 @@
 package tests;
 
-import collisionkit.CollisionGeometry;
+import materia.collision.CollisionGeometry;
 import materia.robot.autonomy.mobile.MobileBase;
 import materia.robot.core.RobotCommand;
 import materia.robot.material.ForkAxisState;

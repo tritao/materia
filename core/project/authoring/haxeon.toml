@@ -1,0 +1,14 @@
+rootPackage = "materia.project.authoring"
+dependencies = [
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-schema",
+  "materia-cad-ir",
+  "materia-component",
+  "materia-kinematics",
+  "materia-material",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-project-authoring"

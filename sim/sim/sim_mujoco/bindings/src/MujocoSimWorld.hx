@@ -2,9 +2,9 @@ package nativekit.sim;
 
 import NativeKitSim;
 import NativeKitSimMujoco;
+import materia.spatial.Transform3;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
-import spatialkit.Transform3;
 
 /** Creates the engine-neutral simulation façade with the MuJoCo backend. */
 class MujocoSimWorld implements std.Disposable {

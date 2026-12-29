@@ -1,12 +1,12 @@
-import componentkit.Blueprint;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentDiagnostic;
 import materia.arch.AecComponentRegistry;
 import materia.arch.ElectricalCabinetBlueprint;
 import materia.arch.HvacUnitBlueprint;
 import materia.arch.SanitaryFixtureBlueprint;
 import materia.arch.ServiceFrameBlueprint;
 import materia.arch.WindowBlueprint;
+import materia.component.Blueprint;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentDiagnostic;
 import std.expression.Value;
 import std.test.Expect;
 

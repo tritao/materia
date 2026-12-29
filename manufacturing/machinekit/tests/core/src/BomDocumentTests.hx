@@ -411,12 +411,12 @@ class BomDocumentTests {
     // Byte-for-byte parity between L6 `BlueprintBom.fromEvaluated` and L1 `BlueprintBomDocument.toJsonDocument`.
     final xyzPath = machinekit.catalog.RepositoryRoot.path("machines/xyz-stage/xyz-stage.assembly.hxon");
     final xyzSource = std.fs.Files.readText(xyzPath).unwrap();
-    final xyzReg = componentkit.ComponentRegistry();
+    final xyzReg = materia.component.ComponentRegistry();
     machinekit.blueprints.MachineKitBlueprints.registerAll(xyzReg).unwrap();
-    projectkit.authoring.ComponentProjectDiscovery.registerProjectContext(xyzReg,
+    materia.project.authoring.ComponentProjectDiscovery.registerProjectContext(xyzReg,
       std.fs.Path.of(xyzPath).parent()?.toString() ?? ".", xyzSource, xyzPath).unwrap();
-    final xyzEval = projectkit.authoring.ComponentAssembly.open(xyzSource, xyzReg).unwrap();
-    final directBuilt = projectkit.authoring.BlueprintBomDocument.toJsonDocument("xyz-stage", xyzEval, "abc",
+    final xyzEval = materia.project.authoring.ComponentAssembly.open(xyzSource, xyzReg).unwrap();
+    final directBuilt = materia.project.authoring.BlueprintBomDocument.toJsonDocument("xyz-stage", xyzEval, "abc",
       "2026-01-01T00:00:00Z").unwrap();
     final directJson = materia.project.CanonicalJson.writeJson(directBuilt.doc);
     if (directJson != blueprintJson) {

@@ -43,7 +43,7 @@ import materia.robot.runtime.EncoderMonitor;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /**
@@ -657,7 +657,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     check(alreadyOpen.length == waiting.length - 1, "opening confirmation removes only the pre-opening dwell");
     final contact = Vec3(0.04, 0.03, 0.06);
     final free = runner.program(contact, true).ops;
-    final fixed = runner.program(contact, true, spatialkit.Quat.fromAxisAngle(Vec3(0, 0, 1), Math.PI / 2)).ops;
+    final fixed = runner.program(contact, true, materia.spatial.Quat.fromAxisAngle(Vec3(0, 0, 1), Math.PI / 2)).ops;
     switch free[0] {
       case MoveL(_, _, _, _, freedom):
         check(freedom == materia.motion.path.OrientationPolicy.FreeAboutTool, "ordinary handling leaves spin free");

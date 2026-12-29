@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumbers;
@@ -9,8 +8,9 @@ import materia.cad.parametric.recording.DocumentBuilder;
 import materia.cad.sheetmetal.FlatPattern;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetDefinitionCodec;
+import materia.drawing.dxf.Segment;
+import materia.material.MaterialLibrary;
 import materia.sheetmetal.SheetDefinition.SheetDefinitions;
-import materialkit.MaterialLibrary;
 
 /** Authored flat stock; physics receives its sheet graph rather than recovering it from this preview. */
 class BendingBlank extends MachineComponent {

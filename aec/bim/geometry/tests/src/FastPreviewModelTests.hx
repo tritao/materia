@@ -26,7 +26,7 @@ import materia.bim.geometry.Materialize;
 import materia.cabinetry.KitchenCabinetBlueprint;
 import materia.cad.Mesh;
 import materia.cad.parametric.BlueprintCompiler;
-import componentkit.Blueprint;
+import materia.component.Blueprint;
 import std.expression.Value;
 import std.test.Expect;
 import std.time.Instant;

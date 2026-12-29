@@ -14,10 +14,10 @@ import materia.process.session.SessionCapabilities.SessionOwnerThread;
 import materia.process.session.SessionMember;
 import materia.robot.model.RobotModel;
 import materia.robot.simulation.Simulation;
+import materia.spatial.Transform3;
 import nativekit.scene.Transform;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
-import spatialkit.Transform3;
 
 /** Robot models and live simulation handle shared with a workforce for link clearance tracking. */
 typedef WorkforceRobots = {

@@ -126,13 +126,13 @@ class CastInsert extends MachineComponent {
     if (v.number("positionTolerance") <= 0) throw "Insert tolerance must be positive";
     if (v.token("label").trim() == "") throw "Insert needs a label";
     final materialId = stockMaterialId(materia.casting.InsertMaterial.InsertMaterials.read(v.token("stockMaterial")));
-    if (v.get("material") != null && materialkit.MaterialLibrary.fromSpec(v.token("material"))
+    if (v.get("material") != null && materia.material.MaterialLibrary.fromSpec(v.token("material"))
       != materialId) {
       throw "Cast insert material differs from its declared stock grade";
     }
     super("CAST-IN-INSERT",
       "Cast-in steel " + v.token("label") + ", " + v.token("finish"),
-      materialkit.MaterialLibrary.require(materialId).physical.spec,
+      materia.material.MaterialLibrary.require(materialId).physical.spec,
       false,
       v);
     final basis = switch origin {
@@ -387,7 +387,8 @@ class CastInsert extends MachineComponent {
     buildStage());
 
   override public function setMaterial(spec:String):Void {
-    if (materialkit.MaterialLibrary.fromSpec(spec) != stockMaterialId(materia.casting.InsertMaterial.InsertMaterials
+    if (materia.material.MaterialLibrary.fromSpec(spec)
+      != stockMaterialId(materia.casting.InsertMaterial.InsertMaterials
       .read(parameterToken("stockMaterial")))) {
       throw "Cast insert material differs from its declared stock grade";
     }

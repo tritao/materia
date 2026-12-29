@@ -16,9 +16,9 @@ import materia.robot.model.RobotModel;
 import materia.robot.testing.ArmFixture.arm;
 import materia.robot.testing.ArmFixture.box;
 import materia.robot.testing.CollisionFixture;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /**
  * The corner turn is derived from the angle and the wrist's limits; and a weld is planned for an arm (a UR5-style 6R arm
@@ -1211,14 +1211,14 @@ private class EntryTrajectoryClearance implements materia.robot.manipulation.Cle
       ?maxJointStep:Float,
       ?wanted:Float):Null<materia.robot.manipulation.ClearanceViolation> return unused("closestSweep");
   public function motionEnvelope(lower:Array<Float>,
-      upper:Array<Float>):kinematicskit.ClearanceMotionEnvelope return unused("motionEnvelope");
+      upper:Array<Float>):materia.kinematics.ClearanceMotionEnvelope return unused("motionEnvelope");
   public function displacementBounds(q:Array<Float>,
       errors:Array<Float>):Array<Float> return unused("displacementBounds");
   public function tcpDisplacementBound(q:Array<Float>, errors:Array<Float>):Float return unused("tcpDisplacementBound");
   public function auditDisplacement(q:Array<Float>,
       perturbed:Array<Float>,
       errors:Array<Float>,
-      ?envelope:kinematicskit.ClearanceMotionEnvelope):Float return unused("auditDisplacement");
+      ?envelope:materia.kinematics.ClearanceMotionEnvelope):Float return unused("auditDisplacement");
   public function withGroup(group:materia.robot.manipulation.KinematicGroup):materia.robot
     .manipulation.ClearanceWorld return EntryTrajectoryClearance(group);
   public function pairCount():Int return 1;

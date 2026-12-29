@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Rigid planar placement of a flexspline tooth: rotate by `angle` (counter-clockwise) about the
     origin, then translate by (tx, ty). Maps tooth coordinates (tooth centred on +Y) into the

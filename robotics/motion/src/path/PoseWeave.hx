@@ -1,6 +1,6 @@
 package materia.motion.path;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Span of a weave within its base primitive and offset along the seam. */
 typedef PoseWeaveSpan = {

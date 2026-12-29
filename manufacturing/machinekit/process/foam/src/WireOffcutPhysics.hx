@@ -11,7 +11,7 @@ import nativekit.sim.SimObject;
 import nativekit.sim.SimObjectConfiguration;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import projectkit.scene.ProjectSceneId;
+import materia.project.scene.ProjectSceneId;
 import std.collections.ReadonlyArray;
 import stockkit.StockAxis;
 import stockkit.StockMaterialPrisms;

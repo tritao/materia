@@ -13,15 +13,15 @@ import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintIntegrity;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.cad.ui.MechanicalDrawingPanel;
-import componentkit.Blueprint;
-import componentkit.ComponentDescriptor.ComponentSourceKind;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint;
+import materia.component.ComponentDescriptor.ComponentSourceKind;
+import materia.component.ComponentRegistry;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.jobs.MissionJobExtension.MissionJobAttachment;
 import materia.jobs.PressBrakeJobExtension.PressBrakeJobAttachment;
 import materia.jobs.PrintJobExtension.PrintJobAttachment;
 import materia.jobs.WireCutJobExtension.WireCutJobAttachment;
-import drawingkit.SheetSvg;
+import materia.drawing.SheetSvg;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import machinekit.assembly.BlueprintBom;
@@ -34,7 +34,7 @@ import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.process.session.MissionSessionProvider;
-import projectkit.scene.HxonFileWatcher;
+import materia.project.scene.HxonFileWatcher;
 import materia.robot.world.RobotWorld;
 import materia.sim.assembly.AssemblyMjcf;
 import materia.sim.assembly.AssemblySimBridge;
@@ -486,7 +486,7 @@ assembly "Structural Live Cell" {
     check(session.scene.object(BlueprintScene.objectId("srv1")) != null, "srv1 added to live 3D scene");
     check(bp.occurrence("srv1")?.variantId == "v1", "srv1 linked to variant #v1");
 
-    function evalNow():projectkit.authoring.ComponentAssembly.EvaluatedAssembly
+    function evalNow():materia.project.authoring.ComponentAssembly.EvaluatedAssembly
       return bp.evaluated() ?? throw Exception("Expected evaluated assembly");
 
     // 2. addMate + undo/redo
@@ -1076,7 +1076,7 @@ assembly "Locked Drive Cell" {
   }
 
   static function waitForWatcherEvent(watcher:HxonFileWatcher, wakeSignal:std.thread.Semaphore,
-      timeoutSeconds:Float = 2.0):projectkit.scene.HxonFileWatcher.PendingHxonChanges {
+      timeoutSeconds:Float = 2.0):materia.project.scene.HxonFileWatcher.PendingHxonChanges {
     final deadline = std.time.Clock.unixTime() + timeoutSeconds;
     while (true) {
       final pending = watcher.takePending();
@@ -1289,12 +1289,12 @@ assembly "Locked Drive Cell" {
   }
 
   static function makeBoxComponent(id:String, label:String, w:Float, d:Float, h:Float,
-      bottomOutwardMinusZ:Bool = false):componentkit.ComponentDescriptor {
+      bottomOutwardMinusZ:Bool = false):materia.component.ComponentDescriptor {
     final topPose = BlueprintPose.translate(0.0, 0.0, h);
     final bottomPose = bottomOutwardMinusZ
       ? BlueprintPose.fromEulerDeg(0.0, 0.0, 0.0, 0.0, 180.0, 0.0)
       : BlueprintPose.identity();
-    return componentkit.ComponentDescriptor({id: id, label: label, version: "1.0.0", sourceKind: Code}, [], [],
+    return materia.component.ComponentDescriptor({id: id, label: label, version: "1.0.0", sourceKind: Code}, [], [],
       (inputs, host) -> {
         _ = inputs;
         _ = host;
@@ -1303,7 +1303,7 @@ assembly "Locked Drive Cell" {
         fields.set("depth", Number(d, "length"));
         fields.set("height", Number(h, "length"));
         Ok(Blueprint(id, "1.0.0",
-          Blueprint.featuresBody([componentkit.Blueprint.BlueprintFeature("b", "block", fields)]), [
+          Blueprint.featuresBody([materia.component.Blueprint.BlueprintFeature("b", "block", fields)]), [
             BlueprintPort.datum("bottom", "machinekit.mount", bottomPose),
             BlueprintPort.datum("top", "machinekit.mount", topPose),
             BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(w * 0.5, 0.0, h * 0.5))
@@ -2738,7 +2738,7 @@ assembly "Locked Drive Cell" {
           'BOM row $i matches single-source BlueprintAssemblyExporter (${liveBom[i].partId} vs ${expectedBom[i].partId})');
       }
 
-      function frontWidthMm(sheet:drawingkit.Sheet):{value:Float, label:String} {
+      function frontWidthMm(sheet:materia.drawing.Sheet):{value:Float, label:String} {
         final front = sheet.viewportById("Front") ?? throw Exception("Missing Front viewport");
         for (idx in 0...front.marks.length) {
           if (front.markStyles.get(idx)?.styleName != "dimension") continue;
@@ -3928,7 +3928,7 @@ assembly "Locked Drive Cell" {
     term { joint = #j_y ratio = -1.0 }
   }
 }';
-      final xyEval = projectkit.authoring.ComponentAssembly.open(coreXyAsm, bpSession.registry).unwrap();
+      final xyEval = materia.project.authoring.ComponentAssembly.open(coreXyAsm, bpSession.registry).unwrap();
       final xyBridge = AssemblySimBridge.fromEvaluated(xyEval, bpSession.registry, AssemblyBackend.Mujoco).unwrap();
       defer xyBridge.dispose();
       final xyMjcf = AssemblyMjcf.emit(xyBridge.model).unwrap();

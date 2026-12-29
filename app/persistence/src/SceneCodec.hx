@@ -8,13 +8,13 @@ import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;
 import materia.project.JsonText;
 import materia.project.RobotMotionTrack;
-import materialkit.MaterialDef;
-import materialkit.MaterialLibrary;
-import projectkit.scene.SceneObjectData;
-import projectkit.scene.ScriptOverrideRecord;
-import projectkit.scene.ScriptOwnershipRecord;
-import projectkit.scene.Sha256Digest;
-import projectkit.scene.WorkerObjectData;
+import materia.material.MaterialDef;
+import materia.material.MaterialLibrary;
+import materia.project.scene.SceneObjectData;
+import materia.project.scene.ScriptOverrideRecord;
+import materia.project.scene.ScriptOwnershipRecord;
+import materia.project.scene.Sha256Digest;
+import materia.project.scene.WorkerObjectData;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -222,7 +222,7 @@ class SceneCodec {
     final presentation = optionalText(value, "presentation");
     if (presentation != null) {
       if (presentation.byteLength() > 2000000) throw "Authored presentation is too large";
-      projectkit.presentation.PresentationEdits.decode(presentation);
+      materia.project.presentation.PresentationEdits.decode(presentation);
     }
     final assemblyState = optionalText(value, "assemblyState");
     if (assemblyState != null

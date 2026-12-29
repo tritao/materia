@@ -1,8 +1,8 @@
 package hobber.session;
 
 import NativeKitScene;
+import materia.spatial.LengthUnit;
 import nativekit.scene.GeometryData;
-import spatialkit.LengthUnit;
 import std.bytes.Bytes;
 import toolpathkit.motion.CutterGeometry;
 

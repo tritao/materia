@@ -9,12 +9,12 @@ import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationStepObserver;
 import materia.robot.streams.CameraImage;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.SceneView;
 import nativekit.sensor.RayCamera;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
 import std.Int64;
 import std.bytes.Bytes;
 

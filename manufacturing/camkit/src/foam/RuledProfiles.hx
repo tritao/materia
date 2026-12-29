@@ -1,7 +1,7 @@
 package camkit.foam;
 
 import camkit.CamContour;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 struct ProfileSync implements Hashable {
 

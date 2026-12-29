@@ -10,10 +10,10 @@ import materia.arch.Sheets;
 import materia.bim.IfcExporter;
 import materia.building.BuildingMillwork.BuildingMillworkReport;
 import codes.pt.Rule.RuleResult;
-import drawingkit.Sheet;
-import drawingkit.SheetDxf;
-import drawingkit.SheetPdf;
-import drawingkit.SheetSvg;
+import materia.drawing.Sheet;
+import materia.drawing.SheetDxf;
+import materia.drawing.SheetPdf;
+import materia.drawing.SheetSvg;
 import materia.framing.ShopPanels.ShopPanel;
 import materia.framing.authoring.FramingAuthoring;
 import std.bytes.Bytes;
@@ -22,7 +22,7 @@ import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
 import std.text.StringBuilder;
-import supplykit.SupplyCatalog;
+import materia.supply.SupplyCatalog;
 
 struct BuildingPackageFile {
   public final name:String;

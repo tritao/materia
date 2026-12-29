@@ -5,7 +5,7 @@ import materia.robot.autonomy.mobile.MobileBase;
 import materia.robot.core.RobotSnapshot;
 import materia.robot.core.SensorFrame;
 import materia.robot.model.RobotModel;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 
 /** Optional frames, fusion weight, noise, freshness, and mount settings for WheelImuLocalization. */

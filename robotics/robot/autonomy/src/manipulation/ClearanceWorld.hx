@@ -1,13 +1,13 @@
 package materia.robot.manipulation;
 
-import kinematicskit.ClearanceMotionEnvelope;
+import materia.kinematics.ClearanceMotionEnvelope;
 
 /**
  * What process planning asks of a clearance world (COLLISION.md CL-D12):
  * margin violations with per-body inflation, the closest pair, sampled
  * straight joint sweeps, and the motion bounds of its bodies, for an arm at
  * joint values. `materia.robot.collision.CollisionClearance` implements it on a
- * collisionkit world.
+ * materia-collision world.
  *
  * Margins: a pair must keep `margin` (or a smaller `wanted`); with
  * `contact`, a tool body need keep only `contactMargin` from fixed bodies.

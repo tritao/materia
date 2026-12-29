@@ -1,6 +1,6 @@
 package machinekit.facets;
 
-import componentkit.Blueprint;
+import materia.component.Blueprint;
 import std.expression.Value;
 import std.units.AngularVelocity;
 import std.units.Current;
@@ -12,7 +12,7 @@ import std.units.Voltage;
  * Pure-data motor drive rating facet (`machinekit.motor-rating`).
  *
  * Uses `std.units` (`Power`, `Torque`, `AngularVelocity`, `Voltage`, `Current`) for typed
- * engineering calculations while encoding into a standard `componentkit.BlueprintFacet`.
+ * engineering calculations while encoding into a standard `materia.component.BlueprintFacet`.
  */
 struct MotorDriveFacet {
   public static inline final KIND = "machinekit.motor-rating";

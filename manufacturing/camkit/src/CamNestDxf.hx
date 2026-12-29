@@ -1,13 +1,13 @@
 package camkit;
 
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.DrawingLayer;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.DrawingLayer;
+import materia.drawing.dxf.Dxf;
+import materia.drawing.dxf.Segment;
 import materia.sheet.SheetPolygon.SheetPoint;
 import materia.sheet.SheetPolygon.SheetShape;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** One nested sheet (mm): its size and the outlines placed on it. */
 struct CamNestSheet {

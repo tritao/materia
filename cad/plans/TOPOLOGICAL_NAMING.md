@@ -28,7 +28,7 @@ there to carry **names** forward, and to compare names across recomputes.
 | Sketch on a face | `TopologyReference` (support face) | `parametric/features/ConstrainedSketchFeature.hx` |
 | Face profile | fingerprint captured from an index on first evaluation | `parametric/features/FaceFeature.hx` |
 | Shell, hole | `SelectionRecipe` (queries; unchanged by this plan) | `ShellFeature.hx`, `HoleFeature.hx` |
-| Mates on faces and edges | fingerprint + feature, direction, radius; face descriptors in scene artifacts (C4.5a) | `parametric/GeometricConnectors.hx`, `projectkit/.../SceneArtifact.hx` |
+| Mates on faces and edges | fingerprint + feature, direction, radius; face descriptors in scene artifacts (C4.5a) | `parametric/GeometricConnectors.hx`, `project/.../SceneArtifact.hx` |
 | Editor selection | fingerprint + producer history | `app/src/EditorScene.hx`, `CadModelTopology.hx`, `CadPartModel.hx`, `CadDocumentSession.hx` |
 
 Read first:

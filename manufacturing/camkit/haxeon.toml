@@ -1,15 +1,15 @@
 rootPackage = "camkit"
 dependencies = [
-  "drawingkit",
   "gearkit",
   "haxeon-schema",
   "manufacturingkit",
   "manufacturingkit.sheet",
   "materia-cad",
   "materia-cad-sheetmetal",
+  "materia-drawing",
   "materia-jobs",
-  "materialkit",
-  "spatialkit",
+  "materia-material",
+  "materia-spatial",
   "toolpathkit",
 ]
 

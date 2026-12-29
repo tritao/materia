@@ -1,8 +1,8 @@
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
-import collisionkit.native.NativeCollisionWorld;
-import spatialkit.Transform3;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMargins;
+import materia.collision.native.NativeCollisionWorld;
+import materia.spatial.Transform3;
 
 /** A cup allowance must not admit a nearby carrier bar or another non-contact tool member. */
 class BendingStockClearanceChecks {
@@ -22,7 +22,8 @@ class BendingStockClearanceChecks {
           CollisionGeometry.Box(0.005, 0.005, 0.002));
         final bar = scene.addObject("bar", carrier, Transform3(0, 0, barGap + 0.002),
           CollisionGeometry.Box(0.02, 0.02, 0.002));
-        scene.setObjectRule(cup, bar, collisionkit.CollisionPairRule.Allow, collisionkit.CollisionPairStatus.Rigid);
+        scene.setObjectRule(cup, bar, materia.collision.CollisionPairRule.Allow,
+          materia.collision.CollisionPairStatus.Rigid);
         final stock = scene.addFixed("stock", Transform3(0, 0, -0.001),
           CollisionGeometry.Box(0.1, 0.1, 0.001), 2);
         if (described) BendingStockClearance.describe(scene, [stock], [cup]);

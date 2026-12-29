@@ -10,7 +10,7 @@ import materia.robot.skill.Skill;
 import materia.robot.skill.SkillLifecycle;
 import materia.robot.skill.SkillResult;
 import materia.robot.skill.SkillStatus;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 private enum PlaceStage {
   Approach;

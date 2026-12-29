@@ -1,6 +1,6 @@
 package materia.robot.navigation;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Plans a traversable path between poses expressed in the planner's map frame. */
 interface Planner {

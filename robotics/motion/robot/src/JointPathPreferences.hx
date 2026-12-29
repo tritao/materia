@@ -2,7 +2,7 @@ package materia.motion.robot;
 
 import materia.motion.path.PoseMath;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Immutable request preferences; FK always uses the planning worker's group.
  * A preference is a cost per metre of path, so resampling a path does not

@@ -1,7 +1,7 @@
 package stockkit;
 
 import StockKitNative;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.StockExposure.StockExposureInterval;
 import stockkit.StockExposure.StockExposureLimit;
 import stockkit.StockMaterialBoxes.StockMaterialBox;

@@ -5,7 +5,7 @@ import app.core.project.HxonDocumentOpener;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
 import materia.cad.parametric.CompiledBlueprintCache;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /**
  * Narrow session surface implemented by `ProjectDocumentSession` for opening BIM building and

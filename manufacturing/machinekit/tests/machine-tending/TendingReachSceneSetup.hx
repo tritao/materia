@@ -29,9 +29,9 @@ import materia.robot.manipulation.Grasp;
 import materia.robot.manipulation.IkOptions;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.Frame;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 typedef TendingStudyContext = {
   var cell:EnclosedBenchMill;

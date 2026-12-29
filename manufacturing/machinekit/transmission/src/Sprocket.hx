@@ -9,7 +9,7 @@ import materia.assembly.AssemblyFrames;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.features.ProfileFeature.ProfileEdge;
 import materia.cad.parametric.recording.DocumentBuilder;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
@@ -47,7 +47,7 @@ class Sprocket extends MachineComponent {
       DEFAULT_DRAG);
     result.setBasis("efficiency", ValueBasis.Assumed, "chain efficiency");
     result.setBasis("drag", ValueBasis.Assumed, "chain drag");
-    result.setBasis("stiffness", materialkit.ValueBasis.Assumed, "rigid");
+    result.setBasis("stiffness", materia.material.ValueBasis.Assumed, "rigid");
     return result;
   }
 

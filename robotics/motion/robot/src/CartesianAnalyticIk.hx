@@ -6,8 +6,8 @@ import materia.motion.path.OrientationPolicy;
 import materia.motion.robot.AnalyticIk.AnalyticBranch;
 import materia.robot.manipulation.KinematicGroup;
 import materia.robot.model.JointType;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Model-derived XYZ and C/A heads, evaluated in the group's fixed reference. */
 class CartesianAnalyticIk implements AnalyticIk {
@@ -62,7 +62,7 @@ class CartesianAnalyticIk implements AnalyticIk {
       final actual = group.tcpPose(q);
       final predicted = forward(q);
       final p = Vec3(predicted.x, predicted.y, predicted.z);
-      final qr = spatialkit.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw);
+      final qr = materia.spatial.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw);
       if (p.sub(actual.translation()).norm() > 1e-7
         || qr.angularDistance(actual.rotation()) > 1e-7) {
         throw "Cartesian analytic extraction fails model FK agreement";

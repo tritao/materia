@@ -1,7 +1,7 @@
 package materia.process;
 
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** CAD joint prior, independent of the pass offset or woven torch reference. */
 class WeldJointGeometry {

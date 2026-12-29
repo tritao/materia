@@ -1,9 +1,9 @@
 package materia.sheet;
 
+import materia.material.MaterialDef;
+import materia.material.MaterialLibrary;
 import materia.project.CanonicalJson;
-import materialkit.MaterialDef;
-import materialkit.MaterialLibrary;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 
 private struct Rect {
   public final x:Float;

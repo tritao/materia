@@ -1,7 +1,7 @@
 package machinekit.ui;
 
 import app.headless.GeneratedAssemblyScene;
-import componentkit.extensions.ExtensionCapability;
+import materia.component.extensions.ExtensionCapability;
 import materia.process.foam.WireCutJob;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.sim.runtime.SimulationHostSurface.CncJobCarrier;

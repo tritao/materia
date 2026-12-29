@@ -22,7 +22,7 @@ import materia.robot.simulation.VirtualHeaters.HeaterSetup;
 import materia.robot.simulation.VirtualHeaters.HeaterTuning;
 import materia.robot.tool.HeaterChannels;
 import materia.robot.tool.HeaterSensor;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 import stockkit.CutMove;
 import stockkit.Stock;

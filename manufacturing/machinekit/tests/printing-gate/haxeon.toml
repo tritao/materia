@@ -6,8 +6,8 @@ dependencies = [
   "machinekit-testing",
   "materia-cad",
   "materia-motion-robot",
+  "materia-project",
   "materia-robot",
-  "projectkit",
   "toolpathkit-motion",
 ]
 

@@ -15,10 +15,10 @@ import materia.robot.simulation.SimulatedGripperContacts;
 import materia.robot.simulation.SimulatedSuctionTool;
 import materia.robot.simulation.Simulation;
 import materia.robot.tool.ConvexSolid;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import nativekit.sim.SimObject;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
 
 /** A scene object the simulation owns, by scene id. */
 typedef GripObject = {id:String, object:SimObject};

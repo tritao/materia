@@ -21,8 +21,8 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
-import projectkit.authoring.ProjectReader;
-import projectkit.authoring.PurePartComponent;
+import materia.project.authoring.ProjectReader;
+import materia.project.authoring.PurePartComponent;
 import materia.sim.blueprint.ui.BlueprintAssemblyController;
 import materia.sim.blueprint.ui.FamilyDraft;
 import materia.sim.blueprint.ui.FamilyDraft.FamilyPublishHost;
@@ -216,7 +216,7 @@ internal class ProjectSessionLifecycle {
 
 private class ProjectFamilyPublishHost implements FamilyPublishHost {
   public function new(final owner:ProjectDocumentSession, final project:DesignProject, final linkId:String,
-      final legacy:Null<projectkit.authoring.ProjectModel.ProjectFamily>) {}
+      final legacy:Null<materia.project.authoring.ProjectModel.ProjectFamily>) {}
 
   public function matches(projectKey:String, otherLinkId:String, _source:String):Bool
     return project.path == projectKey && linkId == otherLinkId

@@ -3,8 +3,8 @@ package materia.process.perception;
 import materia.process.perception.LaserSeamEstimator.LaserSeamObservation;
 import materia.sensor.LaserCalibration;
 import materia.sensor.LaserProfile;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** A delivered profile carries its pose at capture, on the same source clock. */
 class LaserProfileCapture {

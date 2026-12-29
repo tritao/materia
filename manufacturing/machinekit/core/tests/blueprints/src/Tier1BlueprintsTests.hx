@@ -1,6 +1,3 @@
-import componentkit.Blueprint;
-import componentkit.ComponentDiagnostic;
-import componentkit.ComponentRegistry;
 import machinekit.blueprints.BeltDriveBlueprint;
 import machinekit.blueprints.ExtrusionFrameBlueprint;
 import machinekit.blueprints.GantryWelderBlueprint;
@@ -13,7 +10,10 @@ import machinekit.blueprints.XyzStageBlueprint;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import machinekit.facets.PneumaticFacet;
-import projectkit.authoring.ComponentAssembly;
+import materia.component.Blueprint;
+import materia.component.ComponentDiagnostic;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly;
 import std.expression.Value;
 import std.test.Expect;
 import std.test.TestCase;

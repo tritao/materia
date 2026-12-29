@@ -1,5 +1,5 @@
 rootPackage = "materia.framing"
-dependencies = ["drawingkit", "materia-bim-core"]
+dependencies = ["materia-bim-core", "materia-drawing"]
 
 [package]
 name = "materia-framing"

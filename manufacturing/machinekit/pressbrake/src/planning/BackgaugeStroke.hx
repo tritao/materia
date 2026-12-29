@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Register first, then withdraw X while the press holds the flat stock before starting the bend. */
 class BackgaugeStroke {

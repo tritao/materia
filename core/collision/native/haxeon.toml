@@ -1,0 +1,20 @@
+sourceRoots = ["bindings/src"]
+rootPackage = "materia.collision.native"
+dependencies = ["materia-collision", "materia-spatial"]
+
+[package]
+name = "materia-collision-native"
+
+[native]
+cmake = { target = "collisionkit_core", inputs = ["CMakeLists.txt", "include/collisionkit.h", "src/api.cpp", "src/decompose.cpp", "src/decompose.hpp", "src/world.cpp", "src/world.hpp", "src/handles.hpp", "vendor/coal/materia/CMakeLists.txt", "vendor/v-hacd/include/VHACD.h"], library = "collisionkit_core", source = "." }
+
+[ffi]
+interfaces = ["bindings/collisionkit.hxi"]
+
+[[ffi.audit]]
+header = "bindings/collisionkit_import.h"
+output = "bindings/collisionkit.hxi"
+library = "collisionkit_core"
+interface = "CollisionKitNative"
+includes = ["include"]
+sourceLabel = "native/bindings/collisionkit_import.h"

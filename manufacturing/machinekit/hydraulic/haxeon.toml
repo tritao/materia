@@ -5,7 +5,7 @@ dependencies = [
   "machinekit-pneumatic",
   "machinekit-power",
   "materia-cad",
-  "projectkit",
+  "materia-project",
 ]
 
 [package]

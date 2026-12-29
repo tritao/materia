@@ -2,7 +2,7 @@ package machinekit.motion;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentValues;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 typedef RotaryAxisField = {name:String, value:Float, unit:String, basis:ValueBasis, reason:String};
 /** RA-D8 machine-independent rotary-axis data. Every numeric input retains its own provenance. */

@@ -1,6 +1,6 @@
 sourceRoots = ["."]
 rootPackage = "materia.robot.testing"
-dependencies = ["collisionkit", "collisionkit-native", "materia-robot-autonomy", "materia-robot-core", "spatialkit"]
+dependencies = ["materia-collision", "materia-collision-native", "materia-robot-autonomy", "materia-robot-core", "materia-spatial"]
 
 [package]
 name = "materia-robot-testing"

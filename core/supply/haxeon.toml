@@ -1,0 +1,8 @@
+rootPackage = "materia.supply"
+dependencies = ["haxeon-document", "haxeon-expression", "haxeon-schema"]
+
+[package]
+name = "materia-supply"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

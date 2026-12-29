@@ -481,7 +481,7 @@ first. The gate is `tools/robotkit-restructure-suite.sh` (all stages).
   - `robot/ARCHITECTURE.md` (`robotkit.process`, `robotkit.work`,
     `runtime.SimulatedWelder`);
   - `motion/plans/*`, `CONSTRUCTION_ROADMAP.md`, `FOLLOWUP_PLAN.md`,
-    `kinematicskit/plans/KINEMATICS.md` (`robotkit/haxe/robotkit/...`);
+    `kinematics/plans/KINEMATICS.md` (`robotkit/haxe/robotkit/...`);
   - `machinekit/examples/mobile-base/PLAN.md` (`RobotModel.mobileBase`);
   - the robotd README ("validates the selected record").
 - Bump the `materia.scene` envelope version, since its robot records changed in R2.

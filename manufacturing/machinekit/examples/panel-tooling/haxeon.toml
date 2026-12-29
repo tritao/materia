@@ -1,7 +1,7 @@
 entry = "PanelToolingPreview"
 sourceRoots = ["."]
 outputDir = "build/runner"
-dependencies = ["drawingkit", "machinekit", "machinekit-tooling", "projectkit.presentation"]
+dependencies = ["machinekit", "machinekit-tooling", "materia-drawing", "materia-project-presentation"]
 
 [package]
 name = "machinekit-panel-tooling-example"

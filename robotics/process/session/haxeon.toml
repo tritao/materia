@@ -1,22 +1,22 @@
 rootPackage = "materia.process.session"
 dependencies = [
   "cnckit",
-  "collisionkit",
-  "collisionkit-native",
-  "kinematicskit",
+  "materia-collision",
+  "materia-collision-native",
+  "materia-kinematics",
   "materia-motion",
   "materia-motion-robot",
   "materia-process",
   "materia-process-pressbrake",
   "materia-process-screwdriving",
+  "materia-project",
   "materia-robot-autonomy",
   "materia-robot-core",
   "materia-robot-sim",
+  "materia-scene",
   "materia-sim",
+  "materia-spatial",
   "materia-vision",
-  "projectkit",
-  "scenekit",
-  "spatialkit",
 ]
 
 [package]

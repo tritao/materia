@@ -3,18 +3,18 @@ package materia.arch;
 import materia.arch.BuildingSheetInput.ViewportInput;
 import materia.bim.core.Orthographic;
 import materia.bim.core.Storey;
-import drawingkit.Sheet.DrawingRevision;
-import drawingkit.Sheet.MarkStyle;
-import drawingkit.Sheet.PaperContent;
-import drawingkit.Sheet.SheetDetails;
-import drawingkit.Sheet.TitleBlock;
-import drawingkit.Sheet.Viewport;
-import drawingkit.Sheet;
-import drawingkit.SheetAnnotations.AssocDimSpec;
-import drawingkit.SheetAnnotations.BalloonSpec;
-import drawingkit.SheetAnnotations.DetailCalloutSpec;
-import drawingkit.SheetAnnotations.SectionCutSpec;
-import drawingkit.SheetAnnotations;
+import materia.drawing.Sheet.DrawingRevision;
+import materia.drawing.Sheet.MarkStyle;
+import materia.drawing.Sheet.PaperContent;
+import materia.drawing.Sheet.SheetDetails;
+import materia.drawing.Sheet.TitleBlock;
+import materia.drawing.Sheet.Viewport;
+import materia.drawing.Sheet;
+import materia.drawing.SheetAnnotations.AssocDimSpec;
+import materia.drawing.SheetAnnotations.BalloonSpec;
+import materia.drawing.SheetAnnotations.DetailCalloutSpec;
+import materia.drawing.SheetAnnotations.SectionCutSpec;
+import materia.drawing.SheetAnnotations;
 import std.text.Numbers;
 
 /** Resolve stable drawing IDs against one immutable building snapshot. */
@@ -38,7 +38,7 @@ class Sheets {
         revision?.date ?? ""
       ]);
     }
-    final tables = try drawingkit.Table.layout(title, ["Sheet", "Drawing title", "Status", "Rev", "Date"], rows);
+    final tables = try materia.drawing.Table.layout(title, ["Sheet", "Drawing title", "Status", "Rev", "Date"], rows);
     return Ok(tables[0]);
   }
 

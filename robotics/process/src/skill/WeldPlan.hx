@@ -1,8 +1,8 @@
 package materia.process.skill;
 
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /**
  * How a weld is run: the arc (wire speed in metres per minute, voltage in volts), the travel speed along the path

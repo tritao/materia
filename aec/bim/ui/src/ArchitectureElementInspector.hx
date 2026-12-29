@@ -132,7 +132,7 @@ class ArchitectureElementInspector {
       ArchitectureInspector.reading(result, ownerId + ".density." + layer.id, "Density",
         material.physical.density + " kg/m³", group);
       ArchitectureInspector.reading(result, ownerId + ".mass." + layer.id, "Mass",
-        materialkit.MaterialProperties.massKg(material, volume).roundTo(2) + " kg", group);
+        materia.material.MaterialProperties.massKg(material, volume).roundTo(2) + " kg", group);
     }
     ArchitectureInspector.reading(result, ownerId + ".volume." + layer.id, label,
       Math.fround(volume / 1e6) / 1000 + " m³", group);

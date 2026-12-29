@@ -61,7 +61,7 @@ saved-data compatibility.
   gantry can probably run it today. This has not been tried.
 
 **IK.**
-- kinematicskit already has partial tasks:
+- materia-kinematics already has partial tasks:
   - `FrameTask(…, positionAxes = AXIS_X|AXIS_Y|AXIS_Z, orientation:FrameOrientation)`, with
     `FrameOrientation {Full; Axis(x,y,z); Free}`.
   - All solvers size by `rowCount()`, so they handle the reduced rows.
@@ -165,7 +165,7 @@ saved-data compatibility.
   - **pick**: tool Z down, spin free unless the part's yaw matters;
   - **weld**: torch axis along the work and travel angles, spin free;
   - **CNC**: tool axis fixed.
-- Freedom maps to one kinematicskit `FrameOrientation` plus position mask per IK call.
+- Freedom maps to one materia-kinematics `FrameOrientation` plus position mask per IK call.
 - A robot that can't provide some freedom simply fails IK for poses that need it, with a clear
   diagnostic: "tool axis unreachable: machine has no tilt axis".
 - **Rejected:** per-robot "orientation capability" flags. They duplicate what the kinematics
@@ -320,7 +320,7 @@ It moves and renames code this plan touches. Rules:
   - XYZ model rejects a tilted `Fixed` target with the new diagnostic;
   - 6R arm results for `Fixed`/`Interpolated` are bit-identical to G0 (redundancy suite, robot-arm
     mission);
-  - kinematicskit masked-task tests extended to `KinematicGroup`.
+  - materia-kinematics masked-task tests extended to `KinematicGroup`.
 
 **G3. External axes derived** (G-D4).
 - `Manipulator` derives external joints from the include that owns the flange. The bridge must
@@ -418,7 +418,7 @@ It moves and renames code this plan touches. Rules:
   parts with BOM lines and a `Signal` port. Generic catalog entries are marked assumed.
 - `MachineAssembly.addSwitch(id, joint, part, trigger, side)`: the trip position is derived from
   where the trigger member meets the switch along the joint.
-- Saved as `AssemblySwitch` in the projectkit format (optional, written only when present).
+- Saved as `AssemblySwitch` in the materia-project format (optional, written only when present).
 - Bridge to `RobotModel.switches`. A host-side `SwitchReading` with hysteresis and repeatability
   (deterministic seed) is published each tick as a digital external sensor frame (pattern:
   `tool_contact`).

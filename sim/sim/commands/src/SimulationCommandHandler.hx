@@ -1,6 +1,7 @@
 package materia.sim.commands;
 
 import materia.sim.commands.SimulationCommandService;
+import materia.spatial.Transform3;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimObject;
@@ -8,7 +9,6 @@ import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorld;
 import nativekit.sim.SimulationCheck;
-import spatialkit.Transform3;
 import std.rpc.ServiceDispatch.ProgressReporter;
 
 /** A session with the world and the scene it runs in, which it owns. */

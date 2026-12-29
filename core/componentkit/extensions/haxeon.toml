@@ -1,5 +1,0 @@
-rootPackage = "componentkit.extensions"
-dependencies = ["projectkit.authoring"]
-
-[package]
-name = "componentkit.extensions"

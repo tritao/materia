@@ -1,19 +1,19 @@
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.CellCollisionSnapshot;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.native.NativeCollisionWorld;
 import materia.project.SceneArtifact;
 import materia.robot.planning.KinematicCell;
 import materia.robot.tool.SimulatedChangerLock;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 typedef CabinetExchangePart = {
@@ -165,7 +165,7 @@ class CabinetToolExchange implements std.Disposable {
       {id: prefix + o.id, pose: metric(state.worldPose(o.id)), hulls: hulls, refine: () -> {
         var cached = exact;
         if (cached == null) {
-          cached = [[for (v in spatialkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount,
+          cached = [[for (v in materia.spatial.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount,
             0.0005 / scene.metresPerUnit).vertices) v * scene.metresPerUnit]];
           exact = cached;
         }
@@ -406,7 +406,7 @@ class CabinetToolExchange implements std.Disposable {
     return false;
   }
   function policy(scene:materia.robot.collision.CollisionSceneBuilder):Void {
-    final interfaces = collisionkit.UniformContactPolicy(scene.description);
+    final interfaces = materia.collision.UniformContactPolicy(scene.description);
     if (pickupContact != null) {
       final pickup:materia.project.SceneScrewDefinition.SceneScrew = pickupContact;
       final presenter = pickup.presenter;

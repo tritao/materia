@@ -4,8 +4,8 @@ dependencies = [
   "machinekit-panels",
   "materia-cad",
   "materia-cad-sheetmetal",
-  "materialkit",
-  "projectkit",
+  "materia-material",
+  "materia-project",
 ]
 
 [package]

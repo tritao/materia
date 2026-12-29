@@ -1,23 +1,23 @@
 package materia.sim.blueprint.ui;
 
 import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
-import componentkit.Blueprint.BlueprintPort;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.Blueprint.TopologyKind;
-import componentkit.ComponentRegistry;
-import kinematicskit.AssemblyConstraintSolver;
-import kinematicskit.AssemblyConstraintSolver.ConstraintBody;
-import kinematicskit.AssemblyConstraintSolver.ConstraintMate;
-import kinematicskit.AssemblyConstraintSolver.ConstraintMateKind;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.GeometricConnectors;
 import materia.cad.scene.CadSceneGeometry;
+import materia.component.Blueprint.BlueprintPort;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.Blueprint.TopologyKind;
+import materia.component.ComponentRegistry;
+import materia.kinematics.AssemblyConstraintSolver;
+import materia.kinematics.AssemblyConstraintSolver.ConstraintBody;
+import materia.kinematics.AssemblyConstraintSolver.ConstraintMate;
+import materia.kinematics.AssemblyConstraintSolver.ConstraintMateKind;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
 import materia.sim.blueprint.ui.BlueprintIntegrityOverlay.MateHealthKind;
 import materia.sim.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** Alignment policy for 3D mating. */
@@ -150,7 +150,7 @@ private typedef ResolvedPickPort = {
  * - 1-click mate-kind pill switching (`Fixed | Coaxial | Planar | Parallel | Perp | Distance | Angle | Revolute | Prismatic`),
  *   alignment `Flip`, `90° Roll`, and numeric Distance/Angle parameters
  * - Automatic `TopologyAnchor` port reuse or AST synthesis when picking raw B-Rep faces/axes
- * - Live pre-commit dry-run solve via `kinematicskit.AssemblyConstraintSolver` with `Valid`,
+ * - Live pre-commit dry-run solve via `materia.kinematics.AssemblyConstraintSolver` with `Valid`,
  *   `Implied / Redundant`, and `Conflicting` diagnostics + 3D preview poses before commit
  */
 class BlueprintMateTool implements ViewportToolHandle {
@@ -740,7 +740,7 @@ class BlueprintMateTool implements ViewportToolHandle {
   }
 
   /**
-   * Run a pure-data pre-commit dry-run solve via `kinematicskit.AssemblyConstraintSolver` for
+   * Run a pure-data pre-commit dry-run solve via `materia.kinematics.AssemblyConstraintSolver` for
    * `(fromPick, toPick)` using the current active mate kind, alignment, roll, and distance/angle.
    */
   public function previewPair(fromPick:MatePickTarget, toPick:MatePickTarget):Null<MatePreviewDiagnosis> {

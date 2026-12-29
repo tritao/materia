@@ -3,7 +3,7 @@ import gearkit.GearEvaluationRange;
 import gearkit.GearSpec;
 import gearkit.HobDesign;
 import gearkit.Involute;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 class GeometryTests {
   static var assertions = 0;

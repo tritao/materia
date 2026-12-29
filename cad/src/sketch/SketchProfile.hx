@@ -4,7 +4,7 @@ import materia.cad.modeling.Curve;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Sketch;
 import materia.cad.modeling.Vector;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.collections.ReadonlyArray;
 
 private class ProfileSegment {

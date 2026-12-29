@@ -1,11 +1,11 @@
 package materia.sim.ui;
 
 import materia.project.CanonicalJson;
+import materia.project.scene.SceneObjectData;
+import materia.project.scene.ScriptOverrideRecord;
 import materia.robot.model.Frame;
 import materia.robot.model.RobotModel;
 import materia.robot.model.Sensor;
-import projectkit.scene.SceneObjectData;
-import projectkit.scene.ScriptOverrideRecord;
 import std.json.Json;
 
 /** The simulation settings a setup script chose, with its document's overrides applied. */

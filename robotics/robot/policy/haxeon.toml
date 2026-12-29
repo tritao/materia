@@ -10,7 +10,7 @@ kind = "hxon-schema"
 input = "schemas/policy.schema.hxon"
 package = "materia.robot.policy"
 name = "PolicySpecHxonSchema"
-unitTypes = { length = "spatialkit.Metres", angle = "spatialkit.Radians" }
+unitTypes = { length = "materia.spatial.Metres", angle = "materia.spatial.Radians" }
 
 [ffi]
 interfaces = ["bindings/robotkit-policy.hxi"]

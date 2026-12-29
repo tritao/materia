@@ -234,8 +234,8 @@ class HobberSocketFixture {
     for (member in plan.assembly.members) {
       final drawing = machinekit.tooling.PanelDrawing.drawing(member.panel);
       FileAccess.writeText(out + "/" + member.panel.id + ".panel.json", PanelCodec.encode(member.panel));
-      FileAccess.writeText(out + "/" + member.panel.id + ".svg", drawingkit.dxf.Svg.write(drawing));
-      FileAccess.writeText(out + "/" + member.panel.id + ".dxf", drawingkit.dxf.Dxf.write(drawing));
+      FileAccess.writeText(out + "/" + member.panel.id + ".svg", materia.drawing.dxf.Svg.write(drawing));
+      FileAccess.writeText(out + "/" + member.panel.id + ".dxf", materia.drawing.dxf.Dxf.write(drawing));
     }
     final baseScene = AssemblyPreview.scene(assembly, "blind-socket-fixture");
     final assemblyDefinition = baseScene.assemblyDefinition;
@@ -265,8 +265,8 @@ class HobberSocketFixture {
     check(views.explode.length == assembly.components().length, "All fixture parts have presentation offsets");
     final engineering = assembly.encode();
     final bom = materia.project.CanonicalJson.write(assembly.billOfMaterials().lines());
-    final cursor = projectkit.presentation.PresentationEvaluator.reset(views).withExplode(1);
-    final shown = projectkit.presentation.PresentationEvaluator.evaluate(assemblyDefinition,
+    final cursor = materia.project.presentation.PresentationEvaluator.reset(views).withExplode(1);
+    final shown = materia.project.presentation.PresentationEvaluator.evaluate(assemblyDefinition,
       assembly.solvedPoses(),
       views,
       cursor,
@@ -306,12 +306,12 @@ class HobberSocketFixture {
       ["REVIEW ONLY: nominal catalogue exterior; fixture accuracy, sealing, wall closure and casting process unqualified."]);
     check(presentation.procedures[0].steps.map(step -> step.id).join("|") == steps.map(step -> step.id).join("|"),
       "Demoulding procedure exactly follows demolding-steps.json");
-    final reset = projectkit.presentation.PresentationEvaluator.reset(presentation);
-    final procedureCursor = projectkit.presentation.PresentationEvaluator.PresentationCursor(reset.view,
+    final reset = materia.project.presentation.PresentationEvaluator.reset(presentation);
+    final procedureCursor = materia.project.presentation.PresentationEvaluator.PresentationCursor(reset.view,
       reset.explode,
       "screws-left-fitted", reset.step, reset.progress);
-    final fingerprint = projectkit.presentation.PresentationGeometry.fingerprint(scene);
-    final failed = projectkit.presentation.PresentationEvaluator.evaluate(assemblyDefinition,
+    final fingerprint = materia.project.presentation.PresentationGeometry.fingerprint(scene);
+    final failed = materia.project.presentation.PresentationEvaluator.evaluate(assemblyDefinition,
       poses,
       presentation,
       procedureCursor,
@@ -323,11 +323,11 @@ class HobberSocketFixture {
     final changedAssembly = SocketFixtureCad.assembly(changedPlan, true);
     final changedScene = AssemblyPreview.scene(changedAssembly,
       "blind-socket-fixture");
-    final changedFingerprint = projectkit.presentation.PresentationGeometry.fingerprint(changedScene);
+    final changedFingerprint = materia.project.presentation.PresentationGeometry.fingerprint(changedScene);
     check(changedFingerprint != fingerprint, "Changing plate thickness changes the geometry fingerprint");
     final changedDefinition = changedScene.assemblyDefinition;
     if (changedDefinition == null) throw "Missing changed fixture assembly definition";
-    final stale = projectkit.presentation.PresentationEvaluator.evaluate(changedDefinition,
+    final stale = materia.project.presentation.PresentationEvaluator.evaluate(changedDefinition,
       changedAssembly.solvedPoses(),
       presentation,
       procedureCursor,

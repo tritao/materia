@@ -1,6 +1,0 @@
-entry = "ArtifactDecodingBenchmark"
-sourceRoots = ["."]
-dependencies = ["projectkit"]
-
-[package]
-name = "artifact-decoding-benchmark"

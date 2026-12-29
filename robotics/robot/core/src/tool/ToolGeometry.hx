@@ -1,10 +1,10 @@
 package materia.robot.tool;
 
-import collisionkit.CollisionBounds;
-import collisionkit.CollisionGeometry;
+import materia.collision.CollisionBounds;
+import materia.collision.CollisionGeometry;
 import materia.robot.model.CollisionShape;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Construction and union bounds for flange-posed tool shapes. */
 class ToolGeometry {

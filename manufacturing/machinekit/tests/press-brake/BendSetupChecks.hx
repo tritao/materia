@@ -6,7 +6,7 @@ import materia.cad.sheetmetal.SheetDemoParts;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.process.ProcessBendRule;
 import materia.cad.sheetmetal.process.ProcessTooling;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Press placement checks use physical contact construction and independent symmetry assertions. */
 class BendSetupChecks {

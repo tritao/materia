@@ -7,7 +7,7 @@ import materia.cad.parametric.Parameter;
 import materia.cad.parametric.ParameterKind;
 import materia.cad.parametric.features.ProfileFeature;
 import materia.cad.parametric.features.SketchFeature;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Base sheet derived from a primitive `SketchFeature` (including cutouts) or `ProfileFeature`. */

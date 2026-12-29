@@ -11,8 +11,8 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
+import materia.project.scene.ProjectVariants;
 import materia.sim.ui.MissionPanel;
-import projectkit.scene.ProjectVariants;
 
 @:access(app.EditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {
@@ -37,7 +37,7 @@ import projectkit.scene.ProjectVariants;
 
   static function run():Void {
     final relativeSource = "app/tests/fixtures/project-variants/materia.jobs.project.hxon";
-    final manifest = projectkit.scene.RepositoryFiles.resolve(relativeSource);
+    final manifest = materia.project.scene.RepositoryFiles.resolve(relativeSource);
     final manifestText = std.fs.Files.readText(manifest).unwrap();
     final root = ProjectVariants.parse(manifestText);
     final jobs = root.variants;

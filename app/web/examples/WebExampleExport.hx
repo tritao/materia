@@ -4,7 +4,7 @@ import machinekit.catalog.SupplierLibraries;
 import materia.project.AtomicWrite;
 import materia.project.FileAccess;
 import materia.project.JsonText;
-import projectkit.scene.PreparedProjectCache;
+import materia.project.scene.PreparedProjectCache;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;

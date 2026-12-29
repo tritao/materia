@@ -48,7 +48,7 @@ class ViewportAnnotationsTests {
 
   static function run(events:EventPump):Int {
     final scene = EditorScene([
-      projectkit.scene.SceneObjectData {
+      materia.project.scene.SceneObjectData {
         id = "occluder",
         label = "Enclosure",
         type = "rectangle",

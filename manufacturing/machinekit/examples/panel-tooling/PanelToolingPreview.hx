@@ -1,7 +1,3 @@
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Svg;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
@@ -19,7 +15,12 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingProfileGeometry;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.Dxf;
+import materia.drawing.dxf.Svg;
 import materia.project.SceneArtifact;
+import materia.spatial.Vec2;
 import materia.tooling.panel.PanelAssemblyPlan;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelCoupon;
@@ -27,7 +28,6 @@ import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelJoints.PanelClosure;
 import materia.tooling.panel.PanelJoints.PanelJointPair;
 import materia.tooling.panel.PanelPlan;
-import spatialkit.Vec2;
 
 /** One joint of `review.json`: its blocking report and the panels it was made from. */
 private typedef PanelPairReport = {
@@ -140,9 +140,9 @@ class PanelToolingPreview {
       final localDefinition = local.assemblyDefinition;
       if (localDefinition == null) throw "Panel kit preview lost its assembly definition";
       final record = PanelKit.presentation(plan, localDefinition);
-      final cursor = projectkit.presentation.PresentationEvaluator.reset(record).withExplode(1);
+      final cursor = materia.project.presentation.PresentationEvaluator.reset(record).withExplode(1);
       final poses = kit.solvedPoses();
-      final frame = projectkit.presentation.PresentationEvaluator.evaluate(localDefinition,
+      final frame = materia.project.presentation.PresentationEvaluator.evaluate(localDefinition,
         poses,
         record,
         cursor,

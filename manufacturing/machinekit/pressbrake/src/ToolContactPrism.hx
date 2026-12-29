@@ -1,8 +1,8 @@
 package machinekit.pressbrake;
 
-import drawingkit.dxf.Segment;
 import materia.cad.sheetmetal.WallOutline;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.spatial.Vec2;
 
 /** Exact line/arc section extruded along a finite bed interval, for contact refinement. */
 class ToolContactPrism {

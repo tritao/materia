@@ -21,8 +21,8 @@ import materia.process.path.ToolpathPoint;
 import materia.robot.core.Robot;
 import materia.robot.execution.FiredProcessEvent;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** Optional revision pins and Cartesian sampling resolution for `SurfacePlanRunner.create`. */

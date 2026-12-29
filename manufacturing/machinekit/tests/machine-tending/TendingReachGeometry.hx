@@ -21,9 +21,9 @@ import materia.motion.robot.ManipulatorKinematics;
 import materia.motion.robot.StructuredJointPathPlanner;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 typedef ReachPlacementCandidate = {
   var height:Float;

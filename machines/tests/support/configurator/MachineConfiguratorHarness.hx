@@ -1,13 +1,13 @@
 package machines.testing.configurator;
 
-import componentkit.ComponentRegistry;
+import materia.component.ComponentRegistry;
 import machinekit.blueprints.MachineKitBlueprints;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.BomLine;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentLockfile;
-import projectkit.authoring.ProjectReader;
-import projectkit.authoring.PurePartComponent;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly.BomLine;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentLockfile;
+import materia.project.authoring.ProjectReader;
+import materia.project.authoring.PurePartComponent;
 import std.expression.Value;
 import std.test.Expect;
 

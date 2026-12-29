@@ -1,7 +1,7 @@
 package materia.vision;
 
 import VisionKitNative;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** An eye-in-hand calibration: the camera's pose on the flange and how well the views agree with it. */
 struct HandEyeSolution {

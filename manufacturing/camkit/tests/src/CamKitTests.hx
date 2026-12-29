@@ -9,7 +9,7 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.test.Shards;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;

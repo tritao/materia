@@ -2,7 +2,7 @@ package materia.robot.localization;
 
 import materia.robot.core.RobotSnapshot;
 import materia.robot.localization.LocalizationQuality;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 
 /** Fuses wheel odometry with covariance-weighted external planar pose observations. */

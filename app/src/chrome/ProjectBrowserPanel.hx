@@ -26,7 +26,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
-import projectkit.authoring.ProjectModel.ProjectLink;
+import materia.project.authoring.ProjectModel.ProjectLink;
 
 /**
  * Unified collapsible Project Browser panel.
@@ -43,7 +43,7 @@ class ProjectBrowserPanel {
   public static function documents(project:DesignProject, current:Null<String>, select:(ProjectLink) -> Void,
       controls:(ProjectLink) -> View, tokens:ThemeTokens, ?tabs:Array<DocumentTab>, simulating:Bool = false):View {
     final sections:Array<ProjectBrowserSection> = [];
-    for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
+    for (kind in [materia.project.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
       final title = switch kind {
         case Building: "BUILDINGS";
         case Assembly: "ASSEMBLIES";

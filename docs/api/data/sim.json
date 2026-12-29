@@ -1101,7 +1101,7 @@
      "name": "SimPoseNative",
      "kind": "class",
      "file": "sim/sim/sim_core/bindings/src/SimPoseNative.hx",
-     "doc": "Converts between `spatialkit.Transform3` and the native `nksim_pose` FFI struct.",
+     "doc": "Converts between `materia.spatial.Transform3` and the native `nksim_pose` FFI struct.",
      "fields": [
       {
        "name": "toNative",
@@ -2502,7 +2502,7 @@
      "name": "AssemblyPoseMath",
      "kind": "class",
      "file": "sim/sim/assembly/src/AssemblyPoseMath.hx",
-     "doc": "Pure-math conversions between authoring `BlueprintPose` (millimetres + orthonormal 3x3 basis)\nand simulation `Transform3` (SI metres + xyzw unit quaternion), backed by `spatialkit.Transform3`.",
+     "doc": "Pure-math conversions between authoring `BlueprintPose` (millimetres + orthonormal 3x3 basis)\nand simulation `Transform3` (SI metres + xyzw unit quaternion), backed by `materia.spatial.Transform3`.",
      "fields": [
       {
        "name": "MM_TO_M",
@@ -3258,7 +3258,7 @@
      "name": "BlueprintMjcfExport",
      "kind": "class",
      "file": "sim/sim/blueprint/src/BlueprintMjcfExport.hx",
-     "doc": "SimKit-backed articulation compilation and MuJoCo MJCF export for evaluated ADR-006\nblueprint assemblies. Lives in `materia-sim-blueprint` so `core/componentkit/commands`\nstays completely free of `simkit` dependencies.",
+     "doc": "SimKit-backed articulation compilation and MuJoCo MJCF export for evaluated ADR-006\nblueprint assemblies. Lives in `materia-sim-blueprint` so `core/component/commands`\nstays completely free of `simkit` dependencies.",
      "fields": [
       {
        "name": "DEFAULT_DENSITY_KG_M3",
@@ -4101,7 +4101,7 @@
        "kind": "method",
        "signature": "(sheet:Sheet, outputPath:String, kind:BlueprintExportKind, assemblyName:String, occurrenceCount:Int, bomLineCount:Int):Result<BlueprintExportSummary, String>",
        "static": true,
-       "doc": "Write an already-composed `drawingkit.Sheet` (for example from the live `MechanicalDrawingPanel`\ndock) to PDF, SVG, or DXF through the canonical `BlueprintAssemblyExporter` writers (safe off-thread)."
+       "doc": "Write an already-composed `materia.drawing.Sheet` (for example from the live `MechanicalDrawingPanel`\ndock) to PDF, SVG, or DXF through the canonical `BlueprintAssemblyExporter` writers (safe off-thread)."
       },
       {
        "name": "summarizeWrittenDrawing",
@@ -7996,7 +7996,7 @@
      "implements": [
       "ViewportToolHandle"
      ],
-     "doc": "Unified 3D Click-to-Mate controller for ADR-006 `BlueprintAssemblySession`.\n\nSupports:\n- Geometry-aware 2-click smart defaults across named ports AND raw B-Rep faces/axes\n(`Cylinder/Axis -> Cylinder/Axis = Coaxial`, `Plane -> Plane = Planar`, `Port -> Port = Fixed`)\n- 1-click mate-kind pill switching (`Fixed | Coaxial | Planar | Parallel | Perp | Distance | Angle | Revolute | Prismatic`),\nalignment `Flip`, `90° Roll`, and numeric Distance/Angle parameters\n- Automatic `TopologyAnchor` port reuse or AST synthesis when picking raw B-Rep faces/axes\n- Live pre-commit dry-run solve via `kinematicskit.AssemblyConstraintSolver` with `Valid`,\n`Implied / Redundant`, and `Conflicting` diagnostics + 3D preview poses before commit",
+     "doc": "Unified 3D Click-to-Mate controller for ADR-006 `BlueprintAssemblySession`.\n\nSupports:\n- Geometry-aware 2-click smart defaults across named ports AND raw B-Rep faces/axes\n(`Cylinder/Axis -> Cylinder/Axis = Coaxial`, `Plane -> Plane = Planar`, `Port -> Port = Fixed`)\n- 1-click mate-kind pill switching (`Fixed | Coaxial | Planar | Parallel | Perp | Distance | Angle | Revolute | Prismatic`),\nalignment `Flip`, `90° Roll`, and numeric Distance/Angle parameters\n- Automatic `TopologyAnchor` port reuse or AST synthesis when picking raw B-Rep faces/axes\n- Live pre-commit dry-run solve via `materia.kinematics.AssemblyConstraintSolver` with `Valid`,\n`Implied / Redundant`, and `Conflicting` diagnostics + 3D preview poses before commit",
      "fields": [
       {
        "name": "ID",
@@ -8369,7 +8369,7 @@
        "name": "previewPair",
        "kind": "method",
        "signature": "(fromPick:MatePickTarget, toPick:MatePickTarget):Null<MatePreviewDiagnosis>",
-       "doc": "Run a pure-data pre-commit dry-run solve via `kinematicskit.AssemblyConstraintSolver` for\n`(fromPick, toPick)` using the current active mate kind, alignment, roll, and distance/angle."
+       "doc": "Run a pure-data pre-commit dry-run solve via `materia.kinematics.AssemblyConstraintSolver` for\n`(fromPick, toPick)` using the current active mate kind, alignment, roll, and distance/angle."
       }
      ]
     },
@@ -9586,7 +9586,7 @@
      "name": "BlueprintQuantityInput",
      "kind": "class",
      "file": "sim/sim/blueprint/ui/src/BlueprintQuantityInput.hx",
-     "doc": "Physical-quantity parser and formatter for ADR-006 Blueprint Inspector fields.\n\nDelegates canonical unit lookups, parsing, dimension validation, and rounding to Layer 1\n`componentkit.QuantityUnits`, adding only Metric <-> Imperial UI display formatting and\nergonomic UI unit aliases (such as `lbf·ft`, `in/s`, `°`, `hp`, `oz`).",
+     "doc": "Physical-quantity parser and formatter for ADR-006 Blueprint Inspector fields.\n\nDelegates canonical unit lookups, parsing, dimension validation, and rounding to Layer 1\n`materia.component.QuantityUnits`, adding only Metric <-> Imperial UI display formatting and\nergonomic UI unit aliases (such as `lbf·ft`, `in/s`, `°`, `hp`, `oz`).",
      "fields": [
       {
        "name": "systemLabel",

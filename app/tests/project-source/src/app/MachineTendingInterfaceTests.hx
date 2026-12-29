@@ -34,6 +34,7 @@ import materia.process.session.MissionHandling;
 import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import materia.project.scene.SceneObjectData;
 import materia.robot.core.Robot;
 import materia.robot.execution.ExecutionPlanSubmission;
 import materia.robot.execution.ProcessEventValue;
@@ -42,7 +43,6 @@ import materia.robot.execution.TrajectorySegment;
 import materia.robot.model.Joint;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
-import projectkit.scene.SceneObjectData;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.CncSessionProvider;
@@ -470,14 +470,14 @@ class MachineTendingInterfaceTests {
     check(blank.motion == nativekit.sim.MotionType.Dynamic,
       "the workpiece remains a dynamic body throughout physical handling");
     final workpiece = blank;
-    var gripStart:Null<spatialkit.Transform3> = null;
-    var carryStart:Null<spatialkit.Transform3> = null;
+    var gripStart:Null<materia.spatial.Transform3> = null;
+    var carryStart:Null<materia.spatial.Transform3> = null;
     final fingerLinks = [
       mission.robot.part("project:arm/tool/gripper/fingerLeft").linkIndex,
       mission.robot.part("project:arm/tool/gripper/fingerRight").linkIndex
     ];
     final blankCorners = [for (x in [-0.03,
-      0.03]) for (y in [-0.03, 0.03]) for (z in [-0.025, 0.025]) spatialkit.Vec3(x,
+      0.03]) for (y in [-0.03, 0.03]) for (z in [-0.025, 0.025]) materia.spatial.Vec3(x,
       y,
       z)];
     // Bound seating while the support toes take the blank's load off the table. Start the
@@ -498,7 +498,7 @@ class MachineTendingInterfaceTests {
     var carryRightContacts = 0;
     var carryContactGapSteps = 0;
     var carryOtherContacts:Array<String> = [];
-    var carryStartTool:Null<spatialkit.Transform3> = null;
+    var carryStartTool:Null<materia.spatial.Transform3> = null;
     var carryActive = false;
     var stableGripSeconds = 0.0;
     var carryMotionObserved = false;
@@ -552,15 +552,15 @@ class MachineTendingInterfaceTests {
           && mission.simulation.objectCarrier(workpiece).rawValue == 0;
         final link = mission.simulation.linkPose(mission.robotIndex, toolKinematics.link);
         final toolTip = toolKinematics.tip;
-        final world_T_link = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(link.position),
-          spatialkit.Quat.fromArray(link.rotation));
-        final link_T_tcp = spatialkit.Transform3.from(spatialkit.Vec3(toolTip.x, toolTip.y, toolTip.z),
-          spatialkit.Quat(toolTip.qx, toolTip.qy, toolTip.qz, toolTip.qw));
+        final world_T_link = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(link.position),
+          materia.spatial.Quat.fromArray(link.rotation));
+        final link_T_tcp = materia.spatial.Transform3.from(materia.spatial.Vec3(toolTip.x, toolTip.y, toolTip.z),
+          materia.spatial.Quat(toolTip.qx, toolTip.qy, toolTip.qz, toolTip.qw));
         final tcp = world_T_link.compose(link_T_tcp);
         final objectPose = mission.simulation.objectPose(workpiece);
-        final world_T_object = spatialkit.Transform3.from(spatialkit.Vec3(objectPose.x, objectPose.y,
+        final world_T_object = materia.spatial.Transform3.from(materia.spatial.Vec3(objectPose.x, objectPose.y,
           objectPose.z),
-          spatialkit.Quat(objectPose.qx, objectPose.qy, objectPose.qz, objectPose.qw));
+          materia.spatial.Quat(objectPose.qx, objectPose.qy, objectPose.qz, objectPose.qw));
         final relative = tcp.inverse().compose(world_T_object);
         if (gripStart == null) gripStart = relative;
         if (objectPose.z > freeCarryCenterZ && carryStart == null) {
@@ -682,7 +682,7 @@ class MachineTendingInterfaceTests {
     // Let the next pick plan against the blank, then remove it from the target at the next
     // physics step. The real jaws should close empty and the handling skill should report failure.
     simulation.step();
-    workpiece.setPoseForNextTick(spatialkit.Transform3(3.0, 3.0, 1.0));
+    workpiece.setPoseForNextTick(materia.spatial.Transform3(3.0, 3.0, 1.0));
     final missDeadline = Present.of(simulation.activeSession()).simulationTime() + 120;
     while (mission.failure == null
       && Present.of(simulation.activeSession()).simulationTime() < missDeadline) {
@@ -1035,7 +1035,7 @@ class MachineTendingInterfaceTests {
       BenchMill.STOCK_WIDTH * generated.metresPerUnit / 2,
       BenchMill.STOCK_DEPTH * generated.metresPerUnit / 2,
       BenchMill.STOCK_HEIGHT * generated.metresPerUnit / 2);
-    blankObject.setPoseForNextTick(spatialkit.Transform3(blankCentre.x,
+    blankObject.setPoseForNextTick(materia.spatial.Transform3(blankCentre.x,
       blankCentre.y,
       blankCentre.z,
       presenceFrame.qx,

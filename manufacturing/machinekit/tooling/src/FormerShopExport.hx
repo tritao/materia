@@ -360,19 +360,19 @@ class FormerShopExport {
             [0, machining.heightMm / 2, machining.heightMm]);
         }
         final entities = sheet.drawing.entities().copy();
-        entities.push(drawingkit.dxf.DrawingEntity.Label(Text,
-          spatialkit.Vec2(0, -18),
+        entities.push(materia.drawing.dxf.DrawingEntity.Label(Text,
+          materia.spatial.Vec2(0, -18),
           2.5,
           "Stock: " + board.stock.materialSpec
           + " / " + board.stock.measuredThickness + " mm; seal all routed edges and faced surfaces"));
-        entities.push(drawingkit.dxf.DrawingEntity.Label(Text,
-          spatialkit.Vec2(0, -25),
+        entities.push(materia.drawing.dxf.DrawingEntity.Label(Text,
+          materia.spatial.Vec2(0, -25),
           2.5,
           "Sealing face IDs and bounds: former-manufacturing.json; machine and sealing qualification pending"));
-        final drawing = drawingkit.dxf.Drawing2D(entities);
+        final drawing = materia.drawing.dxf.Drawing2D(entities);
         final name = materia.tooling.ToolingIds.derive("shop-", board.id);
-        FileAccess.writeText(dir + "/" + name + ".svg", drawingkit.dxf.Svg.write(drawing));
-        FileAccess.writeText(dir + "/" + name + ".dxf", drawingkit.dxf.Dxf.write(drawing));
+        FileAccess.writeText(dir + "/" + name + ".svg", materia.drawing.dxf.Svg.write(drawing));
+        FileAccess.writeText(dir + "/" + name + ".dxf", materia.drawing.dxf.Dxf.write(drawing));
       }
     }
     FileAccess.writeText(dir + "/former-board-stock.csv",

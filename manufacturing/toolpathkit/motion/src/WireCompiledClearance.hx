@@ -4,7 +4,7 @@ import materia.motion.kinematics.WireKinematics;
 import materia.motion.planner.JointPathPolynomial;
 import materia.motion.robot.CompiledProgram;
 import materia.motion.robot.WireAxisKinematics;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 import toolpathkit.setup.Fixture;
 import toolpathkit.setup.WireSweptClearance;

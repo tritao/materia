@@ -1,6 +1,6 @@
 package toolpathkit.motion;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.PrintFeature;
 import toolpathkit.path.ToolpathProgram;

@@ -1,14 +1,14 @@
 package materia.cad.modeling;
 
-import kinematicskit.KinematicProblem;
-import kinematicskit.KinematicSolution;
-import kinematicskit.KinematicState;
-import kinematicskit.KinematicStatus;
-import kinematicskit.LevenbergMarquardt;
-import kinematicskit.solve.ConstraintDiagnosis;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
-import spatialkit.LengthUnit;
+import materia.kinematics.KinematicProblem;
+import materia.kinematics.KinematicSolution;
+import materia.kinematics.KinematicState;
+import materia.kinematics.KinematicStatus;
+import materia.kinematics.LevenbergMarquardt;
+import materia.kinematics.solve.ConstraintDiagnosis;
+import materia.spatial.LengthUnit;
 
 /** Tolerances and iteration settings shared by the assembly solvers; omitted fields take the defaults. */
 typedef AssemblySolveOptions = {

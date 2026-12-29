@@ -1,6 +1,5 @@
 package materia.arch;
 
-import drawingkit.Sheet.Viewport;
 import materia.arch.BuildingSheetInput.ViewportInput;
 import materia.arch.ServiceLayout.ServicePoint;
 import materia.bim.core.Assembly;
@@ -11,6 +10,7 @@ import materia.bim.core.Slab;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
 import materia.bim.core.WallFastening;
+import materia.drawing.Sheet.Viewport;
 import std.collections.ReadonlyArray;
 
 /** Nominal web and flange dimensions of a steel floor or ceiling framing profile in millimetres. */

@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** One tooth centred on +Y, right flank at positive X. External/internal involutes
     and the signed rolling envelope of a rounded rack cutter at the root.

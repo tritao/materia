@@ -1,9 +1,9 @@
 package materia.cad.parametric;
 
-import componentkit.Blueprint.BlueprintPort;
-import componentkit.ComponentDescriptor;
-import componentkit.TypeFamily;
-import projectkit.authoring.PurePartComponent;
+import materia.component.Blueprint.BlueprintPort;
+import materia.component.ComponentDescriptor;
+import materia.component.TypeFamily;
+import materia.project.authoring.PurePartComponent;
 import std.document.Block;
 import std.document.StructureEdit;
 import std.expression.Units;
@@ -28,7 +28,7 @@ typedef PartInterface = {
 /**
  * Self-describing `.part.hxon` component loader implementing ADR-006.
  *
- * Delegates pure-data `.part.hxon` blueprint description to `projectkit.authoring.PurePartComponent`
+ * Delegates pure-data `.part.hxon` blueprint description to `materia.project.authoring.PurePartComponent`
  * and provides lossless interface reading/editing (`readInterface`, `setInterface`) and parameter
  * application (`applyParams`) for `BlueprintCompiler`.
  */

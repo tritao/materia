@@ -2,8 +2,8 @@ package materia.process;
 
 import materia.process.skill.WeldPlan.WeldSegment;
 import materia.process.skill.WeldPlan;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** A finite joint's ends need an interior observed section. Centre the wire
  * half a projected contact radius inside each run end, retaining contact

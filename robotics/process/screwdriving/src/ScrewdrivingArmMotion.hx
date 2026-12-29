@@ -5,7 +5,7 @@ import materia.motion.program.Blend;
 import materia.motion.program.MotionOp;
 import materia.motion.program.MotionProgram;
 import materia.motion.robot.ManipulatorMotion;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Executes checked position programs with a TCP at the uncompressed bit. */
 class ScrewdrivingArmMotion implements ScrewdrivingMotion {

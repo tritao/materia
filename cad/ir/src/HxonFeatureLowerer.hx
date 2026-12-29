@@ -20,7 +20,7 @@ import materia.cad.ir.PartBodyTable.SplitBodyNames;
 import materia.cad.ir.SolidEdit;
 import materia.cad.ir.SolidEdit.RadiusStop;
 import materia.cad.ir.SolidEdit.SolidEdits;
-import componentkit.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintFeature;
 import std.document.Block;
 import std.expression.Evaluator;
 import std.expression.Value;

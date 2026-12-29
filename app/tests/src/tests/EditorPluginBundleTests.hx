@@ -42,7 +42,7 @@ import machinekit.ui.ExtrusionRenderContributor;
 import machinekit.ui.MachiningCommands;
 import machinekit.ui.StockSimulationRenderContributor;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import materia.sim.ui.RobotLaunchContributor;
 
 /** Verifies `EditorPluginBundle` immutability, isolation, factory freshness, and host wiring. */

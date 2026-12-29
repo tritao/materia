@@ -7,10 +7,10 @@ import materia.process.work.Polygon2;
 import materia.process.work.Provenance;
 import materia.process.work.WorkSurface;
 import materia.process.work.WorkSurfaceId;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 
 /**
  * Converts a CadKit planar Face into a design WorkSurface: its outer wire

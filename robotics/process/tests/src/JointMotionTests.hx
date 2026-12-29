@@ -1,7 +1,7 @@
 import materia.process.screwdriving.simulation.JointScrewdrivingMotion;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 class JointMotionTests {
   static function target(x:Float, y:Float):Transform3 return Transform3.from(Vec3(x, y, 0), Quat.identity());

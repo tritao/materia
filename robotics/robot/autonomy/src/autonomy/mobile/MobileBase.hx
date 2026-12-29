@@ -1,6 +1,6 @@
 package materia.robot.autonomy.mobile;
 
-import kinematicskit.UnicycleEnvelope;
+import materia.kinematics.UnicycleEnvelope;
 
 import materia.robot.core.JointTarget;
 import materia.robot.core.Robot;

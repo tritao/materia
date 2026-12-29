@@ -1,8 +1,8 @@
 package materia.robot.manipulation;
 
-import kinematicskit.FrameOrientation;
-import spatialkit.Quat;
-import spatialkit.Transform3;
+import materia.kinematics.FrameOrientation;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
 
 /** How `KinematicGroup.solve` runs. */
 enum abstract IkMethod(String) to String {
@@ -12,7 +12,7 @@ enum abstract IkMethod(String) to String {
   var Reaching = "reaching";
   /**
    * Hard tasks (the tool target, an exact swivel) as equalities, soft ones
-   * (a posture, a swivel preference) as well as they allow: kinematicskit's
+   * (a posture, a swivel preference) as well as they allow: materia-kinematics's
    * `PrioritizedSolver`. Chosen whenever a posture is preferred.
    */
   var Prioritized = "prioritized";

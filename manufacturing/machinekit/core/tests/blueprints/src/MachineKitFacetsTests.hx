@@ -1,4 +1,3 @@
-import componentkit.Blueprint;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.CouplingFacet;
 import machinekit.facets.LocatingKeyFacet;
@@ -6,6 +5,7 @@ import machinekit.facets.MotorDriveFacet;
 import machinekit.facets.PinnedFaceFacet;
 import machinekit.facets.PneumaticFacet;
 import machinekit.facets.WeldingFacet;
+import materia.component.Blueprint;
 import std.expression.Value;
 import std.test.Expect;
 import std.test.TestCase;

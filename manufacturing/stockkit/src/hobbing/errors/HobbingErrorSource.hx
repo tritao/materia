@@ -1,6 +1,6 @@
 package stockkit.hobbing.errors;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.hobbing.HobbingAxes;
 import stockkit.hobbing.HobbingPoseOffset;
 

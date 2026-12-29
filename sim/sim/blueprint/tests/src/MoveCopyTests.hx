@@ -6,9 +6,9 @@ import materia.cad.ui.PartMoveCopyDraft.VcbKeys;
 import haxeon.ui.core.UiKey;
 import materia.sim.blueprint.ui.BlueprintMoveCopyController;
 import materia.sim.blueprint.ui.BlueprintMoveCopyController.MoveCopyRay;
-import spatialkit.SpatialInference3D.InferenceKind;
-import spatialkit.SpatialInference3D.SnapFeature;
-import spatialkit.Vec3;
+import materia.spatial.SpatialInference3D.InferenceKind;
+import materia.spatial.SpatialInference3D.SnapFeature;
+import materia.spatial.Vec3;
 
 /** Pure Move-Copy math: drags, flush snapping, VCB entries and the pattern parameters they produce. */
 class MoveCopyTests {

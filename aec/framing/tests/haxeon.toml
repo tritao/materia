@@ -7,7 +7,7 @@ dependencies = [
   "materia-cabinetry",
   "materia-framing",
   "materia-framing-authoring",
-  "supplykit",
+  "materia-supply",
 ]
 
 [package]

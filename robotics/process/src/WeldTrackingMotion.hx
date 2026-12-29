@@ -6,9 +6,9 @@ import materia.motion.robot.ServoSession;
 import materia.process.perception.LaserSeamTracker.LaserProfileCapture;
 import materia.process.perception.LaserSeamTracker;
 import materia.robot.core.RobotCommand;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 import std.collections.ReadonlyArray;
 

@@ -1,8 +1,3 @@
-import kinematicskit.ClosureTask;
-import kinematicskit.KinematicProblem;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
-import kinematicskit.solve.JacobianCheck;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
@@ -11,6 +6,11 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.cad.modeling.AssemblyKinematics;
 import materia.cad.modeling.AssemblyState;
+import materia.kinematics.ClosureTask;
+import materia.kinematics.KinematicProblem;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
+import materia.kinematics.solve.JacobianCheck;
 
 /** Spherical, cylindrical and planar closures close real linkages, and their rows match central differences. */
 class ClosureKindsSmoke {

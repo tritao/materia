@@ -55,8 +55,8 @@ class FasteningPhaseTests {
       if (relocate) {
         final relative = owner.worldPose(controller[0].frame).inverse().compose(owner.worldPose(controller[0].screw));
         final start = owner.worldPose("work/backplate");
-        final offset = spatialkit.Transform3.from(spatialkit.Vec3(0.004, 0.003, 0.002),
-          spatialkit.Quat(0, 0, Math.sin(0.0025), Math.cos(0.0025)));
+        final offset = materia.spatial.Transform3.from(materia.spatial.Vec3(0.004, 0.003, 0.002),
+          materia.spatial.Quat(0, 0, Math.sin(0.0025), Math.cos(0.0025)));
         owner.cell.detach("work/backplate");
         owner.cell.observe("work/backplate", offset.compose(start));
         owner.planner.observationsChanged();

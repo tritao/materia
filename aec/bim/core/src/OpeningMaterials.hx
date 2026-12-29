@@ -1,6 +1,6 @@
 package materia.bim.core;
 
-import materialkit.MaterialDef;
+import materia.material.MaterialDef;
 
 /** Optional materials for the independently rendered parts of an opening. */
 struct OpeningMaterials {

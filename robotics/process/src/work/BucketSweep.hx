@@ -1,6 +1,6 @@
 package materia.process.work;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Optional design-surface clamp and planar work-region footprint bounds for `BucketSweep.apply`. */
 typedef BucketSweepOptions = {

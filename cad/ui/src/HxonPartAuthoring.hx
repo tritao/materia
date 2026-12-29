@@ -25,7 +25,7 @@ import materia.cad.sketch.edit.DimensionInput;
 import materia.cad.threads.Threads;
 import materia.cad.ui.HxonDocumentSession.HxonSceneNode;
 import materia.cad.ui.SheetCornerReliefDraft.SheetCornerFrame;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import std.document.StructureEdit;
 import std.expression.Value;

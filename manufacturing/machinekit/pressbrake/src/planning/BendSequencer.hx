@@ -4,7 +4,7 @@ import machinekit.pressbrake.planning.GripCandidateResult.GripAccepted;
 import machinekit.pressbrake.planning.GripCandidateResult.GripRejected;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.process.BendProcess;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Deterministic best-first search over checked finite setups and authored wall grips. */
 class BendSequencer {

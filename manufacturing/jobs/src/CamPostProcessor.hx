@@ -1,7 +1,7 @@
 package materia.jobs;
 
-import componentkit.extensions.DocumentKindContribution.CycleTimeEstimate;
-import componentkit.extensions.ExtensionCapability;
+import materia.component.extensions.DocumentKindContribution.CycleTimeEstimate;
+import materia.component.extensions.ExtensionCapability;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.jobs.MachiningJobExtension.MachiningJobExplicitOperation;
 import materia.jobs.MachiningJobExtension.MachiningJobExplicitTool;

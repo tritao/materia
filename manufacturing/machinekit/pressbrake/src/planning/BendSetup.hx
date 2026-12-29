@@ -9,7 +9,7 @@ import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetBounds;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.process.BendProcess;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Single-bend setup specification against one installed press station. */
 typedef BendSetupRequest = {

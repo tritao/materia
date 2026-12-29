@@ -9,7 +9,7 @@ import machinekit.robotics.EndEffectorFrames;
 import materia.robot.material.LoadLimits;
 import materia.robot.material.Payload;
 import materia.robot.model.Link;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 
 /** Maps a complete MachineKit mass rollup into RobotKit's SI conventions. */
 class MachineAssemblyMassBridge {

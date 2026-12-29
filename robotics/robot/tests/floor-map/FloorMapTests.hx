@@ -3,7 +3,7 @@ import materia.robot.navigation.Costmap2;
 import materia.robot.navigation.FloorMap;
 import materia.robot.navigation.FloorMap.FloorBox;
 import materia.robot.navigation.OccupancyCell;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 class FloorMapTests {
   static var assertions:Int = 0;

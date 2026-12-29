@@ -46,7 +46,7 @@ import materia.robot.tool.ChannelToolAdapter;
 import materia.robot.tool.SimulatedSprayer;
 import materia.robot.world.RobotWorld;
 import materia.robot.worldd.WorldHost;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Equality;
 import std.Int64;
 import std.wire.MessagePack;

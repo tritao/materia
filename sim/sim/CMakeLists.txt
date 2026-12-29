@@ -16,7 +16,7 @@ option(NK_BUILD_EXAMPLES "Build SimKit examples" ON)
 option(NKSIM_BUILD_MUJOCO "Build the MuJoCo backend" ON)
 option(NK_SIM_MUJOCO_USE_VENDORED "Use SimKit's pinned MuJoCo checkout" ON)
 
-set(NKSIM_SCENEKIT_DIR "${MATERIA_ROOT}/core/scenekit" CACHE PATH
+set(NKSIM_SCENEKIT_DIR "${MATERIA_ROOT}/core/scene" CACHE PATH
     "Path to the SceneKit source checkout")
 set(NKSCENE_NATIVEKIT_DIR "${MATERIA_ROOT}/haxeon/vendor/nativekit" CACHE PATH
     "Path to the NativeKit source checkout")

@@ -1,0 +1,4 @@
+rootPackage = "materia.spatial"
+
+[package]
+name = "materia-spatial"

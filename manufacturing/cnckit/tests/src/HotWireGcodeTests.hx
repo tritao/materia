@@ -3,7 +3,7 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.hotwire.HotWireFlavour;
 import cnckit.hotwire.HotWireSettings;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.path.RuledGeometry;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;

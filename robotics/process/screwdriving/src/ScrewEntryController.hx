@@ -3,7 +3,7 @@ package materia.process.screwdriving;
 import materia.motion.kinematics.Twist6;
 import materia.motion.robot.CartesianAdmittance;
 import materia.robot.spatial.Wrench3;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 enum ScrewEntryPhase {
   /** Free descent at the approach speed, holding the lateral target. */

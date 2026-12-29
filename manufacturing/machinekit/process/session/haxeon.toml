@@ -1,19 +1,19 @@
 rootPackage = "machinekit.process"
 dependencies = [
-  "kinematicskit",
+  "materia-kinematics",
   "materia-motion",
   "materia-motion-robot",
   "materia-process",
   "materia-process-session",
+  "materia-project",
   "materia-robot-autonomy",
   "materia-robot-core",
   "materia-robot-sim",
+  "materia-scene",
   "materia-sensor-laser",
   "materia-sensor-render",
   "materia-sim",
-  "projectkit",
-  "scenekit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

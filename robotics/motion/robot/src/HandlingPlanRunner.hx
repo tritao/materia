@@ -11,9 +11,9 @@ import materia.motion.program.MoveTarget;
 import materia.robot.core.Robot;
 import materia.robot.execution.FiredProcessEvent;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Optional approach, speed, dwell and gripper parameters for `HandlingPlanRunner`. */
 typedef HandlingMotionParams = {

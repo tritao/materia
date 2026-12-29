@@ -1,7 +1,7 @@
 package materia.robot.perception;
 
-import spatialkit.Pose2;
-import spatialkit.Transform3;
+import materia.spatial.Pose2;
+import materia.spatial.Transform3;
 
 /** Typed detector result for one fiducial pose in its camera frame. */
 class FiducialMarkerObservation {

@@ -5,7 +5,7 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import camkit.foam.RuledProfiles.ProfileSync;
 import camkit.foam.Ruledness.RulednessReport;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.GeometryTools;

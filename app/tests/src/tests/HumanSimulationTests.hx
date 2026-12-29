@@ -4,8 +4,8 @@ import app.EditorApp;
 import app.Present;
 import haxeon.ui.FontCollection;
 import materia.sim.ui.TwoRobotSetupScript;
+import materia.spatial.Transform3;
 import nativekit.sim.SimSession;
-import spatialkit.Transform3;
 
 /** A humanoid character preview takes part in the application simulation as a person. */
 class HumanSimulationTests {

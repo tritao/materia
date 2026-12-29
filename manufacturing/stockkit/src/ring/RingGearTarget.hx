@@ -2,7 +2,7 @@ package stockkit.ring;
 
 import gearkit.GearSpec;
 import gearkit.ToothProfile;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Samples an ideal, undeformed spur gear on an existing ring lattice.
     Only angular crossings are solved; there is no angular tessellation error. */

@@ -1,7 +1,7 @@
 import materia.process.screwdriving.simulation.KinematicScrewdrivingMotion;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 class KinematicMotionTests {
   static function point(x:Float):Transform3 return Transform3.from(Vec3(x, 0, 0), Quat.identity());

@@ -36,7 +36,7 @@ import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.sim.ui.SimulationControlSurface;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.sim.ui.SimulationControlSurface.MachineProcessReport;
-import projectkit.scene.ProgramErrorMessage;
+import materia.project.scene.ProgramErrorMessage;
 import std.Diffable;
 import std.Equatable;
 import std.Observable;

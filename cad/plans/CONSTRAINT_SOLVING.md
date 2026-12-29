@@ -10,7 +10,7 @@ The solving itself mostly exists and stays:
 | Where | Solves | Unknowns | Jacobian | Diagnosis today |
 |---|---|---|---|---|
 | `cad/src/sketch/SketchSolver.hx` | 2D sketches | point x/y, radii | forward differences (`jacobian`, step `1e-6 × scale`), dense normal equations | rank by Gaussian elimination with an absolute tolerance; DOF = variables − rank; `redundantIds` drops each constraint and re-ranks, so every member of a dependency group is listed and separate groups merge into one flat list; `conflicting` = stationary residual |
-| `cad/src/modeling/AssemblyLoopSolver.hx` → `kinematicskit.LevenbergMarquardt` + `ClosureTask` | assembly closures | selected tree-joint coordinates | analytic | `freeDofs` (rank), `conflicting` / `limit-blocked` / `nonconvergent`, unsatisfied closure IDs; no redundancy report |
+| `cad/src/modeling/AssemblyLoopSolver.hx` → `materia.kinematics.LevenbergMarquardt` + `ClosureTask` | assembly closures | selected tree-joint coordinates | analytic | `freeDofs` (rank), `conflicting` / `limit-blocked` / `nonconvergent`, unsatisfied closure IDs; no redundancy report |
 | — | assembly mates (placement) | — | — | — |
 
 What is wrong is the diagnosis. One number (the Jacobian's rank at the
@@ -20,12 +20,12 @@ that happen to be collinear) although the design did not change. And the
 dependent coordinates of a loop are hand-listed by every caller.
 
 Read first:
-1. `kinematicskit/plans/KINEMATICS.md`: the kit, its decisions (KK-D4
+1. `kinematics/plans/KINEMATICS.md`: the kit, its decisions (KK-D4
    closures are never FK edges, KK-D6 solvers never mutate inputs, KK-D11
    solver roles).
 2. Code: the files in the table, plus `AssemblyState.hx`,
    `AssemblyKinematics.hx`, `AssemblyDrag.hx`, `SketchSession.hx`,
-   `projectkit/src/materia/assembly/AssemblyDefinition.hx`, and
+   `project/src/materia/assembly/AssemblyDefinition.hx`, and
    `app/src/ProjectDocumentSession.hx` (`assemblyDependentJoints`,
    `evaluateAssemblyConfigurationState`).
 3. Background (reference only, nothing to vendor):
@@ -45,7 +45,7 @@ whenever this plan turns out to be wrong.
 
 - **CS-D1 — No new solver library.** No Ceres, no symbolic code generation,
   no native sketch solver. Problems are small (sketches: tens to low
-  hundreds of variables; kinematics: 6–50), kinematicskit already has
+  hundreds of variables; kinematics: 6–50), materia-kinematics already has
   analytic Jacobians, and every consumer here is Haxe. The slowness that
   exists is algorithmic (finite differences, dense O(n³)) and is fixed in
   Haxe. Revisit only for (a) a native real-time consumer, or (b) a measured
@@ -78,7 +78,7 @@ whenever this plan turns out to be wrong.
 - **CS-D7 — One diagnosis module, in CadKit.** Every consumer (sketch, loop
   solver, mate solver) is in CadKit, so `cadkit.solve.ConstraintDiagnosis`
   lives there, over plain inputs (row-major Jacobian, row owner IDs,
-  residuals, protected owners). kinematicskit stays kinematics; it keeps its
+  residuals, protected owners). materia-kinematics stays kinematics; it keeps its
   own `freeDofs` for IK callers.
 - **CS-D8 — Drivers are design data.** Whether a joint is an input (a
   cylinder, a motor) is a property of the mechanism, so it lives in
@@ -89,7 +89,7 @@ whenever this plan turns out to be wrong.
   have coordinates and break saved states and motion tracks (keyed by joint
   ID). The builder/editor assigns `Closure` when a new joint closes a loop.
 - **CS-D10 — Mates are residuals on the existing solver.** A mate is a
-  kinematicskit task between two frames; its unknowns are the floating roots
+  materia-kinematics task between two frames; its unknowns are the floating roots
   (K5 `RootMotion.Floating`) plus any joint coordinates it reaches. No
   separate SE(3) solver. Mates never become FK edges.
 - **CS-D11 — Branch choices live in the constraint.** Tangent side and
@@ -116,9 +116,9 @@ cad/tests/
   DiagnosisInvarianceSmoke.hx
   JacobianCheckSmoke.hx
   fixtures: sketches and assemblies listed in C0
-kinematicskit/haxe/kinematicskit/
+kinematics/haxe/kinematicskit/
   MateTask.hx                (C4) plus closure kinds (C3)
-projectkit/src/materia/assembly/
+project/src/materia/assembly/
   AssemblyDefinition.hx      driven flag (C3), mates (C4)
 ```
 
@@ -206,7 +206,7 @@ Do:
 3. Automatic closure role (CS-D9) in `AssemblyModel` and the editor's joint
    creation.
 4. Closure kinds Spherical (point only), Cylindrical (axis line only),
-   Planar (plane contact): kinematicskit `ClosureKind` + `ClosureTask`
+   Planar (plane contact): materia-kinematics `ClosureKind` + `ClosureTask`
    rows, native parity where closures exist natively, and the MuJoCo mapping
    in `AssemblySimulationBridge` / `Simulation`.
 
@@ -224,10 +224,10 @@ Do:
    (coincident, coaxial, planar, parallel, perpendicular, distance, angle,
    lock), two connector references, value, optional flip. Codec, validation,
    nested-assembly flattening.
-2. `MateTask` kinds in kinematicskit (residual + analytic rows between two
+2. `MateTask` kinds in materia-kinematics (residual + analytic rows between two
    frames), each checked by `JacobianCheck`.
 3. `AssemblyMateSolver` (CadKit): floating roots for unplaced occurrences +
-   reachable joint coordinates, kinematicskit LM, `ConstraintDiagnosis`
+   reachable joint coordinates, materia-kinematics LM, `ConstraintDiagnosis`
    report. Output written to `initialPose` (design) or `rootPoses` (state).
 4. B-rep references: a mate may name a face/edge via
    `PersistentReference`; resolved to a frame before solving.
@@ -345,8 +345,8 @@ branch `loop-flow-stores`), which had broken toolpathkit's
   dependency groups themselves (e.g. `top-length,v0,v1,width`).
   New fixture `touching-circles-exact` (authored on the singular pose)
   reports `redundant dof=1`: the CS-D6 target, recorded in `KNOWN`.
-- `SketchEditBenchmark` (script fixed: it lacked the projectkit and
-  kinematicskit roots): solve p50 75 → 28 ms, document recompute
+- `SketchEditBenchmark` (script fixed: it lacked the materia-project and
+  materia-kinematics roots): solve p50 75 → 28 ms, document recompute
   190 → 122 ms, since one QR replaces a rank computation per constraint.
 - CamKit (12223 assertions) passes on the new solver.
 
@@ -543,9 +543,9 @@ Profiled 20 drag steps (width +0.01 each, seeded) at 1000 points:
   keeping it as an override is less disruptive and costs nothing.) The app
   compiles; its native tests were not run (none exercise this path).
 - Also fixed on main's current haxeon pin: haxeon now decodes `\x`
-  escapes (3d205e9e), so projectkit's three `indexOf("\x00")` checks became
+  escapes (3d205e9e), so materia-project's three `indexOf("\x00")` checks became
   NUL string constants, which HashLink rejects ("HashLink String cannot
-  contain NUL"), breaking every build that includes projectkit. They had
+  contain NUL"), breaking every build that includes materia-project. They had
   never worked (they looked for the text "x00"); `AssemblyCodec.containsNul`
   checks by character code.
 
@@ -557,12 +557,12 @@ Profiled 20 drag steps (width +0.01 each, seeded) at 1000 points:
   closure IDs. A planar four-bar's revolute closure shows
   `redundant(pin)-3` (its out-of-plane rows); the excavator's four closures
   are all consistent-redundant, none conflicting.
-- Status: kinematicskit's LM calls a stop stationary only below
+- Status: materia-kinematics's LM calls a stop stationary only below
   1e-10 (1 + ‖J‖‖r‖), and a large-residual (unclosable) loop approaches its
   least-squares pose only linearly, so it ran out of iterations. The
   unclosable four-bar ends with ‖Jᵀr‖/‖J‖‖r‖ ≈ 1.15e-6; unfinished solves sit
   at 0.1–0.9. CadKit now reports an iteration-limit stop with that ratio
-  ≤ 1e-4 as `conflicting` (kinematicskit's own status, which RobotKit uses,
+  ≤ 1e-4 as `conflicting` (materia-kinematics's own status, which RobotKit uses,
   is unchanged).
 - The invariance suite's `KNOWN` list is now empty.
 - Not done here: the inspector does not show the report yet (the API
@@ -592,10 +592,10 @@ Profiled 20 drag steps (width +0.01 each, seeded) at 1000 points:
 
 ### C3.5 — Spherical, cylindrical and planar closures (2026-10-01)
 
-- kinematicskit `ClosureKind` Spherical (3 position rows), Cylindrical (the
+- materia-kinematics `ClosureKind` Spherical (3 position rows), Cylindrical (the
   existing transverse-position and axis rows) and Planar (distance of B's
   origin along A's normal, exact derivative a·(v_B − v_A) + (a × d)·ω_A, plus
-  the normal-parallel rows). Haxe only: native kinematicskit has no closures.
+  the normal-parallel rows). Haxe only: native materia-kinematics has no closures.
 - `AssemblyJointType` spherical/cylindrical/planar, valid only as closures
   (they have more than one coordinate); `AssemblyModel` records them as
   closures; `AssemblyState.closureResiduals` measures each kind.
@@ -609,13 +609,13 @@ Profiled 20 drag steps (width +0.01 each, seeded) at 1000 points:
 - Found, left as is: the existing Prismatic closure has the same 4 rows as
   Cylindrical, so it does not hold the twist about its axis. Fixing it
   changes behaviour the MuJoCo mapping relies on; do it with that mapping.
-- kinematicskit (181), CadBridge (129) and MachineKit pass.
+- materia-kinematics (181), CadBridge (129) and MachineKit pass.
 
-### Pre-C4 cleanup 1–2: stationarity in kinematicskit; one tolerance policy (2026-10-01)
+### Pre-C4 cleanup 1–2: stationarity in materia-kinematics; one tolerance policy (2026-10-01)
 
 - `LevenbergMarquardt` calls a stop stationary when ‖Jᵀe‖ <= 1e-4 ‖J‖‖e‖
   (`STATIONARY_RATIO`, plus the old absolute floor), so an unclosable loop is
-  `Conflicting` from kinematicskit itself; the CadKit-side ratio test from
+  `Conflicting` from materia-kinematics itself; the CadKit-side ratio test from
   C3.2 is gone. The limit-blocked test keeps the strict threshold.
   `Manipulator` only reads `Converged`, and no RobotKit/MotionKit test
   asserts a failure label.
@@ -685,7 +685,7 @@ Profiled 20 drag steps (width +0.01 each, seeded) at 1000 points:
 
 ### C4.1–C4.2 — Mate schema; mates as closure rows (2026-10-01)
 
-- Decision change: mates compile to kinematicskit closures instead of a
+- Decision change: mates compile to materia-kinematics closures instead of a
   separate `MateTask` (a closure already is a frame-frame equality with
   analytic rows, diagnosis and FD tests). Coincident → Spherical, coaxial →
   Cylindrical, lock → Fixed, planar → Planar (now with an offset `value`);
@@ -701,7 +701,7 @@ Profiled 20 drag steps (width +0.01 each, seeded) at 1000 points:
   the field only when there are mates); the codec validates ids (distinct
   from joints), kinds, connectors, values (distance/angle need one; distance
   ≥ 0).
-- **Found:** kinematicskit's LM damps Marquardt-style (λ·diag JᵀJ). For an
+- **Found:** materia-kinematics's LM damps Marquardt-style (λ·diag JᵀJ). For an
   under-determined problem, which a mate on a free part always is, JᵀJ is
   rank-deficient and a column with a small gradient gets a huge step that the
   step clamp then shrinks to nothing: a single distance mate over six free
@@ -726,7 +726,7 @@ Profiled 20 drag steps (width +0.01 each, seeded) at 1000 points:
 - Output: `AssemblyMateSolveResult.state(definition)` (root poses + reached
   coordinates) for a configuration, or `AssemblyMateSolver.place` to bake
   the placement into initial poses and joint defaults (non-nested only).
-- kinematicskit: `setActiveDofs([])` is allowed (a problem may move only
+- materia-kinematics: `setActiveDofs([])` is allowed (a problem may move only
   roots).
 - `MateSolverSmoke`: planar + coaxial seats a motor leaving one turn free;
   a lock places it fully on its target; contradicting planar offsets are
@@ -843,7 +843,7 @@ Profiled 20 drag steps (width +0.01 each, seeded) at 1000 points:
    - Checked when an assembly is written to a document and again when it is
      reframed.
 6. **Geometric connectors live in the assembly record.**
-   - `AssemblyConnector.reference` is an opaque string. projectkit only
+   - `AssemblyConnector.reference` is an opaque string. materia-project only
      validates it as text, so the codec, the flattener and the solvers
      handle these connectors by name like any other.
    - `frame` holds the last resolved frame.

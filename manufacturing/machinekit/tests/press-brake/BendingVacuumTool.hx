@@ -14,9 +14,9 @@ import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifactSuction;
 import materia.project.SceneArtifactSuction.SuctionModels;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** One inlet and four separately connected vacuum outlets, all on the same physical gallery. */
 class BendingVacuumManifold extends MachineComponent {

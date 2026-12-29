@@ -1,6 +1,6 @@
 entry = "SketchBenchmarks"
 sourceRoots = ["benchmarks", "examples/modeling"]
-dependencies = ["drawingkit", "materia-cad", "materialkit", "projectkit"]
+dependencies = ["materia-cad", "materia-drawing", "materia-material", "materia-project"]
 
 [package]
 name = "materia-cad-benchmarks"

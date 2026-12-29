@@ -2,7 +2,7 @@ package materia.cad.ui;
 
 import app.core.ui.PerspectiveCamera;
 import materia.cad.parametric.ShapeSnapIndex;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** The `ShapeSnapIndex` of the open part in part millimetres, made again for each revision. */
 class PartSnapGeometry {

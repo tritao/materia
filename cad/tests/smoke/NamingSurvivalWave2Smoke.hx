@@ -6,9 +6,9 @@ import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.parametric.BlueprintCompiler.ResolvedPort;
 import materia.cad.parametric.BlueprintCompiler.TopologyAnchorStatus;
-import componentkit.Blueprint;
-import componentkit.Blueprint.TopologyKind;
-import componentkit.Blueprint.TopologySelector;
+import materia.component.Blueprint;
+import materia.component.Blueprint.TopologyKind;
+import materia.component.Blueprint.TopologySelector;
 import materia.cad.parametric.PartComponent;
 
 /**

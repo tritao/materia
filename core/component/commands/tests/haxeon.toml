@@ -1,0 +1,5 @@
+rootPackage = "materia.component.commands.tests"
+dependencies = ["materia-component-commands", "materia-component-extensions"]
+
+[package]
+name = "materia-component-commands-tests"

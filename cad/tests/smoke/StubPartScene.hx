@@ -9,7 +9,7 @@ import materia.cad.ui.SketchEditController;
 import haxeon.ui.properties.PropertyDescriptor;
 import nativekit.scene.GeometryData;
 import NativeKitScene.NksceneVertexSemantic;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /** A headless part scene: it holds one face pick and the last mesh it was given, and ignores everything else. */
 class StubPartScene implements CadPartSceneSurface {

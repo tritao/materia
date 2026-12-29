@@ -5,7 +5,6 @@ import TendingElectricAccessSupport.AccessStation;
 import TendingElectricRecords;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.control.DigitalSensor;
@@ -14,10 +13,11 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Part;
+import materia.collision.native.NativeCollisionWorld;
 import materia.project.SceneArtifact;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.Frame;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Bounded, independent access study. Stored pneumatic layout supplies placement only, never collision answers. */
 class TendingElectricAccess {
@@ -285,7 +285,7 @@ class TendingElectricAccess {
       for (o in ts.definition.occurrences) {
         final rendered = TendingElectricAccessSupport.find(tool, o.definition);
         final geometry = o.id.endsWith("blank-60")
-          ? collisionkit.CollisionGeometry.Convex(spatialkit.ConvexHullVertices.fromMesh(rendered.vertices,
+          ? materia.collision.CollisionGeometry.Convex(materia.spatial.ConvexHullVertices.fromMesh(rendered.vertices,
           rendered.vertexCount)) : TendingElectricAccessSupport.mesh(rendered);
         final object = world.add(toolBody, TendingElectricAccessSupport.cp(ts.worldPose(o.id)), geometry);
         names.set(object, "tool/" + o.id);
@@ -301,7 +301,7 @@ class TendingElectricAccess {
         }
         else {
           final rendered = TendingElectricAccessSupport.find(fixtureScene, o.definition);
-          pieces = d.collisionHulls == null ? [spatialkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
+          pieces = d.collisionHulls == null ? [materia.spatial.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
             rendered.vertexCount,
             0.001,
             0.001).vertices] : materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, p);
@@ -329,7 +329,7 @@ class TendingElectricAccess {
           }
           else {
             final rendered = TendingElectricAccessSupport.find(armScene, o.definition);
-            pieces = d.collisionHulls == null ? [spatialkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
+            pieces = d.collisionHulls == null ? [materia.spatial.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
               rendered.vertexCount,
               0.001,
               0.001).vertices] : materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, p);

@@ -1,6 +1,6 @@
 package nativekit.sim;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Creation-time physical description, independent of later geometry changes.
     Applying it restores properties, while native pose/twist and reset poses

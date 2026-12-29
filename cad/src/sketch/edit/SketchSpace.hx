@@ -2,7 +2,7 @@ package materia.cad.sketch.edit;
 
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 
 /**
   Where a sketch is in the scene: sketch coordinates, in the sketch's unit,

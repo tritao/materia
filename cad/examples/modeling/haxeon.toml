@@ -1,7 +1,7 @@
 entry = "ProceduralExcavatorPreview"
 sources = ["ProceduralExcavator.hx", "ProceduralExcavatorAssembly.hx", "ProceduralExcavatorPreview.hx"]
 sourceRoots = ["."]
-dependencies = ["materia-cad", "projectkit"]
+dependencies = ["materia-cad", "materia-project"]
 
 [package]
 name = "procedural-excavator-example"

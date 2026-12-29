@@ -2,7 +2,7 @@ import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Vector;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.CutFrame;
 import stockkit.CutMoves;
 import stockkit.Stock;

@@ -25,9 +25,9 @@ import materia.process.session.MissionHandling;
 import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import materia.project.scene.ProjectSceneId;
 import materia.robot.core.Robot;
 import materia.robot.execution.ProcessEventValue;
-import projectkit.scene.ProjectSceneId;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.CncSessionProvider;
@@ -130,7 +130,7 @@ class MachineTendingProductionTests {
         final blankPart = mission.assemblyParts.get("project:infeed/blank-0-0");
         final center = blankPart.center;
         final at = AssemblyFrames.transformPoint(seat, center[0], center[1], center[2]);
-        freeBlank.setPoseForNextTick(spatialkit.Transform3(at.x,
+        freeBlank.setPoseForNextTick(materia.spatial.Transform3(at.x,
           at.y,
           at.z + 0.001,
           seat.qx,
@@ -144,8 +144,8 @@ class MachineTendingProductionTests {
         for (_ in 0...100) nativeSession.step();
         final after = mission.handling.partFrame("infeed/blank-0-0");
         final jawTravel = cnc.robot.runtime.snapshot().q.get(drive.joint) - openJaw;
-        final normal = spatialkit.Quat(after.qx,
-          after.qy, after.qz, after.qw).conjugate().rotate(spatialkit.Vec3(0,
+        final normal = materia.spatial.Quat(after.qx,
+          after.qy, after.qz, after.qw).conjugate().rotate(materia.spatial.Vec3(0,
           0,
           1));
         println('vise contact seating: before=${[before.x,before.y,before.z,before.qx,before.qy,before.qz,before.qw]} '
@@ -217,7 +217,7 @@ class MachineTendingProductionTests {
       final blankVisuals = simulation.capturePresentationSnapshot().environment;
       final blankPose = [for (entry in blankVisuals) if (entry.id == "project:infeed/blank-0-0") entry];
       if (blankPose.length != 1) throw "Tending cell could not capture its initial blank pose";
-      final originalBlank = spatialkit.Transform3(blankPose[0].position[0],
+      final originalBlank = materia.spatial.Transform3(blankPose[0].position[0],
         blankPose[0].position[1],
         blankPose[0].position[2],
         blankPose[0].rotation[0],
@@ -323,8 +323,8 @@ class MachineTendingProductionTests {
           && cnc.completedStocks.length == 0,
           "The startup route reaches machining readiness with the door closed and the gripper empty");
         final placed = mission.handling.partFrame("infeed/blank-0-0");
-        final stockAxis = spatialkit.Quat(placed.qx,
-          placed.qy, placed.qz, placed.qw).conjugate().rotate(spatialkit.Vec3(0,
+        final stockAxis = materia.spatial.Quat(placed.qx,
+          placed.qy, placed.qz, placed.qw).conjugate().rotate(materia.spatial.Vec3(0,
           0,
           1));
         check(stockAxis.z >= 1 - 1e-6,
@@ -334,7 +334,7 @@ class MachineTendingProductionTests {
         session.dispose();
         return;
       }
-      blank.setPoseForNextTick(spatialkit.Transform3(3.0, 3.0, 3.0));
+      blank.setPoseForNextTick(materia.spatial.Transform3(3.0, 3.0, 3.0));
       check(simulation.emergencyStopRobot(mission.robotId()),
         "the tending cell accepts a targeted emergency stop for its robot");
       for (_ in 0...5) {
@@ -420,7 +420,7 @@ class MachineTendingProductionTests {
       check(closeRequested && mission.stepIndex == firstPick && mission.failure == null,
         'the missing-grasp injection waits for the real close command after planning '
         + '(failure=${mission.failure}, ticks=$closeTicks/$retryLimit)');
-      blank.setPoseForNextTick(spatialkit.Transform3(3.0, 3.0, 3.0));
+      blank.setPoseForNextTick(materia.spatial.Transform3(3.0, 3.0, 3.0));
       for (_ in 0...retryLimit) {
         if (mission.failure != null) break;
         simulation.step();
@@ -454,7 +454,7 @@ class MachineTendingProductionTests {
       final carriedVisuals = simulation.capturePresentationSnapshot().environment;
       final carriedPose = [for (entry in carriedVisuals) if (entry.id == "project:infeed/blank-0-0") entry];
       if (carriedPose.length != 1) throw "The first blank disappeared before the part-drop fault check";
-      final beforeDrop = spatialkit.Transform3(carriedPose[0].position[0],
+      final beforeDrop = materia.spatial.Transform3(carriedPose[0].position[0],
         carriedPose[0].position[1],
         carriedPose[0].position[2],
         carriedPose[0].rotation[0],
@@ -467,13 +467,13 @@ class MachineTendingProductionTests {
       if (gripperFrame == null) throw "The first gripper has no TCP for part-drop recovery";
       final recoveredPhysics = simulation.simulation;
       if (recoveredPhysics == null) throw "Part-drop recovery has no physical simulation";
-      function gripperTcpPose():spatialkit.Transform3 {
+      function gripperTcpPose():materia.spatial.Transform3 {
         final link = Present.of(recoveredPhysics).linkPose(gripperPart.robotIndex, gripperPart.linkIndex);
-        return spatialkit.Transform3.fromArrays(link.position,
-          link.rotation).compose(spatialkit.Transform3.fromArrays(Present.of(gripperFrame).position,
+        return materia.spatial.Transform3.fromArrays(link.position,
+          link.rotation).compose(materia.spatial.Transform3.fromArrays(Present.of(gripperFrame).position,
           Present.of(gripperFrame).rotation));
       }
-      final blankBeforeDrop = spatialkit.Transform3.fromArrays([beforeDrop.x, beforeDrop.y, beforeDrop.z],
+      final blankBeforeDrop = materia.spatial.Transform3.fromArrays([beforeDrop.x, beforeDrop.y, beforeDrop.z],
         [beforeDrop.qx, beforeDrop.qy, beforeDrop.qz, beforeDrop.qw]);
       final gripperToBlank = gripperTcpPose().inverse().compose(blankBeforeDrop);
       mission.robot.runtime.writeDigitalOutput(DualArmGripperTool.TOOL_CHANNEL_A, false);
@@ -498,7 +498,7 @@ class MachineTendingProductionTests {
       // A stopped arm has moved during its controlled stop. Reseat the operator-
       // recovered blank at the current TCP using its measured grasp transform.
       final restoredBlank = gripperTcpPose().compose(gripperToBlank);
-      blank.setPoseForNextTick(spatialkit.Transform3(restoredBlank.translation().x,
+      blank.setPoseForNextTick(materia.spatial.Transform3(restoredBlank.translation().x,
         restoredBlank.translation().y,
         restoredBlank.translation().z,
         restoredBlank.rotation().x,
@@ -524,7 +524,7 @@ class MachineTendingProductionTests {
         // The operator supports the recovered blank while closing the jaws.
         // Entering the width switch's band alone does not establish a grasp.
         if (settledGripSeconds == 0.0) {
-          blank.setPoseForNextTick(spatialkit.Transform3(restoredBlank.translation().x,
+          blank.setPoseForNextTick(materia.spatial.Transform3(restoredBlank.translation().x,
             restoredBlank.translation().y,
             restoredBlank.translation().z,
             restoredBlank.rotation().x,
@@ -639,7 +639,7 @@ class MachineTendingProductionTests {
       // cylinder must meet real contact and fail to reach the open limit switch.
       final doorStop = jammedSession.createObject(nativekit.sim.MotionType.Static,
         nativekit.sim.SimShape.box(stopHalf[0], stopHalf[1], stopHalf[2]),
-        spatialkit.Transform3(stopCenter[0],
+        materia.spatial.Transform3(stopCenter[0],
         stopCenter[1],
         stopCenter[2],
         doorFrame.rotation[0],
@@ -779,14 +779,14 @@ class MachineTendingProductionTests {
       final seatedImages = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id
         == "project:infeed/blank-0-0") entry];
       if (seatedImages.length != 1) throw "The first blank has no physical vise pose for clamp recovery";
-      final seatedPose = spatialkit.Transform3(seatedImages[0].position[0],
+      final seatedPose = materia.spatial.Transform3(seatedImages[0].position[0],
         seatedImages[0].position[1],
         seatedImages[0].position[2],
         seatedImages[0].rotation[0],
         seatedImages[0].rotation[1],
         seatedImages[0].rotation[2],
         seatedImages[0].rotation[3]);
-      blank.setPoseForNextTick(spatialkit.Transform3(3.0, 3.0, 3.0));
+      blank.setPoseForNextTick(materia.spatial.Transform3(3.0, 3.0, 3.0));
       for (_ in 0...30) {
         if (mission.failure != null) break;
         simulation.step();
@@ -827,7 +827,7 @@ class MachineTendingProductionTests {
       var fourthOutfeedTime = 0.0;
       // MT13 removed the presence heads. Measure physical occupancy independently of camera registration,
       // using the real pocket frames and the free workpiece collision bodies.
-      final outfeedVolumes:Array<{pose:spatialkit.Transform3, half:Array<Float>}> = [];
+      final outfeedVolumes:Array<{pose:materia.spatial.Transform3, half:Array<Float>}> = [];
       for (step in mission.mission.steps) {
         final at = step.at;
         if (step.kind != "place" || at == null || !at.occurrence.startsWith("outfeedTray/")) continue;
@@ -838,7 +838,7 @@ class MachineTendingProductionTests {
         final centre = AssemblyFrames.compose(seat,
           AssemblyFrames.translation(0, 0, BenchMill.STOCK_HEIGHT * scale / 2));
         outfeedVolumes.push({
-          pose: spatialkit.Transform3(centre.x, centre.y, centre.z, centre.qx, centre.qy, centre.qz, centre.qw),
+          pose: materia.spatial.Transform3(centre.x, centre.y, centre.z, centre.qx, centre.qy, centre.qz, centre.qw),
           half: [
             BenchMill.STOCK_WIDTH * scale * 0.45,
             BenchMill.STOCK_DEPTH * scale * 0.45,

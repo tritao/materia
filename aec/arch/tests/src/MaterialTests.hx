@@ -1,6 +1,6 @@
 import materia.arch.MaterialLibrary;
 import materia.arch.Plan;
-import materialkit.MaterialProperties;
+import materia.material.MaterialProperties;
 import std.test.Expect;
 
 @:test function sharedMaterials():Void {

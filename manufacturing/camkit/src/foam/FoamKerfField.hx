@@ -1,6 +1,6 @@
 package camkit.foam;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.foam.WireKerf;
 import toolpathkit.geometry.PathGeometry;

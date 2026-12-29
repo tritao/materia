@@ -50,7 +50,7 @@ class StraightCurveReview {
     final zeros = [for (_ in rows) [for (_ in 0...6) 0.0]];
     final curve = JointPathSamples(knots, rows, zeros, zeros);
     final builder = materia.robot.collision.CollisionSceneBuilder(arm, rows[0], "straight-cycle", 0.0005);
-    final clearance = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
+    final clearance = builder.clearance(() -> materia.collision.native.NativeCollisionWorld());
     var proof:Null<JointCurveClearance> = null;
     var clear = false;
     var error:Null<String> = null;

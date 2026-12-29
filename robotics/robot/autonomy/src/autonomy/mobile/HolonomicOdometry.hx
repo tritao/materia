@@ -1,7 +1,7 @@
 package materia.robot.autonomy.mobile;
 
 import materia.robot.core.RobotSnapshot;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 
 /**

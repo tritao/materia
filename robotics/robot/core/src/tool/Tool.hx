@@ -1,7 +1,7 @@
 package materia.robot.tool;
 
 import materia.robot.model.CollisionShape;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * A tool mounted at a manipulator's flange. `flangeTTcp` places the tool

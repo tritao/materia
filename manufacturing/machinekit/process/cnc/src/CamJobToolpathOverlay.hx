@@ -4,8 +4,8 @@ import NativeKitScene;
 
 import machinekit.process.cnc.StockSimulationSession.StockFixtureBox;
 import machinekit.process.cnc.StockSimulationSession.StockPathSegment;
+import materia.spatial.Vec3;
 import nativekit.scene.GeometryData;
-import spatialkit.Vec3;
 import std.bytes.Bytes;
 
 /** Retained triangle geometry showing a simulated job's toolpath and clamps, in the object's frame. */

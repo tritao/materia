@@ -1,7 +1,7 @@
 package materia.process.screwdriving.simulation;
 
 import materia.process.screwdriving.ScrewdrivingMotion;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Optional timing and routing overrides for `JointScrewdrivingMotion`. */
 typedef JointScrewdrivingMotionOptions = {

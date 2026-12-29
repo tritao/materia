@@ -1,8 +1,8 @@
-import componentkit.Blueprint;
-import componentkit.BlueprintHash;
-import componentkit.ComponentContract;
-import componentkit.ComponentDiagnostic;
 import materia.arch.DoorBlueprint;
+import materia.component.Blueprint;
+import materia.component.BlueprintHash;
+import materia.component.ComponentContract;
+import materia.component.ComponentDiagnostic;
 import std.document.Document;
 import std.expression.Context;
 import std.expression.Value;

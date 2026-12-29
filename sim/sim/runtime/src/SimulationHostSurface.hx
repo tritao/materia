@@ -1,13 +1,14 @@
 package materia.sim.runtime;
 
-import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
-import componentkit.extensions.ExtensionCapability;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.cad.modeling.AssemblyState;
+import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
+import materia.component.extensions.ExtensionCapability;
 import materia.human.sim.WorkerSceneTargets.WorkerTargetBounds;
 import materia.human.sim.WorkforceScene;
+import materia.material.MaterialDef;
 import materia.process.foam.WireCutJob;
 import materia.process.session.SessionBuildContext;
 import materia.process.session.SessionProvider;
@@ -22,16 +23,15 @@ import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
+import materia.project.scene.SceneObjectData;
 import materia.robot.model.RobotModel;
 import materia.robot.profile.RobotProfile;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import materialkit.MaterialDef;
+import materia.spatial.ConvexHullVertices.CollisionHullResult;
 import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.SceneSnapshot;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import projectkit.scene.SceneObjectData;
-import spatialkit.ConvexHullVertices.CollisionHullResult;
 import toolpathkit.motion.CncJob;
 
 /** Pre-resolved robot configuration passed into a simulation rebuild. */

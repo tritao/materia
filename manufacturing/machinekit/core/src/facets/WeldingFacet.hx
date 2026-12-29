@@ -1,6 +1,6 @@
 package machinekit.facets;
 
-import componentkit.Blueprint;
+import materia.component.Blueprint;
 import std.expression.Value;
 import std.units.Current;
 import std.units.Length;

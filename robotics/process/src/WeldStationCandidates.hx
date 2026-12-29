@@ -1,8 +1,8 @@
 package materia.process;
 
 import materia.process.WeldStationPlanner.WeldStationCandidate;
-import spatialkit.Pose2;
-import spatialkit.Vec3;
+import materia.spatial.Pose2;
+import materia.spatial.Vec3;
 
 /** Optional polar-position and heading grid resolution for `WeldStationCandidates.aroundWithHeadings`. */
 typedef WeldStationGridOptions = {

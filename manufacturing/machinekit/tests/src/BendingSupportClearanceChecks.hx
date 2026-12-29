@@ -1,8 +1,8 @@
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
-import collisionkit.native.NativeCollisionWorld;
-import spatialkit.Transform3;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMargins;
+import materia.collision.native.NativeCollisionWorld;
+import materia.spatial.Transform3;
 
 /** Only declared cups working at the selected support top get the existing contact margin. */
 class BendingSupportClearanceChecks {
@@ -23,7 +23,8 @@ class BendingSupportClearanceChecks {
         CollisionGeometry.Box(0.005, 0.005, 0.002));
       final bar = scene.addObject("bar", tool, Transform3(0, 0, 0.002 + test.barGap),
         CollisionGeometry.Box(0.02, 0.02, 0.002));
-      scene.setObjectRule(cup, bar, collisionkit.CollisionPairRule.Allow, collisionkit.CollisionPairStatus.Rigid);
+      scene.setObjectRule(cup, bar, materia.collision.CollisionPairRule.Allow,
+        materia.collision.CollisionPairStatus.Rigid);
       scene.addFixed("stand/top", Transform3(0, 0, -0.001), CollisionGeometry.Box(0.1, 0.1, 0.001), 1);
       scene.addFixed("stand/column", Transform3(0.3, 0, -0.001),
         CollisionGeometry.Box(0.02, 0.02, 0.001), 1);

@@ -65,7 +65,7 @@ class HxonSketchDraft {
   }
 
   function picker(part:HxonPartProject, sources:Array<ProjectionSource>, face:Bool):ProjectGeometryTool {
-    final scale = view.space.millimetresPerUnit * spatialkit.LengthUnit.METRES_PER_MM;
+    final scale = view.space.millimetresPerUnit * materia.spatial.LengthUnit.METRES_PER_MM;
     final label = sources.length == 1 ? sources[0].label : "part bodies";
     if (!face) {
       final allEdges:Array<Array<Vector>> = [];

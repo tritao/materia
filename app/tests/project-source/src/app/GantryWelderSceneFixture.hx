@@ -23,7 +23,7 @@ import machinekit.welding.WorkClamp;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 
 /** Self-contained 5-axis XYZ+CA gantry welder fixture built in-process for app/MuJoCo tests. */
 class GantryWelderSceneFixture extends machinekit.gantry.Gantry {

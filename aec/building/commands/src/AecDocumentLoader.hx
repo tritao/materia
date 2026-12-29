@@ -5,9 +5,9 @@ import materia.arch.Plan;
 import materia.building.SiteDocument;
 import materia.framing.authoring.FramingPipeline;
 import materia.project.HxonInput;
+import materia.supply.SupplyCatalog;
 import std.document.DocumentVariant;
 import std.fs.Files;
-import supplykit.SupplyCatalog;
 
 /** Loads the documents the `aec.*` commands work on, with the same error codes for each command. */
 internal class AecDocumentLoader {

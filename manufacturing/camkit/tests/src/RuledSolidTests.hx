@@ -4,7 +4,7 @@ import camkit.hotwire.HotWireTestParts;
 import materia.cad.modeling.Curve;
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Plane;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.PathGeometry;
 
 class RuledSolidTests {

@@ -1,6 +1,6 @@
 package materia.robot.tool;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** Force balance for one sealed cup over sampled workpiece motion. The model
  * treats normal suction and tangential friction separately; it does not model

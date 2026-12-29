@@ -1,0 +1,5 @@
+entry = "NativeCollisionTests"
+dependencies = ["materia-collision-native", "materia-kinematics-native"]
+
+[package]
+name = "materia-collision-native-tests"

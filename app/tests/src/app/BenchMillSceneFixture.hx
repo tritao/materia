@@ -5,7 +5,7 @@ import DrillTapScene;
 import MillProject;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 
 /** In-process bench-mill and VMC scene fixtures for app/MuJoCo tests. */

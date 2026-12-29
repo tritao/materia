@@ -6,8 +6,8 @@ import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffector.EndEffectorSolvedContext;
 import machinekit.robotics.EndEffectorFrames;
 import materia.assembly.AssemblyFrames;
-import spatialkit.ConvexHullVertices;
-import spatialkit.LengthUnit;
+import materia.spatial.ConvexHullVertices;
+import materia.spatial.LengthUnit;
 import std.bytes.Bytes;
 
 struct CollisionPiece {

@@ -4,7 +4,7 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncWriter;
 import materia.cad.modeling.Part;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.setup.Setup;

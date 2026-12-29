@@ -1,6 +1,6 @@
 package materia.robot.tool;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** One grasped part at its pick-specific pose relative to the tool flange. */
 class WorkpieceLoad {

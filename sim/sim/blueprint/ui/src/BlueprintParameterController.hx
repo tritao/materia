@@ -1,9 +1,9 @@
 package materia.sim.blueprint.ui;
 
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
-import componentkit.ComponentRegistry;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.sim.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import std.Observable;
 import std.expression.Value;

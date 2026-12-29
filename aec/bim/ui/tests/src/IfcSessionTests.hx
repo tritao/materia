@@ -10,7 +10,7 @@ import materia.bim.core.Space;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
 import materia.bim.ui.IfcSession;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 
 /** Reading an exported model into an `IfcSession`, and the scene it makes. */
 class IfcSessionTests {

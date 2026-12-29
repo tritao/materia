@@ -244,7 +244,7 @@ class FabricationSpecs {
     final sheetMaterialId = obj.string("sheetMaterialId");
     if (sheetMaterialId == null) throw "Invalid sheet material reference";
     ToolingIds.validate(sheetMaterialId);
-    if (materialkit.MaterialLibrary.get(sheetMaterialId) == null) throw "Unknown sheet material reference";
+    if (materia.material.MaterialLibrary.get(sheetMaterialId) == null) throw "Unknown sheet material reference";
     final result:FabricationSpec = {
       revision: rev,
       sheetMaterialId: sheetMaterialId,

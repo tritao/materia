@@ -3,7 +3,7 @@ package app;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import machinekit.testing.RobotArmPreviewFixture;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 
 /** In-process 6-axis robot arm scene fixture for app/MuJoCo tests. */
 class RobotArmSceneFixture {

@@ -1,0 +1,19 @@
+rootPackage = "materia.component.commands"
+dependencies = [
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-mcp",
+  "materia-cad",
+  "materia-cad-commands",
+  "materia-component",
+  "materia-component-extensions",
+  "materia-drawing",
+  "materia-material",
+  "materia-project",
+  "materia-project-authoring",
+  "materia-project-drawing",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-component-commands"

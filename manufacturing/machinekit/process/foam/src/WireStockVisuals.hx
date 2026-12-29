@@ -4,13 +4,13 @@ import machinekit.process.foam.WireCuttingStock.WireStock;
 import machinekit.process.foam.WireCuttingStock.WireStockPose;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionRuntimeGeometry;
+import materia.project.scene.ProjectSceneId;
 import nativekit.scene.Geometry;
 import nativekit.scene.Material;
 import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
-import projectkit.scene.ProjectSceneId;
 import std.Int64;
 
 private class WirePieceView {

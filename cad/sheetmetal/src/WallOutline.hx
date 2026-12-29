@@ -1,10 +1,10 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.BoundaryOrigin;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Exact loops with authored segment order: outer CCW, holes CW. No implicit reversal renames edges. */
 class WallOutline {

@@ -1,11 +1,11 @@
 import materia.cad.ir.FeatureGraphLowerer;
 import materia.cad.ir.FeatureGraphProgram;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpCode;
-import componentkit.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintFeature;
 import machines.web.ConfiguratorWasm;
 import machines.web.FeatureGraphProgramEncoder;
 import machines.web.MachineConfigurator;
-import projectkit.authoring.PurePartComponent;
+import materia.project.authoring.PurePartComponent;
 import std.expression.Value;
 import std.json.Json;
 import std.json.JsonObject;

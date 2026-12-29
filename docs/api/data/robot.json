@@ -6075,7 +6075,7 @@
      "name": "RobotKinematics",
      "kind": "class",
      "file": "robotics/robot/autonomy/src/kinematics/RobotKinematics.hx",
-     "doc": "Compiles a `RobotModel` into a `kinematicskit.KinematicModel`. Compiled\nIDs are the robot's own: body IDs are `LinkId`s, joint and DOF IDs are\n`JointId`s, frame IDs are `FrameId`s. Joints follow ARCHITECTURE.md's\njoint-frame convention: `child = parent · parentFrame · motion · childFrame⁻¹`.",
+     "doc": "Compiles a `RobotModel` into a `materia.kinematics.KinematicModel`. Compiled\nIDs are the robot's own: body IDs are `LinkId`s, joint and DOF IDs are\n`JointId`s, frame IDs are `FrameId`s. Joints follow ARCHITECTURE.md's\njoint-frame convention: `child = parent · parentFrame · motion · childFrame⁻¹`.",
      "fields": [
       {
        "name": "compile",
@@ -8044,7 +8044,7 @@
        "kind": "var",
        "signature": ":KinematicStatus",
        "final": true,
-       "doc": "Why the solver stopped (see `kinematicskit.KinematicStatus`)."
+       "doc": "Why the solver stopped (see `materia.kinematics.KinematicStatus`)."
       },
       {
        "name": "rootPose",
@@ -8594,7 +8594,7 @@
        "name": "problem",
        "kind": "method",
        "signature": "():KinematicProblem",
-       "doc": "A problem over the group's DOFs within their limits, columns in `q`\norder: for differential steps (`kinematicskit.native.DifferentialIk`) and\nother solves the group's own `solve` does not cover."
+       "doc": "A problem over the group's DOFs within their limits, columns in `q`\norder: for differential steps (`materia.kinematics.native.DifferentialIk`) and\nother solves the group's own `solve` does not cover."
       },
       {
        "name": "stateOf",
@@ -28500,7 +28500,7 @@
      "name": "SpatialOps",
      "kind": "class",
      "file": "robotics/robot/core/src/spatial/SpatialOps.hx",
-     "doc": "Rigid-body screw operations and planar bridges on `spatialkit.Transform3`.",
+     "doc": "Rigid-body screw operations and planar bridges on `materia.spatial.Transform3`.",
      "fields": [
       {
        "name": "transformTwist",

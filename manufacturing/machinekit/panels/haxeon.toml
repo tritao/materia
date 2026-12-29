@@ -1,5 +1,5 @@
 rootPackage = "machinekit.panels"
-dependencies = ["materialkit"]
+dependencies = ["materia-material"]
 
 [package]
 name = "machinekit-panels"

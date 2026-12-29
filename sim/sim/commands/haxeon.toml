@@ -1,5 +1,5 @@
 rootPackage = "materia.sim.commands"
-dependencies = ["materia-sim", "scenekit", "spatialkit"]
+dependencies = ["materia-scene", "materia-sim", "materia-spatial"]
 
 [package]
 name = "materia-sim-commands"

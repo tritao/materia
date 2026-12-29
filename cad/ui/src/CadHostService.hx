@@ -2,7 +2,7 @@ package materia.cad.ui;
 
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
-import materialkit.MaterialDef;
+import materia.material.MaterialDef;
 
 /** What the open document offers the CAD workbench beyond its scene. */
 interface CadHostService {

@@ -2,7 +2,7 @@ import materia.process.perception.ContactSearch;
 import materia.robot.core.SensorFrame;
 import materia.robot.time.ClockMapping;
 import materia.robot.time.ClockMappings;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 class ContactClockTests {

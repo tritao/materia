@@ -1,7 +1,7 @@
 package materia.cad.ui;
 
 import materia.cad.scene.CadModelDimensions;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import std.fs.Path;
 
 /** Creation helpers for authored CAD scene objects. */

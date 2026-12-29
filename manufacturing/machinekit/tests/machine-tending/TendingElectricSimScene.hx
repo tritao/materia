@@ -124,7 +124,7 @@ class TendingElectricSimScene {
           inflation.set(d.id, saved.number("inflationMm"));
         } else {
           println("Decomposing electric service geometry: " + d.id);
-          final decomposed = collisionkit.native.NativeConvexDecomposer().decompose(vertices, indices, 32, 0);
+          final decomposed = materia.collision.native.NativeConvexDecomposer().decompose(vertices, indices, 32, 0);
           hulls = decomposed.pieces;
           inflation.set(d.id, decomposed.inflation);
           std.fs.Files.writeText(cache,
@@ -133,7 +133,7 @@ class TendingElectricSimScene {
         }
       } else {
         final rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
-        hulls = [spatialkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
+        hulls = [materia.spatial.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
           rendered.vertexCount,
           0.001,
           0.151).vertices];
@@ -180,8 +180,8 @@ class TendingElectricSimScene {
     }
     // The bridge rebases every joint around the CAD default, not around zero.
     final kinematic = materia.robot.kinematics.RobotKinematics.compile(tool.model);
-    final state = kinematicskit.KinematicState(kinematic);
-    final snapshot = kinematicskit.KinematicSnapshot(kinematic);
+    final state = materia.kinematics.KinematicState(kinematic);
+    final snapshot = materia.kinematics.KinematicSnapshot(kinematic);
     var checks = 0;
     for (opening in [0.0, 17.0, 25.0]) {
       for (side in ["a", "b"]) {
@@ -234,7 +234,8 @@ class TendingElectricSimScene {
           }
           final bytes = std.bytes.Bytes.alloc(points.length * 8);
           for (i in 0...points.length) bytes.setDouble(i * 8, points[i]);
-          final hull = spatialkit.ConvexHullVertices.enclosingFromMesh(bytes, (points.length / 3).toInt(), 0.000001, 0);
+          final hull = materia.spatial.ConvexHullVertices.enclosingFromMesh(bytes, (points.length / 3).toInt(),
+            0.000001, 0);
           final shape = CollisionShape(Convex(hull.vertices));
           shape.name = name;
           compact.push(shape);

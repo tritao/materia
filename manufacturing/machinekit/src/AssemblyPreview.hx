@@ -10,10 +10,10 @@ import machinekit.component.MassProperties.MassSource;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.project.Appearance.Appearances;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.text.StringBuilder;
 
 /** Optional tessellation, mass properties, and face-limit settings for `AssemblyPreview.part`. */

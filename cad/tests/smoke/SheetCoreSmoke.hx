@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.BendSeam;
@@ -11,8 +10,9 @@ import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** Native-free graph, exact curves and folding invariants for SM1. */
 class SheetCoreSmoke {

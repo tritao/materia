@@ -4,7 +4,7 @@ import materia.motion.kinematics.Twist6;
 import materia.motion.robot.ServoSession;
 import materia.process.perception.ContactSearch;
 import materia.robot.core.SensorFrame;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Optional freshness, corridor, clock, and calibration settings for `ContactSearchRunner`. */

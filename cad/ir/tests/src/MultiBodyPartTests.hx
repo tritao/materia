@@ -4,7 +4,7 @@ import materia.cad.ir.FeatureGraphProgram.FeatureGraphBounds;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import materia.cad.ir.PartFeatureSemantics;
-import componentkit.Blueprint.PartBodySource;
+import materia.component.Blueprint.PartBodySource;
 import std.json.Json;
 import std.test.Expect;
 

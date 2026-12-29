@@ -105,8 +105,8 @@ class RrtVisibilityTests extends MotionKitTestSupport {
   }
   public function testPoseSampling():Void {
     final angle = 0.23;
-    final start = spatialkit.Transform3(0, 0, 0, 0, 0, 0, 1);
-    final end = spatialkit.Transform3(0.003, 0, 0, Math.sin(angle / 2), 0, 0, Math.cos(angle / 2));
+    final start = materia.spatial.Transform3(0, 0, 0, 0, 0, 0, 1);
+    final end = materia.spatial.Transform3(0.003, 0, 0, Math.sin(angle / 2), 0, 0, Math.cos(angle / 2));
     final line = materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(start, 1e-4, 1e-4),
       materia.motion.path.PoseWaypoint(end, 1e-4, 1e-4),
       materia.motion.path.OrientationPolicy.Interpolated,

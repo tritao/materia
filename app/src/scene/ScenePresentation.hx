@@ -420,7 +420,7 @@ class ScenePresentation {
       green:Float, blue:Float, appearance:Null<Appearance>, kind:String = ""):MaterialData {
     final finish = appearance ?? Appearances.neutral();
     final result = MaterialData.opaque(red, green, blue).setMetallic(finish.metallic).setRoughness(finish.roughness);
-    final material = materialkit.MaterialLibrary.get(finish.finish);
+    final material = materia.material.MaterialLibrary.get(finish.finish);
     if (material != null && material.visual.alpha != null) {
       final alpha:Float = material.visual.alpha;
       result.setOpacity(alpha).setOpaque(alpha >= 1.0);

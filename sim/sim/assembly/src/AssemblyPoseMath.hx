@@ -1,8 +1,8 @@
 package materia.sim.assembly;
 
-import componentkit.Blueprint.BlueprintPose;
-import spatialkit.Quat;
-import spatialkit.Transform3;
+import materia.component.Blueprint.BlueprintPose;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
 import std.units.Angle;
 import std.units.Length;
 
@@ -21,7 +21,7 @@ typedef RotationMatrix3 = {
 
 /**
  * Pure-math conversions between authoring `BlueprintPose` (millimetres + orthonormal 3x3 basis)
- * and simulation `Transform3` (SI metres + xyzw unit quaternion), backed by `spatialkit.Transform3`.
+ * and simulation `Transform3` (SI metres + xyzw unit quaternion), backed by `materia.spatial.Transform3`.
  */
 class AssemblyPoseMath {
   public static inline final MM_TO_M:Float = 0.001;

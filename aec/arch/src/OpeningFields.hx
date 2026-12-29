@@ -32,10 +32,10 @@ class OpeningFields {
   public static function choices(kind:String, name:String):Array<String>
     return materia.arch.OpeningTypes.choices(kind, name);
 
-  public static function tint(material:Null<materialkit.MaterialDef>, fallback:Int):Int
-    return material == null ? fallback : materialkit.MaterialProperties.rgb(material);
+  public static function tint(material:Null<materia.material.MaterialDef>, fallback:Int):Int
+    return material == null ? fallback : materia.material.MaterialProperties.rgb(material);
 
-  public static function finish(material:Null<materialkit.MaterialDef>, preset:String):Int
+  public static function finish(material:Null<materia.material.MaterialDef>, preset:String):Int
     return tint(material, switch preset {
       case "white": 0xf3f1e8;
       case "black": 0x22272b;

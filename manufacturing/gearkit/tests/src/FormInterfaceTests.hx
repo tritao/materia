@@ -10,7 +10,7 @@ import gearkit.Iso1328;
 import gearkit.ToothForm;
 import gearkit.ToothProfile;
 import gearkit.ToothRegion;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** Hides an involute behind the bare ToothForm/ToothProfile interfaces, so any code that

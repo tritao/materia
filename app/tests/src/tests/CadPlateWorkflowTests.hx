@@ -27,8 +27,8 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
-import spatialkit.Degrees;
-import spatialkit.Millimetres;
+import materia.spatial.Degrees;
+import materia.spatial.Millimetres;
 
 /** End-to-end parametric plate edit, history, persistence, and interchange. */
 class CadPlateWorkflowTests {

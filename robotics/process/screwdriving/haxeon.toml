@@ -1,17 +1,17 @@
 rootPackage = "materia.process.screwdriving"
 dependencies = [
-  "collisionkit",
   "haxeon-platform-core",
-  "kinematicskit",
+  "materia-collision",
+  "materia-kinematics",
   "materia-motion",
   "materia-motion-robot",
   "materia-process",
+  "materia-project",
   "materia-robot-autonomy",
   "materia-robot-core",
   "materia-robot-sim",
   "materia-sim",
-  "projectkit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

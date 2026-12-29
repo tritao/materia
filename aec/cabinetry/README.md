@@ -29,7 +29,7 @@ hardware BOM, 2D CNC panel nesting, and cabinetry-vs-MEP coordination kit:
   `plywoodStandard` 2440 × 1220 mm) grouped by `(material, thicknessMm)` with
   saw kerf, trim margins, optional grain-lock rotation control, utilization and
   waste metrics, plus AutoCAD R12 DXF (`toDxf`, round-trip verified through
-  `drawingkit.dxf.DxfReader.tryRead`) and SVG (`toSvg`) cutting sheets.
+  `materia.drawing.dxf.DxfReader.tryRead`) and SVG (`toSvg`) cutting sheets.
 - **`CabinetMepAudit`** ([CabinetMepAudit.hx](src/CabinetMepAudit.hx)): pure-data
   coordination audit checking placed base/wall/tall runs and countertops against
   `materia.bim.core.ServiceBox`, `materia.bim.core.ServiceFrame`, and MEP service points

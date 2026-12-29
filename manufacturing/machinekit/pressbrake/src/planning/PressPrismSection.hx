@@ -2,7 +2,7 @@ package machinekit.pressbrake.planning;
 
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.WallOutline;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Y/Z projection clipped to an open bed interval; sub-resolution bevels close outwards. */
 class PressPrismSection {

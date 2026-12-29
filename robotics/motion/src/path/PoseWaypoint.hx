@@ -1,6 +1,6 @@
 package materia.motion.path;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Authored pose and maximum Cartesian and angular error, in metres and radians. */
 class PoseWaypoint {

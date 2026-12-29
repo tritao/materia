@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'robotics/robot/tools/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'robotics/sensor/**', 'robotics/vision/native/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'robotics/robot/tools/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematics/native/CMakeLists.txt', 'core/kinematics/native/src/**', 'core/kinematics/native/include/**', 'core/kinematics/native/tests/**', 'core/scene/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'robotics/sensor/**', 'robotics/vision/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
       # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
@@ -142,15 +142,15 @@ jobs:
       - name: Check out lightweight native submodules
         run: |
           git submodule update --init --depth 1 \
-            core/collisionkit/native/vendor/coal \
-            core/collisionkit/native/vendor/v-hacd \
+            core/collision/native/vendor/coal \
+            core/collision/native/vendor/v-hacd \
             robotics/robot/vendor/mcap \
             robotics/robot/vendor/lz4 \
             robotics/motion/native/vendor/ruckig \
             robotics/motion/native/vendor/eigen \
             robotics/motion/native/vendor/toppra \
             robotics/motion/native/vendor/eaik \
-            core/kinematicskit/native/vendor/proxsuite \
+            core/kinematics/native/vendor/proxsuite \
             sim/sim/vendor/mujoco \
             sim/sim/vendor/mujoco-deps/ccd \
             sim/sim/vendor/mujoco-deps/lodepng \
@@ -187,7 +187,7 @@ jobs:
           ctest --test-dir build/ci/stockkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test collisionkit
         run: |
-          cmake -S core/collisionkit/native -B build/ci/collisionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          cmake -S core/collision/native -B build/ci/collisionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/collisionkit --parallel "$(nproc)"
@@ -217,7 +217,7 @@ jobs:
           ctest --test-dir build/ci/motionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test kinematicskit
         run: |
-          cmake -S core/kinematicskit/native -B build/ci/kinematicskit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          cmake -S core/kinematics/native -B build/ci/kinematicskit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/kinematicskit --parallel "$(nproc)"
@@ -225,7 +225,7 @@ jobs:
       - name: Build and test scenekit (scene, scene_render, scene_interaction)
         run: |
           # The label leaves out NativeKit's own tests, which this build tree configures but does not build.
-          cmake -S core/scenekit -B build/ci/scenekit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          cmake -S core/scene -B build/ci/scenekit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DNK_BUILD_EXAMPLES=OFF
           cmake --build build/ci/scenekit --parallel "$(nproc)" --target scene/all scene_render/all scene_interaction/all
@@ -323,8 +323,8 @@ jobs:
             apt_packages: ninja-build ccache libeigen3-dev libssl-dev zlib1g-dev
             submodules: >-
               haxeon
-              core/collisionkit/native/vendor/coal
-              core/collisionkit/native/vendor/v-hacd
+              core/collision/native/vendor/coal
+              core/collision/native/vendor/v-hacd
               robotics/robot/vendor/mcap
               robotics/robot/vendor/lz4
           - shard: motion
@@ -334,7 +334,7 @@ jobs:
               robotics/motion/native/vendor/eigen
               robotics/motion/native/vendor/toppra
               robotics/motion/native/vendor/eaik
-              core/kinematicskit/native/vendor/proxsuite
+              core/kinematics/native/vendor/proxsuite
           - shard: scene-sim-sensor
             # GTK, Xvfb and Mesa's software OpenGL are for SceneKit's GPU tests, which draw in a window.
             apt_packages: ninja-build ccache libgl-dev pkg-config libgtk-3-dev xvfb libgl1-mesa-dri
@@ -371,7 +371,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/vision/native/**') }}
+          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/vision/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-core-
       - name: Cache ccache (ASan+UBSan, motion)
@@ -379,7 +379,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**') }}
+          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematics/native/CMakeLists.txt', 'core/kinematics/native/src/**', 'core/kinematics/native/include/**', 'core/kinematics/native/tests/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-motion-
       - name: Cache ccache (ASan+UBSan, scene-sim-sensor)
@@ -387,7 +387,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'core/scenekit/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'robotics/sensor/**') }}
+          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'core/scene/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'robotics/sensor/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-scene-sim-sensor-
       - name: Cache ccache (ASan+UBSan, mujoco)
@@ -395,7 +395,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'core/scenekit/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/tools/**') }}
+          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'core/scene/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/tools/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-mujoco-
       # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
@@ -456,8 +456,8 @@ jobs:
           # Upstream coal (v3.0.4) intentionally casts ConvexBase* to dummy tag SmallConvex*
           # in getSupportFuncTpl for overload dispatch; keep only vptr recoverable so the
           # suppression matches coal alone while halt_on_error=1 still aborts on any vptr UB elsewhere.
-          echo "vptr:core/collisionkit/native/vendor/coal/src/narrowphase/minkowski_difference.cpp" > /tmp/coal_ubsan.supp
-          cmake -S core/collisionkit/native -B build/ci-asan/collisionkit -G Ninja \
+          echo "vptr:core/collision/native/vendor/coal/src/narrowphase/minkowski_difference.cpp" > /tmp/coal_ubsan.supp
+          cmake -S core/collision/native -B build/ci-asan/collisionkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -533,7 +533,7 @@ jobs:
       - name: Build and test kinematicskit (ASan+UBSan)
         if: matrix.shard == 'motion'
         run: |
-          cmake -S core/kinematicskit/native -B build/ci-asan/kinematicskit -G Ninja \
+          cmake -S core/kinematics/native -B build/ci-asan/kinematicskit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -546,7 +546,7 @@ jobs:
       - name: Build and test scenekit (scene, scene_render, scene_interaction) (ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
-          cmake -S core/scenekit -B build/ci-asan/scenekit -G Ninja \
+          cmake -S core/scene -B build/ci-asan/scenekit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -703,22 +703,22 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-tsan-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**') }}
+          key: ccache-${{ runner.os }}-tsan-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematics/native/CMakeLists.txt', 'core/kinematics/native/src/**', 'core/kinematics/native/include/**', 'core/kinematics/native/tests/**', 'core/scene/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-tsan-
       - name: Check out native submodules (TSan)
         run: |
           set -euo pipefail
           git submodule update --init --depth 1 \
-            core/collisionkit/native/vendor/coal \
-            core/collisionkit/native/vendor/v-hacd \
+            core/collision/native/vendor/coal \
+            core/collision/native/vendor/v-hacd \
             robotics/robot/vendor/mcap \
             robotics/robot/vendor/lz4 \
             robotics/motion/native/vendor/ruckig \
             robotics/motion/native/vendor/eigen \
             robotics/motion/native/vendor/toppra \
             robotics/motion/native/vendor/eaik \
-            core/kinematicskit/native/vendor/proxsuite \
+            core/kinematics/native/vendor/proxsuite \
             haxeon
           git -C robotics/motion/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
           git -C haxeon submodule update --init --depth 1 vendor/nativekit
@@ -757,7 +757,7 @@ jobs:
           setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/stockkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test collisionkit (TSan)
         run: |
-          cmake -S core/collisionkit/native -B build/ci-tsan/collisionkit -G Ninja \
+          cmake -S core/collision/native -B build/ci-tsan/collisionkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -769,7 +769,7 @@ jobs:
           setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/collisionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test kinematicskit (TSan)
         run: |
-          cmake -S core/kinematicskit/native -B build/ci-tsan/kinematicskit -G Ninja \
+          cmake -S core/kinematics/native -B build/ci-tsan/kinematicskit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -807,7 +807,7 @@ jobs:
           setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/robotkit --output-on-failure -LE rust --parallel "$(nproc)"
       - name: Build and test scenekit CPU and concurrency suites (TSan)
         run: |
-          cmake -S core/scenekit -B build/ci-tsan/scenekit -G Ninja \
+          cmake -S core/scene -B build/ci-tsan/scenekit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -951,8 +951,8 @@ jobs:
             app/tests/performance/haxeon.toml
             app/web/examples/haxeon.toml
             cad/haxeon.benchmarks.toml
-            core/projectkit/tests/decoding/haxeon.toml
-            core/scenekit/haxeon.bindings-test.toml
+            core/project/tests/decoding/haxeon.toml
+            core/scene/haxeon.bindings-test.toml
             machines/flexspline-hobber/haxeon.toml
             machines/flexspline-hobber/haxeon.tools.toml
             manufacturing/gearkit/studies/tooth-design/haxeon.toml
@@ -1031,12 +1031,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run core/drawingkit tests (Host)
-        run: haxeon/scripts/haxeon test --project core/drawingkit/tests/haxeon.toml
-      - name: Run core/drawingkit tests (Wasm32)
-        run: haxeon/scripts/haxeon test --project core/drawingkit/tests/haxeon.toml --target wasm32
-      - name: Run core/drawingkit tests (Wasm-GC)
-        run: haxeon/scripts/haxeon test --project core/drawingkit/tests/haxeon.toml --target wasm-gc
+      - name: Run core/drawing tests (Host)
+        run: haxeon/scripts/haxeon test --project core/drawing/tests/haxeon.toml
+      - name: Run core/drawing tests (Wasm32)
+        run: haxeon/scripts/haxeon test --project core/drawing/tests/haxeon.toml --target wasm32
+      - name: Run core/drawing tests (Wasm-GC)
+        run: haxeon/scripts/haxeon test --project core/drawing/tests/haxeon.toml --target wasm-gc
       - name: Run aec/bim tests (Host)
         run: haxeon/scripts/haxeon test --project aec/bim/tests/haxeon.toml
       - name: Run aec/bim tests (Wasm32)
@@ -1079,7 +1079,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-simkit-assembly-${{ hashFiles('.github/workflows/checks.yml', 'core/scenekit/CMakeLists.txt', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'sim/sim/assembly/tests/native/CMakeLists.txt') }}
+          key: ccache-${{ runner.os }}-simkit-assembly-${{ hashFiles('.github/workflows/checks.yml', 'core/scene/CMakeLists.txt', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'sim/sim/assembly/tests/native/CMakeLists.txt') }}
           restore-keys: |
             ccache-${{ runner.os }}-simkit-assembly-
       - name: Install build tools and native dependencies

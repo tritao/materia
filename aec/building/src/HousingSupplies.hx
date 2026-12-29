@@ -7,11 +7,11 @@ import materia.bim.core.Opening;
 import materia.framing.authoring.FramingAuthoring;
 import std.collections.ReadonlyArray;
 import std.regex.Regex;
-import supplykit.SupplyBudget;
-import supplykit.SupplyBudget.AllowanceComparison;
-import supplykit.SupplyBudget.AllowanceTarget;
-import supplykit.SupplyPlan;
-import supplykit.SupplyPlan.SupplyMeasures;
+import materia.supply.SupplyBudget;
+import materia.supply.SupplyBudget.AllowanceComparison;
+import materia.supply.SupplyBudget.AllowanceTarget;
+import materia.supply.SupplyPlan;
+import materia.supply.SupplyPlan.SupplyMeasures;
 
 /** What a house needs to buy: its cost measures, and counts of openings, fixtures, devices and rooms from the model. */
 class HousingSupplies implements SupplyMeasures {

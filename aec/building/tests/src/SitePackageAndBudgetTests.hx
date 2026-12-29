@@ -8,7 +8,7 @@ import materia.building.SitePackage;
 import std.fs.Files;
 import std.fs.Path;
 import std.test.Expect;
-import supplykit.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyAccounting.QuantityBasis;
 
 final estateSource = Embed.text("../../examples/plot-two-houses-warehouse.hxon");
 final kitSource = Embed.text("../../../arch/examples/kits/casa-patio-lgs.hxon");

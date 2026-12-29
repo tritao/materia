@@ -4,7 +4,7 @@ import machinekit.pressbrake.ToolContactPrism;
 import machinekit.pressbrake.ToolRow;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.Sheet;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 private typedef ToolRowPlacement = {
   final offset:Float;

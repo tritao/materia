@@ -2,8 +2,8 @@ package fixtures;
 
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Vector;
+import materia.spatial.Vec3;
 import oracle.ExactOracle;
-import spatialkit.Vec3;
 import std.test.Shards.TestGroup;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.tool.CutterProfile;

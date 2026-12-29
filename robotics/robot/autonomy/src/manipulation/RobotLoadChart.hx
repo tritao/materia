@@ -1,6 +1,6 @@
 package materia.robot.manipulation;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Robot-specific static payload envelope. Return null outside its rated domain. */
 interface RobotLoadChart {

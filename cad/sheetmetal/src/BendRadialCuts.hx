@@ -1,11 +1,11 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
 import materia.cad.sheetmetal.BendRadialCuts.RadialCutEvent;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.BoundaryOrigin;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Exact hole-free, Y-monotone radial sectors derived from authored cuts at a collapsed hem axis. */
 class BendRadialCuts {

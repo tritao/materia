@@ -8,8 +8,8 @@ dependencies = [
   "machinekit-ui",
   "materia-bim-ui",
   "materia-cad-ui",
-  "projectkit.presentation",
-  "projectkit.scene",
+  "materia-project-presentation",
+  "materia-project-scene",
 ]
 
 [package]

@@ -6,9 +6,9 @@ import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
-import spatialkit.SpatialInference3D.DragInferenceResult;
-import spatialkit.SpatialInference3D.InferenceKind;
-import spatialkit.SpatialInference3D.InferenceResult;
+import materia.spatial.SpatialInference3D.DragInferenceResult;
+import materia.spatial.SpatialInference3D.InferenceKind;
+import materia.spatial.SpatialInference3D.InferenceResult;
 
 /** Screen-space marker glyph for an inference cue. */
 enum InferenceMarker {

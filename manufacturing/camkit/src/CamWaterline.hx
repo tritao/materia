@@ -2,8 +2,8 @@ package camkit;
 
 import materia.cad.PlanarRegion;
 import materia.cad.Shape;
-import spatialkit.LengthUnit;
-import spatialkit.Vec3;
+import materia.spatial.LengthUnit;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 

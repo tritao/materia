@@ -1,13 +1,13 @@
 package materia.sim.ui;
 
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
 import materia.robot.core.SensorFrame;
 import materia.robot.kinematics.RobotKinematics;
 import materia.robot.model.JointType;
 import materia.robot.model.Sensor;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** World-space pose visual for a robot link or body. */
 typedef ViewportLinkPose = {

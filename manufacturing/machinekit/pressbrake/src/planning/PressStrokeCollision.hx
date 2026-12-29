@@ -1,7 +1,7 @@
 package machinekit.pressbrake.planning;
 
 import materia.cad.sheetmetal.Sheet;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Check actual material through every sampled stroke pose against all installed tooling and machine volumes. */
 class PressStrokeCollision {

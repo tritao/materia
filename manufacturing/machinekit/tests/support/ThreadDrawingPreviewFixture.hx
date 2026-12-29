@@ -1,9 +1,9 @@
 package machinekit.testing;
 
 import materia.project.SceneArtifact;
-import projectkit.drawing.DrawingProjection;
-import projectkit.drawing.DrawingProjection.DrawingViewSpec;
-import projectkit.drawing.DrawingSvgExporter;
+import materia.project.drawing.DrawingProjection;
+import materia.project.drawing.DrawingProjection.DrawingViewSpec;
+import materia.project.drawing.DrawingSvgExporter;
 
 /** Exports drawing views from the same named-face CAD threads used by the editor. */
 class ThreadDrawingPreviewFixture {

@@ -15,7 +15,7 @@ import materia.presentation.AssemblyPresentation.StepAction;
 import materia.sim.runtime.SceneCollision;
 import materia.sim.runtime.SceneCollision.SceneCollisionEntry;
 import materia.sim.ui.ViewportRobotAnnotations;
-import projectkit.scene.PresentationCopies;
+import materia.project.scene.PresentationCopies;
 
 /** Presentation viewport wiring, saved views, explode offset editing, and illustrative step authoring. */
 class PresentationViewportController {

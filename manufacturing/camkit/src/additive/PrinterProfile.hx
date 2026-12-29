@@ -1,6 +1,6 @@
 package camkit.additive;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 typedef PrinterProfileOptions = {
   ?purgeHeight:Float,

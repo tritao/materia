@@ -1,6 +1,6 @@
 package toolpathkit.geometry;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 /** Authored toolpath primitive. All coordinates and lengths are metres. */
 enum PathGeometry {
   Line(start:Vec3, end:Vec3);

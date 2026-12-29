@@ -5,7 +5,7 @@ import materia.motion.planner.JointPathPolynomial;
 import materia.motion.planner.JointPathSamples;
 import materia.robot.manipulation.ClearanceViolation;
 import materia.robot.manipulation.ClearanceWorld;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Continuous quintic-path certificate, with hull displacement reserved for
  * native lowering. Bernstein subdivision bounds every configuration between
@@ -15,7 +15,7 @@ class JointCurveClearance implements JointPathClearanceProof {
   final guard:Null<(Transform3, Float) -> Bool>;
   final tolerance:Array<Float>;
   final snapshot:JointPathSamples;
-  final envelope:kinematicskit.ClearanceMotionEnvelope;
+  final envelope:materia.kinematics.ClearanceMotionEnvelope;
   final loweringDelta:Array<Float>;
   var checked:Bool = false;
   public private(set) var queries:Int = 0;

@@ -1,8 +1,3 @@
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Segment;
-import drawingkit.dxf.Svg;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.tooling.BoxMoldCad;
@@ -10,11 +5,16 @@ import machinekit.tooling.PanelDrawing;
 import machinekit.tooling.ToolingBlock;
 import machinekit.tooling.ToolingPanel;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.Dxf;
+import materia.drawing.dxf.Segment;
+import materia.drawing.dxf.Svg;
 import materia.project.SceneArtifact;
+import materia.spatial.Vec2;
 import materia.tooling.casting.CastingMoldPlanner;
 import materia.tooling.casting.CoreSupport.CoreSupportKind;
 import materia.tooling.panel.PanelCodec;
-import spatialkit.Vec2;
 
 class BoxMoldPreview {
   static function meshes(a:MachineAssembly, dir:String, prefix:String):Void {

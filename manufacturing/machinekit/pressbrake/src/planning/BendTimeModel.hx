@@ -1,7 +1,7 @@
 package machinekit.pressbrake.planning;
 
 import machinekit.fluid.CylinderPhaseSpeeds;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Explicit nominal handling times, speeds and dwell assumptions for bend cycle estimation. */
 typedef BendHandlingTiming = {

@@ -1,6 +1,6 @@
 package materia.cad.ir;
 
-import componentkit.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintFeature;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 

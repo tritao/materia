@@ -4,7 +4,7 @@ import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
 import machinekit.transmission.TimingBeltProfile;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 /** Mechanical drive choice: ratios are derived from these physical parts. */
 enum GantryDrive {

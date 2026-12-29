@@ -1,11 +1,11 @@
 package materia.robot.planning;
 
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionWorld;
-import spatialkit.Transform3;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMargins;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.CollisionWorld;
+import materia.spatial.Transform3;
 
 private class CellBody {
 

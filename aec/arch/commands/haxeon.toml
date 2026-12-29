@@ -1,5 +1,5 @@
 rootPackage = "materia.arch.commands"
-dependencies = ["materia-arch", "materia-bim-core", "projectkit"]
+dependencies = ["materia-arch", "materia-bim-core", "materia-project"]
 
 [package]
 name = "materia-arch-commands"

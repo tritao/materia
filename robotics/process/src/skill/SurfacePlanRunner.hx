@@ -2,7 +2,7 @@ package materia.process.skill;
 
 import materia.process.manipulation.WorkPatch;
 import materia.robot.execution.FiredProcessEvent;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.collections.ReadonlyArray;
 
 /** Plan execution boundary used by finishing skills without a MotionKit dependency. */

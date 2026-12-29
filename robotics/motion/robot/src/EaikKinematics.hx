@@ -7,7 +7,7 @@ import materia.motion.kinematics.Twist6;
 import materia.motion.path.OrientationPolicy;
 import materia.motion.robot.AnalyticIk.AnalyticBranch;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Compiled 6R exact inverse; the model supplies FK and differential kinematics. */
 class EaikKinematics implements KinematicsSolver implements AnalyticIk {

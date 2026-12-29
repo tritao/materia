@@ -145,7 +145,7 @@ class ReferenceArmsPreview {
         final target = numeric.forward(q);
         final f = source.manifest.flangeOffset == null ? probe.tip : AssemblyFrames.compose(probe.tip,
           source.manifest.flangeOffset);
-        final independent = spatialkit.Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+        final independent = materia.spatial.Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
         check(PoseMath.distance(target, independent) < 1e-8 && PoseMath.angle(target, independent) < 1e-7,
           '$id: source URDF FK differs at sample $sample');
         final candidates:Array<materia.motion.robot.AnalyticIk.AnalyticBranch> = solver.exact?.branches(target,

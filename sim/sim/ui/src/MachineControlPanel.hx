@@ -39,8 +39,8 @@ import nativekit.sim.SimSession;
 import materia.sim.ui.MachineControlModel.MachineControlAxis;
 import materia.sim.ui.SimulationControlSurface.JointEditHandle;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import spatialkit.Metres;
-import spatialkit.Radians;
+import materia.spatial.Metres;
+import materia.spatial.Radians;
 import std.Observable;
 
 /** Host surface implemented directly by `EditorApp` for manual machine axis controls. */

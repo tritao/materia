@@ -1,5 +1,5 @@
 rootPackage = "materia.human"
-dependencies = ["haxeon-animation", "materia-anim", "scenekit", "spatialkit"]
+dependencies = ["haxeon-animation", "materia-anim", "materia-scene", "materia-spatial"]
 
 [package]
 name = "materia-human"

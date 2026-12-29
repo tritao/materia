@@ -1,5 +1,4 @@
 import TendingElectricRecords;
-import collisionkit.native.NativeCollisionWorld;
 import machinekit.component.CollisionHullFacet;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
@@ -10,7 +9,8 @@ import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
-import spatialkit.Transform3;
+import materia.collision.native.NativeCollisionWorld;
+import materia.spatial.Transform3;
 
 /** Independent fine-mesh coverage and exact-solid audit at the previously flagged self-clearance. */
 class TendingArmCollisionAudit {
@@ -124,7 +124,7 @@ class TendingArmCollisionAudit {
       final mesh = top.shape.tessellate(0.01);
       world.add(tableBody,
         Transform3.identity(),
-        Convex(spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.001,
+        Convex(materia.spatial.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.001,
         0.001).vertices));
       var proxy = Math.POSITIVE_INFINITY;
       for (distance in world.distances(1000)) proxy = Math.min(proxy, distance.distance);
@@ -214,7 +214,7 @@ class TendingArmCollisionAudit {
           && (facet == null || facet.hulls.length < 2)) {
           throw "Long arm needs routed collision pieces";
         }
-        final pieces = facet?.hulls ?? [spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices,
+        final pieces = facet?.hulls ?? [materia.spatial.ConvexHullVertices.enclosingFromMesh(mesh.vertices,
           mesh.vertexCount,
           0.001,
           0.05).vertices];

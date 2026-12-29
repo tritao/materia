@@ -1,14 +1,14 @@
 package machinekit.blueprints;
 
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
 import machinekit.mechanisms.MechanismBlueprints;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
 
 /**
  * Standard registration entry point for all pure-data MachineKit blueprints in `machinekit-core`.
  *
  * Registers every reusable building-block, mechanism, and machine blueprint into a host-owned
- * `componentkit.ComponentRegistry` with zero native CAD dependency (Host + Wasm-GC safe).
+ * `materia.component.ComponentRegistry` with zero native CAD dependency (Host + Wasm-GC safe).
  */
 class MachineKitBlueprints {
   /** Return fresh descriptors for every built-in pure-data MachineKit blueprint. */

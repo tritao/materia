@@ -4,19 +4,19 @@ import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintIntegrity;
 import materia.cad.parametric.DocumentHxon;
 import materia.cad.parametric.PartComponent;
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintBody;
-import componentkit.Blueprint.BlueprintChild;
-import componentkit.Blueprint.BlueprintFacet;
-import componentkit.Blueprint.BlueprintFeature;
-import componentkit.Blueprint.BlueprintPort;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.Blueprint.PortAnchor;
-import componentkit.Blueprint.TopologyKind;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentDescriptor.ComponentSourceKind;
-import componentkit.ComponentRegistry;
-import projectkit.authoring.ComponentAssembly;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintBody;
+import materia.component.Blueprint.BlueprintChild;
+import materia.component.Blueprint.BlueprintFacet;
+import materia.component.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintPort;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.Blueprint.PortAnchor;
+import materia.component.Blueprint.TopologyKind;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentDescriptor.ComponentSourceKind;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly;
 import std.expression.Units;
 import std.expression.Value;
 
@@ -451,7 +451,7 @@ part "Spacer" #sp1 {
 
     // Blueprint with error finding is refused before compiling geometry.
     final erroredBp = Blueprint("parts/errored", "1.0.0", spacerBp.body, spacerBp.ports, spacerBp.facets, [
-      componentkit.ComponentDiagnostic("INVALID", "height", "Height conflict")
+      materia.component.ComponentDiagnostic("INVALID", "height", "Height conflict")
     ]);
     check(BlueprintCompiler.compile(erroredBp).isErr(), "BlueprintCompiler refuses blueprints with error findings");
   }

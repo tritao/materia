@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.BendRegistration;
 import machinekit.pressbrake.planning.GaugeEdge;
@@ -12,8 +11,9 @@ import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
 import materia.cad.sheetmetal.process.ProcessBendRule;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** Gauge settings come from evaluated contacts; mould-line formulas are independent test oracles. */
 class BendRegistrationChecks {

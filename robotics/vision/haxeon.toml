@@ -1,5 +1,5 @@
 rootPackage = "materia.vision"
-dependencies = ["spatialkit"]
+dependencies = ["materia-spatial"]
 
 [package]
 name = "materia-vision"

@@ -1,7 +1,7 @@
 package machinekit.facets;
 
-import componentkit.Blueprint;
 import machinekit.facets.BoltedFaceFacet.BoltHole2D;
+import materia.component.Blueprint;
 import std.expression.Value;
 import std.units.Length;
 

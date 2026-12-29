@@ -186,7 +186,7 @@ import app.scene.GeneratedMeshes;
       "generated artifact retains surface finish");
   }
   static function componentFinishReset():Void {
-    final source = projectkit.scene.SceneObjectData {
+    final source = materia.project.scene.SceneObjectData {
       id = "project:bearing",
       label = "Bearing",
       type = "rectangle",
@@ -392,9 +392,9 @@ import app.scene.GeneratedMeshes;
       z1: centerRay.originZ - centerRay.directionZ
     }, 800, 600) == null,
       "perspective line clipping rejects segments behind the camera");
-    final boxes:Array<projectkit.scene.SceneObjectData> = [];
+    final boxes:Array<materia.project.scene.SceneObjectData> = [];
     for (entry in [{id: "near", distance: 4.0}, {id: "far", distance: 6.0}]) {
-      boxes.push(projectkit.scene.SceneObjectData {
+      boxes.push(materia.project.scene.SceneObjectData {
         id = entry.id,
         label = entry.id,
         type = "rectangle",
@@ -451,7 +451,7 @@ import app.scene.GeneratedMeshes;
   }
 
   static function assemblyOccurrenceDragging():Void {
-    final scene = EditorScene([projectkit.scene.SceneObjectData {
+    final scene = EditorScene([materia.project.scene.SceneObjectData {
       id = "project:motor",
       label = "Motor",
       type = "rectangle",
@@ -1673,7 +1673,7 @@ import app.scene.GeneratedMeshes;
     geometry.setBounds(-0.1, -0.1, 0.0, 0.1, 0.1, 0.0);
     final generated = Map<String, GeometryData>();
     generated.set("preview-mesh", geometry);
-    final data:Array<projectkit.scene.SceneObjectData> = [projectkit.scene.SceneObjectData {
+    final data:Array<materia.project.scene.SceneObjectData> = [materia.project.scene.SceneObjectData {
       id = "preview",
       label = "Preview",
       type = "cad-preview",

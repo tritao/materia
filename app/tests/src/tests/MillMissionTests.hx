@@ -7,10 +7,10 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import materia.project.scene.RepositoryFiles;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.MissionController;
 import materia.sim.ui.MissionPanel;
-import projectkit.scene.RepositoryFiles;
 import toolpathkit.motion.CncSessionProvider;
 
 /** Execute the shared setup on both actual machine configurations, not a substitute axis fixture. */

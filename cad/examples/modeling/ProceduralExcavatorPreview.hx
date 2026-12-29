@@ -1,6 +1,6 @@
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.bytes.Bytes;
 
 /** Project entrypoint that exposes code-authored CAD parts as a scene artifact. */

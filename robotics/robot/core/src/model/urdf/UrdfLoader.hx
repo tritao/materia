@@ -1,6 +1,6 @@
 package materia.robot.model.urdf;
 
-import collisionkit.CollisionGeometry;
+import materia.collision.CollisionGeometry;
 import materia.robot.model.CollisionShape;
 import materia.robot.model.Transmission;
 import std.text.StringBuilder;

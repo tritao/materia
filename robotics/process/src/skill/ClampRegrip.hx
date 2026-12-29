@@ -10,8 +10,8 @@ import materia.robot.skill.Skill;
 import materia.robot.skill.SkillLifecycle;
 import materia.robot.skill.SkillResult;
 import materia.robot.skill.SkillStatus;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Physical press-clamp ownership and tool-hold feedback for `ClampRegrip`. */
 typedef ClampRegripFeedback = {

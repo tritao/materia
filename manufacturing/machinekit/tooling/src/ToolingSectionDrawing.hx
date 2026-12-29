@@ -1,8 +1,5 @@
 package machinekit.tooling;
 
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.DrawingLayer;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.Part;
@@ -10,8 +7,11 @@ import materia.cad.modeling.Scope;
 import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;
 import materia.casting.CastingSection;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.DrawingLayer;
+import materia.spatial.Vec2;
 import materia.tooling.casting.CastingMoldPlan.MoldVolume;
-import spatialkit.Vec2;
 
 typedef ToolingSectionSheet = {
   var drawing:Drawing2D;

@@ -6,7 +6,7 @@ import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.CellCollisionSnapshot;
 import materia.cad.modeling.AssemblyState;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.robot.RobotScene;
@@ -223,10 +223,10 @@ class TrackWelderCollisionFixture {
       final first = scene.memberObjects([fixture.first]);
       final second = scene.memberObjects([fixture.second]);
       if (first.length == 0 || second.length == 0) throw "Track-welder corpus lost a physical interface member";
-      final pairs:Array<collisionkit.CollisionPair> = [];
+      final pairs:Array<materia.collision.CollisionPair> = [];
       for (a in first) {
         for (b in second) {
-          pairs.push(collisionkit.CollisionPair(build.objects[a],
+          pairs.push(materia.collision.CollisionPair(build.objects[a],
             build.objects[b],
             build.bodies[scene.description.objects[a].body],
             build.bodies[scene.description.objects[b].body]));

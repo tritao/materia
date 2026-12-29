@@ -4,7 +4,7 @@ import materia.motion.path.OrientationPolicy;
 import materia.motion.robot.EaikKinematics;
 import materia.motion.robot.ManipulatorKinematics;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Existing EAIK and DLS backends, preserving imperfect vendor geometry.
  * Numerical fallback is local and unlabelled; it does not promise all IK branches.

@@ -1,7 +1,7 @@
 package materia.process.path;
 
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /**
  * One waypoint of a `Toolpath`: a TCP pose expressed in the toolpath's own

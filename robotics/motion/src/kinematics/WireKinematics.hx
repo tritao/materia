@@ -2,7 +2,7 @@ package materia.motion.kinematics;
 
 import materia.motion.kinematics.AffineJointMap.AffineCoordinates;
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** One side of a hot-wire machine: where its wire guide's plane lies and where its two axes put the guide. */
 typedef WireTower = {

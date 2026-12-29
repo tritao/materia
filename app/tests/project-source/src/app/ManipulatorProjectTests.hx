@@ -22,11 +22,11 @@ import materia.cad.modeling.AssemblyState;
 import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
+import materia.project.scene.SceneObjectData;
 import materia.robot.model.JointType;
 import materia.robot.model.SteadyLoads;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.AssemblyRobotBuilder;
-import projectkit.scene.SceneObjectData;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -475,9 +475,9 @@ class ManipulatorProjectTests {
             2));
           check(error <= 0.002, "picker carton is within 2 mm of its slot: " + error);
           final targetYaw:Float = step.yaw ?? 0.0;
-          final angle = spatialkit.Quat(box.rotation[0],
+          final angle = materia.spatial.Quat(box.rotation[0],
             box.rotation[1], box.rotation[2],
-            box.rotation[3]).angularDistance(spatialkit.Quat.fromAxisAngle(spatialkit.Vec3(0, 0, 1),
+            box.rotation[3]).angularDistance(materia.spatial.Quat.fromAxisAngle(materia.spatial.Vec3(0, 0, 1),
             targetYaw));
           check(angle <= 2 * Math.PI / 180, "picker carton is within 2 degrees of its slot");
           placed++;
@@ -513,7 +513,7 @@ class ManipulatorProjectTests {
 
   /** PP1: model extraction and all legal branches on the authored gantry examples. */
   static function checkNativeCandidateSet(numeric:materia.motion.robot.ManipulatorKinematics,
-      target:spatialkit.Transform3,
+      target:materia.spatial.Transform3,
       q:Array<Float>,
       policy:materia.motion.path.OrientationPolicy,
       candidates:Array<materia.motion.robot.CartesianCandidateSampler.LatticeCandidate>):Void {
@@ -583,7 +583,7 @@ class ManipulatorProjectTests {
         }];
         final target = numeric.forward(q);
         if (sample % 10 == 0) {
-          final axis = group.tcpPose(q).transformVectorVec(spatialkit.Vec3(0, 0, 1)).toArray();
+          final axis = group.tcpPose(q).transformVectorVec(materia.spatial.Vec3(0, 0, 1)).toArray();
           for (policy in [
             materia.motion.path.OrientationPolicy.Fixed,
             materia.motion.path.OrientationPolicy.FreeAboutTool,
@@ -656,7 +656,7 @@ class ManipulatorProjectTests {
         final target = numeric.forward(q);
         final predicted = analytic.forward(q);
         if (sample % 10 == 0) {
-          final axis = group.tcpPose(q).transformVectorVec(spatialkit.Vec3(0, 0, 1)).toArray();
+          final axis = group.tcpPose(q).transformVectorVec(materia.spatial.Vec3(0, 0, 1)).toArray();
           for (policy in [
             materia.motion.path.OrientationPolicy.Fixed,
             materia.motion.path.OrientationPolicy.FreeAboutTool,
@@ -693,19 +693,19 @@ class ManipulatorProjectTests {
     final generated = RobotArmSceneFixture.load();
     final arm = analyticTool(generated);
     final numeric = materia.motion.robot.ManipulatorKinematics(arm);
-    var at = spatialkit.Transform3.identity();
+    var at = materia.spatial.Transform3.identity();
     final geometry:Array<{id:String, origin:Array<Float>, axis:Array<Float>}> = [];
     for (joint in arm.pathJoints()) {
-      final frame = at.compose(spatialkit.Transform3.fromArrays(joint.parentFramePosition,
+      final frame = at.compose(materia.spatial.Transform3.fromArrays(joint.parentFramePosition,
         joint.parentFrameRotation));
       if (joint.type != materia.robot.model.JointType.Fixed) {
         geometry.push({
           id: joint.id,
           origin: frame.translation().toArray(),
-          axis: frame.transformVectorVec(spatialkit.Vec3.fromArray(joint.axis)).toArray()
+          axis: frame.transformVectorVec(materia.spatial.Vec3.fromArray(joint.axis)).toArray()
         });
       }
-      at = frame.compose(spatialkit.Transform3.fromArrays(joint.childFramePosition,
+      at = frame.compose(materia.spatial.Transform3.fromArrays(joint.childFramePosition,
         joint.childFrameRotation).inverse());
     }
     println("Authored RobotArm joint geometry " + materia.project.CanonicalJson.write(geometry));
@@ -852,16 +852,16 @@ class ManipulatorProjectTests {
     if (flange.length != 1) throw "Held-clearance fixture needs one flange hull";
     final link = flange[0].link;
     final pose = mission.simulation.linkPose(mission.robotIndex, link);
-    final carrier = spatialkit.Transform3.from(spatialkit.Vec3(pose.position[0], pose.position[1],
+    final carrier = materia.spatial.Transform3.from(materia.spatial.Vec3(pose.position[0], pose.position[1],
       pose.position[2]),
-      spatialkit.Quat(pose.rotation[0], pose.rotation[1], pose.rotation[2], pose.rotation[3]));
-    final relative = carrier.inverse().compose(spatialkit.Transform3.from(spatialkit.Vec3(start.x * 0.001,
+      materia.spatial.Quat(pose.rotation[0], pose.rotation[1], pose.rotation[2], pose.rotation[3]));
+    final relative = carrier.inverse().compose(materia.spatial.Transform3.from(materia.spatial.Vec3(start.x * 0.001,
       start.y * 0.001, start.z * 0.001),
-      spatialkit.Quat.identity()));
+      materia.spatial.Quat.identity()));
     if (nested) {
       final parent = simulation.environmentObject("held-clearance-carrier");
       if (parent == null) throw "Retained clearance fixture lost its independent carrier";
-      mission.simulation.holdObjectOnObject(object, parent, spatialkit.Transform3(0.08, 0, 0));
+      mission.simulation.holdObjectOnObject(object, parent, materia.spatial.Transform3(0.08, 0, 0));
       final forced = Map<String, String>();
       forced.set("held-clearance-carrier", mission.robot.model.links[link].id);
       function checkLeaf(snapshot:cadbridge.CellCollisionSnapshot):Void {
@@ -877,13 +877,14 @@ class ManipulatorProjectTests {
         }
       }
       checkLeaf(heldSnapshot(mission.cellCollisionSnapshot([], forced)));
-      final parentRelative = carrier.inverse().compose(spatialkit.Transform3.from(spatialkit.Vec3(start.x * 0.001
+      final parentRelative =
+        carrier.inverse().compose(materia.spatial.Transform3.from(materia.spatial.Vec3(start.x * 0.001
         - 0.08, start.y * 0.001, start.z * 0.001),
-        spatialkit.Quat.identity()));
+        materia.spatial.Quat.identity()));
       mission.simulation.holdObjectOnLink(parent,
         mission.robotIndex,
         link,
-        spatialkit.Transform3(parentRelative.translation().x,
+        materia.spatial.Transform3(parentRelative.translation().x,
         parentRelative.translation().y,
         parentRelative.translation().z,
         parentRelative.rotation().x,
@@ -897,7 +898,7 @@ class ManipulatorProjectTests {
       mission.simulation.holdObjectOnLink(object,
         mission.robotIndex,
         link,
-        spatialkit.Transform3(relative.translation().x,
+        materia.spatial.Transform3(relative.translation().x,
         relative.translation().y,
         relative.translation().z,
         relative.rotation().x,
@@ -1122,7 +1123,7 @@ class ManipulatorProjectTests {
     }
     check(motion.completed && motion.failure == null, "track coordinated entry: " + motion.failure);
     final start = solver.forward(entry);
-    final stop = spatialkit.Transform3(start.x + 2.6, start.y, start.z, start.qx, start.qy, start.qz, start.qw);
+    final stop = materia.spatial.Transform3(start.x + 2.6, start.y, start.z, start.qx, start.qy, start.qz, start.qw);
     final path = materia.motion.path.PosePath(materia.motion.robot.HandlingPlanRunner.FRAME,
       [materia.motion.path.PoseLine(materia.motion.path.PoseWaypoint(start, 0.002, 0.02),
       materia.motion.path.PoseWaypoint(stop, 0.002, 0.02),

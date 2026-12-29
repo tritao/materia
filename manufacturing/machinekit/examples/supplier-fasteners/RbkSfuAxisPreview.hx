@@ -61,7 +61,7 @@ class RbkSfuAxisPreview {
       parts: scene.parts,
       assemblyDefinition: scene.assemblyDefinition,
       assemblyState: materia.cad.modeling.AssemblyState(definition).record(),
-      presentation: projectkit.presentation.Presentations.assembled(definition,
+      presentation: materia.project.presentation.Presentations.assembled(definition,
         Math.PI - 0.9652516631899266,
         0.5639426413606289,
         "supplier-fasteners"),

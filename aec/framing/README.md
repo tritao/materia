@@ -5,7 +5,7 @@ Start with the [LGS roadmap](ROADMAP.md) and the consolidated **Casa Pátio** en
 - [LGS structure](docs/lgs-structure.md) — wall framing (`W1`), lattice vs Z-purlin roof, steel reconciliation, raft edge (`M3-F01`), and floor build-up
 - [Envelope, drainage & MEP](docs/envelope-and-mep.md) — heated loft & condensation (`M3-G01`), rainwater (`M3-E01`), RTIEBT/ITED electrical, HVAC loads, joinery, wet core, and service coordination
 - [Fabrication, workshop panels & assembly](docs/fabrication-and-assembly.md) — lorry-legal panels, manufacturing audit, 12,010 mm bar batching, sheet nesting, kit manuals, and pre-release checklist
-- [Costs, 6% VAT & Portuguese RFQ](docs/costs-and-procurement-pt.md) — Pataias rate catalogue, `PT04` stock-loss rule, `supplykit` reports, and unified supplier enquiry specification
+- [Costs, 6% VAT & Portuguese RFQ](docs/costs-and-procurement-pt.md) — Pataias rate catalogue, `PT04` stock-loss rule, `materia-supply` reports, and unified supplier enquiry specification
 
 FramingKit resolves the `lgs-90` wall contribution in an HXON assembly to
 straight-wall components and CSV cut lengths. The architecture editor displays
@@ -848,7 +848,7 @@ captures. Export the authored machining example as
 
 Run the ArchKit exporter with `--fabrication` to issue all the steel walls
 in one HXON building. Use Haxeon and `uv` to assemble the ZIP archive
-(`drawingkit.SheetPdf` writes the PDF/A-2b drawings directly in pure Haxe with
+(`materia.drawing.SheetPdf` writes the PDF/A-2b drawings directly in pure Haxe with
 no external runtime dependencies).
 
 ```sh

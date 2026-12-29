@@ -27,8 +27,8 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
-import materialkit.MaterialDef;
-import projectkit.scene.SceneObjectData;
+import materia.material.MaterialDef;
+import materia.project.scene.SceneObjectData;
 
 /** Snapshot of a rectangular frame project prior to resize. */
 typedef ExtrusionFrameResizeContext = {

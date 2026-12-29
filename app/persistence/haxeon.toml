@@ -3,11 +3,11 @@ dependencies = [
   "haxeon-document",
   "materia-cad",
   "materia-cad-scene",
-  "materialkit",
-  "projectkit",
-  "projectkit.authoring",
-  "projectkit.presentation",
-  "projectkit.scene",
+  "materia-material",
+  "materia-project",
+  "materia-project-authoring",
+  "materia-project-presentation",
+  "materia-project-scene",
 ]
 
 [package]

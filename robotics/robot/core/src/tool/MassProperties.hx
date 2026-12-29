@@ -1,8 +1,8 @@
 package materia.robot.tool;
 
 import materia.robot.spatial.Inertia3;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Mass, centre and optional centroidal inertia in one stated frame. */
 class MassProperties {

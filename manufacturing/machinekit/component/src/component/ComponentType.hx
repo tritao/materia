@@ -12,7 +12,7 @@ import machinekit.component.ComponentValue.Number;
 import machinekit.component.ComponentValue.Token;
 import machinekit.component.ComponentValue.Unset;
 import machinekit.component.Procurement.ProcurementRequirement;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 import std.thread.Once;

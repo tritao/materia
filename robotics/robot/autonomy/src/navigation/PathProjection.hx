@@ -1,6 +1,6 @@
 package materia.robot.navigation;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Closest point on a path segment, with signed left-positive cross-track error. */
 class PathProjection {

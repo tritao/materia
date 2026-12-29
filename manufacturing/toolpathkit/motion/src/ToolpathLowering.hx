@@ -633,5 +633,5 @@ class ToolpathLowering {
       throw "Ruled paths require wire kinematics lowering";
   };
 
-  static function point(value:spatialkit.Vec3):PathPoint return PathPoint(value.x, value.y, value.z);
+  static function point(value:materia.spatial.Vec3):PathPoint return PathPoint(value.x, value.y, value.z);
 }

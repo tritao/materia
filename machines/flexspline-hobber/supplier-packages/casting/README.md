@@ -13,7 +13,7 @@ export HAXEON_COMPILER_SERVER=0; ulimit -s 65536
 ./haxeon/scripts/haxeon build --compiler-only \
   --project=machines/flexspline-hobber/supplier-packages/casting/haxeon.json
 N=$PWD/app/build/host/native
-export LD_LIBRARY_PATH=$PWD/haxeon/out:$N/materia-cad:$N/app:$N/collisionkit-native:$N/kinematicskit-native:$N/stockkit:$N/motionkit:$N/trajectorykit
+export LD_LIBRARY_PATH=$PWD/haxeon/out:$N/materia-cad:$N/app:$N/materia-collision-native:$N/materia-kinematics-native:$N/stockkit:$N/motionkit:$N/trajectorykit
 HL=machines/flexspline-hobber/supplier-packages/casting
 ./haxeon/out/sdk/bin/hl $HL/build/host/main.hl /tmp/casting bed
 ./haxeon/out/sdk/bin/hl $HL/build/host/main.hl /tmp/casting column

@@ -14,7 +14,6 @@ sourceRoots = [
 ]
 dependencies = [
   "casting-shop",
-  "drawingkit",
   "flexspline-hobber",
   "machinekit",
   "machinekit-bench-mill-testing",
@@ -51,9 +50,10 @@ dependencies = [
   "manufacturingkit",
   "manufacturingkit-testing",
   "materia-cad",
-  "materialkit",
-  "projectkit",
-  "projectkit.presentation",
+  "materia-drawing",
+  "materia-material",
+  "materia-project",
+  "materia-project-presentation",
 ]
 
 [package]

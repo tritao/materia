@@ -1,6 +1,6 @@
 package materia.robot.localization;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Source and receipt timestamps and clocks for a LocalizationState sample. */
 typedef LocalizationStamp = {

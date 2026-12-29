@@ -2,7 +2,7 @@ package machinekit.motion;
 
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 import std.collections.ReadonlyArray;
 
 /** A stated error bound, not an injected waveform. Units and interpretation travel with it.

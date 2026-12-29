@@ -6,7 +6,7 @@ import materia.cad.InertiaTensor;
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Vector;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import std.collections.ReadonlyMap;
 
 /** Geometry generator, named connector frames, and a BOM line for one machine part.
@@ -324,7 +324,7 @@ class MachineComponent {
   }
 
   /** Rating maturity is supplied by engineering metadata when available. */
-  public function engineeringMaturity():Null<materialkit.ValueBasis> {
+  public function engineeringMaturity():Null<materia.material.ValueBasis> {
     final metadata = EngineeringMetadata.of(this);
     return metadata?.ratingsBasis;
   }

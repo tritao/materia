@@ -3,7 +3,7 @@ package materia.process.perception;
 import materia.process.ContactProbeRunner.ContactProbeRequest;
 import materia.process.perception.ContactRegistration.ContactRegistrationResult;
 import materia.process.perception.ContactRegistration.PlaneContact;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** Prepared probes on one nominal work-frame plane; all lengths are in metres. */
 class ContactRegistrationStage {

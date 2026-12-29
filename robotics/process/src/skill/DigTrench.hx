@@ -12,8 +12,8 @@ import materia.robot.skill.Skill;
 import materia.robot.skill.SkillLifecycle;
 import materia.robot.skill.SkillResult;
 import materia.robot.skill.SkillStatus;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
 
 /**
  * Tunable per-cycle parameters for `DigTrench`/`GradeRegion`; a pure-data

@@ -2,7 +2,7 @@ import camkit.CamCastingContours;
 import camkit.CamJob;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfiles;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;

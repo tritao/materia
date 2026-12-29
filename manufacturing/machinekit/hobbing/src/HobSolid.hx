@@ -8,7 +8,7 @@ import materia.cad.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames as F;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** Detailed B-rep from the generating cutter, not an ornamental thread texture.
     One comb-shaped land is lofted, then repeated by the exact gash screw transform.

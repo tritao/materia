@@ -2,12 +2,12 @@ package tests;
 
 import app.core.ui.PerspectiveCamera;
 import app.scene.EditorScene;
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintFeature;
-import componentkit.Blueprint.BlueprintPort;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintPort;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import materia.sim.blueprint.ui.BlueprintContextBar;
 import materia.sim.blueprint.ui.BlueprintViewportHandles;

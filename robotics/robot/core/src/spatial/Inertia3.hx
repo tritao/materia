@@ -1,7 +1,7 @@
 package materia.robot.spatial;
 
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 
 /** Symmetric centroidal inertia tensor in kg m². */
 class Inertia3 {

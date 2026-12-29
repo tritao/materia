@@ -20,8 +20,8 @@ typedef StructuredPlannerOptions = {
   ?weights:Array<Float>,
   ?rollWeight:Float,
   ?preferenceSource:ManipulatorKinematics,
-  ?contactPose:(spatialkit.Transform3) -> Bool,
-  ?contactGuard:(spatialkit.Transform3, Float) -> Bool
+  ?contactPose:(materia.spatial.Transform3) -> Bool,
+  ?contactGuard:(materia.spatial.Transform3, Float) -> Bool
 }
 
 /** Native ladder selection followed by analytic geometric refinement.
@@ -38,9 +38,9 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   final clearance:Null<ClearanceWorld>;
   final collisionRounds:Int;
   final contact:Bool;
-  final contactPose:Null<(spatialkit.Transform3) -> Bool>;
+  final contactPose:Null<(materia.spatial.Transform3) -> Bool>;
   /** Proves contact permission throughout a TCP position ball. */
-  final contactGuard:Null<(spatialkit.Transform3, Float) -> Bool>;
+  final contactGuard:Null<(materia.spatial.Transform3, Float) -> Bool>;
   final retreat:Null<Array<Float>>;
   final weights:Null<Array<Float>>;
   final rollWeight:Float;
@@ -204,7 +204,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   function contactAt(q:Array<Float>):Bool {
     if (contactPose == null) return contact;
     final fk = group.tcpPose(q);
-    return contactPose(spatialkit.Transform3(fk.translation().x,
+    return contactPose(materia.spatial.Transform3(fk.translation().x,
       fk.translation().y,
       fk.translation().z,
       fk.rotation().x,
@@ -255,7 +255,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       final activeGuard = guard;
       neighbourhood = (q:Array<Float>, reach:Float) -> {
         final fk = group.tcpPose(q);
-        return activeGuard(spatialkit.Transform3(fk.translation().x,
+        return activeGuard(materia.spatial.Transform3(fk.translation().x,
           fk.translation().y,
           fk.translation().z,
           fk.rotation().x,
@@ -397,8 +397,8 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       final a = request.poses[i > 0 ? i - 1 : 0];
       final b = request.poses[i + 1 < n ? i + 1 : n - 1];
       final span = request.distances[i + 1 < n ? i + 1 : n - 1] - request.distances[i > 0 ? i - 1 : 0];
-      final turn = spatialkit.Quat(b.qx, b.qy, b.qz, b.qw)
-        .multiply(spatialkit.Quat(a.qx, a.qy, a.qz, a.qw).conjugate());
+      final turn = materia.spatial.Quat(b.qx, b.qy, b.qz, b.qw)
+        .multiply(materia.spatial.Quat(a.qx, a.qy, a.qz, a.qw).conjugate());
       final sign = turn.w < 0 ? -1.0 : 1.0;
       final length = Math.sqrt(turn.x * turn.x + turn.y * turn.y + turn.z * turn.z);
       final factor = (length > 1e-12 ? sign * 2 * Math.atan2(length, sign * turn.w) / length : 2.0) / span;
@@ -428,7 +428,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       == "1";
     final buildStarted = profile ? std.time.Clock.unixTime() : 0.0;
     final preferences = preferenceSource == null ? null : JointPathPreferences(preferenceSource);
-    var orientationAtTarget:Null<(spatialkit.Transform3) -> Null<spatialkit.Transform3>> = null;
+    var orientationAtTarget:Null<(materia.spatial.Transform3) -> Null<materia.spatial.Transform3>> = null;
     if (preferences != null) {
       final activePreferences = preferences;
       orientationAtTarget = target -> activePreferences.orientationAt(target);

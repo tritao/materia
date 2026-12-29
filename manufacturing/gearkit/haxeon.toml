@@ -1,5 +1,5 @@
 rootPackage = "gearkit"
-dependencies = ["spatialkit"]
+dependencies = ["materia-spatial"]
 
 [package]
 name = "gearkit"

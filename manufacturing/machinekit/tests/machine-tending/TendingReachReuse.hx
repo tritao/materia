@@ -66,7 +66,7 @@ class TendingReachReuse {
     final dz = (a.z - b.z) / 1000;
     if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 1e-10) return false;
     final error = [0.0, 0.0, 0.0];
-    kinematicskit.Rotations.logOfProduct([b.qx, b.qy, b.qz, b.qw], 0, [a.qx, a.qy, a.qz, a.qw], 0, error, 0, true);
+    materia.kinematics.Rotations.logOfProduct([b.qx, b.qy, b.qz, b.qw], 0, [a.qx, a.qy, a.qz, a.qw], 0, error, 0, true);
     return Math.sqrt(error[0] * error[0] + error[1] * error[1] + error[2] * error[2]) <= 1e-10;
   }
 

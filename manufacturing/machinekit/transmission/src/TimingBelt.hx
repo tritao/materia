@@ -10,7 +10,7 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.recording.DocumentBuilder;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 

@@ -128,7 +128,7 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
   Expect.equal(short.length, 2);
   for (sheet in short) {
     Expect.equal(sheet.problem(), "");
-    final svg = drawingkit.SheetSvg.render(sheet).unwrap();
+    final svg = materia.drawing.SheetSvg.render(sheet).unwrap();
     Expect.equal(svg.contains("41 mm clearance below the lower chord including opening headers"), true);
   }
 }

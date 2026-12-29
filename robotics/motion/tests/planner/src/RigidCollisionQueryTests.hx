@@ -1,15 +1,15 @@
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.kinematics.ModelBodies;
-import collisionkit.native.NativeCollisionWorld;
-import kinematicskit.JointKind;
-import kinematicskit.KinematicModelBuilder;
-import kinematicskit.KinematicState;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.kinematics.ModelBodies;
+import materia.collision.native.NativeCollisionWorld;
+import materia.kinematics.JointKind;
+import materia.kinematics.KinematicModelBuilder;
+import materia.kinematics.KinematicState;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.motion.robot.RigidCollisionQuery;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 class RigidCollisionQueryTests {
   static function check(ok:Bool, message:String):Void {

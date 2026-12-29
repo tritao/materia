@@ -1,8 +1,8 @@
 import materia.process.WeldStationCandidates;
 import materia.process.WeldStationPlanner;
 import materia.process.WeldStationPlanner.WeldStationCandidate;
-import spatialkit.Pose2;
-import spatialkit.Vec3;
+import materia.spatial.Pose2;
+import materia.spatial.Vec3;
 
 class WeldStationTests {
   static var checks:Int = 0;

@@ -1,17 +1,17 @@
 package materia.sim.blueprint.ui;
 
-import componentkit.commands.BlueprintAssemblyExport;
-import componentkit.commands.BlueprintAssemblyExport.BlueprintDrawingArtifact;
-import drawingkit.Sheet;
-import drawingkit.SheetDxf;
-import drawingkit.SheetPdf;
-import drawingkit.SheetSvg;
+import materia.component.commands.BlueprintAssemblyExport;
+import materia.component.commands.BlueprintAssemblyExport.BlueprintDrawingArtifact;
+import materia.drawing.Sheet;
+import materia.drawing.SheetDxf;
+import materia.drawing.SheetPdf;
+import materia.drawing.SheetSvg;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.sim.assembly.AssemblySimModel;
 import materia.sim.blueprint.BlueprintMjcfExport;
 import materia.sim.blueprint.BlueprintSimulationBridge;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.drawing.DrawingSvgExporter.DrawingBomRow;
 import std.fs.Path;
 
 /** Supported production export targets for ADR-006 `.assembly.hxon` documents. */
@@ -371,7 +371,7 @@ class BlueprintAssemblyExporter {
   }
 
   /**
-   * Write an already-composed `drawingkit.Sheet` (for example from the live `MechanicalDrawingPanel`
+   * Write an already-composed `materia.drawing.Sheet` (for example from the live `MechanicalDrawingPanel`
    * dock) to PDF, SVG, or DXF through the canonical `BlueprintAssemblyExporter` writers (safe off-thread).
    */
   public static function writeComposedDrawing(sheet:Sheet, outputPath:String, kind:BlueprintExportKind,

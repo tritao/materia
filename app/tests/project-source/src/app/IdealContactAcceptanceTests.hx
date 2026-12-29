@@ -1,13 +1,13 @@
 package app;
 
 import materia.project.CanonicalJson;
+import materia.spatial.Transform3;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimulationFidelity;
-import spatialkit.Transform3;
 
 /** Contact-only evidence; deliberately makes no force/servo-accuracy claim. */
 class IdealContactAcceptanceTests {

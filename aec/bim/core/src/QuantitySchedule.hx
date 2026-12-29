@@ -1,8 +1,8 @@
 package materia.bim.core;
 
 import materia.bim.core.QuantityQuery.ElementCategory;
-import materialkit.MaterialProperties;
-import materialkit.MaterialRef;
+import materia.material.MaterialProperties;
+import materia.material.MaterialRef;
 
 struct QuantityOption {
   public final id:String;

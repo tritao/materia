@@ -4,8 +4,6 @@ sourceRoots = [".", "checks"]
 outputDir = "build/checks"
 dependencies = [
   "cadbridge",
-  "collisionkit",
-  "collisionkit-native",
   "machinekit",
   "machinekit-control",
   "machinekit-machine-tending-testing",
@@ -16,13 +14,15 @@ dependencies = [
   "machinekit-robotics",
   "machinekit-screwdriving",
   "materia-cad",
+  "materia-collision",
+  "materia-collision-native",
+  "materia-material",
   "materia-motion-robot",
   "materia-process-screwdriving",
+  "materia-project",
   "materia-robot-autonomy",
   "materia-robot-core",
-  "materialkit",
-  "projectkit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

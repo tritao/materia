@@ -1,15 +1,15 @@
 package materia.sim.blueprint.ui;
 
-import componentkit.commands.BlueprintCommandService.BlueprintDynamicClash;
-import componentkit.commands.BlueprintCommandService.BlueprintSweepMotionRequest;
-import componentkit.commands.BlueprintCommandService.BlueprintSweepMotionResult;
-import componentkit.commands.BlueprintMotionSweep;
+import materia.component.commands.BlueprintCommandService.BlueprintDynamicClash;
+import materia.component.commands.BlueprintCommandService.BlueprintSweepMotionRequest;
+import materia.component.commands.BlueprintCommandService.BlueprintSweepMotionResult;
+import materia.component.commands.BlueprintMotionSweep;
 import materia.sim.blueprint.ui.BlueprintDragInterference.DragInterferencePair;
 import materia.sim.blueprint.ui.BlueprintDragInterference.LocalBoundsMm;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ConstrainedAssemblyDrag;
-import projectkit.authoring.ConstrainedAssemblyDrag.ConstrainedAssemblyDragUpdate;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ConstrainedAssemblyDrag;
+import materia.project.authoring.ConstrainedAssemblyDrag.ConstrainedAssemblyDragUpdate;
 import std.Observable;
 
 /** Live inspector descriptor for one kinematic mate (`prismatic`, `revolute`, or `continuous`). */
@@ -178,14 +178,14 @@ class BlueprintKinematicController implements Observable {
     };
   }
 
-  static function facetStringValue(facet:componentkit.Blueprint.BlueprintFacet, key:String):Null<String> {
+  static function facetStringValue(facet:materia.component.Blueprint.BlueprintFacet, key:String):Null<String> {
     return switch facet.fields.get(key) {
       case Text(s): s;
       default: null;
     };
   }
 
-  static function facetFloatValue(facet:componentkit.Blueprint.BlueprintFacet, key:String):Null<Float> {
+  static function facetFloatValue(facet:materia.component.Blueprint.BlueprintFacet, key:String):Null<Float> {
     return switch facet.fields.get(key) {
       case Number(n, _) if (Math.isFinite(n)): n;
       default: null;

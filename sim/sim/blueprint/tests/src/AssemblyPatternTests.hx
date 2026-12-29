@@ -1,14 +1,14 @@
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintFacet;
-import componentkit.Blueprint.BlueprintFeature;
-import componentkit.Blueprint.BlueprintPort;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintFacet;
+import materia.component.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintPort;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
 import materia.sim.assembly.AssemblyArticulationCompiler;
 import materia.sim.assembly.AssemblyMjcf;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
-import projectkit.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly;
 import std.expression.Value;
 
 /** Declarative `block "pattern"` arrays, and flexible sub-assemblies whose instances move independently and export to MJCF. */

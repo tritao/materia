@@ -53,11 +53,11 @@ import materia.robot.skill.SkillStatus;
 import materia.robot.spatial.SpatialOps;
 import materia.robot.tool.ChannelToolAdapter;
 import materia.robot.tool.SimulatedSprayer;
-import spatialkit.Pose2;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Pose2;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /**

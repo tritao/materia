@@ -1,8 +1,8 @@
 package materia.cad.parametric;
 
-import componentkit.ComponentRegistry;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.parametric.BlueprintCompiler.ExternalFeatureProvider;
+import materia.component.ComponentRegistry;
 
 /** What one compile call shares between the parts it compiles. `prototypes` borrows solids their users own. */
 internal class BlueprintCompilePass {

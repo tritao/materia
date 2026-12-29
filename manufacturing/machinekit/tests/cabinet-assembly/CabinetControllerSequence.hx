@@ -8,7 +8,7 @@ import materia.process.screwdriving.simulation.KinematicScrewdrivingMotion;
 import materia.process.screwdriving.simulation.PlanningScrewdriver;
 import materia.project.SceneArtifact;
 import materia.project.SceneScrewDefinition.SceneScrew;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 typedef CabinetCompletedFastening = {
   job:SceneScrew, result:materia.process.screwdriving.ScrewdrivingRunner.TighteningResult,
@@ -214,7 +214,7 @@ class CabinetControllerSequence implements std.Disposable {
             radialErrorMm: Math.sqrt(error.translation().x * error.translation().x + error.translation().y
             * error.translation().y) * 1000,
             axialErrorMm: Math.abs(error.translation().z) * 1000,
-            axisAngle: error.rotation().angularDistance(spatialkit.Quat.identity()),
+            axisAngle: error.rotation().angularDistance(materia.spatial.Quat.identity()),
             damagedLeadIn: false);
         }, engage: () -> exchange.requireEngagedScrew(job),
           advance: (advance, dt) -> {

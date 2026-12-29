@@ -1,7 +1,7 @@
 package gearkit;
 
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 
 /** Right-hand hob from a numerically conjugated normal rack. The outside diameter
     includes the recovered cutter-tip height. Rake faces are planes parallel to Z;

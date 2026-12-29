@@ -43,7 +43,7 @@ import materia.robot.remote.RemoteRobot;
 import materia.robot.skill.SkillRunner;
 import materia.robot.skill.SkillStatus;
 import materia.robot.world.RobotWorld;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 
 /** End-to-end assertion of the world adapter against a real robotd TCP peer. */

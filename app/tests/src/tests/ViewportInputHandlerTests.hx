@@ -17,7 +17,7 @@ import haxeon.ui.core.UiKey;
 import materia.sim.runtime.SceneCollision;
 import materia.sim.runtime.SceneCollision.CollisionBoxBounds;
 import materia.sim.runtime.SceneCollision.SceneCollisionSource;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /**
  * Verifies `ViewportInputHandlers` priority ordering, event consumption/short-circuiting,

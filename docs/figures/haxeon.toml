@@ -1,5 +1,5 @@
 entry = "DocsFigures"
-dependencies = ["materia-motion", "projectkit"]
+dependencies = ["materia-motion", "materia-project"]
 
 [package]
 name = "materia-docs-figures"

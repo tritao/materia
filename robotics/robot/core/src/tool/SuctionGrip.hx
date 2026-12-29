@@ -1,6 +1,6 @@
 package materia.robot.tool;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** One sealed suction contact. Local +Z points from the cup toward the part.
  * Vacuum is a guaranteed minimum measured at the cup; friction and moment

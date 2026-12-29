@@ -5,15 +5,15 @@ import materia.building.HousingSupplies;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 import std.time.DateTime;
-import supplykit.SupplyCatalog;
-import supplykit.SupplyPlan;
+import materia.supply.SupplyCatalog;
+import materia.supply.SupplyPlan;
 
 function supplies(from:String = "", to:String = ""):SupplyCatalog {
-  final main = Embed.text("../../../../core/supplykit/examples/supplies.hxon");
+  final main = Embed.text("../../../../core/supply/examples/supplies.hxon");
   Expect.that(main.contains(from), from);
   return SupplyCatalog.load(from == "" ? main : main.replace(from, to), path -> switch path {
-    case "suppliers.hxon": Ok(Embed.text("../../../../core/supplykit/examples/suppliers.hxon"));
-    case "materials.hxon": Ok(Embed.text("../../../../core/supplykit/examples/materials.hxon"));
+    case "suppliers.hxon": Ok(Embed.text("../../../../core/supply/examples/suppliers.hxon"));
+    case "materials.hxon": Ok(Embed.text("../../../../core/supply/examples/materials.hxon"));
     default: Err('No file $path');
   }).unwrap();
 }

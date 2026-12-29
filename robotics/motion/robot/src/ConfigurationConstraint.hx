@@ -2,7 +2,7 @@ package materia.motion.robot;
 
 import materia.motion.kinematics.KinematicsSolver;
 import materia.motion.kinematics.SixAxisConfiguration;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Verify a physical state using labelled IK, including external-group adapters. */
 class ConfigurationConstraint {

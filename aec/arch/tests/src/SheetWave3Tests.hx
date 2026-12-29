@@ -4,9 +4,9 @@ import materia.arch.Plan;
 import materia.arch.SheetEdit;
 import materia.arch.SheetExport;
 import materia.arch.Sheets;
-import drawingkit.Sheet.Viewport;
-import drawingkit.Sheet;
-import drawingkit.SheetSvg;
+import materia.drawing.Sheet.Viewport;
+import materia.drawing.Sheet;
+import materia.drawing.SheetSvg;
 import std.test.Expect;
 
 function house():Plan return Plan.load(Embed.text("../../examples/house.hxon")).unwrap();

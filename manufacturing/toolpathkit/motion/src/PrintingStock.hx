@@ -1,7 +1,7 @@
 package toolpathkit.motion;
 
+import materia.spatial.Vec3;
 import nativekit.scene.GeometryData;
-import spatialkit.Vec3;
 import stockkit.CutMotion;
 import stockkit.CutMove;
 import stockkit.Stock;

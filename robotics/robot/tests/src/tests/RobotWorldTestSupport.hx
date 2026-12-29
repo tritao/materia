@@ -30,7 +30,7 @@ import materia.robot.profile.RobotMobileConfiguration;
 import materia.robot.recording.RecordingChannels;
 import materia.robot.recording.ReplayRobot;
 import materia.robot.recording.RobotRecordingEntry;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 
 class RobotWorldTestSupport {

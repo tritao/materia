@@ -4,11 +4,11 @@ import materia.cad.modeling.Curve;
 import materia.cad.modeling.Sketch;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.OutlineGeometry;
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 import materia.sheet.SheetPolygon;
 import materia.sheet.SheetPolygon.SheetPoint;
 import materia.sheet.SheetPolygon.SheetShape;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 typedef CamNestVariant = {angle:Float, shape:SheetShape, pieces:Array<Array<SheetPoint>>};
 struct CamNestPlaced {

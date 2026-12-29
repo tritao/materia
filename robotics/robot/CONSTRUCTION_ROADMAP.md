@@ -549,7 +549,7 @@ which preserves and extends the caller's existing value) and a `native.cmake`
 block mirroring `robot/tests/haxeon.json`'s for RobotKit's own runtime;
 haxeon's `dependencies` are not transitive for source resolution, so
 `machinekit/cadbridge/tests/haxeon.json` explicitly lists `nativekit`,
-`projectkit`, `robotkit`, `cadkit`, `materia-bim`, and `cadbridge`, matching the
+`materia-project`, `robotkit`, `cadkit`, `materia-bim`, and `cadbridge`, matching the
 same redundant-but-required pattern already used by
 `robot/tests/haxeon.json` and `cadkit/examples/modeling/haxeon.json`.
 Did not touch cadkit/materia-bim source, so their own test suites were not run

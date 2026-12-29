@@ -1,7 +1,7 @@
 import camkit.foam.FoamProfile;
 import camkit.foam.RuledCurves;
 import camkit.foam.RuledLeadClearance;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.PathGeometry;
 

@@ -1,10 +1,10 @@
-import componentkit.Blueprint;
-import componentkit.ComponentContract;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentDiagnostic;
-import componentkit.ComponentRegistry;
 import machinekit.blueprints.ServoBlueprint;
 import machinekit.facets.BoltedFaceFacet;
+import materia.component.Blueprint;
+import materia.component.ComponentContract;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentDiagnostic;
+import materia.component.ComponentRegistry;
 import std.document.Document;
 import std.expression.Context;
 import std.expression.Value;

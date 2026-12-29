@@ -1,6 +1,7 @@
 package app;
 
 import materia.project.CanonicalJson;
+import materia.spatial.Transform3;
 import nativekit.scene.Scene;
 import nativekit.sim.KinematicSession;
 import nativekit.sim.MotionType;
@@ -8,7 +9,6 @@ import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimulationFidelity;
-import spatialkit.Transform3;
 import std.Int64;
 
 /** Periodic geometry contract, not a force or continuous-clearance certificate. */

@@ -1,12 +1,12 @@
 package materia.cad.ir;
 
-import componentkit.Blueprint.BlueprintFeature;
 import materia.cad.ir.FeatureGraphCurveOps.Vec3;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphBounds;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpData;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphProgramData;
+import materia.component.Blueprint.BlueprintFeature;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 

@@ -3,9 +3,9 @@ package materia.process;
 import materia.motion.kinematics.IkTolerance;
 import materia.motion.path.OrientationPolicy;
 import materia.process.ContactProbeRunner.ContactProbeRequest;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Optional air-margin, roll-search, and initial-lift settings for `ProbePosePlanner`. */
 typedef ProbePoseOptions = {

@@ -5,9 +5,9 @@ import materia.process.work.SourceKind;
 import materia.process.work.WorkSurface;
 import materia.robot.perception.PlaneFit;
 import materia.robot.perception.PointCloud;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /**
  * Registers a design `WorkSurface` against an observed point cloud: fits a

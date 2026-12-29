@@ -1,7 +1,7 @@
 package materia.bim.ui;
 
 import app.core.editor.viewport.DrawingSurface;
-import drawingkit.ui.DrawingOverlayHelpers;
+import materia.drawing.ui.DrawingOverlayHelpers;
 import app.core.ui.SceneSurface;
 import materia.bim.core.Boundary.Face;
 import materia.bim.core.Building;
@@ -25,8 +25,8 @@ import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
 import haxeon.ui.theme.ThemeTokens;
-import projectkit.drawing.DrawingCamera;
-import projectkit.drawing.DrawingCamera.DrawingFrame;
+import materia.project.drawing.DrawingCamera;
+import materia.project.drawing.DrawingCamera.DrawingFrame;
 
 class OrthographicState implements Disposable {
   public final surface = DrawingSurface();
@@ -259,7 +259,7 @@ struct OrthographicView implements Stateful<OrthographicState> {
       final selected = scene.selectedId == "hxon:" + face.id;
       final layer = face.layer;
       final material = layer?.definition;
-      final rgb = material == null ? 0 : materialkit.MaterialProperties.rgb(material);
+      final rgb = material == null ? 0 : materia.material.MaterialProperties.rgb(material);
       final color = if (material != null) Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255,
         (rgb & 255) / 255, 1) else switch face.kind {
           case Floor: (if (face.layer != null

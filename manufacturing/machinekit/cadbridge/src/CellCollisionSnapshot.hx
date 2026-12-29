@@ -7,7 +7,7 @@ import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
 import materia.robot.manipulation.KinematicGroup;
 import materia.robot.model.RobotModel;
 import materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** CAD geometry and its observed world pose remain source facts until description building. */
 typedef CellCadObservation = {
@@ -26,7 +26,7 @@ typedef CellHullObservation = {
   var pose:Transform3;
   var tool:Bool;
   var member:String;
-  @:optional var geometry:collisionkit.CollisionGeometry;
+  @:optional var geometry:materia.collision.CollisionGeometry;
 }
 
 /** Geometry and live poses collected once, before choosing a collision consumer. */
@@ -36,7 +36,7 @@ class CellCollisionSnapshot {
   final ignored:Array<String>;
   final ids = Map<String, Bool>();
   final primaryLinks = Map<String, Transform3>();
-  var observed:Null<kinematicskit.KinematicState> = null;
+  var observed:Null<materia.kinematics.KinematicState> = null;
   final physical = Map<String, {points:Array<Float>, fixed:Bool}>();
 
   public static function observation(id:String,
@@ -45,7 +45,7 @@ class CellCollisionSnapshot {
       ?pose:Transform3,
       tool:Bool = false,
       ?member:String,
-      ?geometry:collisionkit.CollisionGeometry):CellHullObservation return {
+      ?geometry:materia.collision.CollisionGeometry):CellHullObservation return {
         id: id,
         owner: owner,
         vertices: vertices.copy(),
@@ -79,7 +79,7 @@ class CellCollisionSnapshot {
       geometry:Array<RobotRuntimeLinkShape>,
       poses:Array<Transform3>,
       ?toolMembers:Array<String>,
-      ?state:kinematicskit.KinematicState):Void {
+      ?state:materia.kinematics.KinematicState):Void {
     if (poses.length != model.links.length) throw "Cell mechanism needs one current pose per link";
     final compiled = materia.robot.kinematics.RobotKinematics.compile(model);
     if (owner == controller) {
@@ -282,8 +282,8 @@ class CellCollisionSnapshot {
       ?toolMembers:Array<String>):CellCollisionSnapshot {
     final result = CellCollisionSnapshot(controller, Transform3.identity(), ignored);
     final model = materia.robot.kinematics.RobotKinematics.compile(mechanism.model);
-    final snapshot = kinematicskit.KinematicSnapshot(model);
-    snapshot.evaluate(kinematicskit.KinematicState(model));
+    final snapshot = materia.kinematics.KinematicSnapshot(model);
+    snapshot.evaluate(materia.kinematics.KinematicState(model));
     result.mechanism(controller,
       mechanism.model,
       AssemblySimulationBridge.shapes(mechanism.model),
@@ -322,7 +322,7 @@ class CellCollisionSnapshot {
   public function fixedBounds():Array<{id:String, minimum:Array<Float>, maximum:Array<Float>}> {
     final result:Array<{id:String, minimum:Array<Float>, maximum:Array<Float>}> = [];
     for (part in parts) {
-      final description = collisionkit.CollisionDescription();
+      final description = materia.collision.CollisionDescription();
       final indices = CadCollision.describePart(description,
         part.member,
         part.frame,
@@ -385,10 +385,10 @@ class CellCollisionSnapshot {
           mechanismHulls.push(materia.robot.collision.RobotCollision.RobotLinkShape(index,
             hull.id,
             materia.robot
-            .model.CollisionShape(collisionkit.CollisionGeometry.Convex(materia.robot.collision.CollisionClearance
+            .model.CollisionShape(materia.collision.CollisionGeometry.Convex(materia.robot.collision.CollisionClearance
             .placed(hull.vertices,
             hull.pose))),
-            hull.tool ? collisionkit.CollisionMarginClass.Tool : collisionkit.CollisionMarginClass.Installed,
+            hull.tool ? materia.collision.CollisionMarginClass.Tool : materia.collision.CollisionMarginClass.Installed,
             hull.member));
         case _:
       }
@@ -416,9 +416,9 @@ class CellCollisionSnapshot {
       final owner:CollisionOwner = part.owner ?? Fixture;
       final group:Int = switch owner {
         case Loose:
-          collisionkit.CollisionMarginClass.Work;
+          materia.collision.CollisionMarginClass.Work;
         case Fixture:
-          collisionkit.CollisionMarginClass.Air;
+          materia.collision.CollisionMarginClass.Air;
         case _:
           throw "A CAD part observation must be independent fixture or loose stock";
       };

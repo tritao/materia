@@ -1,6 +1,6 @@
 package materia.robot.simulation;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Planar base placement shared by the wheeled drive plants. */
 class BasePlacement {

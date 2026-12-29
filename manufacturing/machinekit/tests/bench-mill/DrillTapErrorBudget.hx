@@ -1,4 +1,4 @@
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 /** One error contribution, micrometres. `compensable`: the controller can map it out (pitch or thermal tables). */
 typedef BudgetTerm = {name:String, microns:Float, basis:ValueBasis, source:String, compensable:Bool};

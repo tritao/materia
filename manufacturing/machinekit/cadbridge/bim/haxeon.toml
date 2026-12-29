@@ -6,7 +6,7 @@ dependencies = [
   "materia-cad",
   "materia-process",
   "materia-robot-core",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

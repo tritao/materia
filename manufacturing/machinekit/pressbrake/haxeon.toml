@@ -1,17 +1,17 @@
 rootPackage = "machinekit.pressbrake"
 dependencies = [
-  "collisionkit",
-  "collisionkit-native",
-  "drawingkit",
   "machinekit",
   "machinekit-catalog",
   "machinekit-component",
   "machinekit-fluid",
   "materia-cad",
   "materia-cad-sheetmetal",
-  "materialkit",
-  "projectkit",
-  "spatialkit",
+  "materia-collision",
+  "materia-collision-native",
+  "materia-drawing",
+  "materia-material",
+  "materia-project",
+  "materia-spatial",
 ]
 
 [package]

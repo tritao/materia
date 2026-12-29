@@ -6,7 +6,7 @@ import materia.robot.model.Joint;
 import materia.robot.model.JointType;
 import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** A six-axis arm and box hulls for collision and planning tests. */
 class ArmFixture {

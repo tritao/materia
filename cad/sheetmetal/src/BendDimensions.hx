@@ -2,7 +2,7 @@ package materia.cad.sheetmetal;
 
 import materia.cad.ir.PartFeatureSemantics;
 import materia.cad.ir.PartFeatureSemantics.SheetLengthSpec;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Bend dimensions in millimetres and radians, measured from the concave surface for either sign. */
 class BendDimensions {

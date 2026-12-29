@@ -9,9 +9,9 @@ import CliDocumentHandler.DocumentKindCliAdapter;
 import ProjectCliHandlers.BlueprintAssemblyCliHandler;
 import ProjectCliHandlers.ProjectCliHandler;
 import ProjectCliHandlers.SceneCliHandler;
-import componentkit.commands.ExtensionCatalog;
-import componentkit.commands.ExtensionCatalog.MateriaExtension;
-import componentkit.extensions.ExtensionCapability;
+import materia.component.commands.ExtensionCatalog;
+import materia.component.commands.ExtensionCatalog.MateriaExtension;
+import materia.component.extensions.ExtensionCapability;
 import materia.extensions.MateriaExtensions;
 import std.collections.ReadonlyArray;
 

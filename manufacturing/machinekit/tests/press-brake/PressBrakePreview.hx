@@ -83,7 +83,7 @@ class PressBrakePreview {
   public static function presentation(press:PressBrake,
       definition:Null<materia.assembly.AssemblyDefinition>):AssemblyPresentation {
     if (definition == null) throw "Press presentation requires its assembly";
-    var result = projectkit.presentation.Presentations.assembled(definition, -1.1, 0.35, "press-brake");
+    var result = materia.project.presentation.Presentations.assembled(definition, -1.1, 0.35, "press-brake");
     final datums = press.pressGeometryDatums();
     final tools:Array<materia.presentation.AssemblyPresentation.PartSelector> = [];
     for (station in datums.tools) {

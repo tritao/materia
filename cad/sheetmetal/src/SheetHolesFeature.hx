@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.Vector;
@@ -9,8 +9,8 @@ import materia.cad.parametric.Feature;
 import materia.cad.parametric.FeatureId;
 import materia.cad.parametric.HoleSpec;
 import materia.cad.parametric.features.HolesFeature;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /**

@@ -18,7 +18,7 @@ import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.skill.Skill;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 import std.collections.ReadonlyArray;
 
@@ -148,7 +148,7 @@ internal class MissionJointMotions {
         limits.acceleration(i, rates.acceleration);
         limits.jerk(i, rates.jerk);
       }
-      // moveVia compiles planned MoveJ operations. The CL7 collisionkit motion
+      // moveVia compiles planned MoveJ operations. The CL7 materia-collision motion
       // planner certifies each joint-space edge and the timed rest-to-rest
       // trajectory follows those same edges; do not re-check it with the
       // process-clearance world, whose adjacent-link policy is different.

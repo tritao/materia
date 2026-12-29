@@ -4,12 +4,12 @@ import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationPresentationSnapshot;
 import materia.robot.simulation.SimulationStepObserver;
+import materia.spatial.Transform3;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorld;
-import spatialkit.Transform3;
 import std.Int64;
 
 private class TickRecorder implements SimulationStepObserver {

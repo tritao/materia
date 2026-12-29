@@ -12,7 +12,7 @@ import materia.cad.parametric.Feature;
 import materia.cad.parametric.recording.DocumentBuilder;
 import materia.cad.sheetmetal.OutlineBoolean;
 import materia.cad.sheetmetal.WallOutline;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 import std.thread.Once;
 
 /** One standard-length tooling part. Its CAD frame runs from x=0 to x=length along the bed. */

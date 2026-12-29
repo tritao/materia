@@ -3,9 +3,9 @@ package materia.motion.robot;
 import MotionKitNative;
 import TrajectoryCore;
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Native orientation cells, shared by geometric candidate families. */
 class OrientationLattice {

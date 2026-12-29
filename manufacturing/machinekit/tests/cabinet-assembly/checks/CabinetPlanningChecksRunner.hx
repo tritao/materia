@@ -1,6 +1,6 @@
-import collisionkit.native.NativeCollisionWorld;
 import machinekit.component.CollisionHullFacet;
-import spatialkit.Transform3;
+import materia.collision.native.NativeCollisionWorld;
+import materia.spatial.Transform3;
 import std.test.Shards;
 
 /**

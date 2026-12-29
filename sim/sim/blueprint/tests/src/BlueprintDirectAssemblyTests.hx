@@ -1,9 +1,9 @@
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintFeature;
-import componentkit.Blueprint.BlueprintPort;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintPort;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import materia.sim.blueprint.ui.BlueprintContextBar;
 import materia.sim.blueprint.ui.BlueprintIntegrityOverlay;
@@ -13,8 +13,8 @@ import materia.sim.blueprint.ui.BlueprintMateTool.MateKindOption;
 import materia.sim.blueprint.ui.BlueprintMateTool.MatePreviewStatus;
 import materia.sim.blueprint.ui.BlueprintMateTool.MateSurfaceKind;
 import materia.sim.blueprint.ui.BlueprintMateTool.PortSnapAlignMode;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.PurePartComponent;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.PurePartComponent;
 import std.expression.Value;
 
 /**

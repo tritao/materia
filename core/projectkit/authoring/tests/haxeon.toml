@@ -1,5 +1,0 @@
-rootPackage = "projectkit.authoring.tests"
-dependencies = ["componentkit", "haxeon-expression", "kinematicskit", "projectkit.authoring", "spatialkit"]
-
-[package]
-name = "project-authoring-tests"

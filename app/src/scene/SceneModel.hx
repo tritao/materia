@@ -4,7 +4,7 @@ import app.persistence.SceneCodec;
 import app.scene.EditorScene.EditorSceneObject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import materia.cad.ui.CadRenderContributor;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 typedef SceneRecordChange = {
   final id:String;
@@ -255,8 +255,8 @@ class SceneModel {
     return false;
   }
 
-  static function sameWorkerData(a:Null<projectkit.scene.WorkerObjectData>,
-      b:Null<projectkit.scene.WorkerObjectData>):Bool {
+  static function sameWorkerData(a:Null<materia.project.scene.WorkerObjectData>,
+      b:Null<materia.project.scene.WorkerObjectData>):Bool {
     if (a == null || b == null) return a == null && b == null;
     if (a.asset != b.asset || a.job != b.job || a.zones.length != b.zones.length) return false;
     for (index in 0...a.zones.length) {

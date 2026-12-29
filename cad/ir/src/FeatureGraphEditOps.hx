@@ -1,11 +1,11 @@
 package materia.cad.ir;
 
-import componentkit.Blueprint.BlueprintFeature;
 import materia.cad.ir.FeatureGraphGeometry2D.Pt2;
 import materia.cad.ir.FeatureGraphOpBuilders.FeatureGraphBuildState;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import materia.cad.ir.SolidEdit.RadiusStop;
 import materia.cad.ir.SolidEdit.SolidEdits;
+import materia.component.Blueprint.BlueprintFeature;
 
 /** Encoders for the edits of `SolidEdits`. */
 class FeatureGraphEditOps {

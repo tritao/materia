@@ -2,7 +2,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.motion.kinematics.IkTolerance;
 import materia.motion.path.PoseMath;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.json.JsonObject;
 
 /** The clear waypoints and the record of how they were found. */

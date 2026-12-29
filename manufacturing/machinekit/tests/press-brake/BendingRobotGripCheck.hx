@@ -8,18 +8,18 @@ import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.process.pressbrake.PressBendFollowTarget;
 import materia.cad.sheetmetal.Sheet;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.robot.manipulation.IkOptions;
 import materia.robot.manipulation.Manipulator;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** Cell frames and optional environment settings for robot grip reach checks. */
 typedef BendingRobotGripContext = {
   baseFromPress:Transform3,
   gripFromTcp:Transform3,
-  ?cellFixtures:collisionkit.CollisionDescription,
+  ?cellFixtures:materia.collision.CollisionDescription,
   ?initialFaceAUp:Bool
 }
 
@@ -28,7 +28,7 @@ class BendingRobotGripCheck implements GripCheck {
   final ready:Array<Float>;
   final baseFromPress:Transform3;
   final gripFromTcp:Transform3;
-  final cellFixtures:Null<collisionkit.CollisionDescription>;
+  final cellFixtures:Null<materia.collision.CollisionDescription>;
   final options:IkOptions;
   final lifts:materia.motion.robot.JointLifts;
   final inverse:materia.motion.robot.AnalyticIk;

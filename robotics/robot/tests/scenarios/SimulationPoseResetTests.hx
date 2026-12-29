@@ -20,7 +20,7 @@ import materia.robot.runtime.VirtualDeviceOptions;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.tool.ToolGeometry;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 class SimulationPoseResetTests {
@@ -444,12 +444,12 @@ class SimulationPoseResetTests {
     defer harness.dispose();
     final blueprint = RobotRuntimeBlueprint(1, 0, 1);
     blueprint.linkCollisionShapes.push(materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(0,
-      CollisionShape(collisionkit.CollisionGeometry.Box(0.01, 0.01, 0.01))));
+      CollisionShape(materia.collision.CollisionGeometry.Box(0.01, 0.01, 0.01))));
     final points:Array<Float> =
       [for (i in 0...8) for (a in 0...3)((i & (1 << a)) == 0 ? -1 : 1) * (a == 0 ? 0.1 : 0.01)];
     final q = Math.sqrt(0.5);
-    final rotated = CollisionShape(collisionkit.CollisionGeometry.Convex(points), [1, 0, 0], [0, 0, q, q]);
-    final sphere = CollisionShape(collisionkit.CollisionGeometry.Sphere(0.02), [-1, 0, 0]);
+    final rotated = CollisionShape(materia.collision.CollisionGeometry.Convex(points), [1, 0, 0], [0, 0, q, q]);
+    final sphere = CollisionShape(materia.collision.CollisionGeometry.Sphere(0.02), [-1, 0, 0]);
     final runtime = harness.simulation.addRobotAtPose(blueprint,
       [0, 0, 0],
       [0, 0, 0, 1],

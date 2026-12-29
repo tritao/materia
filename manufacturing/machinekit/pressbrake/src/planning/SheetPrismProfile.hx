@@ -1,10 +1,10 @@
 package machinekit.pressbrake.planning;
 
-import drawingkit.dxf.Segment;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.WallOutline;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** Wall material decomposed into convex extrusions. Holes remain empty; arcs have an explicit chord error. */

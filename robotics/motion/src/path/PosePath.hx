@@ -2,7 +2,7 @@ package materia.motion.path;
 
 import materia.motion.event.PathEvent;
 import materia.motion.program.MotionPath;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Ordered path in one explicit frame, measured in metres of path progress. */
 class PosePath implements MotionPath {

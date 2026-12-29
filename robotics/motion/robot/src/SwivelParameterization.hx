@@ -3,7 +3,7 @@ package materia.motion.robot;
 import materia.motion.kinematics.IkTolerance;
 import materia.motion.path.OrientationPolicy;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** A 7-axis arm's redundancy: its swivel angle (`materia.robot.manipulation.ArmSwivel`). */
 class SwivelParameterization implements RedundancyParameterization {

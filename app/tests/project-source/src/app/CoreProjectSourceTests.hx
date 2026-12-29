@@ -95,7 +95,7 @@ class CoreProjectSourceTests {
     }
     if (enabled) {
       model.links[0]
-        .collisionShapes.push(materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(vertices)));
+        .collisionShapes.push(materia.robot.model.CollisionShape(materia.collision.CollisionGeometry.Convex(vertices)));
     }
     final simulationHarness = SimulationHarness(0.01, 1, backend);
 
@@ -117,7 +117,7 @@ class CoreProjectSourceTests {
     model.collisionApproximation = materia.robot.model.CollisionApproximation.None;
     final wedge = [-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5];
     model.links[0].collisionShapes
-      .push(materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(wedge)));
+      .push(materia.robot.model.CollisionShape(materia.collision.CollisionGeometry.Convex(wedge)));
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       final simulationHarness = SimulationHarness(0.01, 1, backend);
 
@@ -164,7 +164,7 @@ class CoreProjectSourceTests {
       ApplicationSimulation.MUJOCO]) {
       for (enabled in [true, false]) {
         model.links[0].collisionShapes = enabled
-          ? [materia.robot.model.CollisionShape(collisionkit.CollisionGeometry.Convex(hull))] : [];
+          ? [materia.robot.model.CollisionShape(materia.collision.CollisionGeometry.Convex(hull))] : [];
         final simulationHarness = SimulationHarness(0.01, 1, backend);
 
         final simulation = simulationHarness.simulation;
@@ -289,7 +289,7 @@ class CoreProjectSourceTests {
       flat.setDouble(index * 24 + 8, (index & 2) == 0 ? 0.0 : 1.0);
       flat.setDouble(index * 24 + 16, 0.0);
     }
-    final flatHull = spatialkit.ConvexHullVertices.safeFromMesh(flat, 4, 0.5);
+    final flatHull = materia.spatial.ConvexHullVertices.safeFromMesh(flat, 4, 0.5);
     check(flatHull.warning != null
       && flatHull.vertices.length == 24 && flatHull.vertices[2] == -0.25 && flatHull.vertices[14] == 0.25,
       "flat collision part uses a 0.5-unit thickened box with a warning");

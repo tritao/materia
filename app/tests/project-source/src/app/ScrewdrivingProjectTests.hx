@@ -428,8 +428,8 @@ class ScrewdrivingProjectTests {
       final displaced = AssemblyState(flat);
       for (coordinate in stateRecord.jointCoordinates) displaced.setJoint(coordinate.joint, coordinate.value);
       for (pose in stateRecord.rootPoses) displaced.setRootPose(pose.occurrence, pose.pose);
-      final turn = spatialkit.Quat.fromAxisAngle(spatialkit.Vec3(0, 0, 1), Math.PI / 360);
-      final rotation = turn.multiply(spatialkit.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw));
+      final turn = materia.spatial.Quat.fromAxisAngle(materia.spatial.Vec3(0, 0, 1), Math.PI / 360);
+      final rotation = turn.multiply(materia.spatial.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw));
       final roots = materia.assembly.AssemblyDefinitionCodec.rootOccurrences(flat);
       final fixtureRoots = ["work/plate", "fixtureLeft", "fixtureRight"];
       for (rootId in fixtureRoots) {
@@ -446,9 +446,9 @@ class ScrewdrivingProjectTests {
       generated.assemblyState = displaced.record();
       final knownPose = displaced.worldPose(job.frame);
       final scale = generated.metresPerUnit;
-      final knownWork = spatialkit.Transform3.from(spatialkit.Vec3(knownPose.x * scale,
+      final knownWork = materia.spatial.Transform3.from(materia.spatial.Vec3(knownPose.x * scale,
         knownPose.y * scale, knownPose.z * scale),
-        spatialkit.Quat(knownPose.qx, knownPose.qy, knownPose.qz, knownPose.qw));
+        materia.spatial.Quat(knownPose.qx, knownPose.qy, knownPose.qz, knownPose.qw));
 
       final session = ProjectDocumentSession(false);
       final simulation = ApplicationSimulation(RobotWorld());
@@ -732,22 +732,22 @@ class ScrewdrivingProjectTests {
 
   /** The held screw's lead-in point against the live hole entry, as the screwdriver's engagement test sees it. */
   static function screwEntryError(driver:materia.process.screwdriving.simulation.SimulatedScrewdriver,
-      pose:Null<spatialkit.Transform3>):String {
+      pose:Null<materia.spatial.Transform3>):String {
     final setup:Null<materia.process.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverSetup> =
       @:privateAccess driver.selected;
     if (setup == null || pose == null) return "none";
     final state = setup.work();
-    final reference = spatialkit.Transform3.from(spatialkit.Vec3(state.head.x, state.head.y, state.head.z),
-      spatialkit.Quat(state.head.qx, state.head.qy, state.head.qz, state.head.qw));
-    final screwPose = spatialkit.Transform3.from(spatialkit.Vec3(state.screwPose.x, state.screwPose.y,
+    final reference = materia.spatial.Transform3.from(materia.spatial.Vec3(state.head.x, state.head.y, state.head.z),
+      materia.spatial.Quat(state.head.qx, state.head.qy, state.head.qz, state.head.qw));
+    final screwPose = materia.spatial.Transform3.from(materia.spatial.Vec3(state.screwPose.x, state.screwPose.y,
       state.screwPose.z),
-      spatialkit.Quat(state.screwPose.qx, state.screwPose.qy, state.screwPose.qz, state.screwPose.qw));
-    final actual = spatialkit.Transform3.from(spatialkit.Vec3(pose.x, pose.y, pose.z),
-      spatialkit.Quat(pose.qx, pose.qy, pose.qz, pose.qw));
+      materia.spatial.Quat(state.screwPose.qx, state.screwPose.qy, state.screwPose.qz, state.screwPose.qw));
+    final actual = materia.spatial.Transform3.from(materia.spatial.Vec3(pose.x, pose.y, pose.z),
+      materia.spatial.Quat(pose.qx, pose.qy, pose.qz, pose.qw));
     final lead = actual.compose(screwPose.inverse().compose(reference))
-      .transformPointVec(reference.inverse().transformPointVec(spatialkit.Vec3.fromArray(state.engagementPoint)));
-    final error = lead.sub(spatialkit.Vec3.fromArray(state.hole));
-    final axis = spatialkit.Vec3.fromArray(state.direction).normalized();
+      .transformPointVec(reference.inverse().transformPointVec(materia.spatial.Vec3.fromArray(state.engagementPoint)));
+    final error = lead.sub(materia.spatial.Vec3.fromArray(state.hole));
+    final axis = materia.spatial.Vec3.fromArray(state.direction).normalized();
     final along = error.dot(axis);
     return 'along ${along * 1000} mm radial ${Math.sqrt(Math.max(0, error.dot(error) - along * along)) * 1000} mm';
   }
@@ -828,9 +828,9 @@ class ScrewdrivingProjectTests {
         if (!searchPrepared && registration != null) {
           var searchWorld = registration.world;
           if (offsetMeters > 0) {
-            final workU = registration.world.transformVectorVec(spatialkit.Vec3(1, 0, 0)).normalized();
+            final workU = registration.world.transformVectorVec(materia.spatial.Vec3(1, 0, 0)).normalized();
             searchWorld =
-              spatialkit.Transform3.from(registration.world.translation().add(workU.scale(offsetMeters)),
+              materia.spatial.Transform3.from(registration.world.translation().add(workU.scale(offsetMeters)),
               registration.world.rotation());
             shifted = true;
           }
@@ -989,8 +989,8 @@ class ScrewdrivingProjectTests {
         missionDefinition.steps,
         "Force-search entry preserves its authored joint program");
       if (entry == null || origin == null) throw "Force search did not record its entry and origin";
-      final seated:spatialkit.Transform3 = entry;
-      final start:spatialkit.Transform3 = origin;
+      final seated:materia.spatial.Transform3 = entry;
+      final start:materia.spatial.Transform3 = origin;
       final axes:materia.process.screwdriving.ScrewEntryController = Present.of(control);
       final delta = seated.translation().sub(start.translation());
       final lateral = Math.sqrt(Math.pow(delta.dot(axes.axisU), 2) + Math.pow(delta.dot(axes.axisV), 2));
@@ -1221,7 +1221,7 @@ class ScrewdrivingProjectTests {
           }
           if (absent) {
             final before = mission.simulation.objectPose(body);
-            body.setPoseForNextTick(spatialkit.Transform3(before.x + 0.1,
+            body.setPoseForNextTick(materia.spatial.Transform3(before.x + 0.1,
               before.y,
               before.z,
               before.qx,

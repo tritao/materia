@@ -20,7 +20,7 @@ import materia.cad.sheetmetal.SheetDemoParts;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.ProcessBendRule;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Check sequence programs against process-compatible acceptance parts. */
 class BendSequenceChecks {

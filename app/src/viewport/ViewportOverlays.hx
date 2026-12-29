@@ -13,8 +13,8 @@ import materia.sim.ui.ViewportRobotAnnotations;
 import materia.sim.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /**
  * Draws the line work laid over (or under) the rendered 3D scene: world axes, sheet bend lines, picked part edges, robot

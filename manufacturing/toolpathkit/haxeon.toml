@@ -1,5 +1,5 @@
 rootPackage = "toolpathkit"
-dependencies = ["spatialkit"]
+dependencies = ["materia-spatial"]
 
 [package]
 name = "toolpathkit"

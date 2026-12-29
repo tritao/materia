@@ -1,7 +1,7 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
-import drawingkit.dxf.SegmentError;
+import materia.drawing.dxf.Segment;
+import materia.drawing.dxf.SegmentError;
 
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
@@ -14,8 +14,8 @@ import materia.sheetmetal.SheetDefinition.SheetDefinitions;
 import materia.sheetmetal.SheetDefinition.SheetOutlineDefinition;
 import materia.sheetmetal.SheetDefinition.SheetPointDefinition;
 import materia.sheetmetal.SheetDefinition.SheetSegmentDefinition;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** Restore authored seams and cuts exactly; never recover sheet semantics from tessellated faces. */
 class SheetDefinitionCodec {

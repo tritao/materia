@@ -9,8 +9,8 @@ import materia.bim.core.Stair;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
 import materia.bim.core.WallContribution.WallComponent;
-import materialkit.MaterialDef;
-import materialkit.MaterialProperties;
+import materia.material.MaterialDef;
+import materia.material.MaterialProperties;
 import std.text.Format;
 
 /** Material appearance hint shared across desktop and pure-data 3D renderers. */

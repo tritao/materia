@@ -18,7 +18,7 @@ import cnckit.CncWriter;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.motion.ToolpathChannels;

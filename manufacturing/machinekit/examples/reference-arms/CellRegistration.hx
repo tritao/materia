@@ -11,9 +11,9 @@ import materia.project.SceneArtifact.SceneArtifactData;
 import materia.robot.collision.CollisionSceneBuilder;
 import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.bytes.Bytes;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -590,8 +590,8 @@ class CellRegistration {
                 if (object.name.startsWith("dual/tool/gripper" + c + "/finger")) object.name];
               builder.payload("held/" + c,
                 fingers,
-                collisionkit.CollisionPairRule.Touch,
-                collisionkit.CollisionPairStatus.DeclaredContact,
+                materia.collision.CollisionPairRule.Touch,
+                materia.collision.CollisionPairStatus.DeclaredContact,
                 0);
             }
           }
@@ -607,7 +607,7 @@ class CellRegistration {
             box(pedestalWidthMm / 1000, pedestalWidthMm / 1000, candidate[2] / 1000),
             transform(AssemblyFrames.compose(baseInverse,
             AssemblyFrame(base.x, base.y, 0.0, 0.0, 0.0, 0.0, 1.0))));
-          final result = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
+          final result = builder.clearance(() -> materia.collision.native.NativeCollisionWorld());
           for (c in ["A", "B"]) {
             if (holding.contains(c)) {
               final contacts = [for (object in builder.description.objects) if (object.member

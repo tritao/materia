@@ -1,9 +1,9 @@
 package materia.sim.blueprint.ui;
 
-import componentkit.MassBudget.AssemblyMassSummary;
 import materia.cad.scene.CadSceneGeometry;
+import materia.component.MassBudget.AssemblyMassSummary;
 import materia.sim.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /**

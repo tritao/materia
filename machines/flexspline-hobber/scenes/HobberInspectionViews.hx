@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.presentation.AssemblyPresentation;
 import materia.project.SceneArtifact.SceneArtifactData;
-import projectkit.presentation.Presentations;
+import materia.project.presentation.Presentations;
 
 /** Scene-authored views; the viewer has no hobber-specific presentation behavior. */
 class HobberInspectionViews {

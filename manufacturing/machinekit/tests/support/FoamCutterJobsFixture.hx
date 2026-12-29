@@ -16,7 +16,7 @@ import materia.motion.robot.HomingDatum;
 import materia.process.foam.WireFoamThermalModel;
 import materia.project.SceneArtifact;
 import materia.robot.device.DeviceBinding;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.bytes.Bytes;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.motion.WireBinding;

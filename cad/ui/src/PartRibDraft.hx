@@ -118,7 +118,7 @@ class PartRibDraft implements std.Observable implements materia.cad.ui.PartFeatu
       final plane = section.workplane();
       final solved = section.solvedSketch();
       final authored = section.sketch();
-      final scale = spatialkit.LengthUnit.millimetresPerUnit(authored.units);
+      final scale = materia.spatial.LengthUnit.millimetresPerUnit(authored.units);
       if (solved != null) {
         final drawn = authored.viewEntities().count(entity -> !entity.construction && entity.kind != "point");
         for (entity in authored.viewEntities()) {

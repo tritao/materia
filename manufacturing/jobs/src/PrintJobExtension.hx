@@ -1,10 +1,10 @@
 package materia.jobs;
 
-import componentkit.extensions.DocumentKindContribution.CycleTimeEstimate;
-import componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult;
-import componentkit.extensions.DocumentKindContribution;
-import componentkit.extensions.ExtensionCapability;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.component.extensions.DocumentKindContribution.CycleTimeEstimate;
+import materia.component.extensions.DocumentKindContribution.DocumentKindCheckResult;
+import materia.component.extensions.DocumentKindContribution;
+import materia.component.extensions.ExtensionCapability;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.json.JsonField;

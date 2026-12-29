@@ -12,7 +12,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinition.QuantityAssumption;
 import materia.cad.modeling.AssemblyState;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 /** Transmission resolution, belt elasticity, and coupling writeback for `DriveSystem`. */
 class DriveTransmission {

@@ -30,7 +30,7 @@ import materia.robot.profile.RobotMobileConfiguration;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 import tests.RobotWorldTestSupport.FixedLocalization;
 import tests.RobotWorldTestSupport.check;

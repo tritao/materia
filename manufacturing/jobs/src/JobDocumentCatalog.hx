@@ -1,6 +1,6 @@
 package materia.jobs;
 
-import componentkit.extensions.DocumentKindContribution;
+import materia.component.extensions.DocumentKindContribution;
 
 /** Descriptor pairing a built-in pure-data document kind with its stable extension ID. */
 typedef BuiltinDocumentKindEntry = {

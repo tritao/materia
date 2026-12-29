@@ -3,7 +3,7 @@ package machinekit.assembly;
 import machinekit.transmission.SpurGear;
 import machinekit.transmission.TransmissionRelation;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materialkit.ValueBasis;
+import materia.material.ValueBasis;
 
 /** Two spur gears meshed at their profile-shifted centre distance, both rotating about parallel
  * +Z axes. `a` sits at the origin; `pose` places `b` along `a`'s local +X, turned about its own
@@ -21,7 +21,7 @@ class GearPair extends MachineAssembly {
       null,
       mesh(driver, driven).backlash / (driver.pitchDiameter / 2));
     result.setBasis("efficiency", ValueBasis.Assumed, "gear efficiency");
-    result.setBasis("stiffness", materialkit.ValueBasis.Assumed, "rigid");
+    result.setBasis("stiffness", materia.material.ValueBasis.Assumed, "rigid");
     return result;
   }
 

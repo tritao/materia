@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** Numerically generated conjugate rack in its unshifted normal plane.

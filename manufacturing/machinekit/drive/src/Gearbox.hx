@@ -125,7 +125,7 @@ class Gearbox extends MachineComponent {
       + '${Dimension.format(v.number("diameter"))}x${Dimension.format(v.number("length"))}-B${Dimension.format(v.number("bore"))}-'
       + v.token("basis").toUpperCase()
       + (if (v.token("material") == "aluminium 6061") "" else if (v.token("material") == "steel") "-STL" else "-"
-      + materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))
+      + materia.material.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))
       .procured(_ -> Buy(null, null, null)).requiringInputs(["ratio", "diameter", "length", "bore"], ["efficiency"]));
   }
   override public function componentType():Null<ComponentType> return isExactly(Gearbox) ? recipeType() : null;

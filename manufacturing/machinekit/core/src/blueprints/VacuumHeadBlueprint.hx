@@ -1,12 +1,12 @@
 package machinekit.blueprints;
 
-import componentkit.Blueprint;
-import componentkit.ComponentContract.ParameterHints;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentDiagnostic;
-import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.PneumaticFacet;
+import materia.component.Blueprint;
+import materia.component.ComponentContract.ParameterHints;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentDiagnostic;
+import materia.component.StructDescriptor;
 import std.expression.Value;
 import std.units.Angle;
 import std.units.Area;

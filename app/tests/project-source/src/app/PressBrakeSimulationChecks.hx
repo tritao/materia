@@ -19,13 +19,13 @@ import materia.process.pressbrake.PressBrakeChannels;
 import materia.process.pressbrake.PressBrakeDevice;
 import materia.process.pressbrake.PressBrakePhase;
 import materia.process.pressbrake.PressBrakeRobotRequest;
+import materia.project.scene.SceneObjectData;
 import materia.robot.core.RobotSnapshot;
 import materia.robot.runtime.RobotRuntimeCylinderDriveBlueprint;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
-import projectkit.scene.SceneObjectData;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.time.Clock;
 
 @:access(machinekit.process.pressbrake.PressBrakeControllerPlayer)

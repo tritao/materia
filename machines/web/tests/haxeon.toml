@@ -1,5 +1,5 @@
 entry = "MachinesWebConfiguratorTests"
-dependencies = ["componentkit", "machines-web", "materia-cad-ir", "projectkit.authoring"]
+dependencies = ["machines-web", "materia-cad-ir", "materia-component", "materia-project-authoring"]
 
 [package]
 name = "machines-web-tests"

@@ -11,7 +11,7 @@ import materia.robot.execution.ProcessChannelDeclaration;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.motion.MachineBinding;

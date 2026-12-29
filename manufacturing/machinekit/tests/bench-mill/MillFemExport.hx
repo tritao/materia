@@ -264,7 +264,7 @@ class MillFemExport {
     final identity:MillFemProvenance = capturedProvenance ?? {
       revision: command(repository, ["rev-parse", "HEAD"]).trim(),
       trackedDiffSha256: Sha256.digest(std.bytes.Bytes.ofString(command(repository,
-        ["diff", "--binary", "HEAD", "--", "manufacturing/machinekit", "cad", "core/projectkit", "haxeon"])))
+        ["diff", "--binary", "HEAD", "--", "manufacturing/machinekit", "cad", "core/project", "haxeon"])))
         .toHex(),
       exporterSha256: Sha256.digest(std.bytes.Bytes
         .ofString(std.fs.Files.readText(repository + "/" + DIRECTORY + "/MillFemExport.hx").unwrap())).toHex(),

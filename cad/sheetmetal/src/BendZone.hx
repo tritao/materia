@@ -3,7 +3,7 @@ package materia.cad.sheetmetal;
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Evaluated bend strip. Its neutral length is fixed; its intermediate radius is derived from angle. */
 class BendZone {

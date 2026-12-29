@@ -11,7 +11,7 @@ import materia.project.SceneWireCutting;
 import materia.robot.simulation.VirtualHeaters.HeaterSetup;
 import materia.robot.simulation.VirtualHeaters.HeaterTuning;
 import materia.robot.tool.HeaterChannels;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.setup.WireFrame;
 

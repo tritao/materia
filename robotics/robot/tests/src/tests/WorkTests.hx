@@ -7,8 +7,8 @@ import materia.process.work.Polygon2;
 import materia.process.work.RasterToolpathGenerator;
 import materia.process.work.WorkSurface;
 import materia.robot.spatial.FrameTree3;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
 
 /** M5 acceptance tests for materia.robot.work: WorkSurface, RasterToolpathGenerator, CoverageMap. */
 class WorkTests {

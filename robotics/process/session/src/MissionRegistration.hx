@@ -1,7 +1,7 @@
 package materia.process.session;
 
-import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.collision.native.NativeCollisionWorld;
 import materia.motion.event.EventValue;
 import materia.motion.program.MotionOp;
 import materia.motion.robot.ManipulatorMotion;
@@ -21,9 +21,9 @@ import materia.robot.manipulation.Manipulator;
 import materia.robot.model.Frame;
 import materia.robot.skill.Skill;
 import materia.robot.spatial.SpatialOps;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** A work frame accepted by contact: where it is in the map and from the arm's root, and the observations behind it. */

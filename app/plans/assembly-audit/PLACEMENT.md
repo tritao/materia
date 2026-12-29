@@ -94,4 +94,4 @@ Direct linked parts preserve their world pose when mounted or detached (`8ceeab2
 
 Resume with a rotated linked assembly inside another rotated assembly. Use [NestedAssemblyTests](../../tests/src/tests/NestedAssemblyTests.hx) and [the mounted handle fixture](../../tests/src/tests/DesignProjectTests.hx) to compare preview, committed CAD pose and published state. Edit the enclosing occurrence in its owning document. Verify one undo, save and reopen, formula protection and unchanged child source. Keep flattened descendants read-only. Reuse the authored frame API and gizmo rather than adding a second placement model.
 
-The [provider work](../../../core/componentkit/ROADMAP.md#consolidation-implementation-plan) can proceed independently. Keep the lug pair working without requiring a catalog selection.
+The [provider work](../../../core/component/ROADMAP.md#consolidation-implementation-plan) can proceed independently. Keep the lug pair working without requiring a catalog selection.

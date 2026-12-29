@@ -1,6 +1,6 @@
 package materia.robot.model;
 
-import collisionkit.CollisionGeometry;
+import materia.collision.CollisionGeometry;
 import materia.assembly.BeltCalibration;
 import materia.assembly.PositionStiffness;
 import materia.hardware.HardwareAssumption.QuantityAssumption;

@@ -1,7 +1,7 @@
 import camkit.foam.FoamCompensation;
 import camkit.foam.FoamProfile;
 import camkit.foam.RuledProfiles.ProfileSync;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;

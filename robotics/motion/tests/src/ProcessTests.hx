@@ -1,6 +1,6 @@
 import RobotKitRuntime;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
 import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
 import machinekit.motionbridge.MachineKitRobotCompiler;
@@ -47,9 +47,9 @@ import materia.robot.runtime.RobotRuntimeError;
 import materia.robot.runtime.VirtualDeviceOptions;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 class ProcessTests extends MotionKitTestSupport {

@@ -1,12 +1,12 @@
 entry = "machinekit.document.RecipeBlueprintAdapterTests"
 rootPackage = "machinekit.document"
 dependencies = [
-  "componentkit",
   "machinekit",
   "machinekit-core",
   "machinekit-document",
   "materia-cad",
-  "projectkit.authoring",
+  "materia-component",
+  "materia-project-authoring",
 ]
 
 [package]

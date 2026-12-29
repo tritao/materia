@@ -55,7 +55,7 @@ Formatting classification: 128 original overlapping paths were formatting/import
 only; 30 included content, based on formatting merge-base inputs with main's
 formatter and allowing unused-import removals. The PoseGeometry rename was also
 format-only. Hand resolutions: `app/src/Main.hx`,
-`projectkit/src/materia/assembly/AssemblyDefinitionCodec.hx`,
+`project/src/materia/assembly/AssemblyDefinitionCodec.hx`,
 `robot/device_virtual/src/lib.rs`; SDK: `DesktopUiHost.hx`.
 All 185 branch-touched Haxe files were formatted; cleanup covers 383 manifests.
 Evidence: `final-format-merge/{classification,resolution}.json`.

@@ -2,7 +2,7 @@ package cnckit;
 
 import cnckit.CncDiagnostic.CncSeverity;
 import cnckit.interp.CncInterpOp;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import toolpathkit.geometry.ArcPlane;
 import toolpathkit.geometry.GeometryTools;

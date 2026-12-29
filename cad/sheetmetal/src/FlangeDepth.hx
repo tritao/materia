@@ -1,11 +1,11 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** Minimum outer-profile leg over material-bearing seam intervals; holes have their own clearance rule. */
 class FlangeDepth {

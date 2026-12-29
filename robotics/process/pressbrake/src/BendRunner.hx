@@ -13,8 +13,8 @@ import materia.robot.skill.Skill;
 import materia.robot.skill.SkillLifecycle;
 import materia.robot.skill.SkillResult;
 import materia.robot.skill.SkillStatus;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Explicit registration bounds and streamed follow settings for `BendRunnerSettings`, in metres and seconds. */
 typedef BendRunnerSettingsSpec = {

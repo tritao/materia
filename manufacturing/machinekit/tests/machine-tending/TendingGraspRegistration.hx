@@ -1,21 +1,21 @@
 import TendingElectricRecords;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.kinematics.ModelBodies;
-import collisionkit.native.NativeCollisionWorld;
-import kinematicskit.KinematicBodyPairs;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
-import kinematicskit.MotionReach;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.kinematics.ModelBodies;
+import materia.collision.native.NativeCollisionWorld;
+import materia.kinematics.KinematicBodyPairs;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
+import materia.kinematics.MotionReach;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.robot.runtime.RobotRuntimeIdentity;
 import materia.robot.simulation.Simulation;
+import materia.spatial.Transform3;
 import nativekit.sim.SimObject;
-import spatialkit.Transform3;
 
 /** Continuous clearance of an arm path at the observed cell state. */
 typedef TendingObservedPathProof = {
@@ -141,7 +141,7 @@ class TendingGraspRegistration {
     world.setBodyPose(bb, pose(objectFrame(sim, b)));
     final aa = [for (vertices in pieces(a)) world.add(ba, identity, Convex(vertices))];
     final ab = [for (vertices in pieces(b)) world.add(bb, identity, Convex(vertices))];
-    final pairs = [for (i in aa) for (j in ab) collisionkit.CollisionPair(i, j, ba, bb)];
+    final pairs = [for (i in aa) for (j in ab) materia.collision.CollisionPair(i, j, ba, bb)];
     var minimum = Math.POSITIVE_INFINITY;
     if (pairs.length == 0) throw "Stop-gap query needs both physical hulls";
     for (row in world.pairDistances(pairs)) {
@@ -158,8 +158,8 @@ class TendingGraspRegistration {
       ?? throw Exception("Missing part link baseFlange");
     final relative = AssemblyFrames.compose(AssemblyFrames.inverse(physical(sim, base.link)), target);
     final answer = scene.graspManipulator
-      .solve(Transform3.from(spatialkit.Vec3(relative.x, relative.y, relative.z),
-      spatialkit.Quat(relative.qx, relative.qy, relative.qz, relative.qw)),
+      .solve(Transform3.from(materia.spatial.Vec3(relative.x, relative.y, relative.z),
+      materia.spatial.Quat(relative.qx, relative.qy, relative.qz, relative.qw)),
       from,
       materia.robot.manipulation.IkOptions(1e-9, 1e-8, 200).reaching());
     if (!answer.converged || answer.q.length != 6) throw "Observed grasp/extraction IK failed";

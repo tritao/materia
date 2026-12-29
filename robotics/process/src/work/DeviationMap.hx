@@ -45,7 +45,7 @@ class DeviationMap {
   }
 
   /** Convenience: adds every point's `(x, y)` as the location and `z` as the deviation. */
-  public function addPoints(points:Array<spatialkit.Vec3>):Void {
+  public function addPoints(points:Array<materia.spatial.Vec3>):Void {
     if (points == null) throw "Deviation map requires a points array";
     for (point in points) addSample(point.x, point.y, point.z);
   }

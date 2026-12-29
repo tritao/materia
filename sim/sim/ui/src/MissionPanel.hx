@@ -29,8 +29,8 @@ import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import materia.process.session.MissionStepPresentation;
 import materia.project.SceneArtifact.SceneArtifactMission;
-import spatialkit.Metres;
-import spatialkit.Radians;
+import materia.spatial.Metres;
+import materia.spatial.Radians;
 import toolpathkit.motion.CncSessionProvider;
 
 /** Mission monitor, with recovery from a failed step. Other execution stays on the shared simulation transport. */

@@ -1,4 +1,4 @@
-import kinematicskit.solve.JacobianCheck;
+import materia.kinematics.solve.JacobianCheck;
 
 /** The finite-difference oracle accepts correct Jacobians and points at a wrong entry. */
 class JacobianCheckSmoke {

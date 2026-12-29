@@ -1,6 +1,6 @@
 package materia.sim.ui;
 
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /** Data-only output populated by a compiled setup script. */
 class ScriptedSetup implements std.Disposable {

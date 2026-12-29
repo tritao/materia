@@ -3,7 +3,7 @@ package materia.motion.robot;
 import materia.motion.path.PoseDerivatives;
 import materia.motion.path.PosePath;
 import materia.motion.robot.AnalyticPathRefiner.RefinementTarget;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Task data from authored primitives, retaining both sides of path knots.
  * The path must already be expressed in the group's task reference frame. */
@@ -50,7 +50,7 @@ class PosePathRefinement {
       policy:materia.motion.path.OrientationPolicy, rates:PoseDerivatives):PoseDerivatives {
     return switch policy {
       case Cone(axis, _):
-        final projected = OrientationDifferential.cone(spatialkit.Quat(pose.qx, pose.qy, pose.qz, pose.qw),
+        final projected = OrientationDifferential.cone(materia.spatial.Quat(pose.qx, pose.qy, pose.qz, pose.qw),
           rates.angular,
           rates.angularSecond,
           axis.components());

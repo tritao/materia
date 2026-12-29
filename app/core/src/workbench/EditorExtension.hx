@@ -1,8 +1,8 @@
 package app.core.workbench;
 
-import componentkit.extensions.ExtensionManifest;
+import materia.component.extensions.ExtensionManifest;
 
-/** `ExtensionManifest` for UI kits and the app shell, which then need not depend on `componentkit.extensions`. */
+/** `ExtensionManifest` for UI kits and the app shell, which then need not depend on `materia.component.extensions`. */
 typedef EditorExtensionManifest = ExtensionManifest;
 
 /**

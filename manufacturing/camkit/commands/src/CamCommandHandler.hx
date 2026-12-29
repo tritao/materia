@@ -17,7 +17,7 @@ import materia.sheet.SheetPolygon;
 import materia.sheet.SheetPolygon.SheetPoint;
 import materia.sheet.SheetPolygon.SheetShape;
 import materia.sheet.SheetStockSpec;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import std.bytes.Bytes;
 import std.fs.Files;
 import toolpathkit.path.ToolpathOp;

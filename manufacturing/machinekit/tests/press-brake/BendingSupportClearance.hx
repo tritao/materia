@@ -1,4 +1,4 @@
-import collisionkit.CollisionDescription;
+import materia.collision.CollisionDescription;
 import materia.robot.collision.CollisionClearance;
 
 /** Working proximity to the selected support top, only during its Cartesian handling stroke.

@@ -1,12 +1,12 @@
 package materia.cad.sheetmetal;
 
 import materia.cad.sheetmetal.process.ProcessBendRule;
-import materialkit.MaterialDef;
-import materialkit.MaterialDef.MaterialMechanical;
-import materialkit.MaterialLibrary;
-import materialkit.sheetmetal.KFactorTable;
-import materialkit.sheetmetal.SheetDiagnosis;
-import materialkit.sheetmetal.SheetMechanical;
+import materia.material.MaterialDef;
+import materia.material.MaterialDef.MaterialMechanical;
+import materia.material.MaterialLibrary;
+import materia.material.sheetmetal.KFactorTable;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetMechanical;
 
 /** Optional bend, process, strength, radius-ratio, and grain parameters for `SheetMaterial`. */
 typedef SheetMaterialOptions = {

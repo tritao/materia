@@ -43,15 +43,15 @@ Work already done stays where it fits; what doesn't is reworked in the step name
    - `RobotArm`'s 35 mm wrist offset: **decided by the user (2026-10-06): `RobotArm` becomes a standard
      industrial spherical-wrist arm** (PP0a). OPW solves it exactly. EAIK's spike targets
      `CobotArm` (UR-type) and generality, not `RobotArm`.
-2. **One collision world: collisionkit** (PP-D5, PP-D6, PP5, PP10).
-   - The coal collision plan (`collisionkit/plans/COLLISION.md`, CL0–CL8; CL1 done on branch
-     `collision`) owns collision: a native world posed from body poses (CL2 collisionkit, CL3 cell
+2. **One collision world: materia-collision** (PP-D5, PP-D6, PP5, PP10).
+   - The coal collision plan (`collision/plans/COLLISION.md`, CL0–CL8; CL1 done on branch
+     `collision`) owns collision: a native world posed from body poses (CL2 materia-collision, CL3 cell
      geometry, CL4 plan validation), avoidance rows (CL5), collision-aware path search (CL6) and
      RRT-Connect (CL7).
    - This plan does not add a second collision system. PP5's lazy checks go through a narrow
-     clearance interface. `ArmClearance` implements it until CL2–CL4 land; then collisionkit does,
+     clearance interface. `ArmClearance` implements it until CL2–CL4 land; then materia-collision does,
      and the `ArmClearance` path is deleted.
-   - PP10 is now "adopt collisionkit", not a coal API in kinematicskit.
+   - PP10 is now "adopt materia-collision", not a coal API in materia-kinematics.
    - CL6 and PP5 are the same job for process paths: when the collision plan reaches CL6, it reuses
      PP5's interface rather than writing a second path search.
 3. **One graph search, owned by us** (PP3).
@@ -123,7 +123,7 @@ Work already done stays where it fits; what doesn't is reworked in the step name
 5. **Refinement is an interface** (PP4).
    - The spline smoothing plus exact re-solve is the first implementation behind a
      `PathRefinement`-style interface.
-   - A constrained optimizer (clearance from collisionkit, CL5 avoidance rows, Lane D's QP) can
+   - A constrained optimizer (clearance from materia-collision, CL5 avoidance rows, Lane D's QP) can
      replace it later without changing search, timing or callers.
 
 ## Why the current planner is slow (survey 2026-10-05, at `878931b06`)
@@ -211,7 +211,7 @@ and OPW are built and tested, but no production code uses them.
 **Collision.**
 - `ArmClearance` is pure Haxe: convex hull corner sets, a sphere/AABB broad phase, and GJK
   (`ConvexDistance`). It returns the first violating pair.
-- coal is vendored in kinematicskit but built only for a smoke test.
+- coal is vendored in materia-kinematics but built only for a smoke test.
 - There is no native distance API.
 
 **Tool freedom (G2).**
@@ -267,8 +267,8 @@ and OPW are built and tested, but no production code uses them.
 - Candidate generation, graph build, search and refinement are C++ in MotionKit's native library,
   next to `configuration.cpp`.
 - Haxe passes the problem in and gets a joint path plus diagnostics back.
-- Collision goes through a narrow clearance interface. `ArmClearance` serves it until collisionkit
-  (collision plan CL2–CL4) lands; then collisionkit's native world does (PP10). No second collision
+- Collision goes through a narrow clearance interface. `ArmClearance` serves it until materia-collision
+  (collision plan CL2–CL4) lands; then materia-collision's native world does (PP10). No second collision
   system.
 
 **PP-D7. Deterministic.** The same inputs give the same path: single-threaded by default, with stable
@@ -286,7 +286,7 @@ candidate ordering and tie-breaks.
 **PP-D10. One search, one route, one collision world** (2026-10-06).
 - The structured ladder DP is the only graph search (Descartes removed).
 - `JointPathPlanner` is the only Cartesian-to-joint route in `ProgramCompiler`.
-- collisionkit is the only collision world once it lands.
+- materia-collision is the only collision world once it lands.
 
 **PP-D12. Redundant coordinates respect their drives before timing** (revision 7).
 - A redundant coordinate x(s) (track, positioner, roll) moves at the process's planned path speed v(s).
@@ -626,7 +626,7 @@ joint path q(s), q'(s), q''(s)  ──► TOPP-RA once ──► final checks (l
 **PP5. Lazy collision** (PP-D5).
 - After each search, check the route's samples and the joint-space interpolation between them through
   the clearance interface (revision 2). `ArmClearance` (broad phase plus GJK) implements it until
-  collisionkit lands (PP10).
+  materia-collision lands (PP10).
 - Remove the failing candidates, or the failing edge for a sweep failure, and search again, up to N
   rounds.
 - Return the closest clearance on the final route.
@@ -659,7 +659,7 @@ joint path q(s), q'(s), q''(s)  ──► TOPP-RA once ──► final checks (l
 - The joint move from the current state to the chosen start is swept for clearance. If blocked, try the
   next of the k-best starts, then report.
 - The exit mirrors this to a safe retreat configuration.
-- When collisionkit reaches CL7 (RRT-Connect), a blocked entry with no clear k-best start uses it,
+- When materia-collision reaches CL7 (RRT-Connect), a blocked entry with no clear k-best start uses it,
   instead of failing.
 - **Tests:** a blocked first-choice entry falls back to the second start; this mirrors
   `WeldPlanningTests`' blocked-entry case.
@@ -714,8 +714,8 @@ joint path q(s), q'(s), q''(s)  ──► TOPP-RA once ──► final checks (l
 - **Tests:** WallFinishing, excavator toolpaths, handling, mobile-base missions, gantry picker, and the
   machine-tending missions if on main.
 
-**PP10. Adopt collisionkit** (revision 2).
-- When the collision plan's CL2–CL4 are on main, implement the clearance interface with collisionkit's
+**PP10. Adopt materia-collision** (revision 2).
+- When the collision plan's CL2–CL4 are on main, implement the clearance interface with materia-collision's
   native world. Delete the `ArmClearance` path from process planning.
 - Same checks as PP5, plus the PP8 benchmarks with collision time recorded.
 - If CL2–CL4 haven't landed when PP9 is done, record that PP10 is waiting and finish PP11.
@@ -755,7 +755,7 @@ baseline. PP1a then settles EAIK for the cobot family and other arms.
 ## Later
 
 - Whole-path trajectory optimization (TrajOpt-style) for clearance margin, warm-started from the
-  ladder: a second refinement implementation (PP-D11), using collisionkit and CL5.
+  ladder: a second refinement implementation (PP-D11), using materia-collision and CL5.
 - 7-axis arms: the stereographic SEW angle (`rpiRobotics/stereo-sew`) as one more lattice dimension,
   with EAIK solving the arm at each SEW value. Check its licence first.
 - Multi-threaded candidate generation (deterministic ordering kept).
@@ -785,7 +785,7 @@ Submodules come from the main checkout's stores, not from other worktrees (which
 | PP7 | complete: generated entry/retreat selection, retries and emission; full MotionKit/native gate passed | `92b8c69ee`, `093e65a46`, `e41bdfffa`; retreat gate below |
 | PP8 | targets met: robot welder 1.33 s, gantry welder 6.84 s (≤ 9.63), G17 6.65 s (single non-quiet run); weld-planner migration close-out remains | see "PP3 close-out and gantry welder speed" |
 | PP9 | in progress: handling and surface use the planner, `ExternalAxesParameterization` deleted; `ToolpathPlanRunner` waits on an orientation policy for position-coupled yaw (see "PP9 toolpath runner and remaining deletions") | runner migrations below |
-| PP10 | complete: `ArmClearance` deleted; process planning runs on collisionkit with identical quality and faster planning | PP10 evidence below |
+| PP10 | complete: `ArmClearance` deleted; process planning runs on materia-collision with identical quality and faster planning | PP10 evidence below |
 | PP11 | docs updated (motionkit README, Lane C C4/C5/LC-D4 and KINEMATICS K6d/K6e marked superseded; robotkit ARCHITECTURE has no planner text); final benchmark table below | see "Final benchmark table" |
 
 ### PP0 setup (2026-10-06)
@@ -3486,16 +3486,16 @@ remains explicitly **non-quiet**; quiet-host timing acceptance stays open
 without blocking functional integration or further authorized work.
 
 
-### PP10 adopt collisionkit (2026-10-09)
+### PP10 adopt materia-collision (2026-10-09)
 
 `materia.robot.collision.CollisionClearance` (collision plan CL4a, on a
 `NativeCollisionWorld`) is now the only clearance world; `ArmClearance` and
 its parity suite are deleted. The steps, behaviour changes and suites are in
-`collisionkit/plans/COLLISION.md` ("PP10: process planning on
-collisionkit"). The PP8 benchmarks, same host, back to back, one run each
+`collision/plans/COLLISION.md` ("PP10: process planning on
+materia-collision"). The PP8 benchmarks, same host, back to back, one run each
 (not quiet-host timing), against the `ArmClearance` build of `f3da28dea`:
 
-| Case (one run each) | `ArmClearance` at f3da28dea | collisionkit | Quality |
+| Case (one run each) | `ArmClearance` at f3da28dea | materia-collision | Quality |
 |---|---:|---:|---|
 | G17 track weld, MuJoCo | 9.177 s | 7.475 s | identical: 232.5 s cycle, 0.778094423 rad margin, 4.998 mm leg |
 | Robot welder, MuJoCo, runs 1–4 | 1.578 / 1.910 / 4.645 / 9.400 s | 0.720 / 0.735 / 1.413 / 2.072 s | identical: ten seams, 99.9 s |
@@ -3504,7 +3504,7 @@ collisionkit"). The PP8 benchmarks, same host, back to back, one run each
 
 Every quality record is identical. G17's geometry certificate takes 0.168 s
 (`PROCESS_PATH_GEOMETRY_CLEARANCE`, six sections). Handling (23.42 s cycle,
-four steps) passes on collisionkit; it was not rerun on the baseline. With
+four steps) passes on materia-collision; it was not rerun on the baseline. With
 `PROCESS_PATH_PROFILE=1` the runner can fail to parse a record when two
 threads print at once (seen on the welder); the runs above are without it.
 
@@ -3591,7 +3591,7 @@ local main `b190f9126`.
 
 **Numbers** (same host, one run each, not quiet):
 
-| Case | main `b190f9126` (collisionkit) | Now | Quality |
+| Case | main `b190f9126` (materia-collision) | Now | Quality |
 |---|---:|---:|---|
 | Gantry welder, MuJoCo, runs 1–4 | 4.09 / 14.53 / 11.33 / 33.41 s (63.4 s) | 0.54 / 0.96 / 1.99 / 3.35 s (**6.84 s**) | identical: ten seams, 159.7 s cycle, 5 mm legs, no clearance violation |
 | G17 track weld, MuJoCo | 7.48 s | **6.65 s** | identical: 232.5 s cycle, 0.778094 rad margin, 2.5576 m travel, 5 mm leg |

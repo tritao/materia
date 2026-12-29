@@ -13,12 +13,12 @@ import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 import std.time.DateTime;
-import supplykit.SupplyAccounting.AccountedItem;
-import supplykit.SupplyAccounting.QuantityAccount;
-import supplykit.SupplyAccounting.QuantityBasis;
-import supplykit.SupplyAccounting.SupplyStatus;
-import supplykit.SupplyCatalog;
-import supplykit.SupplyPlan;
+import materia.supply.SupplyAccounting.AccountedItem;
+import materia.supply.SupplyAccounting.QuantityAccount;
+import materia.supply.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyAccounting.SupplyStatus;
+import materia.supply.SupplyCatalog;
+import materia.supply.SupplyPlan;
 
 function loadT2():Plan {
   WasmTestFs.ensure();
@@ -39,10 +39,10 @@ function item(account:QuantityAccount, path:String):AccountedItem
   return account.byPath(path) ?? throw Exception("Missing accounted item " + path);
 
 function exampleSupplies():SupplyCatalog {
-  final main = Embed.text("../../../../core/supplykit/examples/supplies.hxon");
+  final main = Embed.text("../../../../core/supply/examples/supplies.hxon");
   return SupplyCatalog.load(main, path -> switch path {
-    case "suppliers.hxon": Ok(Embed.text("../../../../core/supplykit/examples/suppliers.hxon"));
-    case "materials.hxon": Ok(Embed.text("../../../../core/supplykit/examples/materials.hxon"));
+    case "suppliers.hxon": Ok(Embed.text("../../../../core/supply/examples/suppliers.hxon"));
+    case "materials.hxon": Ok(Embed.text("../../../../core/supply/examples/materials.hxon"));
     default: Err('No file $path');
   }).unwrap();
 }

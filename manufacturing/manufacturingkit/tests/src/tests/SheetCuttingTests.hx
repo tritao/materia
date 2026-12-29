@@ -1,5 +1,6 @@
 package tests;
 
+import materia.material.MaterialDef;
 import materia.sheet.SheetCutExecution;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetInventory;
@@ -11,7 +12,6 @@ import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
 import materia.sheet.SheetProjectRecord;
 import materia.sheet.SheetStockSpec;
-import materialkit.MaterialDef;
 
 class SheetCuttingTests {
   static var assertions = 0;

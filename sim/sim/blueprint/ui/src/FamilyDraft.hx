@@ -2,8 +2,8 @@ package materia.sim.blueprint.ui;
 
 import materia.cad.parametric.DocumentHxon;
 import materia.cad.parametric.PartComponent;
+import materia.project.authoring.ProjectReader;
 import materia.sim.blueprint.ui.FamilyPublishPanel.FamilyPublishDraft;
-import projectkit.authoring.ProjectReader;
 import std.Observable;
 import std.expression.Units;
 import std.schema.HxonPath;

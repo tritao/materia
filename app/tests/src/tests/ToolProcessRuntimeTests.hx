@@ -13,7 +13,7 @@ import materia.process.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverW
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.robot.tool.ScrewdriverContract;
 import materia.robot.world.RobotWorld;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /** Real process adapters on separately mounted CAD runtimes, through normal application startup. */
@@ -110,7 +110,7 @@ class ToolProcessRuntimeTests {
     final centers = Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);
     return GeneratedAssemblyScene {
-      objects = [for (id in ids) projectkit.scene.SceneObjectData {
+      objects = [for (id in ids) materia.project.scene.SceneObjectData {
         id = "project:" + id,
         label = id,
         type = "rectangle",

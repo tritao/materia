@@ -1,6 +1,5 @@
 package materia.bim.ui;
 
-import drawingkit.ui.DrawingOverlayHelpers;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
@@ -9,6 +8,7 @@ import materia.arch.PlanDrawing;
 import materia.bim.ui.FloorPlanAnnotations.FloorPlanRenderContext;
 import materia.bim.ui.FloorPlanRenderer.RoomLabel;
 import materia.bim.ui.PlanCreation.CabinetGhost;
+import materia.drawing.ui.DrawingOverlayHelpers;
 
 /** Internal renderer for floor-plan enclosures, rooms, decks, stairs, walls, openings, and selection grips. */
 class FloorPlanGeometryRenderer {
@@ -80,7 +80,7 @@ class FloorPlanGeometryRenderer {
     if (layers == null || layers.length == 0) return;
     final material = layers[layers.length - 1].definition;
     if (material == null) return;
-    final rgb = materialkit.MaterialProperties.rgb(material);
+    final rgb = materia.material.MaterialProperties.rgb(material);
     final tint = Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 0.42);
     final frame = ctx.view.frame;
     for (part in parts) {
@@ -414,7 +414,7 @@ class FloorPlanGeometryRenderer {
           final start = (wall.vertical ? wall.y : wall.x) * 1.0 + cut.along;
           final cross = wall.vertical ? wall.x : wall.y;
           final at = start + materia.arch.OpeningAlignment.inset(side, cut.width) + link.offset.amount;
-          final mark = projectkit.drawing.DrawingSnap.SnapTarget(at, cross, Alignment);
+          final mark = materia.project.drawing.DrawingSnap.SnapTarget(at, cross, Alignment);
           DrawingOverlayHelpers.guide(ctx.canvas, frame.view, mark, !wall.vertical, {
             width: width,
             height: height,

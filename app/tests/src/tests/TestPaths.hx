@@ -30,7 +30,7 @@ class TestPaths {
   }
 
   public static function repository():String {
-    final root = projectkit.scene.RepositoryFiles.root();
+    final root = materia.project.scene.RepositoryFiles.root();
     if (root == null)
       throw "The app tests run inside the repository (no materia.workspace.toml above the test program)";
     return root;

@@ -1,12 +1,12 @@
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintFacet;
-import componentkit.Blueprint.BlueprintFeature;
-import componentkit.Blueprint.BlueprintPort;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
-import componentkit.commands.ExtensionCatalog;
-import componentkit.commands.ExtensionCatalog.MateriaExtension;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintFacet;
+import materia.component.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintPort;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
+import materia.component.commands.ExtensionCatalog;
+import materia.component.commands.ExtensionCatalog.MateriaExtension;
 import haxeon.mcp.McpProtocol;
 import materia.extensions.MateriaExtensions;
 import std.expression.Value;
@@ -465,7 +465,7 @@ function aecCheck(report:JsonValue, name:String):{status:String, issues:String} 
 @:test function verifyGateEnforcesLimitsOnBuildingsAndSites():Void {
   final t2 = verifyRepoFile("aec/framing/examples/housing-t2.hxon");
   final site = verifyRepoFile("aec/building/examples/plot-two-houses-warehouse.hxon");
-  final catalog = verifyRepoFile("core/supplykit/examples/supplies.hxon");
+  final catalog = verifyRepoFile("core/supply/examples/supplies.hxon");
 
   final heavy = Json.parse(verifyErr(["verify", t2, "--max-mass", "1"])).unwrap();
   Expect.that(heavy.field("passed")?.asBool() == false);

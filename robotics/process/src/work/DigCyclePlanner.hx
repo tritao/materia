@@ -2,10 +2,10 @@ package materia.process.work;
 
 import materia.process.path.Toolpath;
 import materia.process.path.ToolpathPoint;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 
 /** Entry/exit cut geometry, dump target, bucket pitches, and feed parameters for `DigCyclePlanner.planCycle`. */
 typedef DigCycleSpec = {
@@ -32,7 +32,7 @@ typedef DigCycleSpec = {
  * parallel axis, the chain's *only* reachable tip orientations are
  * `Rz(slew) * Ry(totalPitch)` (see `poseAt`, and ARCHITECTURE.md's
  * "Simulated excavator (M12)" section for the derivation from
- * the joint-frame composition order in `kinematicskit.KinematicSnapshot`). Every waypoint this
+ * the joint-frame composition order in `materia.kinematics.KinematicSnapshot`). Every waypoint this
  * planner emits sets its orientation from `poseAt`, so it always lies
  * exactly on that manifold; the generic numerical IK
  * (`Manipulator.solveIkForTcp`) then converges to near-zero

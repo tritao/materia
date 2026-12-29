@@ -92,8 +92,8 @@ import machinekit.ui.ExtrusionEditing.ExtrusionEditingSurface;
 import machinekit.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
-import projectkit.scene.HxonFileWatcher;
-import projectkit.scene.ProjectLoadControl;
+import materia.project.scene.HxonFileWatcher;
+import materia.project.scene.ProjectLoadControl;
 import materia.sim.blueprint.ui.AssemblyWorkbench;
 import materia.sim.blueprint.ui.ProjectVariantModel;
 import materia.sim.runtime.SimulationRuntime;
@@ -301,10 +301,10 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
 
   internal final projectLinkEditor = app.project.ProjectLinkEditor();
 
-  internal function editProject(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
-      change:projectkit.authoring.ProjectEdit):Void TabSessionController.editProject(this, project, link, change);
+  internal function editProject(project:DesignProject, link:materia.project.authoring.ProjectModel.ProjectLink,
+      change:materia.project.authoring.ProjectEdit):Void TabSessionController.editProject(this, project, link, change);
 
-  internal function openProjectLink(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
+  internal function openProjectLink(project:DesignProject, link:materia.project.authoring.ProjectModel.ProjectLink,
       ?root:DesignSelection):Void TabSessionController.openProjectLink(this, project, link, root);
 
   internal function switchTab(index:Int):Void TabSessionController.switchTab(this, index);

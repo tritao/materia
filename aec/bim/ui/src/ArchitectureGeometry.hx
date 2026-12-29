@@ -22,7 +22,7 @@ import materia.cad.scene.CadSceneGeometry;
 import materia.cad.scene.CadSceneGeometry.CenteredSceneMesh;
 import materia.framing.SteelFraming;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 

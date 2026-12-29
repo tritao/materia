@@ -11,7 +11,7 @@ import materia.assembly.AssemblyFrames;
 import materia.presentation.AssemblyPresentation;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
-import projectkit.presentation.PresentationEdits;
+import materia.project.presentation.PresentationEdits;
 import std.json.Json;
 import std.reactive.ReactiveRuntime;
 import std.wire.JsonWire;
@@ -22,7 +22,7 @@ import std.wire.JsonWire;
     checks++;
     if (!ok) throw message;
   }
-  static function signature(frame:projectkit.presentation.PresentationEvaluator.PresentationFrame):String {
+  static function signature(frame:materia.project.presentation.PresentationEvaluator.PresentationFrame):String {
     final ids = [for (id in frame.poses.keys()) id];
     std.Comparison.sort(ids);
     return [for (id in ids) {
@@ -74,7 +74,7 @@ import std.wire.JsonWire;
     final artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "presentation-test");
     final definition = artifact.assemblyDefinition;
     if (definition == null) throw "Missing assembly definition";
-    final record = projectkit.presentation.Presentations.assembled(definition);
+    final record = materia.project.presentation.Presentations.assembled(definition);
     record.views.push(materia.presentation.AssemblyPresentation.PresentationView("inside", "See inside",
       record.views[0].camera,
       [{select: {occurrence: "cover", subtree: false}, mode: Transparent}],
@@ -124,7 +124,8 @@ import std.wire.JsonWire;
     }];
     artifact.presentation = record;
     final dir =
-      projectkit.scene.RepositoryFiles.resolve("build/presentation-" + std.random.Random.fromEntropy().int(100000000));
+      materia.project.scene.RepositoryFiles.resolve("build/presentation-"
+      + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
     final source = std.fs.Files.canonical(dir).unwrap().toString() + "/assembly.mtrg";
     std.fs.Files.write(source, SceneArtifact.encode(artifact)).unwrap();
@@ -508,7 +509,7 @@ import std.wire.JsonWire;
   }
 
   static function noPresentationPicking(host:haxeon.ui.host.UiHostContext):Void {
-    final scene = app.scene.EditorScene([projectkit.scene.SceneObjectData {
+    final scene = app.scene.EditorScene([materia.project.scene.SceneObjectData {
       id = "plain",
       label = "Plain",
       type = "rectangle",

@@ -31,7 +31,7 @@ function run(args:Array<String>):Result<Void, String> {
     println('Wrote ${args[1]}');
   } else if (args.length >= 2) {
     final svg = args.length == 3
-      ? (try drawingkit.SheetSvg.render(try materia.arch.Sheets.compose(plan, args[2]))) : Preview.svg(plan);
+      ? (try materia.drawing.SheetSvg.render(try materia.arch.Sheets.compose(plan, args[2]))) : Preview.svg(plan);
     switch Files.writeAtomicText(args[1], svg) {
       case Ok(): println('Wrote ${args[1]}');
       case Err(error): return Err('Cannot write ${args[1]}: $error');

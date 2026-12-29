@@ -1,6 +1,6 @@
 package materia.motion.path;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 class PoseMath {
   public static function distance(a:Transform3, b:Transform3):Float {

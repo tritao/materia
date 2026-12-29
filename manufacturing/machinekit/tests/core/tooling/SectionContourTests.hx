@@ -106,7 +106,7 @@ class SectionContourTests {
         "drafted walls support reproducible end and middle reference sections");
       check(sheet.sections.length == 2 && sheet.sections[0].contours[1].depth == 1,
         "finished section records remain available separately from paper layout");
-      final dxf = drawingkit.dxf.Dxf.read(drawingkit.dxf.Dxf.write(sheet.drawing));
+      final dxf = materia.drawing.dxf.Dxf.read(materia.drawing.dxf.Dxf.write(sheet.drawing));
       check(dxf.curves.length == 8, "DXF retains every exact arc from the section records");
       var outsideArea = 0.0;
       var insideArea = 0.0;
@@ -115,7 +115,7 @@ class SectionContourTests {
         if (curve.layer == "INSIDE_PROFILE") insideArea += curve.segment.area();
       }
       near(outsideArea - insideArea, 600 * Math.PI, "DXF section geometry retains both annular material areas");
-      check(drawingkit.dxf.Svg.write(sheet.drawing).contains(" A "),
+      check(materia.drawing.dxf.Svg.write(sheet.drawing).contains(" A "),
         "SVG uses existing exact circular drawing entities");
       final tilted = F.fromRotationMatrix(0,
         0,

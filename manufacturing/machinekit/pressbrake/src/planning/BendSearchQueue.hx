@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Stable best-first heap keeps frontier growth from repeatedly sorting every queued state. */
 class BendSearchQueue {

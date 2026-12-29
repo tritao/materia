@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import materia.cad.sheetmetal.BendAttachment;
 import materia.cad.sheetmetal.FlangeDepth;
 import materia.cad.sheetmetal.ReliefGeometry;
@@ -12,8 +11,9 @@ import materia.cad.sheetmetal.SheetDemoParts;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 
 /** Independent clearance queries and crafted parts exercise every manufacturability finding. */
 class SheetChecksSmoke {

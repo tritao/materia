@@ -67,7 +67,7 @@ import materia.robot.skill.Skill;
 import materia.robot.skill.SkillResult;
 import materia.robot.skill.SkillStatus;
 import materia.robot.world.RobotWorld;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 import std.Int64;
 
 class AutomationTests {

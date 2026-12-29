@@ -7,11 +7,11 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.BoxAlgebra;
 import materia.presentation.AssemblyPresentation;
+import materia.project.presentation.Presentations;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.casting.InsertFixturePlanner.InsertPlatePlan;
 import materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord;
 import materia.tooling.panel.PanelJoints;
-import projectkit.presentation.Presentations;
 
 /** Coupon review walls around the common source-insert fixture; no socket specification is duplicated here. */
 class SocketFixtureCad {

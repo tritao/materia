@@ -1,15 +1,15 @@
 package materia.sim.blueprint.ui;
 
-import componentkit.Blueprint.BlueprintPose;
-import kinematicskit.AssemblyMateInference.InferredJointKind;
-import kinematicskit.AssemblyMateInference.InferredMateJoint;
 import materia.cad.scene.CadSceneGeometry;
+import materia.component.Blueprint.BlueprintPose;
+import materia.kinematics.AssemblyMateInference.InferredJointKind;
+import materia.kinematics.AssemblyMateInference.InferredMateJoint;
+import materia.project.authoring.ComponentAssembly.AssemblyMate;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
 import materia.sim.blueprint.ui.BlueprintKinematicController.FlexibleSubAssemblyJointState;
 import materia.sim.blueprint.ui.BlueprintKinematicController.KinematicJointState;
-import projectkit.authoring.ComponentAssembly.AssemblyMate;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 
 /** 3D visual and interaction descriptor for one explicit or inferred kinematic joint gizmo handle (world metres). */
 typedef JointGizmoHandle = {

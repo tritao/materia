@@ -3,7 +3,7 @@ package materia.cad.sheetmetal;
 import materia.cad.parametric.EvaluationContext;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.FeatureId;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** A rip names a permanent bend identity and cuts its child-side seam without removing strip material. */

@@ -60,7 +60,7 @@ class PressFingerContactTests {
       }
     }
     if (useHull) {
-      shape = CollisionShape(collisionkit.CollisionGeometry.Convex(vertices));
+      shape = CollisionShape(materia.collision.CollisionGeometry.Convex(vertices));
       shape.surface = surface;
       shape.contact = ShapeContact.PairsAndEnvironment;
     }

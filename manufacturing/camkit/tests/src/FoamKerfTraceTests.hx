@@ -2,7 +2,7 @@ import camkit.foam.FoamKerfField;
 import camkit.foam.FoamKerfTrace;
 import camkit.foam.FoamProfile;
 import camkit.foam.RuledCurves;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.RuledGeometry;

@@ -1,6 +1,6 @@
 package tests;
 
-import kinematicskit.FrameOrientation;
+import materia.kinematics.FrameOrientation;
 import materia.robot.manipulation.IkOptions;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.manipulation.PayloadChecker;
@@ -20,9 +20,9 @@ import materia.robot.tool.SuctionGrip;
 import materia.robot.tool.SuctionMotionSample;
 import materia.robot.tool.Tool;
 import materia.robot.tool.WorkpieceLoad;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** M3 acceptance tests for materia.robot.tool: Tool/TCP offsets and simulated capability state. */

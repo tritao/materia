@@ -31,7 +31,7 @@ import materia.cad.sketch.SketchRegion;
 import materia.cad.sketch.SketchSolveError;
 import materia.cad.sketch.SolveDiagnostic;
 import materia.cad.sketch.SolvedSketch;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.collections.ReadonlyArray;
 
 /** Support-face attachment and open-path options for `ConstrainedSketchFeature`. */

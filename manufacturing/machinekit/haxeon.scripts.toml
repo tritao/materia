@@ -41,12 +41,12 @@ dependencies = [
   "manufacturingkit",
   "materia-cad",
   "materia-cad-sheetmetal",
+  "materia-material",
   "materia-process",
   "materia-process-pressbrake",
   "materia-process-screwdriving",
+  "materia-project",
   "materia-robot-autonomy",
-  "materialkit",
-  "projectkit",
   "toolpathkit",
 ]
 

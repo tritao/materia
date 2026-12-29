@@ -6,9 +6,9 @@ import materia.process.screwdriving.TighteningModel.TighteningJoint;
 import materia.process.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
 import materia.project.SceneScrewDefinition;
 import materia.project.SceneScrewDefinition.SceneScrew;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Interprets a current CAD packet in live occurrence frames; no geometry is guessed. */
 class ScrewScenePlan {

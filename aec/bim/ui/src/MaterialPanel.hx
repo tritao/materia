@@ -43,8 +43,8 @@ private struct Problem implements View {
 private typedef MaterialSelection = {
   final items:Array<materia.arch.BuildingStructureInput.MaterialInput>;
   final item:Null<materia.arch.BuildingStructureInput.MaterialInput>;
-  final matches:Array<materialkit.MaterialDef>;
-  final shared:Null<materialkit.MaterialDef>;
+  final matches:Array<materia.material.MaterialDef>;
+  final shared:Null<materia.material.MaterialDef>;
   final id:String;
 }
 
@@ -55,7 +55,7 @@ class MaterialPanel implements Observable {
   var selected = "";
   var catalog = false;
   var search = "";
-  final builtins = materialkit.MaterialLibrary.all();
+  final builtins = materia.material.MaterialLibrary.all();
 
   public function catalogName(id:String):String {
     if (id == "") return "";
@@ -218,13 +218,13 @@ class MaterialPanel implements Observable {
     final matches = sel.matches;
     final shared = sel.shared;
     final id = sel.id;
-    final reference = materialkit.MaterialRef(catalog ? Catalog : Project, id).key();
+    final reference = materia.material.MaterialRef(catalog ? Catalog : Project, id).key();
     final count = MaterialLibrary.users(plan, reference);
     if (shared != null) {
       final options = [for (m in matches) SelectOption<String>(m.id, m.name, m.id)];
       rows.push(Keyed("catalogList",
         Select<String>(options, id, s -> selected = s, field(), accessibilityLabel: "Catalog material")));
-      pushSwatch(rows, "#" + std.text.Format.hex(materialkit.MaterialProperties.rgb(shared), 6));
+      pushSwatch(rows, "#" + std.text.Format.hex(materia.material.MaterialProperties.rgb(shared), 6));
       pushText(rows, "details", shared.id + " · " + shared.physical.density + " kg/m³");
       pushText(rows, "spec", shared.physical.spec + " · read-only");
     } else if (item != null) {

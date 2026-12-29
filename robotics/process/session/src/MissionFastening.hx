@@ -40,9 +40,9 @@ import materia.robot.model.Frame;
 import materia.robot.model.SteadyLoads;
 import materia.robot.skill.Skill;
 import materia.robot.spatial.Wrench3;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Simulated fastening devices serving a mission robot. */

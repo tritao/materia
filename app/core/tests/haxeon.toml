@@ -1,5 +1,5 @@
 entry = "AppCoreTests"
-dependencies = ["app-core", "haxeon-ui", "spatialkit"]
+dependencies = ["app-core", "haxeon-ui", "materia-spatial"]
 
 [package]
 name = "app-core-tests"

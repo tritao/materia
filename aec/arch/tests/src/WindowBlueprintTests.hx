@@ -1,7 +1,7 @@
-import componentkit.Blueprint;
-import componentkit.ComponentContract;
-import componentkit.ComponentDiagnostic;
 import materia.arch.WindowBlueprint;
+import materia.component.Blueprint;
+import materia.component.ComponentContract;
+import materia.component.ComponentDiagnostic;
 import std.document.Document;
 import std.expression.Context;
 import std.expression.Value;

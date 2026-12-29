@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.FlangeGeometry;
@@ -12,8 +11,9 @@ import materia.cad.sheetmetal.SheetProfile;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
 import materia.cad.sheetmetal.WallOutlineEditor;
+import materia.drawing.dxf.Segment;
 import materia.sheetmetal.BoundaryOrigin;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Boundary purpose follows exact material geometry, independently of authored naming and loop order. */
 class SheetBoundaryOriginSmoke {

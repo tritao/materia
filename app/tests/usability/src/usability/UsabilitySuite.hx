@@ -970,7 +970,7 @@ class UsabilitySuite {
     return UiDriver.isEnabled(editor.reveal(button, AccessibilityRole.Button));
 
   static function readRepository(path:String):String
-    return std.fs.Files.readText(projectkit.scene.RepositoryFiles.resolve(path)).unwrap();
+    return std.fs.Files.readText(materia.project.scene.RepositoryFiles.resolve(path)).unwrap();
 
   /** What the opened file holds on disk. */
   static function readFile(editor:UiDriver):String {

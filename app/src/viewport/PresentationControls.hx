@@ -127,7 +127,7 @@ class PresentationControls {
       addStep:Null<() -> Void>, editOffset:Null<() -> Void>, rows:Array<Keyed>):Void {
     final selected = viewport.scene.object(viewport.scene.selectedId);
     final partSelected = selected != null
-      && (projectkit.scene.ProjectSceneId.isProject(selected.id)
+      && (materia.project.scene.ProjectSceneId.isProject(selected.id)
       || selected.id.startsWith(materia.sim.blueprint.ui.BlueprintScene.OBJECT_PREFIX));
     final needsPart = if (!enabled) locked else if (partSelected) null else "Select an assembly part first";
     if (editOffset != null) {

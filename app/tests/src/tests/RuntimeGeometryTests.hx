@@ -61,7 +61,7 @@ class RuntimeGeometryTests {
     -1).id;
 
   static function posedChunksFollowOwner():Void {
-    final scene = EditorScene([projectkit.scene.SceneObjectData {
+    final scene = EditorScene([materia.project.scene.SceneObjectData {
       id = "stock",
       label = "Stock",
       type = "rectangle",

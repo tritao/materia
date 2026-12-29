@@ -1,7 +1,7 @@
 package materia.motion.path;
 
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Fixed-orientation pose path retaining its exact typed geometry. */
 class PoseGeometry implements PosePrimitive implements PosePositionBound {

@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
@@ -20,8 +19,9 @@ import materia.cad.sheetmetal.process.CalibrationEntry;
 import materia.cad.sheetmetal.process.CalibrationTable;
 import materia.cad.sheetmetal.process.ProcessBendRule;
 import materia.cad.sheetmetal.process.ProcessTooling;
+import materia.drawing.dxf.Segment;
 import materia.sheetmetal.SheetDefinition.SheetDefinitions;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** Portable graphs retain developed material, cut seams, stock rules and folded kinematics. */
 class SheetDefinitionSmoke {

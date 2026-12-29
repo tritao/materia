@@ -4,11 +4,11 @@ Offers the commands of these services to an MCP client over standard input and o
 
 | Commands | Service | Reads its changes back with |
 | --- | --- | --- |
-| `project.*` | `projectkit.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
+| `project.*` | `materia.project.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
 | `arch.*` | `materia.arch.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
 | `aec.*` | `materia.building.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_ifc`, `aec.inspect_ifc`, `aec.export_millwork`, `aec.export_package`, `aec.site_check`, `aec.verify` |
-| `blueprint.*` | `componentkit.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.edit`, `blueprint.export`, `blueprint.sweep_motion` |
-| `cad.*` | `materia.cad.commands.CadCommandService`, `materia.cad.commands.CadDirectCommandService`, `projectkit.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export` (`step`, `stl`, `flat_dxf`, `svg_views`, `png_views`; `path`/`source` or the open part), `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
+| `blueprint.*` | `materia.component.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.edit`, `blueprint.export`, `blueprint.sweep_motion` |
+| `cad.*` | `materia.cad.commands.CadCommandService`, `materia.cad.commands.CadDirectCommandService`, `materia.project.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export` (`step`, `stl`, `flat_dxf`, `svg_views`, `png_views`; `path`/`source` or the open part), `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `materia.cad.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
 | `cam.*` | `camkit.commands.CamCommandService` | `cam.list_tools`, `cam.compile_job`, `cam.verify_job`, `cam.export_gcode`, `cam.nest_sheet` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
@@ -26,7 +26,7 @@ Changes live in the server's memory until a save command writes them, and it rep
   source holds components, occurrences and mates; an assembly opened from a definition that has more, such as joints, is
   saved as `.assembly.json`. The result's `leftOut` says what the format cannot hold.
 - `cad.save_document` writes the part and `arch.save_plan` the plan. `--project`, `--part` and `--building` open these files.
-  `--building` and `--project` also open a [variant](../../core/projectkit/authoring/README.md#document-variants) of a
+  `--building` and `--project` also open a [variant](../../core/project/authoring/README.md#document-variants) of a
   building or an assembly. `arch.save_plan` and `project.save` then write the changes to a variant file in the same folder,
   and never to a file it builds on. `project.save` to an `.assembly.json` file writes the whole composed assembly.
 - `cnc.save_gcode` writes the open program as LinuxCNC G-code, with its canned cycles and cutter compensation worked out.

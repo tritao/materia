@@ -7,8 +7,8 @@ import materia.robot.skill.SkillLifecycle;
 import materia.robot.skill.SkillResult;
 import materia.robot.skill.SkillStatus;
 import materia.robot.spatial.SpatialOps;
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 
 /** Optional grasp confirmation sensor, threshold, tool orientation, and approach direction for HandlePart. */
 typedef HandlePartOptions = {

@@ -1,11 +1,11 @@
-import kinematicskit.solve.ConstraintDiagnosis;
-import kinematicskit.solve.SparseRow;
 import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
 import materia.cad.sketch.SketchSolver;
 import materia.cad.sketch.SolvedSketch;
+import materia.kinematics.solve.ConstraintDiagnosis;
+import materia.kinematics.solve.SparseRow;
 
 /**
   The sparse diagnosis (Gram Cholesky with dropped rows) and the dense one

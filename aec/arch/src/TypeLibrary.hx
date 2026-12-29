@@ -3,17 +3,17 @@ package materia.arch;
 import std.bytes.Bytes;
 import std.json.Json;
 
-typedef TypeFamily = componentkit.TypeFamily;
+typedef TypeFamily = materia.component.TypeFamily;
 
-typedef TypeEntry = componentkit.TypeIndex.TypeEntry;
+typedef TypeEntry = materia.component.TypeIndex.TypeEntry;
 
 /** ArchKit owns ID allocation, naming and publication of building edits. */
 class TypeLibrary {
   public final entries:Array<TypeEntry>;
-  final index:componentkit.TypeIndex;
+  final index:materia.component.TypeIndex;
 
   internal function new(final plan:Plan, families:Array<TypeFamily>) {
-    index = componentkit.TypeIndex(plan.binding.document.roots[0], families);
+    index = materia.component.TypeIndex(plan.binding.document.roots[0], families);
     entries = index.entries;
   }
 

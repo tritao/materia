@@ -1,7 +1,7 @@
 package materia.jobs;
 
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.document.Block;
 import std.expression.Evaluator;
 import std.expression.Expression;

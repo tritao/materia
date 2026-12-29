@@ -1,7 +1,5 @@
 package materia.cad.parametric;
 
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyFrames;
 import materia.cad.Shape;
 import materia.cad.modeling.Part;
@@ -9,7 +7,9 @@ import materia.cad.parametric.BlueprintCompiler.CompileAssemblyOptions;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprintAssembly;
 import materia.cad.parametric.BlueprintCompiler.ResolvedPort;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 
 /** The two-stage compile of an `EvaluatedAssembly`; `BlueprintCompiler.compileAssembly` documents the stages. */
 internal class BlueprintAssemblyCompiler {

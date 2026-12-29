@@ -3,7 +3,7 @@ import materia.motion.path.PathPoint;
 import materia.motion.path.PathPrimitive;
 import materia.motion.path.PosePrimitive;
 import materia.motion.path.PoseWaypoint;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Exact geometric primitive for MotionKit's circular compiler test. */
 class TestCircularPosePrimitive implements PosePrimitive {

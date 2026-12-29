@@ -1,8 +1,8 @@
 import materia.process.WeldPassPath;
 import materia.process.skill.WeldPlan.WeldSegment;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 class WeldPassPathTests {
   static var checks:Int = 0;

@@ -1,6 +1,6 @@
 package toolpathkit.geometry;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 /** Translates paths and offsets planar closed contours without CAM dependencies. */
 class GeometryOffset {
   /**

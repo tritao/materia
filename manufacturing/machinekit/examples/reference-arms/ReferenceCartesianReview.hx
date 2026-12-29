@@ -5,9 +5,9 @@ import materia.motion.kinematics.PathRequest;
 import materia.motion.path.PoseMath;
 import materia.project.SceneArtifact;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Common synthetic TCP line: source frames, existing IK, no hardware performance claim. */
 class ReferenceCartesianReview {
@@ -67,7 +67,7 @@ class ReferenceCartesianReview {
     }
     check(maximumJump <= 0.1, "Cartesian path changed branch discontinuously");
     final builder = materia.robot.collision.CollisionSceneBuilder(arm, initial, id, 0.0005);
-    final clearance = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
+    final clearance = builder.clearance(() -> materia.collision.native.NativeCollisionWorld());
     final violations:Array<{sample:Int, a:String, b:String, distance:Float, required:Float}> = [];
     {
       defer clearance.world.dispose();

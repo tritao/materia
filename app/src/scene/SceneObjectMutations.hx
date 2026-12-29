@@ -10,6 +10,8 @@ import materia.cad.ui.CadDocumentSession;
 import materia.cad.ui.CadRenderContributor;
 import materia.project.Appearance;
 import materia.project.PatternTexture;
+import materia.project.scene.ProjectSceneId;
+import materia.project.scene.SceneObjectData;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
@@ -17,8 +19,6 @@ import nativekit.scene.Material;
 import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
 import nativekit.scene.Transform;
-import projectkit.scene.ProjectSceneId;
-import projectkit.scene.SceneObjectData;
 
 /** Generic object creation, transforms, appearance, and generated refreshes for `EditorScene`. */
 class SceneObjectMutations {

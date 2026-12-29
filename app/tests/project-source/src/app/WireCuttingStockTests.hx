@@ -11,7 +11,7 @@ import materia.process.foam.WireFoamThermalModel;
 import materia.process.session.AssemblyRobot;
 import materia.project.SceneWireCutting;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.CutMove;
 import stockkit.StockAxis;
 import stockkit.StockInterval;

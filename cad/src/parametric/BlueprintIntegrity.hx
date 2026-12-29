@@ -1,12 +1,12 @@
 package materia.cad.parametric;
 
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.Part;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.parametric.BlueprintCompiler.ExternalFeatureProvider;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.collections.ReadonlyArray;
 
 /** Severity level of a `BlueprintIntegrity` physical check diagnostic. */

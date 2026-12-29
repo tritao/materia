@@ -1,6 +1,6 @@
 package materia.process.work;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /**
  * A grading task: an `existing` and `design` `HeightMap` sharing one grid

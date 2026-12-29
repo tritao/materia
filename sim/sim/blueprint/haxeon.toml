@@ -1,16 +1,16 @@
 rootPackage = "materia.sim.blueprint"
 dependencies = [
-  "componentkit",
-  "componentkit.commands",
   "materia-cad",
   "materia-cad-scene",
+  "materia-component",
+  "materia-component-commands",
+  "materia-project",
+  "materia-project-authoring",
+  "materia-project-scene",
+  "materia-scene",
   "materia-sim",
   "materia-sim-assembly",
-  "projectkit",
-  "projectkit.authoring",
-  "projectkit.scene",
-  "scenekit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

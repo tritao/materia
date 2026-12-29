@@ -17,7 +17,7 @@ option(NKSENSOR_BUILD_SIM "Build the SimKit truth bridge" ON)
 option(NKSENSOR_BUILD_RENDER "Build the SceneKit rendering bridge" ON)
 set(NKSENSOR_SIMKIT_DIR "${MATERIA_ROOT}/sim/sim" CACHE PATH
     "Path to the SimKit source checkout")
-set(NKSENSOR_SCENEKIT_DIR "${MATERIA_ROOT}/core/scenekit" CACHE PATH
+set(NKSENSOR_SCENEKIT_DIR "${MATERIA_ROOT}/core/scene" CACHE PATH
     "Path to the SceneKit source checkout")
 
 set(NK_LIBRARY_TYPE STATIC)

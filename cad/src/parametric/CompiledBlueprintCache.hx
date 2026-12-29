@@ -5,11 +5,11 @@ import materia.cad.modeling.Part;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.parametric.BlueprintCompiler.ExternalFeatureProvider;
 import materia.cad.parametric.BlueprintCompiler.ResolvedPort;
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintFacet;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.BlueprintHash;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintFacet;
+import materia.component.Blueprint.BlueprintPose;
+import materia.component.BlueprintHash;
+import materia.component.ComponentRegistry;
 import std.collections.ReadonlyArray;
 
 /**

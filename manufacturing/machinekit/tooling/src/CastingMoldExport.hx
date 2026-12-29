@@ -1,19 +1,19 @@
 package machinekit.tooling;
 
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Svg;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.Dxf;
+import materia.drawing.dxf.Svg;
 import materia.project.FileAccess;
 import materia.project.SceneArtifact;
+import materia.spatial.Vec2;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
 import materia.tooling.casting.CastingMoldPlanner;
 import materia.tooling.casting.MoldCores;
 import materia.tooling.panel.PanelCodec;
-import spatialkit.Vec2;
 
 /** Review outputs only. Existing CadKit writers render the exact panel operations. */
 class CastingMoldExport {
@@ -94,7 +94,7 @@ class CastingMoldExport {
     final castingMesh = AssemblyPreview.part(CastingMoldView.REFERENCE_ID,
       "Finished casting",
       casting,
-      materialkit.MaterialLibrary.fromSpec("mineral cast"));
+      materia.material.MaterialLibrary.fromSpec("mineral cast"));
     final assembled = CastingMoldCad.assembly(p);
     final saved = assembled.encode();
     final restored = MachineAssembly.decode(saved);
@@ -146,7 +146,7 @@ class CastingMoldExport {
     final mesh = AssemblyPreview.part(CastingMoldView.REFERENCE_ID,
       "Finished casting",
       casting,
-      materialkit.MaterialLibrary.fromSpec("mineral cast"));
+      materia.material.MaterialLibrary.fromSpec("mineral cast"));
     return SceneArtifact.encode(sceneData("mold", CastingMoldCad.assembly(plan), plan, null, mesh, sourceFeatures));
   }
 

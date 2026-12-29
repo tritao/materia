@@ -1,15 +1,15 @@
 package materia.arch;
 
-import materialkit.MaterialDef;
-import materialkit.MaterialProperties;
-import materialkit.MaterialRef;
+import materia.material.MaterialDef;
+import materia.material.MaterialProperties;
+import materia.material.MaterialRef;
 import std.document.StructureEdit;
 import std.expression.Value;
 import std.json.Json;
 
 /**
  * The materials of one architectural plan: resolves the references its layers, openings and roofs make, and edits the
- * `material` blocks they name. It holds no catalogue; built-in materials come from `materialkit.MaterialLibrary`.
+ * `material` blocks they name. It holds no catalogue; built-in materials come from `materia.material.MaterialLibrary`.
  *
  * Material references are explicit. Matching an existing layer label never links it.
  */
@@ -82,7 +82,7 @@ class MaterialLibrary {
       if (value == "" || links.exists(value)) return Ok(false);
       final ref = MaterialRef.resolve(value, local.exists(value));
       if (ref.origin == Catalog && !catalog.keys().hasNext()) {
-        for (entry in materialkit.MaterialLibrary.all()) catalog.set(entry.id, entry);
+        for (entry in materia.material.MaterialLibrary.all()) catalog.set(entry.id, entry);
       }
       final definition = (ref.origin == Project ? local : catalog).get(ref.id);
       if (definition == null) return Err('Unknown material #$value on $owner');

@@ -19,22 +19,22 @@ class CamGeneratedFixtures {
 
   static function concavePockets(check:(Bool, String) -> Void):Void {
     final l = CamContour([
-      spatialkit.Vec3(0, 0, 0),
-      spatialkit.Vec3(0.03, 0, 0),
-      spatialkit.Vec3(0.03, 0.01, 0),
-      spatialkit.Vec3(0.01, 0.01, 0),
-      spatialkit.Vec3(0.01, 0.03, 0),
-      spatialkit.Vec3(0, 0.03, 0)
+      materia.spatial.Vec3(0, 0, 0),
+      materia.spatial.Vec3(0.03, 0, 0),
+      materia.spatial.Vec3(0.03, 0.01, 0),
+      materia.spatial.Vec3(0.01, 0.01, 0),
+      materia.spatial.Vec3(0.01, 0.03, 0),
+      materia.spatial.Vec3(0, 0.03, 0)
     ]);
     final u = CamContour([
-      spatialkit.Vec3(0, 0, 0),
-      spatialkit.Vec3(0.03, 0, 0),
-      spatialkit.Vec3(0.03, 0.03, 0),
-      spatialkit.Vec3(0.02, 0.03, 0),
-      spatialkit.Vec3(0.02, 0.01, 0),
-      spatialkit.Vec3(0.01, 0.01, 0),
-      spatialkit.Vec3(0.01, 0.03, 0),
-      spatialkit.Vec3(0, 0.03, 0)
+      materia.spatial.Vec3(0, 0, 0),
+      materia.spatial.Vec3(0.03, 0, 0),
+      materia.spatial.Vec3(0.03, 0.03, 0),
+      materia.spatial.Vec3(0.02, 0.03, 0),
+      materia.spatial.Vec3(0.02, 0.01, 0),
+      materia.spatial.Vec3(0.01, 0.01, 0),
+      materia.spatial.Vec3(0.01, 0.03, 0),
+      materia.spatial.Vec3(0, 0.03, 0)
     ]);
     final tool = Tool(8, 0, 0.002);
     final lProgram = CamJob(0.005, 10000).pocket(l, tool, -0.003, 0.005, 0.001, 0.001).finish();
@@ -107,7 +107,7 @@ class CamGeneratedFixtures {
       switch op {
         case Move(Cut, Line(a, b), _, _, _) if (Math.abs(a.z - depth) < 1e-9 && Math.abs(b.z - depth) < 1e-9):
           for (fraction in [0.0, 0.5, 1.0]) {
-            final point = spatialkit.Vec3(a.x + (b.x - a.x) * fraction,
+            final point = materia.spatial.Vec3(a.x + (b.x - a.x) * fraction,
               a.y + (b.y - a.y) * fraction, depth);
             var clearance = Math.POSITIVE_INFINITY;
             for (i in 0...contour.vertices.length) {
@@ -122,7 +122,7 @@ class CamGeneratedFixtures {
     }
     for (ix in 0...30) {
       for (iy in 0...30) {
-        final point = spatialkit.Vec3((ix + 0.5) * 0.001, (iy + 0.5) * 0.001, depth);
+        final point = materia.spatial.Vec3((ix + 0.5) * 0.001, (iy + 0.5) * 0.001, depth);
         if (!inside(point, contour.vertices)) continue;
         var best = Math.POSITIVE_INFINITY;
         for (op in program.ops) {
@@ -147,7 +147,7 @@ class CamGeneratedFixtures {
     }
   }
 
-  static function inside(point:spatialkit.Vec3, polygon:Array<spatialkit.Vec3>):Bool {
+  static function inside(point:materia.spatial.Vec3, polygon:Array<materia.spatial.Vec3>):Bool {
     var hit = false;
     for (i in 0...polygon.length) {
       final a = polygon[i];
@@ -159,12 +159,12 @@ class CamGeneratedFixtures {
 
   static function concavePlate(check:(Bool, String) -> Void):Void {
     final contour = CamContour([
-      spatialkit.Vec3(0, 0, 0),
-      spatialkit.Vec3(0.03, 0, 0),
-      spatialkit.Vec3(0.03, 0.01, 0),
-      spatialkit.Vec3(0.01, 0.01, 0),
-      spatialkit.Vec3(0.01, 0.03, 0),
-      spatialkit.Vec3(0, 0.03, 0)
+      materia.spatial.Vec3(0, 0, 0),
+      materia.spatial.Vec3(0.03, 0, 0),
+      materia.spatial.Vec3(0.03, 0.01, 0),
+      materia.spatial.Vec3(0.01, 0.01, 0),
+      materia.spatial.Vec3(0.01, 0.03, 0),
+      materia.spatial.Vec3(0, 0.03, 0)
     ]);
     final tool = Tool(5, 0, 0.002);
     final program = CamJob(0.005, 10000).profile(contour, tool, -0.002, 0.005, "outside").finish();
@@ -256,14 +256,14 @@ class CamGeneratedFixtures {
       10000).profile(contour, Tool(6, 0, 0.05), -0.002, 0.005, "outside") catch (_:Exception) rejected = true;
     check(rejected, "oversized cutter is rejected at the narrow concave feature");
     final narrowNotch = CamContour([
-      spatialkit.Vec3(0, 0, 0),
-      spatialkit.Vec3(0.03, 0, 0),
-      spatialkit.Vec3(0.03, 0.03, 0),
-      spatialkit.Vec3(0.02, 0.03, 0),
-      spatialkit.Vec3(0.02, 0.01, 0),
-      spatialkit.Vec3(0.01, 0.01, 0),
-      spatialkit.Vec3(0.01, 0.03, 0),
-      spatialkit.Vec3(0, 0.03, 0)
+      materia.spatial.Vec3(0, 0, 0),
+      materia.spatial.Vec3(0.03, 0, 0),
+      materia.spatial.Vec3(0.03, 0.03, 0),
+      materia.spatial.Vec3(0.02, 0.03, 0),
+      materia.spatial.Vec3(0.02, 0.01, 0),
+      materia.spatial.Vec3(0.01, 0.01, 0),
+      materia.spatial.Vec3(0.01, 0.03, 0),
+      materia.spatial.Vec3(0, 0.03, 0)
     ]);
     rejected = false;
     try CamJob(0.005,
@@ -271,9 +271,9 @@ class CamGeneratedFixtures {
     check(rejected, "outside cutter wider than a U notch is rejected");
   }
 
-  static function segmentDistance(point:spatialkit.Vec3,
-      a:spatialkit.Vec3,
-      b:spatialkit.Vec3):Float {
+  static function segmentDistance(point:materia.spatial.Vec3,
+      a:materia.spatial.Vec3,
+      b:materia.spatial.Vec3):Float {
     final dx = b.x - a.x;
     final dy = b.y - a.y;
     final t = Math.max(0.0, Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)));

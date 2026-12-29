@@ -48,7 +48,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.document.Block;

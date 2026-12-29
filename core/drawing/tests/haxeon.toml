@@ -1,0 +1,8 @@
+rootPackage = "materia.drawing.tests"
+dependencies = ["materia-drawing"]
+
+[package]
+name = "materia-drawing-tests"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

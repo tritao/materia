@@ -3,7 +3,7 @@ package cadbridge;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.project.SceneArtifact.SceneArtifactData;
-import spatialkit.ConvexHullVertices;
+import materia.spatial.ConvexHullVertices;
 
 /** One physical-part view shared by simulation and future collision planning. */
 class AssemblyPhysicalPartView {
@@ -19,7 +19,7 @@ class AssemblyPhysicalPartView {
     final physicalMassKg = part.physicalMassKg;
     final mass = physicalMassKg ?? part.volume * part.density * Math.pow(metresPerUnit, 3);
     if (!Math.isFinite(mass) || mass < 0) throw "Invalid resolved physical mass";
-    final center = spatialkit.Vec3(part.centerOfMass[0] * metresPerUnit,
+    final center = materia.spatial.Vec3(part.centerOfMass[0] * metresPerUnit,
       part.centerOfMass[1] * metresPerUnit,
       part.centerOfMass[2] * metresPerUnit);
     if (mass == 0) return materia.robot.tool.MassProperties(0, center, materia.robot.spatial.Inertia3.zero());

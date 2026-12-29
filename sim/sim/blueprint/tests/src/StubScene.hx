@@ -9,7 +9,7 @@ import materia.cad.ui.SheetBendOverlayLayer.SheetFlatOverlayData;
 import materia.cad.ui.SketchEditController;
 import haxeon.ui.properties.PropertyDescriptor;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /** Read-only item view over the geometry a part last published. */
 class StubItem implements SceneItemView {

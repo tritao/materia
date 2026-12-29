@@ -2,7 +2,7 @@ package machinekit.pressbrake.planning;
 
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Vector;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Local collision material placed by the assembly's compiled forward kinematics. */

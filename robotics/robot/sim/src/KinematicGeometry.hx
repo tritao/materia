@@ -1,18 +1,18 @@
 package materia.robot.simulation;
 
-import collisionkit.CollisionBuild;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionPair;
-import collisionkit.CollisionWorld;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
+import materia.collision.CollisionBuild;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionPair;
+import materia.collision.CollisionWorld;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
 import materia.robot.collision.RobotCollision;
 import materia.robot.collision.RobotCollision.RobotCollisionBodies;
 import materia.robot.collision.RobotCollision.RobotCollisionOptions;
 import materia.robot.kinematics.RobotKinematics;
 import materia.robot.model.RobotModel;
 import nativekit.sim.SimulationFidelity;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** The same RobotModel's link geometry at commanded joints. Uses the canonical
  * FK/collision adapters; never constructs runtime drives or integrates forces.

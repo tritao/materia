@@ -1,6 +1,6 @@
 package materia.robot.perception;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /**
  * Obstacle observation in the detection's frame: a capsule, the points within `radiusMeters` of a segment

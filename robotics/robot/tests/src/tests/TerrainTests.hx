@@ -4,7 +4,7 @@ import materia.process.work.BucketSweep;
 import materia.process.work.EarthworkRegion;
 import materia.process.work.HeightMap;
 import materia.process.work.Polygon2;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** M11 acceptance tests for materia.robot.work: HeightMap, EarthworkRegion, BucketSweep. */
 class TerrainTests {

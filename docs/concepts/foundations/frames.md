@@ -119,7 +119,7 @@ silently trusted one.
 
 | Piece | Where |
 |---|---|
-| Transform types: assembly frames (mm, xyzw), kinematics, robot | `AssemblyFrame` / `AssemblyFrames` (ProjectKit), `kinematicskit.Transform`, `materia.robot.spatial.Transform3` |
+| Transform types: assembly frames (mm, xyzw), kinematics, robot | `AssemblyFrame` / `AssemblyFrames` (ProjectKit), `materia.kinematics.Transform`, `materia.robot.spatial.Transform3` |
 | Connectors and occurrences | `AssemblyConnector`, `AssemblyComponentDefinition`, `AssemblyComponentOccurrence` (ProjectKit); `MachineComponent.connectors`, `ConnectorRole` (MachineKit) |
 | Geometric connectors | `GeometricConnectors`, `GeometricConnector` (CadKit) |
 | Joint transform | `KinematicJoint`, `AssemblyFrames.axisMotion` (ProjectKit); `Joint.parentFrame*` / `childFrame*` (RobotKit) |
@@ -166,11 +166,11 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
   `WorkSurface.frame_T_surface` and `ToolpathPoint.work_T_tcp` use the
   underscored form; `Tool.flangeTTcp` (`robotics/robot/core/haxe/robotkit/tool/Tool.hx:15`)
   and `KinematicModel.jointParentTJoint` / `jointJointTChild`
-  (`core/kinematicskit/haxe/kinematicskit/KinematicModel.hx:30`) use camel case.
+  (`core/kinematics/haxe/kinematicskit/KinematicModel.hx:30`) use camel case.
 - **Many pose types despite "one 3D pose type".** `robotics/robot/CONSTRUCTION_ROADMAP.md:67`
   asks for `Transform3` only, but `materia.motion.kinematics.Pose3`,
   `materia.vision.Pose3` and `materia.robot.mobile.Pose3` also exist, alongside
-  `AssemblyFrame` and `kinematicskit.Transform`.
+  `AssemblyFrame` and `materia.kinematics.Transform`.
 - **Connector approach axis differs by origin.** MachineKit connectors put
   faces and axes on +Y (`manufacturing/machinekit/haxe/src/machinekit/component/ConnectorRole.hx:5`);
   CadKit geometric connectors put the feature direction on +Z
@@ -189,7 +189,7 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
   the conversion reads `metresPerUnit`.
 - **Row-major rotation matrices.** `AssemblyFrames.fromRotationMatrix` and
   `toRotationMatrix` take and return row-major 3×3 matrices
-  (`core/projectkit/src/assembly/AssemblyFrames.hx:43`), against the
+  (`core/project/src/assembly/AssemblyFrames.hx:43`), against the
   column-major convention.
 - **Work coordinates cannot rotate.** `Setup.workOrigin` is a translation only
   (`manufacturing/toolpathkit/haxe/toolpathkit/setup/Setup.hx:9`), so a rotated fixture or

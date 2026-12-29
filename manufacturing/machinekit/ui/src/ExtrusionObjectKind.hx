@@ -9,7 +9,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import machinekit.extrusion.ExtrusionComponents;
 import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /** Authored library parts retain their recipe and use scene-level history. */
 class ExtrusionObjectKind implements CadObjectKindProvider {

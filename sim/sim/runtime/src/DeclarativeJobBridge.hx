@@ -1,6 +1,5 @@
 package materia.sim.runtime;
 
-import componentkit.extensions.ExtensionCapability;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutAxis;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutJob;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutPath;
@@ -14,6 +13,7 @@ import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePres
 import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeJob;
 import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeSheet;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
+import materia.component.extensions.ExtensionCapability;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.jobs.MissionJobExtension.MissionJobAttachment;
 import materia.jobs.PressBrakeJobExtension.PressBrakeJobAttachment;

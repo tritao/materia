@@ -1,9 +1,9 @@
+import materia.spatial.Transform3;
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
 import nativekit.sim.JointType;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
-import spatialkit.Transform3;
 
 /** Runtime smoke for the typed MuJoCo world façade and shared Sim API. */
 class MujocoBindingRuntime {

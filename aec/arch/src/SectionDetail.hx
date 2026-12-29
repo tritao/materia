@@ -3,9 +3,9 @@ package materia.arch;
 import materia.arch.BuildingSheetInput.ViewportInput;
 import materia.bim.core.Orthographic;
 import materia.bim.core.Section.SectionFace;
-import drawingkit.Sheet.Mark;
-import drawingkit.Sheet.Viewport;
-import drawingkit.Sheet;
+import materia.drawing.Sheet.Mark;
+import materia.drawing.Sheet.Viewport;
+import materia.drawing.Sheet;
 import std.text.Numbers;
 
 typedef DetailPoint = {x:Float, y:Float};

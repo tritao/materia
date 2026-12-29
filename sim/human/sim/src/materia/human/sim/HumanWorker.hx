@@ -17,12 +17,12 @@ import materia.human.job.HumanJobBuildResult;
 import materia.human.job.HumanJobBuilder;
 import materia.human.job.HumanJobSpec;
 import materia.human.job.HumanJobTargets;
+import materia.spatial.Transform3;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimActor;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import spatialkit.Transform3;
 
 /** A job-driven animated worker and its physical capsule actor. */
 class HumanWorker implements std.Disposable {

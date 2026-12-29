@@ -5,7 +5,7 @@ import app.core.project.BrowserFileStorage.BrowserOpenedFile;
 import app.core.project.SceneFileDialogs;
 import app.project.BrowserExamples;
 import app.project.BrowserFiles;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 
 import haxeon.ui.FontCollection.FontFamily;
 import haxeon.ui.host.UiHost;

@@ -1,8 +1,8 @@
 package materia.arch;
 
-import componentkit.Blueprint;
-import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint;
+import materia.component.ComponentDescriptor;
+import materia.component.ComponentRegistry;
 import std.expression.Value;
 
 /** Scoped registry factory and build facade for pure-data ADR-006 AEC component blueprints. */

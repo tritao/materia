@@ -1,10 +1,10 @@
-import kinematicskit.solve.JacobianCheck;
 import materia.cad.sketch.ArcAngles;
 import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
 import materia.cad.sketch.SketchSolver;
+import materia.kinematics.solve.JacobianCheck;
 
 /** Every sketch constraint kind's analytic Jacobian agrees with central differences. */
 class SketchJacobianSmoke {

@@ -4,10 +4,10 @@ import materia.robot.execution.ProcessEventValue;
 import materia.robot.runtime.RobotContact;
 import materia.robot.runtime.RobotContactOtherKind;
 import materia.robot.runtime.RobotRuntime;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimObject;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
 import std.Int64;
 
 /** A declared sealing face in the carrier link frame; connector +Y points out of the cup. */

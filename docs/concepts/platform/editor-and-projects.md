@@ -31,9 +31,9 @@ flowchart TB
 
 ### Project manifests
 
-[ProjectKit](../../../core/projectkit/authoring/README.md) reads a single `.project.hxon` file. A document project lists linked designs and selects one by ID as its root. A generator project describes how to build a scene.
+[ProjectKit](../../../core/project/authoring/README.md) reads a single `.project.hxon` file. A document project lists linked designs and selects one by ID as its root. A generator project describes how to build a scene.
 
-A linked design, or a file opened by itself, can be a [document variant](../../../core/projectkit/authoring/README.md#document-variants): a small file that changes another design. The editor opens the files it builds on and shows the composed design. The status bar, the document tab's tooltip and the project browser name them. Edits and Save go to the variant's own file. Its base and overlays stay read-only, and an edit that the variant cannot state is refused. In the browser, open the base and the overlays once before the variant, because the page can only read files that you picked.
+A linked design, or a file opened by itself, can be a [document variant](../../../core/project/authoring/README.md#document-variants): a small file that changes another design. The editor opens the files it builds on and shows the composed design. The status bar, the document tab's tooltip and the project browser name them. Edits and Save go to the variant's own file. Its base and overlays stay read-only, and an edit that the variant cannot state is refused. In the browser, open the base and the overlays once before the variant, because the page can only read files that you picked.
 
 A generator's `project` block names the project and declares the following fields and blocks.
 
@@ -152,7 +152,7 @@ is code in the app itself, which depends on the kits directly.
 | Variants | `ProjectVariants`, `ProjectVariantController` |
 | Source vs. prebuilt `.mtrg` | `ProjectSourceLoader` |
 | Generator projects and how haxeon runs them | `MateriaProjectRunner.buildGenerator`, `HaxeonLaunchPlan` |
-| Scene artifact format | `materia.project.SceneArtifact` ([ProjectKit](../../../core/projectkit/README.md)) |
+| Scene artifact format | `materia.project.SceneArtifact` ([ProjectKit](../../../core/project/README.md)) |
 | Assembly definition and state | `materia.assembly.AssemblyDefinition`, `AssemblyStateRecord` |
 | Loading and preparation | `ProjectArtifactLoader`, `ProjectScenePreparation`, `PreparedProjectCache` |
 | Background open | `ProjectLoadJob`, `ExampleLoadJob` |
@@ -198,12 +198,12 @@ those. See [Web vs. native](web-and-native.md).
 
 - **ProjectKit's README gives old schema numbers.** It says `MTRG` version 29
   and assembly schema 10 in one place, 11 in another
-  (`core/projectkit/README.md:14,43,83`); the code is 41
+  (`core/project/README.md:14,43,83`); the code is 41
   (`SceneArtifact.VERSION`, `SceneArtifact.hx:925`) and 11
   (`AssemblyDefinitionCodec.hx:19`).
 - **The legacy `AssemblyRecord` is gone but still documented.** ProjectKit's
   README says artifacts carry a legacy `assembly` record that the tree view is
-  built from (`core/projectkit/README.md:53-55`); `AssemblyRecord.hx` now holds only
+  built from (`core/project/README.md:53-55`); `AssemblyRecord.hx` now holds only
   frames and connectors.
 - **The manifest `cnc` block does not exist.** `app/README.md:224-230`
   describes a `cnc` field in `materia.project.hxon`; no code reads it, and

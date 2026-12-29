@@ -1,6 +1,6 @@
 package materia.robot.navigation;
 
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Framed target pose and arrival tolerances for path following. */
 class NavigationGoal {

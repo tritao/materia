@@ -40,13 +40,13 @@ add_subdirectory("${MATERIA_ROOT}/haxeon/packages/ui/native" uikit)
 
 set(NKSCENE_NATIVEKIT_DIR "${MATERIA_ROOT}/haxeon/vendor/nativekit")
 set(NK_LIBRARY_TYPE STATIC)
-add_subdirectory("${MATERIA_ROOT}/core/scenekit/scene" scene)
-add_subdirectory("${MATERIA_ROOT}/core/scenekit/scene_render" scene_render)
+add_subdirectory("${MATERIA_ROOT}/core/scene/scene" scene)
+add_subdirectory("${MATERIA_ROOT}/core/scene/scene_render" scene_render)
 
 # Simulation: SimKit's core and its MuJoCo backend. The editor steps sessions itself, so neither starts a thread;
 # embedded MuJoCo builds single-threaded and without its JavaScript bindings. Its dependencies come through
 # FetchContent (see build.sh for offline sources).
-set(NKSIM_SCENEKIT_DIR "${MATERIA_ROOT}/core/scenekit")
+set(NKSIM_SCENEKIT_DIR "${MATERIA_ROOT}/core/scene")
 set(NK_SIM_MUJOCO_USE_VENDORED ON CACHE BOOL "" FORCE)
 set(NK_MUJOCO_SOURCE_DIR "${MATERIA_ROOT}/sim/sim/vendor/mujoco" CACHE PATH "" FORCE)
 # Emscripten provides libm through its standard libraries. libCCD's older
@@ -67,7 +67,7 @@ set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 set(MK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_ROOT}/robotics/motion/native" motionkit)
 set(KK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_ROOT}/core/kinematicskit/native" kinematicskit)
+add_subdirectory("${MATERIA_ROOT}/core/kinematics/native" kinematicskit)
 
 # AnimKit (ozz-animation, glTF import) and StockKit (stock removal). StockKit's worker pool runs every job on the
 # calling thread in a build without threads.
@@ -78,9 +78,9 @@ set(SK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_ROOT}/manufacturing/stockkit/native" stockkit)
 
 # CollisionKit: the collision world on coal and convex decomposition (V-HACD, single-threaded here), which
-# process planning's clearance checks use (core/collisionkit/plans/COLLISION.md CL-D2, CL8).
+# process planning's clearance checks use (core/collision/plans/COLLISION.md CL-D2, CL8).
 set(CK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_ROOT}/core/collisionkit/native" collisionkit)
+add_subdirectory("${MATERIA_ROOT}/core/collision/native" collisionkit)
 
 # SensorKit's simulated cameras, which see the simulation's bodies.
 add_subdirectory("${MATERIA_ROOT}/robotics/sensor/sensor_core" sensor_core)

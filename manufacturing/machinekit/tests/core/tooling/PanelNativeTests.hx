@@ -1,6 +1,3 @@
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Svg;
 import machinekit.assembly.MachineAssembly;
 import machinekit.tooling.PanelDrawing;
 import machinekit.tooling.PanelKit;
@@ -10,6 +7,9 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.Vector;
 import materia.casting.CastingProfileGeometry;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.Dxf;
+import materia.drawing.dxf.Svg;
 import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.panel.PanelAssemblyPlan;
 import materia.tooling.panel.PanelCodec;
@@ -134,8 +134,8 @@ class PanelNativeTests {
       final definition = machinekit.assembly.AssemblyPreview.scene(restored, "panel-presentation").assemblyDefinition;
       if (definition == null) throw "Missing panel presentation definition";
       final presentation = PanelKit.presentation(plan, definition);
-      final cursor = projectkit.presentation.PresentationEvaluator.reset(presentation).withExplode(1);
-      final shown = projectkit.presentation.PresentationEvaluator.evaluate(definition,
+      final cursor = materia.project.presentation.PresentationEvaluator.reset(presentation).withExplode(1);
+      final shown = materia.project.presentation.PresentationEvaluator.evaluate(definition,
         restored.solvedPoses(),
         presentation,
         cursor,

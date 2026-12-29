@@ -1,5 +1,5 @@
 rootPackage = "cnckit"
-dependencies = ["spatialkit", "toolpathkit"]
+dependencies = ["materia-spatial", "toolpathkit"]
 
 [package]
 name = "cnckit"

@@ -99,7 +99,7 @@ class SceneTreeHoverTests {
       final state = materia.cad.modeling.AssemblyState(definition, record);
       final model = state.kinematicModel().model;
       final jointId = item.id == "project:Xbridge" ? "X" : "machine/X";
-      final snapshot = kinematicskit.KinematicSnapshot.of(state.kinematicSeed());
+      final snapshot = materia.kinematics.KinematicSnapshot.of(state.kinematicSeed());
       final axis = snapshot.jointWorldAxis(model.jointIndex(jointId));
       var committedDrag:Null<app.project.SceneAssemblyDrag> = null;
       final attempts:Array<String> = [];

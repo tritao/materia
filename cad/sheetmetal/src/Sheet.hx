@@ -1,15 +1,15 @@
 package materia.cad.sheetmetal;
 
-import drawingkit.dxf.Segment;
+import materia.drawing.dxf.Segment;
 
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.BendSeam.SeamInterval;
 import materia.cad.sheetmetal.process.BendProcessResult;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.BoundaryOrigin;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** One sheet graph owns identities and dimensions; solids and flat patterns are derived from it. */

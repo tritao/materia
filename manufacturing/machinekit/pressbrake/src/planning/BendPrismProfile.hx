@@ -5,8 +5,8 @@ import materia.cad.sheetmetal.Bend;
 import materia.cad.sheetmetal.BendZone;
 import materia.cad.sheetmetal.OutlineBoolean;
 import materia.cad.sheetmetal.WallOutline;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** Evaluated bend material as convex pieces, with explicit curvature and cut-mapping error in mm. */

@@ -10,21 +10,21 @@ import materia.cad.parametric.PartHxonExtension;
 import materia.cad.sheetmetal.SheetHxon;
 import materia.cad.sheetmetal.commands.SheetCommandHandler;
 import materia.cad.sheetmetal.commands.SheetCommandService.sheetCommands;
-import componentkit.ComponentRegistry;
-import componentkit.commands.ExtensionCatalog.DocumentKindExtension;
-import componentkit.commands.ExtensionCatalog.ExtensionCommandDomain;
-import componentkit.commands.ExtensionCatalog.ExtensionSessionAccess;
-import componentkit.commands.ExtensionCatalog.MateriaExtension;
-import componentkit.commands.ExtensionCatalog;
-import componentkit.extensions.ExtensionCapability;
-import componentkit.extensions.ExtensionManifest;
+import materia.component.ComponentRegistry;
+import materia.component.commands.ExtensionCatalog.DocumentKindExtension;
+import materia.component.commands.ExtensionCatalog.ExtensionCommandDomain;
+import materia.component.commands.ExtensionCatalog.ExtensionSessionAccess;
+import materia.component.commands.ExtensionCatalog.MateriaExtension;
+import materia.component.commands.ExtensionCatalog;
+import materia.component.extensions.ExtensionCapability;
+import materia.component.extensions.ExtensionManifest;
 import materia.framing.authoring.FramingAuthoring;
 import machinekit.blueprints.MachineKitBlueprints;
 import materia.jobs.JobDocumentCatalog;
 import materia.sim.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
 import std.document.ImportResolver;
 
-/** Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `core/componentkit/commands` to `materia.arch`. */
+/** Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `core/component/commands` to `materia.arch`. */
 class BuildingExtensionCapability implements ExtensionCapability {
 
   public function new(public final extensions:Array<BuildingExtension>) {}
@@ -32,7 +32,7 @@ class BuildingExtensionCapability implements ExtensionCapability {
 
 /**
  * Built-in Materia domain extension bundle composed above the domain kits so
- * `core/componentkit/commands` remains free of concrete domain dependencies.
+ * `core/component/commands` remains free of concrete domain dependencies.
  */
 class MateriaExtensions {
   /** `ExtensionCatalog` of the built-in job document kinds and all built-in Materia extensions. */

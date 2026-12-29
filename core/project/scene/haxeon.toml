@@ -1,0 +1,5 @@
+rootPackage = "materia.project.scene"
+dependencies = ["haxeon-document", "materia-material", "materia-project", "materia-project-authoring", "materia-spatial"]
+
+[package]
+name = "materia-project-scene"

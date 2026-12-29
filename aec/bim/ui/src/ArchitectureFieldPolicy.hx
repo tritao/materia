@@ -210,7 +210,7 @@ class ArchitectureFieldPolicy {
       opts.push(PropertyOption("none", "Unlinked"));
       for (m in plan.binding.value.material)
         opts.push(PropertyOption("project:" + m.header.id, m.header.labels[0]));
-      for (m in materialkit.MaterialLibrary.all())
+      for (m in materia.material.MaterialLibrary.all())
         opts.push(PropertyOption("catalog:" + m.id, m.name + " · Catalog"));
       return opts;
     }

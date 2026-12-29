@@ -120,20 +120,20 @@ failure, or one flag per set.
 
 | Piece | Where |
 |---|---|
-| World interface and types | `collisionkit.CollisionWorld`, `CollisionGeometry`, `CollisionPose` |
+| World interface and types | `materia.collision.CollisionWorld`, `CollisionGeometry`, `CollisionPose` |
 | Rules and reasons | `CollisionPairRule`, `CollisionPairStatus` |
 | Margins | `CollisionMargins`, `CollisionMarginClass` |
 | The cell's description | `CollisionDescription` → `build` → `CollisionBuild` (layout errors, held-part transfer) |
-| A model's bodies and pairs | `collisionkit.kinematics.ModelBodies`, `kinematicskit.KinematicBodyPairs` |
-| Native backend on coal | `collisionkit.native.NativeCollisionWorld`, C ABI `ck_*` in `core/collisionkit/native/include/collisionkit.h` |
+| A model's bodies and pairs | `materia.collision.kinematics.ModelBodies`, `materia.kinematics.KinematicBodyPairs` |
+| Native backend on coal | `materia.collision.native.NativeCollisionWorld`, C ABI `ck_*` in `core/collision/native/include/collisionkit.h` |
 | Convex decomposition | `ConvexDecomposer`, `NativeConvexDecomposer` (V-HACD 4) |
 | Robot and cell geometry | `materia.robot.model.CollisionShape`, `RobotCollision`, `CollisionSceneBuilder`, cadbridge `CellCollisionSnapshot` |
 | Simulation excludes | `RobotCollision.simulationExcludes`, fed to SimKit |
-| Clearance checks | `materia.robot.collision.CollisionClearance`, kinematicskit `ClearanceMotionEnvelope`, motionkit `JointCurveClearance` |
-| Avoidance rows | `kinematicskit.AvoidanceRows` |
+| Clearance checks | `materia.robot.collision.CollisionClearance`, materia-kinematics `ClearanceMotionEnvelope`, motionkit `JointCurveClearance` |
+| Avoidance rows | `materia.kinematics.AvoidanceRows` |
 | Free-space planner | `materia.motion.planner.RrtConnect` behind `MotionPlanner` |
 | Editor overlay | `app/src/SceneCollision.hx` |
-| Kit overview | [`core/collisionkit/`](../../../core/collisionkit/README.md) |
+| Kit overview | [`core/collision/`](../../../core/collision/README.md) |
 
 coal is vendored from Materia's fork, which adds height-field distance;
 patches stay small and meant for upstream. Above 512 checked pairs the native
@@ -163,15 +163,15 @@ world switches from a pair loop to coal's dynamic AABB tree.
 
 ## Open questions
 
-- **The plan's pair classes are not the code's.** `core/collisionkit/plans/COLLISION.md`
+- **The plan's pair classes are not the code's.** `core/collision/plans/COLLISION.md`
   (CL-D4, lines 185-187) names self, robot-environment and robot-robot classes
   with `ds`/`di` defaults of 5/30 and 10/50 mm; the code has
   `CollisionMarginClass` (Air, Installed, Tool, Work, Held) with air and
   contact tables, a 5 mm default (`CollisionClearance.MARGIN`), and the
-  influence distance only on `kinematicskit.AvoidancePair`.
-- **The README undersells the pure half.** `core/collisionkit/README.md:16` says
+  influence distance only on `materia.kinematics.AvoidancePair`.
+- **The README undersells the pure half.** `core/collision/README.md:16` says
   the caller turns `KinematicBodyPairs` into rules, but
-  `collisionkit.kinematics.ModelBodies` does it, and the README does not
+  `materia.collision.kinematics.ModelBodies` does it, and the README does not
   mention `CollisionDescription` at all.
 - **A deleted type is still imported.**
   `robotics/robot/tests/src/tests/PressFingerContactTests.hx:7` imports

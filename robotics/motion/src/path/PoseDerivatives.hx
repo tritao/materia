@@ -1,6 +1,6 @@
 package materia.motion.path;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.collections.ReadonlyArray;
 
 /**

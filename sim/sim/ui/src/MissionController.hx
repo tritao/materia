@@ -5,7 +5,7 @@ import materia.process.session.MissionStepPresentation;
 import toolpathkit.motion.CncJob;
 import toolpathkit.motion.CncSessionProvider;
 
-import projectkit.scene.ProgramErrorMessage;
+import materia.project.scene.ProgramErrorMessage;
 import std.Observable;
 
 import materia.process.session.MissionPlayer;

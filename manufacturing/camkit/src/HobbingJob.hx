@@ -2,8 +2,8 @@ package camkit;
 
 import gearkit.GearSpec;
 import gearkit.HobDesign;
-import spatialkit.LengthUnit;
-import spatialkit.Vec3;
+import materia.spatial.LengthUnit;
+import materia.spatial.Vec3;
 import toolpathkit.path.GearTerm;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;

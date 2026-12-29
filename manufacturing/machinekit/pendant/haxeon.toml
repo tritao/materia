@@ -6,8 +6,8 @@ dependencies = [
   "machinekit-hmi",
   "machinekit-operator",
   "materia-cad",
-  "projectkit",
-  "projectkit.presentation",
+  "materia-project",
+  "materia-project-presentation",
 ]
 
 [package]

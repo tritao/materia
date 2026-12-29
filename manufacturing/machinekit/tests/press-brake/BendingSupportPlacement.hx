@@ -9,10 +9,10 @@ import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetEvaluation;
 import materia.project.SceneArtifact.SceneArtifactPlace;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 
 /** Request to place a formed sheet onto a gravity-supported fixture surface. */
 typedef BendingSupportPlacementRequest = {
@@ -23,7 +23,7 @@ typedef BendingSupportPlacementRequest = {
   name:String,
   arm:materia.robot.manipulation.Manipulator,
   reference:Array<Float>,
-  fixtures:collisionkit.CollisionDescription,
+  fixtures:materia.collision.CollisionDescription,
   ?authorSeat:Bool
 }
 
@@ -78,7 +78,7 @@ class BendingSupportPlacement {
 
   /** Fixture access is checked over the actual generated curve, separately from stock grip clearance. */
   static function checkHandling(arm:materia.robot.manipulation.Manipulator, reference:Array<Float>,
-      fixtures:collisionkit.CollisionDescription, timing:BendingCellTime, request:HandlingCheckRequest):Void {
+      fixtures:materia.collision.CollisionDescription, timing:BendingCellTime, request:HandlingCheckRequest):Void {
     final clearance = BendingReachClearance(arm, reference, Transform3.identity(), [], [], {
       fixtures: fixtures,
       supportContact: request.supportContact

@@ -18,7 +18,7 @@ class ToolpathAccuracyTests {
     final cnc = MotionCncRig("work", "x", "y", "z", 0.05, [0.02, 0.02, 0.0], 0.00001);
     final binding = ToolpathTestSupport.cncBinding(cnc, blueprint);
     // The joints where the interpreter's start position is.
-    final start = binding.solver.solvePose(spatialkit.Transform3(0.02, 0.02, 0.0),
+    final start = binding.solver.solvePose(materia.spatial.Transform3(0.02, 0.02, 0.0),
       [for (_ in blueprint.model.joints) 0.0],
       materia.motion.kinematics.IkTolerance(),
       null);

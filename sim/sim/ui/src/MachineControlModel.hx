@@ -6,8 +6,8 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.JointDetents;
 import materia.project.Patterns;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import spatialkit.Metres;
-import spatialkit.Radians;
+import materia.spatial.Metres;
+import materia.spatial.Radians;
 
 typedef MachineControlAxis = {
   var id:String;

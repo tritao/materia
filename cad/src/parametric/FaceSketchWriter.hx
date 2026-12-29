@@ -6,7 +6,7 @@ import materia.cad.parametric.FaceTopologyQuery.FaceEdge;
 import materia.cad.parametric.FaceTopologyQuery.FaceLoop;
 import materia.cad.parametric.FaceTopologyQuery.FaceProfileInfo;
 import materia.cad.sketch.FaceWorkplane;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 import std.json.Json;
 

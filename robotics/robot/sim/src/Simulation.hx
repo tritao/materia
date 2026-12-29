@@ -9,11 +9,11 @@ import materia.robot.runtime.RobotContact;
 import materia.robot.runtime.RobotRuntime;
 import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.runtime.VirtualDeviceOptions;
+import materia.spatial.Pose2;
+import materia.spatial.Transform3;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimFrame;
 import nativekit.sim.SimSession;
-import spatialkit.Pose2;
-import spatialkit.Transform3;
 import std.Int64;
 
 private struct StepObserverEntry {

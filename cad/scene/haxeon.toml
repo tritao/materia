@@ -1,5 +1,5 @@
 rootPackage = "materia.cad.scene"
-dependencies = ["materia-cad", "projectkit", "projectkit.scene", "scenekit"]
+dependencies = ["materia-cad", "materia-project", "materia-project-scene", "materia-scene"]
 
 [package]
 name = "materia-cad-scene"

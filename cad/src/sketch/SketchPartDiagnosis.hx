@@ -1,8 +1,8 @@
 package materia.cad.sketch;
 
-import kinematicskit.solve.ConstraintDiagnosis;
-import kinematicskit.solve.ConstraintDiagnosis.RowStructure;
-import kinematicskit.solve.SparseRow;
+import materia.kinematics.solve.ConstraintDiagnosis;
+import materia.kinematics.solve.ConstraintDiagnosis.RowStructure;
+import materia.kinematics.solve.SparseRow;
 
 /** A part's diagnosis (`ConstraintDiagnosis`) and its witness pose (plan decision CS-D6). */
 class SketchPartDiagnosis {

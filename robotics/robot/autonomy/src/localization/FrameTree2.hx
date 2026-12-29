@@ -1,7 +1,7 @@
 package materia.robot.localization;
 
 import materia.robot.model.RobotModel;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Tree of static planar frame transforms with explicit target/source direction. */
 class FrameTree2 {

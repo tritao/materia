@@ -1,0 +1,5 @@
+rootPackage = "materia.component"
+dependencies = ["haxeon-document", "haxeon-expression", "haxeon-schema", "materia-spatial"]
+
+[package]
+name = "materia-component"

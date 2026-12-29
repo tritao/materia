@@ -1,7 +1,7 @@
 package materia.cad.sketch;
 
-import kinematicskit.solve.EnvelopeCholesky;
-import kinematicskit.solve.SparseRow;
+import materia.kinematics.solve.EnvelopeCholesky;
+import materia.kinematics.solve.SparseRow;
 
 /**
   Levenberg-Marquardt over one part, in lengths divided by the sketch's

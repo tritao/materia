@@ -8,7 +8,7 @@ import materia.cad.sheetmetal.SheetEvaluation;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.process.BendProcessResult;
 import materia.cad.sheetmetal.process.ProcessTooling;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 
 private typedef PressBendContext = {
   final tooling:ProcessTooling;

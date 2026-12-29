@@ -4,7 +4,7 @@ import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import machinekit.testing.GantryPickerFixture;
 import machinekit.testing.GantryPickerPreviewFixture;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 
 /** In-process Cartesian gantry picker scene fixture for app/MuJoCo and belt-display tests. */
 class GantryPickerSceneFixture {

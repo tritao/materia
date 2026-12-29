@@ -14,14 +14,14 @@ import materia.cad.sheetmetal.SheetDemoParts;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.process.ProcessBendRule;
 import materia.cad.sheetmetal.process.ProcessTooling;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
 import std.Int64;
 
 /** Focused physical-adapter checks. Actual hydraulic press integration is a separate acceptance gate. */

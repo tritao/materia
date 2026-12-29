@@ -1,7 +1,7 @@
 package materia.sim.blueprint.ui;
 
-import componentkit.QuantityUnits;
-import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
+import materia.component.QuantityUnits;
+import materia.project.authoring.ComponentAssembly.AssemblyParameterState;
 import std.collections.ReadonlyMap;
 import std.expression.Value;
 
@@ -20,7 +20,7 @@ private typedef UnitDef = {
  * Physical-quantity parser and formatter for ADR-006 Blueprint Inspector fields.
  *
  * Delegates canonical unit lookups, parsing, dimension validation, and rounding to Layer 1
- * `componentkit.QuantityUnits`, adding only Metric <-> Imperial UI display formatting and
+ * `materia.component.QuantityUnits`, adding only Metric <-> Imperial UI display formatting and
  * ergonomic UI unit aliases (such as `lbf·ft`, `in/s`, `°`, `hp`, `oz`).
  */
 class BlueprintQuantityInput {

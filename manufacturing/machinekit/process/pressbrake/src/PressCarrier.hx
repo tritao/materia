@@ -1,10 +1,10 @@
 package machinekit.process.pressbrake;
 
 import NativeKitSim;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Transform3;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
-import spatialkit.Transform3;
 
 /** The live press body that carries stock through a stroke, bound to the session that owns it. */
 class PressCarrier {

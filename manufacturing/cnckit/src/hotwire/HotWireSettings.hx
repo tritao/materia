@@ -1,6 +1,6 @@
 package cnckit.hotwire;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.setup.WireFrame;

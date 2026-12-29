@@ -1,0 +1,5 @@
+rootPackage = "nativekit.scene.gizmo"
+dependencies = ["materia-spatial"]
+
+[package]
+name = "materia-scene-gizmo"

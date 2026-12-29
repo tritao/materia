@@ -1,7 +1,7 @@
 package materia.robot.manipulation;
 
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionWorld;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionWorld;
 import materia.robot.tool.Tool;
 
 /** Mounted tool and an authored map-frame collision scene for work planning. */

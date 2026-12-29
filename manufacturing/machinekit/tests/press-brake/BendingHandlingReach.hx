@@ -5,12 +5,12 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetEvaluation;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.robot.manipulation.IkOptions;
 import materia.robot.manipulation.Manipulator;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** Sheet and tool-to-blank frame carried during a handling reach query. */
@@ -25,7 +25,7 @@ typedef BendingReachEnvironment = {
   rootFromPress:Transform3,
   press:Array<PressCollisionBody>,
   stock:Array<PressCollisionBody>,
-  ?fixtures:collisionkit.CollisionDescription
+  ?fixtures:materia.collision.CollisionDescription
 }
 
 /** Branch selection and contact policy for a handling reach query. */
@@ -39,8 +39,8 @@ typedef BendingReachOptions = {
 class BendingHandlingReach {
   /** Every installed fixture participates, including curtains, cabinets and services. */
   public static function fixtures(cell:machinekit.assembly.MachineAssembly, rootFromPress:Transform3,
-      ?separatelyChecked:Array<String>):collisionkit.CollisionDescription {
-    final result = collisionkit.CollisionDescription();
+      ?separatelyChecked:Array<String>):materia.collision.CollisionDescription {
+    final result = materia.collision.CollisionDescription();
     final poses = cell.solvedPoses();
     for (member in cell.components()) {
       if (separatelyChecked != null && separatelyChecked.contains(member.id)) continue;
@@ -58,12 +58,12 @@ class BendingHandlingReach {
         final part = member.component.geometry();
         defer part.close();
         final mesh = part.shape.tessellate(0.1);
-        hulls.push(spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1,
+        hulls.push(materia.spatial.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1,
           mesh.linearDeflection).vertices);
       }
       for (i in 0...hulls.length) {
         result.addFixed(hulls.length == 1 ? member.id : member.id + '/piece-$i', pose,
-          collisionkit.CollisionGeometry.Convex([for (value in hulls[i]) value * 0.001]), 1, 0.0,
+          materia.collision.CollisionGeometry.Convex([for (value in hulls[i]) value * 0.001]), 1, 0.0,
           "complete authored fixture");
       }
     }
@@ -71,7 +71,7 @@ class BendingHandlingReach {
   }
 
   public static function solve(arm:Manipulator, reference:ReadonlyArray<Float>, target:Transform3,
-      rootFromPress:Transform3, fixtures:collisionkit.CollisionDescription, stock:BendingCarriedStock,
+      rootFromPress:Transform3, fixtures:materia.collision.CollisionDescription, stock:BendingCarriedStock,
       preferUnwound:Bool = false):Array<Float> {
     final pressFromBlank = rootFromPress.inverse().compose(target).compose(stock.blankFromTool.inverse());
     final actual = stock.evaluation ?? stock.sheet.evaluate(stock.sheet.flat());

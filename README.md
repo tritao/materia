@@ -18,7 +18,7 @@ start.
 | [`haxeon/vendor/nativekit/`](haxeon/vendor/nativekit) | Windows, surfaces, input, GPU, and native runtime services |
 | [`haxeon/packages/ui/`](haxeon/packages/ui) | Retained UI layout, text, rendering, styles, and Haxe widgets |
 | [`cad/`](cad) | Headless CAD kernel, documents, sheet metal, scene and UI: the `materia-cad*` packages |
-| [`core/`](core) | Core kits: `collisionkit`, `componentkit`, `drawingkit`, `kinematicskit`, `materialkit`, `projectkit`, `scenekit`, `spatialkit`, `supplykit` |
+| [`core/`](core) | Core kits: `materia-collision`, `materia-component`, `materia-drawing`, `materia-kinematics`, `materia-material`, `materia-project`, `materia-scene`, `materia-spatial`, `materia-supply` |
 | [`aec/`](aec) | AEC kits: `materia-arch`, `materia-bim`, `materia-cabinetry`, `codes-pt`, `materia-framing`, `materia-terrain` |
 | [`robotics/`](robotics) | Robotics kits: `automationkit`, `motionkit`, `processkit`, `robotkit`, `sensorkit`, `trajectorykit`, `visionkit` |
 | [`sim/`](sim) | Simulation kits: `animkit`, `humankit`, `simkit` |
@@ -134,7 +134,7 @@ and host integration details.
 Use the package README files for focused native build and test commands:
 
 - [NativeKit](haxeon/vendor/nativekit/README.md) and [UIKit](haxeon/packages/ui/README.md) for platform and UI work;
-- [SceneKit](core/scenekit/README.md) and [SimKit](sim/sim/README.md) for scene and simulation work;
+- [SceneKit](core/scene/README.md) and [SimKit](sim/sim/README.md) for scene and simulation work;
 - [CadKit](cad/README.md) for the headless CAD core;
 - [AnimKit](sim/anim/README.md) for glTF characters and skeletal animation;
 - [HumanKit](sim/human/README.md) for humanoid rigs, landmarks, and held props;

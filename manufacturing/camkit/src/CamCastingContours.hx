@@ -3,7 +3,7 @@ package camkit;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 typedef CamCastingContourOptions = {
   ?mirrorX:Bool,
@@ -34,21 +34,21 @@ class CamCastingContours {
     if (!Math.isFinite(z)) throw context + " needs a finite work plane";
     try CastingProfileGeometry.validate(profile) catch (error:Exception) throw context + ": " + '$error';
     final points:Array<Vec3> = [];
-    final exact:Array<drawingkit.dxf.Segment> = [];
-    function map(p:materia.casting.CastingPrism.CastingPoint2):spatialkit.Vec2 {
+    final exact:Array<materia.drawing.dxf.Segment> = [];
+    function map(p:materia.casting.CastingPrism.CastingPoint2):materia.spatial.Vec2 {
       final x = p.x - minX;
-      return spatialkit.Vec2((mirrorX ? widthMm - x : x) * 0.001 + margin, (p.y - minY) * 0.001 + margin);
+      return materia.spatial.Vec2((mirrorX ? widthMm - x : x) * 0.001 + margin, (p.y - minY) * 0.001 + margin);
     }
     for (s in profile) {
       final a = map(s.start);
       final b = map(s.end);
       final centerPt = s.center;
       if (centerPt == null) {
-        exact.push(drawingkit.dxf.Segment.line(a, b));
+        exact.push(materia.drawing.dxf.Segment.line(a, b));
       }
       else {
         final center = map(centerPt);
-        exact.push(drawingkit.dxf.Segment.arc(center,
+        exact.push(materia.drawing.dxf.Segment.arc(center,
           CastingProfiles.distance(centerPt, s.start) * 0.001,
           Math.atan2(a.y - center.y, a.x - center.x),
           s.sweep * (mirrorX ? -1 : 1)));

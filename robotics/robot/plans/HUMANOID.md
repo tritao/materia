@@ -16,7 +16,7 @@ Read first:
 4. `sensor/README.md`: IMU measurement models.
 5. `motion/plans/LANE_D_REDUNDANCY_SERVO.md`: the QP IK design that H7
    extends.
-   The QP core itself is now `kinematicskit` (`kinematicskit/plans/KINEMATICS.md`,
+   The QP core itself is now `materia-kinematics` (`kinematics/plans/KINEMATICS.md`,
    K3 and K5).
 
 Work in `../materia-worktrees/humanoid` on branch `humanoid`. Failing test
@@ -107,7 +107,7 @@ joints makes it fall.
     needs exact derivatives of the dynamics, so it uses Pinocchio.
     - Pinocchio is built without collision support
       (`BUILD_WITH_COLLISION_SUPPORT` off): collision questions go to
-      collisionkit (`collisionkit/plans/COLLISION.md`).
+      materia-collision (`collision/plans/COLLISION.md`).
     - Its build requires Boost filesystem and serialization, the objection
       that kept OMPL out. Before vendoring, check what can be cut, as the
       coal fork did.
@@ -256,8 +256,8 @@ Do:
   simulator (Lane D rule).
 - Extend the Lane D QP with a floating base, contact constraints and a
   centre-of-mass task.
-- Inverse dynamics on ProxQP, the QP solver kinematicskit's K3 also uses
-  (`kinematicskit/plans/KINEMATICS.md` KK-D13/KK-D14), through TSID
+- Inverse dynamics on ProxQP, the QP solver materia-kinematics's K3 also uses
+  (`kinematics/plans/KINEMATICS.md` KK-D13/KK-D14), through TSID
   (stack-of-tasks) if HU-D11 picks Pinocchio.
 - Build the controller's model directly from `RobotModel` (as the MJCF
   export does), not through URDF files, and check it against the
@@ -266,7 +266,7 @@ Do:
   Before vendoring them, confirm the licences, pinned versions and the
   dependency set (Pinocchio's build requires Boost filesystem and
   serialization), and log the decision.
-- Keep task definitions aligned with kinematicskit's (SE3 ~ `FrameTask`,
+- Keep task definitions aligned with materia-kinematics's (SE3 ~ `FrameTask`,
   posture ~ `PostureTask`).
 
 First target: the policy balances the legs while the whole-body controller

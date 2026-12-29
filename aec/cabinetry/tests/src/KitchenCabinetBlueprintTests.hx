@@ -2,8 +2,8 @@ import materia.cabinetry.BaseCabinets;
 import materia.cabinetry.CabinetModel;
 import materia.cabinetry.KitchenCabinetBlueprint;
 import materia.cabinetry.KitchenCabinetBlueprint.KitchenCabinetBlueprintParams;
-import componentkit.Blueprint;
-import componentkit.ComponentRegistry;
+import materia.component.Blueprint;
+import materia.component.ComponentRegistry;
 import std.expression.Value;
 import std.test.Expect;
 

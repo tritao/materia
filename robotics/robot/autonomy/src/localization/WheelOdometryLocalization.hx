@@ -3,7 +3,7 @@ package materia.robot.localization;
 import materia.robot.autonomy.mobile.DifferentialOdometry;
 import materia.robot.autonomy.mobile.MobileBase;
 import materia.robot.core.RobotSnapshot;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Differential wheel odometry exposed as an `odom` to `base` localization service. */
 class WheelOdometryLocalization implements Localization {

@@ -1,10 +1,10 @@
 package machines.web;
 
-import componentkit.ComponentRegistry;
 import machinekit.blueprints.MachineKitBlueprints;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ProjectReader;
-import projectkit.authoring.PurePartComponent;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ProjectReader;
+import materia.project.authoring.PurePartComponent;
 
 /** One embedded `.part.hxon` component entry belonging to a machine. */
 struct EmbeddedPartEntry {

@@ -1,5 +1,5 @@
 rootPackage = "stockkit"
-dependencies = ["gearkit", "spatialkit", "toolpathkit"]
+dependencies = ["gearkit", "materia-spatial", "toolpathkit"]
 
 [package]
 name = "stockkit"

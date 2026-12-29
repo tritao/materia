@@ -1,10 +1,10 @@
 package materia.sim.blueprint;
 
-import componentkit.MassBudget.BodyMassProps;
-import componentkit.MassBudget.InertiaTensor6;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import spatialkit.Vec3;
+import materia.component.MassBudget.BodyMassProps;
+import materia.component.MassBudget.InertiaTensor6;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.spatial.Vec3;
 
 /**
  * Exact volume, centre of gravity and inertia of compiled solids, measured once per blueprint content hash. Holds

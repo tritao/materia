@@ -6,7 +6,7 @@ import cnckit.CncWriter;
 import cnckit.PrinterSettings;
 import cnckit.printer.PrinterFlavour;
 import cnckit.printer.PrinterWriter;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.PrintFeature;

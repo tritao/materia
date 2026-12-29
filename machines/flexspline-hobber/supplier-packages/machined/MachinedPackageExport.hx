@@ -186,7 +186,7 @@ class MachinedPackageExport {
     }];
     final id = component.designation;
     final volume = part.volume();
-    final physical = materialkit.MaterialLibrary.require(component.materialId).physical;
+    final physical = materia.material.MaterialLibrary.require(component.materialId).physical;
     final mass = volume * 1e-9 * physical.density;
     final stepPath = '$dir/$id.step';
     part.shape.exportStep(stepPath);

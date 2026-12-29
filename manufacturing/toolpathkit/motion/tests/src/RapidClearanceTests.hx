@@ -1,4 +1,4 @@
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.motion.RapidClearance;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;

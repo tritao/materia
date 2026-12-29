@@ -1,7 +1,7 @@
 package materia.robot.manipulation;
 
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 
 /** A planar face from the part's local CAD frame. */
 struct GraspPlane {

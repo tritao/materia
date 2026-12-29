@@ -200,7 +200,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   }
 
   /** Named generic or Leadshine servo. Vendor rows retain their catalog provenance. */
-  public static function model(designation:String, basis:materialkit.ValueBasis = Assumed):ServoMotor {
+  public static function model(designation:String, basis:materia.material.ValueBasis = Assumed):ServoMotor {
     if (LeadshineServo.catalog().exists(designation)) return LeadshineServo.model(designation);
     for (rating in ratings()) {
       if (rating.designation
@@ -212,7 +212,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
     throw 'Unknown servo motor "$designation"; known: ${[for (rating in ratings()) rating.designation].join(", ")}';
   }
 
-  public static function basisFromToken(token:String):materialkit.ValueBasis return switch token {
+  public static function basisFromToken(token:String):materia.material.ValueBasis return switch token {
     case "derived":
       Derived;
     case "catalog":
@@ -240,7 +240,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
       "measured";
   };
 
-  public function new(public final rating:ServoRating, public final ratingsBasis:materialkit.ValueBasis = Stated) {
+  public function new(public final rating:ServoRating, public final ratingsBasis:materia.material.ValueBasis = Stated) {
     if (!(rating.ratedTorque > 0) || !(rating.peakTorque >= rating.ratedTorque) || !(rating.ratedSpeed > 0)
       || !(rating.maxSpeed >= rating.ratedSpeed) || !(rating.rotorInertia >= 0) || !(rating.encoderCounts
       >= 0)) {

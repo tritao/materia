@@ -1,8 +1,8 @@
 package tests;
 
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.native.NativeCollisionWorld;
 import materia.process.manipulation.ReachabilityChecker;
 import materia.process.manipulation.WorkPatchPlanner;
 import materia.process.path.Toolpath;
@@ -18,10 +18,10 @@ import materia.robot.model.JointType;
 import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
 import materia.robot.tool.ToolGeometry;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 
 /** M8 acceptance tests for materia.robot.manipulation: ReachabilityChecker, WorkPatchPlanner. */
 class PlacementTests {
@@ -170,7 +170,8 @@ class PlacementTests {
       shapes:Array<CollisionShape>, pose:Transform3, half:Vec3):CollisionClearance {
     final scene = CollisionClearance.shapes(manipulator.flangeLink, shapes, true);
     scene.append(obstacle(pose, half));
-    scene.setGroupMargins(collisionkit.CollisionMarginClass.Tool, collisionkit.CollisionMarginClass.Air, 0.0, 0.0);
+    scene.setGroupMargins(materia.collision.CollisionMarginClass.Tool, materia.collision.CollisionMarginClass.Air, 0.0,
+      0.0);
     return CollisionClearance(manipulator, scene, [0.0], () -> NativeCollisionWorld());
   }
 

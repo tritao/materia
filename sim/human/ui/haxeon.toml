@@ -7,11 +7,11 @@ dependencies = [
   "materia-human-facility",
   "materia-human-sim",
   "materia-process-session",
+  "materia-project",
+  "materia-project-scene",
+  "materia-scene",
   "materia-sim-runtime",
   "materia-sim-ui",
-  "projectkit",
-  "projectkit.scene",
-  "scenekit",
 ]
 
 [package]

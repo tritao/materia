@@ -14,7 +14,7 @@ import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 
 /** Exercises persistence, physical partitioning and layout validation through public APIs. */
 class CastingTests {

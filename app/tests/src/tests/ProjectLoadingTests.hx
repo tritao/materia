@@ -7,8 +7,8 @@ import materia.cad.cache.DiskStore;
 import materia.cad.scene.CadPreviewGeometry;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
-import projectkit.scene.PreparedProjectCache;
-import projectkit.scene.ProjectLoadControl;
+import materia.project.scene.PreparedProjectCache;
+import materia.project.scene.ProjectLoadControl;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.text.StringBuilder;
@@ -85,8 +85,8 @@ class ProjectLoadingTests {
         std.toml.TomlField("name", std.toml.TomlValue.String("kernel-cache-fixture"))
       ]))),
       std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-        std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
+        std.toml.TomlField("materia-project", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/project"))
         ]))),
         std.toml.TomlField("materia-cad", std.toml.TomlValue.Table(std.toml.TomlTable.of([
           std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/cad"))
@@ -279,8 +279,8 @@ class ProjectLoadingTests {
           std.toml.TomlField("name", std.toml.TomlValue.String("reads-fixture"))
         ]))),
         std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-            std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
+          std.toml.TomlField("materia-project", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+            std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/project"))
           ])))
         ])))
       ]);
@@ -461,8 +461,8 @@ class ProjectLoadingTests {
           std.toml.TomlField("name", std.toml.TomlValue.String("loading-fixture"))
         ]))),
         std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-            std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
+          std.toml.TomlField("materia-project", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+            std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/project"))
           ])))
         ])))
       ]);
@@ -543,7 +543,7 @@ class ProjectLoadingTests {
       }
       final artifact = SceneArtifact.decode(artifactBytes);
       final portable = PreparedProjectCache(artifactHash.toString(),
-        projectkit.scene.PreparedSceneCaches.current()).read(artifact.parts);
+        materia.project.scene.PreparedSceneCaches.current()).read(artifact.parts);
       check(portable != null && portable.length == artifact.parts.length, "portable prepared data decodes");
       for (i in 0...artifact.parts.length) {
         final item = Present.of(portable)[i];
@@ -557,7 +557,7 @@ class ProjectLoadingTests {
       }
       final preparedPath = files(preparedDirectory, ".mtrp")[0];
       final memory = MemoryPreparedStore();
-      final context:projectkit.scene.PreparedSceneCaches.PreparedSceneCacheContext = {
+      final context:materia.project.scene.PreparedSceneCaches.PreparedSceneCacheContext = {
         store: memory,
         buildIdentity: "fixture-build-a"
       };
@@ -580,7 +580,7 @@ class ProjectLoadingTests {
         "unavailable cache remains optional");
       final workerStore = MemoryPreparedStore();
       final workerLoader = app.headless.ProjectArtifactLoader({store: workerStore, buildIdentity: "worker-fixture"});
-      final packed = projectkit.scene.PreparedSceneCodec.encode(Present.of(portable));
+      final packed = materia.project.scene.PreparedSceneCodec.encode(Present.of(portable));
       final workerControl = ProjectLoadControl();
       final workerScene = workerLoader.load(artifactBytes, workerControl, packed, true);
       check(workerStore.writes == 1 && !hasPhase(workerControl,
@@ -736,7 +736,7 @@ class ProjectLoadingTests {
   }
 }
 
-private class MemoryPreparedStore implements projectkit.scene.PreparedSceneStore {
+private class MemoryPreparedStore implements materia.project.scene.PreparedSceneStore {
   var entries:Map<String, Bytes> = Map();
   public var writes:Int = 0;
   public var unavailable:Bool = false;

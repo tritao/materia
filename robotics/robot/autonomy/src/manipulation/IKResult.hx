@@ -1,12 +1,12 @@
 package materia.robot.manipulation;
 
-import kinematicskit.KinematicStatus;
-import spatialkit.Transform3;
+import materia.kinematics.KinematicStatus;
+import materia.spatial.Transform3;
 
 /** Outcome of one `Manipulator` IK solve; never thrown for non-convergence. */
 class IKResult {
   public final q:Array<Float>;
-  /** Why the solver stopped (see `kinematicskit.KinematicStatus`). */
+  /** Why the solver stopped (see `materia.kinematics.KinematicStatus`). */
   public final status:KinematicStatus;
   /** World pose of the robot's root after a solve that moved the base (`IkOptions.movingBase`); null otherwise. */
   public final rootPose:Null<Transform3>;

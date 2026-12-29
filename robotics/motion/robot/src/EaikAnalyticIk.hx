@@ -5,7 +5,7 @@ import materia.motion.kinematics.SixAxisConfiguration;
 import materia.motion.path.OrientationPolicy;
 import materia.motion.robot.AnalyticIk.AnalyticBranch;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Exact compiled-chain inverse with physical geometric labels and periodic turns. */
 class EaikAnalyticIk implements AnalyticIk {

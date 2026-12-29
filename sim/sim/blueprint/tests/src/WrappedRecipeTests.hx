@@ -1,11 +1,11 @@
 import materia.cad.parametric.CompiledBlueprintCache;
-import componentkit.ComponentRegistry;
+import materia.component.ComponentRegistry;
 import machinekit.document.RecipeBlueprintAdapter;
 import machinekit.standard.FlatWasher;
 import machinekit.standard.HexBolt;
 import machinekit.standard.StandardComponents;
-import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import materia.project.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly.InsertComponentOptions;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import std.expression.Value;
 

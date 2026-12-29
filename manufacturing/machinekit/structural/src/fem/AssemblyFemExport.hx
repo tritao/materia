@@ -4,9 +4,9 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.AssemblyState;
+import materia.material.MaterialLibrary;
 import materia.project.FileAccess;
 import materia.project.Patterns;
-import materialkit.MaterialLibrary;
 import std.crypto.Sha256;
 
 typedef FemMountTermRecord = {
@@ -136,7 +136,7 @@ class AssemblyFemExport {
             youngsModulusPa: material.physical.youngsModulusPa,
             propertiesAssumed: material.physical.propertiesAssumed == true,
             poissonRatio: null,
-            source: "core/projectkit/src/materia/project/MaterialLibrary.hx"
+            source: "core/project/src/materia/project/MaterialLibrary.hx"
           });
         }
         final mass = component.massProperties(), c = mass.centreOfMass;

@@ -230,7 +230,7 @@ class SceneControlsCard {
   }
 
   /** Label of the selected variant, or null; an empty match must not be indexed in this runtime. */
-  public static function variantLabel(variants:Array<projectkit.scene.ProjectVariants.ProjectVariant>,
+  public static function variantLabel(variants:Array<materia.project.scene.ProjectVariants.ProjectVariant>,
       selected:Null<String>):Null<String> {
     for (variant in variants) {
       if (variant.id == selected) return variant.label;

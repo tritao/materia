@@ -92,12 +92,13 @@ import std.bytes.Bytes;
       "Display changes leave document and physics revisions unchanged");
     scene.dispose();
     final generated:Map<String, nativekit.scene.GeometryData> = ["profile" => data];
-    final members:Array<projectkit.scene.SceneObjectData> = [for (i in 0...2) projectkit.scene.SceneObjectData {
-      id = 'post$i', label = 'Post $i',
-      type = "cad-preview", x = i * 0.1, y = 0.0, z = 0.0, width = 0.04, height = 0.8, depth = 0.04,
-      collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.7, green = 0.7, blue = 0.7, visible = true,
-      meshSnapshot = "profile"
-    }];
+    final members:Array<materia.project.scene.SceneObjectData> =
+      [for (i in 0...2) materia.project.scene.SceneObjectData {
+        id = 'post$i', label = 'Post $i',
+        type = "cad-preview", x = i * 0.1, y = 0.0, z = 0.0, width = 0.04, height = 0.8, depth = 0.04,
+        collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.7, green = 0.7, blue = 0.7, visible = true,
+        meshSnapshot = "profile"
+      }];
     final loaded = EditorScene(members, null, null, GeneratedMeshes(generated));
     check(data.strokeSegments.length == features, "Batch loading applies the initial Feature mode");
     CadRenderContributor.setEdgeMode(loaded, Shaded);
@@ -111,7 +112,7 @@ import std.bytes.Bytes;
       CadGeometryData);
     generated.set("later", later);
     final first = members[0];
-    final next = projectkit.scene.SceneObjectData {
+    final next = materia.project.scene.SceneObjectData {
       id = "later",
       label = first.label,
       type = first.type,

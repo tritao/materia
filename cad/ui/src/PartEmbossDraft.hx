@@ -11,7 +11,7 @@ import materia.cad.parametric.HxonBlockWriter;
 import materia.cad.ui.PartFeatureDraft.PartDraftFields;
 import materia.cad.ui.PartFeatureDraft.PartFeatureInput;
 import materia.cad.ui.PartPushPullDraft.PartFacePick;
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 import std.document.StructureEdit;
 

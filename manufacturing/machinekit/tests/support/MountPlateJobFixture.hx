@@ -8,7 +8,7 @@ import cnckit.CncWriter;
 import machinekit.testing.CncRouterFixture.TwistDrill;
 import materia.cad.Face;
 import materia.cad.modeling.Part;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.setup.Fixture;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;

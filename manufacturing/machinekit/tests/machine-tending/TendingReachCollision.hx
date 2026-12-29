@@ -2,12 +2,12 @@ import TendingReach.TendingReachPose;
 import cadbridge.CellCollisionSnapshot;
 import cadbridge.CellCollisionSnapshot.CellHullObservation;
 import materia.cad.modeling.AssemblyState;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMargins;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.native.NativeCollisionWorld;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -16,14 +16,14 @@ import materia.motion.robot.ConjunctionPlannerSpace;
 import materia.motion.robot.ManipulatorPlannerSpace;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 typedef ReachClearanceCheck = {
   var space:ManipulatorPlannerSpace;
   var description:CollisionDescription;
-  var build:collisionkit.CollisionBuild;
+  var build:materia.collision.CollisionBuild;
 }
 
 typedef ReachPayload = {
@@ -367,8 +367,8 @@ class TendingReachCollision {
   public static function mechanismObservations(converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
       toolMembers:Array<String>):Array<CellHullObservation> {
     final model = materia.robot.kinematics.RobotKinematics.compile(converted.model);
-    final poses = kinematicskit.KinematicSnapshot(model);
-    poses.evaluate(kinematicskit.KinematicState(model));
+    final poses = materia.kinematics.KinematicSnapshot(model);
+    poses.evaluate(materia.kinematics.KinematicState(model));
     final captured = CellCollisionSnapshot("reach-arm", Transform3.identity(), []);
     captured.mechanism("reach-arm",
       converted.model,

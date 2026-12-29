@@ -5,7 +5,7 @@ import materia.cad.Shape;
 import materia.cad.parametric.GeometricConnectors;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.bytes.Bytes;
 
 /**

@@ -7,7 +7,7 @@ import materia.motion.path.PoseMath;
 import materia.motion.robot.CartesianCandidateSampler.LatticeCandidate;
 import materia.motion.robot.ExternalAxisGrid.ExternalAxisRange;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Candidate ladder construction; discrete selection and timing are separate. */
 class CandidateProblem {
@@ -62,7 +62,7 @@ class CandidateProblem {
     final scale = [for (j in 0...n) request.velocity[j] / Math.max(1e-3, weights == null ? 1.0 : weights[j])];
     for (i in 0...request.poses.length) {
       final target = request.poses[i];
-      final goal = spatialkit.Quat(target.qx, target.qy, target.qz, target.qw);
+      final goal = materia.spatial.Quat(target.qx, target.qy, target.qz, target.qw);
       // A pinned start anchors the first grid itself, so it is on it. A free
       // start's first pose is solved fully, so the anchors are continuous
       // from the first sample: lattices only align across samples whose
@@ -98,7 +98,7 @@ class CandidateProblem {
               reduced.push(c * scale[j]);
             }
           }
-          final step = kinematicskit.LinearAlgebra.dampedRowStep(reduced, rows.length, n, columns, task, 1e-3);
+          final step = materia.kinematics.LinearAlgebra.dampedRowStep(reduced, rows.length, n, columns, task, 1e-3);
           if (step == null) break;
           var moved = 0.0;
           for (j in 0...n) {
@@ -119,15 +119,15 @@ class CandidateProblem {
   /** A pose's spin about the target's lattice centre tool axis; null at an antipodal axis. */
   static function spinOf(target:Transform3, freedom:OrientationPolicy, predicted:Transform3):Null<Float> {
     final centre = OrientationLattice.centre(target, freedom);
-    final relative = spatialkit.Quat(centre.qx, centre.qy, centre.qz, centre.qw).conjugate()
-      .multiply(spatialkit.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw));
+    final relative = materia.spatial.Quat(centre.qx, centre.qy, centre.qz, centre.qw).conjugate()
+      .multiply(materia.spatial.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw));
     return relative.z * relative.z + relative.w * relative.w < 1e-20 ? null : 2 * Math.atan2(relative.z, relative.w);
   }
 
   /** The authored target turned about its own tool axis, which keeps a hard axis exactly. */
   static function spun(target:Transform3, spin:Float):Transform3 {
-    final turned = spatialkit.Quat(target.qx, target.qy, target.qz, target.qw)
-      .multiply(spatialkit.Quat.fromAxisAngle(spatialkit.Vec3(0, 0, 1), spin));
+    final turned = materia.spatial.Quat(target.qx, target.qy, target.qz, target.qw)
+      .multiply(materia.spatial.Quat.fromAxisAngle(materia.spatial.Vec3(0, 0, 1), spin));
     return Transform3(target.x, target.y, target.z, turned.x, turned.y, turned.z, turned.w);
   }
 

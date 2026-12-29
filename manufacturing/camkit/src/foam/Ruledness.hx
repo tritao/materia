@@ -2,7 +2,7 @@ package camkit.foam;
 
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Plane;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /** Evidence at the checked section planes, not a proof between those planes.
     Lengths are metres in the supplied section frame. */

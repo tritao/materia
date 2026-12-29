@@ -48,10 +48,10 @@ import materia.human.job.HumanJobSpec;
 import materia.human.quality.Naturalness;
 import materia.robot.mobile.Footprint;
 import materia.robot.navigation.Path;
+import materia.spatial.Pose2;
 import nativekit.scene.Scene;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
-import spatialkit.Pose2;
 
 class HumanKitTests {
   static function main():Void {

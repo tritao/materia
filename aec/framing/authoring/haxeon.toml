@@ -1,5 +1,5 @@
 rootPackage = "materia.framing.authoring"
-dependencies = ["drawingkit", "haxeon-document", "haxeon-schema", "materia-arch", "materia-bim-core", "materia-framing"]
+dependencies = ["haxeon-document", "haxeon-schema", "materia-arch", "materia-bim-core", "materia-drawing", "materia-framing"]
 
 [package]
 name = "materia-framing-authoring"

@@ -1,8 +1,5 @@
 import app.core.testing.ContextView;
 import app.core.testing.TestFonts;
-import componentkit.Blueprint;
-import componentkit.ComponentDescriptor.ComponentSourceKind;
-import componentkit.ComponentRegistry;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import machinekit.blueprints.ExtrusionFrameBlueprint;
@@ -13,12 +10,15 @@ import materia.cad.Shape;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintIntegrity;
 import materia.cad.parametric.CompiledBlueprintCache;
+import materia.component.Blueprint;
+import materia.component.ComponentDescriptor.ComponentSourceKind;
+import materia.component.ComponentRegistry;
+import materia.project.authoring.ComponentAssembly.InsertComponentOptions;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import materia.sim.blueprint.ui.BlueprintInspectorPanel;
 import materia.sim.blueprint.ui.BlueprintMateTool.PortMarkerRole;
 import materia.sim.blueprint.ui.BlueprintMateTool.PortSnapAlignMode;
 import materia.sim.blueprint.ui.BlueprintQuantityInput;
-import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
@@ -1019,12 +1019,12 @@ assembly "Recoverable Cell" {
   }
 
   static function makeBoxComponent(id:String, label:String, w:Float, d:Float, h:Float,
-      bottomOutwardMinusZ:Bool = false):componentkit.ComponentDescriptor {
+      bottomOutwardMinusZ:Bool = false):materia.component.ComponentDescriptor {
     final topPose = BlueprintPose.translate(0.0, 0.0, h);
     final bottomPose = bottomOutwardMinusZ
       ? BlueprintPose.fromEulerDeg(0.0, 0.0, 0.0, 0.0, 180.0, 0.0)
       : BlueprintPose.identity();
-    return componentkit.ComponentDescriptor({id: id, label: label, version: "1.0.0", sourceKind: Code}, [], [],
+    return materia.component.ComponentDescriptor({id: id, label: label, version: "1.0.0", sourceKind: Code}, [], [],
       (inputs, host) -> {
         _ = inputs;
         _ = host;
@@ -1033,7 +1033,7 @@ assembly "Recoverable Cell" {
         fields.set("depth", Number(d, "length"));
         fields.set("height", Number(h, "length"));
         Ok(Blueprint(id, "1.0.0",
-          Blueprint.featuresBody([componentkit.Blueprint.BlueprintFeature("b", "block", fields)]), [
+          Blueprint.featuresBody([materia.component.Blueprint.BlueprintFeature("b", "block", fields)]), [
             BlueprintPort.datum("bottom", "machinekit.mount", bottomPose),
             BlueprintPort.datum("top", "machinekit.mount", topPose),
             BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(w * 0.5, 0.0, h * 0.5))

@@ -1,6 +1,6 @@
 package materia.sheet;
 
-import materialkit.MaterialDef;
+import materia.material.MaterialDef;
 
 /** Versioned manufacturing project. Plans are design records; pieces and executions are inventory. */
 typedef SheetProjectRecord = {

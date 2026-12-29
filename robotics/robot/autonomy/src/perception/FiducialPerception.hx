@@ -4,8 +4,8 @@ import materia.robot.core.SensorFrame;
 import materia.robot.localization.FrameTransform2;
 import materia.robot.localization.FrameTree2;
 import materia.robot.model.RobotModel;
-import spatialkit.Pose2;
-import spatialkit.Transform3;
+import materia.spatial.Pose2;
+import materia.spatial.Transform3;
 
 /** Optional frame tree, output/source frame IDs, and 3D camera mount for FiducialPerception. */
 typedef FiducialFrameConfig = {

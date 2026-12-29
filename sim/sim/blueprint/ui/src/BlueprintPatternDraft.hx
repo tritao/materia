@@ -3,10 +3,10 @@ package materia.sim.blueprint.ui;
 import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import componentkit.Blueprint.BlueprintPose;
-import projectkit.authoring.ComponentAssembly.AssemblyPatternOptions;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import spatialkit.Transform3;
+import materia.component.Blueprint.BlueprintPose;
+import materia.project.authoring.ComponentAssembly.AssemblyPatternOptions;
+import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
+import materia.spatial.Transform3;
 import std.collections.ReadonlyArray;
 
 /** Which kind of `pattern` block an open `BlueprintPatternDraft` will author. */

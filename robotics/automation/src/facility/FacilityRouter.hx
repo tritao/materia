@@ -2,7 +2,7 @@ package materia.automation.facility;
 
 import materia.robot.navigation.Path;
 import materia.robot.navigation.PathSpeedLimit;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Plans the minimum-travel-time lane route between named facility stations. */
 class FacilityRouter {

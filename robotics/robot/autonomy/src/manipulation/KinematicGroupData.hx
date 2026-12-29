@@ -1,9 +1,9 @@
 package materia.robot.manipulation;
 
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
-import kinematicskit.SolverWorkspace;
-import kinematicskit.SwivelTask;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
+import materia.kinematics.SolverWorkspace;
+import materia.kinematics.SwivelTask;
 
 /**
  * What evaluating a `KinematicGroup` writes: the model state, its snapshot and the solvers'

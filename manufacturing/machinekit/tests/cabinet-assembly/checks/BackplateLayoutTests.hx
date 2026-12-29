@@ -112,8 +112,8 @@ class BackplateLayoutTests {
         check(Math.sqrt(Math.pow(tcp.x - target.x, 2) + Math.pow(tcp.y - target.y, 2) + Math.pow(tcp.z - target.z, 2))
           < 0.005,
           "Independent source CAD FK must agree with every selected target");
-        check(spatialkit.Quat(tcp.qx, tcp.qy, tcp.qz,
-          tcp.qw).angularDistance(spatialkit.Quat(target.qx, target.qy, target.qz, target.qw)) < 0.00005,
+        check(materia.spatial.Quat(tcp.qx, tcp.qy, tcp.qz,
+          tcp.qw).angularDistance(materia.spatial.Quat(target.qx, target.qy, target.qz, target.qw)) < 0.00005,
           "Every selected target must preserve full tool attitude");
       }
     }

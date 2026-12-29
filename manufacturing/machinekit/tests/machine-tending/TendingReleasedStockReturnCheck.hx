@@ -1,18 +1,18 @@
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.kinematics.ModelBodies;
-import collisionkit.native.NativeCollisionWorld;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.kinematics.ModelBodies;
+import materia.collision.native.NativeCollisionWorld;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.robot.runtime.RobotRuntimeIdentity;
 import materia.robot.simulation.Simulation;
+import materia.spatial.Transform3;
 import nativekit.sim.SimObject;
-import spatialkit.Transform3;
 import std.collections.ReadonlyArray;
 
 typedef TendingReturnProof = {

@@ -1,6 +1,6 @@
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 typedef CabinetPanelPickup = {panel:String, present:Bool, fixtureReleased:Bool, vacuumReady:Bool};
 

@@ -8,7 +8,7 @@ import materia.motion.kinematics.PathRequest;
 import materia.motion.kinematics.RuledKinematics;
 import materia.motion.kinematics.Twist6;
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /**
  * Four logical tower axes over the model's actual carriages, motors and

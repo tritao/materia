@@ -1,9 +1,9 @@
 package materia.sim.ui;
 
-import componentkit.extensions.ExtensionCapability;
 import haxeon.ui.core.View;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.component.extensions.ExtensionCapability;
 import materia.process.session.SessionMembers;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;

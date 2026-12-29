@@ -1,4 +1,3 @@
-import drawingkit.dxf.Segment;
 import machinekit.pressbrake.planning.BendPrismProfile;
 import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.ConvexPrism;
@@ -10,8 +9,9 @@ import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.WallOutline;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.ProcessTooling;
-import materialkit.sheetmetal.KFactorTable;
-import spatialkit.Vec2;
+import materia.drawing.dxf.Segment;
+import materia.material.sheetmetal.KFactorTable;
+import materia.spatial.Vec2;
 
 /** Bend pieces follow exact FK datums and preserve developed holes through bounded curved mapping. */
 class BendPrismChecks {

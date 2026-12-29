@@ -2,7 +2,7 @@ package app.persistence;
 
 import std.collections.ReadonlyArray;
 
-import projectkit.authoring.ProjectReader;
+import materia.project.authoring.ProjectReader;
 
 enum ExampleKind {
   /** A Materia project manifest, compiled and run by Haxeon. */

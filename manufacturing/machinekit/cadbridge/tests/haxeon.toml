@@ -4,7 +4,6 @@ dependencies = [
   "cadbridge",
   "cadbridge-bim",
   "cadbridge-process",
-  "collisionkit-native",
   "machinekit",
   "machinekit-drive",
   "machinekit-eoat-example",
@@ -18,10 +17,11 @@ dependencies = [
   "materia-bim-core",
   "materia-bim-geometry",
   "materia-cad",
+  "materia-collision-native",
   "materia-process",
   "materia-process-testing",
+  "materia-project",
   "materia-robot",
-  "projectkit",
 ]
 
 [package]

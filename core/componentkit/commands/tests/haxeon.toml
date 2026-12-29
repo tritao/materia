@@ -1,5 +1,0 @@
-rootPackage = "componentkit.commands.tests"
-dependencies = ["componentkit.commands", "componentkit.extensions"]
-
-[package]
-name = "componentkit-commands-tests"

@@ -1,7 +1,7 @@
 package machinekit.pressbrake.planning;
 
 import machinekit.pressbrake.ToolContactPrism;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Exact sections remain attached to a typed installed tooling owner. */

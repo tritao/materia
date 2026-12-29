@@ -1,0 +1,5 @@
+rootPackage = "materia.project.authoring.tests"
+dependencies = ["haxeon-expression", "materia-component", "materia-kinematics", "materia-project-authoring", "materia-spatial"]
+
+[package]
+name = "materia-project-authoring-tests"

@@ -26,7 +26,7 @@ import materia.cad.parametric.features.ConstrainedSketchFeature;
 import materia.cad.sketch.edit.DimensionInput;
 import materia.cad.ui.FastPreviewController.LatestWinsAsyncWorker;
 import materia.cad.ui.PartFeatureDraft.PartDraftFields;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.collections.ReadonlyArray;
 
 /** A closed outline on a plane, extruded by `heightMm` along the normal and fused, or cut when `cut`. */

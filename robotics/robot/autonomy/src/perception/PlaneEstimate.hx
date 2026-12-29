@@ -1,6 +1,6 @@
 package materia.robot.perception;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /**
  * A fitted plane `normal . x = offset` (both expressed in the cloud's own

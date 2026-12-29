@@ -8,7 +8,7 @@ import materia.building.BuildingPackage;
 import materia.cabinetry.CabinetMepAudit;
 import materia.cabinetry.CabinetMepAudit.MepIssueSeverity;
 import materia.cabinetry.CabinetUnits.MillworkKind;
-import drawingkit.dxf.DxfReader;
+import materia.drawing.dxf.DxfReader;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 

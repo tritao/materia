@@ -381,10 +381,10 @@ class RobotModel {
   public function turningInertia(joint:Joint):Float {
     if (joint.type == JointType.Prismatic) return carriedMass(joint) + joint.armature;
     final childFrame = jointFrame(joint.childFramePosition, joint.childFrameRotation);
-    final axis = childFrame.transformVectorVec(spatialkit.Vec3(joint.axis[0],
+    final axis = childFrame.transformVectorVec(materia.spatial.Vec3(joint.axis[0],
       joint.axis[1], joint.axis[2])).normalized();
     final origin = childFrame.translation();
-    final frontier = [{link: joint.child, pose: spatialkit.Transform3.identity()}];
+    final frontier = [{link: joint.child, pose: materia.spatial.Transform3.identity()}];
     final seen:Array<Link> = [];
     var inertia = joint.armature;
     while (frontier.length > 0) {
@@ -398,7 +398,7 @@ class RobotModel {
         for (j in 0...3) inertia += components[i] * tensor[i * 3 + j] * components[j];
       }
       final center = entry.link.centerOfMass;
-      final offset = entry.pose.transformPointVec(spatialkit.Vec3(center[0], center[1], center[2])).sub(origin);
+      final offset = entry.pose.transformPointVec(materia.spatial.Vec3(center[0], center[1], center[2])).sub(origin);
       final along = offset.dot(axis);
       inertia += entry.link.mass * Math.max(0.0, offset.dot(offset) - along * along);
       for (next in joints) {
@@ -416,10 +416,11 @@ class RobotModel {
   }
 
   static function jointFrame(position:Array<Float>,
-      rotation:Array<Float>):spatialkit.Transform3 return spatialkit.Transform3.from(spatialkit.Vec3(position[0],
+      rotation:Array<Float>):materia.spatial.Transform3 return materia.spatial.Transform3
+    .from(materia.spatial.Vec3(position[0],
     position[1],
     position[2]),
-    spatialkit.Quat(rotation[0], rotation[1], rotation[2], rotation[3]).normalized());
+    materia.spatial.Quat(rotation[0], rotation[1], rotation[2], rotation[3]).normalized());
 
   public function addSensor(sensor:Sensor):Sensor {
     sensors.push(sensor);

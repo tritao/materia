@@ -19,7 +19,7 @@ class ReferenceArmsApplicationTests {
     if (!condition) throw message;
   }
   static function checkBrakedReference():Void {
-    final root = projectkit.scene.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
+    final root = materia.project.scene.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
     final path = root + "/build/arm-design/zeroerr-braked.mtrg";
     final loaded = ProjectSourceLoader.load(path);
     check(loaded.robotMotions == null || loaded.robotMotions.length == 0, "Inspection must have no motion program");
@@ -52,7 +52,7 @@ class ReferenceArmsApplicationTests {
   }
 
   static function checkSlowReference():Void {
-    final root = projectkit.scene.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
+    final root = materia.project.scene.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
     final path = root + "/build/arm-design/zeroerr-slow.mtrg";
     final loaded = ProjectSourceLoader.load(path);
     final editor = EditorApp(null, root + "/build/slow-test-workspace.json", null, {demo: true});
@@ -153,7 +153,7 @@ class ReferenceArmsApplicationTests {
       checkBrakedReference();
       return;
     }
-    final root = projectkit.scene.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
+    final root = materia.project.scene.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
     final entry = ExampleCatalog.find("reference-arms");
     check(entry != null, "Reference library must appear in the application catalogue");
     check(ExampleCatalog.find("arm-comparison") != null, "Comparison must appear in the application catalogue");

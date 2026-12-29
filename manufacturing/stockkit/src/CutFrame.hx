@@ -1,6 +1,6 @@
 package stockkit;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /**
   A rigid frame in the workpiece: its origin and its unit, right-handed axes, in workpiece coordinates (metres). A

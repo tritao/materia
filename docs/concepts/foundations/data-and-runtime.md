@@ -96,12 +96,12 @@ string and never interprets it.
 
 | Piece | Where |
 |---|---|
-| Shared formats, no dependencies | `core/projectkit/`: `materia.project`, `materia.assembly`, `materia.units`, `materia.drawing` |
+| Shared formats, no dependencies | `core/project/`: `materia.project`, `materia.assembly`, `materia.units`, `materia.drawing` |
 | Scene artifact (binary `MTRG`) | `SceneArtifact.encode`, `decode`, `decodeView`; `SceneArtifact.VERSION` |
 | Assembly description and state | `AssemblyDefinition`, `AssemblyStateRecord`, `AssemblyDefinitionCodec` (`VERSION`) |
 | Flattening | `AssemblyDefinitionFlattener.flatten`, `flattenView`, `flattenState` |
 | Units and materials | `LengthUnit`, `MaterialLibrary`, `MaterialDef`, `Appearance` |
-| Running a project, loading its artifact | `MateriaProjectRunner`, `ProjectArtifactLoader` (`app-headless`), `PreparedProjectCache` (`projectkit.scene`) |
+| Running a project, loading its artifact | `MateriaProjectRunner`, `ProjectArtifactLoader` (`app-headless`), `PreparedProjectCache` (`materia.project.scene`) |
 | Compiled models | `materia.cad.modeling.CompiledAssembly`; `cadbridge.AssemblySimulationBridge.toRobotModel`; `materia.robot.model.RobotModel`; `RobotRuntimeCompiler.compile` → `RobotRuntimeBlueprint` |
 | Robot model format | `RobotModelCodec` (`robotkit`), version `RobotModel.CURRENT_VERSION` |
 | Manufacturing records | `manufacturing/manufacturingkit/` (depends only on ProjectKit): `SheetProjectCodec`, `ToolingCodec`, `BoxMoldCodec` |
@@ -149,7 +149,7 @@ uses the view for its immutable artifact snapshot (see
 ## Open questions
 
 - **The ProjectKit README is behind the code.** It describes `MTRG` version 29
-  (`SceneArtifact.VERSION` is 41, `core/projectkit/src/project/SceneArtifact.hx:925`),
+  (`SceneArtifact.VERSION` is 41, `core/project/src/project/SceneArtifact.hx:925`),
   says machine-motion records are part of assembly schema 10 while the codec is
   11 (`AssemblyDefinitionCodec.hx:19`), and says a legacy `AssemblyRecord`
   codec remains for the editor's tree, but `AssemblyRecord.hx` now holds only

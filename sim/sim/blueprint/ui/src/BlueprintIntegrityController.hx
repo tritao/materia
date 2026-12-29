@@ -3,7 +3,7 @@ package materia.sim.blueprint.ui;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintSweepReport;
-import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.Observable;
 
 /** Integrity reports and live joint clash checks of `BlueprintAssemblySession`, and the highlights that show them. */

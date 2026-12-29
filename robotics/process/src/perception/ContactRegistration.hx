@@ -1,8 +1,8 @@
 package materia.process.perception;
 
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** A nominal work-frame plane and a measured contact point in the observer frame, in metres. */
 class PlaneContact {

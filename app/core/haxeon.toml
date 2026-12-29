@@ -1,7 +1,5 @@
 rootPackage = "app.core"
 dependencies = [
-  "componentkit",
-  "componentkit.extensions",
   "haxeon-canvas",
   "haxeon-document",
   "haxeon-editor",
@@ -9,10 +7,12 @@ dependencies = [
   "haxeon-platform",
   "haxeon-platform-core",
   "haxeon-ui",
-  "projectkit",
-  "projectkit.scene",
-  "scenekit",
-  "spatialkit",
+  "materia-component",
+  "materia-component-extensions",
+  "materia-project",
+  "materia-project-scene",
+  "materia-scene",
+  "materia-spatial",
 ]
 
 [package]

@@ -3,7 +3,7 @@ package materia.process;
 import RobotKitRuntime;
 import materia.process.ContactProbeRunner.ContactProbeRequest;
 import materia.process.perception.ContactRegistrationSequence;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /** Execute all contact stages through one exclusive probe owner and expose only a fully accepted work frame. */

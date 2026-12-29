@@ -3,7 +3,7 @@ package materia.bim.ui;
 import materia.arch.NamedElevation;
 import materia.arch.Plan;
 import materia.bim.core.Boundary.Face;
-import projectkit.drawing.DrawingCamera;
+import materia.project.drawing.DrawingCamera;
 import std.Observable;
 
 class ElevationSettings implements Observable {

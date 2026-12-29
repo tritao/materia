@@ -1,7 +1,7 @@
 package materia.process;
 
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Optical mounting geometry, independent of the observed surface or IK solver. */
 class WeldLaserView {

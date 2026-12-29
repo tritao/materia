@@ -1,4 +1,4 @@
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.native.NativeCollisionWorld;
 import materia.process.screwdriving.ScrewPlan;
 import materia.process.screwdriving.ScrewdrivingRunner;
 import materia.process.screwdriving.TighteningModel.TighteningInput;
@@ -8,9 +8,9 @@ import materia.process.screwdriving.simulation.PlanningScrewdriver;
 import materia.process.screwdriving.simulation.PlanningScrewdriver.PlanningScrewdriverSetup;
 import materia.robot.planning.KinematicCell;
 import materia.robot.tool.ScrewdriverContract;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Shared runner and actual canonical attachments; no physics session. */
 class PlanningScrewTests {

@@ -1,6 +1,6 @@
 package materia.vision;
 
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 class MarkerObservation {
   public final corners:Array<{x:Float, y:Float}>;

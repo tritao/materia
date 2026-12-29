@@ -1,7 +1,7 @@
 package codes.pt;
 
-import drawingkit.Sheet;
-import drawingkit.Sheet.Mark;
+import materia.drawing.Sheet;
+import materia.drawing.Sheet.Mark;
 
 /** Puts the texts of a drawing into Portuguese. Words it does not know stay as they are and are collected. */
 class Words {

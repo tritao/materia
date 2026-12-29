@@ -4,8 +4,8 @@ import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveRay;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import materia.cad.scene.CadSceneGeometry;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /**
  * The viewport camera as seen from a part placed in an assembly: rays come out in the part's own frame and points of

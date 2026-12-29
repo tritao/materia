@@ -79,7 +79,7 @@ Every item must leave every suite above green.
 - **If an item shows this plan is wrong, stop.** Write down what you found in
   the log and make the smallest correct adjustment. Do not silently expand
   scope.
-- Do not touch `exosuit/`, or the scenekit shader files that are modified in
+- Do not touch `exosuit/`, or the materia-scene shader files that are modified in
   the main checkout. They belong to other work.
 
 ---

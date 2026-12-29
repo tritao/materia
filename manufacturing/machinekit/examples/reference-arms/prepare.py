@@ -27,7 +27,7 @@ def wire_manifest(value):
     """Generate haxeon's typed JSON representation from the consumer's @:wire schema."""
     from reference_wire import encode
     return encode(value, "ReferenceManifest", [ROOT / "ReferenceRobot.hx",
-                  ROOT.parents[3] / "core/projectkit/src/assembly/AssemblyRecord.hx"])
+                  ROOT.parents[3] / "core/project/src/assembly/AssemblyRecord.hx"])
 
 
 def digest(path):

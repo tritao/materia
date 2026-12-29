@@ -6,7 +6,7 @@ import materia.robot.model.JointType;
 import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
 import materia.robot.runtime.RobotRuntimeBlueprint;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /** Builds a current planar frame tree from authored robot kinematics and joint state. */
 class RobotFrameTree2 {

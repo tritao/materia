@@ -2,7 +2,7 @@ import machinekit.pressbrake.planning.BendProgramStep;
 import machinekit.pressbrake.planning.BendTransitionCheck;
 import machinekit.pressbrake.planning.SheetGrip;
 import materia.cad.sheetmetal.Sheet;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 typedef BendingClampTransfer = {

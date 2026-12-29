@@ -1,5 +1,0 @@
-rootPackage = "materia"
-dependencies = ["materialkit", "spatialkit"]
-
-[package]
-name = "projectkit"

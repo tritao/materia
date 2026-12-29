@@ -13,8 +13,8 @@ import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
-import materialkit.MaterialDef;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialDef;
+import materia.material.MaterialLibrary;
 import std.collections.ReadonlyArray;
 import std.document.StructureEdit;
 

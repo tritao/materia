@@ -3,9 +3,9 @@ package machinekit.tooling;
 import materia.assembly.AssemblyDefinition;
 import materia.presentation.AssemblyPresentation;
 import materia.project.SceneArtifact.SceneArtifactData;
+import materia.project.presentation.PresentationGeometry;
+import materia.project.presentation.Procedures;
 import materia.tooling.casting.InsertFixturePlanner.InsertPlatePlan;
-import projectkit.presentation.PresentationGeometry;
-import projectkit.presentation.Procedures;
 
 private typedef PlannedWithdrawal = {
   var report:SweptRemoval.RemovalReport;

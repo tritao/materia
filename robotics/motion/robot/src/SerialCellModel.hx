@@ -5,8 +5,8 @@ import materia.robot.manipulation.KinematicGroup;
 import materia.robot.model.Joint;
 import materia.robot.model.JointType;
 import materia.robot.model.LinkId;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Exports external space screws in the group's root frame, once per model. */
 class SerialCellModel {

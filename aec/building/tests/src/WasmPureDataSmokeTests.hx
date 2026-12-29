@@ -16,8 +16,8 @@ import materia.framing.authoring.FramingPipeline;
 import geokit.SurveyFrame;
 import std.test.Expect;
 import std.time.DateTime;
-import supplykit.SupplyCatalog;
-import supplykit.SupplyPlan;
+import materia.supply.SupplyCatalog;
+import materia.supply.SupplyPlan;
 import materia.terrain.Earthworks;
 import materia.terrain.Grading;
 import materia.terrain.Terrain;
@@ -25,10 +25,10 @@ import materia.terrain.Terrain.SurveyPoint;
 
 @:test function pureDataAecPipelineRunsEndToEndInMemory():Void {
   // 1. SupplyCatalog in-memory loading.
-  final catalog = SupplyCatalog.load(Embed.text("../../../../core/supplykit/examples/supplies.hxon"),
+  final catalog = SupplyCatalog.load(Embed.text("../../../../core/supply/examples/supplies.hxon"),
     path -> switch path {
-      case "suppliers.hxon": Ok(Embed.text("../../../../core/supplykit/examples/suppliers.hxon"));
-      case "materials.hxon": Ok(Embed.text("../../../../core/supplykit/examples/materials.hxon"));
+      case "suppliers.hxon": Ok(Embed.text("../../../../core/supply/examples/suppliers.hxon"));
+      case "materials.hxon": Ok(Embed.text("../../../../core/supply/examples/materials.hxon"));
       default: Err('Missing supply file $path');
     }).unwrap();
   Expect.that(catalog.input.part.length > 0 && catalog.input.supplier.length > 0);

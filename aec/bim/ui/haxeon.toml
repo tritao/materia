@@ -2,8 +2,6 @@ rootPackage = "materia.bim.ui"
 dependencies = [
   "app-core",
   "codes-pt",
-  "drawingkit",
-  "drawingkit-ui",
   "haxeon-canvas",
   "haxeon-document",
   "haxeon-expression",
@@ -19,15 +17,17 @@ dependencies = [
   "materia-cabinetry",
   "materia-cad",
   "materia-cad-scene",
+  "materia-drawing",
+  "materia-drawing-ui",
   "materia-framing",
   "materia-framing-authoring",
   "materia-framing-geometry",
+  "materia-material",
+  "materia-project",
+  "materia-project-drawing",
+  "materia-project-scene",
+  "materia-scene",
   "materia-terrain",
-  "materialkit",
-  "projectkit",
-  "projectkit.drawing",
-  "projectkit.scene",
-  "scenekit",
 ]
 
 [package]

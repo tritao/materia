@@ -4,7 +4,7 @@ import camkit.foam.FoamCutSettings;
 import camkit.foam.FoamKerfField;
 import camkit.foam.FoamProfile;
 import camkit.hotwire.HotWireTestParts;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import stockkit.CutMove;
 import stockkit.Stock;
 import stockkit.StockLattice;

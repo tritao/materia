@@ -2,7 +2,7 @@ package hobber;
 
 import gearkit.GearSpec;
 import gearkit.Iso1328;
-import spatialkit.LengthUnit;
+import materia.spatial.LengthUnit;
 import std.collections.ReadonlyArray;
 
 /** A linear axis as the budget needs it: its sealed scale and the distance from the scale's line to the hob centre (Abbe offset). */

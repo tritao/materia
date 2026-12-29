@@ -1,9 +1,9 @@
 package tests;
 
 import app.scene.EditorScene;
+import materia.project.scene.SceneObjectData;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
-import projectkit.scene.SceneObjectData;
 
 /** Structural regression gate for large editor scenes; no timing threshold. */
 @:access(app.scene.EditorScene) class EditorEditPerformanceTests {

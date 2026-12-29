@@ -8,9 +8,9 @@ dependencies = [
   "machinekit-standard",
   "machinekit-transmission",
   "materia-cad",
-  "materialkit",
-  "projectkit",
-  "spatialkit",
+  "materia-material",
+  "materia-project",
+  "materia-spatial",
 ]
 
 [package]

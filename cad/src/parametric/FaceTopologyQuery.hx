@@ -7,8 +7,8 @@ import materia.cad.modeling.Vector;
 import materia.cad.parametric.features.ExternalProjection;
 import materia.cad.parametric.features.ExternalProjection.ProjectedCurve;
 import materia.cad.sketch.FaceWorkplane;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** How a caller names the picked face. */

@@ -19,12 +19,12 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.host.FrameGcScheduler;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.CanonicalJson;
+import materia.project.scene.SceneObjectData;
 import materia.robot.model.CollisionApproximation;
 import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.SceneView;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.Transform;
-import projectkit.scene.SceneObjectData;
 import std.json.Json;
 import std.memory.Collector;
 
@@ -514,7 +514,7 @@ private typedef InputProbe = {
           initialPose: materia.assembly.AssemblyFrames.identity()}], joints: []
       };
       cameraEditor.session.projectAssemblyDefinition = definition;
-      cameraEditor.session.presentation = projectkit.presentation.Presentations.assembled(definition);
+      cameraEditor.session.presentation = materia.project.presentation.Presentations.assembled(definition);
       cameraEditor.switchMode(app.core.ui.EditorMode.Simulate);
       cameraEditor.openInspectionCamera();
       cameraEditor.updatePresentation(0.0);

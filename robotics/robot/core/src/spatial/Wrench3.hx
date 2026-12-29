@@ -1,7 +1,7 @@
 package materia.robot.spatial;
 
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Immutable spatial force: force (N) and torque (N*m) parts, both expressed in the same frame. */
 class Wrench3 {

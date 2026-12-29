@@ -25,10 +25,10 @@ import materia.robot.autonomy.skill.HandlePart;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.runtime.RobotContactOtherKind;
 import materia.robot.skill.Skill;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Binds physical sheet stocks, installed press stations, and wall grips to mission bend and regrip steps. */

@@ -4,8 +4,8 @@ import app.headless.MateriaProjectRunner.ProjectExecutionRequirement;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ScenePaths;
 import materia.project.FileAccess;
-import projectkit.scene.PreparedSceneCaches;
-import projectkit.scene.ProjectLoadControl;
+import materia.project.scene.PreparedSceneCaches;
+import materia.project.scene.ProjectLoadControl;
 import std.bytes.Bytes;
 
 /** Selects the artifact producer. Shared materialization never interprets source paths. */

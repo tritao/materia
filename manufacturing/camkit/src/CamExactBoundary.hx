@@ -4,8 +4,8 @@ import materia.cad.modeling.Curve;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Sketch;
 import materia.cad.modeling.Vector;
-import spatialkit.LengthUnit;
-import spatialkit.Vec3;
+import materia.spatial.LengthUnit;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.PathGeometry;
 
 /** Exact compensation belongs to CamKit. Native geometry uses mm for its tolerance.

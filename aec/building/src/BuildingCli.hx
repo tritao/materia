@@ -11,7 +11,7 @@ import materia.building.WallLiningBudget.LayerLabourRates;
 import materia.building.WallLiningBudget.WallLiningConfig;
 import materia.framing.ShopPanels.ShopPanel;
 import materia.framing.authoring.FramingPipeline;
-import projectkit.authoring.ComponentAssembly;
+import materia.project.authoring.ComponentAssembly;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 import std.document.Document;
@@ -21,10 +21,10 @@ import std.fs.Path;
 #if !wasm
 import std.process.Environment;
 #end
+import materia.supply.ShipmentPlan;
+import materia.supply.SupplyCatalog;
+import materia.supply.SupplyPlan;
 import std.time.DateTime;
-import supplykit.ShipmentPlan;
-import supplykit.SupplyCatalog;
-import supplykit.SupplyPlan;
 
 /** CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports. */
 class BuildingCli {

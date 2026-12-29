@@ -5,7 +5,7 @@ import materia.motion.event.EventValue;
 import materia.motion.event.PathEvent;
 import materia.motion.path.OrientationPolicy;
 import materia.motion.path.PosePath;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Controller-independent requested motion and program barriers. */
 enum MotionOp {

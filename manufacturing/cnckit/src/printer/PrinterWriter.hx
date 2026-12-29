@@ -2,7 +2,7 @@ package cnckit.printer;
 
 import cnckit.CncController;
 import cnckit.CncWriter;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.MoveKind;

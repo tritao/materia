@@ -1,10 +1,10 @@
-# Note for the collision plan (kinematicskit/plans/COLLISION.md, branch `collision`)
+# Note for the collision plan (kinematics/plans/COLLISION.md, branch `collision`)
 
 Written 2026-10-02 from the humankit side. Two additions to the plan, offered for whoever owns it; nothing here changes CL1.
 
 ## 1. Humans are a geometry source (belongs with CL3)
 
-CL-D1 says geometry sources stay outside collisionkit: RobotKit, CadKit, the scene, terrain. Humankit is one more.
+CL-D1 says geometry sources stay outside materia-collision: RobotKit, CadKit, the scene, terrain. Humankit is one more.
 
 - **Bodies.** `HumanBodyProxy` places 15 capsules (`CapsulePlacement`: centre and rotation) from the character's pose and
   its root, each tick. Radii are proportions of stature; the hand capsule is extended past the knuckle. These are the shapes
@@ -18,7 +18,7 @@ CL-D1 says geometry sources stay outside collisionkit: RobotKit, CadKit, the sce
   abdomen went 165 mm into the rack, the thigh 75 mm; at the table the chest and abdomen are 6-9 cm and the forearms and upper
   arms 9-10 cm inside the slab while placing. The humankit probes (`HUMANKIT_BODYCLEAR`, `APP_BODYCLEAR`) do this with a
   handwritten segment-against-box loop; CL4's validation would replace it, and `JobGate`'s one-point belly check.
-- **Cost.** Poses change every tick (15 shapes plus the boxes). A package that links collisionkit's native half compiles
+- **Cost.** Poses change every tick (15 shapes plus the boxes). A package that links materia-collision's native half compiles
   coal (about a minute); without a backend the check reports "unchecked", which humankit's tests must treat as not passed.
 
 ## 2. Planar walking is outside the plan, but uses the world as its check

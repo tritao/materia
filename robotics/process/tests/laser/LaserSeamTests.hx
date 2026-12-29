@@ -5,9 +5,9 @@ import materia.process.perception.LaserSeamTracker.LaserProfileCapture;
 import materia.sensor.LaserCalibration;
 import materia.sensor.LaserProfile;
 import materia.sensor.LaserProfile.LaserPoint;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 class LaserSeamTests {
   static var checks = 0;

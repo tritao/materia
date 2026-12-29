@@ -1,9 +1,9 @@
 package materia.process.session;
 
 import cnckit.controller.RobotInterfaceChannels;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.native.NativeCollisionWorld;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.native.NativeCollisionWorld;
 import materia.motion.planner.MotionPlanner;
 import materia.motion.planner.RrtConnect;
 import materia.motion.robot.CollisionPlannerSpace;
@@ -18,9 +18,9 @@ import materia.robot.collision.CollisionSceneBuilder;
 import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.simulation.Simulation;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Cell context and live collision sources for `MissionCollision`. */
 internal typedef MissionCollisionContext = {
@@ -163,10 +163,10 @@ internal class MissionCollision {
                 sensor.rotation.get(0), sensor.rotation.get(1), sensor.rotation.get(2),
                 sensor.rotation.get(3)));
               for (box in 0...(boxes.length / 6).toInt()) {
-                final shape = collisionkit.CollisionGeometry.Box(boxes.get(6 * box + 3),
+                final shape = materia.collision.CollisionGeometry.Box(boxes.get(6 * box + 3),
                   boxes.get(6 * box + 4),
                   boxes.get(6 * box + 5));
-                final vertices = collisionkit.CollisionBounds.of(shape, Transform3.identity()).corners();
+                final vertices = materia.collision.CollisionBounds.of(shape, Transform3.identity()).corners();
                 captured.fixture('robot-zone/${other.robot.id()}/${sensor.id}/$box',
                   vertices,
                   mount.compose(Transform3.fromTranslation(boxes.get(6 * box), boxes.get(6 * box + 1),
@@ -198,7 +198,7 @@ internal class MissionCollision {
       if (vertices.length == 0) {
         final half = entry.object.shape.boundingHalfExtents();
         if (half == null) throw 'Joint clearance needs finite geometry for "${entry.id}"';
-        vertices = collisionkit.CollisionBounds.of(collisionkit.CollisionGeometry.Box(half.x, half.y, half.z),
+        vertices = materia.collision.CollisionBounds.of(materia.collision.CollisionGeometry.Box(half.x, half.y, half.z),
           Transform3.identity()).corners();
       }
       final pose = simulation.objectPose(entry.object);
@@ -295,7 +295,7 @@ internal class MissionCollision {
       // The transition may start with the loose screw inside the usual margin.
       // Measure only the identified screw/spindle pairs and retain half of each
       // positive gap, capped at the normal contact margin.
-      final pairs:Array<collisionkit.CollisionPair> = [];
+      final pairs:Array<materia.collision.CollisionPair> = [];
       final pairIndices:Array<{first:Int, second:Int}> = [];
       final pairKeys = Map<String, Bool>();
       function addPairs(objects:Array<Int>):Void {
@@ -318,7 +318,7 @@ internal class MissionCollision {
             pairIndices.push({first: a, second: b});
             final firstObject = scene.description.objects[a];
             final secondObject = scene.description.objects[b];
-            pairs.push(collisionkit.CollisionPair(build.objects[a],
+            pairs.push(materia.collision.CollisionPair(build.objects[a],
               build.objects[b],
               build.bodies[firstObject.body],
               build.bodies[secondObject.body]));

@@ -8,8 +8,8 @@ dependencies = [
   "machinekit-screwdriving",
   "machinekit-structural",
   "materia-cad",
+  "materia-project-presentation",
   "materia-sourcing",
-  "projectkit.presentation",
 ]
 
 [package]

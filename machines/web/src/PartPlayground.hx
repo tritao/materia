@@ -3,7 +3,7 @@ package machines.web;
 import materia.cad.ir.FeatureGraphLowerer;
 import materia.cad.ir.FeatureGraphProgram;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphProgramData;
-import componentkit.QuantityUnits;
+import materia.component.QuantityUnits;
 import std.Int64;
 import std.collections.ReadonlyArray;
 import std.document.Block;

@@ -21,9 +21,9 @@ import materia.motion.trajectory.ValidationLimits;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.model.JointType;
 import materia.robot.testing.CollisionFixture;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** Candidate selection along a path, with its redundancy spline and orientation lattice. */

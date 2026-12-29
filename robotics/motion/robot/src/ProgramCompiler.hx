@@ -19,7 +19,7 @@ import materia.motion.trajectory.ShaperImpulses;
 import materia.motion.trajectory.Trajectory;
 import materia.motion.trajectory.ValidationLimits;
 import materia.robot.model.JointCoupling;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 import std.collections.ReadonlyArray;
 

@@ -6,7 +6,7 @@
 
 Create no assembly package. Move one function, measured solid overlap, down into CadKit. Join the two domains with a read-only adapter in the app. Finish the upstream merge first, because it changes who owns a saved file.
 
-The premise needs evidence. A search of the ArchKit and BimKit core sources and schemas found no block that places a machine or an equipment document, in either revision. Mechanical and building assemblies share a word, a CAD kernel and an authoring library. In [`materia.bim.core.Assembly`](../../../../aec/bim/core/src/Assembly.hx) the word means a stack of wall layers. In upstream `aec/framing/src/AssemblyPlan.hx` it means packing and erection order. [`AssemblyDefinition`](../../../../core/projectkit/src/materia/assembly/AssemblyDefinition.hx) describes a kinematic tree.
+The premise needs evidence. A search of the ArchKit and BimKit core sources and schemas found no block that places a machine or an equipment document, in either revision. Mechanical and building assemblies share a word, a CAD kernel and an authoring library. In [`materia.bim.core.Assembly`](../../../../aec/bim/core/src/Assembly.hx) the word means a stack of wall layers. In upstream `aec/framing/src/AssemblyPlan.hx` it means packing and erection order. [`AssemblyDefinition`](../../../../core/project/src/materia/assembly/AssemblyDefinition.hx) describes a kinematic tree.
 
 ## Dependencies today
 
@@ -18,9 +18,9 @@ graph TD
   app --> materia-arch
   app --> fgeo[materia.framing.geometry]
   app --> bgeo[materia.bim.geometry]
-  authoring --> machinekit --> cadkit --> projectkit
-  authoring --> componentkit
-  materia-arch --> componentkit
+  authoring --> machinekit --> cadkit --> materia-project
+  authoring --> materia-component
+  materia-arch --> materia-component
   materia-arch --> materia-framing --> bcore[materia.bim.core]
   fgeo --> materia-framing
   fgeo --> cadkit

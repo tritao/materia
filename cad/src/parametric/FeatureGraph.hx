@@ -6,7 +6,7 @@ import materia.cad.Shape;
 import materia.cad.ir.FeatureGraphProgram;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphProgramData;
-import componentkit.Blueprint.BlueprintFeature;
+import materia.component.Blueprint.BlueprintFeature;
 import std.collections.ReadonlyArray;
 
 /** A `FeatureGraphProgramData` in the arrays the native backends take. */

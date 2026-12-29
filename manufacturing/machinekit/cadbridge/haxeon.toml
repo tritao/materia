@@ -1,7 +1,5 @@
 rootPackage = "cadbridge"
 dependencies = [
-  "collisionkit",
-  "kinematicskit",
   "machinekit",
   "machinekit-component",
   "machinekit-drive",
@@ -10,11 +8,13 @@ dependencies = [
   "machinekit-robotics",
   "machinekit-transmission",
   "materia-cad",
+  "materia-collision",
+  "materia-kinematics",
+  "materia-project",
   "materia-robot-autonomy",
   "materia-robot-core",
   "materia-robot-sim",
-  "projectkit",
-  "spatialkit",
+  "materia-spatial",
 ]
 
 [package]

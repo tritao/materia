@@ -19,7 +19,7 @@ import materia.sim.ui.MachineControlModel;
 import materia.sim.ui.MachineControlPanel.MachineGuardSection;
 import materia.sim.ui.SimulationControlSurface;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import spatialkit.Metres;
+import materia.spatial.Metres;
 
 /** Commands are queued to the playback owner; feedback is a coherent published image. */
 class EnclosureGuardPanel {

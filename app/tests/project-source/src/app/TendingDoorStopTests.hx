@@ -34,7 +34,7 @@ class TendingDoorStopTests {
       println('door stop: moving mass ${machine.blueprint.links[limits.childLink].mass} kg, '
         + 'time constant ${limits.limitTimeConstant} s, cushion ${limits.overtravel * 1000} mm, '
         + 'rated force ${drive.extensionForce}/${drive.retractionForce} N');
-      final parked = spatialkit.Transform3(10, 10, -10);
+      final parked = materia.spatial.Transform3(10, 10, -10);
       physics.stop();
       final obstructions = [
         for (_ in 0...3) physics.createActor([nativekit.sim.SimShape.box(0.005, 0.008, 0.005)], [parked])
@@ -88,7 +88,7 @@ class TendingDoorStopTests {
           (bounds.minimum[1] + bounds.maximum[1]) / 2,
           (bounds.minimum[2] + bounds.maximum[2]) / 2);
         obstruction.pushKeyframe(now(),
-          [spatialkit.Transform3(point.x, point.y, point.z, frame.qx, frame.qy, frame.qz, frame.qw)]);
+          [materia.spatial.Transform3(point.x, point.y, point.z, frame.qx, frame.qy, frame.qz, frame.qw)]);
         phase = "closing against the rail obstruction";
         command(false);
         hold(1);
@@ -97,9 +97,9 @@ class TendingDoorStopTests {
         phase = "releasing the obstruction and reversing to the open stop";
         // Withdraw vertically at 0.1 m/s before parking a body that no longer touches the rail.
         obstruction.pushKeyframe(now(),
-          [spatialkit.Transform3(point.x, point.y, point.z, frame.qx, frame.qy, frame.qz, frame.qw)]);
+          [materia.spatial.Transform3(point.x, point.y, point.z, frame.qx, frame.qy, frame.qz, frame.qw)]);
         obstruction.pushKeyframe(now() + 0.5,
-          [spatialkit.Transform3(point.x, point.y, point.z + 0.05, frame.qx, frame.qy, frame.qz, frame.qw)]);
+          [materia.spatial.Transform3(point.x, point.y, point.z + 0.05, frame.qx, frame.qy, frame.qz, frame.qw)]);
         hold(0.5);
         obstruction.pushKeyframe(now(), [parked]);
         command(true);

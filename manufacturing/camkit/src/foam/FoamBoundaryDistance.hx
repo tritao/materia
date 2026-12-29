@@ -1,6 +1,6 @@
 package camkit.foam;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.PathGeometry;
 
 /** Planar distances for validating compensated polylines against exact

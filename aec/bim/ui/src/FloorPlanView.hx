@@ -1,7 +1,7 @@
 package materia.bim.ui;
 
 import app.core.editor.viewport.DrawingSurface;
-import drawingkit.ui.DrawingOverlayHelpers;
+import materia.drawing.ui.DrawingOverlayHelpers;
 import app.core.ui.SceneSurface;
 import materia.arch.PlanDrawing;
 import materia.bim.core.Space;
@@ -1387,7 +1387,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     if (editor.tool == "Section") {
       final cut = editor.section;
       final at = state.cutAt ?? cut.offset;
-      final mark = projectkit.drawing.DrawingSnap.SnapTarget(at, cut.alongX ? frame.west : frame.south, Alignment);
+      final mark = materia.project.drawing.DrawingSnap.SnapTarget(at, cut.alongX ? frame.west : frame.south, Alignment);
       canvas.save();
       canvas.clip(Rect(0, 0, width, height - 30));
       DrawingOverlayHelpers.guide(canvas, frame.view, mark, !cut.alongX, {

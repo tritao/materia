@@ -1,5 +1,5 @@
 rootPackage = "materia.bim.geometry"
-dependencies = ["componentkit", "haxeon-expression", "materia-arch", "materia-bim", "materia-bim-core", "materia-cad"]
+dependencies = ["haxeon-expression", "materia-arch", "materia-bim", "materia-bim-core", "materia-cad", "materia-component"]
 
 [package]
 name = "materia-bim-geometry"

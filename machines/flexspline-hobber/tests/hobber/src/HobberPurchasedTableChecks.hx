@@ -129,7 +129,7 @@ class HobberPurchasedTableChecks {
     final saved = MachineAssembly.decode(measured.encode(), HobberComponents.registry());
     final part = cast(saved.components().filter(m -> m.id == "housing")[0].component, PurchasedRotaryPart);
     near(part.axis.number("radialRunout"), 0.001, 0, "measured value persists");
-    check(part.axis.basis("radialRunout") == materialkit.ValueBasis.Measured, "Measured basis persists");
+    check(part.axis.basis("radialRunout") == materia.material.ValueBasis.Measured, "Measured basis persists");
     final m = FlexsplineHobber();
     final cache = machinekit.assembly.PosedParts();
     final poses = m.solvedPoses();

@@ -13,7 +13,7 @@ import materia.motion.robot.PathSampler;
 import materia.motion.robot.ProgramCompiler;
 import materia.motion.robot.StartTolerances;
 import materia.motion.trajectory.ValidationLimits;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.motion.RuledWirePrimitive;

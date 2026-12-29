@@ -1,7 +1,7 @@
 package materia.robot.spatial;
 
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Immutable spatial velocity: linear (m/s) and angular (rad/s) parts, both expressed in the same frame. */
 class Twist3 {

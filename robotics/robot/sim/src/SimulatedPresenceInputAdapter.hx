@@ -3,8 +3,8 @@ package materia.robot.simulation;
 import materia.robot.runtime.RobotRuntime;
 import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.runtime.RobotRuntimeSensorBlueprint;
+import materia.spatial.Transform3;
 import nativekit.sim.SimObject;
-import spatialkit.Transform3;
 import std.Int64;
 
 /** Samples authored cabinet presence inputs from free-object geometry after each physics tick. */

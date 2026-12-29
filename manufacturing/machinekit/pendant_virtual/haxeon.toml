@@ -1,6 +1,6 @@
 sourceRoots = ["bindings/src"]
 rootPackage = "machinekit.pendant.device"
-dependencies = ["machinekit-operator", "projectkit"]
+dependencies = ["machinekit-operator", "materia-project"]
 
 [package]
 name = "machinekit-pendant-native"

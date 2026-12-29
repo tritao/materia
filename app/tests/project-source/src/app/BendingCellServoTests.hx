@@ -4,18 +4,18 @@ import BendingRobotGeometry;
 import BendingVacuumTool;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import kinematicskit.SolverWorkspace;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.kinematics.SolverWorkspace;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionSessionProvider;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.world.RobotWorld;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.fs.Files;
 
 /** Installed primary TCP and retained planning branch share the same FK and velocity Jacobian. */

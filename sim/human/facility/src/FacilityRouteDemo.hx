@@ -10,7 +10,7 @@ import materia.automation.facility.Station;
 import materia.automation.facility.Zone;
 import materia.robot.mobile.Footprint;
 import materia.robot.navigation.Path;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /**
  * A small built-in AutomationKit facility for the editor's character

@@ -1,16 +1,16 @@
 entry = "machines.web.ConfiguratorWasm"
 rootPackage = "machines.web"
 dependencies = [
-  "componentkit",
-  "componentkit.extensions",
-  "drawingkit",
   "haxeon-document",
   "haxeon-expression",
   "haxeon-schema",
   "machinekit-core",
   "materia-cad-ir",
+  "materia-component",
+  "materia-component-extensions",
+  "materia-drawing",
   "materia-jobs",
-  "projectkit.authoring",
+  "materia-project-authoring",
 ]
 
 [package]

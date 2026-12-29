@@ -6,8 +6,8 @@ import cnckit.CncController;
 import cnckit.CncWriter;
 import materia.cad.Face;
 import materia.cad.modeling.Part;
-import materialkit.MaterialLibrary;
-import spatialkit.Vec3;
+import materia.material.MaterialLibrary;
+import materia.spatial.Vec3;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;
 

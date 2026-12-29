@@ -1,0 +1,5 @@
+rootPackage = "materia.component.tests"
+dependencies = ["materia-component", "materia-spatial"]
+
+[package]
+name = "materia-component-tests"

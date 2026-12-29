@@ -2,10 +2,10 @@ package materia.arch;
 
 import materia.bim.core.Opening;
 import materia.bim.core.Storey;
-import drawingkit.Sheet.PaperContent;
-import drawingkit.Sheet.Viewport;
-import drawingkit.SheetAnnotations;
-import drawingkit.SheetAnnotations.AutoBalloonAnchor;
+import materia.drawing.Sheet.PaperContent;
+import materia.drawing.Sheet.Viewport;
+import materia.drawing.SheetAnnotations;
+import materia.drawing.SheetAnnotations.AutoBalloonAnchor;
 import std.bytes.Bytes;
 import std.document.Field;
 import std.expression.Value;
@@ -138,7 +138,7 @@ class SheetEdit {
   }
 
   public static function update(plan:Plan, id:String, number:String, title:String, paper:String,
-      portrait:Bool, ?details:drawingkit.Sheet.SheetDetails):Result<Plan, String> {
+      portrait:Bool, ?details:materia.drawing.Sheet.SheetDetails):Result<Plan, String> {
     final sheet = plan.binding.value.sheet.find(s -> s.header.id == id);
     final block = plan.binding.document.byId(id);
     if (sheet == null || block == null) return Err("Missing sheet");

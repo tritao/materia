@@ -3,8 +3,8 @@ package machinekit.process.pressbrake;
 import materia.robot.model.Joint;
 import materia.robot.model.JointType;
 import materia.robot.model.RobotModel;
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** Nominal rigid ram-group facts. Contact/constraint uncertainty needs a separate bound before admission. */

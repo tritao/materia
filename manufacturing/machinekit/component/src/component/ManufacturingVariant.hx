@@ -30,7 +30,7 @@ class ManufacturingVariant {
     }
     for (item in hardware) {
       if (item.partNumber == "" || item.quantity <= 0) throw "Invalid variant hardware";
-      materialkit.MaterialLibrary.fromSpec(item.material);
+      materia.material.MaterialLibrary.fromSpec(item.material);
     }
     requiredHardware = hardware.copy();
     pending = pendingChecks.copy();

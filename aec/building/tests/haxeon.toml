@@ -1,17 +1,17 @@
 rootPackage = "materia.building.tests"
 dependencies = [
   "codes-pt",
-  "componentkit",
-  "drawingkit",
   "haxeon-document",
   "materia-arch",
   "materia-building",
   "materia-cabinetry",
+  "materia-component",
+  "materia-drawing",
   "materia-framing",
   "materia-framing-authoring",
+  "materia-project-authoring",
+  "materia-supply",
   "materia-terrain",
-  "projectkit.authoring",
-  "supplykit",
 ]
 
 [package]

@@ -3122,7 +3122,7 @@
      "implements": [
       "DrawingSourceProvider"
      ],
-     "doc": "Adapter bridging `CadCommandHandler` and `ProjectCommandHandler` into the generic\n`projectkit.commands.DrawingCommandHandler` (`cad.export_drawing`).",
+     "doc": "Adapter bridging `CadCommandHandler` and `ProjectCommandHandler` into the generic\n`materia.project.commands.DrawingCommandHandler` (`cad.export_drawing`).",
      "fields": [
       {
        "name": "new",
@@ -13230,7 +13230,7 @@
      "name": "AssemblyLoopSolver",
      "kind": "class",
      "file": "cad/src/modeling/AssemblyLoopSolver.hx",
-     "doc": "Solves closed mechanisms by varying selected tree-joint coordinates. Other\ntree coordinates remain fixed and closure joints contribute geometric\nresiduals; closure joints are never treated as additional FK edges. Runs\n`kinematicskit.LevenbergMarquardt` on closure tasks with analytic Jacobians.",
+     "doc": "Solves closed mechanisms by varying selected tree-joint coordinates. Other\ntree coordinates remain fixed and closure joints contribute geometric\nresiduals; closure joints are never treated as additional FK edges. Runs\n`materia.kinematics.LevenbergMarquardt` on closure tasks with analytic Jacobians.",
      "fields": [
       {
        "name": "solve",
@@ -29293,7 +29293,7 @@
      "name": "PartComponent",
      "kind": "class",
      "file": "cad/src/parametric/PartComponent.hx",
-     "doc": "Self-describing `.part.hxon` component loader implementing ADR-006.\n\nDelegates pure-data `.part.hxon` blueprint description to `projectkit.authoring.PurePartComponent`\nand provides lossless interface reading/editing (`readInterface`, `setInterface`) and parameter\napplication (`applyParams`) for `BlueprintCompiler`.",
+     "doc": "Self-describing `.part.hxon` component loader implementing ADR-006.\n\nDelegates pure-data `.part.hxon` blueprint description to `materia.project.authoring.PurePartComponent`\nand provides lossless interface reading/editing (`readInterface`, `setInterface`) and parameter\napplication (`applyParams`) for `BlueprintCompiler`.",
      "fields": [
       {
        "name": "readInterface",
@@ -47813,7 +47813,7 @@
        "kind": "method",
        "signature": "(sketch:ConstrainedSketch):{jacobian:(Array<Float>) -> Array<Float>, owners:Array<String>, residuals:(Array<Float>) -> Array<Float>, satisfiedWithin:Float, variables:Array<Float>}",
        "static": true,
-       "doc": "Test hook for `kinematicskit.solve.JacobianCheck`: the authored variables (point\nx/y pairs, then radii) and the residuals and analytic Jacobian as\nfunctions of them, in sketch units, with each row's constraint and the\nresidual a solve accepts as satisfied. Tangent sides and branches are\nfixed from the authored pose, as a solve would fix them."
+       "doc": "Test hook for `materia.kinematics.solve.JacobianCheck`: the authored variables (point\nx/y pairs, then radii) and the residuals and analytic Jacobian as\nfunctions of them, in sketch units, with each row's constraint and the\nresidual a solve accepts as satisfied. Tangent sides and branches are\nfixed from the authored pose, as a solve would fix them."
       }
      ]
     },
@@ -48244,7 +48244,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(tolerance:Float = 1e-8, rankTolerance:Float = kinematicskit.solve.ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE, maxIterations:Int = 80, initialDamping:Float = 1e-3)"
+       "signature": "(tolerance:Float = 1e-8, rankTolerance:Float = materia.kinematics.solve.ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE, maxIterations:Int = 80, initialDamping:Float = 1e-3)"
       }
      ]
     },
@@ -58937,7 +58937,7 @@
        "kind": "method",
        "signature": "(sheet:Sheet, path:String):Result<Void, String>",
        "static": true,
-       "doc": "Serialize and write an already-composed `drawingkit.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread)."
+       "doc": "Serialize and write an already-composed `materia.drawing.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread)."
       }
      ]
     },

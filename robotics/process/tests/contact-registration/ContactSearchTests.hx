@@ -1,7 +1,7 @@
 import materia.process.perception.ContactSearch;
 import materia.process.tool.WeldSensor;
 import materia.robot.core.SensorFrame;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 class ContactSearchTests {

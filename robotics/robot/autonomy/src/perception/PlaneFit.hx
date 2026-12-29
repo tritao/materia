@@ -1,6 +1,6 @@
 package materia.robot.perception;
 
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 
 /**
  * Least-squares plane fitting (total least squares via the 3x3 point

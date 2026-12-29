@@ -1,13 +1,13 @@
 package materia.process.session;
 
-import collisionkit.CollisionWorld;
+import materia.collision.CollisionWorld;
 import materia.motion.kinematics.IkTolerance;
 import materia.motion.kinematics.KinematicsSolver;
 import materia.motion.planner.MotionPlan;
 import materia.motion.planner.MotionPlanner;
 import materia.motion.planner.PlannerSpace;
 import materia.motion.planner.RrtConnect;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 typedef ScrewEscapeMargin = {
   var first:Int;

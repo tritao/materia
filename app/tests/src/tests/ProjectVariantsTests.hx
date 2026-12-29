@@ -5,7 +5,7 @@ import app.core.testing.ContextView;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectSourceLoader;
 import app.EditorApp;
-import projectkit.scene.ProjectVariants;
+import materia.project.scene.ProjectVariants;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.chrome.DocumentTabBar;
 import app.persistence.SceneCodec;
@@ -42,7 +42,7 @@ import std.json.JsonValue;
     final base = directory + "/stack.hxon";
     final wide = directory + "/tall.hxon";
     std.fs.Files.writeText(base,
-      std.fs.Files.readText(projectkit.scene.RepositoryFiles.resolve("aec/arch/examples/stack.hxon"))
+      std.fs.Files.readText(materia.project.scene.RepositoryFiles.resolve("aec/arch/examples/stack.hxon"))
       .unwrap()).unwrap();
     std.fs.Files.writeText(wide, 'variant "Tall" { base = "stack.hxon" set "c1" { height = 3400mm } }').unwrap();
     editor.documents.requestOpenPath(base);
@@ -64,7 +64,8 @@ import std.json.JsonValue;
   }
 
   static function run():Void {
-    final source = projectkit.scene.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.hxon");
+    final source =
+      materia.project.scene.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.hxon");
     final sourceText = std.fs.Files.readText(source).unwrap();
     final root = ProjectVariants.parse(sourceText);
     check(root.variants.length == 4, "all fixture variants decode");
@@ -125,9 +126,9 @@ import std.json.JsonValue;
     rejects(() -> ProjectVariants.selected(bench, "small"), "bench project cannot select the Small/VMC design");
 
     final fonts = haxeon.ui.FontCollection.create();
-    fonts.add(projectkit.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
+    fonts.add(materia.project.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     final dir =
-      projectkit.scene.RepositoryFiles.resolve("build/project-variants-"
+      materia.project.scene.RepositoryFiles.resolve("build/project-variants-"
       + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
     final editor = EditorApp(fonts, dir + "/workspace.json", null, {demo: true});

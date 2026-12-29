@@ -1,5 +1,5 @@
 rootPackage = "materia.cabinetry"
-dependencies = ["cnckit", "componentkit", "drawingkit", "haxeon-expression", "materia-bim-core", "spatialkit", "toolpathkit"]
+dependencies = ["cnckit", "haxeon-expression", "materia-bim-core", "materia-component", "materia-drawing", "materia-spatial", "toolpathkit"]
 
 [package]
 name = "materia-cabinetry"

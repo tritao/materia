@@ -1,5 +1,5 @@
 rootPackage = "cadbridge.process"
-dependencies = ["materia-cad", "materia-process", "spatialkit"]
+dependencies = ["materia-cad", "materia-process", "materia-spatial"]
 
 [package]
 name = "cadbridge-process"

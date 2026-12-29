@@ -14,14 +14,14 @@ import std.collections.ReadonlyArray;
 import std.text.Numbers;
 import std.text.StringBuilder;
 import std.time.DateTime;
-import supplykit.SupplyAccounting.QuantityAccount;
-import supplykit.SupplyAccounting.QuantityBasis;
-import supplykit.SupplyBudget;
-import supplykit.SupplyBudget.BudgetLine;
-import supplykit.SupplyBudget.CatalogOfferMatch;
-import supplykit.SupplyBudget.SupplyBudgetBuilder;
-import supplykit.SupplyCatalog;
-import supplykit.SupplyPlan;
+import materia.supply.SupplyAccounting.QuantityAccount;
+import materia.supply.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyBudget;
+import materia.supply.SupplyBudget.BudgetLine;
+import materia.supply.SupplyBudget.CatalogOfferMatch;
+import materia.supply.SupplyBudget.SupplyBudgetBuilder;
+import materia.supply.SupplyCatalog;
+import materia.supply.SupplyPlan;
 
 /** Top-level cost category inside a generalized, Pataias-independent BuildingBudget. */
 enum BudgetCategory:String {
@@ -186,7 +186,7 @@ private typedef BuildingBudgetTotals = {
  * and industrial/warehouse buildings. Covers structural steel framing (shop + bought-in roof purlins/beams
  * + general roof framing), foundations & concrete slabs, floor finishes, roof panels & exterior cladding,
  * interior wall linings (delegated to `WallLiningBudget`), and doors/windows, reconciled into a single
- * verified `supplykit.SupplyAccounting.QuantityAccount`.
+ * verified `materia.supply.SupplyAccounting.QuantityAccount`.
  */
 class BuildingBudget {
   static final categoryOrder:ReadonlyArray<BudgetCategory> = [

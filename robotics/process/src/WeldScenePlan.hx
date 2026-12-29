@@ -6,9 +6,9 @@ import materia.project.SceneArtifact.SceneArtifactWeldPass;
 import materia.project.SceneArtifact.SceneArtifactWeldSegment;
 import materia.process.skill.WeldPlan.WeldSegment;
 import materia.process.skill.WeldPlan;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** One current scene pass interpreted identically by CAD planning and mission execution. */
 class WeldScenePlan {

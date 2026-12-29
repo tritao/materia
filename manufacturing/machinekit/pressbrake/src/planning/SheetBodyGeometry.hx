@@ -11,8 +11,8 @@ import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.Wall;
 import materia.cad.sheetmetal.WallOutline;
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 private typedef SheetBodyPatchSpec = {

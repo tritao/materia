@@ -3,8 +3,8 @@ package app;
 import app.simulation.ApplicationSimulation;
 import materia.process.session.MissionPlayer;
 import materia.robot.simulation.SimulationStepObserver;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /**

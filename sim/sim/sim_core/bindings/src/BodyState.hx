@@ -2,7 +2,7 @@ package nativekit.sim;
 
 import NativeKitScene;
 import NativeKitSim;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Immutable copy of one simulated body's state. */
 class BodyState {

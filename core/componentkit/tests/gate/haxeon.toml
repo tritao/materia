@@ -1,5 +1,0 @@
-entry = "PrototypeGateTests"
-dependencies = ["componentkit", "machinekit-core", "materia-arch", "materia-cad", "projectkit.authoring"]
-
-[package]
-name = "componentkit-prototype-gate"

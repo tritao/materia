@@ -1,0 +1,5 @@
+rootPackage = "materia"
+dependencies = ["materia-material", "materia-spatial"]
+
+[package]
+name = "materia-project"

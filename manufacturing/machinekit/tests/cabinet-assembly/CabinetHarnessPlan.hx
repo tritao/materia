@@ -1,13 +1,13 @@
 import CabinetProduct.CabinetConnection;
 import CabinetToolExchange.CabinetExchangePart;
-import collisionkit.CollisionMargins;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.native.NativeCollisionWorld;
 import machinekit.component.CollisionHullFacet;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.collision.CollisionMargins;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.native.NativeCollisionWorld;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 typedef CabinetHarnessObservation = {
   harness:String, present:Bool, from:{part:String, connector:String}, to:{

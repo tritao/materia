@@ -12,17 +12,17 @@ import machinekit.process.pressbrake.SimulatedSheet;
 import machinekit.process.pressbrake.SimulatedSheetStroke;
 import materia.cad.modeling.Location;
 import materia.cad.sheetmetal.process.AirBending;
+import materia.material.sheetmetal.SheetDiagnosis;
 import materia.process.pressbrake.PressBrakeDevice.PressBrakeFeedback;
-import materialkit.sheetmetal.SheetDiagnosis;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
+import materia.spatial.Vec3;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
-import spatialkit.Vec3;
 
 /** A scripted contact image isolates stroke ownership and sheet physics from the cell's real registration test. */
 class BendingStrokeTests {

@@ -1,5 +1,0 @@
-rootPackage = "projectkit.drawing"
-dependencies = ["drawingkit", "haxeon-document", "haxeon-expression", "haxeon-schema", "projectkit"]
-
-[package]
-name = "projectkit.drawing"

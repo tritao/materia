@@ -1,9 +1,3 @@
-import kinematicskit.ClosureTask;
-import kinematicskit.KinematicProblem;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
-import kinematicskit.LevenbergMarquardt;
-import kinematicskit.solve.JacobianCheck;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
@@ -15,6 +9,12 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyKinematics;
+import materia.kinematics.ClosureTask;
+import materia.kinematics.KinematicProblem;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
+import materia.kinematics.LevenbergMarquardt;
+import materia.kinematics.solve.JacobianCheck;
 
 /**
   Every mate kind compiles to closure rows that a solve can satisfy and that

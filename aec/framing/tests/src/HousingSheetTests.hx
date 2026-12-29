@@ -1,10 +1,10 @@
-import drawingkit.Sheet;
-import drawingkit.SheetSvg;
 import materia.arch.DeviceTag;
 import materia.arch.ElectricalLayout;
 import materia.arch.OpeningTag;
 import materia.arch.SheetDimensions;
 import materia.arch.Sheets;
+import materia.drawing.Sheet;
+import materia.drawing.SheetSvg;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 

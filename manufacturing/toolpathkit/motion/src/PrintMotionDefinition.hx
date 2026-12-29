@@ -5,7 +5,7 @@ import cnckit.CncController;
 import cnckit.CncDiagnostic.CncSeverity;
 import materia.motion.program.MotionProgram;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.path.ToolpathProgram;
 
 /** Shared parser/lowering for device execution and geometry preview. No runtime owner. */

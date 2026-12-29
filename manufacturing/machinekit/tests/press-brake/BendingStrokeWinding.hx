@@ -1,4 +1,4 @@
-import kinematicskit.KinematicPeriods;
+import materia.kinematics.KinematicPeriods;
 import materia.motion.robot.JointLifts;
 import materia.robot.manipulation.Manipulator;
 

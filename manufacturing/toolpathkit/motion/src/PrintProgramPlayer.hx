@@ -16,7 +16,7 @@ import materia.robot.simulation.VirtualHeaters.HeaterSetup;
 import materia.robot.tool.HeaterSensor;
 import materia.robot.tool.HeaterSensor.HeaterReading;
 import nativekit.sim.SimSession;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.path.Provenance;
 
 /**

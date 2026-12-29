@@ -40,7 +40,7 @@ class ClosureSceneTests {
       if (job.clamped != "work/backplate" && job.clamped != "work/cover") continue;
       final entry = CabinetToolExchange.metric(state.worldPose(job.frame))
         .compose(materia.process.screwdriving.ScrewScenePlan.frame(job.entry));
-      final point = entry.translation().sub(entry.rotation().rotate(spatialkit.Vec3(0, 0, 0.04)));
+      final point = entry.translation().sub(entry.rotation().rotate(materia.spatial.Vec3(0, 0, 0.04)));
       final r = entry.rotation();
       final target = AssemblyFrame(point.x * 1000, point.y * 1000, point.z * 1000, r.x, r.y, r.z, r.w);
       check(robot.solveToolFrame(target), "Actual closure socket approach must be reachable: " + job.screw);

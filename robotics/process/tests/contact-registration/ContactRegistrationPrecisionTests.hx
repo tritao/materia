@@ -2,8 +2,8 @@ import materia.process.ContactProbeRunner.ContactProbeRequest;
 import materia.process.perception.ContactRegistration;
 import materia.process.perception.ContactRegistration.PlaneContact;
 import materia.process.perception.ContactRegistrationPrecision;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 class ContactRegistrationPrecisionTests {
   static var checks = 0;

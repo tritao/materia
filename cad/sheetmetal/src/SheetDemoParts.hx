@@ -1,8 +1,8 @@
 package materia.cad.sheetmetal;
 
-import materialkit.MaterialLibrary;
-import materialkit.sheetmetal.KFactorTable;
-import spatialkit.Vec2;
+import materia.material.MaterialLibrary;
+import materia.material.sheetmetal.KFactorTable;
+import materia.spatial.Vec2;
 
 /** Dimensioned acceptance parts shared by sheet, tooling and planning tests. All dimensions are mm.
  * Omitted stock selects the authored reference radius; supplied stock derives the radius on rebuild.

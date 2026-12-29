@@ -2,10 +2,10 @@ import MateriaMcpMain.openPart;
 import MateriaMcpMain.openPlan;
 import MateriaMcpMain.openProject;
 import MateriaMcpMain.serve;
-import componentkit.Blueprint;
 import haxeon.mcp.McpProtocol;
 import materia.arch.Plan;
 import materia.cad.parametric.BlueprintCompiler;
+import materia.component.Blueprint;
 import std.bytes.Bytes;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -565,7 +565,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.that((wh.field("chapters")?.asList()?.length ?? 0) >= 3);
 
   // 3. Optional `catalog_path` integrates `SupplyCatalog` & `SupplyPlan`.
-  final catalogPath = repoFile("core/supplykit/examples/supplies.hxon");
+  final catalogPath = repoFile("core/supply/examples/supplies.hxon");
   final withCatalog = call(server, "aec.budget",
     '{"path":${jsonText(t2Path)},"catalog_path":${jsonText(catalogPath)}}');
   Expect.that(withCatalog.field("catalog_applied")?.asBool() == true);
@@ -806,7 +806,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   final server = session.protocol();
 
   final t2Path = repoFile("aec/framing/examples/housing-t2.hxon");
-  final catalogPath = repoFile("core/supplykit/examples/supplies.hxon");
+  final catalogPath = repoFile("core/supply/examples/supplies.hxon");
   final sitePath = repoFile("aec/building/examples/plot-two-houses-warehouse.hxon");
 
   // 1. `aec.export_package` over MCP JSON-RPC writes full package (PDF, SVG, DXF, BOQ, cut lists, manual, compliance).
@@ -1684,7 +1684,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
 }
 
-private class TestExtensionCapability implements componentkit.extensions.ExtensionCapability {
+private class TestExtensionCapability implements materia.component.extensions.ExtensionCapability {
   public final tag:String;
   public function new(tag:String) this.tag = tag;
 }
@@ -1703,15 +1703,15 @@ private class DemoExtensionHandler implements DemoExtensionService {
   public function ping():Result<DemoPingResponse, haxeon.mcp.CommandError> return Ok(DemoPingResponse("ok"));
 }
 
-private class DemoMateriaExtension implements componentkit.commands.ExtensionCatalog.MateriaExtension {
+private class DemoMateriaExtension implements materia.component.commands.ExtensionCatalog.MateriaExtension {
   public function new() {}
   public function id():String return "test.demo";
-  public function capabilities():Array<componentkit.extensions.ExtensionCapability>
+  public function capabilities():Array<materia.component.extensions.ExtensionCapability>
     return [
       TestExtensionCapability("demo-cap"),
       CliDocumentHandler.CliHandlerCapability([DemoCliHandler()])
     ];
-  public function commandDomains():Array<componentkit.commands.ExtensionCatalog.ExtensionCommandDomain> return [
+  public function commandDomains():Array<materia.component.commands.ExtensionCatalog.ExtensionCommandDomain> return [
     {
       name: "demo",
       build: () -> std.rpc.ServiceDispatch.of<DemoExtensionService>(DemoExtensionHandler())
@@ -1746,20 +1746,20 @@ private class DemoCliHandler implements CliDocumentHandler {
   Expect.equal(cliOut.field("path")?.asText() ?? "", "sample.demo.hxon");
 }
 
-private class PolicyDocumentKind implements componentkit.extensions.DocumentKindContribution {
+private class PolicyDocumentKind implements materia.component.extensions.DocumentKindContribution {
   public function new() {}
   public function kind():String return "policy";
   public function matchesPath(path:String):Bool return path.toLowerCase().endsWith(".policy.hxon");
   public function matchesRoot(rootKind:String):Bool return rootKind == "policy";
 
   public function check(path:Null<String>,
-      source:String):Result<componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult, String> {
+      source:String):Result<materia.component.extensions.DocumentKindContribution.DocumentKindCheckResult, String> {
     final ok = source.contains("policy ");
     final summary = JsonValue.Object(JsonObject.of([
       std.json.JsonField("kind", Text("policy")),
       std.json.JsonField("path", path == null ? Null : Text(path))
     ]));
-    return Ok(componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult("policy", ok, summary,
+    return Ok(materia.component.extensions.DocumentKindContribution.DocumentKindCheckResult("policy", ok, summary,
       ok ? [] : ["Missing policy root"]));
   }
 
@@ -1771,21 +1771,23 @@ private class PolicyDocumentKind implements componentkit.extensions.DocumentKind
   }
 
   public function validateAttachment(path:Null<String>, source:String,
-      assembly:projectkit.authoring.ComponentAssembly.EvaluatedAssembly):Result<componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult, String> {
+      assembly:materia.project
+    .authoring.ComponentAssembly.EvaluatedAssembly):Result<materia.component.extensions.DocumentKindContribution.DocumentKindCheckResult, String> {
     final base = try check(path, source);
     final summary = JsonValue.Object(JsonObject.of([
       std.json.JsonField("kind", Text("policy")),
       std.json.JsonField("assembly", Text(assembly.name))
     ]));
-    return Ok(componentkit.extensions.DocumentKindContribution.DocumentKindCheckResult("policy", base.valid, summary,
+    return Ok(materia.component.extensions.DocumentKindContribution.DocumentKindCheckResult("policy", base.valid,
+      summary,
       base.errors));
   }
 }
 
-private class PolicyExtension implements componentkit.commands.ExtensionCatalog.MateriaExtension {
+private class PolicyExtension implements materia.component.commands.ExtensionCatalog.MateriaExtension {
   public function new() {}
   public function id():String return "test.policy";
-  public function documentKinds():Array<componentkit.extensions.DocumentKindContribution>
+  public function documentKinds():Array<materia.component.extensions.DocumentKindContribution>
     return [PolicyDocumentKind()];
 }
 

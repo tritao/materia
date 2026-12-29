@@ -1,7 +1,3 @@
-import kinematicskit.AssemblyConstraintSolver;
-import kinematicskit.AssemblyConstraintSolver.ConstraintBody;
-import kinematicskit.AssemblyConstraintSolver.ConstraintMate;
-import kinematicskit.AssemblyConstraintSolver.ConstraintMateKind;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -22,7 +18,11 @@ import materia.cad.parametric.GeometricConnectors.GeometricCandidates;
 import materia.cad.parametric.GeometricConnectors.GeometricConnectorError;
 import materia.cad.parametric.GeometricConnectors.GeometricFeatureKind;
 import materia.cad.parametric.ParameterKind;
-import spatialkit.Transform3;
+import materia.kinematics.AssemblyConstraintSolver;
+import materia.kinematics.AssemblyConstraintSolver.ConstraintBody;
+import materia.kinematics.AssemblyConstraintSolver.ConstraintMate;
+import materia.kinematics.AssemblyConstraintSolver.ConstraintMateKind;
+import materia.spatial.Transform3;
 
 /** A 40 mm deep, 10 mm thick plate of the given width with a radius-5 bore through it, 20 mm from its near edge. */
 private class PlateEvaluator implements DefinitionEvaluator {

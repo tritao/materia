@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** One tooth of an internal gear whose flank is a sampled space (`SampledInternalForm`), centred on +Y, right flank at
     positive X, as a `ToothProfile`. The tooth half-angle at radius r is `pi/teeth - space half-angle`.

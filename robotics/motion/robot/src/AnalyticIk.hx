@@ -2,7 +2,7 @@ package materia.motion.robot;
 
 import materia.motion.kinematics.SixAxisConfiguration;
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Geometric branch enumeration, independent of timing and process runners. */
 interface AnalyticIk {

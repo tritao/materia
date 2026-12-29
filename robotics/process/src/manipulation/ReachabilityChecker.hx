@@ -7,7 +7,7 @@ import materia.robot.manipulation.IkOptions;
 import materia.robot.manipulation.IkOptions.IkMethod;
 import materia.robot.manipulation.KinematicGroup;
 import materia.robot.manipulation.Manipulator;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Optional IK solver tolerances and tool-clearance settings for `ReachabilityChecker.check`. */
 typedef ReachabilityCheckOptions = {

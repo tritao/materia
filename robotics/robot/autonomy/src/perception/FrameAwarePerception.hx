@@ -9,7 +9,7 @@ import materia.robot.localization.LocalizationState;
 import materia.robot.localization.RobotFrameTree2;
 import materia.robot.model.RobotModel;
 import materia.robot.runtime.RobotRuntimeBlueprint;
-import spatialkit.Pose2;
+import materia.spatial.Pose2;
 
 /**
  * Transforms sensor-frame perception values into the localization frame.

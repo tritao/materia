@@ -11,11 +11,11 @@ import materia.project.JsonText;
 import materia.project.LaunchPaths;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact;
-import projectkit.scene.PreparedSceneCaches;
-import projectkit.scene.ProjectLoadControl;
-import projectkit.scene.ProjectVariants;
-import projectkit.scene.RepositoryFiles;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.PreparedSceneCaches;
+import materia.project.scene.ProjectLoadControl;
+import materia.project.scene.ProjectVariants;
+import materia.project.scene.RepositoryFiles;
+import materia.project.scene.SceneObjectData;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -26,7 +26,7 @@ import std.json.JsonValue;
 #if !wasm
 import std.process.Environment;
 #end
-import projectkit.authoring.ProjectModel.ProjectGenerator;
+import materia.project.authoring.ProjectModel.ProjectGenerator;
 import std.thread.Mutex;
 import std.toml.Toml;
 import std.toml.TomlField;
@@ -380,7 +380,7 @@ class MateriaProjectRunner {
    * and scene navigation survive both portable export routes. */
   static function mergeProjectSettings(artifact:materia.project.SceneArtifact.SceneArtifactData,
       manifest:ProjectGenerator,
-      selected:Null<projectkit.scene.ProjectVariants.ProjectVariant>,
+      selected:Null<materia.project.scene.ProjectVariants.ProjectVariant>,
       motion:Null<JsonObject>):materia.project.SceneArtifact.SceneArtifactData {
     final parts = [for (id in manifest.dynamicParts) id];
     final tracksField = motion?.field("tracks");

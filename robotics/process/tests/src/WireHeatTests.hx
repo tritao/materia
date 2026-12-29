@@ -1,6 +1,6 @@
 import materia.process.foam.WireSupplyPlant;
 import materia.process.foam.WireThermalSpec;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.motion.HeaterBinding;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.motion.ToolpathChannels;

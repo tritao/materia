@@ -7,7 +7,7 @@ import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
-import projectkit.scene.PreparedSceneCaches;
+import materia.project.scene.PreparedSceneCaches;
 
 /** Self-contained cobot scene fixture built directly from `machinekit.robotics.CobotArm`. */
 class CobotArmFixture {

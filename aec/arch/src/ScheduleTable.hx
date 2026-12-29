@@ -1,10 +1,10 @@
 package materia.arch;
 
-import drawingkit.Sheet.PaperContent;
-import drawingkit.Table;
 import materia.arch.BuildingSheetInput.ScheduleInput;
 import materia.bim.core.QuantitySchedule.QuantityRow;
 import materia.bim.core.QuantitySchedule.QuantitySummary;
+import materia.drawing.Sheet.PaperContent;
+import materia.drawing.Table;
 
 /** Convert a resolved schedule to paper content without crossing into editor state. */
 class ScheduleTable {

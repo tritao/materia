@@ -9,7 +9,7 @@ import materia.motion.path.PosePath;
 import materia.motion.path.PosePrimitive;
 import materia.motion.path.PoseWaypoint;
 import materia.process.path.Toolpath;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Converts RobotKit authoring points into a framed MotionKit process path. */
 class ToolpathPosePath {

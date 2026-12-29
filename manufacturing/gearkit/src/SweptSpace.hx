@@ -1,6 +1,6 @@
 package gearkit;
 
-import spatialkit.Vec2;
+import materia.spatial.Vec2;
 
 /** The circular-spline tooth space derived as the envelope of a swept flexspline tooth
     (TOOTH_DESIGN_PLAN.md TD-D3), sampled: for each radius, the half-angle of the space about its

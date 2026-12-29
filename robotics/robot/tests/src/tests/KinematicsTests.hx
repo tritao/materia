@@ -1,8 +1,8 @@
 package tests;
 
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
-import kinematicskit.RootMotion;
+import materia.kinematics.KinematicSnapshot;
+import materia.kinematics.KinematicState;
+import materia.kinematics.RootMotion;
 import materia.robot.core.RobotCommand;
 import materia.robot.kinematics.RobotKinematics;
 import materia.robot.manipulation.IkOptions;
@@ -18,9 +18,9 @@ import materia.robot.profile.RobotMobileConfiguration;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.SimulationHarness;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.Int64;
 
 /** M2 acceptance tests for materia.robot.manipulation: Manipulator, Jacobian, IK, Manipulator. */

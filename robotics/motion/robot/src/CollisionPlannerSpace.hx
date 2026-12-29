@@ -1,10 +1,10 @@
 package materia.motion.robot;
 
-import collisionkit.CollisionBuild;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionMargins;
-import collisionkit.kinematics.ModelBodies;
-import kinematicskit.MotionReach;
+import materia.collision.CollisionBuild;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionMargins;
+import materia.collision.kinematics.ModelBodies;
+import materia.kinematics.MotionReach;
 import materia.motion.planner.BoxClearanceSpace;
 
 private struct PendingCollisionEdge {
@@ -15,7 +15,7 @@ private struct PendingCollisionEdge {
 }
 
 /**
- * A `PlannerSpace` over a collisionkit world (COLLISION.md CL-D5, CL-D7):
+ * A `PlannerSpace` over a materia-collision world (COLLISION.md CL-D5, CL-D7):
  * a model's bodies in a built description, checked against the world with
  * `margins` (the safety margins plus the planner's slack).
  *
@@ -40,10 +40,10 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   /** Preserve the independent-bound path for diagnostics and backends without rigid interval queries. */
   public var certifyRigidMotion:Bool = true;
   final rigidGroups:Array<Int>;
-  final rigidWorld:Null<collisionkit.RigidMotionCollisionWorld>;
+  final rigidWorld:Null<materia.collision.RigidMotionCollisionWorld>;
   /** Remove common ancestor motion only with the model's conservative pair certificate. */
   public var certifyRelativeMotion:Bool = true;
-  final relativeWorld:Null<collisionkit.RelativeMotionCollisionWorld>;
+  final relativeWorld:Null<materia.collision.RelativeMotionCollisionWorld>;
   final relativePairs:Array<Int> = [];
   final relativeCoefficients:Array<Array<Float>> = [];
   final relativeBuffer:Array<Float> = [];
@@ -57,7 +57,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   final poseBuffer:Array<Float> = [];
   final inflationBuffer:Array<Float> = [];
   final exactBuffer:Array<Float> = [];
-  final stateScratch:kinematicskit.KinematicState;
+  final stateScratch:materia.kinematics.KinematicState;
   final modelPoses:Array<Float> = [];
   /** Halvings run for the edges checked so far (diagnostics). */
   public private(set) var queries:Int = 0;
@@ -66,7 +66,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
       public final build:CollisionBuild,
       public final bodies:ModelBodies,
       public final margins:CollisionMargins) {
-    stateScratch = kinematicskit.KinematicState(bodies.model);
+    stateScratch = materia.kinematics.KinematicState(bodies.model);
     reach = MotionReach(bodies.model);
     final model = bodies.model;
     bodyLower = [for (dof in 0...model.dofCount()) model.dofLower[dof]];
@@ -77,10 +77,10 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
         throw "A collision planner space needs a world built from its description alone";
       }
     }
-    rigidWorld = build.world as? collisionkit.RigidMotionCollisionWorld;
-    relativeWorld = build.world as? collisionkit.RelativeMotionCollisionWorld;
+    rigidWorld = build.world as? materia.collision.RigidMotionCollisionWorld;
+    relativeWorld = build.world as? materia.collision.RelativeMotionCollisionWorld;
     rigidGroups = [for (_ in 0...build.bodies.length) 0];
-    final fixedGroups = kinematicskit.KinematicBodyPairs.rigidGroups(model);
+    final fixedGroups = materia.kinematics.KinematicBodyPairs.rigidGroups(model);
     final all = bodies.all();
     for (i in 0...all.length) {
       modelBody.push(bodies.carrier(all[i]));
@@ -89,7 +89,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
       rigidGroups[build.bodies[all[i]]] = fixedGroups[modelBody[i]] + 1;
     }
     if (relativeWorld != null) {
-      final relative = kinematicskit.RelativeMotionReach(model);
+      final relative = materia.kinematics.RelativeMotionReach(model);
       final n = model.dofCount();
       for (i in 0...all.length) {
         for (j in i + 1...all.length) {
@@ -139,7 +139,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   }
 
   /** Structured diagnostics for callers that need the actual contact pair. */
-  public function violation(q:Array<Float>):Null<collisionkit.CollisionViolation> {
+  public function violation(q:Array<Float>):Null<materia.collision.CollisionViolation> {
     bodies.place(build, bodies.stateInto(q, stateScratch));
     lastViolation = build.world.violation(margins);
     return lastViolation;
@@ -152,7 +152,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
 
   /** Complete-model state at a rejected interval, for local geometry refinement. */
   public private(set) var blockedState:Null<Array<Float>>;
-  public private(set) var lastViolation:Null<collisionkit.CollisionViolation>;
+  public private(set) var lastViolation:Null<materia.collision.CollisionViolation>;
 
   public function edgesClear(edges:Array<Float>, count:Int):Array<Bool> {
     blockedState = null;

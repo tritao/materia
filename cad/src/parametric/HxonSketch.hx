@@ -37,15 +37,15 @@ class HxonSketch {
 
   /** Convert millimetres into this part's model coordinate units. */
   public static function toModel(mm:Float, units:String):Float
-    return mm / spatialkit.LengthUnit.millimetresPerUnit(units);
+    return mm / materia.spatial.LengthUnit.millimetresPerUnit(units);
 
   /** Convert a model-unit scalar back into millimetres. */
   public static function toMm(modelValue:Float, units:String):Float
-    return modelValue * spatialkit.LengthUnit.millimetresPerUnit(units);
+    return modelValue * materia.spatial.LengthUnit.millimetresPerUnit(units);
 
   /** Scale a model-coordinate sketch plane into millimetre world space for `SketchSpace`. */
   public static function worldPlaneMm(plane:Plane, units:String):Plane
-    return Plane(plane.origin.scale(spatialkit.LengthUnit.millimetresPerUnit(units)), plane.xDirection,
+    return Plane(plane.origin.scale(materia.spatial.LengthUnit.millimetresPerUnit(units)), plane.xDirection,
       plane.normal);
 
   /** How a `projectEdge` block finds its edge on its source. */

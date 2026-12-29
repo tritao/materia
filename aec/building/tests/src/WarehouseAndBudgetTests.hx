@@ -13,8 +13,8 @@ import materia.framing.ResolvedFraming;
 import std.document.DocumentVariant;
 import std.test.Expect;
 import std.time.DateTime;
-import supplykit.SupplyAccounting.QuantityBasis;
-import supplykit.SupplyCatalog;
+import materia.supply.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyCatalog;
 
 final warehouseSource = Embed.text("../../examples/warehouse-500.hxon");
 final plotSource = Embed.text("../../examples/plot-two-houses-warehouse.hxon");
@@ -37,10 +37,10 @@ function plotLoader(path:String):Result<String, String> return switch path {
 };
 
 function loadGenericCatalog():SupplyCatalog {
-  final main = Embed.text("../../../../core/supplykit/examples/supplies.hxon");
+  final main = Embed.text("../../../../core/supply/examples/supplies.hxon");
   return SupplyCatalog.load(main, path -> switch path {
-    case "suppliers.hxon": Ok(Embed.text("../../../../core/supplykit/examples/suppliers.hxon"));
-    case "materials.hxon": Ok(Embed.text("../../../../core/supplykit/examples/materials.hxon"));
+    case "suppliers.hxon": Ok(Embed.text("../../../../core/supply/examples/suppliers.hxon"));
+    case "materials.hxon": Ok(Embed.text("../../../../core/supply/examples/materials.hxon"));
     default: Err('Missing $path');
   }).unwrap();
 }

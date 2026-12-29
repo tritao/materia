@@ -43,7 +43,7 @@ class ComponentFamily {
     if (!found) throw "Recipe has no manufacturing variant choice";
     final keys:Array<String> = [];
     for (variant in variants) {
-      materialkit.MaterialLibrary.fromSpec(variant.material);
+      materia.material.MaterialLibrary.fromSpec(variant.material);
       final key = recipe.bomKey(recipe.defaults().setToken(variantParameter, variant.id));
       if (keys.contains(key)) throw "Manufacturing variants must have distinct BOM keys";
       keys.push(key);

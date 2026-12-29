@@ -167,7 +167,7 @@ its own, and the ones in the tests handle `Transport` only.
 ## Open questions
 
 - **Two things are called a mission.** `materia.automation.mission.Mission` is
-  an ordered list of facility tasks; `SceneArtifactMission` (projectkit) is a
+  an ordered list of facility tasks; `SceneArtifactMission` (materia-project) is a
   cell's list of steps, run by the app's `MissionPlayer`. The glossary defines
   only the second.
 - **`Charge` is both a task and a skill.** `materia.automation.task.Charge` and

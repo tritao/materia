@@ -1,7 +1,7 @@
 package materia.cad.sheetmetal;
 
-import materialkit.sheetmetal.SheetDiagnosis;
-import spatialkit.Vec2;
+import materia.material.sheetmetal.SheetDiagnosis;
+import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
 /** One named finding keeps the measured rule and its exact geometry together. */

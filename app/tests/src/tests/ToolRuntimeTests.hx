@@ -119,7 +119,7 @@ class ToolRuntimeTests {
     final centers = Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);
     final generated = GeneratedAssemblyScene {
-      objects = [for (id in ids) projectkit.scene.SceneObjectData {
+      objects = [for (id in ids) materia.project.scene.SceneObjectData {
         id = "project:" + id,
         label = id,
         type = "rectangle",

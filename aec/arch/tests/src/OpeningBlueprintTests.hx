@@ -1,9 +1,9 @@
-import componentkit.BlueprintHash;
 import materia.arch.DoorBlueprint;
 import materia.arch.OpeningBlueprint;
 import materia.arch.WindowBlueprint;
 import materia.bim.core.DoorTrim;
 import materia.bim.core.Opening;
+import materia.component.BlueprintHash;
 import std.test.Expect;
 
 @:test function openingBlueprintBridgesWindowsAndRoundtrips():Void {

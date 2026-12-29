@@ -1,18 +1,18 @@
 package materia.robot.collision;
 
-import collisionkit.CollisionBuild;
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMarginClass;
-import collisionkit.CollisionMargins;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionWorld;
-import collisionkit.kinematics.ModelBodies;
+import materia.collision.CollisionBuild;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionMarginClass;
+import materia.collision.CollisionMargins;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.CollisionWorld;
+import materia.collision.kinematics.ModelBodies;
 import materia.robot.collision.RobotCollision.RobotCollisionOptions;
 import materia.robot.collision.RobotCollision;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Ownership is independent of a hull's name and its pose in a snapshot. */
 enum CollisionOwner {
@@ -46,7 +46,7 @@ class CollisionSceneBuilder {
       reference:Array<Float>,
       public final owner:String,
       margin:Float,
-      ?observed:kinematicskit.KinematicState,
+      ?observed:materia.kinematics.KinematicState,
       ?hulls:Array<materia.robot.collision.RobotCollision.RobotLinkShape>) {
     if (owner == null || owner == "" || !Math.isFinite(margin)
       || margin < 0) {
@@ -78,7 +78,7 @@ class CollisionSceneBuilder {
       for (i in 0...hulls.length) {
         final index = converted.sourceObjects[i];
         final before = description.objects[index];
-        description.objects[index] = collisionkit.DescribedObject(hulls[i].name,
+        description.objects[index] = materia.collision.DescribedObject(hulls[i].name,
           before.body,
           before.offset,
           before.geometry,
@@ -96,7 +96,7 @@ class CollisionSceneBuilder {
       final before = description.bodies[index];
       final fixed = !arm.moves(bodies.model.bodyIds[bodies.carrier(index)]);
       if (before.fixed != fixed) {
-        description.bodies[index] = collisionkit.DescribedBody(before.name,
+        description.bodies[index] = materia.collision.DescribedBody(before.name,
           before.group,
           fixed,
           before.pose);
@@ -107,7 +107,7 @@ class CollisionSceneBuilder {
   }
 
   /** Tool identity follows the margin class its source adapter gave the object's body. */
-  function toolClass(object:collisionkit.DescribedObject):Bool return object.body >= 0
+  function toolClass(object:materia.collision.DescribedObject):Bool return object.body >= 0
     && description.bodies[object.body].group == CollisionMarginClass.Tool;
 
   /** Ownership facts for an object already emitted by a canonical source adapter. */
@@ -115,7 +115,7 @@ class CollisionSceneBuilder {
     final index = object(id);
     ownership.set(id, {owner: owner});
     final object = description.objects[index];
-    description.objects[index] = collisionkit.DescribedObject(object.name,
+    description.objects[index] = materia.collision.DescribedObject(object.name,
       object.body,
       object.offset,
       object.geometry,
@@ -268,7 +268,7 @@ class CollisionSceneBuilder {
       if (objects.exists(object.name)) throw 'Duplicate cell collision id "${object.name}"';
       objects.set(object.name, index);
       ownership.set(object.name, {owner: owner});
-      description.objects[index] = collisionkit.DescribedObject(object.name,
+      description.objects[index] = materia.collision.DescribedObject(object.name,
         object.body,
         object.offset,
         object.geometry,

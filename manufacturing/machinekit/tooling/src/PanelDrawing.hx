@@ -1,13 +1,13 @@
 package machinekit.tooling;
 
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.DrawingEntity;
-import drawingkit.dxf.DrawingLayer;
 import materia.casting.CastingProfileGeometry;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.DrawingEntity;
+import materia.drawing.dxf.DrawingLayer;
+import materia.spatial.Vec2;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelPlan;
-import spatialkit.Vec2;
 
 /** Rendering stays in MachineKit; existing CadKit SVG/DXF writers consume Drawing2D. */
 class PanelDrawing {

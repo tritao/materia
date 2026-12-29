@@ -9,9 +9,9 @@ import materia.cad.parametric.features.ConstrainedSketchFeature;
 import materia.cad.scene.CadSceneGeometry;
 import materia.cad.scene.PartSketch;
 import materia.project.Appearance;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 import std.document.Block;
 
 internal typedef PartProjectionOptions = {

@@ -2,7 +2,7 @@ import materia.motion.kinematics.IkTolerance;
 import materia.motion.kinematics.PathRequest;
 import materia.motion.kinematics.Twist6;
 import materia.motion.kinematics.WireKinematics;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** The hot-wire cutter's closed-form kinematics (FC2): exact round trips, its affine map and its refusals. */
 class WireKinematicsTests {

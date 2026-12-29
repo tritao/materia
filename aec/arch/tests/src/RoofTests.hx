@@ -21,7 +21,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   Expect.equal(Orthographic(model, Exterior(West)).pick(-2500, 4100) ?? "", "c1");
   Expect.equal(Orthographic(model, Exterior(East)).pick(2500, 4100) ?? "", "c1");
   final page = materia.arch.Sheets.compose(plan, "f1").unwrap();
-  Expect.that(drawingkit.SheetSvg.render(page).unwrap().contains("<polygon"));
+  Expect.that(materia.drawing.SheetSvg.render(page).unwrap().contains("<polygon"));
 }
 
 /** Choosing a form gives a pitch which that form accepts, and keeps the rest of the roof. */

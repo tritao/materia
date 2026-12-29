@@ -5,7 +5,7 @@ import camkit.CamToolCatalog.CamCatalogTool;
 import materia.cad.Shape;
 import materia.cad.modeling.Vector;
 import materia.jobs.MachiningJobExtension.MachiningJobOperation;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.Result;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.MoveKind;

@@ -76,7 +76,7 @@ class ToolProfiles {
     return b.extrude(b.profile(edges, Plane.YZ()), length);
   }
 
-  static function point(at:spatialkit.Vec2):Vector return Vector(at.x, at.y);
+  static function point(at:materia.spatial.Vec2):Vector return Vector(at.x, at.y);
 
   public static function collisionSection(profile:ToolProfile,
       maximumError:Float):ToolProfilePolygon return switch profile {

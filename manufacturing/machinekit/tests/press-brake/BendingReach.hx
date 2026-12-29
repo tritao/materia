@@ -1,9 +1,9 @@
 import machinekit.pressbrake.planning.BendSequenceFailure;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 import std.process.Environment;
 import std.regex.Regex;
 

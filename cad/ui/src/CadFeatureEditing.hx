@@ -37,12 +37,12 @@ import materia.cad.ui.CadObjectKinds.PendingReferenceChoiceView;
 import materia.cad.ui.CadReferenceRepair.CadReferenceRepairSurface;
 import materia.cad.ui.MechanicalDrawingSession.DrawingPartInput;
 import materia.cad.ui.SheetBendOverlayLayer.SheetFlatOverlayData;
-import drawingkit.dxf.Drawing2D;
-import drawingkit.dxf.Dxf;
-import drawingkit.dxf.Svg;
+import materia.drawing.dxf.Drawing2D;
+import materia.drawing.dxf.Dxf;
+import materia.drawing.dxf.Svg;
 import haxeon.ui.editing.EditorDocument;
-import spatialkit.Millimetres;
-import spatialkit.Radians;
+import materia.spatial.Millimetres;
+import materia.spatial.Radians;
 import std.collections.ReadonlyArray;
 import std.fs.Files;
 

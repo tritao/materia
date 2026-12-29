@@ -21,8 +21,8 @@ import materia.cad.parametric.features.BooleanOperation;
 import materia.cad.parametric.features.CylinderAlongFeature;
 import materia.cad.parametric.features.PlaceFeature;
 import materia.cad.parametric.features.ToolCollectionFeature;
-import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintFeature;
+import materia.component.Blueprint;
+import materia.component.Blueprint.BlueprintFeature;
 import std.expression.Value;
 
 /** Hosted opening 3D solids compiled exclusively through ADR-006 `BlueprintCompiler`. */

@@ -3,8 +3,8 @@ package materia.robot.runtime;
 import materia.robot.model.Joint;
 import materia.robot.model.RobotModel;
 import materia.robot.profile.RobotProfile;
-import spatialkit.Quat;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Vec3;
 
 /**
  * Compiles mobile-base and fork-mechanism profile roles for `RobotRuntimeCompiler`.

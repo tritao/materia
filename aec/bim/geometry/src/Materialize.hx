@@ -1,6 +1,5 @@
 package materia.bim.geometry;
 
-import componentkit.Blueprint;
 import materia.arch.OpeningBlueprint;
 import materia.bim.BimError;
 import materia.bim.BimSchema;
@@ -19,6 +18,7 @@ import materia.cad.parametric.ElementReference;
 import materia.cad.parametric.Placement;
 import materia.cad.parametric.QuantityKind;
 import materia.cad.parametric.TypedProperty;
+import materia.component.Blueprint;
 
 /** Target CAD document, host storey/wall elements, and definition cache for `Materialize` opening helpers. */
 typedef OpeningHostContext = {

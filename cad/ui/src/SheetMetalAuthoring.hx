@@ -9,12 +9,12 @@ import materia.cad.sheetmetal.SheetEdgeFeature;
 import materia.cad.sheetmetal.SheetHxon;
 import materia.cad.sheetmetal.SheetJogFeature;
 import materia.cad.sheetmetal.SheetMaterial;
-import materialkit.MaterialDef;
-import materialkit.MaterialLibrary;
-import materialkit.sheetmetal.KFactorTable;
-import spatialkit.Degrees;
-import spatialkit.Millimetres;
-import spatialkit.Radians;
+import materia.material.MaterialDef;
+import materia.material.MaterialLibrary;
+import materia.material.sheetmetal.KFactorTable;
+import materia.spatial.Degrees;
+import materia.spatial.Millimetres;
+import materia.spatial.Radians;
 
 /** One bend of a sheet-metal part as the Inspector lists it: lengths in mm, `angleDeg` signed up (+) or down (-). */
 typedef SheetBendRow = {

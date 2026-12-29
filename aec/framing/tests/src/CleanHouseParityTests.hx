@@ -33,8 +33,8 @@ import std.fs.Files;
 import std.fs.Path;
 import std.schema.HxonDocument;
 import std.test.Expect;
-import supplykit.SupplyAccounting.QuantityBasis;
-import supplykit.SupplyAccounting.SupplyStatus;
+import materia.supply.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyAccounting.SupplyStatus;
 
 final t1Path = "../examples/housing-t1.hxon";
 final t2Path = "../examples/housing-t2.hxon";

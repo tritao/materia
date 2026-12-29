@@ -1,5 +1,0 @@
-rootPackage = "drawingkit.ui"
-dependencies = ["app-core", "drawingkit", "haxeon-ui", "projectkit.drawing"]
-
-[package]
-name = "drawingkit-ui"

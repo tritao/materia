@@ -1,6 +1,6 @@
 import camkit.CamContour;
 import camkit.CamJob;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.tool.Tool;

@@ -10,7 +10,7 @@ import materia.cad.ui.SheetBendOverlayLayer.SheetFlatOverlayData;
 import materia.cad.ui.SketchEditController;
 import haxeon.ui.properties.PropertyDescriptor;
 import nativekit.scene.GeometryData;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.SceneObjectData;
 
 /**
  * The scene of a part that is open without being shown: the in-context face sketch draws on such a part, while the

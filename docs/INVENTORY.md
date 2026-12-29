@@ -97,7 +97,7 @@ are proposed pages; the [site map](#site-map) lists them.
 | README.md | merge | G-code import/export → `docs/guides/gcode.md`; printer dialect → `docs/guides/printer-gcode.md`. |
 | tests/fixtures/README.md | internal | Fixture provenance. |
 
-## collisionkit
+## materia-collision
 
 | File | Tag | Notes |
 |---|---|---|
@@ -243,7 +243,7 @@ section; it does not copy them.
 | sim/README.md | merge | → `docs/guides/workers-and-jobs.md`. |
 | sim/tests/README.md | internal | Demo/test recipe. |
 
-## kinematicskit
+## materia-kinematics
 
 | File | Tag | Notes |
 |---|---|---|
@@ -383,7 +383,7 @@ section; it does not copy them.
 |---|---|---|
 | README.md | merge | Package map → `concepts/process/process-and-robots.md`; screwdriver, Klipper, Moonraker, enclosure guard → `docs/guides/`. |
 
-## projectkit
+## materia-project
 
 | File | Tag | Notes |
 |---|---|---|
@@ -417,7 +417,7 @@ section; it does not copy them.
 | tests/fixtures/humanoid/README.md | keep | Fixture licence/provenance. |
 | worldd/README.md | keep | Short, accurate. |
 
-## scenekit
+## materia-scene
 
 | File | Tag | Notes |
 |---|---|---|
@@ -511,17 +511,17 @@ in the Haxeon repo). "Workspace" means a test project in
 | cadkit | unstable | 320 commits; native ctest + Haxe smoke; core of the editor; ABI additive but Haxe layer churning (TN, sketcher). |
 | camkit | experimental | 51 commits; workspace tests; 2.5D only plus hobbing. |
 | cnckit | unstable | 43 commits; workspace tests; used by the editor's CNC players. |
-| collisionkit | experimental | 37 commits; CL9 shape vocabulary redesign planned; coal fork with unpushed fixes; tests not in the workspace. |
+| materia-collision | experimental | 37 commits; CL9 shape vocabulary redesign planned; coal fork with unpushed fixes; tests not in the workspace. |
 | gearkit | experimental | 6 commits; tooth-design plan not started; no README. |
 | humankit | experimental | 75 commits; workspace + MuJoCo tests; open IK and motion bugs in TODO. |
-| kinematicskit | unstable | 52 commits; used by MotionKit, RobotKit, CadKit; tests not in the workspace. |
+| materia-kinematics | unstable | 52 commits; used by MotionKit, RobotKit, CadKit; tests not in the workspace. |
 | machinekit | unstable | 1,185 commits; 4-shard workspace suite; every example machine depends on it; MK6/8/9 restructure pending. |
 | manufacturingkit | experimental | 49 commits; casting tooling mid-plan (phases 6–9 open), codecs at version 2. |
 | motionkit | unstable | 583 commits; workspace + planner tests; OM-R1 jerk timing in progress. |
 | processkit | unstable | 178 commits; workspace tests; split out of RobotKit in R0–R6. |
-| projectkit | unstable | 179 commits; MTRG went 29 → 41 since its README was written (97 commits to SceneArtifact.hx alone). |
+| materia-project | unstable | 179 commits; MTRG went 29 → 41 since its README was written (97 commits to SceneArtifact.hx alone). |
 | robotkit | unstable | 798 commits; core, integration and MuJoCo suites; RKD6 wire revision 16, frozen only at first hardware. |
-| scenekit | unstable | 85 commits; native tests; the editor's renderer. |
+| materia-scene | unstable | 85 commits; native tests; the editor's renderer. |
 | sensorkit | experimental | 25 commits; README untouched since 2026-09-25; editor does not use it. |
 | simkit | unstable | 142 commits; native ctest; MuJoCo backend used by every Play; fidelity levels planned. |
 | stockkit | experimental | 55 commits; workspace tests; phase 7 (multi-axis) and tiling open. |
@@ -557,7 +557,7 @@ docs/
   manual/          missing: editor user manual, from app/README.md
   reference/       missing; docs/api/ (untracked) is the start of the generated part.
                    Hand-written: file-formats/mtrg, protocols/rkd6,
-                   protocols/sensor-wire, wire-idl, cadkit-abi, scenekit-abi,
+                   protocols/sensor-wire, wire-idl, cadkit-abi, materia-scene-abi,
                    project-ui-extension; plus links to Haxeon's CLI/language docs
   contributing/    missing: build, tests, worktrees, docs-site, performance-gates,
                    third-party notices, Haxeon notes (CONTRIBUTING.md links here)

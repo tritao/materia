@@ -1,7 +1,7 @@
 package materia.robot.collision;
 
-import collisionkit.CollisionDescription;
-import collisionkit.kinematics.ModelBodies;
+import materia.collision.CollisionDescription;
+import materia.collision.kinematics.ModelBodies;
 
 /** The description plus its mechanical carrier mapping; policy stays in the description. */
 class CollisionClearanceLayout {

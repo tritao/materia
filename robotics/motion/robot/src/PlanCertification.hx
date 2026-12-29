@@ -16,7 +16,7 @@ import materia.motion.robot.TrajectoryClearanceProof.ClearanceEvent;
 import materia.motion.trajectory.ExecutionPlan;
 import materia.motion.trajectory.Trajectory;
 import materia.motion.trajectory.ValidationLimits;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.Int64;
 
 /** Typed settings borrowed for synchronous certification; the stage owns none of these inputs. */

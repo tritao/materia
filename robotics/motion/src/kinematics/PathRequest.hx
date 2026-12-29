@@ -1,7 +1,7 @@
 package materia.motion.kinematics;
 
 import materia.motion.path.OrientationPolicy;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** Optional candidate budget, per-sample orientation freedoms and drive limits for `PathRequest`. */
 typedef PathRequestOptions = {

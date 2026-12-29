@@ -8,9 +8,9 @@ import materia.motion.robot.CartesianCandidateSampler.LatticeCandidate;
 import materia.motion.robot.ExternalAxisGrid.ExternalAxisRange;
 import materia.motion.robot.StructuredLadder.LadderSelection;
 import materia.robot.manipulation.KinematicGroup;
-import spatialkit.Quat;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
+import materia.spatial.Quat;
+import materia.spatial.Transform3;
+import materia.spatial.Vec3;
 
 /** Analytic refinement on one geometric branch. Branch-transition
  * segmentation is handled separately. */
@@ -80,7 +80,7 @@ class AnalyticPathRefiner {
         for (j in arm) {
           final trial = independent.concat([j]);
           final columns = [for (row in 0...6) for (column in trial) jacobian[row * group.group.count() + column]];
-          if (kinematicskit.LinearAlgebra.rank(columns,
+          if (materia.kinematics.LinearAlgebra.rank(columns,
             6, trial.length, 1e-10) > independent.length) {
             independent.push(j);
           }
@@ -93,7 +93,7 @@ class AnalyticPathRefiner {
         for (c in selection.candidates) {
           final matrix = group.tcpJacobian(c.q);
           final columns = [for (row in 0...6) for (j in independent) matrix[row * group.group.count() + j]];
-          if (kinematicskit.LinearAlgebra.rank(columns,
+          if (materia.kinematics.LinearAlgebra.rank(columns,
             6, 6, 1e-10) != 6) {
             throw "Numeric refinement must split at an internal redundancy chart transition";
           }

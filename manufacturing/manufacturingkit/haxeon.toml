@@ -1,5 +1,5 @@
 rootPackage = "materia"
-dependencies = ["manufacturingkit.sheet", "materialkit", "projectkit"]
+dependencies = ["manufacturingkit.sheet", "materia-material", "materia-project"]
 
 [package]
 name = "manufacturingkit"

@@ -89,7 +89,7 @@ haxeon/scripts/haxeon run --project aec/framing/examples -- --check-all \
   housing-t2-z-roof.hxon housing-t2-workshop.hxon
 ```
 
-Generate the complete review package (PDF/A-2b sheets via pure-Haxe `drawingkit.SheetPdf`, CSV registers, and optional IFC4 export):
+Generate the complete review package (PDF/A-2b sheets via pure-Haxe `materia.drawing.SheetPdf`, CSV registers, and optional IFC4 export):
 
 ```sh
 house="$PWD/aec/framing/examples/housing-t2.hxon"

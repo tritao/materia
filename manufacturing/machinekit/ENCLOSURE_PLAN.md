@@ -27,7 +27,7 @@ The work spans:
 - the sheet-metal and press-brake work (`cad/plans/SHEET_METAL.md`,
   `examples/press-brake/`) for steel trays, trims and production panels;
 - `processkit`: the shared door and guard signal interface;
-- `projectkit` `MaterialLibrary`: panel materials and coatings;
+- `materia-project` `MaterialLibrary`: panel materials and coatings;
 - examples: bench mill first, then hobber, lathe, skiver, router, printer.
 
 ## What exists

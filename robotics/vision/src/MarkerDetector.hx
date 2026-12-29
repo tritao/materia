@@ -1,7 +1,7 @@
 package materia.vision;
 
 import VisionKitNative;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 import std.bytes.Bytes;
 
 /** Synchronous ArUco or AprilTag detector. Call dispose after use. */

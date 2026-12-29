@@ -20,7 +20,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.ComponentType;
 import machinekit.component.MachineComponent;
 import machinekit.component.MachineKitComponents;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import std.collections.ReadonlyArray;
 
 /** Cross-recipe checks for identity, generated solids, tools, and BOM part numbers. */

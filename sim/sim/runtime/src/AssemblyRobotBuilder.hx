@@ -12,12 +12,12 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactPlace;
-import materialkit.MaterialLibrary;
+import materia.material.MaterialLibrary;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.MissionPlayer;
-import projectkit.scene.ProjectSceneId;
-import projectkit.scene.SceneObjectData;
+import materia.project.scene.ProjectSceneId;
+import materia.project.scene.SceneObjectData;
 import materia.robot.autonomy.mobile.MobileBase;
 import materia.robot.execution.ProcessChannelDeclaration;
 import materia.robot.execution.ProcessEventValue;
@@ -108,7 +108,7 @@ class AssemblyRobotBuilder {
    * (bounding spheres overlapping at rest) would leave out more and check fewer real contacts.
    */
   static function simulationExcludes(model:RobotModel, shapes:Array<RobotRuntimeLinkShape>):Array<Int> {
-    final description = collisionkit.CollisionDescription();
+    final description = materia.collision.CollisionDescription();
     final options = materia.robot.collision.RobotCollision.RobotCollisionOptions("robot");
     final saved = [for (link in model.links) link.collisionShapes];
     for (link in model.links) link.collisionShapes = [];
@@ -121,7 +121,7 @@ class AssemblyRobotBuilder {
       throw error;
     }
     for (i in 0...model.links.length) model.links[i].collisionShapes = saved[i];
-    final world = collisionkit.native.NativeCollisionWorld();
+    final world = materia.collision.native.NativeCollisionWorld();
     defer world.dispose();
     final build = description.build(world);
     return materia.robot.collision.RobotCollision.simulationExcludes(description, build, robot);

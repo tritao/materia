@@ -1,6 +1,6 @@
 package materia.cad.sketch;
 
-import kinematicskit.solve.SparseRow;
+import materia.kinematics.solve.SparseRow;
 
 /**
   Where `SketchEquations` writes Jacobian rows: reusable row storage, the

@@ -2,8 +2,8 @@ import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.robotics.CobotClass;
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
-import spatialkit.Transform3;
-import spatialkit.Vec2;
+import materia.spatial.Transform3;
+import materia.spatial.Vec2;
 
 /** Formed stock must be supported by real contacts; source orientation must preserve stock thickness. */
 class BendingSupportChecks {

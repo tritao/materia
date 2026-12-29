@@ -1,17 +1,17 @@
 package materia.robot.collision;
 
-import collisionkit.CollisionDescription;
-import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPairRule;
-import collisionkit.CollisionPairStatus;
-import collisionkit.kinematics.ModelBodies;
-import kinematicskit.KinematicModel;
-import kinematicskit.KinematicState;
+import materia.collision.CollisionDescription;
+import materia.collision.CollisionGeometry;
+import materia.collision.CollisionPairRule;
+import materia.collision.CollisionPairStatus;
+import materia.collision.kinematics.ModelBodies;
+import materia.kinematics.KinematicModel;
+import materia.kinematics.KinematicState;
 import materia.robot.kinematics.RobotKinematics;
 import materia.robot.model.CollisionShape;
 import materia.robot.model.RobotModel;
 import materia.robot.tool.Tool;
-import spatialkit.Transform3;
+import materia.spatial.Transform3;
 
 /** A named source shape on a robot link, using the shared CollisionShape vocabulary. */
 class RobotLinkShape {
@@ -267,7 +267,7 @@ class RobotCollision {
         }
       }
       if (existing >= 0) {
-        description.objects[existing] = collisionkit.DescribedObject(name,
+        description.objects[existing] = materia.collision.DescribedObject(name,
           on,
           object.offset,
           object.geometry,
@@ -304,7 +304,7 @@ class RobotCollision {
    * more than the clearance world, never fewer (CL-D10).
    */
   public static function simulationExcludes(description:CollisionDescription,
-      build:collisionkit.CollisionBuild,
+      build:materia.collision.CollisionBuild,
       robot:RobotCollisionBodies):Array<Int> {
     final links = robot.model.bodyCount();
     final objectsOf = [for (_ in 0...links) Array<Int>()];

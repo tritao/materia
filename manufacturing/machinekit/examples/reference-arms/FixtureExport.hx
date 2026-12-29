@@ -12,7 +12,7 @@ import materia.project.SceneArtifact;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.manipulation.Grasp;
 import materia.robot.manipulation.Grasp.GraspPlane;
-import spatialkit.Vec3;
+import materia.spatial.Vec3;
 import std.json.JsonObject;
 import std.text.StringBuilder;
 
