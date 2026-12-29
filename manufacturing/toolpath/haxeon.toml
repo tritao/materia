@@ -1,5 +1,5 @@
 rootPackage = "materia.toolpath"
-dependencies = ["haxeon-schema", "materia-spatial"]
+dependencies = ["haxeon-schema", "materia-project", "materia-spatial"]
 
 [package]
 name = "materia-toolpath"

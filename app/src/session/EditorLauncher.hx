@@ -1,5 +1,6 @@
 package app.session;
 
+import materia.machine.ui.SceneArtifactValidators;
 import app.EditorApp;
 import app.chrome.ExampleCatalog;
 import app.core.project.SceneFileDialogs;
@@ -129,7 +130,8 @@ class EditorLauncher {
       ? EditorApp(null, null, null, {demo: true, plugins: bundle})
       : EditorApp(null, null, null, {plugins: bundle});
     if (projectPath != "" && !editor.session.tryOpenDesign(projectPath)) {
-      final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
+      final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant, null,
+        SceneArtifactValidators.all());
       editor.session.openGeneratedProject(generated, projectPath);
     }
     openSnapshotExamples(args, editor);

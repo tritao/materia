@@ -209,8 +209,7 @@ class SupportedSfu20AxisChecks {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     std.fs.Files.write(output + "sfu20-axis.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(output + "sfu20-axis.assembly.json", saved).unwrap();

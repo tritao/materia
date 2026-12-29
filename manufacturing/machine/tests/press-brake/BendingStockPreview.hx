@@ -43,8 +43,7 @@ class BendingStockPreview {
       controllers: scene.controllers,
       signals: scene.signals,
       project: {dynamicParts: ["blank"], motions: []},
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     return SceneArtifact.encode(scene);
   }

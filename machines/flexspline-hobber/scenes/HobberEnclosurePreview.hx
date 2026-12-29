@@ -69,8 +69,7 @@ class HobberEnclosurePreview {
         controllers: built.controllers,
         signals: built.signals,
         project: built.project,
-        printing: built.printing,
-        wireCutting: built.wireCutting
+        printing: built.printing
       };
       materia.machine.document.MachineKitRecipes.forget(recipe);
       recipe.close();

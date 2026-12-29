@@ -1,10 +1,12 @@
 import app.headless.MateriaProjectRunner;
 import app.persistence.ExampleCatalogData;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.catalog.SupplierLibraries;
 import materia.project.AtomicWrite;
 import materia.project.FileAccess;
 import materia.project.JsonText;
 import materia.project.scene.PreparedProjectCache;
+import materia.toolpath.foam.WireCuttingArtifact;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -69,7 +71,8 @@ class WebExampleExport {
         ]));
       switch entry.kind {
         case Project(path):
-          final record = asset(MateriaProjectRunner.exportArtifact(path, entry.variantId), "", ".mtrg");
+          final record = asset(MateriaProjectRunner.exportArtifact(path, entry.variantId,
+            [SheetBendingArtifact.validator(), WireCuttingArtifact.validator()]), "", ".mtrg");
           files.push(fileJson(record));
           source = record.path;
         case DocumentProject(_) | DesignFile(_):

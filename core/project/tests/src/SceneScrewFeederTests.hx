@@ -74,7 +74,7 @@ class SceneScrewFeederTests {
       deliveryTimeout: feeder.deliveryTimeout
     };
     final large = SceneScrewFeeders.decode(std.json.Json
-      .parse(materia.project.SceneWireJson.preserveNumbers(std.wire.JsonWire.encode([largeFeeder]))).unwrap());
+      .parse(materia.project.JsonWireNumbers.preserveNumbers(std.wire.JsonWire.encode([largeFeeder]))).unwrap());
     check(large[0].deposit.x == largeFeeder.deposit.x,
       "Feeder Float coordinates cannot wrap through Int32 parsing");
     final job = @:privateAccess SceneScrewTests.job();

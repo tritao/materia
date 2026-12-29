@@ -8,7 +8,7 @@ import materia.project.SceneScrewDefinition;
 import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneScrewInvocation;
 import materia.project.SceneScrewInvocation.ScrewInvocation;
-import materia.project.SceneWireJson;
+import materia.project.JsonWireNumbers;
 import materia.project.ThreadRenderData;
 
 /** Saved screw missions keep identity and qualified units at the boundary. */
@@ -110,6 +110,7 @@ class SceneScrewTests {
         id: p.id,
         name: p.name,
         closed: p.closed,
+        comparisonTarget: p.comparisonTarget,
         red: p.red,
         green: p.green,
         blue: p.blue,
@@ -156,8 +157,7 @@ class SceneScrewTests {
         controllers: d.controllers,
         signals: d.signals,
         project: d.project,
-        printing: d.printing,
-        wireCutting: d.wireCutting
+        printing: d.printing
       };
 
   static function bad(candidate:SceneScrew, diagnostic:String):Void {
@@ -438,7 +438,7 @@ class SceneScrewTests {
         false;
     }, "Current valid snug slot remains decodable");
     final text = '{"coordinate":2147483648,"minimum":-2147483648,"label":"2147483648 \\\"quoted\\\""}';
-    final preserved = SceneWireJson.preserveNumbers(text);
+    final preserved = JsonWireNumbers.preserveNumbers(text);
     final raw = std.json.Json.parse(preserved).unwrap().asObject();
     check(raw != null && raw.number("coordinate") == 2147483648.0 && raw.number("minimum") == -2147483648.0,
       "Large Float coordinates retain their value while the signed Int32 boundary remains valid");

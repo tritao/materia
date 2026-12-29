@@ -104,8 +104,7 @@ class HzMotionPreview {
         controllers: result.controllers,
         signals: result.signals,
         project: result.project,
-        printing: result.printing,
-        wireCutting: result.wireCutting
+        printing: result.printing
       };
       final recipeDiagnostics = result.recipeDiagnostics ?? [];
       for (message in diagnostics) recipeDiagnostics.push(message);

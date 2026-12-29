@@ -7,9 +7,11 @@ import materia.cnc.CncCompiler;
 import materia.machine.testing.FoamCutterFixture;
 import materia.machine.testing.FoamCutterHeatingFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.machine.ui.SceneArtifactValidators;
 import materia.process.foam.WireFoamThermalModel;
-import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import materia.robot.simulation.SimulationSpace;
+import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
+import materia.toolpath.foam.WireCuttingArtifact;
 import materia.toolpath.geometry.GeometryTools;
 import materia.toolpath.motion.WireCutConfiguration;
 
@@ -157,10 +159,12 @@ class WireCutConfigurationTests {
     data.parts.push(materia.machine.assembly.AssemblyPreview.part("wire-target", "Target", reference, "eps",
       {deflection: 0.01}));
     reference.close();
+    data.parts[data.parts.length - 1].comparisonTarget = true;
     final job = FoamCutterHeatingFixture.sceneJob(cutter, "M2", ["foam"], 0.5, WireFoamThermalModel(0.2, 160, true));
     job.program.target = "wire-target";
-    data.wireCutting = job;
-    final generated = ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(data));
+    data.extensions = (data.extensions ?? []).concat([WireCuttingArtifact.wireExtension(job)]);
+    final generated =
+      ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(materia.project.SceneArtifact.encode(data));
     final document = ProjectDocumentSession(false);
     defer document.dispose();
     document.openGeneratedProject(generated, null);

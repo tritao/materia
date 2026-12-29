@@ -104,8 +104,14 @@ path for its immutable artifact snapshot. Scalar and text reads avoid temporary
 byte buffers in both paths. See [decoding benchmarks](tests/decoding/README.md) for
 native allocation measurements and the Chrome runner.
 
-Scene artifact schema 51 adds an optional typed `@:wire` `wireCutting` section
-(`materia.project.SceneWireCutting`). Its Mach3 source has four explicitly linear
+Vertical records travel in `extensions`, keyed by ID, and the codec stores them
+without reading them. Each owner publishes a `SceneArtifactExtensionValidator`;
+whoever loads an artifact passes the validators of the owners it serves, and
+without them those records are not checked. A part marked `comparisonTarget`
+(schema 55) is reference geometry, never rendered or simulated as a body.
+
+A hot-wire job is the `materia.process.wire-cutting` extension, owned by
+`materia.toolpath.foam.WireCuttingArtifact` in `materia-toolpath`. Its Mach3 source has four explicitly linear
 axis letters, a declared voltage/power S mapping, configured G4 P units and
 four-axis G54–G59 offsets. Installed guide origins, physical CAD guide seats,
 spring occurrences, nominal rest lengths, wire R(T), supply ratings, independent

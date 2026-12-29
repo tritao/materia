@@ -59,6 +59,7 @@ class HobberTrayProposalPreview {
         id: rendered.id,
         name: rendered.name,
         closed: rendered.closed,
+        comparisonTarget: rendered.comparisonTarget,
         red: color[0],
         green: color[1],
         blue: color[2],

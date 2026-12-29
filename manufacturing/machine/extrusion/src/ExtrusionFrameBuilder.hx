@@ -143,8 +143,7 @@ class ExtrusionFrameBuilder {
         controllers: base.controllers,
         signals: base.signals,
         project: base.project,
-        printing: base.printing,
-        wireCutting: base.wireCutting
+        printing: base.printing
       };
       MachineKitRecipes.forget(document);
       document.close();

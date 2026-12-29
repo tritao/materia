@@ -206,8 +206,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     SceneArtifact.assignToolControllers(stagedScene);
     final jobs = [for (index in 0...candidates.length) {
@@ -279,8 +278,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       controllers: stagedScene.controllers,
       signals: stagedScene.signals,
       project: stagedScene.project,
-      printing: stagedScene.printing,
-      wireCutting: stagedScene.wireCutting
+      printing: stagedScene.printing
     };
   }
   public static function preview():Bytes return SceneArtifact.encode(scene());

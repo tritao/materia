@@ -30,7 +30,7 @@ import std.wire.WireFailure;
 }
 class SceneBlowFeeds {
   public static function decode(value:JsonValue):Array<SceneBlowFeed> {
-    final source = SceneWireJson.preserveNumbers(Json.print(value));
+    final source = JsonWireNumbers.preserveNumbers(Json.print(value));
     final result:Array<SceneBlowFeed> = switch JsonWire.decode<Array<SceneBlowFeed>>(source) {
       case Ok(decoded): decoded;
       case Err(error): throw WireFailure(error);
@@ -40,7 +40,7 @@ class SceneBlowFeeds {
     final inputs = inputField?.asList();
     final outputs = outputField?.asList();
     if (inputs == null || outputs == null) throw "Blow feed wire envelope missing value list";
-    for (i in 0...result.length) SceneWireJson.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
+    for (i in 0...result.length) JsonWireNumbers.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
     return result;
   }
   public static function validate(paths:Array<SceneBlowFeed>,

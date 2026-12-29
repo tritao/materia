@@ -6,7 +6,7 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyPhysical;
 import materia.cad.modeling.AssemblyState;
 import materia.process.session.AssemblyRobot;
-import materia.project.SceneWireCutting;
+import materia.toolpath.foam.SceneWireCutting;
 import materia.toolpath.setup.Fixture;
 import materia.toolpath.setup.SetupStock;
 

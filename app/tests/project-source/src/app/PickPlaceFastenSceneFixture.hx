@@ -301,8 +301,7 @@ class PickPlaceFastenSceneFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     SceneArtifact.assignToolControllers(scene);
     return SceneArtifact.encode(scene);
@@ -332,8 +331,7 @@ class PickPlaceFastenSceneFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     SceneArtifact.assignToolControllers(scene);
     var definition = scene.assemblyDefinition;
@@ -488,8 +486,7 @@ class PickPlaceFastenSceneFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     return scene;
   }

@@ -2,7 +2,7 @@ package materia.machine.process.foam;
 
 import materia.cad.modeling.AssemblyState;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneWireCutting;
+import materia.toolpath.foam.SceneWireCutting;
 import materia.motion.kinematics.WireSetKinematics;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.AssemblyRobot.AssemblyPart;

@@ -136,8 +136,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     SceneArtifact.assignToolControllers(scene);
     scene = {
@@ -159,8 +158,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "Whole screw cell lost its assembly";
@@ -190,8 +188,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     final jobs:Array<SceneScrew> = [];
     final staging:Array<ScrewdrivingExecutionFixture.ScrewStaging> = [];
@@ -376,8 +373,7 @@ class ScrewdrivingAssemblyPreviewFixture {
         controllers: scene.controllers,
         signals: scene.signals,
         project: scene.project,
-        printing: scene.printing,
-        wireCutting: scene.wireCutting
+        printing: scene.printing
       };
     }
     if (registered) {
@@ -405,8 +401,7 @@ class ScrewdrivingAssemblyPreviewFixture {
         controllers: scene.controllers,
         signals: scene.signals,
         project: scene.project,
-        printing: scene.printing,
-        wireCutting: scene.wireCutting
+        printing: scene.printing
       };
       final probeTools = [for (tool in robotTools) if (tool.kind == "screwdriver") tool];
       if (probeTools.length != 1) throw "Registered screw cell needs its one mounted screwdriver and mission";
@@ -463,8 +458,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     return scene;
   }

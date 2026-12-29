@@ -1,5 +1,5 @@
 entry = "ToolpathKitTests"
-dependencies = ["materia-toolpath"]
+dependencies = ["materia-project", "materia-toolpath"]
 
 [package]
 name = "materia-toolpath-tests"

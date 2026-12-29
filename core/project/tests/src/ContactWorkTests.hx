@@ -77,8 +77,7 @@ class ContactWorkTests {
         controllers: data.controllers,
         signals: data.signals,
         project: data.project,
-        printing: data.printing,
-        wireCutting: data.wireCutting
+        printing: data.printing
       };
 
   static function withWork(w:SceneContactWork, patch:ContactWorkPatch):SceneContactWork return {

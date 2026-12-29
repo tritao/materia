@@ -51,8 +51,7 @@ class HobberMoldPreview {
       controllers: data.controllers,
       signals: data.signals,
       project: updatedProject,
-      printing: data.printing,
-      wireCutting: data.wireCutting
+      printing: data.printing
     });
   }
 

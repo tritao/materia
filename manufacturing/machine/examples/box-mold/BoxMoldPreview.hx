@@ -157,8 +157,7 @@ class BoxMoldPreview {
       controllers: baseScene.controllers,
       signals: baseScene.signals,
       project: baseScene.project,
-      printing: baseScene.printing,
-      wireCutting: baseScene.wireCutting
+      printing: baseScene.printing
     };
     std.fs.Files.write(dir + "/mold.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(dir + "/procedure.md",

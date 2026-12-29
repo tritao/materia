@@ -11,6 +11,7 @@ dependencies = [
   "materia-cabinetry",
   "materia-cad",
   "materia-cad-scene",
+  "materia-cad-sheetmetal-ir",
   "materia-cad-ui",
   "materia-cam-commands",
   "materia-component-extensions",
@@ -35,6 +36,7 @@ dependencies = [
   "materia-sim-runtime",
   "materia-sim-ui",
   "materia-spatial",
+  "materia-toolpath",
   "materia-toolpath-motion",
 ]
 

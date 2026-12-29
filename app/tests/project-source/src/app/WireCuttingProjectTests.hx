@@ -7,6 +7,7 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.testing.FoamCutterJobsFixture;
+import materia.machine.ui.SceneArtifactValidators;
 import materia.robot.world.RobotWorld;
 import std.Comparison;
 
@@ -14,7 +15,8 @@ import std.Comparison;
 class WireCuttingProjectTests {
   /** The machine opens and both selectable CAM jobs complete physical playback. */
   public static function checkFoamCutter(root:String):Void {
-    final generated = ProjectArtifactLoader().load(FoamCutterJobsFixture.cutter());
+    final generated =
+      ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(FoamCutterJobsFixture.cutter());
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final definition = session.projectAssemblyDefinition;

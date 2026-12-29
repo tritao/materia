@@ -68,8 +68,7 @@ class PresentationTests {
         controllers: s.controllers,
         signals: s.signals,
         project: s.project,
-        printing: s.printing,
-        wireCutting: s.wireCutting
+        printing: s.printing
       };
 
   static function withPart(p:materia.project.SceneArtifact.SceneArtifactPart,
@@ -77,6 +76,7 @@ class PresentationTests {
         id: p.id,
         name: p.name,
         closed: p.closed,
+        comparisonTarget: p.comparisonTarget,
         red: p.red,
         green: p.green,
         blue: p.blue,

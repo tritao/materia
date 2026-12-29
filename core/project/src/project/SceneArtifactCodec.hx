@@ -24,7 +24,7 @@ import std.bytes.Bytes;
 import std.json.JsonValue;
 import std.wire.MessagePack;
 
-/** Encoding, decoding, and content digesting for `SceneArtifact` v54 (`@:wire MessagePack` metadata + raw streams). */
+/** Encoding, decoding, and content digesting for `SceneArtifact` v55 (`@:wire MessagePack` metadata + raw streams). */
 class SceneArtifactCodec {
   public static inline final MAX_VERTICES:Int = 2000000;
   public static inline final MAX_TRIANGLES:Int = 4000000;
@@ -41,10 +41,9 @@ class SceneArtifactCodec {
   internal static inline final MAX_MOTION_BYTES:Int = 1000000;
   internal static inline final MAX_CELL_BYTES:Int = 100000;
   internal static inline final MAX_PROJECT_BYTES:Int = 2000000;
-  internal static inline final MAX_EXTENSIONS_BYTES:Int = 4000000;
+  internal static inline final MAX_EXTENSIONS_BYTES:Int = 12000000;
   internal static inline final MAX_PRINTING_HEADER_BYTES:Int = 1000000;
   internal static inline final MAX_PRINTING_SOURCE_BYTES:Int = 40000000;
-  internal static inline final MAX_WIRE_CUTTING_BYTES:Int = 8000000;
   internal static inline final MAX_OPAQUE_BYTES:Int = 16000000;
 
   public static function encode(data:SceneArtifactData):Bytes return write(data, false);
@@ -175,9 +174,6 @@ class SceneArtifactCodec {
     final printingSource = requireSize(printing == null ? Bytes.alloc(0) : Bytes.ofString(printing.source),
       MAX_PRINTING_SOURCE_BYTES,
       "Scene artifact print job is too large");
-    final wireCutting = requireSize(data.wireCutting == null ? Bytes.alloc(0) : MessagePack.encode(data.wireCutting),
-      MAX_WIRE_CUTTING_BYTES,
-      "Scene artifact wire-cutting job is too large");
 
     final sections:Array<Bytes> = [
       assemblyDefinition,
@@ -196,8 +192,7 @@ class SceneArtifactCodec {
       project,
       extensions,
       printingHeader,
-      printingSource,
-      wireCutting
+      printingSource
     ];
     var length = 24 + unitText.length;
     for (section in sections) length += 4 + section.length;
@@ -255,7 +250,7 @@ class SceneArtifactCodec {
           != null,
         physicalInertia: physicalInertia
       });
-      length += 250 + finish.length + materialId.length + materialSpec.length + id.length + name.length
+      length += 251 + finish.length + materialId.length + materialSpec.length + id.length + name.length
         + part.vertices.length + part.normals.length + part.indices.length
         + (part.edgeSegments == null ? 0 : part.edgeSegments.length)
         + (part.edgeIds == null ? 0 : part.edgeIds.length)
@@ -308,6 +303,7 @@ class SceneArtifactCodec {
         offset += 8;
       }
       result.set(offset++, part.closed == true ? 1 : 0);
+      result.set(offset++, part.comparisonTarget == true ? 1 : 0);
       offset = putInt(result, offset, part.vertexCount);
       offset = putInt(result, offset, part.indexCount);
       offset = putInt(result, offset, part.faceRanges.length);
@@ -519,7 +515,7 @@ private class SceneArtifactReader {
       if (!has(8)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
       final density = readDoubleUnchecked();
       final materialSpec = readText()?;
-      if (!has(8 + 24 + 72 + 8 + 1 + 72 + 1 + 16))
+      if (!has(8 + 24 + 72 + 8 + 1 + 72 + 1 + 1 + 16))
         return Err(MalformedData("Scene artifact has an invalid buffer length"));
       final volume = readDoubleUnchecked();
       final center = [for (_ in 0...3) readDoubleUnchecked()];
@@ -531,6 +527,9 @@ private class SceneArtifactReader {
       final physicalInertiaKgM2 = [for (_ in 0...9) readDoubleUnchecked()];
       final closed = source.get(offset++);
       if (closed != 0 && closed != 1) return Err(MalformedData("Invalid closed mesh declaration"));
+      final comparisonTarget = source.get(offset++);
+      if (comparisonTarget != 0 && comparisonTarget != 1)
+        return Err(MalformedData("Invalid comparison target declaration"));
       final vertexCount = readIntUnchecked();
       final indexCount = readIntUnchecked();
       final rangeCount = readIntUnchecked();
@@ -575,6 +574,7 @@ private class SceneArtifactReader {
         };
       final part:SceneArtifactPart = {
         closed: closed == 1,
+        comparisonTarget: comparisonTarget == 1,
         threads: threads,
         details: details,
         id: id,
@@ -760,14 +760,6 @@ private class SceneArtifactReader {
       };
     }
 
-    final wireBytes = readChunk(SceneArtifactCodec.MAX_WIRE_CUTTING_BYTES, "wire-cutting job")?;
-    final wireCutting:Null<SceneWireCutting> = wireBytes.length == 0
-      ? null
-      : switch MessagePack.decode<SceneWireCutting>(wireBytes) {
-        case Ok(value): value;
-        case Err(error): return Err(CorruptWire("wire-cutting job", error));
-      };
-
     if (offset != source.length) return Err(MalformedData("Scene artifact contains trailing data"));
     final result:SceneArtifactData = {
       metresPerUnit: metresPerUnit,
@@ -788,8 +780,7 @@ private class SceneArtifactReader {
       signals: signals,
       project: project,
       extensions: extensions,
-      printing: printing,
-      wireCutting: wireCutting
+      printing: printing
     };
     try {
       SceneArtifactValidator.validateHeader(result);

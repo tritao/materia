@@ -322,6 +322,6 @@ class ExtrusionFrameEditing {
 
   static function generated(frame:ExtrusionFrameBuilder):{scene:GeneratedAssemblyScene, bytes:Int} {
     final bytes = SceneArtifact.encode(frame.artifact());
-    return {scene: ProjectArtifactLoader().load(bytes), bytes: bytes.length};
+    return {scene: ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(bytes), bytes: bytes.length};
   }
 }

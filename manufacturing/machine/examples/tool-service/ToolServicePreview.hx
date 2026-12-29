@@ -358,8 +358,7 @@ class ToolServicePreview {
           controllers: scene.controllers,
           signals: scene.signals,
           project: scene.project,
-          printing: scene.printing,
-          wireCutting: scene.wireCutting
+          printing: scene.printing
         };
         std.fs.Files.write(directory + "/cobot-service.mtrg", SceneArtifact.encode(scene)).unwrap();
         std.fs.Files.write(directory + "/wrist-service.mtrg", wristScene(scene)).unwrap();

@@ -140,8 +140,7 @@ class BendingControllers extends MachineAssembly {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     PressBrakePreview.applyDriveJerk(scene, press, "press/");
     BendingCellMotion.configure(definition, "arm/");
@@ -191,8 +190,7 @@ class BendingControllers extends MachineAssembly {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     SceneArtifact.assignToolControllers(scene);
     return scene;

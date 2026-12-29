@@ -574,8 +574,7 @@ class DhGripperPreview {
         controllers: scene.controllers,
         signals: scene.signals,
         project: scene.project,
-        printing: scene.printing,
-        wireCutting: scene.wireCutting
+        printing: scene.printing
       };
       std.fs.Files.write(directory() + '/build/$prefix-opening-$opening.mtrg',
         SceneArtifact.encode(updatedScene)).unwrap();

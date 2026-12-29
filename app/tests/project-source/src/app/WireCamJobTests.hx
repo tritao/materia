@@ -7,6 +7,7 @@ import materia.machine.process.foam.WireCutEnvironment;
 import materia.machine.testing.FoamCutterFixture;
 import materia.machine.testing.FoamCutterJobsFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.machine.ui.SceneArtifactValidators;
 import materia.project.scene.ProjectVariants;
 import materia.sim.runtime.ProjectWireCutSource;
 import materia.spatial.Vec3;
@@ -54,7 +55,7 @@ class WireCamJobTests {
     ]) {
       check(ProjectVariants.entrypoint(manifest, fixture.name) == fixture.name,
         "selected CAM variant resolves its authored entrypoint");
-      final generated = ProjectArtifactLoader().load(fixture.make());
+      final generated = ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(fixture.make());
       final document = ProjectDocumentSession(false);
       defer document.dispose();
       document.openGeneratedProject(generated, null);

@@ -41,7 +41,8 @@ class RecipeDocuments {
       try {
         final settings = ExtrusionFrameSettings.read(frameRecipe);
         final next = settings != null
-          ? ProjectArtifactLoader().load(SceneArtifact.encode(settings.artifact())) : generated;
+          ? ProjectArtifactLoader(validators: SceneArtifactValidators.all())
+          .load(SceneArtifact.encode(settings.artifact())) : generated;
         MachineKitRecipes.forget(frameRecipe);
         frameRecipe.close();
         return next;

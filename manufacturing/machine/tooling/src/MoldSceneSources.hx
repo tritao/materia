@@ -177,8 +177,7 @@ class MoldSceneSources {
       controllers: data.controllers,
       signals: data.signals,
       project: {dynamicParts: [], motions: [], sources: {features: features, members: members}},
-      printing: data.printing,
-      wireCutting: data.wireCutting
+      printing: data.printing
     };
   }
 }

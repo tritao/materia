@@ -17,7 +17,7 @@ class SceneArtifactMotionValidator {
     if (guard != null) {
       if (motion.program != null || motion.digitalProgram != null
         || motion.pressBrake != null || motion.virtualDevice == true || data.machining != null || data.printing != null
-        || data.wireCutting != null || data.missions != null) {
+        || data.missions != null) {
         throw "Enclosure guard currently requires exclusive hobber/door execution ownership";
       }
       if (!joints.contains(guard.doorJoint)
@@ -78,7 +78,7 @@ class SceneArtifactMotionValidator {
       }
       if (motion.program != null || motion.digitalProgram != null
         || motion.pressBrake != null || motion.virtualDevice == true || data.machining != null
-        || data.printing != null || data.wireCutting != null
+        || data.printing != null
         || data.missions != null) {
         throw "Hobbing requires exclusive machine-program ownership";
       }

@@ -9,6 +9,7 @@ import materia.machine.process.foam.WireCutSessionProvider;
 import materia.machine.process.foam.WireCuttingStock.WireStock;
 import materia.machine.testing.FoamCutterJobsFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.machine.ui.SceneArtifactValidators;
 import materia.robot.world.RobotWorld;
 import materia.stock.StockAxis;
 import materia.stock.StockComparison;
@@ -47,14 +48,14 @@ class WireCamPlayerTests {
   }
 
   public static function star(_root:String):Void play("star",
-    ProjectArtifactLoader().load(FoamCutterJobsFixture.star()));
+    ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(FoamCutterJobsFixture.star()));
   public static function wing(_root:String):Void play("wing",
-    ProjectArtifactLoader().load(FoamCutterJobsFixture.wing()));
+    ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(FoamCutterJobsFixture.wing()));
 
   /** The canonical project gate runs both selectable CAM entries in-process. */
   public static function project(_root:String):Void {
-    play("star", ProjectArtifactLoader().load(FoamCutterJobsFixture.star()));
-    play("wing", ProjectArtifactLoader().load(FoamCutterJobsFixture.wing()));
+    play("star", ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(FoamCutterJobsFixture.star()));
+    play("wing", ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(FoamCutterJobsFixture.wing()));
   }
 
   /**

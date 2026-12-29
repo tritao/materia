@@ -1,6 +1,5 @@
 package app.headless;
 
-import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.scene.CadPreviewGeometry;
 import materia.assembly.AssemblyBodies;
@@ -13,6 +12,9 @@ import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensionValidator;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
+import materia.toolpath.foam.WireCuttingArtifact;
 import materia.material.MaterialLibrary;
 import materia.scene.GeometryData;
 import materia.process.foam.StockSource;
@@ -37,7 +39,11 @@ private typedef ArtifactIndexedMesh = {positions:Array<Float>, indices:Array<Int
 class ProjectArtifactLoader {
   final cache:Null<PreparedSceneCaches.PreparedSceneCacheContext>;
   final programReader:Null<(String) -> Bytes>;
-  public function new(?cache:PreparedSceneCaches.PreparedSceneCacheContext, ?programReader:(String) -> Bytes) {
+  final validators:Null<Array<SceneArtifactExtensionValidator>>;
+  /** `validators` check the extension records of the artifacts loaded; without them none are checked. */
+  public function new(?cache:PreparedSceneCaches.PreparedSceneCacheContext, ?programReader:(String) -> Bytes,
+      ?validators:Array<SceneArtifactExtensionValidator>) {
+    this.validators = validators;
     this.cache = cache;
     this.programReader = programReader;
   }
@@ -62,7 +68,7 @@ class ProjectArtifactLoader {
     control?.throwIfCancelled();
     control?.phase("Decoding the artifact");
     final artifact = SceneArtifact.decodeView(snapshot);
-    SheetBendingArtifact.validate(artifact);
+    SceneArtifactExtensions.validateWith(artifact, validators);
     control?.phase("Hashing the artifact");
     final artifactHash = PreparedProjectCache.hex(Sha256.digest(snapshot));
     control?.phase("Setting up the assembly");
@@ -353,7 +359,7 @@ class ProjectArtifactLoader {
 
   static function wireCutJob(artifact:SceneArtifactData,
       definition:Null<materia.assembly.AssemblyDefinition>, scale:Float):Null<WireCutJob> {
-    final job = artifact.wireCutting;
+    final job = WireCuttingArtifact.wireCutting(artifact.extensions);
     if (job == null) return null;
     final target = job.program.target;
     return {

@@ -43,8 +43,7 @@ class ScrewdrivingOnePreviewFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     SceneArtifact.assignToolControllers(scene);
     final job = ScrewdrivingScene.fromFastening(cell.work,
@@ -101,8 +100,7 @@ class ScrewdrivingOnePreviewFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     scene = materia.project.SceneOccurrences.remove(scene, ["presenter/screw"]);
     flat = scene.assemblyDefinition ?? throw Exception("Drive-one scene lost its assembly");
@@ -191,8 +189,7 @@ class ScrewdrivingOnePreviewFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     return scene;
   }

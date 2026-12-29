@@ -7,12 +7,12 @@ import materia.motion.kinematics.WireSetKinematics;
 import materia.process.foam.WireFoamThermalModel;
 import materia.process.foam.WireSupplyPlant;
 import materia.process.foam.WireThermalSpec;
-import materia.project.SceneWireCutting;
 import materia.robot.simulation.VirtualHeaters.HeaterSetup;
 import materia.robot.simulation.VirtualHeaters.HeaterTuning;
 import materia.robot.tool.HeaterChannels;
 import materia.spatial.Vec3;
 import materia.toolpath.foam.HotWireMaterial;
+import materia.toolpath.foam.SceneWireCutting;
 import materia.toolpath.setup.WireFrame;
 
 /**

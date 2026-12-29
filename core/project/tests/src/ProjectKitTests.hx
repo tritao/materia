@@ -23,7 +23,6 @@ class ProjectKitTests {
     SceneMachineTests.machineMetadata();
     SceneMachineTests.machining();
     SceneMachineTests.printing();
-    ProjectKitTestSupport.assertions += SceneWireCuttingTests.run();
     SceneMissionTests.mobileBase();
     SceneMissionTests.toolChangerMission();
     SceneMissionTests.perControllerPrograms();

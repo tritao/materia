@@ -209,8 +209,7 @@ class ScrewdrivingScene {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     stagedScene = materia.project.SceneOccurrences.remove(stagedScene, removed);
     final previous = stagedScene.assemblyState;
@@ -245,8 +244,7 @@ class ScrewdrivingScene {
       controllers: stagedScene.controllers,
       signals: stagedScene.signals,
       project: stagedScene.project,
-      printing: stagedScene.printing,
-      wireCutting: stagedScene.wireCutting
+      printing: stagedScene.printing
     };
   }
 }

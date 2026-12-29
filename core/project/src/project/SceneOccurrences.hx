@@ -106,8 +106,7 @@ class SceneOccurrences {
       controllers: scene.controllers,
       signals: scene.signals,
       project: nextProject,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
   }
 }

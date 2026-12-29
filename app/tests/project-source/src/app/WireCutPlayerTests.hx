@@ -14,18 +14,20 @@ import materia.machine.process.foam.WireGuideObserver;
 import materia.machine.testing.FoamCutterFixture;
 import materia.machine.testing.FoamCutterHeatingFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.machine.ui.SceneArtifactValidators;
 import materia.motion.robot.WireAxisKinematics;
 import materia.process.foam.WireCutJob;
 import materia.process.foam.WireFoamThermalModel;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SimulationAssemblyParts;
 import materia.project.SceneArtifact;
-import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.ProjectSessionBuildContext;
 import materia.sim.runtime.ProjectWireCutSource;
 import materia.stock.StockAxis;
 import materia.toolpath.foam.HotWireMaterial;
+import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
+import materia.toolpath.foam.WireCuttingArtifact;
 import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
 import std.fs.Files;
@@ -104,16 +106,16 @@ class WireCutPlayerTests {
     final program = hot
       ? 'G21 G90 G54\nM3 S$hotS\nG4 P$preheat\nG1 X1100 Y350 Z1100 A350 F6000\nG1 X1100 Y50 Z1100 A50 F6000\nG1 X1400 Y50 Z1400 A50 F300\nG1 X1400 Y350 Z1400 A350 F6000\nG4 P1\nM5\nM2\n'
       : "G21 G90 G54\nM3 S100\nG4 P1\nG1 X900 Y350 Z900 A350 F6000\nG4 P1\nM5\nM2\n";
-    data.wireCutting = FoamCutterHeatingFixture.sceneJob(cutter, program, ["foam"], 0.5,
+    final job = FoamCutterHeatingFixture.sceneJob(cutter, program, ["foam"], 0.5,
       WireFoamThermalModel(0.2, 160, true));
     final targetShape = hot ? Part.box(100, 200, 50) : Part.box(80, 180, 80);
     data.parts.push(AssemblyPreview.part("wire-target", "Target", targetShape, "eps", {deflection: 0.01}));
+    data.parts[data.parts.length - 1].comparisonTarget = true;
     targetShape.close();
-    final job = data.wireCutting;
-    if (job == null) throw "Wire job disappeared";
     job.program.target = "wire-target";
     job.supply.heater = "cut-power";
-    final generated = ProjectArtifactLoader().load(SceneArtifact.encode(data));
+    data.extensions = (data.extensions ?? []).concat([WireCuttingArtifact.wireExtension(job)]);
+    final generated = ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(SceneArtifact.encode(data));
     final document = ProjectDocumentSession(false);
     document.openGeneratedProject(generated, null);
     check(WireCutJobCapability.of(document.surfaces.machine) != null,

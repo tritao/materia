@@ -387,7 +387,7 @@ class WireCuttingStock implements std.Disposable {
    */
   public private(set) var contactLengths:Array<Float> = [];
   public private(set) var exposureMargin:Float = 0;
-  final job:materia.project.SceneWireCutting;
+  final job:materia.toolpath.foam.SceneWireCutting;
   internal var lastMaterialBounds:Null<Array<Float>> = null;
   final tool = Tool(0, 0, 0.0001);
   final initial:Array<WireStockInitial> = [];

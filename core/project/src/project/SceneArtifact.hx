@@ -96,7 +96,7 @@ enum abstract SceneArtifactScrewEngagementMode(String) from String to String {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-  public static inline final VERSION:Int = 54;
+  public static inline final VERSION:Int = 55;
   public static inline final MAX_BYTES:Int = 150000000;
   /**
    * Assembly definition and state records grow with the assembly, about 1.8 kB per occurrence (a 2000-part sheet router

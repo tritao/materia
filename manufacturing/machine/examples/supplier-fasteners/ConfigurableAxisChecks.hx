@@ -209,8 +209,7 @@ class ConfigurableAxisChecks {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     std.fs.Files.write(output + "extended-300.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.assembly.json", secondSaved).unwrap();
@@ -269,8 +268,7 @@ class ConfigurableAxisChecks {
       controllers: secondScene.controllers,
       signals: secondScene.signals,
       project: secondScene.project,
-      printing: secondScene.printing,
-      wireCutting: secondScene.wireCutting
+      printing: secondScene.printing
     };
     std.fs.Files.write(output + "stepperonline-300.mtrg", SceneArtifact.encode(secondScene)).unwrap();
     final exportState = AssemblyState(secondLoaded.definition());

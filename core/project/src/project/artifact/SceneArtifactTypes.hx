@@ -7,7 +7,6 @@ import materia.project.Appearance;
 import materia.project.CabinetKind;
 import materia.project.SceneArtifactExtension;
 import materia.project.SceneSourceMap;
-import materia.project.SceneWireCutting;
 import materia.project.SurfaceDetailRenderData;
 import materia.project.ThreadRenderData;
 import materia.project.artifact.SceneArtifactMissionTypes;
@@ -30,6 +29,8 @@ typedef SceneArtifactPart = {
   var name:String;
   /** Explicit closed solid boundary; undeclared meshes never receive section caps. */
   @:optional var closed:Bool;
+  /** Reference geometry a process is compared against: never rendered or simulated as a physical body. */
+  @:optional var comparisonTarget:Bool;
   var red:Float;
   var green:Float;
   var blue:Float;
@@ -105,8 +106,6 @@ typedef SceneArtifactData = {
   @:optional var project:SceneArtifactProject;
   /** A print job the generator made for its own printer; see SceneArtifactPrinting. */
   @:optional var printing:SceneArtifactPrinting;
-  /** Four-axis sensorless hot-wire process; exclusive execution ownership. */
-  @:optional var wireCutting:SceneWireCutting;
 }
 
 @:wire typedef SceneArtifactCellController = {

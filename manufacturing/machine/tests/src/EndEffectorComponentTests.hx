@@ -423,8 +423,7 @@ class EndEffectorComponentTests {
       controllers: baseGripperArtifact.controllers,
       signals: baseGripperArtifact.signals,
       project: baseGripperArtifact.project,
-      printing: baseGripperArtifact.printing,
-      wireCutting: baseGripperArtifact.wireCutting
+      printing: baseGripperArtifact.printing
     };
     final restoredGripper = SceneArtifact.decode(SceneArtifact.encode(gripperArtifact));
     final restoredTools = restoredGripper.robotTools;

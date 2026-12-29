@@ -52,8 +52,7 @@ class MillProject {
         dynamicParts: baseProject.dynamicParts,
         motions: baseProject.motions
       },
-      printing: data.printing,
-      wireCutting: data.wireCutting
+      printing: data.printing
     };
     return SceneArtifact.encode(updatedData);
   }
@@ -126,8 +125,7 @@ class MillProject {
         dynamicParts: baseProject.dynamicParts,
         motions: baseProject.motions
       },
-      printing: data.printing,
-      wireCutting: data.wireCutting
+      printing: data.printing
     };
     return SceneArtifact.encode(updatedData);
   }
@@ -164,8 +162,7 @@ class MillProject {
       controllers: data.controllers,
       signals: data.signals,
       project: data.project,
-      printing: data.printing,
-      wireCutting: data.wireCutting
+      printing: data.printing
     };
     return SceneArtifact.encode(updatedData);
   }

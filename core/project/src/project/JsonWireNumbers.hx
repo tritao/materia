@@ -4,7 +4,7 @@ import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /** Preserve JSON numbers before haxeon's integer-token parser can truncate them to Int32. */
-class SceneWireJson {
+class JsonWireNumbers {
   public static function preserveNumbers(source:String):String {
     final bytes = source.utf8Bytes();
     final len = bytes.length;

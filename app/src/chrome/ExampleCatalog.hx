@@ -5,6 +5,7 @@ import app.persistence.ExampleCatalogData;
 import app.persistence.ExampleCatalogData.ExampleCategory;
 import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.project.ExampleLoadJob;
+import materia.machine.ui.SceneArtifactValidators;
 import materia.project.scene.RepositoryFiles;
 #if wasm
 import app.project.BrowserExamples;
@@ -90,7 +91,8 @@ class ExampleCatalog {
   public static function open(app:EditorAppHost, entry:ExampleEntry):Void {
     switch (entry.kind) {
       case Project(path):
-        finish(app, entry, ProjectSourceLoader.load(RepositoryFiles.resolve(path), null, null, entry.variantId));
+        finish(app, entry, ProjectSourceLoader.load(RepositoryFiles.resolve(path), null, null, entry.variantId, null,
+          SceneArtifactValidators.all()));
         return;
       case DocumentProject(path):
         final resolved = RepositoryFiles.resolve(path);

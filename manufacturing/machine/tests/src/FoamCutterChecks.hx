@@ -12,7 +12,7 @@ import materia.machine.testing.FoamCutterHeatingFixture;
 import materia.machine.testing.FoamCutterJobsFixture;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.project.SceneArtifact;
-import materia.project.SceneWireCutting.SceneWireCuttingCodec;
+import materia.toolpath.foam.WireCuttingArtifact;
 import materia.toolpath.path.HeatSetpoint;
 
 /** What `FoamCutterChecks.frameStudy` found: the cut's worst movement under the wires' pull and its parts, mm, and the column's first mode. */
@@ -225,9 +225,9 @@ class FoamCutterChecks {
       {name: "wing", bytes: FoamCutterJobsFixture.wing()}
     ]) {
       final decoded = SceneArtifact.decode(entry.bytes);
-      final job = decoded.wireCutting;
+      final job = WireCuttingArtifact.wireCutting(decoded.extensions);
       if (job == null) throw 'Foam cutter ${entry.name} preview has no wire-cutting job';
-      SceneWireCuttingCodec.validate(job, decoded);
+      WireCuttingArtifact.validate(decoded);
     }
     // The frame by numbers: within budget as built, and a deliberately undersized column fails naming its bend.
     final study = frameStudy(cutter);

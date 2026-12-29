@@ -5,13 +5,14 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
 import materia.cad.cache.DiskStore;
 import materia.cad.modeling.AssemblyState;
-import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;
 import materia.project.LaunchPaths;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensionValidator;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.project.scene.PreparedSceneCaches;
 import materia.project.scene.ProjectLoadControl;
 import materia.project.scene.ProjectVariants;
@@ -65,16 +66,20 @@ class MateriaProjectRunner {
     };
   }
 
-  public static function load(projectPath:String):Array<SceneObjectData> return loadProject(projectPath).objects;
+  public static function load(projectPath:String,
+      ?validators:Array<SceneArtifactExtensionValidator>):Array<SceneObjectData>
+    return loadProject(projectPath, null, null, null, null, validators).objects;
 
   public static function loadProject(projectPath:String,
       ?recipeDocument:String,
       ?control:ProjectLoadControl,
-      ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene {
+      ?variantId:String, ?snapshot:ProjectManifestSnapshot,
+      ?validators:Array<SceneArtifactExtensionValidator>):GeneratedAssemblyScene {
     final manifest = snapshot ?? ProjectManifestSnapshot(LaunchPaths.existing(projectPath));
     final manifestPath = manifest.path;
     final root = manifest.generator;
-    final scene = loadGeneratedProject(projectPath, recipeDocument, control, variantId, manifest);
+    final scene = loadGeneratedProject(projectPath, recipeDocument, control, variantId, manifest,
+      validators);
     final selected = ProjectVariants.selected(root, variantId);
     scene.projectVariant = selected?.id;
     final motion = motionDocument(manifestPath, root);
@@ -150,17 +155,22 @@ class MateriaProjectRunner {
   static function loadGeneratedProject(projectPath:String,
       ?recipeDocument:String,
       ?control:ProjectLoadControl,
-      ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene {
-    return previewRecords(generateArtifact(projectPath, recipeDocument, control, variantId, snapshot),
+      ?variantId:String, ?snapshot:ProjectManifestSnapshot,
+      ?validators:Array<SceneArtifactExtensionValidator>):GeneratedAssemblyScene {
+    return previewRecords(generateArtifact(projectPath, recipeDocument, control, variantId, snapshot, validators),
       control,
-      ProjectSourceLoader.programReader(projectPath));
+      ProjectSourceLoader.programReader(projectPath), validators);
   }
 
-  /** Produces geometry bytes; external program paths remain relative to the source project. */
+  /**
+   * Produces geometry bytes; external program paths remain relative to the source project. `validators` check the
+   * artifact's extension records, as `ProjectArtifactLoader` describes.
+   */
   public static function generateArtifact(projectPath:String,
       ?recipeDocument:String,
       ?control:ProjectLoadControl,
-      ?variantId:String, ?snapshot:ProjectManifestSnapshot):Bytes {
+      ?variantId:String, ?snapshot:ProjectManifestSnapshot,
+      ?validators:Array<SceneArtifactExtensionValidator>):Bytes {
     final manifestPath = LaunchPaths.existing(projectPath);
     if (!Files.metadata(manifestPath).isOk()
       || (switch Files.metadata(manifestPath) {
@@ -205,7 +215,7 @@ class MateriaProjectRunner {
     final key = if (store == null) null else plan.identity + "\n"
       + (if (recipeDocument == null) "" else CanonicalJson.digestText(recipeDocument));
     // `MATERIA_CACHE_VERIFY=1` regenerates even a cached output and compares, which is the check that it is deterministic.
-    final stored = store == null || key == null ? null : readCachedArtifact(store, key, control);
+    final stored = store == null || key == null ? null : readCachedArtifact(store, key, control, validators);
     if (stored != null && !DiskStore.verifying()) return stored;
     final temporaryRoot =
       Environment.temporaryDirectory().join("materia-project-" + Environment.id() + "-"
@@ -236,7 +246,7 @@ class MateriaProjectRunner {
       final result = readBytes(artifactFile);
       println('Materia project: received binary geometry artifact (${result.length} bytes)');
       control?.phase("Reading the geometry");
-      SheetBendingArtifact.validate(SceneArtifact.decodeView(result));
+      SceneArtifactExtensions.validateWith(SceneArtifact.decodeView(result), validators);
       records = result;
       if (store != null && key != null) {
         if (stored != null
@@ -419,15 +429,15 @@ class MateriaProjectRunner {
       controllers: artifact.controllers,
       signals: artifact.signals,
       project: project,
-      printing: artifact.printing,
-      wireCutting: artifact.wireCutting
+      printing: artifact.printing
     };
   }
 
   /** Resolves source-only runtime settings into a self-contained downloadable artifact. */
-  public static function exportArtifact(projectPath:String, ?variantId:String):Bytes {
+  public static function exportArtifact(projectPath:String, ?variantId:String,
+      ?validators:Array<SceneArtifactExtensionValidator>):Bytes {
     final path = LaunchPaths.existing(projectPath);
-    var artifact = SceneArtifact.decodeView(generateArtifact(path, null, null, variantId));
+    var artifact = SceneArtifact.decodeView(generateArtifact(path, null, null, variantId, null, validators));
     final manifest = ProjectVariants.parse(FileAccess.readText(path));
     final selected = ProjectVariants.selected(manifest, variantId);
     final motion = motionDocument(path, manifest);
@@ -440,9 +450,10 @@ class MateriaProjectRunner {
   }
 
   /** The artifact remains small; preserve the program's relative path when writing these files. */
-  public static function exportArtifactBundle(projectPath:String, ?variantId:String):Map<String, Bytes> {
+  public static function exportArtifactBundle(projectPath:String, ?variantId:String,
+      ?validators:Array<SceneArtifactExtensionValidator>):Map<String, Bytes> {
     final path = LaunchPaths.existing(projectPath);
-    final bytes = generateArtifact(path, null, null, variantId);
+    final bytes = generateArtifact(path, null, null, variantId, null, validators);
     var artifact = SceneArtifact.decodeView(bytes);
     final files = Map<String, Bytes>();
     final job = artifact.machining;
@@ -459,7 +470,7 @@ class MateriaProjectRunner {
       artifact = mergeProjectSettings(artifact, manifest, selected, motion);
       files.set("preview.mtrg", SceneArtifact.encode(artifact));
     } else {
-      files.set("preview.mtrg", exportArtifact(path, variantId));
+      files.set("preview.mtrg", exportArtifact(path, variantId, validators));
     }
     return files;
   }
@@ -481,13 +492,14 @@ class MateriaProjectRunner {
   }
 
   /** The kept output for `key` when the files its run read are unchanged, else null (a damaged one is dropped). */
-  static function readCachedArtifact(store:DiskStore, key:String, control:Null<ProjectLoadControl>):Null<Bytes> {
+  static function readCachedArtifact(store:DiskStore, key:String, control:Null<ProjectLoadControl>,
+      validators:Null<Array<SceneArtifactExtensionValidator>>):Null<Bytes> {
     final cached = store.read(outputKey(key));
     if (cached == null) return null;
     control?.phase("Reading the cached build");
     try {
       if (cached.length > MAX_OUTPUT_BYTES) throw "Cached artifact is too large";
-      SheetBendingArtifact.validate(SceneArtifact.decodeView(cached));
+      SceneArtifactExtensions.validateWith(SceneArtifact.decodeView(cached), validators);
     } catch (_:Exception) {
       control?.throwIfCancelled();
       store.remove(outputKey(key));
@@ -627,9 +639,9 @@ class MateriaProjectRunner {
   #end
 
   static function previewRecords(snapshot:Bytes, ?control:ProjectLoadControl,
-      ?programReader:(String) -> Bytes):GeneratedAssemblyScene return ProjectArtifactLoader(PreparedSceneCaches.current(),
-    programReader).load(snapshot,
-    control);
+      ?programReader:(String) -> Bytes,
+      ?validators:Array<SceneArtifactExtensionValidator>):GeneratedAssemblyScene
+    return ProjectArtifactLoader(PreparedSceneCaches.current(), programReader, validators).load(snapshot, control);
 
   /** Re-evaluate generated occurrence placements for a project-owned configuration. */
   public static function evaluateAssemblyState(generated:GeneratedAssemblyScene,

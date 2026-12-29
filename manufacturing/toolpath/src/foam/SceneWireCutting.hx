@@ -1,8 +1,9 @@
-package materia.project;
+package materia.toolpath.foam;
 
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.CabinetKind;
+import materia.project.JsonWireNumbers;
 import materia.project.SceneArtifact.SceneArtifactController;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPlace;
@@ -127,7 +128,7 @@ class SceneWireCuttingCodec {
   public static function encode(job:SceneWireCutting):String return JsonWire.encode(job);
 
   public static function decode(encoded:String):SceneWireCutting {
-    final source = SceneWireJson.preserveNumbers(encoded);
+    final source = JsonWireNumbers.preserveNumbers(encoded);
     final result:SceneWireCutting = switch JsonWire.decode<SceneWireCutting>(source) {
       case Ok(value): value;
       case Err(error): throw WireFailure(error);
@@ -154,13 +155,14 @@ class SceneWireCuttingCodec {
     }
     final canonicalSupply = childField(outputRoot, "supply");
     final rawSupply = childField(inputRoot, "supply");
-    if (rawSupply != null && canonicalSupply != null) SceneWireJson.integerFields(rawSupply, canonicalSupply, ["slot"]);
+    if (rawSupply != null && canonicalSupply != null)
+      JsonWireNumbers.integerFields(rawSupply, canonicalSupply, ["slot"]);
     final canonicalProgram = childField(outputRoot, "program");
     final rawProgram = childField(inputRoot, "program");
     final canonicalController = childField(canonicalProgram, "controller");
     final rawController = childField(rawProgram, "controller");
     if (rawController != null && canonicalController != null)
-      SceneWireJson.integerFields(rawController, canonicalController, ["stepTickHz"]);
+      JsonWireNumbers.integerFields(rawController, canonicalController, ["stepTickHz"]);
     return result;
   }
 

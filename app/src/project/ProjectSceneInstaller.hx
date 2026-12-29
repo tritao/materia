@@ -16,6 +16,7 @@ import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
 import materia.machine.ui.ExtrusionFrameEditing.ResizedFramePayload;
 import materia.machine.ui.ProcessJobCapabilities;
 import materia.machine.ui.RecipeDocuments;
+import materia.machine.ui.SceneArtifactValidators;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
 import materia.project.scene.SceneObjectData;
@@ -168,7 +169,8 @@ class ProjectSceneInstaller {
       ?snapshot:ProjectManifestSnapshot):Void {
     final opened = ProjectMaterializer.open(absolute, root, project, materials, {
       snapshot: snapshot,
-      recipes: RecipeDocuments.materializerReconciler()
+      recipes: RecipeDocuments.materializerReconciler(),
+      validators: SceneArtifactValidators.all()
     });
     final generated = opened.content.generated;
     final stateRecord = opened.content.assemblyState;
@@ -249,7 +251,7 @@ class ProjectSceneInstaller {
       encodedRecipe:Null<String>,
       saved:ProjectSaveData):Void {
     final next = ProjectMaterializer.regenerate(reference, encodedRecipe, saved, session.authoredPresentation,
-      session.customMaterials);
+      session.customMaterials, SceneArtifactValidators.all());
     final generated = next.generated;
     // Refuse a rebuild that does not fit before the scene changes.
     final nextState = generated.assemblyDefinition == null

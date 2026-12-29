@@ -33,9 +33,7 @@ class ProjectScenePreparation {
         for (entry in artifact.machining.targets) targets.set(entry.part, true);
       }
     }
-    final wire = artifact.wireCutting;
-    if (wire != null && wire.program.target != null) targets.set(wire.program.target, true);
-    return [for (part in artifact.parts) if (!targets.exists(part.id)) part];
+    return [for (part in artifact.parts) if (part.comparisonTarget != true && !targets.exists(part.id)) part];
   }
 
   public static function prepare(components:Array<SceneArtifactPart>,

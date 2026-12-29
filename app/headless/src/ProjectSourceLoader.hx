@@ -4,6 +4,7 @@ import app.headless.MateriaProjectRunner.ProjectExecutionRequirement;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ScenePaths;
 import materia.project.FileAccess;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensionValidator;
 import materia.project.scene.PreparedSceneCaches;
 import materia.project.scene.ProjectLoadControl;
 import std.bytes.Bytes;
@@ -44,8 +45,10 @@ class ProjectSourceLoader {
 
   public static function load(path:String,
       ?recipeDocument:String, ?control:ProjectLoadControl, ?variantId:String,
-      ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene {
-    if (!isPrebuilt(path)) return MateriaProjectRunner.loadProject(path, recipeDocument, control, variantId, snapshot);
+      ?snapshot:ProjectManifestSnapshot,
+      ?validators:Array<SceneArtifactExtensionValidator>):GeneratedAssemblyScene {
+    if (!isPrebuilt(path))
+      return MateriaProjectRunner.loadProject(path, recipeDocument, control, variantId, snapshot, validators);
     if (recipeDocument
       != null) {
       throw "A prebuilt project cannot regenerate its geometry; open its source project to edit the recipe";
@@ -64,7 +67,8 @@ class ProjectSourceLoader {
       throw "Project artifact is missing or too large";
     }
     final bytes = FileAccess.read(path);
-    final generated = ProjectArtifactLoader(PreparedSceneCaches.current(), programReader(path)).load(bytes, control);
+    final generated = ProjectArtifactLoader(PreparedSceneCaches.current(), programReader(path), validators).load(bytes,
+      control);
     if (variantId != null && generated.projectVariant
       != variantId) {
       throw "A prebuilt artifact cannot select a different source project variant";

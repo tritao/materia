@@ -39,8 +39,7 @@ class RobotArmPreviewFixture {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     return SceneArtifact.encode(scene);
   }

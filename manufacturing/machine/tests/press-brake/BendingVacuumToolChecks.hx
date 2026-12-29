@@ -82,8 +82,7 @@ class BendingVacuumToolChecks {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     final restored = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(scene));
     if (restored.robotTools == null || restored.robotTools.length != 1)

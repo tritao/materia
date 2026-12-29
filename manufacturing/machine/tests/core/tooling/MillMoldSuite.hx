@@ -40,8 +40,7 @@ class MillMoldSuite {
       controllers: baseScene.controllers,
       signals: baseScene.signals,
       project: baseScene.project,
-      printing: baseScene.printing,
-      wireCutting: baseScene.wireCutting
+      printing: baseScene.printing
     };
     final steps = presentation.procedures[0].steps;
     if (steps.length != review.demoldingSteps.length) throw "Casting presentation omitted planned steps";

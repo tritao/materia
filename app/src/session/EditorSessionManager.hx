@@ -3,6 +3,7 @@ package app.session;
 import app.scene.EditorSceneTree;
 import app.viewport.EditorPerspectiveViewport;
 import app.viewport.PresentationViewportController;
+import materia.machine.ui.SceneArtifactValidators;
 
 import app.EditorApp;
 import app.chrome.ProjectBrowserPanel;
@@ -100,7 +101,8 @@ class EditorSessionManager {
       if (hosted) {
         deferredProject = projectPath;
       } else {
-        final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
+        final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant, null,
+          SceneArtifactValidators.all());
         session.openGeneratedProject(generated, projectPath);
       }
     }

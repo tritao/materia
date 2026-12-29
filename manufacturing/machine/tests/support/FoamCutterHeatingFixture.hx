@@ -60,7 +60,7 @@ class FoamCutterHeatingFixture {
       stocks:Array<String>,
       settlingSeconds:Float,
       heatTransfer:WireFoamThermalModel,
-      ?options:WireSceneJobOptions):materia.project.SceneWireCutting {
+      ?options:WireSceneJobOptions):materia.toolpath.foam.SceneWireCutting {
     if (heatTransfer == null) throw "A wire scene needs explicit foam heat-transfer coefficients";
     final target = options?.target;
     final material = options?.material ?? HotWireMaterial.eps();

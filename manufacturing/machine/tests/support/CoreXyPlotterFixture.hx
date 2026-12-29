@@ -390,8 +390,7 @@ class CoreXyPlotterFixture extends AxisBuilder {
       controllers: baseScene.controllers,
       signals: baseScene.signals,
       project: baseScene.project,
-      printing: baseScene.printing,
-      wireCutting: baseScene.wireCutting
+      printing: baseScene.printing
     };
     return SceneArtifact.encode(scene);
   }

@@ -132,8 +132,7 @@ private class OverheadArmSceneFixture extends Gantry {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
     var found = false;

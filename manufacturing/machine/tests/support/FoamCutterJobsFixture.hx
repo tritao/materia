@@ -18,6 +18,7 @@ import materia.project.SceneArtifact;
 import materia.robot.device.DeviceBinding;
 import materia.spatial.Vec3;
 import materia.toolpath.foam.HotWireMaterial;
+import materia.toolpath.foam.WireCuttingArtifact;
 import materia.toolpath.motion.WireBinding;
 import materia.toolpath.setup.Setup;
 import materia.toolpath.setup.SetupStock;
@@ -145,9 +146,11 @@ class FoamCutterJobsFixture {
     });
     scene.parts.push(AssemblyPreview.part("wire-target",
       name == "star" ? "Star prism target" : "NACA 2412 wing target", target, "eps", {deflection: 0.01}));
+    scene.parts[scene.parts.length - 1].comparisonTarget = true;
     final cutting = FoamCutterHeatingFixture.sceneJob(cutter, code, ["foam"], 0.5, heat,
       {target: "wire-target", material: material});
-    return SceneArtifact.encode(AssemblyPreview.withWork(scene, wireCutting: cutting));
+    scene.extensions = (scene.extensions ?? []).concat([WireCuttingArtifact.wireExtension(cutting)]);
+    return SceneArtifact.encode(scene);
   }
 
   public static inline final ASSEMBLY_ID:String = "foam-cutter";

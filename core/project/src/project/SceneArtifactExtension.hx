@@ -1,5 +1,6 @@
 package materia.project;
 
+import materia.project.SceneArtifact.SceneArtifactData;
 import std.bytes.Bytes;
 
 /**
@@ -11,6 +12,13 @@ import std.bytes.Bytes;
   @:id(2) var payload:Bytes;
 }
 
+/**
+ * An extension owner's check of the records it owns, given an artifact whose header the project core has already
+ * validated. It does nothing for an artifact without its records and throws for an invalid one. The artifact codec runs
+ * none of these: whoever loads an artifact passes the validators of the owners it serves.
+ */
+typedef SceneArtifactExtensionValidator = (artifact:SceneArtifactData) -> Void;
+
 /** Identity rules and lookup shared by every extension owner. */
 class SceneArtifactExtensions {
   public static function find(extensions:Null<Array<SceneArtifactExtension>>, id:String):Null<Bytes> {
@@ -19,6 +27,12 @@ class SceneArtifactExtensions {
       if (entry.id == id) return entry.payload;
     }
     return null;
+  }
+
+  public static function validateWith(artifact:SceneArtifactData,
+      validators:Null<Array<SceneArtifactExtensionValidator>>):Void {
+    if (validators == null) return;
+    for (validator in validators) validator(artifact);
   }
 
   public static function validate(extensions:Null<Array<SceneArtifactExtension>>, owner:String):Void {

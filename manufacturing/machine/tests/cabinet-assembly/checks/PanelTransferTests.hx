@@ -49,8 +49,7 @@ class PanelTransferTests {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     final assets = CabinetToolExchange.prepare(updatedScene, CabinetToolSet.cabinetTools());
     final assembly = CabinetBackplateAssembly(assets);

@@ -348,11 +348,11 @@ class SceneScrewDefinition {
   }
   public static function validateWireIntegers(raw:Null<JsonValue>, job:SceneScrew):Void {
     final canonical = JsonText.parse(std.wire.JsonWire.encode(job), "encoded scene screw");
-    SceneWireJson.integerFields(raw, canonical.field("value"), ["hand", "slot"]);
+    JsonWireNumbers.integerFields(raw, canonical.field("value"), ["hand", "slot"]);
   }
   /** Current wire representation only; older scene versions are rejected by SceneArtifact. */
   public static function decode(source:String):SceneScrew {
-    final preserved = SceneWireJson.preserveNumbers(source);
+    final preserved = JsonWireNumbers.preserveNumbers(source);
     final job:SceneScrew = switch std.wire.JsonWire.decode<SceneScrew>(preserved) {
       case Ok(value): value;
       case Err(error): throw WireFailure(error);

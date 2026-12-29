@@ -5,6 +5,7 @@ import app.headless.ProjectSourceLoader;
 import app.persistence.DesignProject;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.SceneCodec;
+import materia.machine.ui.SceneArtifactValidators;
 import materia.project.FileAccess;
 import std.Observable;
 
@@ -160,7 +161,7 @@ class SceneDocumentController implements Observable {
             return;
           }
           install(target -> target.openGeneratedProject(MateriaProjectRunner.loadProject(manifest.path,
-            snapshot: manifest), manifest.path));
+            snapshot: manifest, validators: SceneArtifactValidators.all()), manifest.path));
           installed();
         };
         changed();

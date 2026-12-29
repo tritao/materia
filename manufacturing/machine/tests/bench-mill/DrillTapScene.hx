@@ -93,8 +93,7 @@ class DrillTapScene {
       controllers: data.controllers,
       signals: data.signals,
       project: data.project,
-      printing: data.printing,
-      wireCutting: data.wireCutting
+      printing: data.printing
     };
     return SceneArtifact.encode(result);
   }

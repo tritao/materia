@@ -56,8 +56,7 @@ class ProjectKitTestSupport {
     controllers: patch.clearControllers == true ? null : (patch.controllers ?? d.controllers),
     signals: patch.clearSignals == true ? null : (patch.signals ?? d.signals),
     project: patch.clearProject == true ? null : (patch.project ?? d.project),
-    printing: patch.printing ?? d.printing,
-    wireCutting: d.wireCutting
+    printing: patch.printing ?? d.printing
   };
 
   public static function withPart(p:SceneArtifactPart, ?id:String, ?faceRanges:Array<SceneArtifactFaceRange>,
@@ -66,6 +65,7 @@ class ProjectKitTestSupport {
         id: id ?? p.id,
         name: p.name,
         closed: p.closed,
+        comparisonTarget: p.comparisonTarget,
         red: p.red,
         green: p.green,
         blue: p.blue,

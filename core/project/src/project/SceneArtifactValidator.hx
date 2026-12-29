@@ -6,7 +6,6 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.material.MaterialLibrary;
 import materia.presentation.PresentationCodec;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
-import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailRenderDataValues;
 import materia.project.ThreadRenderData.ThreadRenderDataValues;
 import materia.project.artifact.SceneArtifactMissionTypes;
@@ -127,15 +126,6 @@ class SceneArtifactValidator {
     if (data.printing != null && (data.machining != null
       || missions != null)) {
       throw "Scene artifact cannot combine a print job with machining or a mission";
-    }
-    if (data.wireCutting != null) {
-      final motion = data.machineMotion;
-      if (data.machining != null || data.printing != null || missions != null
-        || (motion != null && (motion.program != null || motion.digitalProgram != null || motion.pressBrake != null
-        || motion.hobbing != null || motion.enclosureGuard != null))) {
-        throw "Scene artifact wire cutting needs exclusive execution ownership";
-      }
-      SceneWireCuttingCodec.validate(data.wireCutting, data);
     }
     if (data.printing != null) SceneArtifactProcessValidator.validatePrinting(data.printing, data);
     if (data.machining != null) {

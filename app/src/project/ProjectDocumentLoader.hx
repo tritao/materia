@@ -16,6 +16,7 @@ import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
 import materia.cad.ui.HxonPartProject;
+import materia.machine.ui.SceneArtifactValidators;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.RobotMotionTrack;
@@ -239,7 +240,7 @@ class ProjectDocumentLoader {
     if (!ProjectSourceLoader.isPrebuilt(absolute)) return false;
     var generated:GeneratedAssemblyScene;
     try generated =
-      ProjectSourceLoader.load(absolute) catch (error:Exception)
+      ProjectSourceLoader.load(absolute, validators: SceneArtifactValidators.all()) catch (error:Exception)
       throw 'Could not read scene artifact "$absolute": ${error}';
     session.openGeneratedProject(generated, absolute);
     return true;

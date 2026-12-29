@@ -188,8 +188,7 @@ class VallderCatalogAxisChecks {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     std.fs.Files.write(output + "vallder-catalog.mtrg", SceneArtifact.encode(scene)).unwrap();
     trace(checks + " catalog recipe, saved axis, sourcing and installation checks passed");

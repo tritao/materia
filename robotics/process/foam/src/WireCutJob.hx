@@ -5,7 +5,7 @@ package materia.process.foam;
  * without becoming visible occurrences or collision bodies.
  */
 typedef WireCutJob = {
-  var specification:materia.project.SceneWireCutting;
+  var specification:materia.toolpath.foam.SceneWireCutting;
   var stockSources:Array<StockSource>;
   var target:Null<materia.process.foam.StockSource.StockMesh>;
 }

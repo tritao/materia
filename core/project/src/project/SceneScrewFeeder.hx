@@ -25,7 +25,7 @@ import std.wire.WireFailure;
 /** Strict current-format material paths, with physical sensor and identified-body ownership. */
 class SceneScrewFeeders {
   public static function decode(value:JsonValue):Array<SceneScrewFeeder> {
-    final source = SceneWireJson.preserveNumbers(Json.print(value));
+    final source = JsonWireNumbers.preserveNumbers(Json.print(value));
     final result:Array<SceneScrewFeeder> = switch JsonWire.decode<Array<SceneScrewFeeder>>(source) {
       case Ok(decoded): decoded;
       case Err(error): throw WireFailure(error);
@@ -35,7 +35,7 @@ class SceneScrewFeeders {
     final inputs = inputField?.asList();
     final outputs = outputField?.asList();
     if (inputs == null || outputs == null) throw "Screw feeder wire envelope missing value list";
-    for (i in 0...result.length) SceneWireJson.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
+    for (i in 0...result.length) JsonWireNumbers.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
     return result;
   }
   public static function validate(feeders:Array<SceneScrewFeeder>,

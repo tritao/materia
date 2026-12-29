@@ -577,8 +577,7 @@ class ZeroErrArmPreview {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     final stem = buildDirectory() + (if (straight()) "/zeroerr5-straight80" else if (revised()) "/zeroerr5-wrist80"
       else "/zeroerr5") + (if (geometryReview) "-geometry" else "");
@@ -673,8 +672,7 @@ class ZeroErrArmPreview {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     bytes = SceneArtifact.encode(scene);
     hash = std.crypto.Sha256.digest(bytes);

@@ -1,5 +1,6 @@
 package app.project;
 
+import materia.machine.ui.SceneArtifactValidators;
 import app.EditorApp;
 import app.chrome.DocumentTabBar.DocumentTab;
 import app.core.project.SceneFileDialogs;
@@ -86,7 +87,7 @@ class TabSessionController {
 
   /** Opens a generated frame artifact in the current empty untitled tab or in a new tab. */
   public static function openGeneratedFrameArtifact(app:EditorApp, bytes:std.bytes.Bytes, path:String):Void {
-    final generated = ProjectArtifactLoader().load(bytes);
+    final generated = ProjectArtifactLoader(validators: SceneArtifactValidators.all()).load(bytes);
     AtomicWrite.bytes(path, bytes);
     if (isEmptyUntitledTab(app)) {
       app.session.openGeneratedProject(generated, path);

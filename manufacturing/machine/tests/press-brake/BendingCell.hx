@@ -184,8 +184,7 @@ class BendingCell extends BendingControllers {
       controllers: result.controllers,
       signals: result.signals,
       project: {dynamicParts: ["blank"], motions: []},
-      printing: result.printing,
-      wireCutting: result.wireCutting
+      printing: result.printing
     };
   }
 

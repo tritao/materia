@@ -189,8 +189,7 @@ class MillMotorStudy {
         controllers: baseScene.controllers,
         signals: baseScene.signals,
         project: baseScene.project,
-        printing: baseScene.printing,
-        wireCutting: baseScene.wireCutting
+        printing: baseScene.printing
       };
       final bytes = SceneArtifact.encode(scene);
       MachineKitRecipes.forget(document);

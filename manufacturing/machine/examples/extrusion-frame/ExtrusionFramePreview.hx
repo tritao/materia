@@ -53,8 +53,7 @@ class ExtrusionFramePreview {
         controllers: baseScene.controllers,
         signals: baseScene.signals,
         project: baseScene.project,
-        printing: baseScene.printing,
-        wireCutting: baseScene.wireCutting
+        printing: baseScene.printing
       };
       final result = SceneArtifact.encode(scene);
       MachineKitRecipes.forget(doc);

@@ -272,6 +272,7 @@ class MoldPlayback {
             id: basePart.id,
             name: basePart.name,
             closed: basePart.closed,
+            comparisonTarget: basePart.comparisonTarget,
             red: basePart.red,
             green: basePart.green,
             blue: basePart.blue,

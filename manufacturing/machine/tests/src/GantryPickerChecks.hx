@@ -47,8 +47,7 @@ class GantryPickerChecks {
       controllers: scene.controllers,
       signals: scene.signals,
       project: scene.project,
-      printing: scene.printing,
-      wireCutting: scene.wireCutting
+      printing: scene.printing
     };
     try {
       SceneArtifact.encode(withMachining);
@@ -127,8 +126,7 @@ class GantryPickerChecks {
       controllers: yawScene.controllers,
       signals: yawScene.signals,
       project: yawScene.project,
-      printing: yawScene.printing,
-      wireCutting: yawScene.wireCutting
+      printing: yawScene.printing
     };
     rejected = false;
     try {

@@ -11,6 +11,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactPressBrake;
 import materia.project.SceneArtifactExtension;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensionValidator;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.project.SceneArtifactMissionValidator;
 import materia.project.SceneArtifactValidator;
@@ -77,12 +78,16 @@ class SheetBendingArtifact {
     };
   }
 
+  public static function validator():SceneArtifactExtensionValidator return validate;
+
   /** Check every sheet and bending record of an artifact whose header the project core has already validated. */
   public static function validate(data:SceneArtifactData):Void {
     final stocks = sheets(data.extensions);
     if (SceneArtifactExtensions.find(data.extensions, STOCK) != null) {
       validateSheets(stocks, data);
-      if (data.wireCutting != null) throw "Scene artifact wire cutting needs exclusive execution ownership";
+      // Named by ID: sheet stock must not depend on the wire-cutting owner to refuse its job.
+      if (SceneArtifactExtensions.find(data.extensions, "materia.process.wire-cutting") != null)
+        throw "Scene artifact wire cutting needs exclusive execution ownership";
     }
     final press = data.machineMotion?.pressBrake;
     final binding = pressBending(press);

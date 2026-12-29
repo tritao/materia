@@ -4,9 +4,12 @@ import materia.assembly.AssemblyFrames;
 import materia.project.CabinetKind;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import materia.project.SceneWireCutting;
-import materia.project.SceneWireCutting.SceneCuttingWire;
-import materia.project.SceneWireCutting.SceneWireCuttingCodec;
+import materia.toolpath.foam.SceneWireCutting;
+import materia.toolpath.foam.SceneWireCutting.SceneCuttingWire;
+import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
+import materia.toolpath.foam.WireCuttingArtifact;
+import materia.project.SceneArtifactExtension;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import std.bytes.Bytes;
 
 class SceneWireCuttingTests {
@@ -125,6 +128,7 @@ class SceneWireCuttingTests {
         for (id in ["body", "target"]) {
           id: id,
           name: id,
+          comparisonTarget: id == "target",
           red: 0.5,
           green: 0.5,
           blue: 0.5,
@@ -137,16 +141,23 @@ class SceneWireCuttingTests {
         }
       ],
       assemblyDefinition: definition,
-      wireCutting: job
+      extensions: [WireCuttingArtifact.wireExtension(job)]
     };
   }
+
+  static function wireJob(item:SceneArtifactData):Null<SceneWireCutting>
+    return WireCuttingArtifact.wireCutting(item.extensions);
 
   public static function run():Int {
     checks = 0;
     final data = fixture();
     final bytes = SceneArtifact.encode(data);
-    final decoded = SceneArtifact.decode(bytes).wireCutting;
-    final original = data.wireCutting;
+    final restored = SceneArtifact.decode(bytes);
+    SceneArtifactExtensions.validateWith(restored, [WireCuttingArtifact.validator()]);
+    check([for (part in restored.parts) if (part.comparisonTarget == true) part.id].join(",") == "target",
+      "comparison target flag round trip");
+    final decoded = wireJob(restored);
+    final original = wireJob(data);
     if (original == null) throw "wire fixture has no job";
     if (decoded == null) throw "wire scene lost its job";
     check(decoded.program.source == original.program.source && decoded.program.target == "target"
@@ -172,9 +183,14 @@ class SceneWireCuttingTests {
     old.setInt32(4, SceneArtifact.VERSION - 1);
     refuses(() -> SceneArtifact.decode(old), "old wire artifacts must be regenerated",
       'expected v${SceneArtifact.VERSION}');
-    final borrowed = SceneArtifact.decodeView(bytes).wireCutting;
+    final borrowed = wireJob(SceneArtifact.decodeView(bytes));
     check(borrowed != null && borrowed.maxKerf == 0.003 && borrowed.tolerance == 0.00005,
       "wire process preserved by borrowed scene decoding");
+
+    final unmarked = fixture();
+    unmarked.parts[1].comparisonTarget = false;
+    refuses(() -> WireCuttingArtifact.validate(unmarked), "wire target must not be a physical body",
+      "must be marked as a comparison target");
 
     function withData(item:SceneArtifactData, ?wireCutting:SceneWireCutting,
         ?printing:materia.project.SceneArtifact.SceneArtifactPrinting,
@@ -184,7 +200,7 @@ class SceneWireCuttingTests {
         ?controllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
         ?signals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
         ?assemblyDefinition:AssemblyDefinition):SceneArtifactData return {
-          extensions: item.extensions,
+          extensions: wireCutting == null ? item.extensions : [WireCuttingArtifact.wireExtension(wireCutting)],
           lengthUnit: item.lengthUnit,
           metresPerUnit: item.metresPerUnit,
           parts: item.parts,
@@ -202,16 +218,15 @@ class SceneWireCuttingTests {
           controllers: controllers ?? item.controllers,
           signals: signals ?? item.signals,
           project: item.project,
-          printing: printing ?? item.printing,
-          wireCutting: wireCutting ?? item.wireCutting
+          printing: printing ?? item.printing
         };
 
-    function withJob(j:SceneWireCutting, ?program:materia.project.SceneWireCutting.SceneWireProgram,
+    function withJob(j:SceneWireCutting, ?program:materia.toolpath.foam.SceneWireCutting.SceneWireProgram,
         ?axes:Array<String>, ?channelScope:String, ?wires:Array<SceneCuttingWire>,
-        ?material:materia.project.SceneWireCutting.SceneWireMaterial,
-        ?heatTransfer:materia.project.SceneWireCutting.SceneWireHeatTransfer,
-        ?supply:materia.project.SceneWireCutting.SceneWireSupply,
-        ?mach3:materia.project.SceneWireCutting.SceneWireMach3, ?maxKerf:Float,
+        ?material:materia.toolpath.foam.SceneWireCutting.SceneWireMaterial,
+        ?heatTransfer:materia.toolpath.foam.SceneWireCutting.SceneWireHeatTransfer,
+        ?supply:materia.toolpath.foam.SceneWireCutting.SceneWireSupply,
+        ?mach3:materia.toolpath.foam.SceneWireCutting.SceneWireMach3, ?maxKerf:Float,
         ?tolerance:Float):SceneWireCutting return {
           program: program ?? j.program,
           axes: axes ?? j.axes,
@@ -225,9 +240,10 @@ class SceneWireCuttingTests {
           tolerance: tolerance ?? j.tolerance
         };
 
-    function withProg(p:materia.project.SceneWireCutting.SceneWireProgram, ?source:String, ?stocks:Array<String>,
+    function withProg(p:materia.toolpath.foam.SceneWireCutting.SceneWireProgram, ?source:String, ?stocks:Array<String>,
         ?target:String, ?controller:materia.project.SceneArtifact.SceneArtifactController,
-        clearController:Bool = false, ?controllerId:String):materia.project.SceneWireCutting.SceneWireProgram return {
+        clearController:Bool = false,
+        ?controllerId:String):materia.toolpath.foam.SceneWireCutting.SceneWireProgram return {
           source: source ?? p.source,
           stocks: stocks ?? p.stocks,
           target: target ?? p.target,
@@ -236,7 +252,7 @@ class SceneWireCuttingTests {
           controllerId: controllerId ?? p.controllerId
         };
 
-    function withTower(t:materia.project.SceneWireCutting.SceneWireTower, ?plane:Float, ?x0:Float, ?z0:Float,
+    function withTower(t:materia.toolpath.foam.SceneWireCutting.SceneWireTower, ?plane:Float, ?x0:Float, ?z0:Float,
         ?mount:materia.project.SceneArtifact.SceneArtifactPlace):SceneWireCutting.SceneWireTower return {
           plane: plane ?? t.plane,
           x0: x0 ?? t.x0,
@@ -245,9 +261,9 @@ class SceneWireCuttingTests {
         };
 
     function withWire(w:SceneCuttingWire, ?id:String, ?spring:String,
-        ?left:materia.project.SceneWireCutting.SceneWireTower,
-        ?right:materia.project.SceneWireCutting.SceneWireTower, ?restLength:Float, ?springStroke:Float,
-        ?diameter:Float, ?thermal:materia.project.SceneWireCutting.SceneWireThermal):SceneCuttingWire return {
+        ?left:materia.toolpath.foam.SceneWireCutting.SceneWireTower,
+        ?right:materia.toolpath.foam.SceneWireCutting.SceneWireTower, ?restLength:Float, ?springStroke:Float,
+        ?diameter:Float, ?thermal:materia.toolpath.foam.SceneWireCutting.SceneWireThermal):SceneCuttingWire return {
           id: id ?? w.id,
           spring: spring ?? w.spring,
           left: left ?? w.left,
@@ -258,8 +274,9 @@ class SceneWireCuttingTests {
           thermal: thermal ?? w.thermal
         };
 
-    function withThermal(t:materia.project.SceneWireCutting.SceneWireThermal, ?resistance:Float, ?coefficient:Float,
-        ?capacity:Float):materia.project.SceneWireCutting.SceneWireThermal return {
+    function withThermal(t:materia.toolpath.foam.SceneWireCutting.SceneWireThermal, ?resistance:Float,
+        ?coefficient:Float,
+        ?capacity:Float):materia.toolpath.foam.SceneWireCutting.SceneWireThermal return {
           assumed: t.assumed,
           resistance: resistance ?? t.resistance,
           coefficient: coefficient ?? t.coefficient,
@@ -268,8 +285,8 @@ class SceneWireCuttingTests {
           loss: t.loss
         };
 
-    function withMat(m:materia.project.SceneWireCutting.SceneWireMaterial, ?k1:Float, ?minKerf:Float,
-        ?maxKerf:Float):materia.project.SceneWireCutting.SceneWireMaterial return {
+    function withMat(m:materia.toolpath.foam.SceneWireCutting.SceneWireMaterial, ?k1:Float, ?minKerf:Float,
+        ?maxKerf:Float):materia.toolpath.foam.SceneWireCutting.SceneWireMaterial return {
           name: m.name,
           k0: m.k0,
           k1: k1 ?? m.k1,
@@ -278,16 +295,16 @@ class SceneWireCuttingTests {
           assumed: m.assumed
         };
 
-    function withHeat(h:materia.project.SceneWireCutting.SceneWireHeatTransfer, ?conductancePerLength:Float,
-        ?cuttingOnsetCelsius:Float):materia.project.SceneWireCutting.SceneWireHeatTransfer return {
+    function withHeat(h:materia.toolpath.foam.SceneWireCutting.SceneWireHeatTransfer, ?conductancePerLength:Float,
+        ?cuttingOnsetCelsius:Float):materia.toolpath.foam.SceneWireCutting.SceneWireHeatTransfer return {
           conductancePerLength: conductancePerLength ?? h.conductancePerLength,
           cuttingOnsetCelsius: cuttingOnsetCelsius ?? h.cuttingOnsetCelsius,
           assumed: h.assumed
         };
 
-    function withSupply(s:materia.project.SceneWireCutting.SceneWireSupply, ?mount:String, ?slot:Int,
+    function withSupply(s:materia.toolpath.foam.SceneWireCutting.SceneWireSupply, ?mount:String, ?slot:Int,
         ?ratedCurrent:Float, ?settlingSeconds:Float,
-        ?cutoutCelsius:Float):materia.project.SceneWireCutting.SceneWireSupply return {
+        ?cutoutCelsius:Float):materia.toolpath.foam.SceneWireCutting.SceneWireSupply return {
           mount: mount ?? s.mount,
           heater: s.heater,
           slot: slot ?? s.slot,
@@ -304,9 +321,9 @@ class SceneWireCuttingTests {
           cutoutCelsius: cutoutCelsius ?? s.cutoutCelsius
         };
 
-    function withMach3(m:materia.project.SceneWireCutting.SceneWireMach3, ?axisLetters:Array<String>,
+    function withMach3(m:materia.toolpath.foam.SceneWireCutting.SceneWireMach3, ?axisLetters:Array<String>,
         ?workOffsets:Array<Array<Float>>, ?fullScaleWatts:Float, ?powerScale:String,
-        ?dwellPSeconds:Float, ?cvTolerance:Float):materia.project.SceneWireCutting.SceneWireMach3 return {
+        ?dwellPSeconds:Float, ?cvTolerance:Float):materia.toolpath.foam.SceneWireCutting.SceneWireMach3 return {
           axisLetters: axisLetters ?? m.axisLetters,
           workOffsets: workOffsets ?? m.workOffsets,
           fullScaleS: m.fullScaleS,
@@ -318,10 +335,10 @@ class SceneWireCuttingTests {
 
     function invalid(change:(SceneWireCutting) -> SceneWireCutting, message:String):Void {
       final item = fixture();
-      final job = item.wireCutting;
+      final job = wireJob(item);
       if (job == null) throw "wire fixture has no job";
       final nextJob = change(job);
-      refuses(() -> SceneArtifact.encode(withData(item, nextJob)), message);
+      refuses(() -> WireCuttingArtifact.validate(withData(item, nextJob)), message);
     }
 
     invalid(job -> withJob(job, null, ["x", "y", "u", "u"]), "duplicate tower axis");
@@ -471,7 +488,7 @@ class SceneWireCuttingTests {
     ];
     for (change in competing) {
       final item = fixture();
-      refuses(() -> SceneArtifact.encode(change(item)), "wire cutting owns execution exclusively",
+      refuses(() -> WireCuttingArtifact.validate(change(item)), "wire cutting owns execution exclusively",
         "wire cutting needs exclusive execution ownership");
     }
     for (digital in [false, true]) {
@@ -486,13 +503,13 @@ class SceneWireCuttingTests {
             positionTolerance: 0.001
           }
         };
-      refuses(() -> SceneArtifact.encode(withData(item, null, null, null, null, motion)),
+      refuses(() -> WireCuttingArtifact.validate(withData(item, null, null, null, null, motion)),
         "wire cutting excludes competing motion programs",
         "wire cutting needs exclusive execution ownership");
     }
 
     final cellBase = fixture();
-    final cellBaseJob = cellBase.wireCutting;
+    final cellBaseJob = wireJob(cellBase);
     if (cellBaseJob == null) throw "wire fixture has no job";
     final cellJob = withJob(cellBaseJob, withProg(cellBaseJob.program, null, null, null, null, false, "cnc"));
     final cellController:materia.project.SceneArtifact.SceneArtifactCellController = {
@@ -504,7 +521,7 @@ class SceneWireCuttingTests {
       analogChannels: []
     };
     final cell = withData(cellBase, cellJob, null, null, null, null, [cellController], []);
-    final cellRestored = SceneArtifact.decode(SceneArtifact.encode(cell)).wireCutting;
+    final cellRestored = wireJob(SceneArtifact.decode(SceneArtifact.encode(cell)));
     check(cellRestored != null && cellRestored.program.controllerId == "cnc",
       "wire job retains named controller ownership");
     final badCell = withData(cell, null, null, null, null, null, [{
@@ -515,7 +532,7 @@ class SceneWireCuttingTests {
       channels: cellController.channels,
       analogChannels: cellController.analogChannels
     }]);
-    refuses(() -> SceneArtifact.encode(badCell), "wire controller must own every tower axis",
+    refuses(() -> WireCuttingArtifact.validate(badCell), "wire controller must own every tower axis",
       "uses a tower axis owned by another controller");
 
     // Strict typed @:wire decoding rejects malformed or incomplete wire payloads.
@@ -561,7 +578,7 @@ class SceneWireCuttingTests {
       sensors: coupledDefinition.sensors,
       switches: coupledDefinition.switches
     });
-    refuses(() -> SceneArtifact.encode(coupled), "wire tower axes cannot be coupled followers");
+    refuses(() -> WireCuttingArtifact.validate(coupled), "wire tower axes cannot be coupled followers");
 
     final truncated = bytes.sub(0, bytes.length - 1);
     refuses(() -> SceneArtifact.decode(truncated), "truncated wire payload");

@@ -74,8 +74,7 @@ class ScrewdrivingEquipmentTests {
           controllers: s.controllers,
           signals: s.signals,
           project: s.project,
-          printing: s.printing,
-          wireCutting: s.wireCutting
+          printing: s.printing
         };
     function withDef(s:materia.project.SceneArtifact.SceneArtifactData,
         def:materia.assembly.AssemblyDefinition):materia.project.SceneArtifact.SceneArtifactData return {
@@ -97,8 +96,7 @@ class ScrewdrivingEquipmentTests {
           controllers: s.controllers,
           signals: s.signals,
           project: s.project,
-          printing: s.printing,
-          wireCutting: s.wireCutting
+          printing: s.printing
         };
     function withDriver(t:materia.project.SceneArtifact.SceneArtifactRobotTool,
         d:materia.project.SceneArtifact.SceneArtifactScrewdriver,

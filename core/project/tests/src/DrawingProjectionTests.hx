@@ -172,6 +172,7 @@ class DrawingProjectionTests {
         id: part.id,
         name: part.name,
         closed: part.closed,
+        comparisonTarget: part.comparisonTarget,
         red: part.red,
         green: part.green,
         blue: part.blue,

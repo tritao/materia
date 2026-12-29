@@ -39,14 +39,14 @@ class SceneScrewInvocation {
     };
   }
   public static function decode(source:String):ScrewInvocation {
-    final preserved = SceneWireJson.preserveNumbers(source);
+    final preserved = JsonWireNumbers.preserveNumbers(source);
     final value:ScrewInvocation = switch std.wire.JsonWire.decode<ScrewInvocation>(preserved) {
       case Ok(value): value;
       case Err(error): throw WireFailure(error);
     };
     final raw = JsonText.parse(preserved, "screw invocation").field("value");
     final canonical = JsonText.parse(std.wire.JsonWire.encode(value), "encoded screw invocation").field("value");
-    final arguments = SceneWireJson.enumArguments(raw, canonical);
+    final arguments = JsonWireNumbers.enumArguments(raw, canonical);
     switch value {
       case Single(job), Required(job), Snug(job, _):
         SceneScrewDefinition.validateWireIntegers(arguments[0], job);
