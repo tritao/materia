@@ -1,0 +1,346 @@
+package tests;
+
+import app.core.workbench.ExtensionSlots.ExtensionMap;
+import haxeon.platform.event.EventPump;
+import haxeon.ui.host.EventPumpScheduler;
+import materia.arch.Plan;
+import materia.machine.process.cnc.StockSimulationSession;
+import materia.machine.ui.CabinetryCncExtension;
+import materia.machine.ui.CabinetryCncExtension.CabinetryCncJobState;
+import materia.machine.ui.CabinetryCncExtension.CabinetryCncPreviewResult;
+import materia.machine.ui.CabinetryCncExtension.CabinetryCncVerifyOptions;
+import std.Exception;
+import std.async.Scheduler;
+import std.fs.Files;
+import std.thread.Guarded;
+import std.thread.Semaphore;
+import std.time.Instant;
+
+/** Thread-safe deterministic scheduler for testing off-thread delivery ordering without sleeps. */
+private class DeferredScheduler implements Scheduler {
+  final queue = Guarded<Array<() -> Void>>([]);
+  final ready = Semaphore(0);
+
+  public function new() {}
+
+  public function schedule(escaping task:() -> Void):Void {
+    queue.withVoid(items -> items.push(task));
+    ready.release();
+  }
+
+  public function waitForTasks(count:Int):Void {
+    for (_ in 0...count) ready.acquire();
+  }
+
+  public function step():Bool {
+    final next:Null<() -> Void> = queue.with(items -> items.length == 0 ? null : items.shift());
+    if (next == null) return false;
+    next();
+    return true;
+  }
+
+  public function drain():Int {
+    var ran = 0;
+    while (step()) ran++;
+    return ran;
+  }
+}
+
+/** Off-thread cabinetry CNC verification tests: EventPump delivery, stale disposal, and re-entry guard. */
+@:access(materia.machine.process.cnc.StockSimulationSession)
+class CabinetryCncAsyncTests {
+  static inline final LIMIT_SECONDS = 120.0;
+  static final FAST_OPTIONS = CabinetryCncVerifyOptions(spacing: 0.004);
+
+  static function check(ok:Bool, message:String):Void {
+    if (!ok) throw Exception(message);
+  }
+
+  public static function main():Int {
+    try {
+      run();
+      println("Cabinetry CNC async tests passed");
+      return 0;
+    } catch (failure:Exception) {
+      println('Cabinetry CNC async tests failed: $failure');
+      return 1;
+    }
+  }
+
+  static function loadPlan(source:String):Plan return switch Plan.load(source) {
+    case Ok(plan): plan;
+    case Err(reason): throw Exception('Failed to load test plan: $reason');
+  };
+
+  static function readSource(relative:String):String return switch Files.readText(TestPaths.of(relative)) {
+    case Ok(text): text;
+    case Err(error): throw Exception('Failed to read $relative: $error');
+  };
+
+  static function kitchenPlan():Plan return loadPlan(readSource("aec/cabinetry/examples/kitchen.hxon"));
+
+  static function emptyPlan():Plan return loadPlan('Building "Empty" #1 {\n'
+    + '  partition = "e1"\n'
+    + '  assembly "Wall" #e1 { layer "Core" #e11 { thickness = 100mm } }\n'
+    + '  level "Ground" #10 {\n'
+    + '    elevation = 0mm\n'
+    + '    height = 2700mm\n'
+    + '    partition "Plain wall" #a1 { assembly = "e1" startX = 0mm startY = 0mm endX = 3000mm endY = 0mm }\n'
+    + '  }\n'
+    + '}\n');
+
+  static function run():Void {
+    final kitchen = kitchenPlan();
+    final empty = emptyPlan();
+
+    TestEventRuntime.withEvents(events -> {
+      testVerifyAsyncViaEventPump(events, kitchen, empty);
+      return true;
+    });
+    testDoubleLaunchGuardAndDisposedStaleCleanup(kitchen);
+    testDocumentSwitchStaleDisposal(kitchen);
+    testInvalidationDoesNotClobberNewerJob(kitchen);
+    testErrorResetAndSyncFallback(kitchen, empty);
+    testExtensionMapClearDisposesInFlightSession(kitchen);
+  }
+
+  static function pollUntil(events:EventPump, done:() -> Bool, label:String):Void {
+    final started = Instant.now();
+    while (!done()) {
+      check(started.elapsed() < LIMIT_SECONDS, 'Timed out waiting for $label');
+      if (!events.poll()) events.wait(1);
+    }
+  }
+
+  static function testVerifyAsyncViaEventPump(events:EventPump, kitchen:Plan, empty:Plan):Void {
+    var received:Null<Result<CabinetryCncPreviewResult, String>> = null;
+    CabinetryCncExtension.verifyAsync(EventPumpScheduler(events), kitchen, result -> {
+      received = result;
+    }, FAST_OPTIONS);
+    pollUntil(events, () -> received != null, "verifyAsync kitchen");
+    final preview = switch received {
+      case Ok(value): value;
+      case Err(reason): throw Exception('Expected valid cabinetry CNC preview, got Err: $reason');
+      case null: throw Exception("Missing verifyAsync result");
+    };
+    defer preview.session.dispose();
+    check(preview.checks.length >= 1, "at least one nested millwork sheet verified");
+    check(preview.previewCheck.sheet.sheetIndex == 1, "preview sheet defaults to Sheet 1");
+    check(preview.previewCheck.verification.moveCount > 0, "verified sheet has CNC moves");
+    check(preview.previewCheck.verification.rapidContacts == 0, "verified sheet has no rapid contacts");
+    check(preview.previewCheck.verification.collisions == 0, "verified sheet has no collisions");
+    check(preview.session.moveCount() == preview.previewCheck.verification.moveCount,
+      "returned session matches verification move count");
+    check(!preview.session.disposed, "returned session is live until caller disposes it");
+    final direct = switch CabinetryCncExtension.buildPreviewAndVerifyAll(kitchen, 0, FAST_OPTIONS.profile,
+      FAST_OPTIONS.spacing) {
+        case Ok(value): value;
+        case Err(reason): throw Exception('Direct buildPreviewAndVerifyAll failed: $reason');
+      };
+    defer direct.session.dispose();
+    check(preview.checks.length == direct.checks.length && preview.summary == direct.summary,
+      "off-thread verification matches direct buildPreviewAndVerifyAll summary");
+    preview.session.dispose();
+    check(preview.session.disposed, "caller disposal releases StockSimulationSession");
+
+    var emptyResult:Null<Result<CabinetryCncPreviewResult, String>> = null;
+    CabinetryCncExtension.verifyAsync(EventPumpScheduler(events), empty, result -> {
+      emptyResult = result;
+    }, FAST_OPTIONS);
+    pollUntil(events, () -> emptyResult != null, "verifyAsync empty");
+    switch emptyResult {
+      case Err(reason):
+        check(reason.contains("No nested millwork sheets"), 'unexpected empty error: $reason');
+      case Ok(unexpected):
+        unexpected.session.dispose();
+        throw Exception("Empty building unexpectedly produced a preview");
+      case null:
+        throw Exception("Missing empty verifyAsync result");
+    }
+  }
+
+  static function testDoubleLaunchGuardAndDisposedStaleCleanup(kitchen:Plan):Void {
+    final scheduler = DeferredScheduler();
+    final jobState = CabinetryCncJobState();
+    var completed = 0;
+    var staleDisposedSessions = 0;
+
+    final startedFirst = CabinetryCncExtension.verifyWithGuard(scheduler, jobState, kitchen, {stillValid: () -> true,
+      onComplete: result -> {
+        completed++;
+        if (result is Ok(preview)) preview.session.dispose();
+      },
+        onStaleDisposed: hadSession -> if (hadSession) staleDisposedSessions++}, FAST_OPTIONS);
+    check(startedFirst && jobState.running && jobState.generation == 1, "first job starts and marks running");
+
+    // Overlapping second launch must be rejected immediately while first is in flight.
+    final startedSecond = CabinetryCncExtension.verifyWithGuard(scheduler, jobState, kitchen, {stillValid: () -> true,
+      onComplete: result -> {
+        completed++;
+        if (result is Ok(preview)) preview.session.dispose();
+      }
+    }, FAST_OPTIONS);
+    check(!startedSecond && jobState.running && jobState.generation == 1,
+      "concurrent second launch is rejected while running");
+
+    // Wait for worker to finish building a real StockSimulationSession, then close document before delivery.
+    scheduler.waitForTasks(1);
+    jobState.dispose();
+    check(jobState.disposed && !jobState.running && jobState.generation == 2,
+      "dispose marks jobState disposed and bumps generation");
+
+    check(scheduler.drain() == 1, "drains the stale completion callback");
+    check(completed == 0, "stale disposed job does not invoke onComplete");
+    check(staleDisposedSessions == 1, "stale disposed job disposes its built StockSimulationSession");
+
+    // Disposed state must refuse subsequent launches.
+    final startedAfterDispose = CabinetryCncExtension.verifyWithGuard(scheduler, jobState, kitchen, {
+      stillValid: () -> true,
+      onComplete: result -> if (result is Ok(preview)) preview.session.dispose()
+    }, FAST_OPTIONS);
+    check(!startedAfterDispose, "disposed jobState refuses new runs");
+  }
+
+  static function testDocumentSwitchStaleDisposal(kitchen:Plan):Void {
+    final scheduler = DeferredScheduler();
+    final jobState = CabinetryCncJobState();
+    var sameDocument = true;
+    var completed = 0;
+    var staleDisposedSessions = 0;
+
+    final started = CabinetryCncExtension.verifyWithGuard(scheduler, jobState, kitchen, {stillValid: () -> sameDocument,
+      onComplete: result -> {
+        completed++;
+        if (result is Ok(preview)) preview.session.dispose();
+      },
+        onStaleDisposed: hadSession -> if (hadSession) staleDisposedSessions++}, FAST_OPTIONS);
+    check(started && jobState.running, "job starts before document switch");
+
+    scheduler.waitForTasks(1);
+    sameDocument = false;
+    check(scheduler.drain() == 1, "delivers stale completion after document switch");
+    check(!jobState.running, "running flag clears even when stillValid is false");
+    check(completed == 0 && staleDisposedSessions == 1,
+      "document switch disposes StockSimulationSession instead of applying to wrong document");
+
+    // Guard is cleanly reset so a later run on the active document succeeds.
+    sameDocument = true;
+    final restarted = CabinetryCncExtension.verifyWithGuard(scheduler, jobState, kitchen,
+      {stillValid: () -> sameDocument,
+      onComplete: result -> {
+        completed++;
+        switch result {
+          case Ok(preview):
+            check(preview.session.moveCount() > 0, "restarted job delivers valid session");
+            preview.session.dispose();
+            check(preview.session.disposed, "restarted session disposes cleanly");
+          case Err(reason):
+            throw Exception('Restarted job failed: $reason');
+        }
+      }
+    }, FAST_OPTIONS);
+    check(restarted && jobState.running, "restarted job launches after stale cleanup");
+    scheduler.waitForTasks(1);
+    check(scheduler.drain() == 1, "restarted job completes");
+    check(completed == 1 && !jobState.running, "restarted job completes and resets running");
+  }
+
+  static function testInvalidationDoesNotClobberNewerJob(kitchen:Plan):Void {
+    final scheduler = DeferredScheduler();
+    final jobState = CabinetryCncJobState();
+    var job1Completed = 0;
+    var job1StaleDisposed = 0;
+    var job2Completed = 0;
+
+    final started1 = CabinetryCncExtension.verifyWithGuard(scheduler, jobState, kitchen, {stillValid: () -> true,
+      onComplete: result -> {
+        job1Completed++;
+        if (result is Ok(preview)) preview.session.dispose();
+      },
+        onStaleDisposed: hadSession -> if (hadSession) job1StaleDisposed++}, FAST_OPTIONS);
+    check(started1, "job 1 starts");
+    scheduler.waitForTasks(1);
+
+    // Invalidate job 1 before its callback runs, then start job 2 immediately.
+    jobState.invalidate();
+    final started2 = CabinetryCncExtension.verifyWithGuard(scheduler, jobState, kitchen, {stillValid: () -> true,
+      onComplete: result -> {
+        job2Completed++;
+        switch result {
+          case Ok(preview): preview.session.dispose();
+          case Err(reason): throw Exception('Job 2 failed: $reason');
+        }
+      }
+    }, FAST_OPTIONS);
+    check(started2 && jobState.running, "job 2 starts while job 1 delivery is pending");
+    scheduler.waitForTasks(1);
+
+    // Step 1 delivers job 1: must dispose job 1's session WITHOUT clearing job 2's running flag.
+    check(scheduler.step(), "step delivers job 1");
+    check(job1Completed == 0 && job1StaleDisposed == 1 && jobState.running,
+      "stale job 1 delivery disposes its session without clobbering job 2 running state");
+
+    // Step 2 delivers job 2 cleanly.
+    check(scheduler.step(), "step delivers job 2");
+    check(job2Completed == 1 && !jobState.running, "job 2 completes and clears running state");
+  }
+
+  static function testErrorResetAndSyncFallback(kitchen:Plan, empty:Plan):Void {
+    final scheduler = DeferredScheduler();
+    final jobState = CabinetryCncJobState();
+    var errMessage = "";
+
+    final startedErr = CabinetryCncExtension.verifyWithGuard(scheduler, jobState, empty, {stillValid: () -> true,
+      onComplete: result -> switch result {
+        case Err(reason): errMessage = reason;
+        case Ok(preview):
+          preview.session.dispose();
+          throw Exception("Expected Err for empty building");
+      }
+    }, FAST_OPTIONS);
+    check(startedErr && jobState.running, "error job marks running while pending");
+    scheduler.waitForTasks(1);
+    check(scheduler.drain() == 1, "delivers Err result");
+    check(!jobState.running && errMessage.contains("No nested millwork sheets"),
+      'Err completion resets running flag cleanly: $errMessage');
+
+    // Headless synchronous fallback (`scheduler == null`) runs through the same guard and resets cleanly.
+    var syncMoves = 0;
+    final startedSync = CabinetryCncExtension.verifyWithGuard(null, jobState, kitchen, {stillValid: () -> true,
+      onComplete: result -> switch result {
+        case Ok(preview):
+          syncMoves = preview.session.moveCount();
+          preview.session.dispose();
+        case Err(reason):
+          throw Exception('Sync fallback failed: $reason');
+      }
+    }, FAST_OPTIONS);
+    check(startedSync && !jobState.running && syncMoves > 0,
+      "null-scheduler fallback completes synchronously and clears running state");
+  }
+
+  static function testExtensionMapClearDisposesInFlightSession(kitchen:Plan):Void {
+    final scheduler = DeferredScheduler();
+    final extensions = ExtensionMap();
+    defer extensions.dispose();
+    final jobState = extensions.getOrCreate(CabinetryCncJobState.DOC_KEY, () -> CabinetryCncJobState());
+    var completed = 0;
+    var staleDisposed = 0;
+
+    final started = CabinetryCncExtension.verifyWithGuard(scheduler, jobState, kitchen, {stillValid: () -> true,
+      onComplete: result -> {
+        completed++;
+        if (result is Ok(preview)) preview.session.dispose();
+      },
+        onStaleDisposed: hadSession -> if (hadSession) staleDisposed++}, FAST_OPTIONS);
+    check(started && jobState.running, "extension-scoped job starts");
+    scheduler.waitForTasks(1);
+
+    // Clearing documentSession.extensions (new document / tab close) disposes CabinetryCncJobState.
+    extensions.clear();
+    check(jobState.disposed && !jobState.running, "ExtensionMap.clear() disposes CabinetryCncJobState");
+    check(scheduler.drain() == 1, "delivers completion after ExtensionMap.clear()");
+    check(completed == 0 && staleDisposed == 1,
+      "ExtensionMap.clear() causes in-flight StockSimulationSession to dispose cleanly");
+  }
+}

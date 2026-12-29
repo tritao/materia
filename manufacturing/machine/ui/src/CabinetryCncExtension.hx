@@ -3,10 +3,14 @@ package materia.machine.ui;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution;
+import haxeon.platform.event.EventPump;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.host.EventPumpScheduler;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -22,7 +26,11 @@ import materia.machine.process.cnc.StockSimulationSession.StockSimulationVerific
 import materia.machine.ui.StockSimulationKind.StockSceneSurfaces;
 import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.machine.ui.StockSimulationKind.StockSimulationStore;
+import std.Observable;
+import std.async.Future;
+import std.async.Scheduler;
 import std.text.Numbers;
+import std.thread.Guarded;
 
 /** Result of generating and 3D-verifying one nested cabinetry CNC sheet via `materia.stock`. */
 struct CabinetryCncSheetCheck {
@@ -30,6 +38,80 @@ struct CabinetryCncSheetCheck {
   public final program:SheetCncProgram;
   public final verification:StockSimulationVerification;
   public final summary:String;
+}
+
+/** Multi-sheet cabinetry CNC verification output, owning `session` for the previewed sheet. */
+typedef CabinetryCncPreviewResult = {
+  final checks:Array<CabinetryCncSheetCheck>;
+  final previewCheck:CabinetryCncSheetCheck;
+  final session:StockSimulationSession;
+  final summary:String;
+}
+
+/** Optional configuration for cabinetry CNC sheet verification. */
+struct CabinetryCncVerifyOptions {
+  public final previewIndex:Int = 0;
+  public final profile:Null<RouterProfile> = null;
+  public final spacing:Null<Float> = null;
+}
+
+/** Callbacks for `CabinetryCncExtension.verifyWithGuard`. */
+typedef CabinetryCncGuardCallbacks = {
+  final stillValid:() -> Bool;
+  final onComplete:(Result<CabinetryCncPreviewResult, String>) -> Void;
+  @:optional final onStaleDisposed:(Bool) -> Void;
+}
+
+/**
+ * Per-document in-flight guard for off-thread cabinetry CNC verification, stored in
+ * `DocumentSessionSurface.extensions` so closing or replacing the document automatically
+ * invalidates any worker still running and disposes its finished `StockSimulationSession`.
+ */
+class CabinetryCncJobState implements Observable implements std.Disposable {
+  public static final DOC_KEY = ExtensionKey<CabinetryCncJobState>("materia.cabinetry-cnc.jobs",
+    raw -> raw as? CabinetryCncJobState);
+
+  public private(set) var running:Bool = false;
+  public private(set) var generation:Int = 0;
+  public private(set) var disposed:Bool = false;
+  @:unobservable var cancelFlag:Null<Guarded<Bool>> = null;
+
+  public function new() {}
+
+  /** Starts a job if idle and not disposed, returning its generation token and cooperative cancel flag. */
+  public function tryBegin():Null<{generation:Int, cancel:Guarded<Bool>}> {
+    if (disposed || running) return null;
+    running = true;
+    generation++;
+    final cancel = Guarded(false);
+    cancelFlag = cancel;
+    return {generation: generation, cancel: cancel};
+  }
+
+  /**
+   * Completes the job identified by `expectedGeneration`. Returns `true` only when still live and
+   * matching `expectedGeneration` (clearing `running`); otherwise leaves newer/disposed state untouched.
+   */
+  public function finish(expectedGeneration:Int):Bool {
+    if (disposed || generation != expectedGeneration) return false;
+    running = false;
+    cancelFlag = null;
+    return true;
+  }
+
+  /** Cancels and invalidates any in-flight job so its completion disposes its session without applying. */
+  public function invalidate():Void {
+    cancelFlag?.replace(true);
+    cancelFlag = null;
+    generation++;
+    running = false;
+  }
+
+  public function dispose():Void {
+    if (disposed) return;
+    disposed = true;
+    invalidate();
+  }
 }
 
 /**
@@ -64,7 +146,7 @@ class CabinetryCncExtension implements EditorExtension {
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
     return bundle.withWorkbenchContribution("bim", () -> WorkbenchContribution(commandIds: [COMMAND_PREVIEW],
-      registerCommands:, onDocumentChanged: attachToHost));
+      registerCommands:, onDocumentChanged: attachToHost, onDispose: invalidateHostJobs));
 
   /** Registers the `"millwork://"` source resolver and live sheet-switcher inspector property on `scene`. */
   public static function attachToScene(scene:StockSimulationSceneSurface, escaping planProvider:() -> Null<Plan>):Void {
@@ -80,46 +162,88 @@ class CabinetryCncExtension implements EditorExtension {
       attachToScene(scene, () -> host.documentSession.extensions.get(ArchitectureSession.DOC_KEY)?.plan);
   }
 
+  static function invalidateHostJobs(host:WorkbenchHost):Void {
+    host.documentSession.extensions.get(CabinetryCncJobState.DOC_KEY)?.invalidate();
+  }
+
+  static function hostEventPump(host:WorkbenchHost):Null<EventPump>
+    return host.extensions.get(HostServices.TABS)?.eventPump() ?? host.files?.host?.events;
+
   static function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
     attachToHost(host);
     function architecture():Null<ArchitectureSession>
       return host.documentSession.extensions.get(ArchitectureSession.DOC_KEY);
     function stockScene():Null<StockSimulationSceneSurface>
       return StockSceneSurfaces.of(host.sceneSurface);
+    function isJobRunning():Bool
+      return host.documentSession.extensions.get(CabinetryCncJobState.DOC_KEY)?.running == true;
 
     commands.register(Command(COMMAND_PREVIEW, "Millwork: 3D CNC sheet preview & verify", () -> {
       final arch = architecture();
       final scene = stockScene();
       if (arch == null || scene == null) return;
-      attachToHost(host);
-      final preview = switch buildPreviewAndVerifyAll(arch.plan) {
-        case Ok(value): value;
-        case Err(reason):
-          host.reportFailure("Millwork CNC: " + reason);
-          return;
-      };
-      final sheet = preview.previewCheck.sheet;
-      final uri = sheetUri(sheet.sheetIndex);
-      final size = {
-        width: preview.session.width,
-        height: preview.session.height,
-        depth: preview.session.depth
-      };
-      final label = sheetLabel(sheet);
-      final store = scene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
-      store.offer(uri, preview.session);
-      defer store.withdraw(uri);
-      var created = false;
-      host.runSceneEdit("Could not open 3D cabinetry CNC preview", () -> {
-        created = scene.createStockSimulation(uri, size, label);
-        return created;
-      });
-      if (created) {
-        host.log(preview.summary);
-        host.invalidateView();
+      final capturedSession = host.documentSession;
+      final capturedSessionGen = capturedSession.generation;
+      final jobState = capturedSession.extensions.getOrCreate(CabinetryCncJobState.DOC_KEY,
+        () -> CabinetryCncJobState());
+      if (jobState.running) {
+        host.log("Millwork CNC verification is already running");
+        return;
       }
-    }, null, () -> !host.isDocumentBlocked() && architecture() != null && host.canEditObjects()
+      if (jobState.disposed) return;
+
+      final originalPlan = arch.plan;
+      final events = hostEventPump(host);
+      final scheduler:Null<Scheduler> = events == null ? null : EventPumpScheduler(events);
+      if (scheduler != null) host.log("Millwork CNC: verifying nested sheets in background…");
+
+      final started = verifyWithGuard(scheduler, jobState, originalPlan, {
+        stillValid: () -> host.documentSession == capturedSession
+          && host.documentSession.generation == capturedSessionGen
+          && architecture() == arch
+          && stockScene() == scene
+          && !host.isDocumentBlocked(),
+        onComplete: result -> finishCommandPreview(host, arch, scene, originalPlan, result),
+        onStaleDisposed: _ -> if (!jobState.disposed) host.invalidateView()
+      });
+      if (started && scheduler != null) host.invalidateView();
+    }, null, () -> !host.isDocumentBlocked() && !isJobRunning() && architecture() != null && host.canEditObjects()
       && stockScene()?.canCreate() == true));
+  }
+
+  static function finishCommandPreview(host:WorkbenchHost, arch:ArchitectureSession,
+      scene:StockSimulationSceneSurface, originalPlan:Plan,
+      result:Result<CabinetryCncPreviewResult, String>):Void {
+    final preview = switch result {
+      case Ok(value): value;
+      case Err(reason):
+        host.reportFailure("Millwork CNC: " + reason);
+        host.invalidateView();
+        return;
+    };
+    attachToHost(host);
+    final sheet = preview.previewCheck.sheet;
+    final uri = sheetUri(sheet.sheetIndex);
+    final size = {
+      width: preview.session.width,
+      height: preview.session.height,
+      depth: preview.session.depth
+    };
+    final label = sheetLabel(sheet);
+    final store = scene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
+    store.offer(uri, preview.session);
+    defer store.withdraw(uri);
+    var created = false;
+    host.runSceneEdit("Could not open 3D cabinetry CNC preview", () -> {
+      created = scene.createStockSimulation(uri, size, label);
+      return created;
+    });
+    if (created) {
+      final summary = arch.plan != originalPlan
+        ? preview.summary + " (note: building was edited while verifying)" : preview.summary;
+      host.log(summary);
+    }
+    host.invalidateView();
   }
 
   static function sheetLabel(sheet:NestedSheet):String
@@ -226,26 +350,113 @@ class CabinetryCncExtension implements EditorExtension {
    * Caller owns and must dispose the returned `session`.
    */
   public static function buildPreviewAndVerifyAll(plan:Plan, previewIndex:Int = 0,
-      ?profile:RouterProfile, ?spacing:Float):Result<{
-        checks:Array<CabinetryCncSheetCheck>,
-        previewCheck:CabinetryCncSheetCheck,
-        session:StockSimulationSession,
-        summary:String
-      }, String> {
+      ?profile:RouterProfile, ?spacing:Float):Result<CabinetryCncPreviewResult, String> {
+    final sheets = try snapshotSheets(plan, previewIndex);
+    return verifySheets(sheets, CabinetryCncVerifyOptions(previewIndex:, profile:, spacing:));
+  }
+
+  /**
+   * Snapshots pure-data nested sheets from `plan` on the calling thread (avoiding cross-thread
+   * reads of `Plan`'s lazy caches), runs full multi-sheet CNC generation and 3D StockKit
+   * verification on a `"millwork-cnc"` worker thread, and delivers the result on `scheduler`.
+   * Caller owns and must dispose any returned `session`.
+   */
+  public static function verifyAsync(scheduler:Scheduler, plan:Plan,
+      escaping done:(Result<CabinetryCncPreviewResult, String>) -> Void,
+      ?options:CabinetryCncVerifyOptions):Void {
+    final resolved = options ?? CabinetryCncVerifyOptions();
+    dispatchSheetsAsync(scheduler, snapshotSheets(plan, resolved.previewIndex), resolved, null, done);
+  }
+
+  /**
+   * Guarded async verification bound to `jobState`: rejects overlapping runs while `jobState.running`,
+   * cooperatively cancels between sheets on `invalidate()` / `dispose()`, and automatically disposes
+   * any finished `StockSimulationSession` if `jobState` became stale/disposed or `callbacks.stillValid()`
+   * is `false` on delivery. Falls back to synchronous execution when `scheduler` is `null`.
+   *
+   * Returns `true` when a new job was started, or `false` if one is already running or disposed.
+   */
+  public static function verifyWithGuard(scheduler:Null<Scheduler>, jobState:CabinetryCncJobState, plan:Plan,
+      callbacks:CabinetryCncGuardCallbacks, ?options:CabinetryCncVerifyOptions):Bool {
+    final started = jobState.tryBegin();
+    if (started == null) return false;
+    final expectedGen = started.generation;
+    final cancel = started.cancel;
+    final resolved = options ?? CabinetryCncVerifyOptions();
+    final snapshotted = snapshotSheets(plan, resolved.previewIndex);
+
+    function deliver(result:Result<CabinetryCncPreviewResult, String>):Void {
+      final current = jobState.finish(expectedGen);
+      if (!current || !callbacks.stillValid()) {
+        final hadSession = switch result {
+          case Ok(preview):
+            preview.session.dispose();
+            true;
+          case Err(_):
+            false;
+        };
+        final onStale = callbacks.onStaleDisposed;
+        if (onStale != null) onStale(hadSession);
+        return;
+      }
+      callbacks.onComplete(result);
+    }
+
+    if (scheduler == null) {
+      deliver(switch snapshotted {
+        case Ok(sheets): verifySheets(sheets, resolved, cancel);
+        case Err(reason): Err(reason);
+      });
+    } else {
+      dispatchSheetsAsync(scheduler, snapshotted, resolved, cancel, deliver);
+    }
+    return true;
+  }
+
+  static function dispatchSheetsAsync(scheduler:Scheduler, snapshotted:Result<Array<NestedSheet>, String>,
+      options:CabinetryCncVerifyOptions, cancelled:Null<Guarded<Bool>>,
+      escaping done:(Result<CabinetryCncPreviewResult, String>) -> Void):Void {
+    final sheets = switch snapshotted {
+      case Ok(list): list;
+      case Err(reason):
+        scheduler.schedule(() -> done(Err(reason)));
+        return;
+    };
+    _ = Future.offThread(_ -> verifySheets(sheets, options, cancelled), scheduler, null, "millwork-cnc")
+      .onComplete(outcome -> done(switch outcome {
+        case Success(Ok(result)): result;
+        case Success(Err(error)): Err(error.message);
+        case Failed(error): Err(error.message);
+        case Cancelled | Stopped: Err("Millwork CNC verification cancelled");
+      }));
+  }
+
+  static function snapshotSheets(plan:Plan, previewIndex:Int):Result<Array<NestedSheet>, String> {
     final report = BuildingMillwork.analyze(plan);
     final nesting = report.nesting;
     if (nesting == null || nesting.sheets.length == 0)
       return Err("No nested millwork sheets found in this building");
     if (previewIndex < 0 || previewIndex >= nesting.sheets.length)
       return Err('Sheet index $previewIndex out of range (0..${nesting.sheets.length - 1})');
+    return Ok(nesting.sheets);
+  }
+
+  static function verifySheets(sheets:Array<NestedSheet>, options:CabinetryCncVerifyOptions,
+      ?cancelled:Guarded<Bool>):Result<CabinetryCncPreviewResult, String> {
+    if (sheets.length == 0) return Err("No nested millwork sheets found in this building");
+    final previewIndex = options.previewIndex;
+    if (previewIndex < 0 || previewIndex >= sheets.length)
+      return Err('Sheet index $previewIndex out of range (0..${sheets.length - 1})');
 
     final checks:Array<CabinetryCncSheetCheck> = [];
     var previewCheck:Null<CabinetryCncSheetCheck> = null;
     var previewSession:Null<StockSimulationSession> = null;
     defer previewSession?.dispose();
 
-    for (i in 0...nesting.sheets.length) {
-      final built = try verifySheet(nesting.sheets[i], profile, spacing);
+    for (i in 0...sheets.length) {
+      if (cancelled != null && cancelled.with(flag -> flag))
+        return Err("Millwork CNC verification cancelled");
+      final built = try verifySheet(sheets[i], options.profile, options.spacing);
       checks.push(built.check);
       if (i == previewIndex) {
         previewCheck = built.check;

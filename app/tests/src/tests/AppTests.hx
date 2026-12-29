@@ -72,6 +72,7 @@ class AppTests {
       {name: "ExtrusionLibraryTests", run: () -> checkExit("ExtrusionLibraryTests", ExtrusionLibraryTests.main)},
       {name: "CameraClipRangeTests", run: () -> checkExit("CameraClipRangeTests", CameraClipRangeTests.main)},
       {name: "StockSimulationTests", run: () -> checkExit("StockSimulationTests", StockSimulationTests.main)},
+      {name: "CabinetryCncAsyncTests", run: () -> checkExit("CabinetryCncAsyncTests", CabinetryCncAsyncTests.main)},
       {name: "RuntimeGeometryTests", run: () -> checkExit("RuntimeGeometryTests", RuntimeGeometryTests.main)},
       {name: "CosmeticThreadTests", run: () -> checkExit("CosmeticThreadTests", CosmeticThreadTests.main)},
       {name: "MachineControlTests", run: () -> checkExit("MachineControlTests", MachineControlTests.main)},
