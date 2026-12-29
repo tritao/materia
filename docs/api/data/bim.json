@@ -13378,6 +13378,12 @@
        "kind": "method",
        "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "thumbnailMeshProviders",
+       "kind": "method",
+       "signature": "():Array<ThumbnailMeshProvider>",
+       "doc": "Optional thumbnail mesh providers for unopened documents owned by this kit."
       }
      ]
     },

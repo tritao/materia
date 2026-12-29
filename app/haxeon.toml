@@ -1,6 +1,7 @@
 entry = "app.Main"
 dependencies = [
   "app-core",
+  "app-extensions",
   "app-headless",
   "app-persistence",
   "flexspline-hobber-ui",

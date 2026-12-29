@@ -1,0 +1,10 @@
+rootPackage = "app.extensions"
+dependencies = [
+  "app-core",
+  "haxeon-plugin-host",
+  "haxeon-plugins",
+  "haxeon-ui",
+]
+
+[package]
+name = "app-extensions"

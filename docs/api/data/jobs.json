@@ -492,6 +492,13 @@
        "signature": "()"
       },
       {
+       "name": "isSurfacingKind",
+       "kind": "method",
+       "signature": "(kind:String):Bool",
+       "static": true,
+       "doc": "Whether an operation kind machines the part's 3D surface, which needs a part and derives its own depths."
+      },
+      {
        "name": "isTurningKind",
        "kind": "method",
        "signature": "(kind:String):Bool",
@@ -904,7 +911,7 @@
        "kind": "var",
        "signature": ":Null<Float>",
        "final": true,
-       "doc": "Stock left for finishing (mm); turning only."
+       "doc": "Stock left for finishing (mm); turning and 3D milling."
       },
       {
        "name": "pitch",
@@ -918,7 +925,7 @@
        "kind": "var",
        "signature": ":Null<Float>",
        "final": true,
-       "doc": "Axial bounds of a turning operation in job coordinates (mm), `zStart` nearer the front; CAM derives them."
+       "doc": "Z bounds of a turning or 3D milling operation in job coordinates (mm), `zStart` the higher; CAM derives them."
       },
       {
        "name": "zEnd",
@@ -934,9 +941,23 @@
        "doc": "Axial width of a groove cut from `zStart` (mm)."
       },
       {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Direction of the raster passes in XY (degrees from +X); `surface_parallel` only, 0 when unset."
+      },
+      {
+       "name": "scallop",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Cusp height (mm) a ball-nose `surface_parallel` spaces its passes for when `stepover` is unset."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, kind:String, toolId:String, feedrate:Null<Float>, depth:Null<Float>, stepdown:Null<Float>, boundsX:Null<Float>, boundsY:Null<Float>, face:Null<String>, feature:Null<String>, side:Null<String>, stepover:Null<Float>, setup:Null<String> = null, allowance:Null<Float> = null, pitch:Null<Float> = null, zStart:Null<Float> = null, zEnd:Null<Float> = null, grooveWidth:Null<Float> = null)",
+       "signature": "(id:String, label:String, kind:String, toolId:String, feedrate:Null<Float>, depth:Null<Float>, stepdown:Null<Float>, boundsX:Null<Float>, boundsY:Null<Float>, face:Null<String>, feature:Null<String>, side:Null<String>, stepover:Null<Float>, setup:Null<String> = null, allowance:Null<Float> = null, pitch:Null<Float> = null, zStart:Null<Float> = null, zEnd:Null<Float> = null, grooveWidth:Null<Float> = null, angle:Null<Float> = null, scallop:Null<Float> = null)",
        "doc": "Cutting operation (depths/bounds in mm). `face` is a persistent face name and `feature` a feature ID of the job's\n`part`; with either one, `depth` and `feedrate` may be left for CAM to derive."
       }
      ]

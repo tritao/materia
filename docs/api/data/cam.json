@@ -1847,8 +1847,8 @@
       {
        "name": "project",
        "kind": "method",
-       "signature": "(guide:Array<CamGuidePoint>, step:Float, floor:Float, closed:Bool, stock:Float, tolerance:Float = 1e-4):Array<CamSurfacePath>",
-       "doc": "Drops `guide` (closed when `closed`) onto the part, sampled at most `step` apart: the tip paths, split where the tip\nwould fall below `floor` (off the surface to be finished). A path is kept to the points where its direction changes\nby more than `tolerance` from the straight line between its neighbours.\n\nWith `stock` millimetres left on the surface (normal to it), each open path starts at its shallower end and keeps\nthat stock, as it lies along the tool axis there, plus nothing else above its start for the approach."
+       "signature": "(guide:Array<CamGuidePoint>, step:Float, floor:Float, closed:Bool, stock:Float, tolerance:Float = 1e-4, ceiling:Float = Math.POSITIVE_INFINITY):Array<CamSurfacePath>",
+       "doc": "Drops `guide` (closed when `closed`) onto the part, sampled at most `step` apart: the tip paths, split where the tip\nwould fall below `floor` (off the surface to be finished) or stand above `ceiling`. A path is kept to the points where its direction changes\nby more than `tolerance` from the straight line between its neighbours.\n\nWith `stock` millimetres left on the surface (normal to it), each open path starts at its shallower end and keeps\nthat stock, as it lies along the tool axis there, plus nothing else above its start for the approach."
       }
      ]
     },

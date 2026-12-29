@@ -73437,282 +73437,6 @@
    "name": "materia.machine.ui",
    "types": [
     {
-     "name": "CabinetryCncExtension",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
-     "implements": [
-      "EditorExtension"
-     ],
-     "doc": "Bridges BIM cabinetry millwork (`BuildingMillwork` + `PanelCnc`) into the desktop editor's\n3D `materia.stock` simulation and `CamJobToolpathOverlay` ribbons without pulling native\n`materia-stock` into pure-data `materia-cabinetry` or Wasm-GC `materia.bim.ui`.",
-     "fields": [
-      {
-       "name": "COMMAND_PREVIEW",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "MILLWORK_URI_PREFIX",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "sheetUri",
-       "kind": "method",
-       "signature": "(sheetIndex:Int):String",
-       "static": true,
-       "doc": "Durable source URI for 1-based nested millwork `sheetIndex` (e.g. `\"millwork://sheet/1\"`)."
-      },
-      {
-       "name": "parseSheetIndex",
-       "kind": "method",
-       "signature": "(uri:String):Null<Int>",
-       "static": true,
-       "doc": "Parses the 1-based sheet index from a `\"millwork://sheet/<n>\"` URI, or returns `null`."
-      },
-      {
-       "name": "manifest",
-       "kind": "method",
-       "signature": "():ExtensionManifest",
-       "doc": "The id, and the extensions whose workbenches or services this one builds on."
-      },
-      {
-       "name": "contribute",
-       "kind": "method",
-       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
-       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
-      },
-      {
-       "name": "attachToScene",
-       "kind": "method",
-       "signature": "(scene:SceneEditSurface, planProvider:() -> Null<Plan>):Void",
-       "static": true,
-       "doc": "Registers the `\"millwork://\"` source resolver and live sheet-switcher inspector property on `scene`."
-      },
-      {
-       "name": "buildFirstSheetPreview",
-       "kind": "method",
-       "signature": "(plan:Plan, sheetIndex:Int = 0, ?profile:RouterProfile, ?spacing:Float):Result<{check:CabinetryCncSheetCheck, session:StockSimulationSession}, String>",
-       "static": true,
-       "doc": "Analyze millwork for `plan`, generate CNC router programs, and build + verify a live\n`StockSimulationSession` (with target panel mesh for deviation/gouge checks) for `sheetIndex`.\nCaller owns and must dispose the returned `session`."
-      },
-      {
-       "name": "buildPreviewAndVerifyAll",
-       "kind": "method",
-       "signature": "(plan:Plan, previewIndex:Int = 0, ?profile:RouterProfile, ?spacing:Float):Result<CabinetryCncPreviewResult, String>",
-       "static": true,
-       "doc": "Analyze millwork for `plan`, 3D-verify every nested sheet via `materia.stock`, and keep the\nlive `StockSimulationSession` for `previewIndex` (defaulting to Sheet 1) ready for 3D display.\nCaller owns and must dispose the returned `session`."
-      },
-      {
-       "name": "verifyAsync",
-       "kind": "method",
-       "signature": "(scheduler:Scheduler, plan:Plan, done:(Result<CabinetryCncPreviewResult, String>) -> Void, ?options:CabinetryCncVerifyOptions):Void",
-       "static": true,
-       "doc": "Snapshots pure-data nested sheets from `plan` on the calling thread (avoiding cross-thread\nreads of `Plan`'s lazy caches), runs full multi-sheet CNC generation and 3D StockKit\nverification on a `\"millwork-cnc\"` worker thread, and delivers the result on `scheduler`.\nCaller owns and must dispose any returned `session`."
-      },
-      {
-       "name": "verifyWithGuard",
-       "kind": "method",
-       "signature": "(scheduler:Null<Scheduler>, jobState:CabinetryCncJobState, plan:Plan, callbacks:CabinetryCncGuardCallbacks, ?options:CabinetryCncVerifyOptions):Bool",
-       "static": true,
-       "doc": "Guarded async verification bound to `jobState`: rejects overlapping runs while `jobState.running`,\ncooperatively cancels between sheets on `invalidate()` / `dispose()`, and automatically disposes\nany finished `StockSimulationSession` if `jobState` became stale/disposed or `callbacks.stillValid()`\nis `false` on delivery. Falls back to synchronous execution when `scheduler` is `null`.\n\nReturns `true` when a new job was started, or `false` if one is already running or disposed."
-      }
-     ]
-    },
-    {
-     "name": "CabinetryCncGuardCallbacks",
-     "kind": "typedef",
-     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
-     "fields": [
-      {
-       "name": "onComplete",
-       "kind": "var",
-       "signature": ":(Result<CabinetryCncPreviewResult, String>) -> Void"
-      },
-      {
-       "name": "onStaleDisposed",
-       "kind": "var",
-       "signature": ":(Bool) -> Void",
-       "optional": true
-      },
-      {
-       "name": "stillValid",
-       "kind": "var",
-       "signature": ":() -> Bool"
-      }
-     ],
-     "doc": "Callbacks for `CabinetryCncExtension.verifyWithGuard`."
-    },
-    {
-     "name": "CabinetryCncJobState",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
-     "implements": [
-      "Observable",
-      "Disposable"
-     ],
-     "doc": "Per-document in-flight guard for off-thread cabinetry CNC verification, stored in\n`DocumentSessionSurface.extensions` so closing or replacing the document automatically\ninvalidates any worker still running and disposes its finished `StockSimulationSession`.",
-     "fields": [
-      {
-       "name": "DOC_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<CabinetryCncJobState>",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "running",
-       "kind": "var",
-       "signature": "(default, null):Bool"
-      },
-      {
-       "name": "generation",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "disposed",
-       "kind": "var",
-       "signature": "(default, null):Bool"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "tryBegin",
-       "kind": "method",
-       "signature": "():Null<{cancel:Guarded<Bool>, generation:Int}>",
-       "doc": "Starts a job if idle and not disposed, returning its generation token and cooperative cancel flag."
-      },
-      {
-       "name": "finish",
-       "kind": "method",
-       "signature": "(expectedGeneration:Int):Bool",
-       "doc": "Completes the job identified by `expectedGeneration`. Returns `true` only when still live and\nmatching `expectedGeneration` (clearing `running`); otherwise leaves newer/disposed state untouched."
-      },
-      {
-       "name": "invalidate",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Cancels and invalidates any in-flight job so its completion disposes its session without applying."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
-     "name": "CabinetryCncPreviewResult",
-     "kind": "typedef",
-     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
-     "fields": [
-      {
-       "name": "checks",
-       "kind": "var",
-       "signature": ":Array<CabinetryCncSheetCheck>"
-      },
-      {
-       "name": "previewCheck",
-       "kind": "var",
-       "signature": ":CabinetryCncSheetCheck"
-      },
-      {
-       "name": "session",
-       "kind": "var",
-       "signature": ":StockSimulationSession"
-      },
-      {
-       "name": "summary",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Multi-sheet cabinetry CNC verification output, owning `session` for the previewed sheet."
-    },
-    {
-     "name": "CabinetryCncSheetCheck",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
-     "doc": "Result of generating and 3D-verifying one nested cabinetry CNC sheet via `materia.stock`.",
-     "fields": [
-      {
-       "name": "sheet",
-       "kind": "var",
-       "signature": ":NestedSheet",
-       "final": true
-      },
-      {
-       "name": "program",
-       "kind": "var",
-       "signature": ":SheetCncProgram",
-       "final": true
-      },
-      {
-       "name": "verification",
-       "kind": "var",
-       "signature": ":StockSimulationVerification",
-       "final": true
-      },
-      {
-       "name": "summary",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(sheet:NestedSheet, program:SheetCncProgram, verification:StockSimulationVerification, summary:String)",
-       "doc": "Result of generating and 3D-verifying one nested cabinetry CNC sheet via `materia.stock`."
-      }
-     ]
-    },
-    {
-     "name": "CabinetryCncVerifyOptions",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
-     "doc": "Optional configuration for cabinetry CNC sheet verification.",
-     "fields": [
-      {
-       "name": "previewIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":Null<RouterProfile>",
-       "final": true
-      },
-      {
-       "name": "spacing",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(previewIndex:Int = 0, profile:Null<RouterProfile> = null, spacing:Null<Float> = null)",
-       "doc": "Optional configuration for cabinetry CNC sheet verification."
-      }
-     ]
-    },
-    {
      "name": "CadExtrusionModel",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/CadExtrusionModel.hx",
@@ -75367,6 +75091,12 @@
        "kind": "method",
        "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "thumbnailMeshProviders",
+       "kind": "method",
+       "signature": "():Array<ThumbnailMeshProvider>",
+       "doc": "Optional thumbnail mesh providers for unopened documents owned by this kit."
       }
      ]
     },
@@ -75996,6 +75726,13 @@
        "kind": "method",
        "signature": "(extensions:Null<Map<String, String>>):Null<String>",
        "static": true
+      },
+      {
+       "name": "validator",
+       "kind": "method",
+       "signature": "():SceneObjectValidator",
+       "static": true,
+       "doc": "Persistence validator for `stock-simulation`, including legacy `\"job_path\"` migration into `SOURCE_EXTENSION_KEY`."
       },
       {
        "name": "createStockSimulation",

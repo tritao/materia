@@ -104,7 +104,7 @@ layers = [
   # L9: Cell/motion/human simulation integration
   ["materia-human-sim", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
-  ["machines/**", "app-headless", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
+  ["machines/**", "app-extensions", "app-headless", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
   # L11: Shared test & scenario harnesses
   ["app-core-testing", "materia-gear-tests", "materia-machine-bench-mill-testing", "materia-machine-machine-tending-testing", "materia-machine-press-brake-testing", "materia-machine-sheet-router-testing", "materia-machine-testing", "machines-tests-configurator", "machines-tests-integrity", "materia-fabrication-testing", "materia-motion-testing", "materia-process-testing", "materia-robot-scenarios", "materia-robot-testing"],
 ]
@@ -767,6 +767,11 @@ name = "machines-web-tests"
 [[projects]]
 path = "aec/web/tests/haxeon.toml"
 name = "aec-web-tests"
+
+[[projects]]
+path = "app/extensions/tests/haxeon.toml"
+name = "app-extensions-tests"
+tags = ["native"]
 
 [[projects]]
 path = "tools/extension-runtime/tests/haxeon.toml"

@@ -39304,6 +39304,56 @@
      ]
     },
     {
+     "name": "CadSceneObjectValidators",
+     "kind": "class",
+     "file": "cad/scene/src/CadSceneObjectValidators.hx",
+     "doc": "Persistence validators for CAD scene object kinds (`cad-part`, `cad-plate`, `cad-bracket`,\n`cad-step`, `cad-preview`, and `cad-extrusion-library`), including active sketch-draft ownership.",
+     "fields": [
+      {
+       "name": "CAD_PREVIEW_KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "EXTRUSION_LIBRARY_KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<SceneObjectValidator>",
+       "static": true,
+       "doc": "All CAD scene object validators in default registration order."
+      },
+      {
+       "name": "cadParts",
+       "kind": "method",
+       "signature": "():SceneObjectValidator",
+       "static": true,
+       "doc": "Parametric CAD part kinds and active sketch draft validation."
+      },
+      {
+       "name": "cadPreview",
+       "kind": "method",
+       "signature": "():SceneObjectValidator",
+       "static": true,
+       "doc": "Mesh-snapshot CAD preview object."
+      },
+      {
+       "name": "cadExtrusionLibrary",
+       "kind": "method",
+       "signature": "():SceneObjectValidator",
+       "static": true,
+       "doc": "Extrusion library recipe object."
+      }
+     ]
+    },
+    {
      "name": "CadSessionModel",
      "kind": "interface",
      "file": "cad/scene/src/CadSessionModel.hx",
@@ -55485,6 +55535,12 @@
        "kind": "method",
        "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "thumbnailMeshProviders",
+       "kind": "method",
+       "signature": "():Array<ThumbnailMeshProvider>",
+       "doc": "Optional thumbnail mesh providers for unopened documents owned by this kit."
       }
      ]
     },
@@ -57898,6 +57954,20 @@
        "name": "clearFaceHover",
        "kind": "method",
        "signature": "(id:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "CadThumbnailProvider",
+     "kind": "class",
+     "file": "cad/ui/src/CadThumbnailProvider.hx",
+     "doc": "Evaluates and tessellates unopened `.part.hxon` documents (including sheet-metal extensions and\nauthored material colors) into `ShadedMeshItem`s for headless thumbnail rendering.",
+     "fields": [
+      {
+       "name": "meshItemsForPath",
+       "kind": "method",
+       "signature": "(path:String):Null<Array<ShadedMeshItem>>",
+       "static": true
       }
      ]
     },

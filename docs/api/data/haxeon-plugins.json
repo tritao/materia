@@ -1,0 +1,382 @@
+{
+ "kit": "haxeon-plugins",
+ "packages": [
+  {
+   "name": "haxeon.plugins",
+   "types": [
+    {
+     "name": "LivePluginReloader",
+     "kind": "class",
+     "file": "haxeon/packages/plugins/src/LivePluginReloader.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Debounced file-change watcher and background compiler driver for a `SourcePlugin`.\n\nPolls source file stamps on the host loop (`update(now)`), compiles changed sources off-thread with\n`SourcePlugin.prepareRefresh()`, and publishes live patches or stateful reloads back on the host thread via\n`SourcePlugin.applyPrepared()`.",
+     "fields": [
+      {
+       "name": "plugin",
+       "kind": "var",
+       "signature": ":SourcePlugin",
+       "final": true,
+       "doc": "The underlying live-reloading `SourcePlugin` managed by this reloader."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plugin:SourcePlugin, ?options:LiveReloadOptions)",
+       "doc": "Creates a reloader driving `plugin` with optional polling/debounce `options`."
+      },
+      {
+       "name": "busy",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a background compilation is currently in flight."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(now:Float, ?beforeSwap:() -> Void, ?afterSwap:() -> Void, ?onRollback:() -> Void):Bool",
+       "doc": "Drives one host tick at monotonic timestamp `now` (in seconds):\n1. Publishes any completed background build (returning `true` when published cleanly).\n2. Checks file metadata stamps every `pollSeconds`, debouncing edits for `debounceSeconds` before launching a\nbackground `prepareRefresh()`."
+      },
+      {
+       "name": "requestRefresh",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Starts a background compilation if one is not already running. Returns `true` if a build was scheduled."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "(?beforeSwap:() -> Void, ?afterSwap:() -> Void, ?onRollback:() -> Void):Result<Null<RefreshOutcome>, String>",
+       "doc": "Synchronously re-reads sources, compiles if changed, and publishes the result. Returns `Ok(null)` when no source\nchanged (or a background compile is already running), `Ok(outcome)` when a build was published, or `Err(message)`."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancels any pending completion without disposing the underlying `SourcePlugin` (caller owns `plugin.dispose()`)."
+      }
+     ]
+    },
+    {
+     "name": "LiveReloadOptions",
+     "kind": "typedef",
+     "file": "haxeon/packages/plugins/src/LivePluginReloader.hx",
+     "fields": [
+      {
+       "name": "contentAuditSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "debounceSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "pollSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "threadName",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Timing and threading options for `LivePluginReloader`."
+    },
+    {
+     "name": "PluginFfiInterface",
+     "kind": "typedef",
+     "file": "haxeon/packages/plugins/src/SourcePlugin.hx",
+     "fields": [
+      {
+       "name": "content",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "One FFI `.hxi` interface supplied by the host to a compiled `SourcePlugin`."
+    },
+    {
+     "name": "PreparedRefresh",
+     "kind": "class",
+     "file": "haxeon/packages/plugins/src/SourcePlugin.hx",
+     "doc": "A compiled build produced by `SourcePlugin.prepareRefresh()` (which may run on a background thread) and ready to be\npublished with `applyPrepared()` or discarded with `rejectPrepared()` on the host thread.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Compiler revision number for this build."
+      },
+      {
+       "name": "unchanged",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the compiler detected that the compiled artifact is unchanged from the published revision."
+      },
+      {
+       "name": "requiresReload",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether publishing this build requires reloading the module instead of applying a live patch."
+      }
+     ]
+    },
+    {
+     "name": "RefreshOutcome",
+     "kind": "enum",
+     "file": "haxeon/packages/plugins/src/SourcePlugin.hx",
+     "doc": "Outcome of `SourcePlugin.refresh()` or `SourcePlugin.applyPrepared()`.",
+     "fields": [
+      {
+       "name": "Unchanged",
+       "kind": "case",
+       "signature": "",
+       "doc": "No source content changed since the last build."
+      },
+      {
+       "name": "Patched",
+       "kind": "case",
+       "signature": "(revision:Int)",
+       "doc": "Compatible function bodies were hot-patched in place without reloading state."
+      },
+      {
+       "name": "Reloaded",
+       "kind": "case",
+       "signature": "(revision:Int, stateRestored:Bool)",
+       "doc": "Structural changes required reloading the module; `stateRestored` reports whether `restoreState` ran."
+      }
+     ]
+    },
+    {
+     "name": "SourcePlugin",
+     "kind": "class",
+     "file": "haxeon/packages/plugins/src/SourcePlugin.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Compiles one or more `.hx` source files in-process with the embedded Haxeon compiler, loads the resulting HashLink\nmodule, and supports incremental live patching as well as full stateful reload (`stateVersion` / `saveState` /\n`restoreState`) with rollback on failure.",
+     "fields": [
+      {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The entry module name compiled for this plugin."
+      },
+      {
+       "name": "sources",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "On-disk `.hx` source file paths owned by this plugin."
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "The current published compiler revision running in the loaded module."
+      },
+      {
+       "name": "lastError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "The last compile or reload error message, or `null` when healthy."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(options:SourcePluginOptions)",
+       "doc": "Compiles and loads the plugin described by `options`."
+      },
+      {
+       "name": "prepareRefresh",
+       "kind": "method",
+       "signature": "():Result<Null<PreparedRefresh>, String>",
+       "doc": "Re-reads on-disk source files and compiles a `PreparedRefresh` if any source changed. Returns `Ok(null)` when\nno source changed. Safe to invoke on a background worker thread provided callers serialize access per plugin."
+      },
+      {
+       "name": "applyPrepared",
+       "kind": "method",
+       "signature": "(prepared:PreparedRefresh, ?beforeSwap:() -> Void, ?afterSwap:() -> Void, ?onRollback:() -> Void):Result<RefreshOutcome, String>",
+       "doc": "Publishes a `PreparedRefresh` returned by `prepareRefresh()` onto the live module (live-patching compatible edits\nor performing a stateful reload with rollback). Invokes `beforeSwap` before replacing the module, `afterSwap`\nafter restoring state on the replacement, and `onRollback` (falling back to `afterSwap`) if activation fails."
+      },
+      {
+       "name": "rejectPrepared",
+       "kind": "method",
+       "signature": "(prepared:PreparedRefresh):Void",
+       "doc": "Discards a `PreparedRefresh` without publishing it, returning the compiler's publication state to the live revision."
+      },
+      {
+       "name": "recordError",
+       "kind": "method",
+       "signature": "(message:Null<String>):Void",
+       "doc": "Records `message` as `lastError` (useful when a background `prepareRefresh()` failed outside `applyPrepared()`)."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "(?beforeSwap:() -> Void, ?afterSwap:() -> Void, ?onRollback:() -> Void):Result<RefreshOutcome, String>",
+       "doc": "Re-reads source files, recompiles if changed, and either live-patches or reloads the loaded module."
+      },
+      {
+       "name": "findFunctionId",
+       "kind": "method",
+       "signature": "(name:String):Null<Int>",
+       "doc": "Returns the stable function ID of exported function `name`, or `null` when not exported."
+      },
+      {
+       "name": "functionId",
+       "kind": "method",
+       "signature": "(name:String):Int",
+       "doc": "Returns the stable function ID of exported function `name`, throwing if missing."
+      },
+      {
+       "name": "callVoid",
+       "kind": "method",
+       "signature": "(name:String):Void",
+       "doc": "Calls exported `() -> Void` function `name`."
+      },
+      {
+       "name": "callVoidById",
+       "kind": "method",
+       "signature": "(id:Int):Void",
+       "doc": "Calls exported `() -> Void` function by cached `id`."
+      },
+      {
+       "name": "callInt",
+       "kind": "method",
+       "signature": "(name:String):Int",
+       "doc": "Calls exported `() -> Int` function `name`."
+      },
+      {
+       "name": "callString",
+       "kind": "method",
+       "signature": "(name:String):Null<String>",
+       "doc": "Calls exported `() -> String` function `name`."
+      },
+      {
+       "name": "callStringArg",
+       "kind": "method",
+       "signature": "(name:String, value:String):Void",
+       "doc": "Calls exported `(String) -> Void` function `name` with `value`."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Disposes the loaded HashLink module."
+      },
+      {
+       "name": "fromManifest",
+       "kind": "method",
+       "signature": "(manifest:PluginManifest, ?virtualSources:Array<VirtualSource>, ?ffiInterfaces:Array<PluginFfiInterface>, ?stdlibPath:String, livePatching:Bool = true, includePluginRpc:Bool = true, ?hostToken:String):SourcePlugin",
+       "static": true,
+       "doc": "Compiles and loads the plugin described by declarative `manifest`."
+      },
+      {
+       "name": "bindHostToken",
+       "kind": "method",
+       "signature": "(token:String):Void",
+       "doc": "Binds (or updates) the `PluginHostRouter` token inside the currently loaded module and remembers it for future reloads."
+      },
+      {
+       "name": "resolveStandardLibrary",
+       "kind": "method",
+       "signature": "():String",
+       "static": true,
+       "doc": "Resolves the Haxeon standard library directory from `Sdk.current()`, `HAXEON_ROOT`, or nearby checkouts."
+      }
+     ]
+    },
+    {
+     "name": "SourcePluginOptions",
+     "kind": "typedef",
+     "file": "haxeon/packages/plugins/src/SourcePlugin.hx",
+     "fields": [
+      {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "ffiInterfaces",
+       "kind": "var",
+       "signature": ":Array<PluginFfiInterface>",
+       "optional": true
+      },
+      {
+       "name": "hostToken",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "includePluginRpc",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "livePatching",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "sources",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "stdlibPath",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "virtualSources",
+       "kind": "var",
+       "signature": ":Array<VirtualSource>",
+       "optional": true
+      }
+     ],
+     "doc": "Configuration for compiling and running a live-reloading `.hx` source plugin."
+    },
+    {
+     "name": "VirtualSource",
+     "kind": "typedef",
+     "file": "haxeon/packages/plugins/src/SourcePlugin.hx",
+     "fields": [
+      {
+       "name": "content",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "One virtual source file supplied by the host to a compiled `SourcePlugin`."
+    }
+   ]
+  }
+ ]
+}

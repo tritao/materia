@@ -1,0 +1,10 @@
+rootPackage = "app.extensions.tests"
+dependencies = [
+  "app-core",
+  "app-extensions",
+  "haxeon-plugins",
+  "haxeon-ui",
+]
+
+[package]
+name = "app-extensions-tests"

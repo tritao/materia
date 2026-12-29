@@ -1,6 +1,5 @@
 package app.session;
 
-import materia.sim.ui.SensorConfiguration;
 import app.EditorApp;
 import app.chrome.ExampleCatalog;
 import app.core.project.SceneFileDialogs;
@@ -9,8 +8,8 @@ import app.core.ui.LaunchContributor.LaunchEnvironmentPose;
 import app.core.ui.LaunchContributor.LaunchHost;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.persistence.DesignProject;
 import app.headless.ProjectSourceLoader;
+import app.persistence.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectPersistence;
 import app.workbench.BuiltinWorkbenches;
@@ -27,10 +26,15 @@ import materia.project.CanonicalJson;
 import materia.project.JsonText;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.runtime.PreviewPerformanceTrace;
+import materia.sim.ui.SensorConfiguration;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
+#if !wasm
+import app.extensions.SourceEditorExtension;
+import app.extensions.SourceEditorExtensionLoader;
+#end
 
 /** Narrow `LaunchHost` adapter exposing `EditorApp` to domain `LaunchContributor`s. */
 private class EditorLaunchHost implements LaunchHost {
@@ -105,7 +109,8 @@ class EditorLauncher {
       || arg.startsWith("--capture-seconds=") || arg.startsWith("--msaa=") || arg.startsWith("--setup-script=")
       || arg.startsWith("--project=") || arg.startsWith("--project-action=") || arg.startsWith("--variant=")
       || arg.startsWith("--example=") || arg.startsWith("--example-settle=") || arg == "--example-play"
-      || arg.startsWith("--frame=") || arg == "--record" || arg.startsWith("--record=");
+      || arg.startsWith("--frame=") || arg == "--record" || arg.startsWith("--record=")
+      || arg.startsWith("--extensions=");
 
   static function usageText(contributors:LaunchContributors):String {
     final extras = contributors.usageSummaries();
@@ -113,12 +118,22 @@ class EditorLauncher {
     return "Usage: materia [--reset-workspace] [--snapshot [--simulate]] [--demo] "
       + "[--lab] [--dark] [--perspective] [--story=ID] [--width=PX] [--height=PX] "
       + "[--capture-dir=PATH] [--frames=N|--capture-seconds=N] [--orbit-benchmark] [--msaa=SAMPLES] [--frame=OBJECT-ID] "
-      + "[--setup-script=REFERENCE] [--project=PATH] [--project-action=ID] [--record[=PATH]]"
+      + "[--setup-script=REFERENCE] [--project=PATH] [--project-action=ID] [--record[=PATH]] [--extensions=PATH]"
       + suffix + " [--example=ID[,ID...] [--example-settle=SECONDS] [--example-play]]";
   }
 
   static function runSnapshot(args:Array<String>, contributors:LaunchContributors,
       bundle:EditorPluginBundle):Int {
+    var activeBundle = bundle;
+    #if !wasm
+    final runtimeExtensions = loadEditorExtensions(args, activeBundle);
+    defer {
+      for (ext in runtimeExtensions) ext.dispose();
+    }
+    if (runtimeExtensions.length > 0) {
+      activeBundle = SourceEditorExtensionLoader.applyTo(activeBundle, runtimeExtensions);
+    }
+    #end
     var projectPath:String = "";
     var projectVariant:Null<String> = null;
     for (arg in args) {
@@ -127,8 +142,8 @@ class EditorLauncher {
       if (arg.startsWith("--variant=")) projectVariant = arg.removePrefix("--variant=");
     }
     final editor = args.contains("--demo")
-      ? EditorApp(null, null, null, {demo: true, plugins: bundle})
-      : EditorApp(null, null, null, {plugins: bundle});
+      ? EditorApp(null, null, null, {demo: true, plugins: activeBundle})
+      : EditorApp(null, null, null, {plugins: activeBundle});
     if (projectPath != "" && !editor.session.tryOpenDesign(projectPath)) {
       final generated = ProjectSourceLoader.load(projectPath,
         editor.session.artifactValidation(), null, null, projectVariant);
@@ -203,7 +218,17 @@ class EditorLauncher {
   /** Open the same editor as main(), while letting an embedding host pump it. */
   public static function open(args:Array<String>, ?plugins:EditorPluginBundle,
       ?onEditorCreated:(EditorApp) -> Void):EditorSession {
-    final bundle = plugins ?? BuiltinWorkbenches.defaultBundle();
+    var bundle = plugins ?? BuiltinWorkbenches.defaultBundle();
+    #if !wasm
+    final runtimeExtensions = loadEditorExtensions(args, bundle);
+    var ownershipTransferred = false;
+    defer {
+      if (!ownershipTransferred) {
+        for (ext in runtimeExtensions) ext.dispose();
+      }
+    }
+    if (runtimeExtensions.length > 0) bundle = SourceEditorExtensionLoader.applyTo(bundle, runtimeExtensions);
+    #end
     final contributors = bundle.createLaunchContributors();
     final launch = ReferenceEditorLaunchOptions.fromArgs(args);
     if (launch == null || !contributors.validateAll(args)) throw "Invalid editor launch options";
@@ -303,13 +328,45 @@ class EditorLauncher {
       if (!explicitContent && editor.preferences.showStartPage) editor.showStartPage();
       return editor;
     }, host);
+    #if !wasm
+    ownershipTransferred = true;
+    #end
     return EditorSession(() -> {
       final active = hosted.tick();
       final editor = activeEditor;
       editor?.tick();
       return active;
-    }, () -> hosted.dispose());
+    }, () -> {
+      hosted.dispose();
+      #if !wasm
+      for (ext in runtimeExtensions) ext.dispose();
+      #end
+    });
   }
+
+  #if !wasm
+  static function loadEditorExtensions(args:Array<String>,
+      existingBundle:EditorPluginBundle):Array<SourceEditorExtension> {
+    final loaded:Array<SourceEditorExtension> = [];
+    for (arg in args) {
+      if (!arg.startsWith("--extensions=")) continue;
+      final rawPaths = arg.removePrefix("--extensions=");
+      for (part in rawPaths.split(",")) {
+        final trimmed = part.trim();
+        if (trimmed.isEmpty()) continue;
+        final resolved = materia.project.LaunchPaths.resolve(trimmed);
+        switch SourceEditorExtensionLoader.loadPath(resolved, null, existingBundle) {
+          case Ok(batch):
+            for (ext in batch) loaded.push(ext);
+          case Err(err):
+            for (existing in loaded) existing.dispose();
+            throw Exception('Failed to load --extensions="$trimmed": $err');
+        }
+      }
+    }
+    return loaded;
+  }
+  #end
 
   static function applyCoreLaunchArgs(args:Array<String>, launch:ReferenceEditorLaunchOptions,
       editor:EditorApp):Void {

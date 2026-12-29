@@ -1,5 +1,6 @@
 package materia.component.extensions;
 
+import haxeon.plugins.PluginOrder;
 import std.collections.ReadonlyArray;
 
 /** Why extensions cannot be composed. */
@@ -25,35 +26,13 @@ class ExtensionOrder {
    */
   public static function resolve<T>(extensions:ReadonlyArray<T>, manifestOf:(T) -> ExtensionManifest,
       isComposed:(String) -> Bool):Result<Array<T>, ExtensionOrderError> {
-    final pending = Map<String, {extension:T, manifest:ExtensionManifest}>();
-    for (extension in extensions) {
-      final manifest = manifestOf(extension);
-      if (manifest.id == "") return Err(MissingId);
-      if (!isComposed(manifest.id) && !pending.exists(manifest.id))
-        pending.set(manifest.id, {extension: extension, manifest: manifest});
-    }
-
-    final ordered:Array<T> = [];
-    final placed = Map<String, Bool>();
-    final path:Array<String> = [];
-    function place(entry:{extension:T, manifest:ExtensionManifest}):Result<Void, ExtensionOrderError> {
-      final id = entry.manifest.id;
-      if (placed.exists(id)) return Ok();
-      final start = path.indexOf(id);
-      if (start >= 0) return Err(DependencyCycle(path.slice(start).concat([id])));
-      path.push(id);
-      for (dependency in entry.manifest.dependsOn) {
-        if (isComposed(dependency)) continue;
-        final needed = pending.get(dependency);
-        if (needed == null) return Err(MissingDependency(id, dependency));
-        _ = try place(needed);
-      }
-      _ = path.pop();
-      placed.set(id, true);
-      ordered.push(entry.extension);
-      return Ok();
-    }
-    for (entry in pending) _ = try place(entry);
-    return Ok(ordered);
+    final entries = [for (extension in extensions) {extension: extension, manifest: manifestOf(extension)}];
+    return switch PluginOrder.resolve(entries, entry -> entry.manifest.id, entry -> entry.manifest.dependsOn,
+      isComposed) {
+        case Ok(ordered): Ok([for (entry in ordered) entry.extension]);
+        case Err(MissingId): Err(MissingId);
+        case Err(MissingDependency(extensionId, dependencyId)): Err(MissingDependency(extensionId, dependencyId));
+        case Err(DependencyCycle(path)): Err(DependencyCycle(path));
+      };
   }
 }

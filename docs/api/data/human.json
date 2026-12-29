@@ -4185,12 +4185,27 @@
      "doc": "Codec and `SceneObjectData.extensions` helpers for `WorkerObjectData`.",
      "fields": [
       {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Scene object type string for authored human worker objects."
+      },
+      {
        "name": "EXTENSION_KEY",
        "kind": "var",
        "signature": ":String",
        "static": true,
        "final": true,
        "doc": "`SceneObjectData` extension key storing serialized `WorkerObjectData` JSON."
+      },
+      {
+       "name": "validator",
+       "kind": "method",
+       "signature": "():SceneObjectValidator",
+       "static": true,
+       "doc": "Persistence validator for `human-worker`: migrates legacy `\"worker\"` JSON into\n`extensions[\"materia.human.worker\"]`, validates payload via `decodeObject`, normalizes\nfloor/yaw/physics constraints, and rejects worker data attached to foreign object kinds."
       },
       {
        "name": "encode",
@@ -4205,6 +4220,13 @@
        "signature": "(encoded:String):WorkerObjectData",
        "static": true,
        "doc": "Parse and validate JSON stored under `EXTENSION_KEY`."
+      },
+      {
+       "name": "decodeObject",
+       "kind": "method",
+       "signature": "(source:JsonObject):WorkerObjectData",
+       "static": true,
+       "doc": "Validate and extract `WorkerObjectData` from a parsed JSON object."
       },
       {
        "name": "fromExtensions",

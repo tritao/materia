@@ -1180,6 +1180,13 @@
        "signature": "(spec:CountertopSpec):Result<MillworkUnit, String>",
        "static": true,
        "doc": "Build a validated countertop worktop slab with overhangs, optional backsplash, and sink/hob cutouts."
+      },
+      {
+       "name": "system32Drills",
+       "kind": "method",
+       "signature": "(panelId:String, heightMm:Float, depthMm:Float, panelThicknessMm:Float = 18.0, backThicknessMm:Float = 0.0, hasBackDado:Bool = false):Array<PanelDrill>",
+       "static": true,
+       "doc": "Build standard European System-32 5 mm shelf-pin vertical drill rows (`front` and `rear` columns,\n32 mm pitch, 37 mm edge setback) for a cabinet side gable panel."
       }
      ]
     },
@@ -2348,6 +2355,13 @@
        "doc": "Canonical lowercase string token for a milling `CncPostDialect`."
       },
       {
+       "name": "recommendedKerfMm",
+       "kind": "method",
+       "signature": "(profile:RouterProfile):Float",
+       "static": true,
+       "doc": "Recommended minimum CNC nesting kerf in mm for `profile` (`toolDiameterMm + 2 mm` clearance)."
+      },
+      {
        "name": "generateAll",
        "kind": "method",
        "signature": "(nesting:NestingResult, ?profile:RouterProfile):Array<SheetCncProgram>",
@@ -2360,13 +2374,6 @@
        "signature": "(sheet:NestedSheet, ?profile:RouterProfile):SheetCncProgram",
        "static": true,
        "doc": "Generate a validated `ToolpathProgram` and posted G-code for one nested cutting sheet.\n\n- Orders panels smallest-first to preserve vacuum hold-down.\n- Optionally runs System-32 vertical shelf-pin bores on side/gable panels before profiling.\n- Offsets each outer perimeter outward by `toolDiameterMm / 2`, stepping down across passes to\n`-(sheet.thicknessMm + spoilboardClearanceMm)` with optional holding tabs on the final pass."
-      },
-      {
-       "name": "targetPanelMesh",
-       "kind": "method",
-       "signature": "(sheet:NestedSheet, ?profile:RouterProfile):TargetTriangleMesh",
-       "static": true,
-       "doc": "Build a closed outward-CCW triangle mesh (in metres, centred in the sheet's stock frame) representing every\nplaced panel on `sheet`, subtracting internal rectangular `cutouts` plus active blind dados and bores matching\n`profile`. Suitable for `materia.stock.Stock.fromTriangles` deviation and gouge verification without OCCT."
       }
      ]
     },
@@ -2684,6 +2691,21 @@
        "kind": "method",
        "signature": "(id:String, unitId:String, label:String, material:String, lengthMm:Float, widthMm:Float, thicknessMm:Float, grain:GrainDirection, banding:EdgeBanding, cutouts:ReadonlyArray<PanelCutout> = [], drills:ReadonlyArray<PanelDrill> = [], dados:ReadonlyArray<PanelDado> = [])",
        "doc": "One CNC-ready millwork panel blank with orientation, grain direction, 4-edge banding, and machining features."
+      }
+     ]
+    },
+    {
+     "name": "PanelTargetMesh",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelTargetMesh.hx",
+     "doc": "Pure-data closed triangle mesh builder for nested cabinetry sheets (metres, stock-centred frame).\n\nSubtracts internal rectangular `cutouts` plus active blind dados and circular bores (System-32 pins\nand 35 mm hinge cups) matching `RouterProfile` so `materia.stock.Stock.fromTriangles` can verify\ncut accuracy and gouge depth with zero OCCT/CAD dependency.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(sheet:NestedSheet, ?profile:RouterProfile):TargetTriangleMesh",
+       "static": true,
+       "doc": "Build a closed outward-CCW triangle mesh representing every placed panel on `sheet`, subtracting\ninternal rectangular `cutouts` plus active blind dados and bores matching `profile`."
       }
      ]
     },
@@ -3052,7 +3074,14 @@
        "kind": "method",
        "signature": "(thicknessMm:Float = 18.0, grainLocked:Bool = false):SheetBoardSpec",
        "static": true,
-       "doc": "Standard European/Portuguese melamine board (2800 x 2070 mm)."
+       "doc": "Standard European/Portuguese melamine board for panel saw (2800 x 2070 mm, 4 mm saw kerf)."
+      },
+      {
+       "name": "euroCnc",
+       "kind": "method",
+       "signature": "(thicknessMm:Float = 18.0, kerfMm:Float = 8.0, grainLocked:Bool = false):SheetBoardSpec",
+       "static": true,
+       "doc": "Standard European/Portuguese melamine board spaced for CNC router nesting (2800 x 2070 mm, 8 mm bit kerf)."
       },
       {
        "name": "plywoodStandard",
@@ -3316,7 +3345,7 @@
     {
      "name": "TargetTriangleMesh",
      "kind": "class",
-     "file": "aec/cabinetry/src/PanelCnc.hx",
+     "file": "aec/cabinetry/src/PanelTargetMesh.hx",
      "doc": "Closed outward-CCW triangle mesh in metres (stock-centred frame) representing expected finished panels.",
      "fields": [
       {
@@ -3442,6 +3471,300 @@
        "kind": "method",
        "signature": "(id:String, label:String = \"Wall Cabinet\", widthMm:Float = 600.0, depthMm:Float = 350.0, heightMm:Float = 720.0, mountElevationMm:Float = 1450.0, panelThicknessMm:Float = 18.0, backThicknessMm:Float = 8.0, shelfCount:Int = 2, doorCount:Int = 0, carcassMaterial:String = \"melamine-white\", frontMaterial:String = \"front-slab\", backMaterial:String = \"mdf-back\", grain:GrainDirection = AlongLength, includeMountingRail:Bool = true)",
        "doc": "Specification for a wall-hung upper cabinet module."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "materia.cabinetry.ui",
+   "types": [
+    {
+     "name": "CabinetryCncExtension",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetryCncExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Bridges BIM cabinetry millwork (`BuildingMillwork` + `PanelCnc`) into the desktop editor's\n3D `materia.stock` simulation and `CamJobToolpathOverlay` ribbons without pulling native\n`materia-stock` into pure-data `materia-cabinetry` or Wasm-GC `materia.bim.ui`, and without\npulling AEC packages into `materia-machine-ui`.",
+     "fields": [
+      {
+       "name": "COMMAND_PREVIEW",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MILLWORK_URI_PREFIX",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "sheetUri",
+       "kind": "method",
+       "signature": "(sheetIndex:Int):String",
+       "static": true,
+       "doc": "Durable source URI for 1-based nested millwork `sheetIndex` (e.g. `\"millwork://sheet/1\"`)."
+      },
+      {
+       "name": "parseSheetIndex",
+       "kind": "method",
+       "signature": "(uri:String):Null<Int>",
+       "static": true,
+       "doc": "Parses the 1-based sheet index from a `\"millwork://sheet/<n>\"` URI, or returns `null`."
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "attachToScene",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, planProvider:() -> Null<Plan>, ?jobStateProvider:() -> Null<CabinetryCncJobState>):Void",
+       "static": true,
+       "doc": "Registers the `\"millwork://\"` source resolver and live sheet-switcher inspector property on `scene`."
+      },
+      {
+       "name": "defaultProfile",
+       "kind": "method",
+       "signature": "():RouterProfile",
+       "static": true,
+       "doc": "Default desktop 3D verification profile: full shop-floor LinuxCNC (T2 5 mm pins, T3 35 mm hinges, T1 dados)."
+      },
+      {
+       "name": "buildFirstSheetPreview",
+       "kind": "method",
+       "signature": "(plan:Plan, sheetIndex:Int = 0, ?profile:RouterProfile, ?spacing:Float):Result<{check:CabinetryCncSheetCheck, session:StockSimulationSession}, String>",
+       "static": true,
+       "doc": "Analyze millwork for `plan`, generate CNC router programs, and build + verify a live\n`StockSimulationSession` (with target panel mesh for deviation/gouge checks) for `sheetIndex`.\nCaller owns and must dispose the returned `session`."
+      },
+      {
+       "name": "buildPreviewAndVerifyAll",
+       "kind": "method",
+       "signature": "(plan:Plan, previewIndex:Int = 0, ?profile:RouterProfile, ?spacing:Float):Result<CabinetryCncPreviewResult, String>",
+       "static": true,
+       "doc": "Analyze millwork for `plan`, 3D-verify every nested sheet via `materia.stock`, and keep the\nlive `StockSimulationSession` for `previewIndex` (defaulting to Sheet 1) ready for 3D display.\nCaller owns and must dispose the returned `session`."
+      },
+      {
+       "name": "verifyAsync",
+       "kind": "method",
+       "signature": "(scheduler:Scheduler, plan:Plan, done:(Result<CabinetryCncPreviewResult, String>) -> Void, ?options:CabinetryCncVerifyOptions):Void",
+       "static": true,
+       "doc": "Snapshots pure-data nested sheets from `plan` on the calling thread (avoiding cross-thread\nreads of `Plan`'s lazy caches), runs full multi-sheet CNC generation and 3D StockKit\nverification on a `\"millwork-cnc\"` worker thread, and delivers the result on `scheduler`.\nCaller owns and must dispose any returned `session`."
+      },
+      {
+       "name": "verifyWithGuard",
+       "kind": "method",
+       "signature": "(scheduler:Null<Scheduler>, jobState:CabinetryCncJobState, plan:Plan, callbacks:CabinetryCncGuardCallbacks, ?options:CabinetryCncVerifyOptions):Bool",
+       "static": true,
+       "doc": "Guarded async verification bound to `jobState`: rejects overlapping runs while `jobState.running`,\ncooperatively cancels between sheets on `invalidate()` / `dispose()`, and automatically disposes\nany finished `StockSimulationSession` if `jobState` became stale/disposed or `callbacks.stillValid()`\nis `false` on delivery. Falls back to synchronous execution when `scheduler` is `null`.\n\nReturns `true` when a new job was started, or `false` if one is already running or disposed."
+      }
+     ]
+    },
+    {
+     "name": "CabinetryCncGuardCallbacks",
+     "kind": "typedef",
+     "file": "aec/cabinetry/ui/src/CabinetryCncExtension.hx",
+     "fields": [
+      {
+       "name": "onComplete",
+       "kind": "var",
+       "signature": ":(Result<CabinetryCncPreviewResult, String>) -> Void"
+      },
+      {
+       "name": "onStaleDisposed",
+       "kind": "var",
+       "signature": ":(Bool) -> Void",
+       "optional": true
+      },
+      {
+       "name": "stillValid",
+       "kind": "var",
+       "signature": ":() -> Bool"
+      }
+     ],
+     "doc": "Callbacks for `CabinetryCncExtension.verifyWithGuard`."
+    },
+    {
+     "name": "CabinetryCncJobState",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetryCncExtension.hx",
+     "implements": [
+      "Observable",
+      "Disposable"
+     ],
+     "doc": "Per-document in-flight guard and CNC nesting cache for off-thread cabinetry CNC verification,\nstored in `DocumentSessionSurface.extensions` so closing or replacing the document automatically\ninvalidates any worker still running, clears cached nesting, and disposes its finished\n`StockSimulationSession`.",
+     "fields": [
+      {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<CabinetryCncJobState>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "running",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "generation",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "disposed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "nestingFor",
+       "kind": "method",
+       "signature": "(plan:Plan, profile:RouterProfile):Null<NestingResult>",
+       "doc": "Returns the CNC-safe `NestingResult` for `(plan, profile)`, reusing the cached result when the\nsame immutable `Plan` instance and `RouterProfile` are queried again (e.g. Inspector sheet switches)."
+      },
+      {
+       "name": "tryBegin",
+       "kind": "method",
+       "signature": "():Null<{cancel:Guarded<Bool>, generation:Int}>",
+       "doc": "Starts a job if idle and not disposed, returning its generation token and cooperative cancel flag."
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(expectedGeneration:Int):Bool",
+       "doc": "Completes the job identified by `expectedGeneration`. Returns `true` only when still live and\nmatching `expectedGeneration` (clearing `running`); otherwise leaves newer/disposed state untouched."
+      },
+      {
+       "name": "invalidate",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancels and invalidates any in-flight job so its completion disposes its session without applying."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "CabinetryCncPreviewResult",
+     "kind": "typedef",
+     "file": "aec/cabinetry/ui/src/CabinetryCncExtension.hx",
+     "fields": [
+      {
+       "name": "checks",
+       "kind": "var",
+       "signature": ":Array<CabinetryCncSheetCheck>"
+      },
+      {
+       "name": "previewCheck",
+       "kind": "var",
+       "signature": ":CabinetryCncSheetCheck"
+      },
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": ":StockSimulationSession"
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Multi-sheet cabinetry CNC verification output, owning `session` for the previewed sheet."
+    },
+    {
+     "name": "CabinetryCncSheetCheck",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetryCncExtension.hx",
+     "doc": "Result of generating and 3D-verifying one nested cabinetry CNC sheet via `materia.stock`.",
+     "fields": [
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":NestedSheet",
+       "final": true
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":SheetCncProgram",
+       "final": true
+      },
+      {
+       "name": "verification",
+       "kind": "var",
+       "signature": ":StockSimulationVerification",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheet:NestedSheet, program:SheetCncProgram, verification:StockSimulationVerification, summary:String)",
+       "doc": "Result of generating and 3D-verifying one nested cabinetry CNC sheet via `materia.stock`."
+      }
+     ]
+    },
+    {
+     "name": "CabinetryCncVerifyOptions",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetryCncExtension.hx",
+     "doc": "Optional configuration for cabinetry CNC sheet verification.",
+     "fields": [
+      {
+       "name": "previewIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":Null<RouterProfile>",
+       "final": true
+      },
+      {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(previewIndex:Int = 0, profile:Null<RouterProfile> = null, spacing:Null<Float> = null)",
+       "doc": "Optional configuration for cabinetry CNC sheet verification."
       }
      ]
     }

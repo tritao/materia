@@ -427,7 +427,8 @@
      "kind": "class",
      "file": "core/scene/scene_render/bindings/src/HeadlessSceneRenderer.hx",
      "implements": [
-      "ShadedMeshRenderBackend"
+      "ShadedMeshRenderBackend",
+      "Disposable"
      ],
      "doc": "Shared headless GPU renderer backed by Materia's real `SceneRenderer.captureRgba8` over\n`Renderer.createHeadless()` (surfaceless EGL on Linux, Metal on macOS, D3D11 on Windows).\n\nSupports both mesh lists (`renderPng`, implementing `ShadedMeshRenderBackend`) and live\n`SceneSnapshot`s (`renderSceneSnapshot`) with desktop studio PBR lighting, contact AO (SSAO),\nanalytic GPU B-Rep strokes, MSAA, GPU section caps/contours, orthographic or perspective\ncameras, and optional z=0 workplane grids — with zero OS window or display server required.",
      "fields": [
@@ -435,6 +436,12 @@
        "name": "new",
        "kind": "method",
        "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Release this owner's reference to the shared headless GPU context (idempotent)."
       },
       {
        "name": "renderPng",
@@ -1515,6 +1522,29 @@
        "signature": "():Bounds"
       }
      ]
+    },
+    {
+     "name": "ScenePoseOverride",
+     "kind": "typedef",
+     "file": "core/scene/scene/bindings/src/ScenePoseOverride.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "World-space pose override applied to a named scene object in a render or pick view."
     },
     {
      "name": "SceneRenderer",

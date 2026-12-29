@@ -3092,6 +3092,142 @@
    "name": "materia.image",
    "types": [
     {
+     "name": "CameraBasis",
+     "kind": "class",
+     "file": "core/project/src/image/ShadedRenderPlanner.hx",
+     "doc": "Orthonormal camera basis (right `u`, up `v`, toward-viewer `w`) for a render panel.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ux",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "uy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "uz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "vx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "vy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "vz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, ux:Float, uy:Float, uz:Float, vx:Float, vy:Float, vz:Float, wx:Float, wy:Float, wz:Float)",
+       "doc": "Orthonormal camera basis (right `u`, up `v`, toward-viewer `w`) for a render panel."
+      }
+     ]
+    },
+    {
+     "name": "PanelRect",
+     "kind": "class",
+     "file": "core/project/src/image/ShadedRenderPlanner.hx",
+     "doc": "Fitted screen rectangle, world center, and orthographic scale for one panel.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "w",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "h",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Int, y:Int, w:Int, h:Int, cx:Float, cy:Float, cz:Float, scale:Float)",
+       "doc": "Fitted screen rectangle, world center, and orthographic scale for one panel."
+      }
+     ]
+    },
+    {
      "name": "Png",
      "kind": "class",
      "file": "core/project/src/image/Png.hx",
@@ -3102,6 +3238,82 @@
        "kind": "method",
        "signature": "(width:Int, height:Int, pixels:Bytes):Bytes",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "RenderCanvas",
+     "kind": "class",
+     "file": "core/project/src/image/ShadedRenderCompositor.hx",
+     "doc": "RGBA8 framebuffer and optional depth buffer shared between software rasterizer and compositor.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "pixels",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "dark",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Int, height:Int, pixels:Bytes, depth:Array<Float>, dark:Bool)",
+       "doc": "RGBA8 framebuffer and optional depth buffer shared between software rasterizer and compositor."
+      }
+     ]
+    },
+    {
+     "name": "RgbColor",
+     "kind": "class",
+     "file": "core/project/src/image/ShadedRenderCompositor.hx",
+     "doc": "Integer RGB color tuple in `[0..255]`.",
+     "fields": [
+      {
+       "name": "r",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "g",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(r:Int, g:Int, b:Int)",
+       "doc": "Integer RGB color tuple in `[0..255]`."
       }
      ]
     },
@@ -3118,6 +3330,198 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "SceneBounds",
+     "kind": "class",
+     "file": "core/project/src/image/ShadedRenderPlanner.hx",
+     "doc": "Axis-aligned world-space bounding box of the rendered scene.",
+     "fields": [
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float)",
+       "doc": "Axis-aligned world-space bounding box of the rendered scene."
+      }
+     ]
+    },
+    {
+     "name": "SectionPlane",
+     "kind": "class",
+     "file": "core/project/src/image/ShadedRenderPlanner.hx",
+     "doc": "Analytical axis-aligned clipping plane for cross-section renders.",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "keepGreater",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "tag",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(axis:Int, offset:Float, keepGreater:Bool, tag:String)",
+       "doc": "Analytical axis-aligned clipping plane for cross-section renders."
+      }
+     ]
+    },
+    {
+     "name": "ShadedBoxSpec",
+     "kind": "typedef",
+     "file": "core/project/src/image/ShadedMeshPrimitives.hx",
+     "fields": [
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hz",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Axis-aligned box centered at `(cx, cy, cz)` with half-extents `(hx, hy, hz)`."
+    },
+    {
+     "name": "ShadedCylinderSpec",
+     "kind": "typedef",
+     "file": "core/project/src/image/ShadedMeshPrimitives.hx",
+     "fields": [
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z0",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Vertical cylinder centered in XY at `(cx, cy)`, spanning `[z0, z0 + height]`."
+    },
+    {
+     "name": "ShadedMaterialStyle",
+     "kind": "typedef",
+     "file": "core/project/src/image/ShadedMeshPrimitives.hx",
+     "fields": [
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "g",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "metallic",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "roughness",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "PBR appearance parameters shared by primitive shaded-mesh builders."
     },
     {
      "name": "ShadedMeshItem",
@@ -3188,6 +3592,63 @@
      "doc": "One triangulated body or occurrence fed into `ShadedMeshRenderer`."
     },
     {
+     "name": "ShadedMeshPrimitives",
+     "kind": "class",
+     "file": "core/project/src/image/ShadedMeshPrimitives.hx",
+     "doc": "Pure-data, Wasm-safe builders for box, oriented box, cylinder, tube, dashed-segment,\nand crease-edge `ShadedMeshItem` geometry shared across CAD, CAM, and AEC renderers.\nZero OCCT or GPU dependencies.",
+     "fields": [
+      {
+       "name": "box",
+       "kind": "method",
+       "signature": "(label:String, spec:ShadedBoxSpec, style:ShadedMaterialStyle):ShadedMeshItem",
+       "static": true,
+       "doc": "Build an axis-aligned box with 24 vertices, flat face normals, 36 indices, and 12 crease edges."
+      },
+      {
+       "name": "orientedBox",
+       "kind": "method",
+       "signature": "(label:String, center:ShadedVec3, halfExtents:ShadedVec3, axes:Null<ReadonlyArray<Float>>, style:ShadedMaterialStyle, ?transform:(Float, Float, Float) -> ShadedVec3):ShadedMeshItem",
+       "static": true,
+       "doc": "Build an oriented box with 24 vertices, flat outward face normals, 36 indices, and 12 crease edges.\n\n`axes`, when provided with at least 9 elements, supplies the flattened 3x3 basis `[ux, uy, uz, vx, vy, vz, wx, wy, wz]`.\n`transform`, when provided, maps each world-space vertex before packing (supporting arbitrary rigid or affine transforms)."
+      },
+      {
+       "name": "cylinder",
+       "kind": "method",
+       "signature": "(label:String, spec:ShadedCylinderSpec, style:ShadedMaterialStyle, segments:Int = 28):ShadedMeshItem",
+       "static": true,
+       "doc": "Build a capped vertical cylinder along `+Z` with smooth side normals, flat cap normals, and rim edges."
+      },
+      {
+       "name": "cylinderBetween",
+       "kind": "method",
+       "signature": "(label:String, a:ShadedVec3, b:ShadedVec3, radius:Float, style:ShadedMaterialStyle, segments:Int = 10):Null<ShadedMeshItem>",
+       "static": true,
+       "doc": "Build a capped cylinder spanning from `a` to `b`, or `null` when degenerate."
+      },
+      {
+       "name": "tubeSegments",
+       "kind": "method",
+       "signature": "(label:String, segments:ReadonlyArray<ShadedSegment3>, radius:Float, style:ShadedMaterialStyle):Null<ShadedMeshItem>",
+       "static": true,
+       "doc": "Build 4-sided prism tubes around each non-degenerate 3D segment, or `null` when empty."
+      },
+      {
+       "name": "dashedSegments",
+       "kind": "method",
+       "signature": "(segments:ReadonlyArray<ShadedSegment3>, dashLen:Float, gapLen:Float):Array<ShadedSegment3>",
+       "static": true,
+       "doc": "Split 3D line segments into alternating dash segments suitable for `tubeSegments`."
+      },
+      {
+       "name": "extractCreaseEdges",
+       "kind": "method",
+       "signature": "(vertices:Bytes, indices:Bytes, triangleCount:Int, cosThreshold:Float = 0.78):Null<Bytes>",
+       "static": true,
+       "doc": "Extract boundary edges and sharp crease edges whose adjacent triangle normals satisfy\n`dot(n0, n1) < cosThreshold`. Returns packed 48-byte segment tuples, or `null` when none remain."
+      }
+     ]
+    },
+    {
      "name": "ShadedMeshRenderBackend",
      "kind": "interface",
      "file": "core/project/src/image/ShadedMeshRenderer.hx",
@@ -3204,7 +3665,7 @@
      "name": "ShadedMeshRenderer",
      "kind": "class",
      "file": "core/project/src/image/ShadedMeshRenderer.hx",
-     "doc": "Pure-Haxe, zero-GPU CPU z-buffered shaded renderer for headless CAD visual inspection.\n\nRenders multi-angle orthographic/isometric inspection sheets (or single custom orbit angles)\nwith three-point studio CAD lighting, per-body material colors, optional analytical section-plane\nclipping with distinct cut-interior shading, depth-tested B-Rep feature edges, panel labels,\nand orientation triads into compressed RGBA PNG images.",
+     "doc": "Pure-Haxe, zero-GPU CPU z-buffered shaded renderer facade for headless CAD visual inspection.\n\nDelegates planning to `ShadedRenderPlanner`, panel compositing/overlays to\n`ShadedRenderCompositor`, and CPU rasterization to `SoftwareMeshRasterizer`.",
      "fields": [
       {
        "name": "paletteColor",
@@ -3349,6 +3810,49 @@
       }
      ],
      "doc": "One resolved camera panel inside a multi-view shaded render layout."
+    },
+    {
+     "name": "ShadedRenderCompositor",
+     "kind": "class",
+     "file": "core/project/src/image/ShadedRenderCompositor.hx",
+     "doc": "Pure-Haxe, Wasm-safe panel compositor and overlay renderer for shaded inspection sheets.\n\nDraws studio backdrop gradients, alpha-over composites GPU-rendered RGBA8 panel tiles,\nadds grid dividers, 5x7 bitmap panel labels, and RGB orientation triads, and encodes PNG output.",
+     "fields": [
+      {
+       "name": "compositePanelTiles",
+       "kind": "method",
+       "signature": "(plan:ShadedRenderPlan, tiles:Array<Bytes>):Bytes",
+       "static": true,
+       "doc": "Composite GPU-rendered transparent RGBA8 panel tiles over the studio gradient backdrop,\nadd grid dividers, 5x7 panel labels, and RGB orientation triads, and encode as zlib PNG."
+      },
+      {
+       "name": "fillStudioBackground",
+       "kind": "method",
+       "signature": "(canvas:RenderCanvas):Void",
+       "static": true,
+       "doc": "Fill `canvas` with the default light or dark studio vertical backdrop gradient."
+      },
+      {
+       "name": "fillBackground",
+       "kind": "method",
+       "signature": "(canvas:RenderCanvas, top:RgbColor, bottom:RgbColor):Void",
+       "static": true,
+       "doc": "Fill `canvas` with a vertical linear gradient from `top` to `bottom`."
+      },
+      {
+       "name": "drawGridDividers",
+       "kind": "method",
+       "signature": "(canvas:RenderCanvas, cols:Int, rows:Int, cellW:Int, cellH:Int):Void",
+       "static": true,
+       "doc": "Draw 1-pixel divider lines between cells of a `cols x rows` panel grid."
+      },
+      {
+       "name": "drawPanelDecorations",
+       "kind": "method",
+       "signature": "(canvas:RenderCanvas, panel:PanelRect, cam:CameraBasis, section:Null<SectionPlane>, showAxes:Bool, showLabels:Bool = true):Void",
+       "static": true,
+       "doc": "Draw panel label and RGB orientation axes triad onto `canvas`."
+      }
+     ]
     },
     {
      "name": "ShadedRenderOptions",
@@ -3581,6 +4085,63 @@
      "doc": "Resolved scene bounds, cameras, section plane, and layout shared by CPU and GPU backends."
     },
     {
+     "name": "ShadedRenderPlanner",
+     "kind": "class",
+     "file": "core/project/src/image/ShadedRenderPlanner.hx",
+     "doc": "Pure-data, Wasm-safe render planner shared by CPU and GPU shaded mesh backends.\n\nComputes scene bounds, resolves preset or custom orbit cameras and section planes,\nlays out multi-view panel grids, and provides the default CAD palette and view parser.",
+     "fields": [
+      {
+       "name": "paletteColor",
+       "kind": "method",
+       "signature": "(index:Int):Array<Float>",
+       "static": true,
+       "doc": "Distinct muted CAD palette color `[r, g, b]` in `[0..1]` for body/occurrence index `index`."
+      },
+      {
+       "name": "parseViewList",
+       "kind": "method",
+       "signature": "(raw:String):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Validate and parse a comma-separated list of view names (e.g. `\"front,top,right,iso\"` or `\"quad\"`)."
+      },
+      {
+       "name": "resolvePlan",
+       "kind": "method",
+       "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String>",
+       "static": true,
+       "doc": "Resolve cameras, bounds, section plane, and multi-view panel layout for CPU or GPU backends."
+      },
+      {
+       "name": "resolvePlanForBounds",
+       "kind": "method",
+       "signature": "(bounds:{maxX:Float, maxY:Float, maxZ:Float, minX:Float, minY:Float, minZ:Float}, ?options:ShadedRenderOptions, triangleCount:Int = 0, bodyCount:Int = 0):Result<ShadedRenderPlan, String>",
+       "static": true,
+       "doc": "Resolve cameras, section plane, and multi-view panel layout directly from explicit world bounds."
+      },
+      {
+       "name": "computeBounds",
+       "kind": "method",
+       "signature": "(items:Array<ShadedMeshItem>):Null<SceneBounds>",
+       "static": true,
+       "doc": "Compute the finite axis-aligned bounding box covering all mesh vertices."
+      },
+      {
+       "name": "computeGrid",
+       "kind": "method",
+       "signature": "(count:Int):{cols:Int, rows:Int}",
+       "static": true,
+       "doc": "Compute grid column and row counts for `count` panels."
+      },
+      {
+       "name": "fitPanel",
+       "kind": "method",
+       "signature": "(box:{h:Int, w:Int, x:Int, y:Int}, bounds:SceneBounds, cam:CameraBasis):PanelRect",
+       "static": true,
+       "doc": "Fit `bounds` inside a panel rectangle under camera basis `cam`."
+      }
+     ]
+    },
+    {
      "name": "ShadedRenderResult",
      "kind": "typedef",
      "file": "core/project/src/image/ShadedMeshRenderer.hx",
@@ -3617,6 +4178,82 @@
       }
      ],
      "doc": "Rendered PNG image and summary metadata returned by `ShadedMeshRenderer.renderPng`."
+    },
+    {
+     "name": "ShadedSegment3",
+     "kind": "typedef",
+     "file": "core/project/src/image/ShadedMeshPrimitives.hx",
+     "fields": [
+      {
+       "name": "ax",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "az",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "by",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bz",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "3D line segment connecting `(ax, ay, az)` to `(bx, by, bz)`."
+    },
+    {
+     "name": "ShadedVec3",
+     "kind": "typedef",
+     "file": "core/project/src/image/ShadedMeshPrimitives.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "3D point or vector tuple for pure-data primitive mesh construction."
+    },
+    {
+     "name": "SoftwareMeshRasterizer",
+     "kind": "class",
+     "file": "core/project/src/image/SoftwareMeshRasterizer.hx",
+     "doc": "Pure-Haxe, zero-GPU CPU z-buffered triangle and feature-edge software rasterizer fallback.\n\nImplements analytical section-plane clipping with cut-interior shading, three-point studio CAD\nlighting, and depth-tested edge segments for headless inspection sheets.",
+     "fields": [
+      {
+       "name": "renderSoftware",
+       "kind": "method",
+       "signature": "(items:Array<ShadedMeshItem>, plan:ShadedRenderPlan):Bytes",
+       "static": true,
+       "doc": "Rasterize `items` according to `plan` and encode the composited RGBA PNG image."
+      }
+     ]
     }
    ]
   },

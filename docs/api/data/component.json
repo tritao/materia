@@ -2236,6 +2236,107 @@
      "doc": "Exploded-view and balloon settings of an assembly drawing; the default is assembled, with balloons."
     },
     {
+     "name": "BlueprintActuatorCycleMetrics",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "Duty-cycle loading of one joint's actuator over the whole cycle, dwells included.",
+     "fields": [
+      {
+       "name": "jointId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "movedMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rmsLoad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakLoad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "speedAtPeakLoad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Joint speed when the peak load occurs, in `speedUnit`."
+      },
+      {
+       "name": "peakPowerW",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "averagePowerW",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "loadUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`N` or `N*m`."
+      },
+      {
+       "name": "speedUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`mm/s` or `deg/s`."
+      },
+      {
+       "name": "ratedLoad",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "peakLoadLimit",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "thermalOverload",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "peakOverload",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(jointId:String, kind:String, movedMassKg:Float, rmsLoad:Float, peakLoad:Float, speedAtPeakLoad:Float, peakPowerW:Float, averagePowerW:Float, loadUnit:String, speedUnit:String, ratedLoad:Null<Float>, peakLoadLimit:Null<Float>, thermalOverload:Bool, peakOverload:Bool)",
+       "doc": "Duty-cycle loading of one joint's actuator over the whole cycle, dwells included."
+      }
+     ]
+    },
+    {
      "name": "BlueprintActuatorLoadInfo",
      "kind": "class",
      "file": "core/component/commands/src/BlueprintCommandService.hx",
@@ -2968,6 +3069,12 @@
        "kind": "method",
        "signature": "(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError>",
        "doc": "Sweep every kinematic joint of an ADR-006 `.assembly.hxon` machine through its travel: swept envelope,\ninterference in motion, and the force or torque each joint's actuator must supply."
+      },
+      {
+       "name": "simulateCycle",
+       "kind": "method",
+       "signature": "(request:BlueprintSimulateCycleRequest):Result<BlueprintSimulateCycleResult, CommandError>",
+       "doc": "Run an ADR-006 `.assembly.hxon` machine through timed waypoints with synchronized trapezoidal moves: cycle\ntime, interference along the trajectory, and the RMS and peak load and power of each actuator."
       }
      ]
     },
@@ -2975,7 +3082,7 @@
      "name": "BlueprintCommandService",
      "kind": "interface",
      "file": "core/component/commands/src/BlueprintCommandService.hx",
-     "doc": "Headless ADR-006 `ComponentAssembly` (`.assembly.hxon`) check, inspect, edit, export and motion sweep commands.",
+     "doc": "Headless ADR-006 `ComponentAssembly` (`.assembly.hxon`) check, inspect, edit, export, motion sweep and cycle simulation commands.",
      "fields": [
       {
        "name": "check",
@@ -3012,6 +3119,12 @@
        "kind": "method",
        "signature": "(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError>",
        "doc": "Sweep every kinematic joint of an ADR-006 `.assembly.hxon` machine through its travel: swept envelope,\ninterference in motion, and the force or torque each joint's actuator must supply."
+      },
+      {
+       "name": "simulateCycle",
+       "kind": "method",
+       "signature": "(request:BlueprintSimulateCycleRequest):Result<BlueprintSimulateCycleResult, CommandError>",
+       "doc": "Run an ADR-006 `.assembly.hxon` machine through timed waypoints with synchronized trapezoidal moves: cycle\ntime, interference along the trajectory, and the RMS and peak load and power of each actuator."
       }
      ]
     },
@@ -3125,6 +3238,115 @@
        "kind": "method",
        "signature": "(mate:String, from:String, to:String, distanceMm:Float, touching:Bool)",
        "doc": "Contact between the two occurrences of a fixed mate."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCycleSegment",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "One point-to-point move of a cycle.",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fromLabel",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "toLabel",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "durationSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Motion time, without the dwell."
+      },
+      {
+       "name": "dwellSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Pause after arriving."
+      },
+      {
+       "name": "limitingJoint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The joint that sets the duration; null when nothing moves."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Int, fromLabel:Null<String>, toLabel:Null<String>, durationSeconds:Float, dwellSeconds:Float, limitingJoint:Null<String>)",
+       "doc": "One point-to-point move of a cycle."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCycleSimulator",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCycleSimulator.hx",
+     "doc": "The timed cycle behind `blueprint.simulate_cycle`: synchronized point-to-point trapezoidal moves through\nwaypoints, sampled over solids compiled once by the caller.\n\nEvery joint of a move starts and stops together. A joint that does not set the duration ramps with the limiting\njoint where its own limits allow, which keeps the move a straight line in joint space.\n\nA joint's load is the signed force that holds what it moves against gravity, plus friction against its motion\nand the mass or inertia it accelerates. Coupled joints are reflected by virtual work as in `BlueprintMotionSweep`,\nwith gravity magnitudes added so that balancing joints are not credited. Inertial coupling between independent\njoints, and centrifugal and Coriolis forces, are not modelled. Clashes are seen only at the sampled times.",
+     "fields": [
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, request:BlueprintSimulateCycleRequest, ?path:String):Result<BlueprintSimulateCycleResult, String>",
+       "static": true,
+       "doc": "Simulates `assembly`, borrowing one compiled solid per occurrence from `compiledByOcc`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCycleWaypoint",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "One stop of a `blueprint.simulate_cycle` cycle.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<BlueprintJointCoordinate>",
+       "final": true,
+       "doc": "Targets in mm or degrees; an omitted joint holds its previous value (home at the first waypoint)."
+      },
+      {
+       "name": "dwellSeconds",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Pause after arriving, such as for a gripper (default 0)."
+      },
+      {
+       "name": "speedScale",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Scales the speed and acceleration limits of the move to this waypoint, in (0, 1] (default 1)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:Null<String> = null, joints:Array<BlueprintJointCoordinate>, dwellSeconds:Null<Float> = null, speedScale:Null<Float> = null)",
+       "doc": "One stop of a `blueprint.simulate_cycle` cycle."
       }
      ]
     },
@@ -4342,6 +4564,55 @@
      ]
     },
     {
+     "name": "BlueprintJointMotionLimit",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "Motion limits and load ratings of one joint.",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The mate `#id`, target occurrence or label."
+      },
+      {
+       "name": "maxVelocity",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "mm/s (default 500) or deg/s (default 180)."
+      },
+      {
+       "name": "maxAccel",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "mm/s^2 (default 2000) or deg/s^2 (default 720)."
+      },
+      {
+       "name": "ratedLoad",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Continuous (RMS) force in N or torque in N*m."
+      },
+      {
+       "name": "peakLoad",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Peak force in N or torque in N*m."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(joint:String, maxVelocity:Null<Float> = null, maxAccel:Null<Float> = null, ratedLoad:Null<Float> = null, peakLoad:Null<Float> = null)",
+       "doc": "Motion limits and load ratings of one joint."
+      }
+     ]
+    },
+    {
      "name": "BlueprintJointRange",
      "kind": "class",
      "file": "core/component/commands/src/BlueprintCommandService.hx",
@@ -4371,6 +4642,51 @@
        "kind": "method",
        "signature": "(joint:String, min:Float, max:Float)",
        "doc": "Travel to sweep for one joint instead of its declared limits, in mm or degrees."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintLimitViolation",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "A joint coordinate outside the joint's declared travel.",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "waypointIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The waypoint, or for a coupled joint the waypoint being approached."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(joint:String, waypointIndex:Int, value:Float, min:Null<Float>, max:Null<Float>)",
+       "doc": "A joint coordinate outside the joint's declared travel."
       }
      ]
     },
@@ -5137,6 +5453,210 @@
      ]
     },
     {
+     "name": "BlueprintSimulateCycleRequest",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "Parameters for `blueprint.simulate_cycle`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Where `source` would live, so that sibling parts and sub-assemblies resolve."
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintParamOverride>>",
+       "final": true
+      },
+      {
+       "name": "waypoints",
+       "kind": "var",
+       "signature": ":Array<BlueprintCycleWaypoint>",
+       "final": true,
+       "doc": "At least two stops, visited in order."
+      },
+      {
+       "name": "jointLimits",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintJointMotionLimit>>",
+       "final": true
+      },
+      {
+       "name": "frictionCoeff",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Default 0.15."
+      },
+      {
+       "name": "sampleIntervalSeconds",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Time between samples, clamped to 0.01..0.5 (default 0.05)."
+      },
+      {
+       "name": "maxSamples",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Coarsens the interval so that no more poses are sampled (default 200)."
+      },
+      {
+       "name": "checkClashes",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "Default true."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, waypoints:Array<BlueprintCycleWaypoint>, jointLimits:Null<Array<BlueprintJointMotionLimit>> = null, frictionCoeff:Null<Float> = null, sampleIntervalSeconds:Null<Float> = null, maxSamples:Null<Int> = null, checkClashes:Null<Bool> = null)",
+       "doc": "Parameters for `blueprint.simulate_cycle`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSimulateCycleResult",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "Result of `blueprint.simulate_cycle`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True with no clash, travel violation or overload."
+      },
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "totalCycleTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "motionTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dwellTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cyclesPerHour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bottleneckJoint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The joint that sets the duration of the largest share of the motion time."
+      },
+      {
+       "name": "bottleneckSharePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sampleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "segments",
+       "kind": "var",
+       "signature": ":Array<BlueprintCycleSegment>",
+       "final": true
+      },
+      {
+       "name": "sweptEnvelope",
+       "kind": "var",
+       "signature": ":Null<BlueprintBounds>",
+       "final": true
+      },
+      {
+       "name": "trajectoryClashes",
+       "kind": "var",
+       "signature": ":Array<BlueprintTrajectoryClash>",
+       "final": true
+      },
+      {
+       "name": "limitViolations",
+       "kind": "var",
+       "signature": ":Array<BlueprintLimitViolation>",
+       "final": true
+      },
+      {
+       "name": "actuatorMetrics",
+       "kind": "var",
+       "signature": ":Array<BlueprintActuatorCycleMetrics>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, path:Null<String>, ok:Bool, assemblyName:String, totalCycleTimeSeconds:Float, motionTimeSeconds:Float, dwellTimeSeconds:Float, cyclesPerHour:Float, bottleneckJoint:Null<String>, bottleneckSharePercent:Float, sampleCount:Int, segments:Array<BlueprintCycleSegment>, sweptEnvelope:Null<BlueprintBounds>, trajectoryClashes:Array<BlueprintTrajectoryClash>, limitViolations:Array<BlueprintLimitViolation>, actuatorMetrics:Array<BlueprintActuatorCycleMetrics>, warnings:Array<String>)",
+       "doc": "Result of `blueprint.simulate_cycle`."
+      }
+     ]
+    },
+    {
      "name": "BlueprintSummaryInfo",
      "kind": "class",
      "file": "core/component/commands/src/BlueprintCommandService.hx",
@@ -5457,6 +5977,63 @@
        "kind": "method",
        "signature": "(ran:Bool, ok:Bool, joints_swept:Int, samples_checked:Int, collision_count:Int, errors:Array<BlueprintIntegrityFinding>)",
        "doc": "Full-stroke kinematic clearance report from `BlueprintIntegrity.checkSweep`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintTrajectoryClash",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintCommandService.hx",
+     "doc": "Two occurrences that interfere somewhere along the trajectory.",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "firstClashTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "segmentIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The segment of the first colliding sample."
+      },
+      {
+       "name": "worstClashQ",
+       "kind": "var",
+       "signature": ":Array<BlueprintJointCoordinate>",
+       "final": true
+      },
+      {
+       "name": "maxOverlapVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clashSampleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:String, b:String, firstClashTimeSeconds:Float, segmentIndex:Int, worstClashQ:Array<BlueprintJointCoordinate>, maxOverlapVolumeMm3:Float, clashSampleCount:Int)",
+       "doc": "Two occurrences that interfere somewhere along the trajectory."
       }
      ]
     },

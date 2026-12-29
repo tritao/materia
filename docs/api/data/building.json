@@ -1855,11 +1855,32 @@
        "doc": "Validate and normalize a CNC post dialect string (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`)."
       },
       {
+       "name": "cncBoardSpec",
+       "kind": "method",
+       "signature": "(?profile:RouterProfile, thicknessMm:Float = 18.0, grainLocked:Bool = false):SheetBoardSpec",
+       "static": true,
+       "doc": "Default CNC sheet-stock specification whose kerf and trim margin clear `profile.toolDiameterMm`."
+      },
+      {
+       "name": "analyzeForCnc",
+       "kind": "method",
+       "signature": "(plan:Plan, ?profile:RouterProfile, ?auditConfig:MepAuditConfig):BuildingMillworkReport",
+       "static": true,
+       "doc": "Analyze all cabinetry millwork in `plan` directly using CNC-safe router kerf for `profile`."
+      },
+      {
+       "name": "cncNesting",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport, ?profile:RouterProfile):Null<NestingResult>",
+       "static": true,
+       "doc": "Return a CNC-safe `NestingResult` for `report` whose kerf clears `profile.toolDiameterMm`\n(`kerfMm >= PanelCnc.recommendedKerfMm(profile)`), re-nesting with `cncBoardSpec`\nwhen `report.nesting` used a narrower panel-saw kerf."
+      },
+      {
        "name": "sheetCncPrograms",
        "kind": "method",
        "signature": "(report:BuildingMillworkReport, ?profile:RouterProfile):Array<SheetCncProgram>",
        "static": true,
-       "doc": "Generate pure-data CNC router toolpath programs and G-code for every nested sheet in `report`."
+       "doc": "Generate pure-data CNC router toolpath programs and G-code for every CNC-nested sheet in `report`."
       },
       {
        "name": "cncSummaryCsv",
@@ -1871,9 +1892,9 @@
       {
        "name": "exportFiles",
        "kind": "method",
-       "signature": "(report:BuildingMillworkReport, cncDialect:String = \"\", ?routerProfile:RouterProfile):Array<MillworkExportFile>",
+       "signature": "(report:BuildingMillworkReport, cncDialect:String = \"\", ?routerProfile:RouterProfile, cncBores:Bool = false):Array<MillworkExportFile>",
        "static": true,
-       "doc": "Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,\n`mep-audit.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or client-side download.\n\nWhen `cncDialect` is non-empty (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`) or `routerProfile` is supplied,\nalso appends `cnc/cnc-summary.csv` and per-sheet `cnc/<filename>` G-code programs."
+       "doc": "Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,\n`mep-audit.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or client-side download.\n\nWhen `cncDialect` is non-empty (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`) or `routerProfile` is supplied,\nuses CNC-safe router kerf spacing so DXFs and `cnc/<filename>` G-code share identical placements, and\nappends `cnc/cnc-summary.csv` plus per-sheet `cnc/*.nc` programs (enabling System-32 5 mm drills and\n35 mm hinge cups when `cncBores` is true)."
       },
       {
        "name": "summaryMarkdown",
@@ -2005,7 +2026,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(plan:Plan, revision:String = \"\", ?catalog:SupplyCatalog, includeSvg:Bool = true, includeDxf:Bool = true, includeIfc:Bool = true, cncDialect:String = \"\"):Result<BuildingPackageResult, String>",
+       "signature": "(plan:Plan, revision:String = \"\", ?catalog:SupplyCatalog, includeSvg:Bool = true, includeDxf:Bool = true, includeIfc:Bool = true, cncDialect:String = \"\", cncBores:Bool = false):Result<BuildingPackageResult, String>",
        "static": true,
        "doc": "Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, BOM,\nand millwork (plus optional CNC G-code when `cncDialect` is set) in memory from `plan`."
       },
@@ -2033,7 +2054,7 @@
       {
        "name": "write",
        "kind": "method",
-       "signature": "(house:String, directory:String, cncDialect:String = \"\"):Result<String, String>",
+       "signature": "(house:String, directory:String, cncDialect:String = \"\", cncBores:Bool = false):Result<String, String>",
        "static": true
       }
      ]
@@ -2885,6 +2906,13 @@
        "doc": "Optional CNC router post dialect (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`)."
       },
       {
+       "name": "cncBores",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "When true (with `cncDialect`), emit full multi-tool shop-floor CNC (`T2` 5 mm drills + `T3` 35 mm hinge cups)."
+      },
+      {
        "name": "includePdf",
        "kind": "var",
        "signature": ":Bool",
@@ -2950,7 +2978,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(revision:String = \"\", catalog:Null<SupplyCatalog> = null, cncDialect:String = \"\", includePdf:Bool = true, includePerSheetPdf:Bool = false, includeSvg:Bool = false, includeDxf:Bool = true, includeIfc:Bool = true, includeMillwork:Bool = true, includeBudgetCsv:Bool = true, includeVerify:Bool = true, strictSheets:Bool = false)",
+       "signature": "(revision:String = \"\", catalog:Null<SupplyCatalog> = null, cncDialect:String = \"\", cncBores:Bool = false, includePdf:Bool = true, includePerSheetPdf:Bool = false, includeSvg:Bool = false, includeDxf:Bool = true, includeIfc:Bool = true, includeMillwork:Bool = true, includeBudgetCsv:Bool = true, includeVerify:Bool = true, strictSheets:Bool = false)",
        "doc": "Configuration for `BuildingHandover.assemble`."
       }
      ]
@@ -7036,9 +7064,16 @@
        "doc": "Optional CNC G-code post dialect (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`). When set, also emits `cnc/*.nc` and `cnc/cnc-summary.csv`."
       },
       {
+       "name": "cnc_bores",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "When true (with `cnc_dialect`), emit full multi-tool shop-floor boring (`T2` 5 mm shelf pins + `T3` 35 mm hinge cups)."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_dir:String, cnc_dialect:Null<String> = null)",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_dir:String, cnc_dialect:Null<String> = null, cnc_bores:Null<Bool> = null)",
        "doc": "Parameters for `aec.export_millwork`. Provide `path` or `source`, plus `output_dir`."
       }
      ]
@@ -7197,9 +7232,16 @@
        "doc": "Optional CNC G-code post dialect (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`). When set, also emits `millwork/cnc/*.nc` and `millwork/cnc/cnc-summary.csv`."
       },
       {
+       "name": "cnc_bores",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "When true (with `cnc_dialect`), emit full multi-tool shop-floor boring (`T2` 5 mm shelf pins + `T3` 35 mm hinge cups)."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_dir:String, catalog_path:Null<String> = null, formats:Null<Array<String>> = null, cnc_dialect:Null<String> = null)",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_dir:String, catalog_path:Null<String> = null, formats:Null<Array<String>> = null, cnc_dialect:Null<String> = null, cnc_bores:Null<Bool> = null)",
        "doc": "Parameters for `aec.export_package`. Provide `path` or `source`, plus `output_dir`."
       }
      ]

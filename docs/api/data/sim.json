@@ -3657,6 +3657,12 @@
        "kind": "method",
        "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "thumbnailMeshProviders",
+       "kind": "method",
+       "signature": "():Array<ThumbnailMeshProvider>",
+       "doc": "Optional thumbnail mesh providers for unopened documents owned by this kit."
       }
      ]
     },
@@ -14210,7 +14216,7 @@
       {
        "name": "poses",
        "kind": "method",
-       "signature": "():Array<SimulationPoseVisual>"
+       "signature": "():Array<ScenePoseOverride>"
       },
       {
        "name": "present",
@@ -14631,7 +14637,7 @@
       {
        "name": "prepare",
        "kind": "method",
-       "signature": "(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>, ?laserRendererFactory:() -> SceneRenderer, ?plantPoses:() -> Array<SimulationPoseVisual>):Void",
+       "signature": "(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>, ?laserRendererFactory:() -> SceneRenderer, ?plantPoses:() -> Array<ScenePoseOverride>):Void",
        "static": true,
        "doc": "Shares what the host supplies to its domain session providers before they are asked."
       }
@@ -14775,7 +14781,7 @@
       {
        "name": "poses",
        "kind": "var",
-       "signature": ":Array<SimulationPoseVisual>",
+       "signature": ":Array<ScenePoseOverride>",
        "optional": true
       },
       {
@@ -14934,23 +14940,7 @@
      "name": "SimulationPoseVisual",
      "kind": "typedef",
      "file": "sim/sim/runtime/src/RuntimePresentationSnapshot.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ]
+     "alias": "ScenePoseOverride"
     },
     {
      "name": "SimulationProjectHost",
@@ -15565,7 +15555,7 @@
       {
        "name": "livePoses",
        "kind": "method",
-       "signature": "():Array<SimulationPoseVisual>",
+       "signature": "():Array<ScenePoseOverride>",
        "doc": "The scene objects' and assembly parts' live poses, as a presentation draws them, read from the physics now\nwithout pumping the robots' streams: safe from inside a tick, as a camera exposing a frame needs."
       },
       {
@@ -15577,7 +15567,7 @@
       {
        "name": "environmentVisualState",
        "kind": "method",
-       "signature": "():Array<SimulationPoseVisual>"
+       "signature": "():Array<ScenePoseOverride>"
       },
       {
        "name": "beginStop",
@@ -15688,13 +15678,13 @@
       {
        "name": "configurePosedView",
        "kind": "method",
-       "signature": "(view:SceneView, viewProjection:Transform, poses:Array<SimulationPoseVisual>):SceneView",
+       "signature": "(view:SceneView, viewProjection:Transform, poses:Array<ScenePoseOverride>):SceneView",
        "doc": "A view of the scene through `viewProjection` with `poses` in place of the authored ones."
       },
       {
        "name": "configureSensorView",
        "kind": "method",
-       "signature": "(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView",
+       "signature": "(view:SceneView, poses:Array<ScenePoseOverride>):SceneView",
        "doc": "A view of the scene as it physically is for a sensor, without any presentation highlights."
       },
       {
@@ -15725,6 +15715,90 @@
   {
    "name": "materia.sim.ui",
    "types": [
+    {
+     "name": "ApplicationPresentationSnapshot",
+     "kind": "class",
+     "file": "sim/sim/ui/src/ApplicationPresentationSnapshot.hx",
+     "extends": [
+      "RuntimePresentationSnapshot"
+     ],
+     "implements": [
+      "SimulationFrameSummary",
+      "SensorPresentationSnapshot"
+     ],
+     "doc": "A runtime presentation frame as the telemetry and sensor panels read it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(nativeFrame:Null<RuntimePhysicsFrame>, robots:Array<SimulationRobotVisual>, environment:Array<SimulationPoseVisual>, actual:SimulationFidelity, ?options:PresentationSnapshotOptions)",
+       "doc": "A runtime presentation frame as the telemetry and sensor panels read it."
+      }
+     ]
+    },
+    {
+     "name": "ApplicationSimulation",
+     "kind": "class",
+     "file": "sim/sim/ui/src/ApplicationSimulation.hx",
+     "extends": [
+      "SimulationRuntime"
+     ],
+     "implements": [
+      "SimulationControlSurface"
+     ],
+     "doc": "The editor's `SimulationRuntime`: its panels' control surface, sensor configuration and workbenches.",
+     "fields": [
+      {
+       "name": "DETERMINISTIC",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MUJOCO",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(world:RobotWorld, backend:Int = DETERMINISTIC, ?plugins:EditorPluginBundle)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):ApplicationSimulation",
+       "static": true,
+       "doc": "Returns the `ApplicationSimulation` attached to `host`, or throws when none is registered."
+      },
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Null<ApplicationSimulation>",
+       "static": true,
+       "doc": "Returns the `ApplicationSimulation` attached to `host`, or null when absent."
+      },
+      {
+       "name": "rebuild",
+       "kind": "method",
+       "signature": "(configuration:SensorConfiguration, scene:SceneSurface, ?session:SimulationProjectHost, publishVisuals:Bool = true, ?control:ProjectLoadControl, ?preparedModels:Array<PreparedRobotModel>):Bool"
+      },
+      {
+       "name": "pending",
+       "kind": "method",
+       "signature": "(configuration:SensorConfiguration, scene:SceneSurface):Bool"
+      },
+      {
+       "name": "capturePresentationSnapshot",
+       "kind": "method",
+       "signature": "():ApplicationPresentationSnapshot",
+       "doc": "Captures physics poses once, then combines them with the matching sensor streams."
+      }
+     ]
+    },
     {
      "name": "AxisSlider",
      "kind": "class",
@@ -17128,6 +17202,54 @@
      ]
     },
     {
+     "name": "RobotOverlaySyncOptions",
+     "kind": "typedef",
+     "file": "sim/sim/ui/src/SimulationHostState.hx",
+     "fields": [
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "annotationKey",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "annotations",
+       "kind": "var",
+       "signature": ":RobotAnnotationVisibility"
+      },
+      {
+       "name": "doc",
+       "kind": "var",
+       "signature": ":MachineDocumentSurface"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":Null<ApplicationPresentationSnapshot>"
+      },
+      {
+       "name": "requested",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "sensors",
+       "kind": "var",
+       "signature": ":SensorConfiguration"
+      },
+      {
+       "name": "visualRevision",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Inputs describing the robot link/sensor overlay state to synchronize onto a scene."
+    },
+    {
      "name": "RobotViewportOverlayLayer",
      "kind": "class",
      "file": "sim/sim/ui/src/RobotViewportOverlayLayer.hx",
@@ -17174,14 +17296,26 @@
        "signature": "():String"
       },
       {
+       "name": "drawsOccluded",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "When true, this layer is painted in the viewport's occluded scene-overlay pass (gated by the\nmaster overlay toggle and active during both editing and simulation) instead of the\nediting-only HUD pass."
+      },
+      {
        "name": "paint",
        "kind": "method",
        "signature": "(canvas:Canvas, _fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float):Void"
       },
       {
+       "name": "paintOccluded",
+       "kind": "method",
+       "signature": "(canvas:Canvas, _fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float, isVisible:Null<ViewportOcclusionPredicate>):Void",
+       "doc": "Paints this layer during the scene-overlay pass with an optional occlusion predicate.\n`isVisible` is null when occlusion testing is disabled (show-through)."
+      },
+      {
        "name": "paintWithOcclusion",
        "kind": "method",
-       "signature": "(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float, isVisible:Null<(Vec3, Float, Float, Float, Float) -> Bool>):Void",
+       "signature": "(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float, isVisible:Null<ViewportOcclusionPredicate>):Void",
        "doc": "Paints link frames, sensor mounts, and LiDAR rays with an optional occlusion predicate."
       },
       {
@@ -18018,6 +18152,32 @@
      ]
     },
     {
+     "name": "SensorRobotSource",
+     "kind": "class",
+     "file": "sim/sim/ui/src/ApplicationSimulation.hx",
+     "implements": [
+      "SimulationRobotSource"
+     ],
+     "doc": "The robots of the Sensors panel's configuration, as the headless runtime reads them.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(configuration:SensorConfiguration)"
+      },
+      {
+       "name": "robotModels",
+       "kind": "method",
+       "signature": "():Array<PreparedRobotModel>"
+      },
+      {
+       "name": "documentRevision",
+       "kind": "method",
+       "signature": "():Int"
+      }
+     ]
+    },
+    {
      "name": "SessionProviderCapability",
      "kind": "class",
      "file": "sim/sim/ui/src/SessionProviderCapability.hx",
@@ -18117,6 +18277,48 @@
      ]
     },
     {
+     "name": "SimulationBuildJob",
+     "kind": "class",
+     "file": "sim/sim/ui/src/SimulationBuildJob.hx",
+     "doc": "Prepares an isolated simulation while the editor continues rendering and handling input.",
+     "fields": [
+      {
+       "name": "control",
+       "kind": "var",
+       "signature": ":WakingSimulationLoadControl",
+       "final": true,
+       "doc": "Wakes the host when preparation reports a phase or finishes, so an idle host polls at once."
+      },
+      {
+       "name": "startedAt",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:SimulationRuntime, configuration:SensorConfiguration, scene:SimulationSceneHost, session:SimulationProjectHost, ?events:EventPump)"
+      },
+      {
+       "name": "isFinished",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "take",
+       "kind": "method",
+       "signature": "():SimulationRuntime"
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Closing waits for the builder before releasing the document it reads."
+      }
+     ]
+    },
+    {
      "name": "SimulationCommands",
      "kind": "class",
      "file": "sim/sim/ui/src/SimulationCommands.hx",
@@ -18138,7 +18340,7 @@
      "extends": [
       "SessionMembers"
      ],
-     "doc": "Minimal simulation lifecycle and control surface read by machine runtime panels.\nImplemented directly by `app.simulation.ApplicationSimulation` without adapter wrappers.",
+     "doc": "Minimal simulation lifecycle and control surface read by machine runtime panels.\nImplemented directly by `materia.sim.ui.ApplicationSimulation` without adapter wrappers.",
      "fields": [
       {
        "name": "world",
@@ -18348,6 +18550,19 @@
        "kind": "method",
        "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "createSimulation",
+       "kind": "method",
+       "signature": "(plugins:EditorPluginBundle, backend:Int = ApplicationSimulation.MUJOCO):ApplicationSimulation",
+       "static": true,
+       "doc": "Creates a default `ApplicationSimulation` wired to `plugins` and MuJoCo backend."
+      },
+      {
+       "name": "onHostInit",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Void",
+       "doc": "Ensures per-host simulation state slot exists once the host finishes initializing."
       }
      ]
     },
@@ -18514,7 +18729,7 @@
      "name": "SimulationHostServices",
      "kind": "class",
      "file": "sim/sim/ui/src/SimulationHostService.hx",
-     "doc": "Slots of `WorkbenchHost.extensions` holding the host's simulation services.",
+     "doc": "Slots of `WorkbenchHost.extensions`, `SceneSurface.extensions`, and `DocumentSessionSurface.extensions` holding simulation services.",
      "fields": [
       {
        "name": "HOST",
@@ -18529,6 +18744,666 @@
        "signature": ":ExtensionKey<SimulationTransportHost>",
        "static": true,
        "final": true
+      },
+      {
+       "name": "RUNTIME",
+       "kind": "var",
+       "signature": ":ExtensionKey<ApplicationSimulation>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STATE",
+       "kind": "var",
+       "signature": ":ExtensionKey<SimulationHostState>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SCENE",
+       "kind": "var",
+       "signature": ":ExtensionKey<SimulationSceneHost>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COLLISION",
+       "kind": "var",
+       "signature": ":ExtensionKey<SceneCollisionSource>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PROJECT",
+       "kind": "var",
+       "signature": ":ExtensionKey<SimulationProjectHost>",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "SimulationHostState",
+     "kind": "class",
+     "file": "sim/sim/ui/src/SimulationHostState.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Simulation lifecycle jobs, kinematic preview transport, presentation frames, and collision state for the editor.",
+     "fields": [
+      {
+       "name": "simulationBuild",
+       "kind": "var",
+       "signature": ":Null<SimulationBuildJob>"
+      },
+      {
+       "name": "simulationStop",
+       "kind": "var",
+       "signature": ":Null<SimulationStopJob>"
+      },
+      {
+       "name": "simulationBuildPhase",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "The phase of `simulationBuild` the transport bar shows."
+      },
+      {
+       "name": "closeAfterSimulationStop",
+       "kind": "var",
+       "signature": ":Null<() -> Void>"
+      },
+      {
+       "name": "prepareAfterSimulationStop",
+       "kind": "var",
+       "signature": ":Null<() -> Void>",
+       "doc": "A build asked for while the last simulation's native resources were still in release."
+      },
+      {
+       "name": "afterSimulationBuild",
+       "kind": "var",
+       "signature": ":Null<() -> Void>"
+      },
+      {
+       "name": "resumeAfterSimulationBuild",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "chosenPreviewFidelity",
+       "kind": "var",
+       "signature": ":Null<SimulationFidelity>"
+      },
+      {
+       "name": "kinematicPreview",
+       "kind": "var",
+       "signature": ":Null<ProjectKinematicPreview>"
+      },
+      {
+       "name": "previewTransport",
+       "kind": "var",
+       "signature": ":Null<GeometryPreviewTransport>",
+       "doc": "Play, pause and scrubbing of the open geometry preview; null exactly when `kinematicPreview` is."
+      },
+      {
+       "name": "activeFramePresentation",
+       "kind": "var",
+       "signature": ":Null<ApplicationPresentationSnapshot>"
+      },
+      {
+       "name": "idleFramePresentation",
+       "kind": "var",
+       "signature": ":Null<ApplicationPresentationSnapshot>"
+      },
+      {
+       "name": "sceneCollision",
+       "kind": "var",
+       "signature": ":Null<SceneCollision>"
+      },
+      {
+       "name": "collisionSummary",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "syncedViewport",
+       "kind": "var",
+       "signature": ":Null<Any>"
+      },
+      {
+       "name": "syncedPerspectiveFrame",
+       "kind": "var",
+       "signature": ":Null<ApplicationPresentationSnapshot>"
+      },
+      {
+       "name": "syncedPerspectiveActive",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "annotationPreviewKey",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "annotationPreview",
+       "kind": "var",
+       "signature": ":Array<ViewportRobotAnnotation>"
+      },
+      {
+       "name": "reportedMissionFailure",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):SimulationHostState",
+       "static": true,
+       "doc": "Returns the `SimulationHostState` attached to `host`, or throws when none is registered."
+      },
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Null<SimulationHostState>",
+       "static": true,
+       "doc": "Returns the `SimulationHostState` attached to `host`, or null when absent."
+      },
+      {
+       "name": "resolvePreviewFidelity",
+       "kind": "method",
+       "signature": "(simulation:ApplicationSimulation, project:SimulationProjectHost):SimulationFidelity",
+       "doc": "The level Preview runs: the user's choice while the open project supports it, else the first level it supports."
+      },
+      {
+       "name": "geometryPlaying",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isTransitioning",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isStopping",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "simulationBusy",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a simulation is being built, or stopped and still in the scene. Once a stopped one is detached the document\nis free to edit, although its native resources may still be in release; a build or a close waiting for them is busy."
+      },
+      {
+       "name": "currentFramePresentation",
+       "kind": "method",
+       "signature": "(simulationActive:Bool):Null<ApplicationPresentationSnapshot>"
+      },
+      {
+       "name": "closeGeometryPreview",
+       "kind": "method",
+       "signature": "(log:(String) -> Void, ?reason:String):Void",
+       "doc": "Closes the geometry preview. `reason` tells the user why, when they did not ask for it themselves."
+      },
+      {
+       "name": "openGeometryPreview",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost, scene:SimulationSceneHost, timestep:Float, log:(String) -> Void):Void"
+      },
+      {
+       "name": "syncRobotOverlay",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, options:RobotOverlaySyncOptions):Bool",
+       "doc": "Synchronizes robot link/sensor overlay state onto the scene's `RobotViewportOverlayLayer`. Returns true if its key changed."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(log:(String) -> Void):Void",
+       "doc": "Tears down active geometry preview, pending simulation jobs, and the collision world."
+      }
+     ]
+    },
+    {
+     "name": "SimulationPlaybackAdapter",
+     "kind": "class",
+     "file": "sim/sim/ui/src/SimulationPlaybackAdapter.hx",
+     "implements": [
+      "SimulationPlaybackHost",
+      "Disposable"
+     ],
+     "doc": "Implements the generic `app.core.ui.SimulationPlaybackHost` contract on top of\n`ApplicationSimulation`, `SimulationHostState`, and `SimulationSessionController`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:ApplicationSimulation, state:SimulationHostState, host:SimulationSessionHost)"
+      },
+      {
+       "name": "isActive",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a simulation session is currently loaded in the scene."
+      },
+      {
+       "name": "isRunning",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the simulation session is actively stepping."
+      },
+      {
+       "name": "isTransitioning",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a simulation build or stop job is currently in flight."
+      },
+      {
+       "name": "isStopping",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a simulation stop job is currently in flight."
+      },
+      {
+       "name": "isStopDetached",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether an active stop job has detached the simulation from the scene (native release may remain)."
+      },
+      {
+       "name": "isBusy",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a build, queued rebuild/close, or undetached stop currently blocks document edits."
+      },
+      {
+       "name": "isPrepareQueued",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a rebuild is queued behind a finishing stop job."
+      },
+      {
+       "name": "isPending",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the open document or its configuration changed since the simulation was built."
+      },
+      {
+       "name": "isPreviewOpen",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a kinematic/geometry preview is currently open."
+      },
+      {
+       "name": "isPreviewPlaying",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the open kinematic/geometry preview is currently playing."
+      },
+      {
+       "name": "buildPhase",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Human-readable phase text for an in-flight background build job."
+      },
+      {
+       "name": "errorMessage",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Current simulation error message, or null when healthy."
+      },
+      {
+       "name": "collisionSummary",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Current editing collision summary for the toolbar, or null when hidden/none."
+      },
+      {
+       "name": "fidelityLabel",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Current active simulation fidelity label (e.g. \"Physical\", \"Ideal\", \"Kinematic\")."
+      },
+      {
+       "name": "backendName",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Current backend display name (e.g. \"MuJoCo\")."
+      },
+      {
+       "name": "worldStatusLabel",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Current simulation world status summary (e.g. \"0 robots\")."
+      },
+      {
+       "name": "previewExplanation",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Explanation tooltip for the Preview button at the selected fidelity."
+      },
+      {
+       "name": "previewStatusText",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Status bar text for the active geometry preview, or null when no preview is open."
+      },
+      {
+       "name": "frameSnapshot",
+       "kind": "method",
+       "signature": "():Null<PlaybackFrameSnapshot>",
+       "doc": "Current pose snapshot for viewport rendering, or null before any frame is captured."
+      },
+      {
+       "name": "editingCollisions",
+       "kind": "method",
+       "signature": "(nearMillimetres:Float, enabled:Bool, labelOf:(String) -> String):Array<SceneCollisionPair>",
+       "doc": "Evaluates editing or live-pose collision pairs and updates the toolbar collision summary."
+      },
+      {
+       "name": "rebuildNow",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Rebuild the simulation synchronously; returns true on success."
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(?after:() -> Void):Void",
+       "doc": "Queue or execute a simulation build without blocking transport input."
+      },
+      {
+       "name": "cancelBuild",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Request cancellation of an in-flight background build job."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stop the active simulation or close the open geometry preview."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Wait for any pending stop job and clear the simulation synchronously."
+      },
+      {
+       "name": "finishStop",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Wait until any in-flight stop job finishes releasing native resources."
+      },
+      {
+       "name": "openPreview",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Open the geometry preview and enter Simulate mode."
+      },
+      {
+       "name": "closePreview",
+       "kind": "method",
+       "signature": "(?reason:String):Void",
+       "doc": "Close the open geometry preview; `reason` explains why when not user-initiated."
+      },
+      {
+       "name": "configure",
+       "kind": "method",
+       "signature": "(backend:Int, timestep:Float):Void",
+       "doc": "Configure backend id and timestep seconds on the underlying simulation runtime."
+      },
+      {
+       "name": "queueAfterStop",
+       "kind": "method",
+       "signature": "(callback:() -> Void):Void",
+       "doc": "Defer `callback` until the active stop job completes (runs after native release)."
+      },
+      {
+       "name": "pollStop",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Poll in-flight stop job on the owner thread."
+      },
+      {
+       "name": "pollBuild",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Poll in-flight build job on the owner thread."
+      },
+      {
+       "name": "pollRuntime",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Poll active playback, preview transport, and workbench frame hooks."
+      },
+      {
+       "name": "samplePresentation",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Capture the latest presentation snapshot for the active simulation or preview."
+      },
+      {
+       "name": "syncReadOnlyState",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Synchronize read-only robot state back into document editing surfaces before submit."
+      },
+      {
+       "name": "setLaserRendererFactory",
+       "kind": "method",
+       "signature": "(factory:() -> SceneRenderer):Void",
+       "doc": "Attach a borrowed GPU renderer factory for simulated optical/laser sensors."
+      },
+      {
+       "name": "shutdownPlanners",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Shut down process-wide planners owned by the simulation runtime before exit."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Tears down pending jobs, preview, collision world, simulation runtime, and owned world. Idempotent."
+      }
+     ]
+    },
+    {
+     "name": "SimulationSessionController",
+     "kind": "class",
+     "file": "sim/sim/ui/src/SimulationSessionController.hx",
+     "doc": "Simulation lifecycle, background build/stop jobs, kinematic preview, and runtime polling.",
+     "fields": [
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(host:SimulationSessionHost, ?after:() -> Void):Void",
+       "static": true,
+       "doc": "Prepare without blocking transport input; install only a complete candidate on this thread."
+      },
+      {
+       "name": "cancelBuild",
+       "kind": "method",
+       "signature": "(host:SimulationSessionHost):Void",
+       "static": true
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "(host:SimulationSessionHost):Void",
+       "static": true
+      },
+      {
+       "name": "pollStop",
+       "kind": "method",
+       "signature": "(host:SimulationSessionHost):Void",
+       "static": true,
+       "doc": "Returns to Design as soon as the simulation is detached, and keeps the job until its native resources are released."
+      },
+      {
+       "name": "finishStop",
+       "kind": "method",
+       "signature": "(host:SimulationSessionHost):Void",
+       "static": true,
+       "doc": "Waits for a stopped simulation's native release, which may still use the document it ran."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "(host:SimulationSessionHost):Void",
+       "static": true
+      },
+      {
+       "name": "pollBuild",
+       "kind": "method",
+       "signature": "(host:SimulationSessionHost):Void",
+       "static": true
+      },
+      {
+       "name": "pollRuntime",
+       "kind": "method",
+       "signature": "(host:SimulationSessionHost):Void",
+       "static": true,
+       "doc": "Polls active simulation playback, kinematic preview, mission diagnostics, and workbench frame hooks."
+      }
+     ]
+    },
+    {
+     "name": "SimulationSessionHost",
+     "kind": "interface",
+     "file": "sim/sim/ui/src/SimulationSessionController.hx",
+     "doc": "Narrow host contract driving `SimulationSessionController` without depending on `app.EditorApp`.",
+     "fields": [
+      {
+       "name": "workbenchHost",
+       "kind": "method",
+       "signature": "():WorkbenchHost"
+      },
+      {
+       "name": "simulationRuntime",
+       "kind": "method",
+       "signature": "():ApplicationSimulation"
+      },
+      {
+       "name": "simulationState",
+       "kind": "method",
+       "signature": "():SimulationHostState"
+      },
+      {
+       "name": "sensorConfiguration",
+       "kind": "method",
+       "signature": "():SensorConfiguration"
+      },
+      {
+       "name": "simulationScene",
+       "kind": "method",
+       "signature": "():SimulationSceneHost"
+      },
+      {
+       "name": "simulationProject",
+       "kind": "method",
+       "signature": "():SimulationProjectHost"
+      },
+      {
+       "name": "sceneSurface",
+       "kind": "method",
+       "signature": "():SceneSurface"
+      },
+      {
+       "name": "documentGeneration",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "eventPump",
+       "kind": "method",
+       "signature": "():Null<EventPump>"
+      },
+      {
+       "name": "leaveSimulationMode",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "closeGeometryPreview",
+       "kind": "method",
+       "signature": "(?reason:String):Void"
+      },
+      {
+       "name": "log",
+       "kind": "method",
+       "signature": "(message:String):Void"
+      },
+      {
+       "name": "reportFailure",
+       "kind": "method",
+       "signature": "(message:String):Void"
+      },
+      {
+       "name": "clearFailure",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "invalidateView",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "requestFrame",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "missionFailure",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "updateWorkbenchFrame",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "SimulationStopJob",
+     "kind": "class",
+     "file": "sim/sim/ui/src/SimulationStopJob.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Joins playback, detaches on the UI owner, then releases native resources on a worker. The scene is free to edit once\n`isDetached`; closing the app or its documents, and building another simulation, must wait until `poll` returns true.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:ApplicationSimulation, ?events:EventPump)"
+      },
+      {
+       "name": "isDetached",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the scene and RobotWorld no longer hold the simulation, though its native resources may still be in release."
+      },
+      {
+       "name": "poll",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Called only on the scene/RobotWorld owner. Never waits for a worker. True once every native resource is released;\nthrows what failed."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "App close waits before freeing the document or process-wide runtime."
       }
      ]
     },
@@ -18852,6 +19727,33 @@
        "name": "startAngle",
        "kind": "var",
        "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "WakingSimulationLoadControl",
+     "kind": "class",
+     "file": "sim/sim/ui/src/SimulationBuildJob.hx",
+     "extends": [
+      "ProjectLoadControl"
+     ],
+     "doc": "A load control that wakes an idle host when its worker reports a new phase or finishes; silent without a host.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?events:EventPump)"
+      },
+      {
+       "name": "wake",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Wakes the host, if there is one. The browser runs every animation frame, so it needs none."
+      },
+      {
+       "name": "phase",
+       "kind": "method",
+       "signature": "(text:String):Void"
       }
      ]
     },
