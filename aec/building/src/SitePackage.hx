@@ -54,7 +54,7 @@ class SitePackage {
       revision:String = ""):Result<SitePackageResult, String> {
     final rev = revision.trim() != "" ? revision.trim() : BuildingHandover.computeSiteRevision(doc);
     final handover = try BuildingHandover.assembleSite(doc,
-      BuildingHandover.SiteHandoverOptions(revision: rev, option: option, includeVerify: false));
+      BuildingHandover.SiteHandoverOptions(revision: rev, option:, includeVerify: false));
     final siteCheck = handover.siteCheck;
     final buildingChecks:Array<BuildingCheckSummary> = [];
 

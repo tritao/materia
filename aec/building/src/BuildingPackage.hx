@@ -53,9 +53,9 @@ class BuildingPackage {
    */
   public static function build(plan:Plan, revision:String = "", ?catalog:SupplyCatalog, includeSvg:Bool = true,
       includeDxf:Bool = true, includeIfc:Bool = true, cncDialect:String = ""):Result<BuildingPackageResult, String> {
-    final handover = try BuildingHandover.assemble(plan, HandoverOptions(revision: revision, catalog: catalog,
-      cncDialect: cncDialect, includePdf: false, includePerSheetPdf: false, includeSvg: includeSvg,
-      includeDxf: includeDxf, includeIfc: includeIfc, includeMillwork: true, includeBudgetCsv: false,
+    final handover = try BuildingHandover.assemble(plan, HandoverOptions(revision:, catalog:,
+      cncDialect:, includePdf: false, includePerSheetPdf: false, includeSvg:,
+      includeDxf:, includeIfc:, includeMillwork: true, includeBudgetCsv: false,
       includeVerify: false, strictSheets: true));
 
     final primaryFiles:Array<BuildingPackageFile> = [];

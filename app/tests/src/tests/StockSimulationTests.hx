@@ -255,7 +255,7 @@ class StockSimulationTests {
       baseDepthMm: widthMm - 200.0, thicknessMm: 28.0, backsplashHeightMm: 0.0, cutouts: [
         CountertopCutoutSpec("sink_1", "sink", 150.0, 60.0, 350.0, 280.0)
       ])).unwrap();
-    final nesting = PanelNesting.nest(worktop.panels, SheetBoardSpec(lengthMm: lengthMm, widthMm: widthMm,
+    final nesting = PanelNesting.nest(worktop.panels, SheetBoardSpec(lengthMm:, widthMm:,
       thicknessMm: 28.0, kerfMm: 8.0, trimMarginMm: 20.0, grainLocked: true)).unwrap();
     final sheet = nesting.sheets[0];
     final prog = PanelCnc.generateSheet(sheet, RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 12.0,
@@ -280,8 +280,11 @@ class StockSimulationTests {
         final idx = CabinetryCncExtension.parseSheetIndex(uri);
         if (idx == null) return null;
         resolvedCalls++;
-        return idx == 1 ? buildCabinetrySheetSession(1400.0, 800.0)
-          : idx == 2 ? buildCabinetrySheetSession(1600.0, 900.0) : null;
+        return switch idx {
+          case 1: buildCabinetrySheetSession(1400.0, 800.0);
+          case 2: buildCabinetrySheetSession(1600.0, 900.0);
+          default: null;
+        };
       });
       store.registerSourcePropertyProvider("millwork://", (stockScene, id, source, prefix) -> {
         final current = CabinetryCncExtension.parseSheetIndex(source) ?? 1;

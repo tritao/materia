@@ -14,6 +14,7 @@ import materia.bim.ui.FloorPlanEdit.PlanFrame;
 import materia.bim.ui.FloorPlanGestures;
 import materia.bim.ui.FloorPlanGestures.FloorGroupDrag;
 import materia.bim.ui.FloorPlanHitTest;
+import materia.bim.ui.FloorPlanHitTest.PlanProbe;
 import materia.bim.ui.FloorPlanView.FloorPlanState;
 import materia.bim.ui.PlanHandles;
 import materia.bim.ui.TransformSelection;
@@ -127,7 +128,7 @@ class FloorPlanInteractionTests {
     Expect.equal(midHit?.segment?.id ?? "", drawn.runId);
 
     // Hovering over the midpoint yields Hand cursor and hotHandle.
-    final hoverMid = FloorPlanHitTest.resolveHover(plan, 0, routes, frame, null, runSel, midX, midY, {
+    final hoverMid = FloorPlanHitTest.resolveHover(PlanProbe(plan, 0, frame, runSel, midX, midY, routes), {
       editable: true,
       showTags: true,
       dimensionHit: false
@@ -170,14 +171,16 @@ class FloorPlanInteractionTests {
     Expect.that(tags.length > 0);
     final first = tags[0];
 
+    final probe = PlanProbe(plan, 0, frame, "scene", first.x, first.y);
+
     // Hidden tags are never picked.
-    Expect.that(FloorPlanHitTest.pickTag(plan, 0, frame, "scene", first.x, first.y, false, true) == null);
+    Expect.that(FloorPlanHitTest.pickTag(probe, false, true) == null);
 
     // Visible tag is picked at its centre and resolves hover hotId.
-    final picked = FloorPlanHitTest.pickTag(plan, 0, frame, "scene", first.x, first.y, true, true);
+    final picked = FloorPlanHitTest.pickTag(probe, true, true);
     Expect.equal(picked?.id ?? "", first.id);
 
-    final hover = FloorPlanHitTest.resolveHover(plan, 0, null, frame, null, "scene", first.x, first.y, {
+    final hover = FloorPlanHitTest.resolveHover(probe, {
       editable: true,
       showTags: true,
       dimensionHit: false
@@ -201,7 +204,11 @@ class FloorPlanInteractionTests {
     final southRect = PlanHandles.handle(frame, living, South);
     final startX = southRect.x + southRect.width / 2;
     final startY = southRect.y + southRect.height / 2;
-    final edit = FloorPlanGestures.beginFeatureDrag(plan, frame, RoomEdge(living, South), startX, startY, 100);
+    final edit = FloorPlanGestures.beginFeatureDrag(plan, frame, RoomEdge(living, South), {
+      x: startX,
+      y: startY,
+      step: 100
+    });
     state.drag = edit;
     state.pressX = startX;
     state.pressY = startY;
@@ -278,11 +285,16 @@ class FloorPlanInteractionTests {
       scale: frame.view.scale,
       remove: true
     });
-    Expect.that(FloorPlanGestures.stepGroupDrag(state, selection, [], 101, 101, true, false, false));
+    Expect.that(FloorPlanGestures.stepGroupDrag(state, selection, [], 101, 101,
+      {snap: true, shift: false, alt: false}));
     Expect.that(!(state.groupDrag?.moved ?? true));
 
     final shiftPx = Math.max(20.0, 500.0 * frame.view.scale);
-    Expect.that(FloorPlanGestures.stepGroupDrag(state, selection, [], 100 + shiftPx, 100, true, false, false));
+    Expect.that(FloorPlanGestures.stepGroupDrag(state, selection, [], 100 + shiftPx, 100, {
+      snap: true,
+      shift: false,
+      alt: false
+    }));
     Expect.that(state.groupDrag?.moved ?? false);
     Expect.that(state.groupSnap != null);
     Expect.that(selection.dx != "0");

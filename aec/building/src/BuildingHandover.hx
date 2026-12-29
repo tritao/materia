@@ -88,20 +88,18 @@ struct SiteHandoverOptions {
 }
 
 /** Pure-data, in-memory building handover bundle shared by CLI, MCP, and `aec/web`. */
-class BuildingHandoverResult {
+struct BuildingHandoverResult {
+  public final revision:String;
+  public final plan:Plan;
+  public final pipeline:FramingPipelineResult;
+  public final budget:BuildingBudget;
+  public final verify:Null<BuildingVerifyResult>;
+  public final millwork:BuildingMillworkReport;
+  public final cncDialect:String;
+  public final ifcText:Null<String>;
   public final sheets:ReadonlyArray<Sheet>;
   public final sheetStems:ReadonlyArray<String>;
   public final files:ReadonlyArray<HandoverFile>;
-
-  public function new(public final revision:String, public final plan:Plan,
-      public final pipeline:FramingPipelineResult, public final budget:BuildingBudget,
-      public final verify:Null<BuildingVerifyResult>, public final millwork:BuildingMillworkReport,
-      public final cncDialect:String, public final ifcText:Null<String>, sheets:Array<Sheet>,
-      sheetStems:Array<String>, files:Array<HandoverFile>) {
-    this.sheets = sheets;
-    this.sheetStems = sheetStems;
-    this.files = files;
-  }
 
   /** Number of composed drawing sheets. */
   public function sheetCount():Int return sheets.length;
@@ -259,8 +257,8 @@ class BuildingHandover {
       }
     }
 
-    return Ok(BuildingHandoverResult(rev, sheeted, pipe, budget, verifyRes, millwork, resolvedDialect, ifcText,
-      pages, sheetStems, files));
+    return Ok(BuildingHandoverResult(revision: rev, plan: sheeted, pipeline: pipe, budget:, verify: verifyRes,
+      millwork:, cncDialect: resolvedDialect, ifcText:, sheets: pages, sheetStems:, files:));
   }
 
   /** Assemble pure-data handover artifacts in memory for a multi-building `SiteDocument`. */

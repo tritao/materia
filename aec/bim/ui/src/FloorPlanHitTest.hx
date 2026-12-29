@@ -29,6 +29,18 @@ typedef HoverOptions = {
   dimensionHit:Bool
 }
 
+/** A pointer position on a floor plan and what a pick there is made against. */
+struct PlanProbe {
+  public final plan:Plan;
+  public final floorIndex:Int;
+  public final frame:PlanFrame;
+  public final selectedId:String;
+  public final x:Float;
+  public final y:Float;
+  public final routes:Null<ServiceRoutes> = null;
+  public final room:Null<Space> = null;
+}
+
 /** Result of resolving a pointer hover over a floor plan in Select mode. */
 struct HoverHit {
   public final hotId:Null<String> = null;
@@ -131,9 +143,13 @@ class FloorPlanHitTest {
   }
 
   /** Handles of the selection come before the service points, which can be anywhere on the storey. */
-  public static function pickHandle(plan:Plan, floorIndex:Int, routes:Null<ServiceRoutes>, frame:PlanFrame,
-      room:Null<Space>, selectedId:String, x:Float, y:Float):Null<PlanHandleHit> {
-    final own = pickSelectionHandle(plan, floorIndex, frame, room, selectedId, x, y);
+  public static function pickHandle(probe:PlanProbe):Null<PlanHandleHit> {
+    final plan = probe.plan;
+    final frame = probe.frame;
+    final routes = probe.routes;
+    final x = probe.x;
+    final y = probe.y;
+    final own = pickSelectionHandle(plan, probe.floorIndex, frame, probe.room, probe.selectedId, x, y);
     if (own != null) return own;
     final node = routes == null ? null : PlanHandles.pickNode(routes, frame, x, y);
     // A circuit or pipe derives points of its own, which have nothing to edit.
@@ -202,12 +218,16 @@ class FloorPlanHitTest {
   }
 
   /** Picks a visible opening tag, giving priority to selected polygon dimension labels when active. */
-  public static function pickTag(plan:Plan, floorIndex:Int, frame:PlanFrame, selectedId:String, x:Float, y:Float,
-      showTags:Bool, checkPolygonLabels:Bool):Null<OpeningTag> {
+  public static function pickTag(probe:PlanProbe, showTags:Bool, checkPolygonLabels:Bool):Null<OpeningTag> {
     if (!showTags) return null;
+    final plan = probe.plan;
+    final frame = probe.frame;
+    final x = probe.x;
+    final y = probe.y;
     // Selected polygon dimensions paint over tags and take the same priority on click.
     if (frame.level.polygons.length > 0 && checkPolygonLabels) {
-      for (label in PlanDimension.polygonLabels(plan, floorIndex, frame, normalizePlanSelection(selectedId))) {
+      for (label in PlanDimension.polygonLabels(plan, probe.floorIndex, frame,
+        normalizePlanSelection(probe.selectedId))) {
         if (label.hit(x, y, frame.view.scale)) return null;
       }
     }
@@ -232,15 +252,20 @@ class FloorPlanHitTest {
   }
 
   /** Pure hover hit resolution for Select mode (handle/tag/member/midpoint/pipe/element/room). */
-  public static function resolveHover(plan:Plan, floorIndex:Int, routes:Null<ServiceRoutes>, frame:PlanFrame,
-      room:Null<Space>, selectedId:String, x:Float, y:Float, options:HoverOptions):HoverHit {
+  public static function resolveHover(probe:PlanProbe, options:HoverOptions):HoverHit {
+    final plan = probe.plan;
+    final frame = probe.frame;
+    final routes = probe.routes;
+    final selectedId = probe.selectedId;
+    final x = probe.x;
+    final y = probe.y;
     final level = frame.level;
     final wx = frame.view.worldX(x);
     final wy = frame.view.worldY(y);
     final editable = options.editable;
     final grip = editable ? StairGrip.pick(plan, frame, selectedId, x, y) : null;
     if (grip != null) return HoverHit(hotHandle: grip.rect, cursor: resizeCursor(grip.horizontal));
-    final tag = pickTag(plan, floorIndex, frame, selectedId, x, y, options.showTags, editable);
+    final tag = pickTag(probe, options.showTags, editable);
     if (tag != null) return HoverHit(hotId: tag.id);
     final flight = PlanDrawing.stair(plan, level, wx, wy);
     if (flight != null) return HoverHit(hotId: flight);
@@ -252,7 +277,7 @@ class FloorPlanHitTest {
     }
     final middle = editable ? pickMidpoint(plan, routes, frame, selectedId, x, y) : null;
     if (middle != null) return HoverHit(hotHandle: middle.rect, cursor: CursorShape.Hand);
-    final handle = editable ? pickHandle(plan, floorIndex, routes, frame, room, selectedId, x, y) : null;
+    final handle = editable ? pickHandle(probe) : null;
     if (handle != null) return HoverHit(hotHandle: handle.rect, cursor: handleCursor(handle.feature));
     if (pickPipe(routes, frame, target, x, y) != null) return HoverHit(cursor: CursorShape.Hand);
     var cursor:Null<CursorShape> = null;
@@ -268,6 +293,6 @@ class FloorPlanHitTest {
         }
       }
     }
-    return HoverHit(hotId: hot, cursor: cursor);
+    return HoverHit(hotId: hot, cursor:);
   }
 }

@@ -14,9 +14,11 @@ import materia.arch.PlanTransform;
 import materia.arch.TransformBox;
 import materia.arch.TransformSnap;
 import materia.bim.core.Storey;
+import materia.bim.ui.FloorPlanEdit.DragPointer;
 import materia.bim.ui.FloorPlanEdit.PlanFeature;
 import materia.bim.ui.FloorPlanEdit.PlanFrame;
 import materia.bim.ui.FloorPlanHitTest.HoverHit;
+import materia.bim.ui.FloorPlanHitTest.PlanProbe;
 import materia.bim.ui.FloorPlanView.FloorPlanState;
 import materia.bim.ui.PlanCreation.CabinetGhost;
 
@@ -41,6 +43,24 @@ typedef GroupDragPointer = {
   final y:Float;
   final scale:Float;
   final remove:Bool;
+}
+
+typedef GroupDragKeys = {
+  final snap:Bool;
+  final shift:Bool;
+  final alt:Bool;
+}
+
+/** A primary-button press on the plan, in layout coordinates. */
+private struct PlanPress {
+  public final state:FloorPlanState;
+  public final editor:ArchitectureSession;
+  public final scene:SceneSurface;
+  public final level:Storey;
+  public final frame:PlanFrame;
+  public final x:Float;
+  public final y:Float;
+  public final event:UiEvent;
 }
 
 class FloorGroupDrag {
@@ -107,21 +127,24 @@ class FloorPlanGestures {
   }
 
   /** Creates the appropriate `FloorPlanEdit` drag session for a picked plan handle feature. */
-  public static function beginFeatureDrag(plan:Plan, frame:PlanFrame, feature:PlanFeature, x:Float, y:Float,
-      step:Int, ?roomId:String, shift:Bool = false):FloorPlanEdit {
+  public static function beginFeatureDrag(plan:Plan, frame:PlanFrame, feature:PlanFeature, pointer:DragPointer,
+      ?roomId:String, shift:Bool = false):FloorPlanEdit {
+    final x = pointer.x;
+    final y = pointer.y;
+    final step = pointer.step ?? 1;
     return switch feature {
       case PolygonCorner(corner): FloorPlanEdit.corner(plan, frame, corner, x, y, step);
       case StairHandle(stair): FloorPlanEdit.stair(plan, frame, stair, x, y, step);
       case WallBaseline(wall, finish):
-        FloorPlanEdit.baseline(plan, wall, frame, finish, {x: x, y: y, step: step}, roomId);
-      case RoomEdge(owner, face): FloorPlanEdit.edge(plan, owner, frame, face, {x: x, y: y, step: step}, shift);
+        FloorPlanEdit.baseline(plan, wall, frame, finish, pointer, roomId);
+      case RoomEdge(owner, face): FloorPlanEdit.edge(plan, owner, frame, face, pointer, shift);
       case PartEdge(owner, part, face):
-        FloorPlanEdit.partEdge(plan, owner, part, frame, face, {x: x, y: y, step: step});
+        FloorPlanEdit.partEdge(plan, owner, part, frame, face, pointer);
       case Aperture(wall, cut, finish):
-        FloorPlanEdit.aperture(plan, wall, cut, frame, finish, {x: x, y: y, step: step});
+        FloorPlanEdit.aperture(plan, wall, cut, frame, finish, pointer);
       case Cabinets(wall, run, resize):
-        FloorPlanEdit.cabinets(plan, wall, run, frame, resize, {x: x, y: y, step: step});
-      case ServiceNode(point): FloorPlanEdit.serviceNode(plan, frame, point, {x: x, y: y, step: step});
+        FloorPlanEdit.cabinets(plan, wall, run, frame, resize, pointer);
+      case ServiceNode(point): FloorPlanEdit.serviceNode(plan, frame, point, pointer);
     };
   }
 
@@ -161,7 +184,7 @@ class FloorPlanGestures {
 
   /** Updates a transform group drag in viewport coordinates. Returns true if a group drag was active. */
   public static function stepGroupDrag(state:FloorPlanState, activeSelection:TransformSelection,
-      guides:Array<PlanGuide>, vx:Float, vy:Float, snap:Bool, shift:Bool, alt:Bool):Bool {
+      guides:Array<PlanGuide>, vx:Float, vy:Float, keys:GroupDragKeys):Bool {
     final group = state.groupDrag;
     if (group == null) return false;
     if (group.selection != activeSelection) {
@@ -174,8 +197,8 @@ class FloorPlanGestures {
     group.moved = true;
     final v = group.vector;
     final axis = group.targets.openingAxis;
-    v.update(axis == "Y" ? 0 : dx / group.scale, axis == "X" ? 0 : dy / group.scale, axis != "" || shift);
-    final pick = group.targets.pick(v.x, v.y, group.scale, snap && !alt, v.axis, guides);
+    v.update(axis == "Y" ? 0 : dx / group.scale, axis == "X" ? 0 : dy / group.scale, axis != "" || keys.shift);
+    final pick = group.targets.pick(v.x, v.y, group.scale, keys.snap && !keys.alt, v.axis, guides);
     group.selection.drag(v, pick);
     state.groupSnap = pick;
     return true;
@@ -254,7 +277,7 @@ class FloorPlanGestures {
       return false;
     }
     if (editor.tool == "Transform" || (editor.tool == "Select" && event.modifiers.contains(UiModifier.Control))) {
-      return pressTransform(state, editor, scene, level, frame, x, y, event);
+      return pressTransform(PlanPress(state:, editor:, scene:, level:, frame:, x:, y:, event:));
     }
     if (editor.tool == "Place") {
       final step = editor.camera.snap ? 100 : 1;
@@ -313,9 +336,9 @@ class FloorPlanGestures {
       return false;
     }
     if (editor.tool != "Select") {
-      return pressCreationTool(state, editor, scene, level, frame, x, y, wallPreview, event);
+      return pressCreationTool(PlanPress(state:, editor:, scene:, level:, frame:, x:, y:, event:), wallPreview);
     }
-    return pressSelect(state, editor, scene, level, frame, x, y, event);
+    return pressSelect(PlanPress(state:, editor:, scene:, level:, frame:, x:, y:, event:));
   }
 
   /** Handles pointer-move on the floor plan. Returns true when `state.pending` should be tracked for animation. */
@@ -332,8 +355,11 @@ class FloorPlanGestures {
     }
     if (state.groupDrag != null) {
       final guides = editor.guides.onFloor(editor.plan.levels[editor.floorIndex].id);
-      _ = stepGroupDrag(state, editor.groupEdit, guides, event.x, event.y, editor.camera.snap,
-        event.modifiers.contains(UiModifier.Shift), event.modifiers.contains(UiModifier.Alt));
+      _ = stepGroupDrag(state, editor.groupEdit, guides, event.x, event.y, {
+        snap: editor.camera.snap,
+        shift: event.modifiers.contains(UiModifier.Shift),
+        alt: event.modifiers.contains(UiModifier.Alt)
+      });
       return false;
     }
     if (state.panButton >= 0) {
@@ -418,8 +444,15 @@ class FloorPlanGestures {
     editor.finishPlanEdit(edit);
   }
 
-  static function pressTransform(state:FloorPlanState, editor:ArchitectureSession, scene:SceneSurface, level:Storey,
-      frame:PlanFrame, x:Float, y:Float, event:UiEvent):Bool {
+  static function pressTransform(press:PlanPress):Bool {
+    final state = press.state;
+    final editor = press.editor;
+    final scene = press.scene;
+    final level = press.level;
+    final frame = press.frame;
+    final x = press.x;
+    final y = press.y;
+    final event = press.event;
     final wx = frame.view.worldX(x);
     final wy = frame.view.worldY(y);
     final id = editor.tool == "Transform" && editor.groupEdit.array
@@ -639,8 +672,15 @@ class FloorPlanGestures {
     }
   }
 
-  static function pressCreationTool(state:FloorPlanState, editor:ArchitectureSession, scene:SceneSurface, level:Storey,
-      frame:PlanFrame, x:Float, y:Float, wallPreview:Null<PlanCreation>, event:UiEvent):Bool {
+  static function pressCreationTool(press:PlanPress, wallPreview:Null<PlanCreation>):Bool {
+    final state = press.state;
+    final editor = press.editor;
+    final scene = press.scene;
+    final level = press.level;
+    final frame = press.frame;
+    final x = press.x;
+    final y = press.y;
+    final event = press.event;
     if (editor.draft != editor.accepted) {
       editor.create(Err("Resolve the draft"));
       return false;
@@ -684,8 +724,15 @@ class FloorPlanGestures {
     return false;
   }
 
-  static function pressSelect(state:FloorPlanState, editor:ArchitectureSession, scene:SceneSurface, level:Storey,
-      frame:PlanFrame, x:Float, y:Float, event:UiEvent):Bool {
+  static function pressSelect(press:PlanPress):Bool {
+    final state = press.state;
+    final editor = press.editor;
+    final scene = press.scene;
+    final level = press.level;
+    final frame = press.frame;
+    final x = press.x;
+    final y = press.y;
+    final event = press.event;
     final wx = frame.view.worldX(x);
     final wy = frame.view.worldY(y);
     final room = FloorPlanHitTest.selectedSpace(level, scene.selectedId, editor.localRoom);
@@ -696,7 +743,7 @@ class FloorPlanGestures {
       state.drag = FloorPlanEdit.stair(editor.plan, frame, grip, x, y, step);
       return true;
     }
-    final tag = FloorPlanHitTest.pickTag(editor.plan, editor.floorIndex, frame, scene.selectedId, x, y,
+    final tag = FloorPlanHitTest.pickTag(PlanProbe(editor.plan, editor.floorIndex, frame, scene.selectedId, x, y),
       editor.showTags, editable);
     if (tag != null) {
       editor.localRoom = "";
@@ -729,8 +776,8 @@ class FloorPlanGestures {
         Math.round((s.a.x + s.b.x) / 2), Math.round((s.a.y + s.b.y) / 2)).map(bent -> bent.plan));
       return false;
     }
-    final handle = editable ? FloorPlanHitTest.pickHandle(editor.plan, editor.floorIndex, routes, frame, room,
-      scene.selectedId, x, y) : null;
+    final handle = editable ? FloorPlanHitTest.pickHandle(PlanProbe(editor.plan, editor.floorIndex, frame,
+      scene.selectedId, x, y, routes, room)) : null;
     if (handle != null) {
       switch handle.feature {
         case RoomEdge(owner, face) if (event.modifiers.contains(UiModifier.Control)):
@@ -741,16 +788,25 @@ class FloorPlanGestures {
           _ = scene.select(ServiceRouteGeometry.pointId(point));
         default:
       }
-      state.drag = beginFeatureDrag(editor.plan, frame, handle.feature, x, y, step, room?.id,
+      state.drag = beginFeatureDrag(editor.plan, frame, handle.feature, {x: x, y: y, step: step}, room?.id,
         event.modifiers.contains(UiModifier.Shift));
       return true;
     }
-    return pressSelectElement(state, editor, scene, level, frame, routes, x, y, wx, wy, editable, step, event);
+    return pressSelectElement(press, routes, editable, step);
   }
 
-  static function pressSelectElement(state:FloorPlanState, editor:ArchitectureSession, scene:SceneSurface,
-      level:Storey, frame:PlanFrame, routes:Null<materia.arch.ServiceLayout.ServiceRoutes>, x:Float, y:Float,
-      wx:Float, wy:Float, editable:Bool, step:Int, event:UiEvent):Bool {
+  static function pressSelectElement(press:PlanPress, routes:Null<materia.arch.ServiceLayout.ServiceRoutes>,
+      editable:Bool, step:Int):Bool {
+    final state = press.state;
+    final editor = press.editor;
+    final scene = press.scene;
+    final level = press.level;
+    final frame = press.frame;
+    final x = press.x;
+    final y = press.y;
+    final event = press.event;
+    final wx = frame.view.worldX(x);
+    final wy = frame.view.worldY(y);
     final hit = frame.hit(level, x, y);
     final target = PlanDrawing.element(level, wx, wy, 4 / frame.view.scale);
     final pipe = FloorPlanHitTest.pickPipe(routes, frame, target, x, y);
@@ -842,12 +898,12 @@ class FloorPlanGestures {
         final room = FloorPlanHitTest.selectedSpace(level, scene.selectedId, editor.localRoom);
         final planSel = FloorPlanHitTest.normalizePlanSelection(scene.selectedId);
         final routes = FloorPlanHitTest.shownRoutes(editor.plan, editor.servicesVisible, editor.tool);
-        final hit = FloorPlanHitTest.resolveHover(editor.plan, editor.floorIndex, routes, frame, room,
-          scene.selectedId, x, y, {
-            editable: editor.draft == editor.accepted,
-            showTags: editor.showTags,
-            dimensionHit: DimensionEdit.pick(editor, frame, room?.id, x, y, planSel) != null
-          });
+        final probe = PlanProbe(editor.plan, editor.floorIndex, frame, scene.selectedId, x, y, routes, room);
+        final hit = FloorPlanHitTest.resolveHover(probe, {
+          editable: editor.draft == editor.accepted,
+          showTags: editor.showTags,
+          dimensionHit: DimensionEdit.pick(editor, frame, room?.id, x, y, planSel) != null
+        });
         applyHover(state, hit);
       } else {
         state.clearHover();

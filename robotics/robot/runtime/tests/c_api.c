@@ -2,7 +2,20 @@
 
 #include <assert.h>
 #include <stddef.h>
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <time.h>
+#endif
+
+static void sleep_ms(unsigned ms) {
+#ifdef _WIN32
+    Sleep(ms);
+#else
+    struct timespec delay = {ms / 1000, (long)(ms % 1000) * 1000 * 1000};
+    nanosleep(&delay, NULL);
+#endif
+}
 
 int main(void) {
     rk_robot_runtime_blueprint blueprint = {0};
@@ -146,8 +159,7 @@ int main(void) {
 
     /* Standalone runtimes advance through their worker lifecycle. */
     assert(rk_robot_runtime_start(runtime) == RK_OK);
-    struct timespec delay = {0, 5 * 1000 * 1000};
-    nanosleep(&delay, NULL);
+    sleep_ms(5);
     assert(rk_robot_runtime_stop(runtime) == RK_OK);
 
     rk_robot_state state = {0};
@@ -171,7 +183,7 @@ int main(void) {
     trajectory_command.kind = RK_COMMAND_TRAJECTORY_SEGMENTS;
     assert(rk_robot_runtime_submit(runtime, &trajectory_command) == RK_ERROR_INVALID_ARGUMENT);
     assert(rk_robot_runtime_start(runtime) == RK_OK);
-    nanosleep(&delay, NULL);
+    sleep_ms(5);
     assert(rk_robot_runtime_stop(runtime) == RK_OK);
 
     rk_robot_runtime_destroy(runtime);

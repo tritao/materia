@@ -1456,7 +1456,8 @@ jobs:
       - name: Build the app
         id: app
         run: |
-          ./haxeon/scripts/haxeon.ps1 build --project app/haxeon.toml
+          # `normal` names a failed action and its exit status; `minimal` says nothing for a compile that printed no diagnostic.
+          ./haxeon/scripts/haxeon.ps1 build --project app/haxeon.toml --verbosity normal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Run app/core tests
         if: ${{ !cancelled() && steps.app.outcome != 'skipped' }}
