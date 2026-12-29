@@ -1241,6 +1241,13 @@ part "Turned Bushing" #b001 {
   hole "Taps" #h1 { diameter = 6.8mm thread = "M8" depth = 8mm thread_depth = 6mm bolt_circle_radius = 20mm count = 3 }
 }',
         3);
+      fastThreads("tapped-style",
+        'part "Tapped Style" #fp02b {
+  length_unit = "mm"
+  block "Base" #b1 { x = 40mm y = 30mm z = 10mm }
+  hole "Tap" #h1 { style = "tapped" diameter = 6.8mm thread = "M8" depth = 8mm }
+}',
+        1);
       // The copies of a pattern carry threads only the document can follow.
       fastThreads("pattern",
         'part "Row" #fp03 {
@@ -1337,6 +1344,47 @@ part "Turned Bushing" #b001 {
       defer right.close();
       checkBody(right.part.shape, "#Right", "M6", 2.5, 20.0);
       fastThreads("two-bodies", source, 2);
+
+      // Duplicate sheetBase labels across two bodies must resolve independently via SheetHxon.
+      final twoSheets =
+        'part "TwoSheets" #ts {
+  length_unit = "mm"
+  body "Thin" {
+    constrained "Profile" #s1 {
+      plane = "XY"
+      point #p1 { x = 0mm y = 0mm }
+      point #p2 { x = 40mm y = 0mm }
+      point #p3 { x = 40mm y = 30mm }
+      point #p4 { x = 0mm y = 30mm }
+      line #l1 { start = "p1" end = "p2" }
+      line #l2 { start = "p2" end = "p3" }
+      line #l3 { start = "p3" end = "p4" }
+      line #l4 { start = "p4" end = "p1" }
+    }
+    sheetBase "Wall" #sb1 { source = #s1 material = "steel.mild" thickness = 2mm k_factor = 0.4 }
+  }
+  body "Thick" {
+    constrained "Profile" #s2 {
+      plane = "XY"
+      point #p5 { x = 60mm y = 0mm }
+      point #p6 { x = 100mm y = 0mm }
+      point #p7 { x = 100mm y = 30mm }
+      point #p8 { x = 60mm y = 30mm }
+      line #l5 { start = "p5" end = "p6" }
+      line #l6 { start = "p6" end = "p7" }
+      line #l7 { start = "p7" end = "p8" }
+      line #l8 { start = "p8" end = "p5" }
+    }
+    sheetBase "Wall" #sb2 { source = #s2 material = "steel.mild" thickness = 5mm k_factor = 0.4 }
+  }
+}';
+      final sheetDoc = SheetHxon.parse(twoSheets).unwrap();
+      defer sheetDoc.close();
+      check(sheetDoc.bodies.length == 2, "two sheet bodies");
+      final thinVol = (sheetDoc.bodies[0].output.currentShape() ?? throw Exception("missing Thin")).volume();
+      final thickVol = (sheetDoc.bodies[1].output.currentShape() ?? throw Exception("missing Thick")).volume();
+      check(Math.abs(thinVol - 40.0 * 30.0 * 2.0) < 1e-3, 'Thin sheet volume: $thinVol');
+      check(Math.abs(thickVol - 40.0 * 30.0 * 5.0) < 1e-3, 'Thick sheet volume: $thickVol');
     }
     final after = CadKit.resourceCountsGetChecked();
     check(after.get_shapeCount() == before.get_shapeCount()

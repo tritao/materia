@@ -469,7 +469,8 @@ class HxonFeatureLowerer {
     final isThrough = resolvedDepth.throughAll;
     final depth = resolvedDepth.depth;
     final facePos = HxonLowererValues.resolveText(eval, '$prefix.face_position', "max");
-    if (!doCut || (style != "plain" && style != "counterbore" && style != "countersink")
+    if (!doCut || (style != "plain" && style != "counterbore" && style != "countersink" && style != "tapped")
+      || (style == "tapped" && node.field("thread") == null)
       || (node.field("face_name") != null && state.geometry == null)
       || (facePos != "max" && facePos != "min")) {
       return false;

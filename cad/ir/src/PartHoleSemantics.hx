@@ -133,6 +133,9 @@ internal class PartHoleSemantics {
     if (normStyle == "countersink" && hasExplicitCbore) {
       return Err("countersink hole cannot specify counterbore fields");
     }
+    if (normStyle == "tapped" && (hasExplicitCbore || hasExplicitCsink)) {
+      return Err("tapped hole cannot specify counterbore or countersink fields");
+    }
 
     final isCbore = normStyle == "counterbore" || hasExplicitCbore;
     final isCsink = normStyle == "countersink" || hasExplicitCsink;

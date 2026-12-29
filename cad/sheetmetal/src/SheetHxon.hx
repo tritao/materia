@@ -165,35 +165,35 @@ class SheetHxon implements PartHxonExtension {
   public function materialId(doc:DocumentHxon):Null<String>
     return sheetFeature(doc)?.sheet()?.material?.id;
 
-  public function compileBlock(kind:String, path:String, _block:Block, part:HxonPart, doc:Document, mmPerUnit:Float,
+  public function compileBlock(kind:String, path:String, block:Block, part:HxonPart, doc:Document, mmPerUnit:Float,
       compileRef:(key:String, owner:String) -> Feature):Null<PartHxonBuildResult> {
     return switch kind {
       case "sheetBase":
-        final data = findByPath(part.sheetBase, part.body, b -> b.sheetBase, item -> item.header, path)
+        final data = findByBlock(part.sheetBase, part.body, b -> b.sheetBase, item -> item.header, block, path)
           ?? throw ParametricError('Missing sheetBase at $path');
         compileSheetBase(path, data, doc, mmPerUnit, compileRef);
       case "sheetFlange":
-        final data = findByPath(part.sheetFlange, part.body, b -> b.sheetFlange, item -> item.header, path)
+        final data = findByBlock(part.sheetFlange, part.body, b -> b.sheetFlange, item -> item.header, block, path)
           ?? throw ParametricError('Missing sheetFlange at $path');
         compileSheetFlange(path, data, doc, mmPerUnit, compileRef);
       case "sheetCut":
-        final data = findByPath(part.sheetCut, part.body, b -> b.sheetCut, item -> item.header, path)
+        final data = findByBlock(part.sheetCut, part.body, b -> b.sheetCut, item -> item.header, block, path)
           ?? throw ParametricError('Missing sheetCut at $path');
         compileSheetCut(path, data, doc, mmPerUnit, compileRef);
       case "sheetHem":
-        final data = findByPath(part.sheetHem, part.body, b -> b.sheetHem, item -> item.header, path)
+        final data = findByBlock(part.sheetHem, part.body, b -> b.sheetHem, item -> item.header, block, path)
           ?? throw ParametricError('Missing sheetHem at $path');
         compileSheetHem(path, data, doc, mmPerUnit, compileRef);
       case "sheetJog":
-        final data = findByPath(part.sheetJog, part.body, b -> b.sheetJog, item -> item.header, path)
+        final data = findByBlock(part.sheetJog, part.body, b -> b.sheetJog, item -> item.header, block, path)
           ?? throw ParametricError('Missing sheetJog at $path');
         compileSheetJog(path, data, doc, mmPerUnit, compileRef);
       case "sheetRip":
-        final data = findByPath(part.sheetRip, part.body, b -> b.sheetRip, item -> item.header, path)
+        final data = findByBlock(part.sheetRip, part.body, b -> b.sheetRip, item -> item.header, block, path)
           ?? throw ParametricError('Missing sheetRip at $path');
         compileSheetRip(path, data, doc, mmPerUnit, compileRef);
       case "sheetCorner":
-        final data = findByPath(part.sheetCorner, part.body, b -> b.sheetCorner, item -> item.header, path)
+        final data = findByBlock(part.sheetCorner, part.body, b -> b.sheetCorner, item -> item.header, block, path)
           ?? throw ParametricError('Missing sheetCorner at $path');
         compileSheetCorner(path, data, doc, mmPerUnit, compileRef);
       default:
@@ -201,14 +201,29 @@ class SheetHxon implements PartHxonExtension {
     };
   }
 
-  static function findByPath<T>(topLevel:Array<T>, bodies:Array<HxonPartBody>, fromBody:(HxonPartBody) -> Array<T>,
-      headerOf:(T) -> BlockHeader, path:String):Null<T> {
-    for (item in topLevel) {
-      if (headerPath(headerOf(item)) == path) return item;
-    }
+  static function findByBlock<T>(topLevel:Array<T>, bodies:Array<HxonPartBody>, fromBody:(HxonPartBody) -> Array<T>,
+      headerOf:(T) -> BlockHeader, block:Block, path:String):Null<T> {
+    final all:Array<T> = [for (item in topLevel) item];
     for (body in bodies) {
-      for (item in fromBody(body)) {
-        if (headerPath(headerOf(item)) == path) return item;
+      for (item in fromBody(body)) all.push(item);
+    }
+    final blockId = block.id;
+    if (blockId != null) {
+      for (item in all) {
+        if (headerOf(item).id == blockId) return item;
+      }
+    }
+    final parts = path.split("~");
+    final basePath = parts[0];
+    final ordinal = parts.length > 1 ? switch Int.parse(parts[parts.length - 1]) {
+      case Ok(n) if (n > 0): n;
+      default: 1;
+    } : 1;
+    var seen = 0;
+    for (item in all) {
+      if (headerPath(headerOf(item)) == basePath) {
+        seen++;
+        if (seen == ordinal) return item;
       }
     }
     return null;
