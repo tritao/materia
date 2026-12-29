@@ -1,5 +1,6 @@
 import materia.assembly.AssemblyFrames;
 import materia.cad.sheetmetal.SheetDefinitionCodec;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.milling.MillPanel;
 import materia.machine.robotics.CobotClass;
 import materia.project.SceneArtifact;
@@ -19,12 +20,12 @@ class BendingStockPreview {
     };
     var scene = cell.scene(program);
     scene = {
-      sheets: [{
+      extensions: [SheetBendingArtifact.stockExtension([{
         occurrence: "blank",
         graph: SheetDefinitionCodec.describe(part.sheet),
         initialAngles: [],
         maximumErrorMm: 0.05
-      }],
+      }])],
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

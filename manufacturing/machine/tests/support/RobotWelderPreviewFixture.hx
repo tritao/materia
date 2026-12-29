@@ -46,7 +46,7 @@ class RobotWelderPreviewFixture {
     SceneArtifactData) -> Array<materia.project.SceneArtifact.SceneArtifactMissionStep>):Bytes {
     var scene = AssemblyPreview.scene(cell, ASSEMBLY_ID);
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

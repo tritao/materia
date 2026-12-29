@@ -16,11 +16,11 @@ import materia.cad.sheetmetal.SheetDemoParts;
 import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetSide;
 import materia.cad.sheetmetal.WallOutline;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
 import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materia.sheetmetal.BoundaryOrigin;
 import materia.spatial.Vec2;
 
 /** Through-wall cuts follow staged solved geometry and persistent support faces on either sheet side. */

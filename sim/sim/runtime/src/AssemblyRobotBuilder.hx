@@ -1,5 +1,6 @@
 package materia.sim.runtime;
 
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import RobotKitRuntime;
@@ -518,8 +519,8 @@ class AssemblyRobotBuilder {
           missionFrame(at);
         }
         // Regrip transfers use the selected tool's primary TCP even when no separate moveVia step names it.
-        final regrip = step.regrip;
-        final bend = step.bend;
+        final regrip = SheetBendingArtifact.regrip(step);
+        final bend = SheetBendingArtifact.bend(step);
         if ((regrip != null && regrip.approach != null) || (bend != null && bend.clampApproach != null)) {
           for (tool in session.robotTools) {
             if ((step.tool == null || tool.channel == step.tool)

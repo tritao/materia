@@ -86,7 +86,7 @@ class HzMotionPreview {
       }
       var result = scene(assembly, "hzmotion-drawing-catalog");
       result = {
-        sheets: result.sheets,
+        extensions: result.extensions,
         lengthUnit: result.lengthUnit,
         metresPerUnit: result.metresPerUnit,
         parts: result.parts,

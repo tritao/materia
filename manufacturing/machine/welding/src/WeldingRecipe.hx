@@ -231,8 +231,7 @@ class WeldingRecipe {
       look: step.look,
       toolRotation: step.toolRotation,
       approachAxis: step.approachAxis,
-      bend: step.bend,
-      regrip: step.regrip
+      extensions: step.extensions
     };
   }
 

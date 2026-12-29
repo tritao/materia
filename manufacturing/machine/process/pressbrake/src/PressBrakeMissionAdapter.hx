@@ -1,5 +1,6 @@
 package materia.machine.process.pressbrake;
 
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetDefinitionCodec;
 import materia.cad.sheetmetal.process.ProcessTooling;
@@ -37,11 +38,11 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
   public function new(final session:SimSession, final sheetsById:Map<String, SimulatedSheet>) {}
 
   public function bendSkill(step:SceneArtifactMissionStep, host:MissionBendingHost):BendOperation {
-    final job = step.bend;
+    final job = SheetBendingArtifact.bend(step);
     final at = step.at;
     final motion = host.project.machineMotion();
     final configured = motion?.pressBrake;
-    final binding = configured?.bending;
+    final binding = SheetBendingArtifact.pressBending(configured);
     final write = host.signals.valueWriter();
     if (job == null || at == null || configured == null || binding == null || write == null
       || !host.signals.hasWiredInput()) {
@@ -78,7 +79,8 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
     if (ram.length != 1) throw "Bend mission lost the bound ram joint";
     final ramLink = press.model.links.indexOf(ram[0].child);
     if (ramLink < 0) throw "Bend mission lost the ram's child body";
-    final records = [for (record in host.project.sheets()) if (record.occurrence == job.stock) record];
+    final records = [for (record in SheetBendingArtifact.sheets(host.project.artifactExtensions()))
+      if (record.occurrence == job.stock) record];
     final stock = sheetsById.get("project:" + job.stock);
     if (records.length != 1 || stock == null) throw "Bend mission lost its unique authored physical stock";
     final bendStock = stock;
@@ -245,7 +247,7 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
   }
 
   public function regripSkill(step:SceneArtifactMissionStep, host:MissionBendingHost):Regrip {
-    final job = step.regrip;
+    final job = SheetBendingArtifact.regrip(step);
     final support = step.at;
     final channel = host.handling.channelFor(step);
     final tool = host.handling.tools.get(channel);
@@ -255,7 +257,8 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
     final regripSupport = support;
     final regripTool = tool;
     final regripRef = reference;
-    final records = [for (record in host.project.sheets()) if (record.occurrence == job.stock) record];
+    final records = [for (record in SheetBendingArtifact.sheets(host.project.artifactExtensions()))
+      if (record.occurrence == job.stock) record];
     final stock = sheetsById.get("project:" + job.stock);
     if (records.length != 1 || stock == null) throw "Regrip has no unique authored physical stock";
     final regripStock = stock;

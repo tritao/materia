@@ -1,4 +1,4 @@
-package materia.sheetmetal;
+package materia.cad.sheetmetal.ir;
 
 import materia.material.MaterialDef.MaterialMechanical;
 

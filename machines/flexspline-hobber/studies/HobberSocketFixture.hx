@@ -356,7 +356,7 @@ class HobberSocketFixture {
   static function withPresentation(data:materia.project.SceneArtifact.SceneArtifactData,
       presentation:Null<materia.presentation.AssemblyPresentation>,
       recipeDiagnostics:Null<Array<String>>):materia.project.SceneArtifact.SceneArtifactData return {
-        sheets: data.sheets,
+        extensions: data.extensions,
         lengthUnit: data.lengthUnit,
         metresPerUnit: data.metresPerUnit,
         parts: data.parts,

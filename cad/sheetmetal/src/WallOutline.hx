@@ -2,7 +2,7 @@ package materia.cad.sheetmetal;
 
 import materia.drawing.dxf.Segment;
 
-import materia.sheetmetal.BoundaryOrigin;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
 import materia.spatial.Vec2;
 
 /** Exact loops with authored segment order: outer CCW, holes CW. No implicit reversal renames edges. */

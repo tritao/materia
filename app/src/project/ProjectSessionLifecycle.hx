@@ -20,7 +20,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneArtifactSheet;
+import materia.project.SceneArtifactExtension;
 import materia.project.authoring.ProjectReader;
 import materia.project.authoring.PurePartComponent;
 import materia.sim.blueprint.ui.BlueprintAssemblyController;
@@ -41,7 +41,7 @@ typedef GeneratedSimulationData = {
   ?machine:SceneArtifactMachineMotion,
   ?cellControllers:Array<SceneArtifactCellController>,
   ?cellSignals:Array<SceneArtifactCellSignal>,
-  ?sheetStocks:Array<SceneArtifactSheet>
+  ?artifactExtensions:Array<SceneArtifactExtension>
 }
 
 /** Replacement payload for installing a new document, scene, sensors, and optional script ownership. */

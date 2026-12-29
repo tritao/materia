@@ -10,7 +10,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneArtifactSheet;
+import materia.project.SceneArtifactExtension;
 
 /** A measured planar face in its part's CAD frame and units. */
 typedef SessionPlanarFace = {
@@ -44,8 +44,8 @@ interface SessionBuildContext {
 
   function robotSensors():Array<SceneArtifactRobotSensor>;
   function robotTools():Array<SceneArtifactRobotTool>;
-  /** Authored physical sheet stocks in the project. */
-  function sheets():Array<SceneArtifactSheet>;
+  /** The project's records owned by vertical packages. */
+  function artifactExtensions():Array<SceneArtifactExtension>;
   function mobileBase():Null<SceneArtifactMobileBase>;
   function machineMotion():Null<SceneArtifactMachineMotion>;
   function signals():Array<SceneArtifactCellSignal>;

@@ -84,7 +84,7 @@ class CabinetPlacementCell extends MachineAssembly {
     final tool = cell.arm.tool;
     if (tool == null) throw "Placement cell needs its physical gripper";
     final updatedScene:SceneArtifact.SceneArtifactData = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

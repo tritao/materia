@@ -171,7 +171,7 @@ class MillMotorStudy {
       diagnostics.push('Moving Z mass ${study.movingZMassKg} kg; added ${study.addedMovingMassKg} kg. Drive remains unqualified.');
       final baseScene = AssemblyPreview.scene(assembly, "mill-selectable-spindle-drive");
       final scene:SceneArtifact.SceneArtifactData = {
-        sheets: baseScene.sheets,
+        extensions: baseScene.extensions,
         lengthUnit: baseScene.lengthUnit,
         metresPerUnit: baseScene.metresPerUnit,
         parts: baseScene.parts,

@@ -22,7 +22,7 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneArtifactSheet;
+import materia.project.SceneArtifactExtension;
 import materia.project.scene.SceneObjectData;
 import materia.robot.model.RobotModel;
 import materia.robot.profile.RobotProfile;
@@ -127,7 +127,7 @@ interface SimulationProjectHost {
   public var controllers:Array<SceneArtifactCellController> {
     get;
   }
-  public var sheets:Array<SceneArtifactSheet> {
+  public var artifactExtensions:Array<SceneArtifactExtension> {
     get;
   }
   public var signals:Array<SceneArtifactCellSignal> {

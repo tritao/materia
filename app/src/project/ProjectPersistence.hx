@@ -53,7 +53,7 @@ typedef GeneratedSceneOptions = {
   ?model:materia.cad.modeling.CompiledAssembly,
   ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
   ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
-  ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
+  ?artifactExtensions:Array<materia.project.SceneArtifactExtension>,
   ?patternTexturesBySnapshot:Map<String, PatternTexture>
 }
 

@@ -29,7 +29,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneArtifactSheet;
+import materia.project.SceneArtifactExtension;
 import materia.project.scene.SceneObjectData;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHost;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHosts;
@@ -268,8 +268,8 @@ class SessionSimulationAdapter extends SessionContributorMembers implements Simu
   public var controllers:Array<SceneArtifactCellController> {
     get return session.controllers;
   }
-  public var sheets:Array<SceneArtifactSheet> {
-    get return session.sheets;
+  public var artifactExtensions:Array<SceneArtifactExtension> {
+    get return session.artifactExtensions;
   }
   public var signals:Array<SceneArtifactCellSignal> {
     get return session.signals;

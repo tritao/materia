@@ -138,7 +138,7 @@ class SceneScrewTests {
 
   static function withDataParts(d:SceneArtifactData,
       parts:Array<materia.project.SceneArtifact.SceneArtifactPart>):SceneArtifactData return {
-        sheets: d.sheets,
+        extensions: d.extensions,
         lengthUnit: d.lengthUnit,
         metresPerUnit: d.metresPerUnit,
         parts: parts,

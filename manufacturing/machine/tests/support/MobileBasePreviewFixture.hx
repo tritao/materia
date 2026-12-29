@@ -15,7 +15,7 @@ class MobileBasePreviewFixture {
     final robot = MobileBaseFixture();
     var scene = AssemblyPreview.scene(robot, ASSEMBLY_ID);
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -58,7 +58,7 @@ class MobileBasePreviewFixture {
       origin: metres(MobileBaseCellFixture.ORIGIN),
       energy: baseSection.energy
     };
-    scene = {sheets: scene.sheets,
+    scene = {extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

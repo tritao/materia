@@ -22,7 +22,7 @@ class MillMoldSuite {
       "casting-presentation");
     final presentation = materia.machine.tooling.ToolingPresentation.casting(p, baseScene, review);
     final scene:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: baseScene.sheets,
+      extensions: baseScene.extensions,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,
       parts: baseScene.parts,

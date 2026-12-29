@@ -188,7 +188,7 @@ class ConfigurableAxisChecks {
       }
     }
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -248,7 +248,7 @@ class ConfigurableAxisChecks {
       }
     }
     secondScene = {
-      sheets: secondScene.sheets,
+      extensions: secondScene.extensions,
       lengthUnit: secondScene.lengthUnit,
       metresPerUnit: secondScene.metresPerUnit,
       parts: secondScene.parts,

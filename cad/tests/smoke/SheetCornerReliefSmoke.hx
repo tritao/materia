@@ -9,7 +9,7 @@ import materia.cad.sheetmetal.SheetFlange;
 import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
-import materia.sheetmetal.BoundaryOrigin;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
 import materia.spatial.Vec2;
 
 /** Exact corner reliefs retain graph datums and material purpose through walls and bend strips. */

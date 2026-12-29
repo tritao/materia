@@ -313,7 +313,7 @@ class AssemblyPreview {
       ?machineMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion,
       ?printing:materia.project.SceneArtifact.SceneArtifactPrinting,
       ?wireCutting:materia.project.SceneWireCutting):SceneArtifactData return {
-        sheets: scene.sheets,
+        extensions: scene.extensions,
         lengthUnit: scene.lengthUnit,
         metresPerUnit: scene.metresPerUnit,
         parts: scene.parts,

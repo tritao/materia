@@ -282,7 +282,7 @@ class PickPlaceFastenSceneFixture {
     final cell = PickPlaceFastenCellFixture();
     var scene = AssemblyPreview.scene(cell, "pick-place-fasten");
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -314,7 +314,7 @@ class PickPlaceFastenSceneFixture {
     final robotTools = scene.robotTools;
     if (robotTools == null) throw "Assembly cycle lost its robot tools";
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -372,8 +372,7 @@ class PickPlaceFastenSceneFixture {
               look: step.look,
               toolRotation: step.toolRotation,
               approachAxis: step.approachAxis,
-              bend: step.bend,
-              regrip: step.regrip
+              extensions: step.extensions
             };
           case Snug(_, _), Final(_), Required(_):
             throw "Assembly cycle expects independently qualified single-pass fastenings";
@@ -471,7 +470,7 @@ class PickPlaceFastenSceneFixture {
         rootPoses: [for (root in previous.rootPoses) if (!freed.contains(root.occurrence)) root]
       });
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

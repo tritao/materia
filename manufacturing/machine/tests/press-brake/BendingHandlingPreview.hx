@@ -1,6 +1,7 @@
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.sheetmetal.SheetDefinitionCodec;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.milling.MillPanel;
 import materia.machine.robotics.CobotClass;
 import materia.project.SceneArtifact;
@@ -78,12 +79,12 @@ class BendingHandlingPreview {
     if (robotTools == null || robotTools.length != 1) throw "Bending handling lost its grouped tool";
     final activeTool = robotTools[0];
     scene = {
-      sheets: [{
+      extensions: [SheetBendingArtifact.stockExtension([{
         occurrence: "blank",
         graph: SheetDefinitionCodec.describe(part.sheet),
         initialAngles: [],
         maximumErrorMm: 0.05
-      }],
+      }])],
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

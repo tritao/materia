@@ -169,7 +169,7 @@ class CastingMoldExport {
       presentation = ToolingPresentation.casting(plan, sceneData, review);
     }
     final updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: sceneData.sheets,
+      extensions: sceneData.extensions,
       lengthUnit: sceneData.lengthUnit,
       metresPerUnit: sceneData.metresPerUnit,
       parts: sceneData.parts,

@@ -67,7 +67,7 @@ class PendantScene {
       final assemblyDefinition = scene.assemblyDefinition;
       if (assemblyDefinition == null) throw "Pendant scene did not build an assembly definition";
       final updated:SceneArtifactData = {
-        sheets: scene.sheets,
+        extensions: scene.extensions,
         lengthUnit: scene.lengthUnit,
         metresPerUnit: scene.metresPerUnit,
         parts: scene.parts,

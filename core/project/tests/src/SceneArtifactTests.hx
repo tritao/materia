@@ -20,10 +20,11 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyJointStop;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
+import materia.cad.sheetmetal.ir.SheetDefinition.SheetSegmentDefinition;
 import materia.project.CabinetKind;
 import materia.project.SceneArtifact;
-import materia.sheetmetal.BoundaryOrigin;
-import materia.sheetmetal.SheetDefinition.SheetSegmentDefinition;
 import std.bytes.Bytes;
 import std.wire.JsonWire;
 
@@ -414,13 +415,13 @@ class SceneArtifactTests {
     final sheetProject:materia.project.SceneArtifact.SceneArtifactProject = {dynamicParts: ["arm"], motions: []};
     final points = [{x: 0.0, y: 0.0}, {x: 10.0, y: 0.0}, {x: 10.0, y: 20.0}, {x: 0.0, y: 20.0}];
     function makeStock(?occurrence:String, ?maximumErrorMm:Float,
-        ?initialAngles:Array<materia.project.SceneArtifactSheet.SceneArtifactSheetAngle>,
-        ?version:Int):materia.project.SceneArtifactSheet return {
+        ?initialAngles:Array<materia.cad.sheetmetal.ir.SceneArtifactSheet.SceneArtifactSheetAngle>,
+        ?version:Int):materia.cad.sheetmetal.ir.SceneArtifactSheet return {
           occurrence: occurrence ?? "arm",
           maximumErrorMm: maximumErrorMm ?? 0.05,
           initialAngles: initialAngles ?? [],
           graph: {
-            version: version ?? materia.sheetmetal.SheetDefinition.SheetDefinitions.VERSION,
+            version: version ?? materia.cad.sheetmetal.ir.SheetDefinition.SheetDefinitions.VERSION,
             thickness: 1.0,
             placement: AssemblyFrames.identity(),
             material: {
@@ -451,7 +452,7 @@ class SceneArtifactTests {
         };
     final stock = makeStock();
     final sheetScene = withData(sheetBase, {
-      sheets: [stock],
+      extensions: [SheetBendingArtifact.stockExtension([stock])],
       parts: [withPart(sheetBase.parts[0], "body")],
       assemblyDefinition: sheetDef,
       project: sheetProject
@@ -459,25 +460,34 @@ class SceneArtifactTests {
     final sheetBytes = SceneArtifact.encode(sheetScene);
     final sheetCopy = SceneArtifact.decode(sheetBytes);
     final sheetView = SceneArtifact.decodeView(sheetBytes);
-    final copySheets = sheetCopy.sheets;
-    final viewSheets = sheetView.sheets;
-    check(copySheets != null && copySheets[0].occurrence == "arm" && copySheets[0].graph.thickness == 1,
+    final copySheets = SheetBendingArtifact.sheets(sheetCopy.extensions);
+    final viewSheets = SheetBendingArtifact.sheets(sheetView.extensions);
+    check(copySheets.length == 1 && copySheets[0].occurrence == "arm" && copySheets[0].graph.thickness == 1,
       "typed authored sheet metadata round trips with its occurrence");
-    check(viewSheets != null && copySheets != null && JsonWire.encode(viewSheets) == JsonWire.encode(copySheets),
+    check(JsonWire.encode(viewSheets) == JsonWire.encode(copySheets),
       "borrowed scene decoding retains the same typed authored sheet records");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, {sheets: [stock, stock]})), "duplicate sheet occurrence");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, {sheets: [makeStock("missing")]})),
+    function checkSheets(scene:materia.project.SceneArtifact.SceneArtifactData):Void {
+      SceneArtifact.encode(scene);
+      SheetBendingArtifact.validate(scene);
+    }
+    checkSheets(sheetScene);
+    rejects(() -> checkSheets(withData(sheetScene,
+      {extensions: [SheetBendingArtifact.stockExtension([stock, stock])]})), "duplicate sheet occurrence");
+    rejects(() -> checkSheets(withData(sheetScene,
+      {extensions: [SheetBendingArtifact.stockExtension([makeStock("missing")])]})),
       "unknown sheet occurrence");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, {project: {dynamicParts: [], motions: []}})),
+    rejects(() -> checkSheets(withData(sheetScene, {project: {dynamicParts: [], motions: []}})),
       "sheet stock cannot be static");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, {assemblyDefinition: definition()})),
+    rejects(() -> checkSheets(withData(sheetScene, {assemblyDefinition: definition()})),
       "sheet stock cannot be a joint member");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, {sheets: [makeStock(null, Math.NaN)]})),
+    rejects(() -> checkSheets(withData(sheetScene,
+      {extensions: [SheetBendingArtifact.stockExtension([makeStock(null, Math.NaN)])]})),
       "sheet patch resolution must be finite");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene,
-      {sheets: [makeStock(null, null, [{bend: 99, angle: 0.2}])]})),
+    rejects(() -> checkSheets(withData(sheetScene,
+      {extensions: [SheetBendingArtifact.stockExtension([makeStock(null, null, [{bend: 99, angle: 0.2}])])]})),
       "actual sheet angle must name an authored bend");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, {sheets: [makeStock(null, null, null, 0)]})),
+    rejects(() -> checkSheets(withData(sheetScene,
+      {extensions: [SheetBendingArtifact.stockExtension([makeStock(null, null, null, 0)])]})),
       "old authored sheet graph format is rejected");
 
     data.parts.push(data.parts[0]);
@@ -493,11 +503,11 @@ class SceneArtifactTests {
   public static function typedDecode():Void {
     final validBytes = SceneArtifact.encode(sceneData());
     switch SceneArtifact.tryDecode(validBytes) {
-      case Ok(decoded): check(decoded.parts.length == 1, "tryDecode returns Ok for valid v53 artifact");
+      case Ok(decoded): check(decoded.parts.length == 1, "tryDecode returns Ok for valid v54 artifact");
       case Err(error): check(false, 'tryDecode failed on valid artifact: $error');
     }
     switch SceneArtifact.tryDecodeView(validBytes) {
-      case Ok(decoded): check(decoded.parts.length == 1, "tryDecodeView returns Ok for valid v53 artifact");
+      case Ok(decoded): check(decoded.parts.length == 1, "tryDecodeView returns Ok for valid v54 artifact");
       case Err(error): check(false, 'tryDecodeView failed on valid artifact: $error');
     }
     switch SceneArtifact.tryDecode(Bytes.ofString("BAD!")) {

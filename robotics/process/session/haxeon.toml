@@ -1,5 +1,6 @@
 rootPackage = "materia.process.session"
 dependencies = [
+  "materia-cad-sheetmetal-ir",
   "materia-cnc",
   "materia-collision",
   "materia-collision-native",

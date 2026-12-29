@@ -5,6 +5,7 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
 import materia.cad.cache.DiskStore;
 import materia.cad.modeling.AssemblyState;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;
@@ -235,7 +236,7 @@ class MateriaProjectRunner {
       final result = readBytes(artifactFile);
       println('Materia project: received binary geometry artifact (${result.length} bytes)');
       control?.phase("Reading the geometry");
-      SceneArtifact.decodeView(result);
+      SheetBendingArtifact.validate(SceneArtifact.decodeView(result));
       records = result;
       if (store != null && key != null) {
         if (stored != null
@@ -400,7 +401,7 @@ class MateriaProjectRunner {
       motions: resolved.motions
     };
     return {
-      sheets: artifact.sheets,
+      extensions: artifact.extensions,
       lengthUnit: artifact.lengthUnit,
       metresPerUnit: artifact.metresPerUnit,
       parts: artifact.parts,
@@ -486,7 +487,7 @@ class MateriaProjectRunner {
     control?.phase("Reading the cached build");
     try {
       if (cached.length > MAX_OUTPUT_BYTES) throw "Cached artifact is too large";
-      SceneArtifact.decodeView(cached);
+      SheetBendingArtifact.validate(SceneArtifact.decodeView(cached));
     } catch (_:Exception) {
       control?.throwIfCancelled();
       store.remove(outputKey(key));
@@ -710,7 +711,7 @@ class MateriaProjectRunner {
       machineMotion = generated.machineMotion,
       controllers = generated.controllers,
       signals = generated.signals,
-      sheets = generated.sheets,
+      extensions = generated.extensions,
       printJob = generated.printJob
     };
   }

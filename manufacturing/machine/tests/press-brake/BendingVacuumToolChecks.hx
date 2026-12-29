@@ -64,7 +64,7 @@ class BendingVacuumToolChecks {
     assembly.exposePort("vacuumControl", "arm/tool/valve", "control");
     var scene = materia.machine.assembly.AssemblyPreview.scene(assembly, "bending-tool-check");
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

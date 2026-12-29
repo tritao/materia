@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal;
 
-import materia.sheetmetal.SheetStockRecord;
+import materia.cad.sheetmetal.ir.SheetStockRecord;
 
 /** Typed document payloads; JSON validation ends here before constructing sheet features. */
 @:wire typedef SheetBaseRecord = {

@@ -191,7 +191,7 @@ class ScrewdrivingScene {
       switches: flat.switches
     };
     var stagedScene:SceneArtifactData = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -227,7 +227,7 @@ class ScrewdrivingScene {
         rootPoses: [for (root in previous.rootPoses) if (!freed.contains(root.occurrence)) root]
       });
     return {
-      sheets: stagedScene.sheets,
+      extensions: stagedScene.extensions,
       lengthUnit: stagedScene.lengthUnit,
       metresPerUnit: stagedScene.metresPerUnit,
       parts: stagedScene.parts,

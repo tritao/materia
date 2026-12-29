@@ -53,7 +53,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneArtifactSheet;
+import materia.project.SceneArtifactExtension;
 import materia.project.SceneSourceMap.SceneNavigation;
 import materia.material.MaterialDef;
 import materia.project.authoring.ComponentAssembly.AssemblyParameterState;
@@ -166,7 +166,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
   public var hobbingScenario:Null<String> = null;
   public private(set) var machineMotion:Null<SceneArtifactMachineMotion> = null;
   public private(set) var controllers:Array<SceneArtifactCellController> = [];
-  public private(set) var sheets:Array<SceneArtifactSheet> = [];
+  public private(set) var artifactExtensions:Array<SceneArtifactExtension> = [];
   public private(set) var signals:Array<SceneArtifactCellSignal> = [];
   internal var assemblyRuntime:Null<AssemblyState> = null;
   internal var assemblyFaceDescriptors:Map<String, String> = Map();
@@ -219,7 +219,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Observ
     hobbingScenario = data.machine?.hobbing?.scenario;
     controllers = data.cellControllers == null ? [] : data.cellControllers.copy();
     signals = data.cellSignals == null ? [] : data.cellSignals.copy();
-    sheets = data.sheetStocks == null ? [] : data.sheetStocks.copy();
+    artifactExtensions = data.artifactExtensions == null ? [] : data.artifactExtensions.copy();
   }
 
   /** Application-owned runtime cleanup invoked only after replacement data validates. */

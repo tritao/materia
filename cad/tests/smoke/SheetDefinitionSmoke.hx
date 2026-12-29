@@ -15,12 +15,12 @@ import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
+import materia.cad.sheetmetal.ir.SheetDefinition.SheetDefinitions;
 import materia.cad.sheetmetal.process.CalibrationEntry;
 import materia.cad.sheetmetal.process.CalibrationTable;
 import materia.cad.sheetmetal.process.ProcessBendRule;
 import materia.cad.sheetmetal.process.ProcessTooling;
 import materia.drawing.dxf.Segment;
-import materia.sheetmetal.SheetDefinition.SheetDefinitions;
 import materia.spatial.Vec2;
 
 /** Portable graphs retain developed material, cut seams, stock rules and folded kinematics. */

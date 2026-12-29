@@ -1,6 +1,6 @@
-package materia.project;
+package materia.cad.sheetmetal.ir;
 
-import materia.sheetmetal.SheetDefinition;
+import materia.cad.sheetmetal.ir.SheetDefinition;
 
 /** Authored stock for one free occurrence; physical density belongs to its existing material record. */
 @:wire typedef SceneArtifactSheet = {

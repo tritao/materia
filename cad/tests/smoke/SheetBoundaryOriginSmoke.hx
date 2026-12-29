@@ -11,8 +11,8 @@ import materia.cad.sheetmetal.SheetProfile;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
 import materia.cad.sheetmetal.WallOutlineEditor;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
 import materia.drawing.dxf.Segment;
-import materia.sheetmetal.BoundaryOrigin;
 import materia.spatial.Vec2;
 
 /** Boundary purpose follows exact material geometry, independently of authored naming and loop order. */

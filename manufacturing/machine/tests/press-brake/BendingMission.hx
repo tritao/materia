@@ -1,6 +1,7 @@
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Location;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.pressbrake.planning.BendProgram;
 import materia.machine.process.pressbrake.PressBendFollowTarget;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
@@ -128,12 +129,12 @@ class BendingMission {
           approachAxis: [placement.heldAxis.x, placement.heldAxis.y, placement.heldAxis.z],
           approachDistance: APPROACH_METRES,
           timeoutSeconds: DEADLINE_SECONDS,
-          regrip: {
+          extensions: [SheetBendingArtifact.regripExtension({
             stock: "blank",
             toolFrame: cell.bendToolFrame,
             approach: [{joints: joints(cell.arm.ready())}, {joints: joints(placement.nextAbove)}],
             grip: {wall: grip.wall, xMm: grip.center.x, yMm: grip.center.y, faceA: grip.faceA, rotation: grip.rotation}
-          }
+          })]
         });
         reference = timing.configuration().copy();
       }
@@ -168,7 +169,7 @@ class BendingMission {
         tool: channel,
         at: cell.bendToolFrame,
         timeoutSeconds: DEADLINE_SECONDS,
-        bend: {
+        extensions: [SheetBendingArtifact.bendExtension({
           stock: "blank",
           bend: step.setup.bend,
           programStep: index,
@@ -196,7 +197,7 @@ class BendingMission {
           registrationEntry: [registrationEntry.x, registrationEntry.y, registrationEntry.z],
           withdrawalTranslation: [0.0, -RETRACT_FORWARD_METRES, RETRACT_LIFT_METRES],
           control: controlSettings()
-        }
+        })]
       });
       if (entryGrip != grip) {
         final held = PressBendFollowTarget.atPose(part.sheet, step.setup.stroke()[0], entryGrip, cell.baseFromPress,
@@ -283,7 +284,7 @@ class BendingMission {
   }
 
   /** The predictor and execution use the same authored registration and following bounds. */
-  public static function controlSettings():materia.project.SceneArtifactBend.SceneArtifactBendControl return {
+  public static function controlSettings():materia.cad.sheetmetal.ir.SceneArtifactBend.SceneArtifactBendControl return {
     creepSpeedMetresPerSecond: CREEP_SPEED_METRES_PER_SECOND,
     maximumCreepMetres: MAXIMUM_CREEP_METRES,
     phaseTimeoutSeconds: DEADLINE_SECONDS,

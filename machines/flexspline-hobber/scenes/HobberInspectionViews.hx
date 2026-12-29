@@ -100,7 +100,7 @@ class HobberInspectionViews {
       }];
     for (entry in presentation.views) entry.visibility = entry.visibility.concat(external);
     return {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

@@ -99,7 +99,7 @@ class CanonicalJsonTests {
 
   static function withScene(scene:SceneArtifactData, ?recipeDocument:String,
       ?project:materia.project.SceneArtifact.SceneArtifactProject):SceneArtifactData return {
-        sheets: scene.sheets,
+        extensions: scene.extensions,
         lengthUnit: scene.lengthUnit,
         metresPerUnit: scene.metresPerUnit,
         parts: scene.parts,

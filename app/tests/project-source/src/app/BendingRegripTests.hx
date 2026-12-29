@@ -3,6 +3,7 @@ package app;
 import RobotKitRuntime;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.SimulatedToolsSessionProvider;
@@ -24,7 +25,7 @@ class BendingRegripTests {
     final generated = PressBrakeSceneFixture.loadCell();
     final original = generated.missions == null ? null : generated.missions[0];
     if (original == null || original.steps.length != 5) throw "Regrip test needs the current generated cell mission";
-    final bend = original.steps[2].bend;
+    final bend = SheetBendingArtifact.bend(original.steps[2]);
     final frame = original.steps[2].at;
     if (bend == null || frame == null) throw "Regrip test lost the stock grip and mounted material datum";
     final pickup = original.steps[0];
@@ -37,7 +38,7 @@ class BendingRegripTests {
       approachAxis: [0, 0, 1],
       approachDistance: 0.1,
       timeoutSeconds: 90,
-      regrip: {
+      extensions: [SheetBendingArtifact.regripExtension({
         stock: bend.stock,
         toolFrame: frame,
         grip: {
@@ -47,7 +48,7 @@ class BendingRegripTests {
           faceA: bend.grip.faceA,
           rotation: bend.grip.rotation
         }
-      }
+      })]
     };
     generated.missions = [{controllerId: original.controllerId, steps: [pickup, regrip]}];
     final project = ProjectDocumentSession(false);

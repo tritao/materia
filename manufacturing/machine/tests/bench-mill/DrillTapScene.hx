@@ -61,7 +61,7 @@ class DrillTapScene {
     notes.push('400 x 300 x 380 mm working travel with +${l.toolChangeHeight} mm for the tool change; gauge to table ${l.capacity.noseMin}-${l.capacity.noseMax} mm.');
     notes.push("Op 1 of the reference housing: the program from DrillTapHousingProgram, cut on the bar between chuck and tailstock.");
     final result:SceneArtifact.SceneArtifactData = {
-      sheets: data.sheets,
+      extensions: data.extensions,
       lengthUnit: data.lengthUnit,
       metresPerUnit: data.metresPerUnit,
       parts: data.parts,

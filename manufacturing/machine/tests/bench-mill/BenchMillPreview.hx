@@ -24,7 +24,7 @@ class BenchMillPreview {
     scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId,
       {deflection: 0.002}));
     final withMachining:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -77,7 +77,7 @@ class BenchMillPreview {
     scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId,
       {deflection: 0.002}));
     final withMachining:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

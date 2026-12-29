@@ -11,6 +11,7 @@ import materia.project.Appearance.Appearances;
 import materia.material.MaterialLibrary;
 import materia.project.MeshMassProperties;
 import materia.project.SceneArtifactError.SceneArtifactErrors;
+import materia.project.SceneArtifactExtension;
 import materia.project.artifact.SceneArtifactMissionTypes;
 import materia.project.artifact.SceneArtifactMotionTypes;
 import materia.project.artifact.SceneArtifactProcessTypes;
@@ -23,7 +24,7 @@ import std.bytes.Bytes;
 import std.json.JsonValue;
 import std.wire.MessagePack;
 
-/** Encoding, decoding, and content digesting for `SceneArtifact` v53 (`@:wire MessagePack` metadata + raw streams). */
+/** Encoding, decoding, and content digesting for `SceneArtifact` v54 (`@:wire MessagePack` metadata + raw streams). */
 class SceneArtifactCodec {
   public static inline final MAX_VERTICES:Int = 2000000;
   public static inline final MAX_TRIANGLES:Int = 4000000;
@@ -40,7 +41,7 @@ class SceneArtifactCodec {
   internal static inline final MAX_MOTION_BYTES:Int = 1000000;
   internal static inline final MAX_CELL_BYTES:Int = 100000;
   internal static inline final MAX_PROJECT_BYTES:Int = 2000000;
-  internal static inline final MAX_SHEETS_BYTES:Int = 2000000;
+  internal static inline final MAX_EXTENSIONS_BYTES:Int = 4000000;
   internal static inline final MAX_PRINTING_HEADER_BYTES:Int = 1000000;
   internal static inline final MAX_PRINTING_SOURCE_BYTES:Int = 40000000;
   internal static inline final MAX_WIRE_CUTTING_BYTES:Int = 8000000;
@@ -163,9 +164,9 @@ class SceneArtifactCodec {
       : MessagePack.encode(canonical ? canonicalizeProject(projectValue) : projectValue),
       MAX_PROJECT_BYTES,
       "Scene artifact project settings are too large");
-    final sheets = requireSize(data.sheets == null ? Bytes.alloc(0) : MessagePack.encode(data.sheets),
-      MAX_SHEETS_BYTES,
-      "Scene artifact sheet stock is too large");
+    final extensions = requireSize(data.extensions == null ? Bytes.alloc(0) : MessagePack.encode(data.extensions),
+      MAX_EXTENSIONS_BYTES,
+      "Scene artifact extensions are too large");
     final printing = data.printing;
     final printingHeader = requireSize(printing == null
       ? Bytes.alloc(0) : MessagePack.encode(printingHeaderOf(printing)),
@@ -193,7 +194,7 @@ class SceneArtifactCodec {
       controllers,
       signals,
       project,
-      sheets,
+      extensions,
       printingHeader,
       printingSource,
       wireCutting
@@ -721,12 +722,12 @@ private class SceneArtifactReader {
         case Err(error): return Err(CorruptWire("project settings", error));
       };
 
-    final sheetBytes = readChunk(SceneArtifactCodec.MAX_SHEETS_BYTES, "sheet stock")?;
-    final sheets:Null<Array<SceneArtifactSheet>> = sheetBytes.length == 0
+    final extensionBytes = readChunk(SceneArtifactCodec.MAX_EXTENSIONS_BYTES, "extensions")?;
+    final extensions:Null<Array<SceneArtifactExtension>> = extensionBytes.length == 0
       ? null
-      : switch MessagePack.decode<Array<SceneArtifactSheet>>(sheetBytes) {
+      : switch MessagePack.decode<Array<SceneArtifactExtension>>(extensionBytes) {
         case Ok(value): value;
-        case Err(error): return Err(CorruptWire("sheet stock", error));
+        case Err(error): return Err(CorruptWire("extensions", error));
       };
 
     final printHeaderBytes = readChunk(SceneArtifactCodec.MAX_PRINTING_HEADER_BYTES, "print job header")?;
@@ -786,7 +787,7 @@ private class SceneArtifactReader {
       controllers: controllers,
       signals: signals,
       project: project,
-      sheets: sheets,
+      extensions: extensions,
       printing: printing,
       wireCutting: wireCutting
     };

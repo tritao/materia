@@ -142,7 +142,7 @@ class TrackArmSceneFixture {
       return {kind: "moveJoints", at: {occurrence: "arm/tool/cup", connector: "contact"}, joints: targets};
     }
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -203,7 +203,7 @@ class TrackArmSceneFixture {
     if (seams.length != 1) throw "The long T-joint must have one near-side seam";
     final feeder = cell.feeder;
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

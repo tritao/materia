@@ -22,7 +22,7 @@ class MillProject {
     final baseProject = data.project;
     if (baseProject == null) throw "Mold scene missing project metadata";
     final updatedData:SceneArtifact.SceneArtifactData = {
-      sheets: data.sheets,
+      extensions: data.extensions,
       lengthUnit: data.lengthUnit,
       metresPerUnit: data.metresPerUnit,
       parts: data.parts,
@@ -88,7 +88,7 @@ class MillProject {
       dynamicParts: [], motions: []
     };
     final updatedData:SceneArtifact.SceneArtifactData = {
-      sheets: data.sheets,
+      extensions: data.extensions,
       lengthUnit: data.lengthUnit,
       metresPerUnit: data.metresPerUnit,
       parts: data.parts,
@@ -146,7 +146,7 @@ class MillProject {
   public static function scene(assembly:MachineAssembly, id:String, diagnostics:Array<String>):Bytes {
     final data = AssemblyPreview.scene(assembly, id, 0, displayMass);
     final updatedData:SceneArtifact.SceneArtifactData = {
-      sheets: data.sheets,
+      extensions: data.extensions,
       lengthUnit: data.lengthUnit,
       metresPerUnit: data.metresPerUnit,
       parts: data.parts,

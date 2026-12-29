@@ -5,6 +5,7 @@ import RobotKitRuntime;
 import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.process.pressbrake.BendMissionSkill;
 import materia.machine.process.pressbrake.PressBrakeSessionProvider;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
@@ -46,7 +47,7 @@ class BendingCellTests {
     for (step in plan.steps) {
       if (step.kind == "bend") {
         expectedBends++;
-        if (step.bend != null && step.bend.clampRegrip != null) expectedClamps++;
+        if (SheetBendingArtifact.bend(step)?.clampRegrip != null) expectedClamps++;
       }
     }
     final project = ProjectDocumentSession(false);
@@ -275,7 +276,7 @@ class BendingCellTests {
         || active.objectCarrier(rootObject).rawValue != 0) {
         throw "Bending cell did not release the same source root onto the outfeed";
       }
-      final record = project.sheets[0];
+      final record = SheetBendingArtifact.sheets(project.artifactExtensions)[0];
       if ([for (_ in releases.keys()) true].length != expectedBends) throw "Not every bend confirmed physical release";
       final id = record.graph.bends[0].id;
       final target = record.graph.bends[0].angle;

@@ -25,7 +25,7 @@ class ScrewdrivingOnePreviewFixture {
     if (found.length != 1) throw "Drive-one cell needs its named screw1 fastening";
     var scene = AssemblyPreview.scene(cell, "screwdriving-one");
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -83,7 +83,7 @@ class ScrewdrivingOnePreviewFixture {
     final alignedState = state.record();
     final pickupBody = state.worldPose("presenter/screw");
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -173,7 +173,7 @@ class ScrewdrivingOnePreviewFixture {
       controllerId: controllerId
     };
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

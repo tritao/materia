@@ -49,7 +49,7 @@ class ProjectSceneInstaller {
       model: generated.assemblyModel,
       cellControllers: generated.controllers,
       cellSignals: generated.signals,
-      sheetStocks: generated.sheets,
+      artifactExtensions: generated.extensions,
       patternTexturesBySnapshot: generated.patternTexturesBySnapshot
     });
     ProcessJobCapabilities.attachGenerated((kind,
@@ -154,7 +154,7 @@ class ProjectSceneInstaller {
       machine: options?.machine,
       cellControllers: options?.cellControllers,
       cellSignals: options?.cellSignals,
-      sheetStocks: options?.sheetStocks
+      artifactExtensions: options?.artifactExtensions
     });
     if (reference != null) {
       session.setProjectReference(reference);
@@ -237,7 +237,7 @@ class ProjectSceneInstaller {
       machine: generated.machineMotion,
       cellControllers: generated.controllers,
       cellSignals: generated.signals,
-      sheetStocks: generated.sheets
+      artifactExtensions: generated.extensions
     });
     ProcessJobCapabilities.attachGenerated((kind,
       capability) -> _ = session.surfaces.contributors.attachCapability(kind, capability),

@@ -1,13 +1,12 @@
 package materia.project.artifact;
 
 import materia.project.SceneArtifact.SceneArtifactScrewEngagementMode;
-import materia.project.SceneArtifactBend;
-import materia.project.SceneArtifactBend.SceneArtifactRegrip;
-import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactFloorPose;
+import materia.project.SceneArtifactExtension;
 import materia.project.SceneBlowFeed;
 import materia.project.SceneContactRegistration;
 import materia.project.SceneScrewFeeder;
 import materia.project.SceneScrewInvocation;
+import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactFloorPose;
 
 @:wire typedef SceneArtifactPowerUpOffset = {
   @:id(1) var joint:String;
@@ -204,8 +203,8 @@ import materia.project.SceneScrewInvocation;
   @:id(20) @:optional var toolRotation:Array<Float>;
   /** Pickup/place approach in the robot-root frame, as a unit vector. */
   @:id(21) @:optional var approachAxis:Array<Float>;
-  @:id(22) @:optional var bend:SceneArtifactBend;
-  @:id(23) @:optional var regrip:SceneArtifactRegrip;
+  /** Process data for this step owned by a vertical package, such as a bend or a regrip. */
+  @:id(22) @:optional var extensions:Array<SceneArtifactExtension>;
 }
 
 /**

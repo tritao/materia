@@ -20,7 +20,7 @@ class CabinetBackplateCell {
       if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
     }
     return {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

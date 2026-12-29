@@ -2,7 +2,7 @@ package materia.cad.sheetmetal;
 
 import materia.drawing.dxf.Segment;
 
-import materia.sheetmetal.BoundaryOrigin;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
 import materia.spatial.Vec2;
 
 /** One relief in the parent blank trims every adjoining developed wall and bend material patch. */

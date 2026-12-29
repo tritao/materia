@@ -187,7 +187,7 @@ class PanelToolingPreview {
     final sceneDefinition = scene.assemblyDefinition;
     if (sceneDefinition == null) throw "Panel joinery preview lost its assembly definition";
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

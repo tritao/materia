@@ -26,7 +26,7 @@ class TendingCell {
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "Tending cell lost its assembly";
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -161,8 +161,7 @@ class TendingMissionChecks {
             look: s.look,
             toolRotation: s.toolRotation,
             approachAxis: s.approachAxis,
-            bend: s.bend,
-            regrip: s.regrip
+            extensions: s.extensions
           };
           changed = true;
           break;

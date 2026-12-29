@@ -139,7 +139,7 @@ class BoxMoldPreview {
     std.fs.Files.writeText(dir + "/mold.assembly.json", saved).unwrap();
     final baseScene = AssemblyPreview.scene(assembled, "box-mold");
     final scene:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: baseScene.sheets,
+      extensions: baseScene.extensions,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,
       parts: baseScene.parts,

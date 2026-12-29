@@ -11,7 +11,7 @@ import materia.scene.GeometryData;
 import materia.toolpath.motion.CncJob;
 
 class GeneratedAssemblyScene {
-  public var sheets:Null<Array<materia.project.SceneArtifactSheet>> = null;
+  public var extensions:Null<Array<materia.project.SceneArtifactExtension>> = null;
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
   public var navigation:Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = null;
   /** The recorded steps of parts a viewer can roll back; the part's scene object keeps its static geometry otherwise. */

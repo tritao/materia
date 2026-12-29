@@ -1,5 +1,6 @@
 package app.headless;
 
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.scene.CadPreviewGeometry;
 import materia.assembly.AssemblyBodies;
@@ -61,6 +62,7 @@ class ProjectArtifactLoader {
     control?.throwIfCancelled();
     control?.phase("Decoding the artifact");
     final artifact = SceneArtifact.decodeView(snapshot);
+    SheetBendingArtifact.validate(artifact);
     control?.phase("Hashing the artifact");
     final artifactHash = PreparedProjectCache.hex(Sha256.digest(snapshot));
     control?.phase("Setting up the assembly");
@@ -276,7 +278,7 @@ class ProjectArtifactLoader {
       machineMotion = artifact.machineMotion,
       controllers = artifact.controllers,
       signals = artifact.signals,
-      sheets = artifact.sheets,
+      extensions = artifact.extensions,
       printJob = artifact.printing,
       wireJob = wireCutJob(artifact, assemblyDefinition, scale)
     };

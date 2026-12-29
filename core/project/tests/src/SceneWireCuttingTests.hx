@@ -184,7 +184,7 @@ class SceneWireCuttingTests {
         ?controllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
         ?signals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
         ?assemblyDefinition:AssemblyDefinition):SceneArtifactData return {
-          sheets: item.sheets,
+          extensions: item.extensions,
           lengthUnit: item.lengthUnit,
           metresPerUnit: item.metresPerUnit,
           parts: item.parts,

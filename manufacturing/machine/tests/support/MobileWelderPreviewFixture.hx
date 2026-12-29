@@ -55,14 +55,13 @@ class MobileWelderPreviewFixture {
             look: step.look,
             toolRotation: step.toolRotation,
             approachAxis: step.approachAxis,
-            bend: step.bend,
-            regrip: step.regrip
+            extensions: step.extensions
           };
         }
       }
     }
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -99,7 +98,7 @@ class MobileWelderPreviewFixture {
     for (index in 0...6) state.setJoint('robot/arm/j${index + 1}', ready[index]);
     final arm:RobotArmFixture = cell.robot.arm ?? throw Exception("Missing arm");
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -193,7 +192,7 @@ class MobileWelderPreviewFixture {
       }
     };
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

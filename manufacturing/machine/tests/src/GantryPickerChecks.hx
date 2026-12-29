@@ -21,7 +21,7 @@ class GantryPickerChecks {
     }
     var rejected = false;
     final withMachining:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -92,8 +92,7 @@ class GantryPickerChecks {
       look: firstStep.look,
       toolRotation: firstStep.toolRotation,
       approachAxis: firstStep.approachAxis,
-      bend: firstStep.bend,
-      regrip: firstStep.regrip
+      extensions: firstStep.extensions
     };
     final badYawMissions = yawMissions.copy();
     badYawMissions[0] = {
@@ -110,7 +109,7 @@ class GantryPickerChecks {
       expectedDurationSeconds: yawMission.expectedDurationSeconds
     };
     final badYawScene:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: yawScene.sheets,
+      extensions: yawScene.extensions,
       lengthUnit: yawScene.lengthUnit,
       metresPerUnit: yawScene.metresPerUnit,
       parts: yawScene.parts,

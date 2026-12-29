@@ -1,8 +1,8 @@
 package materia.cad.sheetmetal;
 
+import materia.cad.sheetmetal.ir.SheetStockRecord.KFactorRow;
 import materia.material.MaterialDef;
 import materia.material.MaterialLibrary;
-import materia.sheetmetal.SheetStockRecord.KFactorRow;
 import std.collections.ReadonlyMap;
 import std.schema.BlockHeader;
 import std.schema.meta.Block;

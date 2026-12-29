@@ -405,7 +405,7 @@ class EndEffectorComponentTests {
     if (mountedTool == null) throw "Cobot gripper assembly has no tool";
     final baseGripperArtifact = AssemblyPreview.scene(armCell, "physical-gripper-tool");
     final gripperArtifact:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: baseGripperArtifact.sheets,
+      extensions: baseGripperArtifact.extensions,
       lengthUnit: baseGripperArtifact.lengthUnit,
       metresPerUnit: baseGripperArtifact.metresPerUnit,
       parts: baseGripperArtifact.parts,

@@ -38,7 +38,7 @@ class ProjectKitTestSupport {
   }
 
   public static function withData(d:SceneArtifactData, patch:SceneDataPatch):SceneArtifactData return {
-    sheets: patch.sheets ?? d.sheets,
+    extensions: patch.extensions ?? d.extensions,
     lengthUnit: d.lengthUnit,
     metresPerUnit: d.metresPerUnit,
     parts: patch.parts ?? d.parts,
@@ -243,7 +243,7 @@ class ProjectKitTestSupport {
 
 /** Optional field overrides for `ProjectKitTestSupport.withData`. */
 typedef SceneDataPatch = {
-  ?sheets:Array<materia.project.SceneArtifactSheet>,
+  ?extensions:Array<materia.project.SceneArtifactExtension>,
   ?parts:Array<SceneArtifactPart>,
   ?assemblyDefinition:AssemblyDefinition,
   ?clearDef:Bool,

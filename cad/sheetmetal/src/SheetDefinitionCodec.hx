@@ -8,12 +8,12 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.sheetmetal.SheetDefinition;
-import materia.sheetmetal.SheetDefinition.SheetAttachmentDefinition;
-import materia.sheetmetal.SheetDefinition.SheetDefinitions;
-import materia.sheetmetal.SheetDefinition.SheetOutlineDefinition;
-import materia.sheetmetal.SheetDefinition.SheetPointDefinition;
-import materia.sheetmetal.SheetDefinition.SheetSegmentDefinition;
+import materia.cad.sheetmetal.ir.SheetDefinition;
+import materia.cad.sheetmetal.ir.SheetDefinition.SheetAttachmentDefinition;
+import materia.cad.sheetmetal.ir.SheetDefinition.SheetDefinitions;
+import materia.cad.sheetmetal.ir.SheetDefinition.SheetOutlineDefinition;
+import materia.cad.sheetmetal.ir.SheetDefinition.SheetPointDefinition;
+import materia.cad.sheetmetal.ir.SheetDefinition.SheetSegmentDefinition;
 import materia.spatial.Vec2;
 
 /** Restore authored seams and cuts exactly; never recover sheet semantics from tessellated faces. */

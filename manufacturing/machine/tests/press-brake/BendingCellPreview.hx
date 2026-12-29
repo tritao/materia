@@ -64,7 +64,7 @@ class BendingCellPreview {
     });
     var scene = cell.scene(program);
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

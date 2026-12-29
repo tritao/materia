@@ -29,7 +29,7 @@ class TerminalPresentationTests {
       }
     }
     final updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

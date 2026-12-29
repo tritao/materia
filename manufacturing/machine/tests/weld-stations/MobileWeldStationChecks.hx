@@ -26,7 +26,7 @@ class MobileWeldStationChecks {
     }
     if (stations == 0 || steps[0].kind != "goTo") throw "Mobile weld mission never parks";
     final sceneWithMissions:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

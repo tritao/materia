@@ -122,7 +122,7 @@ class BendingControllers extends MachineAssembly {
     final definition = scene.assemblyDefinition;
     if (arm.tool == null || definition == null) throw "Bending controllers lost their arm/tool assembly";
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -173,7 +173,7 @@ class BendingControllers extends MachineAssembly {
         cableChains: motion.cableChains,
         printedPatterns: motion.printedPatterns};
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

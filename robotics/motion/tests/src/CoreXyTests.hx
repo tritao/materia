@@ -136,7 +136,7 @@ class CoreXyTests extends MotionKitTestSupport {
       printedPatterns: machine.printedPatterns
     };
     throws(() -> SceneArtifact.encode({
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

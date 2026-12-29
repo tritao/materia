@@ -4,6 +4,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.CabinetKind;
 import materia.project.SceneArtifact.SceneArtifactScrewEngagementMode;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.project.artifact.SceneArtifactMissionTypes;
 import materia.project.artifact.SceneArtifactMotionTypes;
 import materia.project.artifact.SceneArtifactToolTypes;
@@ -140,6 +141,51 @@ class SceneArtifactMissionValidator {
     if (stiffness == null || !SceneArtifactValidator.finite(stiffness)
       || stiffness <= 0) {
       fail("physical screw engagement needs an explicit positive thread stiffness");
+    }
+  }
+
+  /** Check joint via-points of mission step `index` against the mission's controller and the joint limits. */
+  public static function validateJointTargets(mission:SceneArtifactMission, data:SceneArtifactData, index:Int,
+      targets:Null<Array<SceneArtifactJointTarget>>):Void {
+    function fail(detail:String):Void throw 'Scene artifact mission $detail';
+    if (targets == null || targets.length == 0 || targets.length > 64) {
+      fail('step $index joint via-point needs between one and 64 targets');
+      return;
+    }
+    final controllers = data.controllers;
+    var missionController:Null<SceneArtifactCellController> = null;
+    if (mission.controllerId != null && controllers != null) {
+      for (controller in controllers) {
+        if (controller.id == mission.controllerId) missionController = controller;
+      }
+    }
+    final definition = data.assemblyDefinition;
+    final flat = definition == null ? null : AssemblyDefinitionFlattener.flattenView(definition);
+    final seen = Map<String, Bool>();
+    for (target in targets) {
+      if (target == null || target.joint == null || !SceneArtifactValidator.finite(target.position)
+        || seen.exists(target.joint)) {
+        fail('step $index has an invalid or repeated via-point joint');
+      }
+      seen.set(target.joint, true);
+      if (missionController == null || !missionController.joints.contains(target.joint)) {
+        fail('step $index targets joint "${target.joint}" outside its controller');
+      }
+      final found = flat == null ? [] : [for (joint in flat.joints) if (joint.id == target.joint) joint];
+      if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
+        && '${found[0].type}' != "continuous" && '${found[0].type}'
+        != "prismatic")) {
+        fail('step $index names no movable joint "${target.joint}"');
+      }
+      else {
+        final joint = found[0];
+        final scale = '${joint.type}' == "prismatic" ? data.metresPerUnit : 1.0;
+        if ((joint.limits.lower != null
+          && target.position < joint.limits.lower * scale) || (joint.limits.upper != null && target.position
+          > joint.limits.upper * scale)) {
+          fail('step $index targets joint "${target.joint}" past its limits');
+        }
+      }
     }
   }
 
@@ -359,40 +405,6 @@ class SceneArtifactMissionValidator {
     var registrationToolKind:Null<String> = null;
     final handlingTools:Array<SceneArtifactRobotTool> = ownedTools
       == null ? [] : [for (tool in ownedTools) if (tool.kind == "gripper" || tool.kind == "suction") tool];
-    function validateJointWaypoints(index:Int, targets:Null<Array<SceneArtifactJointTarget>>):Void {
-      if (targets == null || targets.length == 0 || targets.length > 64) {
-        fail('step $index joint via-point needs between one and 64 targets');
-        return;
-      }
-      final seen = Map<String, Bool>();
-      for (target in targets) {
-        if (target == null || target.joint == null || !SceneArtifactValidator.finite(target.position)
-          || seen.exists(target.joint)) {
-          fail('step $index has an invalid or repeated via-point joint');
-        }
-        seen.set(target.joint, true);
-        final mc = missionController;
-        if (mc == null || !mc.joints.contains(target.joint)) {
-          fail('step $index targets joint "${target.joint}" outside its controller');
-        }
-        final flatDef = flat;
-        final found = flatDef == null ? [] : [for (joint in flatDef.joints) if (joint.id == target.joint) joint];
-        if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
-          && '${found[0].type}' != "continuous" && '${found[0].type}'
-          != "prismatic")) {
-          fail('step $index names no movable joint "${target.joint}"');
-        }
-        else {
-          final joint = found[0];
-          final scale = '${joint.type}' == "prismatic" ? data.metresPerUnit : 1.0;
-          if ((joint.limits.lower != null
-            && target.position < joint.limits.lower * scale) || (joint.limits.upper != null && target.position
-            > joint.limits.upper * scale)) {
-            fail('step $index targets joint "${target.joint}" past its limits');
-          }
-        }
-      }
-    }
     for (index in 0...mission.steps.length) {
       final step = mission.steps[index];
       if (step == null) fail('step $index is empty');
@@ -460,8 +472,7 @@ class SceneArtifactMissionValidator {
         && step.kind != "pick" && step.kind != "place") {
         fail('step $index can set a tool yaw only for pick or place');
       }
-      if (step.bend != null && step.kind != "bend") fail('step $index has bend data on another step kind');
-      if (step.regrip != null && step.kind != "regrip") fail('step $index has regrip data on another step kind');
+      SceneArtifactExtensions.validate(step.extensions, 'Scene artifact mission step $index');
       final grasp = step.grasp;
       if (grasp != null) {
         if (step.kind != "pick") fail('step $index can declare a certified grasp only for pick');
@@ -502,39 +513,11 @@ class SceneArtifactMissionValidator {
             else if (step.tool != null && step.tool != selected.channel)
               fail('step $index selects handling channel "${step.tool}" while physical tool "${activeToolId}" exposes "${selected.channel}"');
           }
-          if (step.kind == "regrip") {
-            final regrip = step.regrip;
-            final sheets = data.sheets;
-            if (regrip == null || sheets == null) {
-              fail('step $index needs a physical stock regrip definition');
-            }
-            else {
-              if (!exists(regrip.toolFrame)) fail('step $index names no mounted regrip datum');
-              final selected = [for (tool in handlingTools) if (step.tool == null || tool.channel == step.tool) tool];
-              if (selected.length != 1 || regrip.toolFrame.occurrence != selected[0].contact.occurrence)
-                fail('step $index regrip datum must belong to one selected tool contact carrier');
-              final stocks = [for (stock in sheets) if (stock.occurrence == regrip.stock) stock];
-              if (stocks.length != 1) fail('step $index names no unique regrip stock');
-              else SceneBending.validateRegrip(regrip, stocks[0]);
-              final approach = regrip.approach;
-              if (approach != null) {
-                if (approach.length == 0 || approach.length > 64) fail('step $index needs a bounded regrip approach');
-                for (waypoint in approach) {
-                  if (waypoint.pose != null || waypoint.joints == null)
-                    fail('step $index needs checked regrip joint waypoints');
-                  else validateJointWaypoints(index, waypoint.joints);
-                }
-              }
-            }
-          }
         case "bend":
           handles = true;
           requiresRobotController(index);
-          final bend = step.bend;
-          final motion = data.machineMotion;
-          final sheets = data.sheets;
-          final press = motion?.pressBrake;
-          if (bend == null || sheets == null || press == null || press.bending == null) {
+          final press = data.machineMotion?.pressBrake;
+          if (press == null) {
             fail('step $index needs physical stock and an installed press process binding');
           }
           else {
@@ -545,14 +528,6 @@ class SceneArtifactMissionValidator {
               fail('step $index bend frame must belong to its selected tool contact carrier');
             if (press.controllerId == null || press.controllerId == mission.controllerId)
               fail('step $index needs a distinct press controller');
-            final stocks = [for (stock in sheets) if (stock.occurrence == bend.stock) stock];
-            if (stocks.length != 1) fail('step $index names no unique physical bend stock');
-            else SceneBending.validateBend(bend, stocks[0], press.steps.length);
-            final clampApproach = bend.clampApproach;
-            if (clampApproach != null) {
-              if (bend.clampRegrip == null) fail('step $index has a clamp approach without a material grip handoff');
-              validateJointWaypoints(index, clampApproach);
-            }
           }
         case "moveJoints":
           if (!exists(step.at)) fail('step $index names no connector of an occurrence in the assembly');
@@ -647,7 +622,7 @@ class SceneArtifactMissionValidator {
             }
             jointSpace = usesJoints;
             if (usesJoints) {
-              validateJointWaypoints(index, waypoint.joints);
+              validateJointTargets(mission, data, index, waypoint.joints);
             } else {
               final pose = waypoint.pose;
               if (pose == null

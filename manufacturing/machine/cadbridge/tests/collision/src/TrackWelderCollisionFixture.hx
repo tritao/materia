@@ -114,7 +114,7 @@ private class TrackWelderAssembly extends materia.machine.gantry.LinearTrack {
     if (seams.length != 1) throw "The long T-joint must have one near-side seam";
     final feeder = cell.feeder;
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

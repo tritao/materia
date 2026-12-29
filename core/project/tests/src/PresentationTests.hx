@@ -50,7 +50,7 @@ class PresentationTests {
       ?parts:Array<materia.project.SceneArtifact.SceneArtifactPart>,
       ?assemblyDefinition:AssemblyDefinition, clearDef:Bool = false,
       ?presentation:AssemblyPresentation):materia.project.SceneArtifact.SceneArtifactData return {
-        sheets: s.sheets,
+        extensions: s.extensions,
         lengthUnit: s.lengthUnit,
         metresPerUnit: s.metresPerUnit,
         parts: parts ?? s.parts,

@@ -159,7 +159,7 @@ class MoldSceneSources {
       members.push({occurrence: occurrence.id, sources: source, shared: source.length == 0});
     }
     return {
-      sheets: data.sheets,
+      extensions: data.extensions,
       lengthUnit: data.lengthUnit,
       metresPerUnit: data.metresPerUnit,
       parts: data.parts,

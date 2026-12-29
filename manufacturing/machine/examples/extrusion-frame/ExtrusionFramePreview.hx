@@ -35,7 +35,7 @@ class ExtrusionFramePreview {
       frame = ExtrusionFrame(overrides);
       final baseScene = AssemblyPreview.scene(frame, "extrusion-frame");
       final scene:materia.project.SceneArtifact.SceneArtifactData = {
-        sheets: baseScene.sheets,
+        extensions: baseScene.extensions,
         lengthUnit: baseScene.lengthUnit,
         metresPerUnit: baseScene.metresPerUnit,
         parts: baseScene.parts,

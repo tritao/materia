@@ -23,7 +23,7 @@ class ScrewdrivingPreviewFixture {
     ScrewdrivingChecksFixture.check(cell);
     var scene = AssemblyPreview.scene(cell, "screwdriving-cell");
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal;
 
-import materia.sheetmetal.BoundaryOrigin;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
 
 /** One authored blank profile trims every affected developed domain before folding. */
 class SheetCutGeometry {

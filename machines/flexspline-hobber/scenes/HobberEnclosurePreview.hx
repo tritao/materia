@@ -51,7 +51,7 @@ class HobberEnclosurePreview {
       final built = HobberScenePresentation.build(installed.assembly, source, installed.shell.layout.stroke, true);
       t3 = std.time.Clock.unixTime();
       data = {
-        sheets: built.sheets,
+        extensions: built.extensions,
         lengthUnit: built.lengthUnit,
         metresPerUnit: built.metresPerUnit,
         parts: built.parts,

@@ -1,5 +1,6 @@
 rootPackage = "materia.process.pressbrake"
 dependencies = [
+  "materia-cad-sheetmetal-ir",
   "materia-motion",
   "materia-motion-robot",
   "materia-process",

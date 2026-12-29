@@ -3,6 +3,7 @@ dependencies = [
   "app-persistence",
   "materia-cad",
   "materia-cad-scene",
+  "materia-cad-sheetmetal-ir",
   "materia-material",
   "materia-process-foam",
   "materia-process-session",

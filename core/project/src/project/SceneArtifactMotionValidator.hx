@@ -381,15 +381,6 @@ class SceneArtifactMotionValidator {
           }
         }
       } else if (press.controllerId != null) throw "Press controller binding names an absent cabinet";
-      final bending = press.bending;
-      if (bending != null) {
-        SceneBending.validatePress(bending, at -> SceneArtifactValidator.frameExists(definition, at),
-          id -> occurrences.contains(id));
-        for (step in press.steps) {
-          if ([for (station in bending.stations) if (station.id == step.station) station].length != 1)
-            throw 'Press program station "${step.station}" has no unique installed process binding';
-        }
-      }
     }
     final digital = motion.digitalProgram;
     if (digital != null) {

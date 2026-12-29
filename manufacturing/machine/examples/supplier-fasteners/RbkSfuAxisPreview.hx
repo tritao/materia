@@ -55,7 +55,7 @@ class RbkSfuAxisPreview {
     }
     // Look from the component side (+Y), rather than through the base plate.
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

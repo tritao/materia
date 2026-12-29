@@ -56,7 +56,7 @@ class MillMachiningChecks {
       function withMachining(nextJob:materia.project.SceneArtifact.SceneArtifactMachining,
           ?nextModel:materia.assembly.AssemblyDefinition):materia.project.SceneArtifact.SceneArtifactData
         return {
-          sheets: data.sheets,
+          extensions: data.extensions,
           lengthUnit: data.lengthUnit,
           metresPerUnit: data.metresPerUnit,
           parts: data.parts,

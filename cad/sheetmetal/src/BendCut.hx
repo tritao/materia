@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal;
 
-import materia.sheetmetal.BoundaryOrigin;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
 
 /** Exact cut tool in developed bend coordinates, in millimetres, with an authored naming role. */
 class BendCut {

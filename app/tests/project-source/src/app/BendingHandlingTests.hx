@@ -3,6 +3,7 @@ package app;
 import RobotKitRuntime;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.SimulatedToolsSessionProvider;
@@ -150,7 +151,7 @@ class BendingHandlingTests {
     check(pressure < model.graspThresholdKpa,
       "The physical vacuum sensor confirms release below the authored grasp threshold");
     for (_ in 0...100) simulation.step();
-    final landed = stock.sheet.wallFrame(project.sheets[0].graph.walls[0].id);
+    final landed = stock.sheet.wallFrame(SheetBendingArtifact.sheets(project.artifactExtensions)[0].graph.walls[0].id);
     check(Math.abs(landed.translation().x - 0.950) < 0.0002
       && Math.abs(landed.translation().y + 0.500) < 0.0002
       && Math.abs(landed.translation().z - 0.800) < 0.0002,

@@ -158,7 +158,7 @@ class TendingControllers extends MachineAssembly {
     final robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
     final robotSensors = RobotScene.robotSensors(cell.arm, "arm/");
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -227,7 +227,7 @@ class TendingControllers extends MachineAssembly {
     if (park.length != 6) throw "Tending cell needs a six-axis arm parking pose";
     for (index in 0...6) state.setJoint('arm/j${index + 1}', park[index]);
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

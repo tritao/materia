@@ -1,0 +1,5 @@
+rootPackage = "materia.cad.sheetmetal.ir"
+dependencies = ["materia-material", "materia-project"]
+
+[package]
+name = "materia-cad-sheetmetal-ir"

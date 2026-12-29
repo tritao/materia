@@ -5,7 +5,7 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.presentation.AssemblyPresentation;
 import materia.project.Appearance;
 import materia.project.CabinetKind;
-import materia.project.SceneArtifactSheet;
+import materia.project.SceneArtifactExtension;
 import materia.project.SceneSourceMap;
 import materia.project.SceneWireCutting;
 import materia.project.SurfaceDetailRenderData;
@@ -67,8 +67,8 @@ typedef SceneArtifactPart = {
 }
 
 typedef SceneArtifactData = {
-  /** Authored sheet stock bound to free assembly occurrences. */
-  @:optional var sheets:Array<SceneArtifactSheet>;
+  /** Records owned by vertical packages; see SceneArtifactExtension. */
+  @:optional var extensions:Array<SceneArtifactExtension>;
   @:optional var lengthUnit:String;
   /** Metres represented by one coordinate in every mesh stream. */
   var metresPerUnit:Float;

@@ -56,7 +56,7 @@ class ScrewdrivingEquipmentTests {
       "Spindle rotation retains the axial TCP");
     function withRobotTools(s:materia.project.SceneArtifact.SceneArtifactData,
         tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool>):SceneArtifact.SceneArtifactData return {
-          sheets: s.sheets,
+          extensions: s.extensions,
           lengthUnit: s.lengthUnit,
           metresPerUnit: s.metresPerUnit,
           parts: s.parts,
@@ -79,7 +79,7 @@ class ScrewdrivingEquipmentTests {
         };
     function withDef(s:materia.project.SceneArtifact.SceneArtifactData,
         def:materia.assembly.AssemblyDefinition):materia.project.SceneArtifact.SceneArtifactData return {
-          sheets: s.sheets,
+          extensions: s.extensions,
           lengthUnit: s.lengthUnit,
           metresPerUnit: s.metresPerUnit,
           parts: s.parts,

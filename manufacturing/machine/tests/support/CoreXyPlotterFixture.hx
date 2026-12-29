@@ -372,7 +372,7 @@ class CoreXyPlotterFixture extends AxisBuilder {
       printedPatterns: machine.printedPatterns
     };
     final scene:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: baseScene.sheets,
+      extensions: baseScene.extensions,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,
       parts: baseScene.parts,

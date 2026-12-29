@@ -5,6 +5,7 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.material.MaterialLibrary;
 import materia.presentation.PresentationCodec;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailRenderDataValues;
 import materia.project.ThreadRenderData.ThreadRenderDataValues;
@@ -110,7 +111,9 @@ class SceneArtifactValidator {
       if (data.assemblyState != null) AssemblyDefinitionCodec.validateState(assemblyDefinition, data.assemblyState);
     }
     if (data.project != null) validateProject(data.project, data);
-    if (data.sheets != null) validateSheets(data);
+    SceneArtifactExtensions.validate(data.extensions, "Scene artifact");
+    final press = data.machineMotion?.pressBrake;
+    if (press != null) SceneArtifactExtensions.validate(press.extensions, "Scene artifact press binding");
     final missions = data.missions;
     if (data.machining != null && missions != null) {
       for (program in missions) {
@@ -127,7 +130,7 @@ class SceneArtifactValidator {
     }
     if (data.wireCutting != null) {
       final motion = data.machineMotion;
-      if (data.machining != null || data.printing != null || missions != null || data.sheets != null
+      if (data.machining != null || data.printing != null || missions != null
         || (motion != null && (motion.program != null || motion.digitalProgram != null || motion.pressBrake != null
         || motion.hobbing != null || motion.enclosureGuard != null))) {
         throw "Scene artifact wire cutting needs exclusive execution ownership";
@@ -161,41 +164,6 @@ class SceneArtifactValidator {
           throw 'Scene artifact missions need one program per robot controller, not "$owner" again';
         if (owner != null) owners.set(owner, true);
         SceneArtifactMissionValidator.validateMission(program, data);
-      }
-    }
-  }
-
-  static function validateSheets(data:SceneArtifactData):Void {
-    final stocks = data.sheets;
-    final assembly = data.assemblyDefinition;
-    final project = data.project;
-    if (stocks == null || stocks.length == 0 || stocks.length > 1000 || assembly == null || project == null)
-      throw "Scene sheet stock needs an assembly and dynamic project occurrences";
-    final flat = AssemblyDefinitionFlattener.flattenView(assembly);
-    final seen = Map<String, Bool>();
-    for (stock in stocks) {
-      if (stock.occurrence == null || seen.exists(stock.occurrence)
-        || !project.dynamicParts.contains(stock.occurrence)
-        || [for (item in flat.occurrences) if (item.id == stock.occurrence) item].length != 1) {
-        throw "Scene sheet stock needs one distinct dynamic occurrence";
-      }
-      seen.set(stock.occurrence, true);
-      for (joint in flat.joints) {
-        if (joint.parent == stock.occurrence || joint.child == stock.occurrence)
-          throw "Scene sheet stock cannot be a joint member";
-      }
-      if (stock.graph == null || stock.initialAngles == null || !finite(stock.maximumErrorMm)
-        || stock.maximumErrorMm <= 0) {
-        throw "Scene sheet stock needs a graph, actual angles and positive patch resolution";
-      }
-      materia.sheetmetal.SheetDefinition.SheetDefinitions.validateVersion(stock.graph);
-      final bends = Map<Int, Bool>();
-      for (entry in stock.initialAngles) {
-        if (bends.exists(entry.bend) || !finite(entry.angle) || Math.abs(entry.angle) > Math.PI
-          || [for (bend in stock.graph.bends) if (bend.id == entry.bend) bend].length != 1) {
-          throw "Scene sheet stock has a duplicate, unknown or invalid actual bend angle";
-        }
-        bends.set(entry.bend, true);
       }
     }
   }
@@ -442,7 +410,8 @@ class SceneArtifactValidator {
 
   /** `project` with each part history's document read as the JSON value it holds, so its canonical form is taken too. */
 
-  internal static function frameExists(definition:Null<AssemblyDefinition>, place:Null<SceneArtifactPlace>):Bool {
+  /** Whether `place` names a connector of an occurrence in the flattened assembly. */
+  public static function frameExists(definition:Null<AssemblyDefinition>, place:Null<SceneArtifactPlace>):Bool {
     if (place == null || definition == null) return false;
     final occurrence = [for (item in definition.occurrences) if (item.id == place.occurrence) item];
     if (occurrence.length != 1) return false;

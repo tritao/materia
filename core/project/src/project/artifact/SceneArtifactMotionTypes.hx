@@ -1,6 +1,6 @@
 package materia.project.artifact;
 
-import materia.project.SceneArtifactBend.SceneArtifactPressBending;
+import materia.project.SceneArtifactExtension;
 import materia.project.SceneContactSurface;
 import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
 
@@ -143,7 +143,8 @@ import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
   /** Explicit simulation unloading criterion, not a chamber-pressure measurement. */
   @:id(11) var releaseTravelMm:Float;
   @:id(12) var releaseClosingForceN:Float;
-  @:id(13) @:optional var bending:SceneArtifactPressBending;
+  /** Process installed on this press, owned by a vertical package. */
+  @:id(13) @:optional var extensions:Array<SceneArtifactExtension>;
   /** Assembly-derived R position that clears all installed die tops during gauge repositioning. */
   @:id(14) @:optional var gaugeClearanceRmm:Float;
   /** Declares the cabinet's measured extraction-readiness capability. */

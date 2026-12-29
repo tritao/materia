@@ -118,7 +118,7 @@ class ScrewdrivingAssemblyPreviewFixture {
     final ordered = ScrewdrivingMission.order(found.require());
     var scene = AssemblyPreview.scene(cell, "screwdriving-assembly");
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -141,7 +141,7 @@ class ScrewdrivingAssemblyPreviewFixture {
     };
     SceneArtifact.assignToolControllers(scene);
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -172,7 +172,7 @@ class ScrewdrivingAssemblyPreviewFixture {
     }
     ScrewdrivingExecutionFixture.align(cell, state, blowFed ? null : "presenter/screw");
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -358,7 +358,7 @@ class ScrewdrivingAssemblyPreviewFixture {
         execution.setRootPose(jobs[i].screw, stored);
       }
       scene = {
-        sheets: scene.sheets,
+        extensions: scene.extensions,
         lengthUnit: scene.lengthUnit,
         metresPerUnit: scene.metresPerUnit,
         parts: scene.parts,
@@ -387,7 +387,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       final ready = cell.readyPose();
       for (index in 0...ready.length) parked.setJoint('arm/j${index + 1}', ready[index]);
       scene = {
-        sheets: scene.sheets,
+        extensions: scene.extensions,
         lengthUnit: scene.lengthUnit,
         metresPerUnit: scene.metresPerUnit,
         parts: scene.parts,
@@ -445,7 +445,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       expectedDurationSeconds: primaryMission.expectedDurationSeconds
     };
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

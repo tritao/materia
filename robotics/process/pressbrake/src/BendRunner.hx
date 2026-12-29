@@ -1,10 +1,10 @@
 package materia.process.pressbrake;
 
 import RobotKitRuntime;
+import materia.cad.sheetmetal.ir.SceneArtifactBend.SceneArtifactBendControl;
+import materia.cad.sheetmetal.ir.SceneBending;
 import materia.motion.robot.ServoPlan.ServoPlanOptions;
 import materia.process.pressbrake.BendFollow.BendFollowObservation;
-import materia.project.SceneArtifactBend.SceneArtifactBendControl;
-import materia.project.SceneBending;
 import materia.robot.core.Robot;
 import materia.robot.core.RobotCommand;
 import materia.robot.core.RobotSnapshot;

@@ -1,6 +1,6 @@
 package materia.cad.sheetmetal;
 
-import materia.sheetmetal.SheetStockRecord.KFactorRow;
+import materia.cad.sheetmetal.ir.SheetStockRecord.KFactorRow;
 
 /** Published or calibrated neutral-axis positions. Values are stored in the ANSI convention. */
 class KFactorTable {

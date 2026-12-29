@@ -5,6 +5,7 @@ dependencies = [
   "haxeon-schema",
   "materia-cad",
   "materia-cad-ir",
+  "materia-cad-sheetmetal-ir",
   "materia-drawing",
   "materia-material",
   "materia-project",

@@ -2,7 +2,7 @@ package materia.cad.sheetmetal;
 
 import materia.drawing.dxf.Segment;
 
-import materia.sheetmetal.BoundaryOrigin;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
 import materia.spatial.Vec2;
 
 /** Exact parent attachment and child outline; end gaps and extensions do not alter bend width implicitly. */

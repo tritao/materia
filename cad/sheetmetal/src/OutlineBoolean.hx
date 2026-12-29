@@ -3,7 +3,7 @@ package materia.cad.sheetmetal;
 import materia.drawing.dxf.Segment;
 
 import materia.cad.sheetmetal.OutlineBoolean.OutlineMode;
-import materia.sheetmetal.BoundaryOrigin;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
 import materia.spatial.Vec2;
 
 /** Analytic line/arc region booleans; callers choose whether disconnected components are valid. */

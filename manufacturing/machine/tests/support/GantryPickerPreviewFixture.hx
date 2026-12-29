@@ -39,7 +39,7 @@ class GantryPickerPreviewFixture {
       steps.push(place);
     }
     final scene:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: baseScene.sheets,
+      extensions: baseScene.extensions,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,
       parts: baseScene.parts,

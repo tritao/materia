@@ -1,11 +1,12 @@
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.sheetmetal.SheetDefinitionCodec;
+import materia.cad.sheetmetal.ir.SceneArtifactBend.SceneArtifactPressBending;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.milling.MillPanel;
 import materia.machine.robotics.CobotClass;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPlace;
-import materia.project.SceneArtifactBend.SceneArtifactPressBending;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
@@ -143,7 +144,7 @@ class BendingCell extends BendingControllers {
       requestTimeoutSeconds: pressBinding.requestTimeoutSeconds,
       releaseTravelMm: pressBinding.releaseTravelMm,
       releaseClosingForceN: pressBinding.releaseClosingForceN,
-      bending: bendingRecord(),
+      extensions: [SheetBendingArtifact.pressExtension(bendingRecord())],
       gaugeClearanceRmm: pressBinding.gaugeClearanceRmm,
       extraction: pressBinding.extraction
     };
@@ -160,12 +161,12 @@ class BendingCell extends BendingControllers {
       printedPatterns: motion.printedPatterns
     };
     return {
-      sheets: [{
+      extensions: [SheetBendingArtifact.stockExtension([{
         occurrence: "blank",
         graph: SheetDefinitionCodec.describe(part.sheet),
         initialAngles: [],
         maximumErrorMm: SHEET_ERROR_MM
-      }],
+      }])],
       lengthUnit: result.lengthUnit,
       metresPerUnit: result.metresPerUnit,
       parts: result.parts,

@@ -1,9 +1,9 @@
-package materia.project;
+package materia.cad.sheetmetal.ir;
 
+import materia.cad.sheetmetal.ir.ProcessRuleRecord.ProcessToolingRecord;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
 import materia.project.SceneArtifact.SceneArtifactMissionWaypoint;
 import materia.project.SceneArtifact.SceneArtifactPlace;
-import materia.sheetmetal.ProcessRuleRecord.ProcessToolingRecord;
 
 /** A bend names authored stock and a rebuilt press step; its tool frame is the mission step's `at`. */
 @:wire typedef SceneArtifactBend = {

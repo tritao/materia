@@ -1,4 +1,4 @@
-package materia.sheetmetal;
+package materia.cad.sheetmetal.ir;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.wire.JsonWire;

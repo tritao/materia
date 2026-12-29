@@ -123,7 +123,7 @@ class ExtrusionFrameBuilder {
       ExtrusionFrameSettings.write(document, this);
       final base = AssemblyPreview.scene(assembly, "rectangular-extrusion-frame");
       final artifact:SceneArtifactData = {
-        sheets: base.sheets,
+        extensions: base.extensions,
         lengthUnit: base.lengthUnit,
         metresPerUnit: base.metresPerUnit,
         parts: base.parts,

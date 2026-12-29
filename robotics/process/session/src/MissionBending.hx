@@ -1,6 +1,7 @@
 package materia.process.session;
 
 import RobotKitRuntime;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.motion.kinematics.SixAxisConfiguration;
 import materia.process.pressbrake.BendRunner;
 import materia.process.pressbrake.PressBrakeChannels;
@@ -79,12 +80,12 @@ class MissionBending {
   public function initializePressMission():Void {
     final motion = host.project.machineMotion();
     final configured = motion?.pressBrake;
-    if (configured == null || configured.bending == null) return;
+    if (configured == null || SheetBendingArtifact.pressBending(configured) == null) return;
     var programStep = 0;
     var active = false;
     for (step in host.mission.steps) {
       if (step.kind == "bend") {
-        final job = step.bend;
+        final job = SheetBendingArtifact.bend(step);
         if (job == null) throw "Bending mission has no typed startup request image";
         programStep = job.programStep;
         active = true;

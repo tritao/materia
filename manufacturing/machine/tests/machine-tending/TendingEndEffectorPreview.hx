@@ -32,7 +32,7 @@ class TendingEndEffectorPreview {
       0,
       Generated("tending-end-effector")));
     scene = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

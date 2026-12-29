@@ -3,7 +3,7 @@ package materia.cad.sheetmetal;
 import materia.drawing.dxf.Segment;
 
 import materia.cad.sheetmetal.BendRadialCuts.RadialCutEvent;
-import materia.sheetmetal.BoundaryOrigin;
+import materia.cad.sheetmetal.ir.BoundaryOrigin;
 import materia.spatial.Vec2;
 
 /** Exact hole-free, Y-monotone radial sectors derived from authored cuts at a collapsed hem axis. */

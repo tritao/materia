@@ -188,7 +188,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     if (initial == null) throw "Controller screw presenter has no initial full-frame arm pose";
     for (i in 0...6) state.setJoint('arm/j${i+1}', initial[i]);
     var stagedScene:SceneArtifact.SceneArtifactData = {
-      sheets: scene.sheets,
+      extensions: scene.extensions,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
@@ -254,7 +254,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel
     };
     return {
-      sheets: stagedScene.sheets,
+      extensions: stagedScene.extensions,
       lengthUnit: stagedScene.lengthUnit,
       metresPerUnit: stagedScene.metresPerUnit,
       parts: stagedScene.parts,

@@ -59,7 +59,7 @@ class ContactWorkTests {
   }
   static function withData(data:SceneArtifactData, ?robotTools:Array<SceneArtifactRobotTool>,
       ?missions:Array<materia.project.SceneArtifact.SceneArtifactMission>):SceneArtifactData return {
-        sheets: data.sheets,
+        extensions: data.extensions,
         lengthUnit: data.lengthUnit,
         metresPerUnit: data.metresPerUnit,
         parts: data.parts,

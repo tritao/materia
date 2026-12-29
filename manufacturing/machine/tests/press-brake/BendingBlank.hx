@@ -5,12 +5,12 @@ import materia.cad.parametric.recording.DocumentBuilder;
 import materia.cad.sheetmetal.FlatPattern;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetDefinitionCodec;
+import materia.cad.sheetmetal.ir.SheetDefinition.SheetDefinitions;
 import materia.drawing.dxf.Segment;
 import materia.machine.component.ComponentDetail;
 import materia.machine.component.MachineComponent;
 import materia.machine.component.PartNumbers;
 import materia.material.MaterialLibrary;
-import materia.sheetmetal.SheetDefinition.SheetDefinitions;
 
 /** Authored flat stock; physics receives its sheet graph rather than recovering it from this preview. */
 class BendingBlank extends MachineComponent {

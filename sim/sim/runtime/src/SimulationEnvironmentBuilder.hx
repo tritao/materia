@@ -1,5 +1,6 @@
 package materia.sim.runtime;
 
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationRobotSource;
@@ -21,7 +22,7 @@ import materia.assembly.AssemblyPhysical;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactCellController;
-import materia.project.SceneArtifactSheet;
+import materia.cad.sheetmetal.ir.SceneArtifactSheet;
 import materia.motion.event.EventValue;
 import materia.scene.SceneRenderer;
 import materia.sim.MotionType;
@@ -248,7 +249,8 @@ internal class SimulationEnvironmentBuilder {
     final missions = session.missions;
     final machine = session.machineMotion;
     if (session.controllers.length > 1 || (missions != null && missions.length > 0) || session.mobileBase != null
-      || session.cncJob() != null || session.sheets.length > 0 || session.robotMotions.length > 0
+      || session.cncJob() != null || SheetBendingArtifact.sheets(session.artifactExtensions).length > 0
+      || session.robotMotions.length > 0
       || (machine != null && (machine.program != null || machine.digitalProgram != null || machine.pressBrake != null
       || machine.hobbing != null))) {
       return "it cannot replay coordinated, sheet or non-print programs";
@@ -675,7 +677,8 @@ internal class SimulationEnvironmentBuilder {
         && input.scene.hasCollisionBody(object.id)) {
         input.control?.throwIfCancelled();
         final authoredSheets = session == null ? [] : [
-          for (stock in session.sheets) if (object.id == session.assemblySceneId(stock.occurrence)) stock
+          for (stock in SheetBendingArtifact.sheets(session.artifactExtensions))
+            if (object.id == session.assemblySceneId(stock.occurrence)) stock
         ];
         if (authoredSheets.length > 0) {
           if (authoredSheets.length != 1) throw "Physical sheet stock has duplicate scene records";

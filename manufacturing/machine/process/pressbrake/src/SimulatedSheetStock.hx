@@ -2,13 +2,13 @@ package materia.machine.process.pressbrake;
 
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.cad.sheetmetal.SheetDefinitionCodec;
+import materia.cad.sheetmetal.ir.SceneArtifactSheet;
 import materia.process.session.FlatMesh;
 import materia.process.session.SessionBuildContext;
 import materia.process.session.SessionMember;
 import materia.process.session.SessionRuntimeGeometry;
 import materia.process.session.SimulationAssemblyParts.NativePartFixture;
 import materia.process.session.SimulationAssemblyParts.SimulationPartCarrier;
-import materia.project.SceneArtifactSheet;
 import materia.project.scene.SceneObjectData;
 import materia.robot.simulation.Simulation;
 import materia.scene.GeometryData;

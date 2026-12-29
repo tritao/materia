@@ -1,12 +1,13 @@
-package materia.project;
+package materia.cad.sheetmetal.ir;
 
+import materia.cad.sheetmetal.ir.SceneArtifactSheet;
 import materia.project.SceneArtifact.SceneArtifactPlace;
-import materia.project.SceneArtifactBend;
-import materia.project.SceneArtifactBend.SceneArtifactBendControl;
-import materia.project.SceneArtifactBend.SceneArtifactPressBending;
-import materia.project.SceneArtifactBend.SceneArtifactRegrip;
-import materia.project.SceneArtifactBend.SceneArtifactSheetGrip;
-import materia.sheetmetal.ProcessRuleRecord.ProcessToolingRecords;
+import materia.cad.sheetmetal.ir.SceneArtifactBend;
+import materia.cad.sheetmetal.ir.SceneArtifactBend.SceneArtifactBendControl;
+import materia.cad.sheetmetal.ir.SceneArtifactBend.SceneArtifactPressBending;
+import materia.cad.sheetmetal.ir.SceneArtifactBend.SceneArtifactRegrip;
+import materia.cad.sheetmetal.ir.SceneArtifactBend.SceneArtifactSheetGrip;
+import materia.cad.sheetmetal.ir.ProcessRuleRecord.ProcessToolingRecords;
 
 /** Saved process references are checked before a mission or native stock is built. */
 class SceneBending {

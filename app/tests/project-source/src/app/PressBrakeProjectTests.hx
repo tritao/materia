@@ -7,6 +7,7 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
+import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.kinematics.AssemblyMateInference.InferredJointKind;
 import materia.machine.process.pressbrake.PressBrakeSessionProvider;
@@ -311,7 +312,7 @@ class PressBrakeProjectTests {
   /** Actual source stock uses native wall bodies, live clearance and a stable root across reset. */
   public static function checkBendingStock(_root:String):Void {
     final generated = PressBrakeSceneFixture.loadStock();
-    check(generated.sheets != null && generated.sheets.length == 1,
+    check(SheetBendingArtifact.sheets(generated.extensions).length == 1,
       "The source project retains one authored sheet graph");
     final project = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
@@ -325,7 +326,9 @@ class PressBrakeProjectTests {
       'Physical stock builds: ${simulation.error}');
     final stock = SheetStockSessionProvider.stock(simulation, "project:blank");
     if (stock == null) throw "The generated stock lost its physical sheet adapter";
-    final graph = materia.cad.sheetmetal.SheetDefinitionCodec.restore(project.sheets[0].graph);
+    final graph =
+      materia.cad.sheetmetal.SheetDefinitionCodec
+      .restore(SheetBendingArtifact.sheets(project.artifactExtensions)[0].graph);
     final bend = graph.bends()[0];
     final rootObject = stock.sheet.root;
     final originalWalls = stock.sheet.wallBodies();
