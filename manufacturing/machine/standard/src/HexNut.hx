@@ -42,7 +42,7 @@ class HexNut extends MachineComponent {
   public static function catalog():Catalog<HexNutSpec> {
     return table.get(() -> Catalog("hex nut size",
       spec -> spec.size,
-      [for (row in FastenerCatalog.builtIn().hexNut) row.definition()],
+      [for (row in FastenerCatalog.builtIn().hexNut) FastenerCatalog.hexNut(row)],
       _ -> ({
         source: "https://www.bossard.com/in-en/eshop/hex-nuts/hex-nuts-type-1/p/1984/",
         standard: "ISO 4032",

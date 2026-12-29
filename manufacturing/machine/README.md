@@ -114,7 +114,7 @@ not modelled.
 Standard sizes live in typed `Catalog` tables, separate from the generators.
 Fasteners, bearings, steppers, large Leadshine servos, MGN rails, T-slot profiles and
 extrusion series are written in unit-annotated `.hxon` files at each package's root
-(for example [fasteners.hxon](standard/fasteners.hxon)) and embedded at compile time
+(for example [fasteners.hxon](../../cad/fasteners.hxon)) and embedded at compile time
 with `Embed.hxon`: a mistake in one is a compile error, and nothing is parsed at run time.
 Each catalog entry also exposes `catalog().metadata(designation)` with its source,
 optional supplementary sources, standard, verified edition (or `null`), dimension

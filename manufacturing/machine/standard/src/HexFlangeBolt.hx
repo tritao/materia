@@ -40,7 +40,7 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
   public static function catalog():Catalog<HexFlangeBoltSpec> {
     return table.get(() -> Catalog("ISO 4162 flange bolt",
       row -> row.size,
-      [for (row in FastenerCatalog.builtIn().hexFlangeBolt) row.definition()],
+      [for (row in FastenerCatalog.builtIn().hexFlangeBolt) FastenerCatalog.hexFlangeBolt(row)],
       s -> ({
         source: DIMENSION_SOURCE,
         sources: [STANDARD_SOURCE],

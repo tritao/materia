@@ -36,7 +36,7 @@ class FlatWasher extends MachineComponent {
   public static function catalog():Catalog<FlatWasherSpec> {
     return table.get(() -> Catalog("flat washer size",
       spec -> spec.size,
-      [for (row in FastenerCatalog.builtIn().flatWasher) row.definition()],
+      [for (row in FastenerCatalog.builtIn().flatWasher) FastenerCatalog.flatWasher(row)],
       _ -> ({
         source: "https://www.bossard.com/eshop/global-en/washers/washers-flat-without-chamfer/flat-washers-without-chamfer/p/713/",
         standard: "ISO 7089",

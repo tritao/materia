@@ -482,6 +482,9 @@ class BlueprintAssemblyExport {
       }
       portsByBodyId.set(occ.id, bodyPorts);
     }
+    // A face that cannot be found leaves its mate unsolved; `blueprint.edit` and `inspect` report it by name.
+    _ = BlueprintCompiler.addMateFacePorts(assembly, portsByBodyId,
+      id -> lookupCompiled(compiledOf, id)?.part?.shape);
     return portsByBodyId;
   }
 

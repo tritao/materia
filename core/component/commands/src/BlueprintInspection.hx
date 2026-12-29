@@ -210,6 +210,12 @@ class BlueprintInspection {
     if (occ == null) return {status: "Missing", problem: 'No occurrence #$occId is resolved'};
     final solid = compiled.get(occId);
     if (solid != null) {
+      if (BlueprintCompiler.isFacePort(portName)) {
+        return switch BlueprintCompiler.resolveFacePort(solid.part.shape, portName) {
+          case Ok(_): {status: "ResolvedExact", problem: null};
+          case Err(reason): {status: "Missing", problem: reason};
+        };
+      }
       final port = solid.ports.get(portName);
       if (port == null) return {status: "Missing", problem: '#$occId has no port "$portName"'};
       // A datum frame has nothing to resolve, so it is exactly where it says.

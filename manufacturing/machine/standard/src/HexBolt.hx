@@ -56,7 +56,7 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   public static function catalog():Catalog<HexBoltSpec> {
     return table.get(() -> Catalog("hex bolt size",
       spec -> spec.size,
-      [for (row in FastenerCatalog.builtIn().hexBolt) row.definition()],
+      [for (row in FastenerCatalog.builtIn().hexBolt) FastenerCatalog.hexBolt(row)],
       spec -> spec.size == "M5" ? ({
         source: "https://catalogue.wurth.com.au/frontend/catalogs/803200/10/pdf/save/bk_1563.pdf",
         standard: "ISO 4017",

@@ -145,6 +145,7 @@ class BlueprintCompilationStore {
         for (portName => rp in compiledBp.ports) portMap.set(portName, rp.pose);
         resolvedLocalPorts.set(occId, portMap);
       }
+      _ = BlueprintCompiler.addMateFacePorts(evaluated, resolvedLocalPorts, id -> nextById.get(id)?.part?.shape);
       switch evaluated.resolveWithPortFrames(resolvedLocalPorts) {
         case Ok(solved):
           if (solved.hasErrors()) {

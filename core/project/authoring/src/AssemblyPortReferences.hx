@@ -8,6 +8,13 @@ import std.expression.Value;
 
 /** Port references (`occurrenceId.portName`): parsing, validation, and the frames and promoted ports they name. */
 internal class AssemblyPortReferences {
+  /**
+   * A port that names a face of the occurrence's solid (`face:<selector>`, or `face-min:<name>` / `face-max:<name>` for
+   * an end of a round face). No blueprint declares it: its frame comes from the compiled solid, as a topology port's does.
+   */
+  public static function isFacePort(portName:String):Bool
+    return portName.startsWith("face:") || portName.startsWith("face-min:") || portName.startsWith("face-max:");
+
   public static function resolvedLocalPortPose(occ:ResolvedOccurrence, portName:String,
       extraPortFrames:Null<Map<String, Map<String, BlueprintPose>>>):Null<BlueprintPose> {
     final port = occ.blueprint?.port(portName);
@@ -33,7 +40,7 @@ internal class AssemblyPortReferences {
         'Port reference "$ref" names unknown occurrence #${parsed.occId}', Error, offset));
       return;
     }
-    if (occ.blueprint != null && occ.blueprint.port(parsed.portName) == null) {
+    if (occ.blueprint != null && occ.blueprint.port(parsed.portName) == null && !isFacePort(parsed.portName)) {
       diagnostics.push(ComponentDiagnostic("assembly.mateMissingPort", ownerId,
         'Occurrence #${parsed.occId} ("${occ.componentId}") has no port "${parsed.portName}"', Error, offset));
     }
@@ -150,7 +157,8 @@ internal class AssemblyPortReferences {
     if (pair == null || pair.before == "" || pair.after == "") return null;
     final occId = pair.before.trim();
     final portName = pair.after.trim();
-    if (occId == "" || portName == "" || portName.contains(".")) return null;
+    // Element names, which a face port carries, have dots of their own.
+    if (occId == "" || portName == "" || (portName.contains(".") && !isFacePort(portName))) return null;
     return {occId: occId, portName: portName};
   }
 }

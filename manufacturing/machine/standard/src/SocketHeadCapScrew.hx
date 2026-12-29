@@ -54,7 +54,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   }
 
   static function rows():Array<MetricScrewSpec> return [
-    for (row in FastenerCatalog.builtIn().socketHeadCapScrew) row.definition()
+    for (row in FastenerCatalog.builtIn().socketHeadCapScrew) FastenerCatalog.screw(row)
   ];
 
   /**

@@ -1,11 +1,13 @@
 package materia.component.commands;
 
+import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.parametric.BlueprintIntegrity;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.component.ComponentRegistry;
 import materia.component.commands.BlueprintCommandService;
+import materia.component.commands.BlueprintFastenerPopulator.BlueprintFastenerOptions;
 import materia.drawing.Sheet;
 import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;
@@ -324,7 +326,12 @@ class BlueprintCommandHandler implements BlueprintCommandService {
         final split = end.splitOnce(".");
         if (split == null) continue;
         final solid = ctx.compiledByOcc.get(split.before.trim());
-        if (solid != null && solid.ports.get(split.after.trim()) == null) {
+        if (solid == null) continue;
+        final portName = split.after.trim();
+        if (BlueprintCompiler.isFacePort(portName)) {
+          if (BlueprintCompiler.resolveFacePort(solid.part.shape, portName) is Err(reason))
+            out.push('Mate "${mate.id ?? mate.label}": $reason');
+        } else if (solid.ports.get(portName) == null) {
           out.push('Mate "${mate.id ?? mate.label}" names a port that "$end" does not have');
         }
       }
@@ -448,6 +455,27 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     return Ok(BlueprintExportResult("component_assembly", fmt, assembly.name, slug, info.path,
       assembly.resolved.length, info.byteSize, info.triangleCount, info.bomLineCount, info.bodyCount,
       info.jointCount, [info]));
+  }
+
+  public function populateFasteners(request:BlueprintPopulateFastenersRequest):Result<BlueprintPopulateFastenersResult, CommandError> {
+    final loaded = try loadAssembly(request.path, request.source, request.sourcePath, null);
+    final options = BlueprintFastenerOptions(includeWashers: request.includeWashers ?? false,
+      includeNuts: request.includeNuts ?? true, headStyle: request.headStyle ?? "auto",
+      parametricMates: request.parametricMates ?? true);
+    final plan = try BlueprintFastenerPopulator.populateSource(loaded.assembly.source, loaded.registry, options)
+      .mapErr(msg -> CommandError("populate_failed", msg));
+    final outputPath = request.outputPath;
+    if (outputPath != null) {
+      _ = try checkOverwrite(outputPath, request.overwrite);
+      if (Files.writeAtomicText(outputPath, plan.updatedSource) is Err(error)) {
+        return Err(CommandError("io_failed", 'Cannot write "$outputPath": ${error.describe()}'));
+      }
+    }
+    return Ok(BlueprintPopulateFastenersResult(true, plan.insertedOccurrences.length, plan.skippedExisting, [
+      for (match in plan.matches)
+        BlueprintFastenerMatchInfo(match.size, match.length, match.headStyle, match.occurrences, match.through,
+        match.parametricMate)
+    ], plan.insertedOccurrences, plan.warnings, plan.updatedSource, outputPath));
   }
 
   public function sweepMotion(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError> {

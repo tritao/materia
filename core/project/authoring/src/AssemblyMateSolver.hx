@@ -155,9 +155,11 @@ internal class AssemblyMateSolver {
       if (f == null || t == null) continue;
       final fromPort = resolvedById.get(f.occId)?.blueprint?.port(f.portName);
       final toPort = resolvedById.get(t.occId)?.blueprint?.port(t.portName);
-      final fromPending = fromPort != null && fromPort.anchor.match(TopologyAnchor(_))
+      final fromPending = (AssemblyPortReferences.isFacePort(f.portName)
+        || (fromPort != null && fromPort.anchor.match(TopologyAnchor(_))))
         && extraPortFrames?.get(f.occId)?.get(f.portName) == null;
-      final toPending = toPort != null && toPort.anchor.match(TopologyAnchor(_))
+      final toPending = (AssemblyPortReferences.isFacePort(t.portName)
+        || (toPort != null && toPort.anchor.match(TopologyAnchor(_))))
         && extraPortFrames?.get(t.occId)?.get(t.portName) == null;
       if (fromPending || toPending) {
         final ownerId = AssemblyCouplings.mateOwnerId(m);

@@ -1,9 +1,11 @@
 package materia.cad.parametric;
 
+import materia.cad.ElementNames;
 import materia.cad.Mesh;
 import materia.cad.Shape;
 import materia.cad.ir.FeatureGraphLowerer.LoweredFeatureGraph;
 import materia.cad.modeling.Part;
+import materia.cad.threads.Threads;
 import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintFacet;
 import materia.component.Blueprint.BlueprintFeature;
@@ -493,6 +495,62 @@ class BlueprintCompiler {
       ports: ports,
       facets: blueprint.facets
     }));
+  }
+
+  /**
+   * Add to `ports`, by occurrence id, the frames of the face ports (`face:...`) that the mates of `assembly` name, read
+   * from the solids `shapeOf` gives. `Err` names the first face that cannot be found; the other frames are still added.
+   */
+  public static function addMateFacePorts(assembly:EvaluatedAssembly, ports:Map<String, Map<String, BlueprintPose>>,
+      shapeOf:(String) -> Null<Shape>):Result<Void, String> {
+    var problem:Null<String> = null;
+    for (mate in assembly.mates) {
+      for (end in [mate.from, mate.to]) {
+        final split = end.splitOnce(".");
+        if (split == null) continue;
+        final occId = split.before.trim();
+        final portName = split.after.trim();
+        if (!isFacePort(portName)) continue;
+        final shape = shapeOf(occId);
+        if (shape == null) continue;
+        switch resolveFacePort(shape, portName) {
+          case Ok(pose):
+            var named = ports.get(occId);
+            if (named == null) {
+              named = Map<String, BlueprintPose>();
+              ports.set(occId, named);
+            }
+            named.set(portName, pose);
+          case Err(reason):
+            if (problem == null) problem = 'Occurrence #$occId: $reason';
+        }
+      }
+    }
+    final failed = problem;
+    return failed == null ? Ok() : Err(failed);
+  }
+
+  /** Whether `portName` names a face of a solid rather than a port its blueprint declares. */
+  public static function isFacePort(portName:String):Bool
+    return portName.startsWith("face:") || portName.startsWith("face-min:") || portName.startsWith("face-max:");
+
+  /** The frame of a face port on `shape`, in the shape's own coordinates. */
+  public static function resolveFacePort(shape:Shape, portName:String):Result<BlueprintPose, String>
+    return BlueprintAnchorResolver.resolveFacePort(shape, portName);
+
+  /**
+   * The persistent name of face `index` when a face port can rely on it after an edit: strong, the face's alone, and free
+   * of generated feature numbers. Null otherwise, as for imported solids without names.
+   */
+  public static function stableFaceName(shape:Shape, index:Int):Null<String> {
+    final name = shape.elementNames(CadKit.ShapeKind.Face)[index];
+    if (name == "" || !ElementNames.isStrong(name) || Threads.namedIndices(shape, name).length != 1) return null;
+    return try {
+      DocumentHxon.requireStableName(name);
+      name;
+    } catch (_:ParametricError) {
+      null;
+    };
   }
 
   /** Convert a kernel-free `BlueprintPose` into a CadKit/ProjectKit `AssemblyFrame`. */

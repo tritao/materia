@@ -1228,7 +1228,7 @@ internal class ComponentAssemblyEdits {
     final port = portName.trim();
     if (inst == "" || inst.contains("."))
       return Err('Invalid $role instance "$instanceId"');
-    if (port == "" || port.contains("."))
+    if (port == "" || (port.contains(".") && !AssemblyPortReferences.isFacePort(port)))
       return Err('Invalid $role port "$portName"');
     return Ok('$inst.$port');
   }

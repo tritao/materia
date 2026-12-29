@@ -81,6 +81,7 @@ private class TextOutput implements Writer {
     "blueprint.inspect",
     "blueprint.edit",
     "blueprint.export",
+    "blueprint.populate_fasteners",
     "cad.open_hxon",
     "cad.export",
     "cad.validate_hxon",
@@ -1608,7 +1609,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   final bpOnly = session.protocol(["blueprint"]);
   final bpListReply = bpOnly.handle('{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}') ?? "";
   final bpTools = Json.parse(bpListReply).unwrap().field("result")?.field("tools")?.asList() ?? [];
-  Expect.equal(bpTools.length, 5);
+  Expect.equal(bpTools.length, 6);
   for (tool in bpTools) {
     Expect.that((tool.field("name")?.asText() ?? "").startsWith("blueprint."));
   }

@@ -280,6 +280,8 @@ class BlueprintIntegrity {
       for (portName => rp in compiled.ports) portMap.set(portName, rp.pose);
       extraPorts.set(occ.id, portMap);
     }
+    // A face that cannot be found leaves its mate unsolved, which the integrity checks then report.
+    _ = BlueprintCompiler.addMateFacePorts(assembly, extraPorts, id -> compiledByOccurrence.get(id)?.part?.shape);
     return switch assembly.resolveWithPortFrames(extraPorts) {
       case Ok(resolved): resolved;
       case Err(_): assembly;

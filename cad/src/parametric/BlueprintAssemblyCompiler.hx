@@ -73,6 +73,11 @@ internal class BlueprintAssemblyCompiler {
       }
 
       final finalAssembly = if (assembly.pendingTopologyMates.length > 0) {
+        if (BlueprintCompiler.addMateFacePorts(assembly, resolvedLocalPorts,
+          id -> compiledChildren.get(id)?.part?.shape) is Err(reason)) {
+          closeOwned();
+          return Err('EvaluatedAssembly "${assembly.name}": $reason');
+        }
         switch assembly.resolveWithPortFrames(resolvedLocalPorts) {
           case Ok(solved): solved;
           case Err(reason):

@@ -7,8 +7,10 @@ import materia.cad.parametric.BlueprintCompiler.ResolvedPort;
 import materia.cad.parametric.BlueprintCompiler.TopologyAnchorResolution;
 import materia.cad.parametric.BlueprintCompiler.TopologyAnchorStatus;
 import materia.cad.parametric.TopologyResolution.ResolutionMethod;
+import materia.cad.threads.Threads;
 import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintPort;
+import materia.component.Blueprint.BlueprintPose;
 import materia.component.Blueprint.TopologyKind;
 import materia.component.Blueprint.TopologySelector;
 import materia.assembly.AssemblyFrames;
@@ -90,6 +92,69 @@ internal class BlueprintAnchorResolver {
         if (!pose.isValid()) return Err("resolved topology frame is invalid");
         Ok(ResolvedPort(bpPort.name, bpPort.kind, pose, frame, bpPort.metadata, anchor.status));
     };
+  }
+
+  /**
+    The frame of a face port on `shape`: `face:<selector>` is the selected face's connector frame, and `face-min:<name>` /
+    `face-max:<name>` the point of a named round face's axis at its lower or upper end. The axis of a round face points up
+    (+Z, else +Y, else +X) so that offsets along it do not depend on how the kernel drew the face.
+   */
+  internal static function resolveFacePort(shape:Shape, portName:String):Result<BlueprintPose, String> {
+    final split = portName.splitOnce(":");
+    if (split == null || split.after.trim() == "") return Err('face port "$portName" names no face');
+    final selector = split.after.trim();
+    return try {
+      if (split.before == "face") {
+        final anchor = resolveTopologyAnchor(shape, TopologySelector("", Face, selector));
+        final frame = anchor.frame;
+        if (frame == null) return Err(anchor.problem);
+        final pose = BlueprintCompiler.frameToPose(frame);
+        final z = Vector(pose.zx, pose.zy, pose.zz);
+        Ok(axisPose(Vector(pose.ox, pose.oy, pose.oz), isRound(shape, selector) ? upward(z) : z));
+      } else {
+        final name = stripPrefix(selector, "name:") ?? selector;
+        if (!ElementNames.isStrong(name)) return Err('face name "$name" is not a persistent name');
+        final indices = Threads.namedIndices(shape, name);
+        if (indices.length != 1) return Err('${indices.length} faces are named "$name"');
+        final face = shape.subshape(CadKit.ShapeKind.Face, indices[0]);
+        defer face.close();
+        final extent = Threads.extent(face);
+        final axis = face.faceAxis();
+        final origin = Vector.fromNative(axis.get_origin());
+        final direction = Vector.fromNative(axis.get_direction()).normalized();
+        final up = upward(direction);
+        final atHigh = split.before == "face-max";
+        final along = (up.dot(direction) > 0) == atHigh ? extent.maximum : extent.minimum;
+        Ok(axisPose(origin.add(direction.scale(along)), up));
+      }
+    } catch (error:Exception) {
+      Err('face port "$portName": ${error.message}');
+    };
+  }
+
+  /** Whether a face selector picks a face with an axis of no particular sense. */
+  static function isRound(shape:Shape, selector:String):Bool {
+    final name = (stripPrefix(selector, "name:") ?? selector).split(";")[0];
+    if (!ElementNames.isStrong(name)) return selector.toLowerCase().startsWith("cylinder");
+    final indices = Threads.namedIndices(shape, name);
+    if (indices.length != 1) return false;
+    final face = shape.subshape(CadKit.ShapeKind.Face, indices[0]);
+    defer face.close();
+    return isAxialSurface(face.surfaceKind());
+  }
+
+  static function upward(axis:Vector):Vector {
+    var leading = axis.x;
+    if (Math.abs(axis.z) > 1e-6) leading = axis.z;
+    else if (Math.abs(axis.y) > 1e-6) leading = axis.y;
+    return leading > 0 ? axis : axis.scale(-1.0);
+  }
+
+  static function axisPose(at:Vector, z:Vector):BlueprintPose {
+    final seed = Math.abs(z.x) < 0.9 ? Vector(1, 0, 0) : Vector(0, 1, 0);
+    final x = seed.subtract(z.scale(seed.dot(z))).normalized();
+    final y = z.cross(x);
+    return BlueprintPose(at.x, at.y, at.z, x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z);
   }
 
   /**

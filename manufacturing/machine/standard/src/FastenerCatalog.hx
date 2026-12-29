@@ -1,123 +1,56 @@
 package materia.machine.standard;
 
-import materia.machine.catalog.CatalogUnits.mm;
-import std.schema.BlockHeader;
-import std.schema.meta.Block;
-import std.schema.meta.Labels;
-import std.schema.meta.Quantity;
+import materia.cad.standards.IsoFastenerCatalog;
+import materia.cad.standards.IsoFastenerCatalog.FlatWasherRow;
+import materia.cad.standards.IsoFastenerCatalog.HexBoltRow;
+import materia.cad.standards.IsoFastenerCatalog.HexFlangeBoltRow;
+import materia.cad.standards.IsoFastenerCatalog.HexNutRow;
+import materia.cad.standards.IsoFastenerCatalog.SocketHeadCapScrewRow;
 
-/** Metric fasteners by thread size (`fasteners.hxon`). */
-@:Block("fasteners")
-@:Labels(0)
-struct FastenerCatalog {
-  public final header:BlockHeader;
-  public final socketHeadCapScrew:Array<SocketHeadCapScrewBlock>;
-  public final hexBolt:Array<HexBoltBlock>;
-  public final hexFlangeBolt:Array<HexFlangeBoltBlock>;
-  public final hexNut:Array<HexNutBlock>;
-  public final flatWasher:Array<FlatWasherBlock>;
+/** MachineKit records of the metric fasteners in `IsoFastenerCatalog`, whose rows keep their order. */
+class FastenerCatalog {
+  public static function builtIn():IsoFastenerCatalog return IsoFastenerCatalog.builtIn();
 
-  /** The catalog compiled in, as new constants. */
-  public static function builtIn():FastenerCatalog return Embed.hxon<FastenerCatalog>("../fasteners.hxon");
-}
-
-/** ISO 4762; see `MetricScrewSpec`. */
-@:Block("socketHeadCapScrew")
-@:Labels(1)
-struct SocketHeadCapScrewBlock {
-  public final header:BlockHeader;
-  @:Quantity("length") public final diameter:Float;
-  @:Quantity("length") public final pitch:Float;
-  @:Quantity("length") public final headDiameter:Float;
-  @:Quantity("length") public final headHeight:Float;
-  @:Quantity("length") public final socketSize:Float;
-  @:Quantity("length") public final socketDepth:Float;
-  @:Quantity("length") public final threadLength:Float;
-  @:Quantity("length") public final tapDrill:Float;
-  @:Quantity("length") public final clearanceFine:Float;
-  @:Quantity("length") public final clearanceMedium:Float;
-  @:Quantity("length") public final clearanceCoarse:Float;
-  @:Quantity("length") public final counterboreDiameter:Float;
-  @:Quantity("length") public final counterboreDepth:Float;
-
-  public function definition():MetricScrewSpec return {
-    size: header.labels[0], diameter: mm(diameter), pitch: mm(pitch), headDiameter: mm(headDiameter),
-    headHeight: mm(headHeight), socketSize: mm(socketSize), socketDepth: mm(socketDepth),
-    threadLength: mm(threadLength), tapDrill: mm(tapDrill), clearanceFine: mm(clearanceFine),
-    clearanceMedium: mm(clearanceMedium), clearanceCoarse: mm(clearanceCoarse),
-    counterboreDiameter: mm(counterboreDiameter), counterboreDepth: mm(counterboreDepth)
+  public static function screw(row:SocketHeadCapScrewRow):MetricScrewSpec return {
+    size: row.header.labels[0], diameter: IsoFastenerCatalog.mm(row.diameter), pitch: IsoFastenerCatalog.mm(row.pitch),
+    headDiameter: IsoFastenerCatalog.mm(row.headDiameter),
+    headHeight: IsoFastenerCatalog.mm(row.headHeight), socketSize: IsoFastenerCatalog.mm(row.socketSize),
+    socketDepth: IsoFastenerCatalog.mm(row.socketDepth),
+    threadLength: IsoFastenerCatalog.mm(row.threadLength), tapDrill: IsoFastenerCatalog.mm(row.tapDrill),
+    clearanceFine: IsoFastenerCatalog.mm(row.clearanceFine),
+    clearanceMedium: IsoFastenerCatalog.mm(row.clearanceMedium),
+    clearanceCoarse: IsoFastenerCatalog.mm(row.clearanceCoarse),
+    counterboreDiameter: IsoFastenerCatalog.mm(row.counterboreDiameter),
+    counterboreDepth: IsoFastenerCatalog.mm(row.counterboreDepth)
   };
-}
 
-/** ISO 4017; see `HexBoltSpec`. */
-@:Block("hexBolt")
-@:Labels(1)
-struct HexBoltBlock {
-  public final header:BlockHeader;
-  @:Quantity("length") public final diameter:Float;
-  @:Quantity("length") public final pitch:Float;
-  @:Quantity("length") public final acrossFlats:Float;
-  @:Quantity("length") public final headHeight:Float;
-  @:Quantity("length") public final tapDrill:Float;
-  @:Quantity("length") public final clearanceFine:Float;
-  @:Quantity("length") public final clearanceMedium:Float;
-  @:Quantity("length") public final clearanceCoarse:Float;
-
-  public function definition():HexBoltSpec return {
-    size: header.labels[0], diameter: mm(diameter), pitch: mm(pitch), acrossFlats: mm(acrossFlats),
-    headHeight: mm(headHeight), tapDrill: mm(tapDrill), clearanceFine: mm(clearanceFine),
-    clearanceMedium: mm(clearanceMedium), clearanceCoarse: mm(clearanceCoarse)
+  public static function hexBolt(row:HexBoltRow):HexBoltSpec return {
+    size: row.header.labels[0], diameter: IsoFastenerCatalog.mm(row.diameter), pitch: IsoFastenerCatalog.mm(row.pitch),
+    acrossFlats: IsoFastenerCatalog.mm(row.acrossFlats),
+    headHeight: IsoFastenerCatalog.mm(row.headHeight), tapDrill: IsoFastenerCatalog.mm(row.tapDrill),
+    clearanceFine: IsoFastenerCatalog.mm(row.clearanceFine),
+    clearanceMedium: IsoFastenerCatalog.mm(row.clearanceMedium),
+    clearanceCoarse: IsoFastenerCatalog.mm(row.clearanceCoarse)
   };
-}
 
-/** ISO 4162; see `HexFlangeBoltSpec`. */
-@:Block("hexFlangeBolt")
-@:Labels(1)
-struct HexFlangeBoltBlock {
-  public final header:BlockHeader;
-  @:Quantity("length") public final diameter:Float;
-  @:Quantity("length") public final pitch:Float;
-  @:Quantity("length") public final acrossFlats:Float;
-  @:Quantity("length") public final headHeight:Float;
-  @:Quantity("length") public final flangeDiameter:Float;
-  @:Quantity("length") public final flangeThickness:Float;
-  @:Quantity("length") public final bearingInnerDiameter:Float;
-  @:Quantity("length") public final bearingOuterDiameter:Float;
-  @:Quantity("length") public final threadLength:Float;
-
-  public function definition():HexFlangeBoltSpec return {
-    size: header.labels[0], diameter: mm(diameter), pitch: mm(pitch), acrossFlats: mm(acrossFlats),
-    headHeight: mm(headHeight), flangeDiameter: mm(flangeDiameter), flangeThickness: mm(flangeThickness),
-    bearingInnerDiameter: mm(bearingInnerDiameter), bearingOuterDiameter: mm(bearingOuterDiameter),
-    threadLength: mm(threadLength)
+  public static function hexFlangeBolt(row:HexFlangeBoltRow):HexFlangeBoltSpec return {
+    size: row.header.labels[0], diameter: IsoFastenerCatalog.mm(row.diameter), pitch: IsoFastenerCatalog.mm(row.pitch),
+    acrossFlats: IsoFastenerCatalog.mm(row.acrossFlats),
+    headHeight: IsoFastenerCatalog.mm(row.headHeight), flangeDiameter: IsoFastenerCatalog.mm(row.flangeDiameter),
+    flangeThickness: IsoFastenerCatalog.mm(row.flangeThickness),
+    bearingInnerDiameter: IsoFastenerCatalog.mm(row.bearingInnerDiameter),
+    bearingOuterDiameter: IsoFastenerCatalog.mm(row.bearingOuterDiameter),
+    threadLength: IsoFastenerCatalog.mm(row.threadLength)
   };
-}
 
-/** ISO 4032; see `HexNutSpec`. */
-@:Block("hexNut")
-@:Labels(1)
-struct HexNutBlock {
-  public final header:BlockHeader;
-  @:Quantity("length") public final diameter:Float;
-  @:Quantity("length") public final acrossFlats:Float;
-  @:Quantity("length") public final height:Float;
-
-  public function definition():HexNutSpec return {
-    size: header.labels[0], diameter: mm(diameter), acrossFlats: mm(acrossFlats), height: mm(height)
+  public static function hexNut(row:HexNutRow):HexNutSpec return {
+    size: row.header.labels[0], diameter: IsoFastenerCatalog.mm(row.diameter),
+    acrossFlats: IsoFastenerCatalog.mm(row.acrossFlats), height: IsoFastenerCatalog.mm(row.height)
   };
-}
 
-/** ISO 7089; see `FlatWasherSpec`. */
-@:Block("flatWasher")
-@:Labels(1)
-struct FlatWasherBlock {
-  public final header:BlockHeader;
-  @:Quantity("length") public final innerDiameter:Float;
-  @:Quantity("length") public final outerDiameter:Float;
-  @:Quantity("length") public final thickness:Float;
-
-  public function definition():FlatWasherSpec return {
-    size: header.labels[0], innerDiameter: mm(innerDiameter), outerDiameter: mm(outerDiameter),
-    thickness: mm(thickness)
+  public static function flatWasher(row:FlatWasherRow):FlatWasherSpec return {
+    size: row.header.labels[0], innerDiameter: IsoFastenerCatalog.mm(row.innerDiameter),
+    outerDiameter: IsoFastenerCatalog.mm(row.outerDiameter),
+    thickness: IsoFastenerCatalog.mm(row.thickness)
   };
 }

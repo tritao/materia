@@ -555,6 +555,52 @@ import std.rpc.ServiceDispatch;
   public final warnings:Array<String>;
 }
 
+/** Parameters for `blueprint.populate_fasteners`. Provide either `path` or `source`. */
+@:wire struct BlueprintPopulateFastenersRequest {
+  @:minLength(1) public final path:Null<String> = null;
+  @:minLength(1) public final source:Null<String> = null;
+  /** Where `source` would live, so that sibling parts and sub-assemblies resolve. */
+  @:minLength(1) public final sourcePath:Null<String> = null;
+  /** Where to write the updated assembly; nothing is written without it. */
+  @:minLength(1) public final outputPath:Null<String> = null;
+  public final overwrite:Bool = true;
+  /** The head on a flat face; a counterbore or countersink decides by itself (default `auto`). */
+  @:pattern("^(auto|shcs|hex|countersunk)$") public final headStyle:Null<String> = null;
+  /** A flat washer under the head, and under the nut (default false). */
+  public final includeWashers:Null<Bool> = null;
+  /** A hex nut on a stack of clearance holes only (default true). */
+  public final includeNuts:Null<Bool> = null;
+  /** Mate the fasteners to the hole faces, so that they follow edits (default true). */
+  public final parametricMates:Null<Bool> = null;
+}
+
+/** One screw added by `blueprint.populate_fasteners`. */
+@:wire struct BlueprintFastenerMatchInfo {
+  public final size:String;
+  public final lengthMm:Float;
+  public final headStyle:String;
+  /** The occurrences whose holes the screw passes, from the head. */
+  public final occurrences:Array<String>;
+  /** True for clearance holes only, which a nut closes. */
+  public final through:Bool;
+  public final parametricMate:Bool;
+}
+
+/** Result of `blueprint.populate_fasteners`. */
+@:wire struct BlueprintPopulateFastenersResult {
+  public final ok:Bool;
+  /** Screws, washers and nuts added. */
+  public final insertedCount:Int;
+  /** Hole stacks that already held a fastener. */
+  public final skippedExisting:Int;
+  public final matches:Array<BlueprintFastenerMatchInfo>;
+  public final insertedOccurrences:Array<String>;
+  public final warnings:Array<String>;
+  /** The updated assembly source. */
+  public final source:String;
+  public final outputPath:Null<String>;
+}
+
 /** Headless ADR-006 `ComponentAssembly` (`.assembly.hxon`) check, inspect, edit, export and motion sweep commands. */
 interface BlueprintCommandService {
   /**
@@ -588,6 +634,13 @@ interface BlueprintCommandService {
    */
   @:name("blueprint.export")
   public function export(request:BlueprintExportRequest):Result<BlueprintExportResult, CommandError>;
+
+  /**
+   * Add the ISO screws, washers and nuts that fasten the coaxial holes of an ADR-006 `.assembly.hxon` machine from `path`
+   * or `source`, and write the result to `outputPath` when given.
+   */
+  @:name("blueprint.populate_fasteners")
+  public function populateFasteners(request:BlueprintPopulateFastenersRequest):Result<BlueprintPopulateFastenersResult, CommandError>;
 
   /**
    * Sweep every kinematic joint of an ADR-006 `.assembly.hxon` machine through its travel: swept envelope,

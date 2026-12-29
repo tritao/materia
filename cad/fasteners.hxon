@@ -1,4 +1,4 @@
-// Metric fastener dimensions, embedded at compile time by `FastenerCatalog`. Rows are named by thread size and keep this order.
+// Metric fastener dimensions, embedded at compile time by `IsoFastenerCatalog`. Rows are named by thread size and keep this order.
 fasteners {
   // ISO 4762 socket head cap screws: clearance holes to ISO 273, counterbores to DIN 974-1. `threadLength` is the reference
   // length b; shorter screws are fully threaded.
@@ -342,4 +342,55 @@ fasteners {
   flatWasher "M8" { innerDiameter = 8.4mm outerDiameter = 16mm thickness = 1.6mm }
   flatWasher "M10" { innerDiameter = 10.5mm outerDiameter = 20mm thickness = 2mm }
   flatWasher "M12" { innerDiameter = 13mm outerDiameter = 24mm thickness = 2.5mm }
+
+  // ISO 10642 hexagon socket countersunk head screws (90 degrees); `headDiameter` is at the flush top face.
+  countersunkScrew "M3" {
+    diameter = 3mm
+    headDiameter = 6mm
+    headHeight = 1.7mm
+    socketSize = 2mm
+    socketDepth = 1.1mm
+  }
+  countersunkScrew "M4" {
+    diameter = 4mm
+    headDiameter = 8mm
+    headHeight = 2.3mm
+    socketSize = 2.5mm
+    socketDepth = 1.5mm
+  }
+  countersunkScrew "M5" {
+    diameter = 5mm
+    headDiameter = 10mm
+    headHeight = 2.8mm
+    socketSize = 3mm
+    socketDepth = 1.9mm
+  }
+  countersunkScrew "M6" {
+    diameter = 6mm
+    headDiameter = 12mm
+    headHeight = 3.3mm
+    socketSize = 4mm
+    socketDepth = 2.2mm
+  }
+  countersunkScrew "M8" {
+    diameter = 8mm
+    headDiameter = 16mm
+    headHeight = 4.4mm
+    socketSize = 5mm
+    socketDepth = 3mm
+  }
+  countersunkScrew "M10" {
+    diameter = 10mm
+    headDiameter = 20mm
+    headHeight = 5.5mm
+    socketSize = 6mm
+    socketDepth = 3.6mm
+  }
+  countersunkScrew "M12" {
+    diameter = 12mm
+    headDiameter = 24mm
+    headHeight = 6.5mm
+    socketSize = 8mm
+    socketDepth = 4.3mm
+  }
 }

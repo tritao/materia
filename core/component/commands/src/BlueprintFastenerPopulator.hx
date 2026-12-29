@@ -3,6 +3,7 @@ package materia.component.commands;
 import materia.cad.Shape;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.standards.IsoFastenerCatalog;
 import materia.cad.threads.Threads;
 import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintFacet;
@@ -20,9 +21,6 @@ import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
 import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
-import std.schema.BlockHeader;
-import std.schema.meta.Block;
-import std.schema.meta.Quantity;
 
 /** Which parts of the fastener stack to add beside the screw. */
 struct BlueprintFastenerOptions {
@@ -30,6 +28,10 @@ struct BlueprintFastenerOptions {
   public final includeWashers:Bool = false;
   /** A hex nut on a stack of clearance holes only. */
   public final includeNuts:Bool = true;
+  /** The head on a flat face: `auto` or `shcs`, `hex`, `countersunk`. A counterbore or countersink decides by itself. */
+  public final headStyle:String = "auto";
+  /** Mate the fasteners to the hole faces, so that they follow edits, instead of writing world coordinates. */
+  public final parametricMates:Bool = true;
 }
 
 /** One screw chosen for a stack of coaxial holes. */
@@ -42,6 +44,10 @@ struct BlueprintFastenerMatch {
   public final occurrences:Array<String>;
   /** True for clearance holes only, which a nut closes. */
   public final through:Bool;
+  /** `shcs`, `hex` or `countersunk`. */
+  public final headStyle:String;
+  /** True when the fastener is mated to the holes rather than placed in world coordinates. */
+  public final parametricMate:Bool;
 
   public function designation():String return '${size}x${Math.round(length)}';
 }
@@ -67,6 +73,15 @@ struct BlueprintFastenerPlan {
   }
 }
 
+/** What the head of a screw meets at one end of a hole, with its position along the bore axis. */
+private enum HeadSeat {
+  Flat;
+  /** A wider recess, with its floor. */
+  Counterbore(floor:Float);
+  /** A 90 degree cone, with the surface it opens on and its diameter there. */
+  Countersink(top:Float, diameter:Float);
+}
+
 /** One cylindrical hole of an occurrence, in world coordinates: the line `point + axis * t` over `[low, high]`. */
 private struct FastenerBore {
   public final occurrence:String;
@@ -79,6 +94,27 @@ private struct FastenerBore {
   public final high:Float;
   /** Area of the faces merged into this bore, mm2. */
   public final area:Float;
+  /** 1 when the occurrence's own up direction of this axis is `axis` in the world, else -1. */
+  public final localSign:Float;
+  /** Persistent names of the faces reaching each end, where they have one. */
+  public final lowFace:Null<String>;
+  public final highFace:Null<String>;
+  /** The size of the thread on the bore's faces, `M8`, or null for a plain bore. */
+  public final thread:Null<String> = null;
+  public final lowSeat:HeadSeat = HeadSeat.Flat;
+  public final highSeat:HeadSeat = HeadSeat.Flat;
+
+  public function seated(low:HeadSeat, high:HeadSeat):FastenerBore
+    return FastenerBore(occurrence, point, axis, diameter, this.low, this.high, area, localSign, lowFace, highFace,
+      thread, low, high);
+}
+
+/** A conical face opening a hole. */
+private struct FastenerCone {
+  public final point:Vec3;
+  public final axis:Vec3;
+  public final low:Float;
+  public final high:Float;
 }
 
 /** The size a chain of holes takes, and which of its two ends is tapped (-1 for none). */
@@ -93,43 +129,6 @@ private struct FastenerStack {
   public final fit:FastenerFit;
 }
 
-@:Block("size")
-private struct IsoFastenerRow {
-  public final header:BlockHeader;
-  @:Quantity("length", "mm")
-  public final diameter:Float;
-  @:Quantity("length", "mm")
-  public final tapDrill:Float;
-  @:Quantity("length", "mm")
-  public final clearanceMin:Float;
-  @:Quantity("length", "mm")
-  public final clearanceMax:Float;
-  @:Quantity("length", "mm")
-  public final headDiameter:Float;
-  @:Quantity("length", "mm")
-  public final headHeight:Float;
-  @:Quantity("length", "mm")
-  public final socketSize:Float;
-  @:Quantity("length", "mm")
-  public final socketDepth:Float;
-  @:Quantity("length", "mm")
-  public final washerInner:Float;
-  @:Quantity("length", "mm")
-  public final washerOuter:Float;
-  @:Quantity("length", "mm")
-  public final washerThickness:Float;
-  @:Quantity("length", "mm")
-  public final nutAcrossFlats:Float;
-  @:Quantity("length", "mm")
-  public final nutHeight:Float;
-}
-
-@:Block("iso_fasteners")
-private struct IsoFastenerCatalog {
-  public final header:BlockHeader;
-  public final size:Array<IsoFastenerRow>;
-}
-
 private struct FastenerSize {
   public final name:String;
   public final diameter:Float;
@@ -140,6 +139,12 @@ private struct FastenerSize {
   public final headHeight:Float;
   public final socketSize:Float;
   public final socketDepth:Float;
+  public final hexAcrossFlats:Float;
+  public final hexHeadHeight:Float;
+  public final flatHeadDiameter:Float;
+  public final flatHeadHeight:Float;
+  public final flatSocketSize:Float;
+  public final flatSocketDepth:Float;
   public final washerInner:Float;
   public final washerOuter:Float;
   public final washerThickness:Float;
@@ -149,16 +154,19 @@ private struct FastenerSize {
 
 /**
  * Finds coaxial holes across the occurrences of an assembly and adds the ISO screw, washer and nut that fasten them, as
- * `component` blocks placed in world coordinates. The three components are pure data with native geometry, sized from
- * `FastenerCatalog`, so the edited `.assembly.hxon` compiles with no external solid provider once `register` has run
+ * `component` blocks mated to the hole faces (or placed in world coordinates). A threaded face fixes the size of its
+ * hole; a counterbore or countersink fixes the screw head. The components are pure data with native geometry, sized from
+ * `IsoFastenerCatalog`, so the edited `.assembly.hxon` compiles with no external solid provider once `register` has run
  * on its registry (`ExtensionCatalog.registerBlueprints` does).
  *
- * The screw is drawn at tap drill (core) diameter, so a seated screw does not register as a clash with its tapped hole.
+ * A screw is drawn at tap drill (core) diameter, so a seated screw does not register as a clash with its tapped hole.
  */
 class BlueprintFastenerPopulator {
   public static inline final SCREW_ID = "machinekit:socket-head-cap-screw";
   public static inline final WASHER_ID = "machinekit:flat-washer";
   public static inline final NUT_ID = "machinekit:hex-nut";
+  public static inline final HEX_BOLT_ID = "machinekit:hex-bolt";
+  public static inline final COUNTERSUNK_ID = "machinekit:countersunk-screw";
   static inline final VERSION = "1";
 
   static final SIZES:ReadonlyArray<String> = ["M3", "M4", "M5", "M6", "M8", "M10", "M12"];
@@ -169,6 +177,8 @@ class BlueprintFastenerPopulator {
     "machinekit:socket-head-cap-screw",
     "machinekit:flat-washer",
     "machinekit:hex-nut",
+    "machinekit:hex-bolt",
+    "machinekit:countersunk-screw",
     "machinekit.standard.socket-head-cap-screw",
     "machinekit.standard.hex-bolt",
     "machinekit.standard.hex-flange-bolt",
@@ -181,10 +191,15 @@ class BlueprintFastenerPopulator {
   static inline final MAX_GAP = 2.0;
   static inline final MAX_OVERLAP = 0.5;
   static inline final DIAMETER_TOLERANCE = 0.05;
+  /** A recess or countersink counts as a head seat from this multiple of the bore diameter; a deburr chamfer is less. */
+  static inline final SEAT_RATIO = 1.4;
+  static final HEAD_STYLES:ReadonlyArray<String> = ["auto", "shcs", "hex", "countersunk"];
 
-  /** Add the screw, washer and nut components to `registry`; safe to call again. */
+  /** Add the screw, bolt, washer and nut components to `registry`; safe to call again. */
   public static function register(registry:ComponentRegistry):Result<Void, String> {
-    for (descriptor in [screwDescriptor(), washerDescriptor(), nutDescriptor()]) {
+    for (descriptor in [
+      screwDescriptor(), hexBoltDescriptor(), countersunkDescriptor(), washerDescriptor(), nutDescriptor()
+    ]) {
       if (registry.has(descriptor.id, descriptor.version)) continue;
       _ = try registry.register(descriptor);
     }
@@ -209,6 +224,8 @@ class BlueprintFastenerPopulator {
       ?options:BlueprintFastenerOptions):Result<BlueprintFastenerPlan, String> {
     _ = try register(registry);
     final chosen = options ?? BlueprintFastenerOptions();
+    if (!HEAD_STYLES.contains(chosen.headStyle))
+      return Err('Unknown head style "${chosen.headStyle}" (expected: ${HEAD_STYLES.join(", ")})');
     final warnings:Array<String> = [];
     final bores:Array<FastenerBore> = [];
     for (occurrence in assembly.resolved) {
@@ -218,7 +235,7 @@ class BlueprintFastenerPopulator {
         warnings.push('Occurrence #${occurrence.id} has no compiled solid; its holes were not checked');
         continue;
       }
-      for (bore in boresOf(occurrence, solid.part.shape)) bores.push(bore);
+      for (bore in boresOf(occurrence, solid.part.shape, warnings)) bores.push(bore);
     }
 
     final sizes = sizeTable();
@@ -248,29 +265,54 @@ class BlueprintFastenerPopulator {
 
       final tapped = stack.fit.tappedIndex;
       final through = tapped < 0;
-      // The head sits on the far end of the clearance holes, away from a tapped one; a through stack is screwed from above.
-      final headAtHigh = through || tapped == 0;
+      final first = stack.bores[0];
+      final last = stack.bores[stack.bores.length - 1];
+      // The head sits on the far end of the clearance holes, away from a tapped one; a through stack is screwed from
+      // above, unless only the lower end is recessed for a head.
+      final headAtHigh = through
+        ? !(first.lowSeat != HeadSeat.Flat && last.highSeat == HeadSeat.Flat) : tapped == 0;
       final drive = headAtHigh ? -1.0 : 1.0;
-      final headSurface = headAtHigh ? high : low;
-      final washer = chosen.includeWashers ? size.washerThickness : 0.0;
+      final headBore = headAtHigh ? last : first;
+      final farBore = headAtHigh ? first : last;
+      final seat = headAtHigh ? headBore.highSeat : headBore.lowSeat;
+      final mouth = headAtHigh ? high : low;
+      final headSurface = switch seat {
+        // The head rests on the cone: flush where the two are as wide, sunk in a wider countersink.
+        case Countersink(top, wide): pointAt(headBore,
+          top).sub(base).dot(axis) + drive * (wide - size.flatHeadDiameter) / 2;
+        default: mouth;
+      };
+      final label = '${size.name} holes of ${[for (bore in stack.bores) "#" + bore.occurrence].join(", ")}';
+      final style = switch seat {
+        case Counterbore(_): "shcs";
+        case Countersink(_, _): "countersunk";
+        case Flat: chosen.headStyle == "auto" ? "shcs" : chosen.headStyle;
+      };
+      if (chosen.headStyle != "auto" && chosen.headStyle != style)
+        warnings.push('The $label are recessed for a $style head, so it was used instead of ${chosen.headStyle}');
+      if (seat == HeadSeat.Flat && style == "countersunk")
+        warnings.push('The $label have no countersink: the flat head sinks into the face');
+      // A countersunk head takes no washer.
+      final washer = chosen.includeWashers && style != "countersunk" ? size.washerThickness : 0.0;
       final nut = through && chosen.includeNuts;
+      final farWasher = nut && chosen.includeWashers ? size.washerThickness : 0.0;
 
       var required = 0.0;
       var longest = Math.POSITIVE_INFINITY;
       var shortest = 0.0;
       if (through) {
-        required = high - low + washer + (nut ? size.nutHeight + washer : 0.0) + 2.0;
+        final far = headAtHigh ? low : high;
+        required = Math.abs(headSurface - far) + washer + (nut ? size.nutHeight + farWasher : 0.0) + 2.0;
       } else {
         final span = spanAlong(stack.bores[tapped], base, axis);
-        final mouth = headAtHigh ? span.high : span.low;
-        final grip = Math.abs(headSurface - mouth) + washer;
+        final entry = headAtHigh ? span.high : span.low;
+        final grip = Math.abs(headSurface - entry) + washer;
         final depth = span.high - span.low;
         required = grip + Math.min(1.5 * size.diameter, depth);
         longest = grip + depth;
         shortest = grip + Math.min(size.diameter, depth);
       }
 
-      final label = '${size.name} holes of ${[for (bore in stack.bores) "#" + bore.occurrence].join(", ")}';
       var length = LENGTHS.find(candidate -> candidate >= required - 1e-6);
       if (length == null) {
         warnings.push('No standard screw is long enough for the $label (needs ${required.roundTo(2)} mm)');
@@ -290,35 +332,94 @@ class BlueprintFastenerPopulator {
       }
       if (through && !chosen.includeNuts) warnings.push('The $label have no thread and no nut was added');
 
+      // Mates need a named face at the head end, and at the nut end where there is a nut.
+      final headFace = headAtHigh ? headBore.highFace : headBore.lowFace;
+      final farFace = headAtHigh ? farBore.lowFace : farBore.highFace;
+      final parametric = chosen.parametricMates && headFace != null && (!nut || farFace != null)
+        && !stack.bores.any(bore -> bore.occurrence.contains("."));
       final outward = axis.scale(-drive);
-      final headPoint = base.add(axis.scale(headSurface));
-      function insert(componentId:String, name:String, at:Vec3, facing:Vec3,
-          inputs:Map<String, Value>):Result<Void, String> {
-        final turn = facingEuler(at, facing);
-        final added = try ComponentAssembly.insertComponent(updated, registry, componentId, name,
-          InsertComponentOptions(x: clean(at.x), y: clean(at.y), z: clean(at.z), yaw: clean(turn.yaw),
-          pitch: clean(turn.pitch), roll: clean(turn.roll), inputs:));
+
+      function insert(componentId:String, name:String, inputs:Map<String, Value>,
+          placement:InsertComponentOptions):Result<String, String> {
+        final added = try ComponentAssembly.insertComponent(updated, registry, componentId, name, placement);
         updated = added.source;
         inserted.push(added.id);
-        return Ok();
+        return Ok(added.id);
+      }
+      /** Add a component in world coordinates, its +Z along `facing`. */
+      function place(componentId:String, name:String, inputs:Map<String, Value>, at:Vec3,
+          facing:Vec3):Result<String, String> {
+        final turn = facingEuler(at, facing);
+        return insert(componentId, name, inputs, InsertComponentOptions(x: clean(at.x), y: clean(at.y),
+          z: clean(at.z), yaw: clean(turn.yaw), pitch: clean(turn.pitch), roll: clean(turn.roll), inputs:));
+      }
+      /** Add a component and mate its seat to `port` of `from`, `offset` along that port's Z. */
+      function mated(componentId:String, name:String, inputs:Map<String, Value>, from:String, port:String,
+          align:String, offset:Float):Result<String, String> {
+        final id = try insert(componentId, name, inputs, InsertComponentOptions(inputs:));
+        final mate = try ComponentAssembly.addMate(updated, from, port, id, "seat",
+          {align: align, offset: [0.0, 0.0, clean(offset)]});
+        updated = mate.source;
+        return Ok(id);
+      }
+      /** The face port at one end of `bore`, and how a part facing `facing` mates to it. */
+      function anchor(bore:FastenerBore, atHigh:Bool, face:String,
+          facing:Vec3):{port:String, align:String, sign:Float} {
+        final localHigh = (bore.localSign > 0) == atHigh;
+        return {
+          port: (localHigh ? "face-max:" : "face-min:") + face,
+          align: facing.dot(bore.axis) * bore.localSign > 0 ? "coincident" : "face_to_face",
+          sign: bore.localSign
+        };
       }
 
-      final sizeInput:Map<String, Value> = ["size" => Text(size.name)];
-      _ = try insert(SCREW_ID, '${size.name}x${Math.round(length)} socket head cap screw',
-        headPoint.add(outward.scale(washer)), outward,
-        ["size" => Text(size.name), "length" => Number(length, "length")]);
-      if (chosen.includeWashers) {
-        _ = try insert(WASHER_ID, '${size.name} flat washer', headPoint, outward, sizeInput);
+      var screwId = SCREW_ID;
+      var kindName = "socket head cap screw";
+      if (style == "hex") {
+        screwId = HEX_BOLT_ID;
+        kindName = "hex bolt";
+      } else if (style == "countersunk") {
+        screwId = COUNTERSUNK_ID;
+        kindName = "countersunk screw";
       }
-      if (nut) {
-        final farPoint = base.add(axis.scale(headAtHigh ? low : high));
-        final away = axis.scale(drive);
-        if (chosen.includeWashers) _ = try insert(WASHER_ID, '${size.name} flat washer', farPoint, away, sizeInput);
-        _ = try insert(NUT_ID, '${size.name} hex nut', farPoint.add(away.scale(washer)), away, sizeInput);
+      final screwName = '${size.name}x${Math.round(length)} $kindName';
+      final screwInputs:Map<String, Value> = ["size" => Text(size.name), "length" => Number(length, "length")];
+      final sizeInput:Map<String, Value> = ["size" => Text(size.name)];
+      final washerName = '${size.name} flat washer';
+
+      if (parametric && headFace != null) {
+        final head = anchor(headBore, headAtHigh, headFace, outward);
+        // How far the seating surface lies beyond the end of the bore, which edits of the part keep.
+        final recess = (headSurface - mouth) * head.sign;
+        if (washer > 0) {
+          final under = try mated(WASHER_ID, washerName, sizeInput, headBore.occurrence, head.port, head.align, recess);
+          _ = try mated(screwId, screwName, screwInputs, under, "seat", "coincident", washer);
+        } else {
+          _ = try mated(screwId, screwName, screwInputs, headBore.occurrence, head.port, head.align, recess);
+        }
+        if (nut && farFace != null) {
+          final far = anchor(farBore, !headAtHigh, farFace, axis.scale(drive));
+          if (farWasher > 0) {
+            final under = try mated(WASHER_ID, washerName, sizeInput, farBore.occurrence, far.port, far.align, 0.0);
+            _ = try mated(NUT_ID, '${size.name} hex nut', sizeInput, under, "seat", "coincident", farWasher);
+          } else {
+            _ = try mated(NUT_ID, '${size.name} hex nut', sizeInput, farBore.occurrence, far.port, far.align, 0.0);
+          }
+        }
+      } else {
+        final headPoint = base.add(axis.scale(headSurface));
+        _ = try place(screwId, screwName, screwInputs, headPoint.add(outward.scale(washer)), outward);
+        if (washer > 0) _ = try place(WASHER_ID, washerName, sizeInput, headPoint, outward);
+        if (nut) {
+          final farPoint = base.add(axis.scale(headAtHigh ? low : high));
+          final away = axis.scale(drive);
+          if (farWasher > 0) _ = try place(WASHER_ID, washerName, sizeInput, farPoint, away);
+          _ = try place(NUT_ID, '${size.name} hex nut', sizeInput, farPoint.add(away.scale(farWasher)), away);
+        }
       }
       final order = [for (bore in stack.bores) bore.occurrence];
       if (headAtHigh) order.reverse();
-      matches.push(BlueprintFastenerMatch(size.name, length, order, through));
+      matches.push(BlueprintFastenerMatch(size.name, length, order, through, style, parametric));
     }
 
     if (inserted.length > 0) _ = try ComponentAssembly.open(updated, registry);
@@ -327,16 +428,21 @@ class BlueprintFastenerPopulator {
 
   // ---- Hole detection ----
 
-  static function boresOf(occurrence:ResolvedOccurrence, shape:Shape):Array<FastenerBore> {
+  static function boresOf(occurrence:ResolvedOccurrence, shape:Shape,
+      warnings:Array<String>):Array<FastenerBore> {
     final found:Array<FastenerBore> = [];
+    final cones:Array<FastenerCone> = [];
     final pose = occurrence.pose;
+    final threads = threadsOf(occurrence.id, shape, warnings);
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
       final face = shape.subshape(CadKit.ShapeKind.Face, index);
       defer face.close();
-      if (face.surfaceKind() != CadKit.SurfaceKind.Cylinder) continue;
+      final surface = face.surfaceKind();
+      if (surface != CadKit.SurfaceKind.Cylinder && surface != CadKit.SurfaceKind.Cone) continue;
       final axis = face.faceAxis();
       final radius = axis.get_radius();
-      if (radius < 1.0 - 1e-6 || radius > 12.0 + 1e-6) continue;
+      final round = surface == CadKit.SurfaceKind.Cylinder;
+      if (round && (radius < 1.0 - 1e-6 || radius > 12.0 + 1e-6)) continue;
       final origin = vector(axis.get_origin());
       final direction = vector(axis.get_direction()).normalized();
 
@@ -346,7 +452,8 @@ class BlueprintFastenerPopulator {
       final across = offset.sub(direction.scale(offset.dot(direction)));
       final radial = across.length() > 0.2 * radius
         ? across.normalized() : vector(axis.get_reference()).normalized().scale(-1.0);
-      if (vector(face.faceNormal()).dot(radial) >= 0.0) continue;
+      final normal = vector(face.faceNormal()).normalized();
+      if (normal.dot(radial) >= 0.0) continue;
 
       final extent = Threads.extent(face);
       final worldOrigin = pose.transformPoint(origin.x, origin.y, origin.z);
@@ -354,12 +461,22 @@ class BlueprintFastenerPopulator {
       var line = Vec3(turned.x, turned.y, turned.z).normalized();
       final sign = pointsUp(line) ? 1.0 : -1.0;
       line = line.scale(sign);
+      final localSign = pointsUp(direction) ? sign : -sign;
       final start = Vec3(worldOrigin.x, worldOrigin.y, worldOrigin.z);
       final along = start.dot(line);
       final a = along + sign * extent.minimum;
       final b = along + sign * extent.maximum;
-      merge(found, FastenerBore(occurrence.id, start.sub(line.scale(along)), line, radius * 2,
-        Math.min(a, b), Math.max(a, b), face.faceArea()));
+      final point = start.sub(line.scale(along));
+      if (round) {
+        final name = BlueprintCompiler.stableFaceName(shape, index);
+        merge(found, FastenerBore(occurrence.id, point, line, radius * 2, Math.min(a, b), Math.max(a, b),
+          face.faceArea(), localSign, name, name, threads.get(index)));
+      } else {
+        // The angle between a cone's normal and its axis is what its side makes with the plane across the axis.
+        final halfAngle = Math.asin(Math.min(1.0, Math.abs(normal.dot(direction)))) * 180.0 / Math.PI;
+        if (Math.abs(halfAngle - 45.0) > 5.0) continue;
+        cones.push(FastenerCone(point, line, Math.min(a, b), Math.max(a, b)));
+      }
     }
 
     // Faces that do not go all the way round are slots and inside corners, not holes.
@@ -367,10 +484,56 @@ class BlueprintFastenerPopulator {
       for (bore in found) if (bore.area >= 0.75 * Math.PI * bore.diameter * (bore.high - bore.low)) bore
     ];
     // A counterbore is not a hole of its own: the screw head sits where the narrow hole ends.
-    return [
+    final holes = [
       for (bore in whole) if (!whole.any(other -> other.diameter < bore.diameter - 0.01 && coaxial(other, bore)
         && gapBetween(other, bore) <= 0.05)) bore
     ];
+    return [for (bore in holes) bore.seated(seatAt(bore, false, whole, cones), seatAt(bore, true, whole, cones))];
+  }
+
+  /** The head seat opening the upper (`atHigh`) or lower end of `bore`. */
+  static function seatAt(bore:FastenerBore, atHigh:Bool, whole:Array<FastenerBore>,
+      cones:Array<FastenerCone>):HeadSeat {
+    final end = atHigh ? bore.high : bore.low;
+    for (cone in cones) {
+      if (Math.abs(cone.axis.dot(bore.axis)) < PARALLEL_DOT
+        || radialDistance(cone.point, bore.point, bore.axis) > AXIS_TOLERANCE) {
+        continue;
+      }
+      final a = cone.point.add(cone.axis.scale(cone.low)).sub(bore.point).dot(bore.axis);
+      final b = cone.point.add(cone.axis.scale(cone.high)).sub(bore.point).dot(bore.axis);
+      final low = Math.min(a, b);
+      final high = Math.max(a, b);
+      if (Math.abs((atHigh ? low : high) - end) > 0.05) continue;
+      // At 90 degrees the cone widens by twice its depth.
+      final wide = bore.diameter + 2 * (high - low);
+      if (wide >= SEAT_RATIO * bore.diameter - 1e-6) return HeadSeat.Countersink(atHigh ? high : low, wide);
+    }
+    for (other in whole) {
+      if (other.diameter < SEAT_RATIO * bore.diameter - 1e-6 || !coaxial(bore, other)) continue;
+      final span = spanAlong(other, bore.point, bore.axis);
+      if (Math.abs((atHigh ? span.low : span.high) - end) <= 0.05) return HeadSeat.Counterbore(end);
+    }
+    return HeadSeat.Flat;
+  }
+
+  /** The thread size on each threaded face of `shape`, by face index. */
+  static function threadsOf(occurrence:String, shape:Shape, warnings:Array<String>):Map<Int, String> {
+    final result = Map<Int, String>();
+    for (thread in shape.threadedFaces()) {
+      final spec = thread.spec;
+      final designation = spec.designation.trim().toUpperCase().split("X")[0].trim();
+      var size:Null<String> = SIZES.contains(designation) ? designation : null;
+      if (size == null) {
+        final sizes = sizeTable();
+        size = SIZES.find(name -> Math.abs((sizes.get(name)?.diameter ?? 0.0) - spec.majorDiameter)
+          <= DIAMETER_TOLERANCE);
+      }
+      if (size == null) warnings.push('No fastener for the thread ${spec.designation} of #$occurrence');
+      // A thread without a catalog size still makes its hole a tapped one, which no other screw may pass.
+      for (index in Threads.boundFaces(shape, thread.faceName)) result.set(index, size ?? spec.designation);
+    }
+    return result;
   }
 
   /** Add `bore`, joining the pieces of a hole that was split into several faces. */
@@ -382,11 +545,15 @@ class BlueprintFastenerPopulator {
         continue;
       }
       found[index] = FastenerBore(other.occurrence, other.point, other.axis, other.diameter,
-        Math.min(other.low, bore.low), Math.max(other.high, bore.high), other.area + bore.area);
+        Math.min(other.low, bore.low), Math.max(other.high, bore.high), other.area + bore.area, other.localSign,
+        bore.low < other.low ? bore.lowFace : other.lowFace, bore.high > other.high ? bore.highFace : other.highFace,
+        other.thread ?? bore.thread);
       return;
     }
     found.push(bore);
   }
+
+  static function pointAt(bore:FastenerBore, along:Float):Vec3 return bore.point.add(bore.axis.scale(along));
 
   static function pointsUp(axis:Vec3):Bool {
     if (Math.abs(axis.z) > 1e-6) return axis.z > 0;
@@ -462,8 +629,22 @@ class BlueprintFastenerPopulator {
     return result;
   }
 
-  /** A tapped hole at one end with clearance holes above it, or else clearance holes only. */
+  /**
+   * A tapped hole at one end with clearance holes above it, or else clearance holes only. A threaded face says which hole
+   * is tapped and its size; diameters decide only for plain bores.
+   */
   static function fitOf(chain:Array<FastenerBore>, sizes:Map<String, FastenerSize>):Null<FastenerFit> {
+    final threaded = [for (i in 0...chain.length) if (chain[i].thread != null) i];
+    if (threaded.length > 0) {
+      final tapped = threaded[0];
+      final name = chain[tapped].thread ?? "";
+      final size = sizes.get(name);
+      if (size == null || threaded.length > 1 || (tapped != 0 && tapped != chain.length - 1)) return null;
+      for (i in 0...chain.length) {
+        if (i != tapped && !clears(chain[i].diameter, size)) return null;
+      }
+      return FastenerFit(name, tapped);
+    }
     for (name in SIZES) {
       final size = sizes.get(name);
       if (size == null) continue;
@@ -526,27 +707,37 @@ class BlueprintFastenerPopulator {
   // ---- Components ----
 
   static function sizeTable():Map<String, FastenerSize> {
-    final catalog = Embed.hxon<IsoFastenerCatalog>("../iso-fasteners.hxon");
+    final catalog = IsoFastenerCatalog.builtIn();
+    final mm = IsoFastenerCatalog.mm;
     final result = Map<String, FastenerSize>();
-    for (row in catalog.size) {
-      if (row.header.labels.length == 0) continue;
-      final name = row.header.labels[0];
-      result.set(name, FastenerSize(name, row.diameter, row.tapDrill, row.clearanceMin, row.clearanceMax,
-        row.headDiameter, row.headHeight, row.socketSize, row.socketDepth, row.washerInner, row.washerOuter,
-        row.washerThickness, row.nutAcrossFlats, row.nutHeight));
+    for (name in SIZES) {
+      final cap = catalog.socketHeadCapScrew.find(row -> row.header.labels[0] == name);
+      final hex = catalog.hexBolt.find(row -> row.header.labels[0] == name);
+      final flat = catalog.countersunkScrew.find(row -> row.header.labels[0] == name);
+      final washer = catalog.flatWasher.find(row -> row.header.labels[0] == name);
+      final nut = catalog.hexNut.find(row -> row.header.labels[0] == name);
+      if (cap == null || hex == null || flat == null || washer == null || nut == null) continue;
+      result.set(name, FastenerSize(name, mm(cap.diameter), mm(cap.tapDrill), mm(cap.clearanceFine),
+        mm(cap.clearanceCoarse), mm(cap.headDiameter), mm(cap.headHeight), mm(cap.socketSize), mm(cap.socketDepth),
+        mm(hex.acrossFlats), mm(hex.headHeight), mm(flat.headDiameter), mm(flat.headHeight), mm(flat.socketSize),
+        mm(flat.socketDepth), mm(washer.innerDiameter), mm(washer.outerDiameter), mm(washer.thickness),
+        mm(nut.acrossFlats), mm(nut.height)));
     }
     return result;
   }
 
+  static function lengthSpec():InputSpec
+    return InputSpec("length", "quantity:length", Number(16, "length"), "mm", ParameterHints([], 1, null, false), "",
+      false);
+
+  static function lengthOf(inputs:Map<String, Value>):Float return switch inputs.get("length") {
+    case Number(value, _): value;
+    default: 16.0;
+  };
+
   static function screwDescriptor():ComponentDescriptor
-    return descriptor(SCREW_ID, "Socket head cap screw (ISO 4762)", [
-      sizeSpec(),
-      InputSpec("length", "quantity:length", Number(16, "length"), "mm", ParameterHints([], 1, null, false), "", false)
-    ], (size, inputs) -> {
-      final length = switch inputs.get("length") {
-        case Number(value, _): value;
-        default: 16.0;
-      };
+    return descriptor(SCREW_ID, "Socket head cap screw (ISO 4762)", [sizeSpec(), lengthSpec()], (size, inputs) -> {
+      final length = lengthOf(inputs);
       if (!(length > 0)) return Err("A screw needs a positive length");
       final features = [
         cylinder("head", size.headDiameter, 0, size.headHeight),
@@ -559,6 +750,37 @@ class BlueprintFastenerPopulator {
         'Socket head cap screw ${size.name} x ${Math.round(length)}', "ISO 4762"));
     });
 
+  static function hexBoltDescriptor():ComponentDescriptor
+    return descriptor(HEX_BOLT_ID, "Hex bolt (ISO 4017)", [sizeSpec(), lengthSpec()], (size, inputs) -> {
+      final length = lengthOf(inputs);
+      if (!(length > 0)) return Err("A bolt needs a positive length");
+      return Ok(part(HEX_BOLT_ID, [
+        hexagon("head", size.hexAcrossFlats, 0, size.hexHeadHeight),
+        cylinder("shank", size.tapDrill, -length, 0),
+        boolean("bolt", "fuse", "head", "shank")
+      ], 'ISO4017-${size.name}x${Math.round(length)}', 'Hex bolt ${size.name} x ${Math.round(length)}', "ISO 4017"));
+    });
+
+  /** The head's top is the seat, at z=0; `length` includes the head. */
+  static function countersunkDescriptor():ComponentDescriptor
+    return descriptor(COUNTERSUNK_ID, "Countersunk screw (ISO 10642)", [sizeSpec(), lengthSpec()], (size, inputs) -> {
+      final length = lengthOf(inputs);
+      if (!(length > size.flatHeadHeight)) return Err("A countersunk screw is longer than its head");
+      final top = size.flatHeadDiameter / 2;
+      final neck = Math.max(top - size.flatHeadHeight, size.tapDrill / 2);
+      final profile:Array<Value> = [
+        point(0, -size.flatHeadHeight), point(neck, -size.flatHeadHeight), point(top, 0), point(0, 0)
+      ];
+      return Ok(part(COUNTERSUNK_ID, [
+        BlueprintFeature("head", "revolve", ["points" => List(profile)]),
+        cylinder("shank", size.tapDrill, -length, -size.flatHeadHeight),
+        boolean("body", "fuse", "head", "shank"),
+        hexagon("socket", size.flatSocketSize, -size.flatSocketDepth, 1),
+        boolean("screw", "cut", "body", "socket")
+      ], 'ISO10642-${size.name}x${Math.round(length)}',
+        'Countersunk screw ${size.name} x ${Math.round(length)}', "ISO 10642"));
+    });
+
   static function washerDescriptor():ComponentDescriptor
     return descriptor(WASHER_ID, "Flat washer (ISO 7089)", [sizeSpec()], (size, _) -> Ok(part(WASHER_ID, [
       cylinder("disc", size.washerOuter, 0, size.washerThickness),
@@ -567,20 +789,26 @@ class BlueprintFastenerPopulator {
     ], 'ISO7089-${size.name}', 'Flat washer ${size.name}', "ISO 7089")));
 
   static function nutDescriptor():ComponentDescriptor
-    return descriptor(NUT_ID, "Hex nut (ISO 4032)", [sizeSpec()], (size, _) -> {
-      final corner = size.nutAcrossFlats / Math.sqrt(3);
-      final points:Array<Value> = [
-        for (i in 0...6) List([
-          Number(corner * Math.cos(i * Math.PI / 3), "length"),
-          Number(corner * Math.sin(i * Math.PI / 3), "length")
-        ])
-      ];
-      return Ok(part(NUT_ID, [
-        BlueprintFeature("body", "extrude", ["points" => List(points), "height" => Number(size.nutHeight, "length")]),
-        cylinder("bore", size.tapDrill, -1, size.nutHeight + 1),
-        boolean("nut", "cut", "body", "bore")
-      ], 'ISO4032-${size.name}', 'Hex nut ${size.name}', "ISO 4032"));
-    });
+    return descriptor(NUT_ID, "Hex nut (ISO 4032)", [sizeSpec()], (size, _) -> Ok(part(NUT_ID, [
+      hexagon("body", size.nutAcrossFlats, 0, size.nutHeight),
+      cylinder("bore", size.tapDrill, -1, size.nutHeight + 1),
+      boolean("nut", "cut", "body", "bore")
+    ], 'ISO4032-${size.name}', 'Hex nut ${size.name}', "ISO 4032")));
+
+  static function point(x:Float, y:Float):Value return List([Number(x, "length"), Number(y, "length")]);
+
+  /** A hexagonal prism of the given width across its flats, over `[from, to]`. */
+  static function hexagon(id:String, acrossFlats:Float, from:Float, to:Float):BlueprintFeature {
+    final corner = acrossFlats / Math.sqrt(3);
+    final points:Array<Value> = [
+      for (i in 0...6) point(corner * Math.cos(i * Math.PI / 3), corner * Math.sin(i * Math.PI / 3))
+    ];
+    return BlueprintFeature(id, "extrude", [
+      "points" => List(points),
+      "height" => Number(to - from, "length"),
+      "origin_z" => Number(from, "length")
+    ]);
+  }
 
   static function descriptor(id:String, label:String, specs:Array<InputSpec>,
       build:(FastenerSize, Map<String, Value>) -> Result<Blueprint, String>):ComponentDescriptor

@@ -155,6 +155,8 @@ class BlueprintPreviewController {
         for (portName => rp in compiledBp.ports) portMap.set(portName, rp.pose);
         resolvedLocalPorts.set(occId, portMap);
       }
+      _ = BlueprintCompiler.addMateFacePorts(evaluated, resolvedLocalPorts,
+        id -> nextResolvedCompiledById.get(id)?.part?.shape);
       switch evaluated.resolveWithPortFrames(resolvedLocalPorts) {
         case Ok(solved): solved;
         case Err(_): evaluated;
