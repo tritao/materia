@@ -1,5 +1,6 @@
-package materia.component.commands;
+package materia.extensions;
 
+import haxeon.mcp.CommandError;
 import materia.cad.standards.IsoFastenerCatalog;
 import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintFacet;
@@ -10,8 +11,14 @@ import materia.component.ComponentContract.ParameterHints;
 import materia.component.ComponentDescriptor;
 import materia.component.ComponentDescriptor.InputSpec;
 import materia.component.ComponentRegistry;
+import materia.component.commands.BlueprintCommandService.BlueprintFastenerMatchInfo;
+import materia.component.commands.BlueprintCommandService.BlueprintPopulateFastenersRequest;
+import materia.component.commands.BlueprintCommandService.BlueprintPopulateFastenersResult;
 import materia.component.commands.ExtensionCatalog.MateriaExtension;
+import materia.component.commands.FastenerPopulatorCapability;
+import materia.component.extensions.ExtensionCapability;
 import materia.component.extensions.ExtensionManifest;
+import materia.extensions.BlueprintFastenerPopulator.BlueprintFastenerOptions;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 
@@ -49,6 +56,26 @@ class StandardFastenersExtension implements MateriaExtension {
 
   public function registerBlueprints(registry:ComponentRegistry):Result<Void, String>
     return StandardFastenerBlueprints.register(registry);
+
+  public function capabilities():Array<ExtensionCapability> return [StandardFastenerPopulatorCapability()];
+}
+
+private class StandardFastenerPopulatorCapability implements FastenerPopulatorCapability {
+  public function new() {}
+
+  public function populateFasteners(source:String, registry:ComponentRegistry,
+      request:BlueprintPopulateFastenersRequest):Result<BlueprintPopulateFastenersResult, CommandError> {
+    final options = BlueprintFastenerOptions(includeWashers: request.includeWashers ?? false,
+      includeNuts: request.includeNuts ?? true, headStyle: request.headStyle ?? "auto",
+      parametricMates: request.parametricMates ?? true);
+    final plan = try BlueprintFastenerPopulator.populateSource(source, registry, options)
+      .mapErr(msg -> CommandError("populate_failed", msg));
+    return Ok(BlueprintPopulateFastenersResult(true, plan.insertedOccurrences.length, plan.skippedExisting, [
+      for (match in plan.matches)
+        BlueprintFastenerMatchInfo(match.size, match.length, match.headStyle, match.occurrences, match.through,
+        match.parametricMate)
+    ], plan.insertedOccurrences, plan.warnings, plan.updatedSource, request.outputPath));
+  }
 }
 
 /**

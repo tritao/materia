@@ -7,7 +7,6 @@ import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.component.ComponentRegistry;
 import materia.component.commands.BlueprintCommandService;
-import materia.component.commands.BlueprintFastenerPopulator.BlueprintFastenerOptions;
 import materia.drawing.Sheet;
 import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;
@@ -459,23 +458,18 @@ class BlueprintCommandHandler implements BlueprintCommandService {
 
   public function populateFasteners(request:BlueprintPopulateFastenersRequest):Result<BlueprintPopulateFastenersResult, CommandError> {
     final loaded = try loadAssembly(request.path, request.source, request.sourcePath, null);
-    final options = BlueprintFastenerOptions(includeWashers: request.includeWashers ?? false,
-      includeNuts: request.includeNuts ?? true, headStyle: request.headStyle ?? "auto",
-      parametricMates: request.parametricMates ?? true);
-    final plan = try BlueprintFastenerPopulator.populateSource(loaded.assembly.source, loaded.registry, options)
-      .mapErr(msg -> CommandError("populate_failed", msg));
+    final populator = catalog.capabilitiesMatching(cap -> cap as? FastenerPopulatorCapability)[0];
+    if (populator == null) return Err(CommandError("unavailable", "No fastener populator extension is registered"));
+    final result = try populator.populateFasteners(loaded.assembly.source, loaded.registry, request);
     final outputPath = request.outputPath;
     if (outputPath != null) {
       _ = try checkOverwrite(outputPath, request.overwrite);
-      if (Files.writeAtomicText(outputPath, plan.updatedSource) is Err(error)) {
+      if (Files.writeAtomicText(outputPath, result.source) is Err(error)) {
         return Err(CommandError("io_failed", 'Cannot write "$outputPath": ${error.describe()}'));
       }
     }
-    return Ok(BlueprintPopulateFastenersResult(true, plan.insertedOccurrences.length, plan.skippedExisting, [
-      for (match in plan.matches)
-        BlueprintFastenerMatchInfo(match.size, match.length, match.headStyle, match.occurrences, match.through,
-        match.parametricMate)
-    ], plan.insertedOccurrences, plan.warnings, plan.updatedSource, outputPath));
+    return Ok(BlueprintPopulateFastenersResult(result.ok, result.insertedCount, result.skippedExisting,
+      result.matches, result.insertedOccurrences, result.warnings, result.source, outputPath));
   }
 
   public function sweepMotion(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError> {

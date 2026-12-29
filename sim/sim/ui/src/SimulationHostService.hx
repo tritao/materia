@@ -1,6 +1,8 @@
 package materia.sim.ui;
 
 import app.core.workbench.ExtensionSlots.ExtensionKey;
+import materia.process.session.SessionRuntimeGeometry;
+import materia.project.LiveDisplay.LiveJog;
 import materia.sim.SimulationFidelity;
 import materia.sim.ui.FidelityPanel.FidelityPreviewCursorState;
 import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
@@ -9,6 +11,11 @@ import materia.sim.ui.SensorPanel.ScriptOwnershipSurface;
 import materia.sim.ui.SensorPanel.SensorPresentationSnapshot;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.sim.ui.SimulationControlSurface.SimulationFrameSummary;
+
+/** Runs a runtime preview step against the host scene's runtime geometry without exposing it to the shell. */
+interface RuntimePreviewStep {
+  public function advance(scene:SessionRuntimeGeometry):Bool;
+}
 
 /** The host's simulation and the document it runs, read by the simulation and machining workbenches. */
 interface SimulationHostService {
@@ -48,6 +55,27 @@ interface SimulationHostService {
   public function sensorPresentation():Null<SensorPresentationSnapshot>;
   public function simulatedCameraProblems():Array<String>;
   public function simulatedCameraStatus(id:String):String;
+
+  /** Requests another host frame when per-frame runtime polling advances visible state. */
+  public function requestFrame():Void;
+
+  /** Advances `step` against the active scene's runtime geometry. */
+  public function advanceRuntimePreview(step:RuntimePreviewStep):Bool;
+
+  /** Returns and clears pending notices from live displays on the active scene. */
+  public function takeLiveDisplayNotices():Array<String>;
+
+  /** Whether the active scene currently has live displays requiring updates. */
+  public function hasLiveDisplays():Bool;
+
+  /** Advances live displays using `controls`; returns true when a frame should be requested. */
+  public function advanceLiveDisplays(controls:LiveControls):Bool;
+
+  /** Returns and clears pending joint jog requests emitted by live displays. */
+  public function takeLiveJogs():Array<LiveJog>;
+
+  /** Applies joint jog requests emitted by live displays to the active document. */
+  public function applyLiveJogs(jogs:Array<LiveJog>):Void;
 }
 
 /** The host's side of the transport commands: simulation builds, geometry previews, and the Simulate mode. */

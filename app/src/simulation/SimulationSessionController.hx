@@ -2,11 +2,7 @@ package app.simulation;
 
 import app.EditorApp;
 import app.session.EditorSessionManager;
-import materia.human.ui.HumanLaunchContributor;
-import materia.machine.ui.CncWorkbench;
 import materia.sim.runtime.SimulationRuntime;
-import materia.sim.ui.LiveControls;
-import materia.sim.ui.MachineControlModel;
 import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationWorkbench;
 
@@ -143,7 +139,7 @@ class SimulationSessionController {
     app.invalidateView();
   }
 
-  /** Polls active simulation playback, kinematic preview, printer link, mission/laser diagnostics, and live controls. */
+  /** Polls active simulation playback, kinematic preview, mission diagnostics, and workbench frame hooks. */
   public static function pollRuntime(app:EditorApp):Void {
     final state = app.simState;
     final preview = state.kinematicPreview;
@@ -158,27 +154,12 @@ class SimulationSessionController {
       app.simulation.pump();
       app.hostContext?.requestFrame();
     }
-    CncWorkbench.existingPrinter(app)?.poll();
     final missionStatus = app.missionController.status();
     final missionFailure = missionStatus?.progress?.failure;
     if (missionFailure != state.reportedMissionFailure) {
       state.reportedMissionFailure = missionFailure;
       if (missionFailure != null) app.log("Mission failed: " + missionFailure);
     }
-    final laserFailure = SimulationWorkbench.laserFailure(app.simulation);
-    if (laserFailure != state.reportedLaserFailure) {
-      state.reportedLaserFailure = laserFailure;
-      if (laserFailure != null) app.reportFailure("Laser profiler: " + laserFailure);
-    }
-    if (HumanLaunchContributor.advancePreview(app, app.scene.simulated)) app.hostContext?.requestFrame();
-    for (text in app.scene.takeLiveDisplayNotices()) app.log(text);
-    if (app.scene.hasLiveDisplays()
-      && app.scene.advanceLiveDisplays(LiveControls(MachineControlModel.axes(app.session.surfaces.machine),
-      state.simulationStop == null ? LiveControls.simulated(app.simulation) : null))
-      && app.hostContext != null) {
-      app.hostContext.requestFrame();
-    }
-    final jogs = app.scene.takeLiveJogs();
-    if (jogs.length > 0) app.session.applyLiveJogs(jogs);
+    app.session.workbenches().updateFrame(app);
   }
 }

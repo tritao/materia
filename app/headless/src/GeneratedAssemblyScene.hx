@@ -3,13 +3,10 @@ package app.headless;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import materia.process.foam.WireCutJob;
 import materia.project.PatternTexture;
 import materia.project.RobotMotionTrack;
 import materia.project.scene.SceneObjectData;
 import materia.scene.GeometryData;
-import materia.toolpath.motion.CncJob;
-import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 class GeneratedAssemblyScene {
   public var extensions:Null<Array<materia.project.SceneArtifactExtension>> = null;
@@ -39,8 +36,6 @@ class GeneratedAssemblyScene {
   public var recipeDiagnostics:Null<Array<String>> = null;
   /** Joint motion the project ships with, applied to its own assembly in simulation. */
   public var robotMotions:Null<Array<RobotMotionTrack>> = null;
-  /** The machining job the project's generator made for its machine, if any. */
-  public var cncJob:Null<CncJob> = null;
   /** The assembly is a wheeled robot driving on the floor, when the generator says so. */
   public var mobileBase:Null<materia.project.SceneArtifact.SceneArtifactMobileBase> = null;
   /** Work the assembly's robot does on its own, when the generator ships some. */
@@ -54,10 +49,8 @@ class GeneratedAssemblyScene {
   public var controllers:Null<Array<materia.project.SceneArtifact.SceneArtifactCellController>> = null;
   /** Digital wires between cabinet terminals. */
   public var signals:Null<Array<materia.project.SceneArtifact.SceneArtifactCellSignal>> = null;
-  /** The wire-cutting job the project's generator made for its hot-wire cutter, if any. */
-  public var wireJob:Null<WireCutJob> = null;
-  /** The print job the project's generator made for its printer, if any. */
-  public var printJob:Null<SceneArtifactPrinting> = null;
+  /** Opaque domain-decoded process jobs attached by registered artifact-job decoders. */
+  public var processJobs:Map<String, Any> = Map();
 
   public function new() {}
 }

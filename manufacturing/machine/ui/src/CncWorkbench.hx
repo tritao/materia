@@ -2,6 +2,7 @@ package materia.machine.ui;
 
 import app.core.workbench.HostServices;
 import app.core.workbench.HostServices.DocumentTabsHostService;
+import app.core.workbench.HostServices.HostConfirmationRequest;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
@@ -138,8 +139,9 @@ class PrinterHostState implements Observable implements Disposable {
 class CncWorkbench {
   static final stockKind = StockSimulationKind();
 
-  /** Registers native hardware display and LED drivers once per host startup. */
+  /** Registers native hardware display/LED drivers and process-job artifact decoding once per host startup. */
   public static function registerHardwareDrivers():Void {
+    ProcessJobDecoder.register();
     #if !wasm
     // The drivers for the live displays the editor knows how to fill (the web build has no native pendant core yet).
     materia.machine.pendant.device.PendantDisplayDriver.register();
@@ -208,53 +210,81 @@ class CncWorkbench {
       ], [
         Cad,
         Assembly
-      ]), MachiningCommands.register, {contributed: contributed,
-      kinds: [stockKind],
-      // In build order: sheets before tools.
-      capabilities: [
-        SessionProviderCapability([
-          SheetStockSessionProvider(),
-          CncSessionProvider(),
-          PressBrakeSessionProvider(),
-          PrintSessionProvider(),
-          WireCutSessionProvider(),
-          MachineProgramSessionProvider(),
-          MachineDigitalProgramSessionProvider()
-        ])
-      ],
-      // The guard follows every process it may guard, so that they have registered their state.
-      closingCapabilities: [SessionProviderCapability([EnclosureGuardSessionProvider()])],
-      panels: [DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)],
-      placements: [
-        "cnc" => PanelDockPlacement(simulateOrder: 30,
-          showNeighbours: ["mission", "machine-control", "inspector", "sensors"], menuCommandName: "cnc", menuOrder: 80)
-      ],
-      registerPanels: (_workspace, contents, host) -> {
-        contents.push(DockPanelContent.observing("cnc", _ -> {
-          final simulation = host.extensions.get(SimulationHostServices.HOST)?.simulation;
-          if (simulation == null) {
-            return haxeon.ui.widgets.text.Text("CNC panel is unavailable for this host.");
-          }
-          final printer = printerOf(host);
-          if (printer == null) return resolvePanel(host).build(simulation, host.themeTokens());
-          final _ = printer.revision;
-          final link = printer.link;
-          final hasPrinter = link.active() || link.error != null || link.errorMessage() != null;
-          return resolvePanel(host).build(simulation,
-            host.themeTokens(),
-            hasPrinter ? link.summary() : null,
-            hasPrinter ? link : null,
-            () -> {
-              printer.revision++;
-              host.invalidateView();
-            });
-        }));
-      },
-        onFrameUpdate: host -> {
+      ]), (commands, host) -> {
+        registerConfirmation(host);
+        MachiningCommands.register(commands, host);
+      }, {contributed: contributed,
+        kinds: [stockKind],
+        // In build order: sheets before tools.
+        capabilities: [
+          SessionProviderCapability([
+            SheetStockSessionProvider(),
+            CncSessionProvider(),
+            PressBrakeSessionProvider(),
+            PrintSessionProvider(),
+            WireCutSessionProvider(),
+            MachineProgramSessionProvider(),
+            MachineDigitalProgramSessionProvider()
+          ])
+        ],
+        // The guard follows every process it may guard, so that they have registered their state.
+        closingCapabilities: [SessionProviderCapability([EnclosureGuardSessionProvider()])],
+        panels: [DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)],
+        placements: [
+          "cnc" => PanelDockPlacement(simulateOrder: 30,
+            showNeighbours: ["mission", "machine-control", "inspector", "sensors"], menuCommandName: "cnc",
+            menuOrder: 80)
+        ],
+        registerPanels: (_workspace, contents, host) -> {
+          contents.push(DockPanelContent.observing("cnc", _ -> {
+            final simulation = host.extensions.get(SimulationHostServices.HOST)?.simulation;
+            if (simulation == null) {
+              return haxeon.ui.widgets.text.Text("CNC panel is unavailable for this host.");
+            }
+            final printer = printerOf(host);
+            if (printer == null) return resolvePanel(host).build(simulation, host.themeTokens());
+            final _ = printer.revision;
+            final link = printer.link;
+            final hasPrinter = link.active() || link.error != null || link.errorMessage() != null;
+            return resolvePanel(host).build(simulation,
+              host.themeTokens(),
+              hasPrinter ? link.summary() : null,
+              hasPrinter ? link : null,
+              () -> {
+                printer.revision++;
+                host.invalidateView();
+              });
+          }));
+        },
+          onFrameUpdate: host -> {
+      existingPrinter(host)?.poll();
       if (!host.workspace.isOpen("cnc")) return;
       final machine = host.extensions.get(SimulationHostServices.HOST);
       if (machine != null) resolvePanel(host).update(machine.simulation, machine.machineDocument);
     }
+    });
+  }
+
+  static function registerConfirmation(host:WorkbenchHost):Void {
+    final dialogs = host.extensions.get(HostServices.CONFIRMATION);
+    if (dialogs == null) return;
+    dialogs.registerProvider("cnc.printer", () -> {
+      final printer = existingPrinter(host);
+      if (printer == null) return null;
+      final _ = printer.revision;
+      final asked = printer.link.confirmation;
+      if (asked == null) return null;
+      return HostConfirmationRequest(asked.title, asked.detail, asked.confirmLabel, "Go back", () -> {
+        printer.link.confirm();
+        printer.reportedConfirmation = printer.link.confirmation;
+        printer.revision++;
+        host.invalidateView();
+      }, () -> {
+        printer.link.dismissConfirmation();
+        printer.reportedConfirmation = null;
+        printer.revision++;
+        host.invalidateView();
+      });
     });
   }
 }

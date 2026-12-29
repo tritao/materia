@@ -7,6 +7,7 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
+import materia.machine.ui.ProcessJobDecoder;
 import materia.project.scene.RepositoryFiles;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.MissionController;
@@ -128,11 +129,13 @@ class MillMissionTests {
     if (!OptionalAssets.requireVallder("MillMissionTests")) return;
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
+    ProcessJobDecoder.register();
     for (id in ["small", "compact-vmc"]) {
       final scene = id == "small" ? BenchMillSceneFixture.loadSmall() : BenchMillSceneFixture.loadCompactVmc();
       println(id + " source loaded");
       _ = std.io.Stdio.stdout().flush();
-      check(scene.cncJob != null && scene.cncJob.mission != null, "machining mission survives artifact loading");
+      final cncJob = ProcessJobDecoder.cncJob(scene);
+      check(cncJob != null && cncJob.mission != null, "machining mission survives artifact loading");
       final session = ProjectDocumentSession(false);
       final simulation = ApplicationSimulation(RobotWorld());
       // This test exercises CNC motion and stock removal, not physical contact qualification.

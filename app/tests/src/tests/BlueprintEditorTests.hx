@@ -1,5 +1,6 @@
 package tests;
 
+import materia.sim.blueprint.ui.AssemblyWorkbench;
 import materia.sim.ui.SensorConfiguration;
 import app.core.testing.ContextView;
 import app.EditorApp;
@@ -3604,7 +3605,7 @@ assembly "Locked Drive Cell" {
         null, {projectPath: cncProjectPath});
       defer editor.dispose();
 
-      final model = editor.panels.designVariantModel;
+      final model = AssemblyWorkbench.designVariantModel(editor);
       check(editor.workspace.isOpen("project-variants"),
         "project-variants dock opens automatically for a project with declared variants");
       check(model.snapshot().activeVariantId == "mount-plate" && model.snapshot().jobCards.length == 1,

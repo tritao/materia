@@ -1,4 +1,4 @@
-package materia.component.commands;
+package materia.extensions;
 
 import materia.cad.Shape;
 import materia.cad.parametric.BlueprintCompiler;
@@ -6,7 +6,7 @@ import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.threads.Threads;
 import materia.component.Blueprint.BlueprintPose;
 import materia.component.ComponentRegistry;
-import materia.component.commands.StandardFastenerBlueprints.StandardFastenerSize;
+import materia.extensions.StandardFastenerBlueprints.StandardFastenerSize;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ComponentAssembly.InsertComponentOptions;

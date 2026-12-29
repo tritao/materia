@@ -712,7 +712,6 @@ class MateriaProjectRunner {
       recipeDocument = generated.recipeDocument,
       recipeDiagnostics = generated.recipeDiagnostics,
       robotMotions = generated.robotMotions,
-      cncJob = generated.cncJob,
       mobileBase = generated.mobileBase,
       missions = generated.missions,
       robotTools = generated.robotTools,
@@ -721,7 +720,7 @@ class MateriaProjectRunner {
       controllers = generated.controllers,
       signals = generated.signals,
       extensions = generated.extensions,
-      printJob = generated.printJob
+      processJobs = generated.processJobs
     };
   }
 

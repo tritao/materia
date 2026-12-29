@@ -15,9 +15,12 @@ class ProcessJobCapabilities {
   /** Attaches any generated CNC, printing, or hot-wire job carried by `generated`. */
   public static function attachGenerated(attach:(String, ExtensionCapability) -> Void,
       generated:GeneratedAssemblyScene):Void {
-    if (generated.cncJob != null) attach(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
-    if (generated.printJob != null) attach(PrintJobCapability.KIND, PrintJobCapability(generated.printJob));
-    if (generated.wireJob != null) attach(WireCutJobCapability.KIND, WireCutJobCapability(generated.wireJob));
+    final cnc = ProcessJobDecoder.cncJob(generated);
+    if (cnc != null) attach(CncJobCapability.KIND, CncJobCapability(cnc));
+    final printing = ProcessJobDecoder.printJob(generated);
+    if (printing != null) attach(PrintJobCapability.KIND, PrintJobCapability(printing));
+    final wire = ProcessJobDecoder.wireJob(generated);
+    if (wire != null) attach(WireCutJobCapability.KIND, WireCutJobCapability(wire));
   }
 }
 

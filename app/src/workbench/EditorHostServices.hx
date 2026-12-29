@@ -6,10 +6,14 @@ import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import app.EditorApp;
 import app.chrome.ProjectBrowserPanel;
 import app.core.workbench.HostServices;
+import app.core.workbench.HostServices.ConfirmationDialogService;
 import app.core.workbench.HostServices.DocumentTabsHostService;
+import app.core.workbench.HostServices.HostConfirmationRequest;
 import app.project.TabSessionController;
 import app.session.EditorHostRuntime;
 import materia.sim.ui.FidelityPanel.FidelityPreviewCursorState;
+import materia.project.LiveDisplay.LiveJog;
+import materia.sim.ui.LiveControls;
 import materia.sim.ui.SensorPanel.ScriptOwnershipSurface;
 import materia.sim.ui.SensorPanel.SensorPresentationSnapshot;
 import std.bytes.Bytes;
@@ -36,6 +40,7 @@ import materia.sim.ui.SimulationControlSurface;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.sim.ui.SimulationControlSurface.SimulationFrameSummary;
 import materia.sim.ui.SimulationHostService;
+import materia.sim.ui.SimulationHostService.RuntimePreviewStep;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SimulationHostService.SimulationTransportHost;
 
@@ -54,6 +59,7 @@ class EditorHostServices {
     slots.set<ViewportHostService>(HostServices.VIEWPORT, shell);
     slots.set<InspectorHostService>(HostServices.INSPECTOR, shell);
     slots.set(HostServices.CATALOG, app.catalogBrowser);
+    slots.set<ConfirmationDialogService>(HostServices.CONFIRMATION, ConfirmationDialogHost());
     final documents = DocumentServices(app);
     slots.set<CadHostService>(CadHostServices.HOST, documents);
     slots.set<BlueprintHostService>(BlueprintHostServices.HOST,
@@ -182,5 +188,39 @@ private class SimulationServices implements SimulationHostService implements Sim
   public function simulatedCameraStatus(id:String):String {
     final cameras = app.simulation.simulatedCameras();
     return cameras == null ? "Not simulated" : cameras.status(id);
+  }
+  public function requestFrame():Void {
+    app.hostContext?.requestFrame();
+  }
+  public function advanceRuntimePreview(step:RuntimePreviewStep):Bool return step.advance(app.scene.simulated);
+  public function takeLiveDisplayNotices():Array<String> return app.scene.takeLiveDisplayNotices();
+  public function hasLiveDisplays():Bool return app.scene.hasLiveDisplays();
+  public function advanceLiveDisplays(controls:LiveControls):Bool return app.scene.advanceLiveDisplays(controls);
+  public function takeLiveJogs():Array<LiveJog> return app.scene.takeLiveJogs();
+  public function applyLiveJogs(jogs:Array<LiveJog>):Void app.session.applyLiveJogs(jogs);
+}
+
+/** Collects generic modal confirmation providers registered by workbenches for the shell dialog layer. */
+private class ConfirmationDialogHost implements ConfirmationDialogService {
+  final providers:Array<{key:String, provider:() -> Null<HostConfirmationRequest>}> = [];
+
+  public function new() {}
+
+  public function registerProvider(key:String, escaping provider:() -> Null<HostConfirmationRequest>):Void {
+    for (i in 0...providers.length) {
+      if (providers[i].key == key) {
+        providers[i] = {key: key, provider: provider};
+        return;
+      }
+    }
+    providers.push({key: key, provider: provider});
+  }
+
+  public function pendingConfirmation():Null<HostConfirmationRequest> {
+    for (entry in providers) {
+      final asked = entry.provider();
+      if (asked != null) return asked;
+    }
+    return null;
   }
 }

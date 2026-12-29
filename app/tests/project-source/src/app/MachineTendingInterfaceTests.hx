@@ -27,6 +27,7 @@ import materia.machine.fluid.pneumatic.AirSupply;
 import materia.machine.robotics.ArmGripperTool;
 import materia.machine.robotics.DualArmGripperTool;
 import materia.machine.testing.RobotArmFixture;
+import materia.machine.ui.ProcessJobDecoder;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.CellSignals;
 import materia.process.session.MissionAlarmClassifier;
@@ -214,7 +215,7 @@ class MachineTendingInterfaceTests {
     check(crossControllerWriteRejected, "a robot mission cannot write an output owned by the CNC cabinet");
     // This scenario isolates cabinet outputs, physical valves and belt refresh when no CNC player
     // owns the spindle; the full physical cut is covered by checkTendingRobotInterface.
-    generated.cncJob = null;
+    ProcessJobDecoder.setCncJob(generated, null);
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());

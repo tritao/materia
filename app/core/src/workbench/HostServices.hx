@@ -62,6 +62,24 @@ interface DocumentTabsHostService {
   public function eventPump():Null<EventPump>;
 }
 
+/** A modal confirmation requested by a workbench, displayed by the shell over the workspace. */
+struct HostConfirmationRequest {
+  public final title:String;
+  public final detail:String;
+  public final confirmLabel:String;
+  public final dismissLabel:String;
+  public final onConfirm:() -> Void;
+  public final onDismiss:() -> Void;
+}
+
+/** Lets workbenches contribute a generic modal confirmation dialog without coupling shell menus to domain state. */
+interface ConfirmationDialogService {
+  /** Registers or replaces a provider returning the confirmation to show now, or null. */
+  public function registerProvider(key:String, escaping provider:() -> Null<HostConfirmationRequest>):Void;
+  /** The first pending confirmation from registered providers, or null. */
+  public function pendingConfirmation():Null<HostConfirmationRequest>;
+}
+
 /**
  * Slots of `WorkbenchHost.extensions` for the shell services several workbenches share. A host registers them once,
  * before any workbench command or panel; a workbench reads them where it needs them and does without an absent one.
@@ -83,4 +101,7 @@ class HostServices {
     raw -> raw as? DocumentTabsHostService);
   /** The host's catalog browser itself, to which workbenches add their sources. */
   public static final CATALOG = ExtensionKey<CatalogBrowser>("host.catalog", raw -> raw as? CatalogBrowser);
+  /** Generic modal confirmation dialog requests contributed by workbenches. */
+  public static final CONFIRMATION = ExtensionKey<ConfirmationDialogService>("host.confirmation-dialog",
+    raw -> raw as? ConfirmationDialogService);
 }

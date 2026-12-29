@@ -30,9 +30,9 @@ import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.overlays.Dialog;
 import haxeon.ui.widgets.overlays.Menu;
 import haxeon.ui.widgets.overlays.Menu.MenuItem;
+import app.core.workbench.HostServices;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import materia.machine.ui.CncWorkbench;
 
 /** The editor's menus, popups and dialogs: everything that opens over the workspace. */
 class EditorMenus {
@@ -376,31 +376,21 @@ class EditorMenus {
   }
 
   public static function makeDocumentDialog(app:EditorApp):Null<View> {
-    final printer = CncWorkbench.existingPrinter(app);
-    if (printer != null) {
-      final _ = printer.revision;
-      final asked = printer.link.confirmation;
-      if (asked != null && !app.documents.needsConfirmation() && !app.documents.needsTrustConfirmation()
-        && app.documents.error == null) {
-        final close = () -> {
-          printer.link.dismissConfirmation();
-          printer.reportedConfirmation = null;
-          printer.revision++;
-          app.invalidateView();
-        };
+    if (!app.documents.needsConfirmation() && !app.documents.needsTrustConfirmation() && app.documents.error == null) {
+      final asked = app.extensions.get(HostServices.CONFIRMATION)?.pendingConfirmation();
+      if (asked != null) {
         final body = LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = Insets(16, 16, 16, 16)};
-        return Dialog(asked.title, Column([Keyed("message", Text(asked.detail)),
-          Keyed("buttons", Row([Keyed("dismiss", Button("Go back", null, close)),
-          Keyed("confirm", Button(asked.confirmLabel, null, () -> {
-            printer.link.confirm();
-            printer.reportedConfirmation = printer.link.confirmation;
-            printer.revision++;
-            app.invalidateView();
-          }, null, ButtonVariant.Primary))]))], body), close, 520.0, dismissOnOutside: false);
+        return Dialog(asked.title, Column([
+          Keyed("message", Text(asked.detail)),
+          Keyed("buttons", Row([
+            Keyed("dismiss", Button(asked.dismissLabel, null, asked.onDismiss)),
+            Keyed("confirm", Button(asked.confirmLabel, null, asked.onConfirm, null, ButtonVariant.Primary))
+          ]))
+        ],
+          body), asked.onDismiss, 520.0, dismissOnOutside: false);
       }
-    }
-    if (!app.documents.needsConfirmation() && !app.documents.needsTrustConfirmation() && app.documents.error == null)
       return app.tabs.pendingTab == null ? null : makeTabSwitchDialog(app);
+    }
     final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = Insets(16, 16, 16, 16)};
     final buttons:Array<Keyed> = [];
     var title = "Unsaved changes";

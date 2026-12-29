@@ -36,7 +36,6 @@ class SimulationHostState implements Observable {
   @:unobservable public var annotationPreviewKey:String = "";
   @:unobservable public var annotationPreview:Array<ViewportRobotAnnotation> = [];
   public var reportedMissionFailure:Null<String> = null;
-  @:unobservable public var reportedLaserFailure:Null<String> = null;
 
   public function new() {}
 

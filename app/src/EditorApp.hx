@@ -58,7 +58,9 @@ import app.session.EditorSessionManager;
 import app.session.EditorSessionManager.FileDockWorkspacePersistence;
 import app.viewport.PresentationViewportController;
 import app.workbench.EditorHostServices;
-import app.workbench.EditorPanelHosts;
+import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
+import materia.sim.ui.MissionController;
+import materia.sim.ui.SimulationWorkbench;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
@@ -149,11 +151,6 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   internal var statusCopiedAt:Float = -100.0;
   public final ui:UiContext;
   public final extensions = ExtensionMap();
-  /** The editor as each domain panel sees it. */
-  public var panels:EditorPanelHosts {
-    get return panelsValue ?? throw "The editor's panel hosts are not built yet";
-  }
-  var panelsValue:Null<EditorPanelHosts> = null;
   internal var appearance:EditorAppearance;
   public final commands:CommandRegistry;
   public final workspace:DockWorkspaceModel;
@@ -200,7 +197,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
 
   public function openGeometryPreview():Void {
     if (simulation.isActive()) throw "Stop the current simulation before opening geometry preview";
-    EditorPanelHosts.commitMachineGesture(this);
+    SimulationWorkbench.existingMachineControlPanel(this)?.commitGesture();
     simState.openGeometryPreview(session, scene, simulation.timestep, log);
     enterSimulationMode();
   }
@@ -412,7 +409,6 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     this.hostContext = hostContext;
     var renderRoot:() -> View = () -> Text("");
     root = TrackedScope("editor", () -> renderRoot());
-    EditorPanelHosts.registerHardwareDrivers();
     hxonWatcher = HxonFileWatcher(() -> {
       final events = hostContext?.events;
       if (events != null) events.post(() -> {});
@@ -473,8 +469,8 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     projectVariants = ProjectVariantController(session,
       simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked(),
       () -> hostContext?.events);
-    missionController = EditorPanelHosts.createMissionController(session, simulation, () -> onInvalidateView(),
-      id -> onMissionSelect(id));
+    missionController = MissionController(session.surfaces.machine, simulation, () -> onInvalidateView(),
+      id -> onMissionSelect(id), CncJobCapability.of);
     treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
       WorkbenchDomains.active(session.workbenches(), session)?.hierarchyProvider(session));
     workspace = EditorSessionManager.createWorkspaceModel(plugins);
@@ -496,7 +492,6 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
       scene.selectTreeKey(session.assemblySceneId(id));
       invalidateView();
     };
-    panelsValue = EditorPanelHosts(this);
     EditorHostServices.register(this);
     EditorSessionManager.initializeHost(this, {
       deferredProject: initial.deferredProject,

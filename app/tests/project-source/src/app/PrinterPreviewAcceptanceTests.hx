@@ -11,6 +11,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
 import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
+import materia.machine.ui.ProcessJobDecoder;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.SimulationFidelity;
@@ -37,7 +38,7 @@ class PrinterPreviewAcceptanceTests {
 
   public static function run(root:String):Void {
     final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
-    final job = generated.printJob;
+    final job = ProcessJobDecoder.printJob(generated);
     if (job == null) throw "Printer fixture has no print job";
     // A short test program, preserving the generated machine/drive data.
     job.source =

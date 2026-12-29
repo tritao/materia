@@ -3,9 +3,20 @@ package materia.human.ui;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution;
 import materia.human.sim.WorkforceSessionProvider;
+import materia.process.session.SessionRuntimeGeometry;
 import materia.sim.ui.SessionProviderCapability;
+import materia.sim.ui.SimulationHostService.RuntimePreviewStep;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
+
+private class CharacterPreviewStep implements RuntimePreviewStep {
+  public function new(final host:WorkbenchHost) {}
+
+  public function advance(scene:SessionRuntimeGeometry):Bool
+    return HumanLaunchContributor.advancePreview(host, scene);
+}
 
 /** Human workers in scenes and in the `simulation` workbench. */
 class HumanEditorExtension implements EditorExtension {
@@ -26,7 +37,13 @@ class HumanEditorExtension implements EditorExtension {
     ],
     registerCommands: HumanWorkerCommands.register,
     kinds: [workerKind],
-    capabilities: [SessionProviderCapability([WorkforceSessionProvider()])]))
-    .withRenderContributor(() -> HumanWorkerRenderContributor())
-    .withLaunchContributor(HumanLaunchContributor());
+    capabilities: [SessionProviderCapability([WorkforceSessionProvider()])],
+    onFrameUpdate: host -> {
+      final service = host.extensions.get(SimulationHostServices.HOST);
+      if (service != null && service.advanceRuntimePreview(CharacterPreviewStep(host))) {
+        service.requestFrame();
+      }
+    }))
+      .withRenderContributor(() -> HumanWorkerRenderContributor())
+      .withLaunchContributor(HumanLaunchContributor());
 }

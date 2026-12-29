@@ -1,9 +1,9 @@
 package tests;
 
 import app.Present;
-import app.headless.ProjectArtifactLoader;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
+import materia.machine.ui.ProcessJobDecoder;
 import materia.project.SceneArtifact;
 import materia.project.scene.ProjectScenePreparation;
 import materia.toolpath.machining.MachiningArtifact;
@@ -75,7 +75,7 @@ class SheetMachiningTests {
     };
     MachiningArtifact.attach(artifact, job);
     var requested = "";
-    final loaded = @:privateAccess ProjectArtifactLoader.machiningJob(artifact, [], 0.001, p -> {
+    final loaded = ProcessJobDecoder.machiningJob(artifact, [], 0.001, p -> {
       requested = p;
       return source;
     });

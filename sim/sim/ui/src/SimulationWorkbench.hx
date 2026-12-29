@@ -5,6 +5,7 @@ import materia.sim.ui.MachineControlPanel.MachineControlHosts;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution.DockRegion;
@@ -31,6 +32,15 @@ import materia.process.session.SimulatedToolsSessionProvider;
 import materia.sim.ui.MachineCapabilities.MachineControlCapability;
 import materia.sim.ui.MachineCapabilities.MachineGuardCapability;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
+
+/** Tracks per-host runtime diagnostics reported by `SimulationWorkbench.onFrameUpdate`. */
+private class SimulationMonitor {
+  public static final HOST_KEY = ExtensionKey<SimulationMonitor>("simulation.monitor",
+    raw -> raw as? SimulationMonitor);
+  public var reportedLaserFailure:Null<String> = null;
+
+  public function new() {}
+}
 
 /** Simulation workbench: robots, tools, missions, sensors, telemetry, and manual machine axis controls. */
 class SimulationWorkbench {
@@ -157,6 +167,23 @@ class SimulationWorkbench {
       existingMachineControlPanel(host)?.cancelGesture();
     },
       onFrameUpdate: host -> {
+      final service = serviceOf(host);
+      if (service != null) {
+        final monitor = host.extensions.getOrCreate(SimulationMonitor.HOST_KEY, () -> SimulationMonitor());
+        final laser = laserFailure(service.simulation);
+        if (laser != monitor.reportedLaserFailure) {
+          monitor.reportedLaserFailure = laser;
+          if (laser != null) host.reportFailure("Laser profiler: " + laser);
+        }
+        for (text in service.takeLiveDisplayNotices()) host.log(text);
+        if (service.hasLiveDisplays()
+          && service.advanceLiveDisplays(LiveControls(MachineControlModel.axes(service.machineDocument),
+          host.isSimulationStopping() ? null : LiveControls.simulated(service.simulation)))) {
+          service.requestFrame();
+        }
+        final jogs = service.takeLiveJogs();
+        if (jogs.length > 0) service.applyLiveJogs(jogs);
+      }
       final machine = MachineControlHosts.of(host);
       if (machine != null) {
         final machineOpen = host.workspace.isOpen("machine-control");
@@ -165,7 +192,7 @@ class SimulationWorkbench {
         existingMachineControlPanel(host)?.updateLive(machine, machineOpen);
       }
       if (host.workspace.isOpen("mission")) {
-        final controller = serviceOf(host)?.missionController;
+        final controller = service?.missionController;
         if (controller != null) MissionPanel.of(host).update(controller);
       }
     }

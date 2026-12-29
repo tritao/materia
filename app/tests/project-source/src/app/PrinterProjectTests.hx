@@ -19,6 +19,7 @@ import materia.machine.printing.KlipperConfig;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
 import materia.machine.ui.PrinterMirror;
 import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
+import materia.machine.ui.ProcessJobDecoder;
 import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import materia.process.moonraker.MoonrakerStatus;
 import materia.process.moonraker.PrinterLink;
@@ -109,7 +110,7 @@ class PrinterProjectTests {
         frequencies.push(Math.sqrt(at.stiffness / at.mass) / (2 * Math.PI));
       }
       check(high.stiffness > low.stiffness * 1.001, "moving belt spans must change stiffness over travel");
-      final job = generated.printJob;
+      final job = ProcessJobDecoder.printJob(generated);
       if (job == null || job.shaping == null) throw "The printer needs its derived fixed band tuning";
       final tune = [for (shaper in job.shaping) if (shaper.axis == axis) shaper][0];
       final fixed = materia.motion.trajectory.InputShaper.named(tune.kind, tune.frequency, tune.damping);
@@ -957,7 +958,7 @@ class PrinterProjectTests {
     ];
     for (variant in variants) {
       final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
-      final job = generated.printJob;
+      final job = ProcessJobDecoder.printJob(generated);
       if (job == null || job.shaping == null) throw "the printer example states no input shapers";
       if (!variant.shaped) job.shaping = null;
       else for (shaper in job.shaping) shaper.frequency *= variant.detune;

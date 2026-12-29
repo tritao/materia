@@ -3,6 +3,7 @@ package tests;
 import app.EditorApp;
 import app.Present;
 import haxeon.ui.FontCollection;
+import materia.human.ui.HumanLaunchContributor;
 import materia.sim.SimSession;
 import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.TwoRobotSetupScript;
@@ -30,7 +31,8 @@ class HumanSimulationTests {
     fonts.add(requirePath(TestPaths.font()));
     final editor = EditorApp(fonts, directory + "/workspace.json", null,
       {setupScript: TwoRobotSetupScript.REFERENCE});
-    editor.panels.enableCharacterPreview(requirePath(TestPaths.of("sim/anim/assets/quaternius/worker.glb")));
+    HumanLaunchContributor.enableCharacterPreview(editor,
+      requirePath(TestPaths.of("sim/anim/assets/quaternius/worker.glb")));
     editor.tick();
     check(editor.simulation.pending(SensorConfiguration.of(editor.session), editor.scene),
       "a new person requires a rebuild");

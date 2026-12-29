@@ -22,6 +22,7 @@ import materia.cad.modeling.AssemblyState;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.testing.CncRouterPreviewFixture;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
+import materia.machine.ui.ProcessJobDecoder;
 import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import materia.process.session.AssemblyRobot;
 import materia.project.RobotMotionTrack;
@@ -428,7 +429,7 @@ class MachiningProjectTests {
       }
     }
     checkMillBrake(model);
-    final job = generated.cncJob;
+    final job = ProcessJobDecoder.cncJob(generated);
     if (job == null) throw "Mill project has no CNC job";
     final axisNames = job.axes;
     final axes = [for (joint in model.joints) if (axisNames.contains('${joint.id}')) joint];
@@ -469,8 +470,7 @@ class MachiningProjectTests {
       cellControllers: generated.controllers,
       cellSignals: generated.signals
     });
-    if (generated.cncJob != null)
-      _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
+    _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(job));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.setTimestep(dt);
     try {
@@ -574,7 +574,7 @@ class MachiningProjectTests {
    */
   public static function checkDrillTap(_root:String, dt:Float = 0.01):Void {
     final generated = BenchMillSceneFixture.loadDrillTap();
-    final job = generated.cncJob;
+    final job = ProcessJobDecoder.cncJob(generated);
     if (job == null) throw "Drill-tap project has no CNC job";
     check(job.rotaryAxis == "fourthAxis/A", "drill-tap job indexes the 4th axis");
     final session = ProjectDocumentSession(false);
@@ -597,8 +597,7 @@ class MachiningProjectTests {
       cellControllers: generated.controllers,
       cellSignals: generated.signals
     });
-    if (generated.cncJob != null)
-      _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
+    _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(job));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.setTimestep(dt);
     defer {
@@ -703,8 +702,8 @@ class MachiningProjectTests {
     final prismatic = [for (joint in model.joints) if (joint.type == JointType.Prismatic
       && !'${joint.id}'.contains("/cover")) '${joint.id}'];
     check(prismatic.length == 5, "enclosed project retains three mill axes, door and jaw: " + prismatic.join(", "));
-    check(generated.cncJob != null
-      && generated.cncJob.mission != null && generated.cncJob.mission.id == "bearing-block" && !generated.cncJob.loop,
+    final cncJob = ProcessJobDecoder.cncJob(generated);
+    check(cncJob != null && cncJob.mission != null && cncJob.mission.id == "bearing-block" && !cncJob.loop,
       "enclosed mill exports a named, finite bearing-block mission");
     final state = AssemblyState(definition);
     final opening = state.worldConnector("chipTray", "doorOpening");
@@ -732,8 +731,8 @@ class MachiningProjectTests {
       cellControllers: generated.controllers,
       cellSignals: generated.signals
     });
-    if (generated.cncJob != null)
-      _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
+    if (cncJob != null)
+      _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(cncJob));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     {
       defer {
@@ -775,7 +774,7 @@ class MachiningProjectTests {
       && term.follower == "mill/screwX-turn") term];
     check(relations.length == 1, "saved mill tracks use the exported screw relation");
     final relation = relations[0];
-    generated.cncJob = null;
+    ProcessJobDecoder.setCncJob(generated, null);
     generated.robotMotions = [
       RobotMotionTrack(identity,
         0,
@@ -1190,7 +1189,7 @@ class MachiningProjectTests {
         '$kind axis ${joint.id} travel is in metres, got $travel');
       check(joint.limits.overtravel > 0, '$kind axis ${joint.id} carries its overtravel');
     }
-    final job = generated.cncJob;
+    final job = ProcessJobDecoder.cncJob(generated);
     final controller = job?.controller;
     if (controller == null) throw "the router names the controller its steppers are wired to";
     // Each axis respects all its installed motor/driver channels and screw limits.
@@ -1273,8 +1272,9 @@ class MachiningProjectTests {
       recipeText: generated.recipeDocument,
       motions: generated.robotMotions
     });
-    if (generated.cncJob != null)
-      _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
+    final cncJob = ProcessJobDecoder.cncJob(generated);
+    if (cncJob != null)
+      _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(cncJob));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the router builds in the shared simulation: " + simulation.error);
@@ -1460,8 +1460,9 @@ class MachiningProjectTests {
       recipeText: generated.recipeDocument,
       motions: generated.robotMotions
     });
-    if (generated.cncJob != null)
-      _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(generated.cncJob));
+    final cncJob = ProcessJobDecoder.cncJob(generated);
+    if (cncJob != null)
+      _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(cncJob));
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
       "the router builds: " + simulation.error);
