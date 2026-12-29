@@ -48,7 +48,7 @@ interface CliDocumentHandler {
   function inspect(args:CliDocumentArgs, _session:McpSession):Result<String, String>
     return Err('Unsupported file type for inspect: "${args.path}"');
   function render(args:CliDocumentArgs, _session:McpSession):Result<String, String>
-    return Err('render requires a .part.hxon or .assembly.hxon path (got "${args.path}")');
+    return Err('render requires a .part.hxon, .assembly.hxon, .mtrg, .site.hxon, or building .hxon path (got "${args.path}")');
   function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String>
     return Err('Unsupported file type for export: "${args.path}"');
 }
@@ -233,6 +233,8 @@ class CliJson {
       }
       backend = norm;
     }
+    final perspective:Null<Bool> = flags.exists("perspective") ? true : null;
+    final showGrid:Null<Bool> = flags.exists("grid") ? true : null;
     return Ok({
       width: width,
       height: height,
@@ -244,7 +246,9 @@ class CliJson {
       showEdges: showEdges,
       showAxes: showAxes,
       background: background,
-      backend: backend
+      backend: backend,
+      perspective: perspective,
+      showGrid: showGrid
     });
   }
 

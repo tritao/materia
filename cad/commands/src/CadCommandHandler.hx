@@ -311,7 +311,8 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     if (format != "png_views"
       && (request.views != null || request.azimuthDeg != null || request.elevationDeg != null
       || request.sectionAxis != null || request.sectionOffsetMm != null || request.showEdges != null
-      || request.background != null || request.backend != null)) {
+      || request.background != null || request.backend != null || request.perspective != null
+      || request.showGrid != null)) {
       return Err(CadCommandError("invalid_input", 'Format $format does not take shaded PNG render options'));
     }
     if (format == "flat_dxf" && request.body != null)
@@ -338,7 +339,9 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
         sectionOffsetMm: request.sectionOffsetMm,
         showEdges: request.showEdges ?? true,
         background: request.background ?? "light",
-        backend: request.backend
+        backend: request.backend,
+        perspective: request.perspective,
+        showGrid: request.showGrid
       }, request.body);
       try writeExport(path, rendered.png);
       final size = switch Files.metadata(path) {

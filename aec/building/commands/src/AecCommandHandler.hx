@@ -28,6 +28,9 @@ import materia.framing.ConnectionAudit;
 import materia.framing.ManufacturingAudit;
 import materia.framing.ResolvedFraming;
 import haxeon.mcp.CommandError;
+import materia.image.ShadedMeshRenderer;
+import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
+import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.project.HxonInput;
 import std.fs.Files;
 import std.fs.Path;
@@ -35,9 +38,13 @@ import std.text.StringBuilder;
 import std.time.DateTime;
 import materia.supply.SupplyPlan;
 
-/** Headless AEC verification, budgeting, sheet export, and multi-building site command handler. */
+/** Headless AEC verification, budgeting, sheet export, shaded rendering, and multi-building site command handler. */
 class AecCommandHandler implements AecCommandService {
-  public function new() {}
+  final renderBackend:Null<ShadedMeshRenderBackend>;
+
+  public function new(?renderBackend:ShadedMeshRenderBackend) {
+    this.renderBackend = renderBackend;
+  }
 
   public function checkHouse(request:AecCheckHouseRequest):Result<AecCheckHouseResult, CommandError> {
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
@@ -439,6 +446,47 @@ class AecCommandHandler implements AecCommandService {
   public function verify(request:AecVerifyRequest):Result<AecVerifyResult, CommandError>
     return AecVerificationGate.verify(request);
 
+  public function render(request:AecRenderRequest):Result<AecRenderResult, CommandError> {
+    final isSite = AecDocumentLoader.isSiteInput(request.path, request.source);
+    final kind = isSite ? "site" : "building";
+    var targetId = "";
+    var targetLabel = "";
+    final items = if (isSite) {
+      final doc = try AecDocumentLoader.site(request.path, request.source, request.source_path);
+      targetId = doc.site.id;
+      targetLabel = doc.site.label;
+      AecSceneRender.siteToShadedItems(doc, request.include_framing ?? false, request.include_services ?? false);
+    } else {
+      final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
+      targetId = plan.building.id;
+      targetLabel = plan.building.label;
+      AecSceneRender.planToShadedItems(plan, request.include_framing ?? true, request.include_services ?? true);
+    };
+    final opts:ShadedRenderOptions = {
+      width: request.width,
+      height: request.height,
+      views: request.views,
+      azimuthDeg: request.azimuth_deg,
+      elevationDeg: request.elevation_deg,
+      sectionAxis: request.section_axis,
+      sectionOffsetMm: request.section_offset_mm,
+      showEdges: request.show_edges,
+      showAxes: request.show_axes,
+      perspective: request.perspective,
+      showGrid: request.show_grid,
+      background: request.background,
+      backend: request.backend
+    };
+    final rendered = try ShadedMeshRenderer.renderWithBackend(items, opts, renderBackend)
+      .mapErr(msg -> CommandError("render_failed", msg));
+    _ = try ensureParentDir(request.output_path);
+    if (Files.writeAtomic(request.output_path, rendered.png) is Err(error)) {
+      return Err(CommandError("io_failed", 'Cannot write "${request.output_path}": ${error.describe()}'));
+    }
+    return Ok(AecRenderResult(kind, targetId, targetLabel, request.output_path, rendered.width, rendered.height,
+      rendered.png.length, rendered.views, rendered.triangleCount, rendered.bodyCount));
+  }
+
   static function analyzeMillwork(plan:Plan):Result<materia.building.BuildingMillwork.BuildingMillworkReport, String> {
     try {
       return Ok(BuildingMillwork.analyze(plan));
@@ -471,9 +519,20 @@ class AecCommandHandler implements AecCommandService {
     };
   }
 
-  static function ensureDir(dir:String):Result<Void, CommandError>
-    return Files.createDirectory(Path.of(dir))
-      .mapErr(e -> CommandError("io_failed", 'Cannot create directory "$dir": ${e.describe()}'));
+  static function ensureDir(dir:String):Result<Void, CommandError> {
+    if (dir == "" || dir == "." || Files.metadata(dir).isOk()) return Ok();
+    final parent = Path.of(dir).parent();
+    if (parent != null) {
+      final pStr = parent.toString();
+      if (pStr != "" && pStr != dir && !Files.metadata(pStr).isOk()) _ = try ensureDir(pStr);
+    }
+    return switch Files.createDirectory(Path.of(dir)) {
+      case Ok(_): Ok();
+      case Err(e):
+        Files.metadata(dir).isOk()
+          ? Ok() : Err(CommandError("io_failed", 'Cannot create directory "$dir": ${e.describe()}'));
+    };
+  }
 
   static function ensureParentDir(filePath:String):Result<Void, CommandError> {
     final parent = Path.of(filePath).parent();

@@ -11,6 +11,7 @@ import materia.building.commands.AecCommandService.AecExportPackageRequest;
 import materia.building.commands.AecCommandService.AecExportSheetsRequest;
 import materia.building.commands.AecCommandService.AecInspectIfcRequest;
 import materia.building.commands.AecCommandService.AecInspectIfcResult;
+import materia.building.commands.AecCommandService.AecRenderRequest;
 import materia.building.commands.AecCommandService.AecSiteCheckRequest;
 import materia.building.commands.AecCommandService.AecSiteCheckResult;
 import std.fs.Files;
@@ -43,6 +44,21 @@ class SiteCliHandler implements CliDocumentHandler {
   public function inspect(args:CliDocumentArgs, session:McpSession):Result<String, String> {
     final res = try session.aec.siteCheck(AecSiteCheckRequest(args.path, null, null)).mapErr(e -> e.toString());
     return Ok(args.flags.exists("human") ? formatSiteHuman(res) : siteJson(args.path, res));
+  }
+
+  public function render(args:CliDocumentArgs, session:McpSession):Result<String, String> {
+    final outPath = args.flags.get("out") ?? args.flags.get("output");
+    if (outPath == null || outPath == "") return Err("render requires --out <preview.png>");
+    final opts = try CliJson.parseShadedRenderOptions(args.flags);
+    final includeFraming:Null<Bool> = if (args.flags.exists("framing")) true else if (args.flags.exists("no-framing"))
+      false else null;
+    final includeServices:Null<Bool> = if (args.flags.exists("services")) true
+      else if (args.flags.exists("no-services")) false else null;
+    final res = try session.aec.render(AecRenderRequest(outPath, args.path, null, null, opts.width, opts.height,
+      opts.views, opts.azimuthDeg, opts.elevationDeg, opts.sectionAxis, opts.sectionOffsetMm, opts.showEdges,
+      opts.showAxes, opts.perspective, opts.showGrid, opts.background, opts.backend, includeFraming,
+      includeServices)).mapErr(e -> e.toString());
+    return Ok(Json.encode(res));
   }
 
   static function siteJson(path:String, res:AecSiteCheckResult):String {
@@ -229,6 +245,19 @@ class BuildingCliHandler implements CliDocumentHandler {
       JsonField("levels", Integer(summary.levels.length)),
       JsonField("rooms", Integer(rooms.rooms.length))
     ])));
+  }
+
+  public function render(args:CliDocumentArgs, session:McpSession):Result<String, String> {
+    final outPath = args.flags.get("out") ?? args.flags.get("output");
+    if (outPath == null || outPath == "") return Err("render requires --out <preview.png>");
+    final opts = try CliJson.parseShadedRenderOptions(args.flags);
+    final includeFraming:Null<Bool> = args.flags.exists("no-framing") ? false : null;
+    final includeServices:Null<Bool> = args.flags.exists("no-services") ? false : null;
+    final res = try session.aec.render(AecRenderRequest(outPath, args.path, null, null, opts.width, opts.height,
+      opts.views, opts.azimuthDeg, opts.elevationDeg, opts.sectionAxis, opts.sectionOffsetMm, opts.showEdges,
+      opts.showAxes, opts.perspective, opts.showGrid, opts.background, opts.backend, includeFraming,
+      includeServices)).mapErr(e -> e.toString());
+    return Ok(Json.encode(res));
   }
 
   public function exportDocument(args:CliDocumentArgs, session:McpSession):Result<String, String> {

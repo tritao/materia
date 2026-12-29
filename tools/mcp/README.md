@@ -6,7 +6,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | --- | --- | --- |
 | `project.*` | `materia.project.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
 | `arch.*` | `materia.arch.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
-| `aec.*` | `materia.building.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_ifc`, `aec.inspect_ifc`, `aec.export_millwork`, `aec.export_package`, `aec.site_check`, `aec.verify` |
+| `aec.*` | `materia.building.commands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.export_ifc`, `aec.inspect_ifc`, `aec.export_millwork`, `aec.export_package`, `aec.site_check`, `aec.verify`, `aec.render` |
 | `blueprint.*` | `materia.component.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.edit`, `blueprint.export`, `blueprint.sweep_motion` |
 | `cad.*` | `materia.cad.commands.CadCommandService`, `materia.cad.commands.CadDirectCommandService`, `materia.project.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export` (`step`, `stl`, `flat_dxf`, `svg_views`, `png_views`; `path`/`source` or the open part), `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `materia.cad.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
@@ -49,6 +49,7 @@ The `aec.*` commands run headless AEC verification, budgeting, sheet export, and
 - `aec.export_package` (`path` or `source`, `output_dir`, optional `source_path`, optional `catalog_path`, optional `formats`: subset of `"pdf" | "svg" | "dxf" | "ifc"`): builds and saves a full `BuildingPackage` delivery folder (`drawings.pdf`, per-sheet `.pdf` PDF/A-2b, `.svg`, and `.dxf` drawings, pure-data IFC4 STEP `model.ifc`, BOQ/budgets, steel cut lists, House Assembly Manual, schedules, `rules-pt.csv`, and `index.md`). Returns `revision`, `output_dir`, `sheet_count`, `files`, `total_cost_ex_vat`, `total_cost_inc_vat`, `team_total_inc_vat`, `hired_total_inc_vat`, `ok`, `problems`, and `summary`.
 - `aec.site_check` (`path` or `source`, optional `source_path`): loads a multi-building `Site` `.hxon` document via `SiteDocument` and runs `SiteCheck` and `SiteBudget`. Returns `buildings` (`id`, `label`, `x`, `y`, `z`, `yaw`), `problems`, `ok`, `coverage_ratio`, `budget_inc_vat`, and `earthworks`.
 - `aec.verify` (`path` or `source`, optional `source_path`, `catalog_path`, `max_cost` in EUR including VAT, `max_steel_kg`, `strict_warnings`): runs the engineering gate of `materia verify` on a building or a `Site`, told apart by the root block or the `.site.hxon` extension. Returns `passed`, `kind` (`"building"` or `"site"`), `target_id`, `target_label`, `checks` (`name`, `status`: `"pass" | "warn" | "fail" | "skip"`, `summary`, `issues`), `metrics`, and `summary`. A failed check is a result with `passed` false; only a document that does not load, or a wrong argument, is an error.
+- `aec.render` (`path` or `source`, `output_path`, optional `source_path`, `width`, `height`, `views`, `azimuth_deg`, `elevation_deg`, `section_axis`, `section_offset_mm`, `show_edges`, `show_axes`, `perspective`, `show_grid`, `background`, `backend`: `auto|gpu|cpu`, `include_framing`, `include_services`): renders any building `.hxon` or multi-building `Site` `.hxon` to a shaded multi-angle or custom-orbit PNG using `HeadlessSceneRenderer` (with CPU fallback).
 
 The `blueprint.*` commands verify, inspect, edit, export and motion-sweep ADR-006 `ComponentAssembly` `.assembly.hxon` machines headlessly. Each call is stateless: it takes a file `path` or inline `source` (with `sourcePath` naming where it would live, so that sibling `.part.hxon` files and sub-assemblies resolve).
 
@@ -137,6 +138,9 @@ haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect estate.site.hxon
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out preview.png
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out section.png --section-axis y --azimuth 35 --elevation 25
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render machines/xyz-stage/xyz-stage.assembly.hxon --out xyz-stage.png --background dark
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render house.hxon --out house.png --perspective --grid
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render estate.site.hxon --out estate.png --azimuth 35 --elevation 30 --perspective
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render scene.mtrg --out scene.png
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out preview.svg
 
 # Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle), parts, 2D drawings, AEC sheets/IFC, or full AEC delivery packages

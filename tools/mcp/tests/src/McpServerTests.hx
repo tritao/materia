@@ -76,6 +76,7 @@ private class TextOutput implements Writer {
     "aec.export_package",
     "aec.site_check",
     "aec.verify",
+    "aec.render",
     "blueprint.check",
     "blueprint.inspect",
     "blueprint.edit",
@@ -2493,4 +2494,142 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
   Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
   Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
   Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
+}
+
+@:test function shadedPngRenderAecBuildingSiteAndMtrg():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final dir = directory.path.toString();
+
+  function assertPng(path:String, expectedW:Int, expectedH:Int):Int {
+    final bytes = Files.read(path).unwrap();
+    Expect.that(bytes.length > 64, 'PNG "$path" should be non-empty');
+    Expect.equal(bytes.get(0), 0x89);
+    Expect.equal(bytes.get(1), 0x50);
+    Expect.equal(bytes.get(2), 0x4E);
+    Expect.equal(bytes.get(3), 0x47);
+    final w = ((bytes.get(16) & 0xFF) << 24) | ((bytes.get(17) & 0xFF) << 16)
+      | ((bytes.get(18) & 0xFF) << 8) | (bytes.get(19) & 0xFF);
+    final h = ((bytes.get(20) & 0xFF) << 24) | ((bytes.get(21) & 0xFF) << 16)
+      | ((bytes.get(22) & 0xFF) << 8) | (bytes.get(23) & 0xFF);
+    Expect.equal(w, expectedW);
+    Expect.equal(h, expectedH);
+    Expect.that(bytes.length < expectedW * expectedH * 4, 'PNG "$path" should be zlib-compressed');
+    return bytes.length;
+  }
+
+  // 1. CLI `render` on a building `.hxon` with perspective + workplane grid + GPU backend.
+  final housePath = repoFile("aec/arch/examples/house.hxon");
+  final housePng = '$dir/house.preview.png';
+  final cliHouse = Json.parse(MateriaCli.execute([
+    "render",
+    housePath,
+    "--out",
+    housePng,
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--views",
+    "front,iso",
+    "--perspective",
+    "--grid",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  Expect.equal(cliHouse.field("kind")?.asText() ?? "", "building");
+  Expect.equal(cliHouse.field("width")?.asInteger()?.toInt() ?? 0, 320);
+  Expect.equal(cliHouse.field("height")?.asInteger()?.toInt() ?? 0, 240);
+  Expect.that((cliHouse.field("triangle_count")?.asInteger()?.toInt() ?? 0) > 100);
+  Expect.that((cliHouse.field("body_count")?.asInteger()?.toInt() ?? 0) > 5);
+  final houseBytes = assertPng(housePng, 320, 240);
+  Expect.equal(cliHouse.field("byte_size")?.asInteger()?.toInt() ?? 0, houseBytes);
+
+  // 2. MCP `aec.render` on a multi-building `Site` `.hxon` (3 buildings + terrain/pads).
+  final session = McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+  final sitePath = repoFile("aec/building/examples/plot-two-houses-warehouse.hxon");
+  final sitePng = '$dir/estate.preview.png';
+  final mcpSite = call(server, "aec.render",
+    '{"path":${jsonText(sitePath)},"output_path":${jsonText(sitePng)},'
+    + '"width":320,"height":240,"azimuth_deg":35,"elevation_deg":30,"perspective":true,"backend":"gpu"}');
+  Expect.equal(mcpSite.field("kind")?.asText() ?? "", "site");
+  Expect.that((mcpSite.field("triangle_count")?.asInteger()?.toInt() ?? 0) > 200);
+  Expect.that((mcpSite.field("body_count")?.asInteger()?.toInt() ?? 0) > 20);
+  final siteBytes = assertPng(sitePng, 320, 240);
+  Expect.equal(mcpSite.field("byte_size")?.asInteger()?.toInt() ?? 0, siteBytes);
+
+  // 3. CLI `render` on a `.mtrg` `SceneArtifact` file.
+  final mtrgPath = '$dir/cube.mtrg';
+  final pts = [
+    [-20.0, -20.0, 0.0],
+    [20.0, -20.0, 0.0],
+    [20.0, 20.0, 0.0],
+    [-20.0, 20.0, 0.0],
+    [-20.0, -20.0, 30.0],
+    [20.0, -20.0, 30.0],
+    [20.0, 20.0, 30.0],
+    [-20.0, 20.0, 30.0]
+  ];
+  final verts = Bytes.alloc(8 * 24);
+  final norms = Bytes.alloc(8 * 24);
+  for (i in 0...8) {
+    final px = pts[i][0];
+    final py = pts[i][1];
+    final pz = pts[i][2];
+    verts.setDouble(i * 24, px);
+    verts.setDouble(i * 24 + 8, py);
+    verts.setDouble(i * 24 + 16, pz);
+    final dz = pz - 15.0;
+    final len = Math.sqrt(px * px + py * py + dz * dz);
+    norms.setDouble(i * 24, px / len);
+    norms.setDouble(i * 24 + 8, py / len);
+    norms.setDouble(i * 24 + 16, dz / len);
+  }
+  final tris = [
+    4, 5, 6, 4, 6, 7, 0, 2, 1, 0, 3, 2, 0, 1, 5, 0, 5, 4,
+    1, 2, 6, 1, 6, 5, 0, 4, 7, 0, 7, 3, 3, 7, 6, 3, 6, 2
+  ];
+  final idxs = Bytes.alloc(tris.length * 4);
+  for (i in 0...tris.length) idxs.setInt32(i * 4, tris[i]);
+  final mtrgBytes = materia.project.SceneArtifact.encode({
+    metresPerUnit: 0.001,
+    parts: [
+      {
+        id: "cube",
+        name: "Test Cube",
+        closed: true,
+        red: 0.35,
+        green: 0.55,
+        blue: 0.78,
+        vertexCount: 8,
+        indexCount: tris.length,
+        vertices: verts,
+        normals: norms,
+        indices: idxs,
+        faceRanges: []
+      }
+    ]
+  });
+  Files.writeAtomic(mtrgPath, mtrgBytes).unwrap();
+  final mtrgPng = '$dir/cube.preview.png';
+  final cliMtrg = Json.parse(MateriaCli.execute([
+    "render",
+    mtrgPath,
+    "--out",
+    mtrgPng,
+    "--width",
+    "240",
+    "--height",
+    "180",
+    "--views",
+    "iso",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  Expect.equal(cliMtrg.field("kind")?.asText() ?? "", "scene");
+  Expect.equal(cliMtrg.field("triangleCount")?.asInteger()?.toInt() ?? 0, 12);
+  final mtrgPngBytes = assertPng(mtrgPng, 240, 180);
+  Expect.equal(cliMtrg.field("byteSize")?.asInteger()?.toInt() ?? 0, mtrgPngBytes);
 }

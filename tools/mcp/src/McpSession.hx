@@ -26,14 +26,15 @@ import haxeon.mcp.McpProtocol;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.extensions.MateriaExtensions;
 import materia.project.HxonInput;
-import materia.sim.commands.SimulationCommandHandler;
-import materia.sim.commands.SimulationCommandService.simulationCommands;
 import materia.project.commands.DrawingCommandHandler;
 import materia.project.commands.DrawingCommandService.drawingCommands;
 import materia.project.commands.ProjectCommandHandler;
 import materia.project.commands.ProjectCommandService;
 import materia.project.commands.ProjectCommandService.projectCommands;
+import materia.sim.commands.SimulationCommandHandler;
+import materia.sim.commands.SimulationCommandService.simulationCommands;
 import materia.spatial.Vec3;
+import nativekit.scene.HeadlessSceneRenderer;
 import std.collections.ReadonlyArray;
 import std.document.DocumentVariant;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
@@ -49,7 +50,7 @@ class McpSession implements std.Disposable {
   public final project:ProjectCommandHandler;
   public final arch:ArchCommandHandler;
   /** Works on files and sources, and holds no document. */
-  public final aec = AecCommandHandler();
+  public final aec:AecCommandHandler;
   /** Owns the open part. */
   public final cad:CadCommandHandler;
   /** Face-level editing and inspection of the open part. */
@@ -76,7 +77,8 @@ class McpSession implements std.Disposable {
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
       ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
     this.catalog = catalog ?? MateriaExtensions.createBuiltin();
-    final renderBackend = HeadlessGpuRenderer();
+    final renderBackend = HeadlessSceneRenderer();
+    aec = AecCommandHandler(renderBackend);
     blueprint = BlueprintCommandHandler(this.catalog, renderBackend);
     verifier = ProjectVerificationGate(this.catalog);
     cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions(), renderBackend);
@@ -101,8 +103,12 @@ class McpSession implements std.Disposable {
     registerDomain("stock", () -> stockCommands(stock));
     registerDomain("simulation", () -> simulationCommands(simulation));
     for (extra in this.catalog.commandDomains()) registerDomain(extra.name, extra.build);
-    for (extra in this.catalog.sessionCommandDomains({currentPartHxon: () -> cad.hxonDocument}))
+    for (extra in this.catalog.sessionCommandDomains({
+      currentPartHxon: () -> cad.hxonDocument,
+      renderBackend: renderBackend
+    })) {
       registerDomain(extra.name, extra.build);
+    }
   }
 
   /** Register a command domain contributor (built-in kit or external plugin) exposed through `protocol`. */

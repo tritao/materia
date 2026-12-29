@@ -12,14 +12,19 @@ import materia.component.commands.BlueprintCommandService.BlueprintExportRequest
 import materia.component.commands.BlueprintCommandService.BlueprintInspectRequest;
 import materia.component.extensions.ExtensionCapability;
 import haxeon.mcp.CommandError;
+import materia.image.SceneArtifactShadedItems;
+import materia.image.ShadedMeshRenderer;
 import materia.jobs.CamPostProcessor;
 import materia.jobs.MachiningJobExtension;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.jobs.MachiningJobExtension.MachiningJobDocumentKind;
+import materia.project.SceneArtifact;
+import materia.project.SceneArtifactError.SceneArtifactErrors;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ProjectModel.ProjectLink;
 import materia.project.authoring.ProjectModel.ProjectVariant;
 import materia.project.authoring.ProjectReader;
+import nativekit.scene.HeadlessSceneRenderer;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -586,7 +591,8 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
       variant: args.flags.get("variant"), params: paramList, width: opts.width, height: opts.height,
       views: opts.views, azimuthDeg: opts.azimuthDeg, elevationDeg: opts.elevationDeg,
       sectionAxis: opts.sectionAxis, sectionOffsetMm: opts.sectionOffsetMm, showEdges: opts.showEdges,
-      background: opts.background, backend: opts.backend)).mapErr(e -> e.toString());
+      background: opts.background, backend: opts.backend, perspective: opts.perspective,
+      showGrid: opts.showGrid)).mapErr(e -> e.toString());
     final viewList = if (opts.azimuthDeg != null || opts.elevationDeg != null) {
       ['AZ ${Math.round(opts.azimuthDeg ?? -45.0)} EL ${Math.round(opts.elevationDeg ?? 35.264)}'];
     } else {
@@ -626,7 +632,7 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
       width: opts?.width, height: opts?.height, views: opts?.views, azimuthDeg: opts?.azimuthDeg,
       elevationDeg: opts?.elevationDeg, sectionAxis: opts?.sectionAxis,
       sectionOffsetMm: opts?.sectionOffsetMm, showEdges: opts?.showEdges, background: opts?.background,
-      backend: opts?.backend))
+      backend: opts?.backend, perspective: opts?.perspective, showGrid: opts?.showGrid))
       .mapErr(e -> e.toString());
     return Ok(Json.encode(res));
   }
@@ -641,6 +647,28 @@ class SceneCliHandler implements CliDocumentHandler {
   public function priority():Int return CliHandlerPriority.BUILTIN;
 
   public function matches(path:String):Bool return path.toLowerCase().endsWith(".mtrg");
+
+  public function render(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
+    final outPath = args.flags.get("out") ?? args.flags.get("output");
+    if (outPath == null || outPath == "") return Err("render requires --out <preview.png>");
+    final opts = try CliJson.parseShadedRenderOptions(args.flags);
+    final bytes = try Files.read(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
+    final scene = try SceneArtifact.tryDecode(bytes).mapErr(SceneArtifactErrors.format);
+    final items = SceneArtifactShadedItems.fromSceneArtifact(scene);
+    final rendered = try ShadedMeshRenderer.renderWithBackend(items, opts, HeadlessSceneRenderer());
+    try CliJson.writeBytesFile(outPath, rendered.png);
+    return Ok(Json.print(CliJson.obj([
+      JsonField("kind", Text("scene")),
+      JsonField("path", Text(outPath)),
+      JsonField("format", Text("png")),
+      JsonField("width", Integer(rendered.width)),
+      JsonField("height", Integer(rendered.height)),
+      JsonField("byteSize", Integer(rendered.png.length)),
+      JsonField("views", List([for (v in rendered.views) Text(v)])),
+      JsonField("triangleCount", Integer(rendered.triangleCount)),
+      JsonField("bodyCount", Integer(rendered.bodyCount))
+    ])));
+  }
 
   public function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
     final outPath = args.flags.get("out");

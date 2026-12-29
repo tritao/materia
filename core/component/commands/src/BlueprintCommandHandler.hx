@@ -715,7 +715,9 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       sectionOffsetMm: request.sectionOffsetMm,
       showEdges: request.showEdges,
       background: request.background,
-      backend: request.backend
+      backend: request.backend,
+      perspective: request.perspective,
+      showGrid: request.showGrid
     };
     final res = try BlueprintAssemblyExport.renderShadedPng(assembly, id -> compiledByOcc.get(id), outputPath, opts,
       renderBackend).mapErr(msg -> CommandError("export_failed", msg));

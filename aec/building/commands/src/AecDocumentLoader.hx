@@ -2,6 +2,7 @@ package materia.building.commands;
 
 import haxeon.mcp.CommandError;
 import materia.arch.Plan;
+import materia.building.BuildingState;
 import materia.building.SiteDocument;
 import materia.framing.authoring.FramingPipeline;
 import materia.project.HxonInput;
@@ -64,6 +65,16 @@ internal class AecDocumentLoader {
     final loaded = try SupplyCatalog.load(text, readFile, resolvedCatalog)
       .mapErr(msg -> CommandError("catalog_load_failed", msg));
     return Ok(loaded);
+  }
+
+  /** True when the given path or inline source names a multi-building `Site` document. */
+  public static function isSiteInput(path:Null<String>, source:Null<String>):Bool {
+    if (source != null) return BuildingState.isSiteSource(source);
+    if (path != null) {
+      if (path.toLowerCase().endsWith(".site.hxon")) return true;
+      if (Files.readText(HxonInput.absolutePath(path)) is Ok(text)) return BuildingState.isSiteSource(text);
+    }
+    return false;
   }
 
   /** What is wrong with the choice between `path` and `source`. */

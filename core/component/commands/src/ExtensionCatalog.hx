@@ -7,6 +7,7 @@ import materia.component.extensions.DocumentKindContribution;
 import materia.component.extensions.ExtensionCapability;
 import materia.component.extensions.ExtensionManifest;
 import materia.component.extensions.ExtensionOrder;
+import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
@@ -19,6 +20,7 @@ typedef ExtensionCommandDomain = {
 /** Live document access passed to `MateriaExtension.sessionCommandDomains` when assembling an MCP session. */
 typedef ExtensionSessionAccess = {
   final currentPartHxon:() -> Null<DocumentHxon>;
+  final ?renderBackend:ShadedMeshRenderBackend;
 }
 
 /** An extension that contributes one document kind and nothing else. */

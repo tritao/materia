@@ -112,10 +112,10 @@ private class AecDeliveryExtension implements MateriaExtension {
   public function registerBlueprints(registry:ComponentRegistry):Result<Void, String>
     return KitLockfile.registerDefaultBlueprints(registry);
 
-  public function commandDomains():Array<ExtensionCommandDomain> return [
+  public function sessionCommandDomains(access:ExtensionSessionAccess):Array<ExtensionCommandDomain> return [
     {
       name: "aec",
-      build: () -> aecCommands(AecCommandHandler())
+      build: () -> aecCommands(AecCommandHandler(access.renderBackend))
     }
   ];
 }

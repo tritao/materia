@@ -435,6 +435,10 @@ import std.rpc.ServiceDispatch;
   @:pattern("^(light|dark)$") public final background:Null<String> = null;
   /** `render_png`: render backend (`auto`, `gpu`, or `cpu`, default `auto`). */
   @:pattern("^(auto|gpu|cpu)$") public final backend:Null<String> = null;
+  /** `render_png`: use a 35 deg perspective camera instead of orthographic projection (default false). */
+  public final perspective:Null<Bool> = null;
+  /** `render_png`: show infinite z=0 workplane grid on perspective GPU views (default false). */
+  public final showGrid:Null<Bool> = null;
   /** `drawing_*` and `bundle`: exploded-view separation, 0 (assembled, default) to 1. */
   @:min(0) @:max(1) public final explode:Null<Float> = null;
   /** `drawing_*` and `bundle`: how to explode (`radial` or `mate_axis`, default `mate_axis`). */

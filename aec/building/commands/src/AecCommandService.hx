@@ -375,6 +375,43 @@ import std.rpc.ServiceDispatch;
   public final earthworks:AecSiteEarthworks;
 }
 
+/** Parameters for `aec.render`. Provide `path` or `source` for a building `.hxon` or multi-building `Site` `.hxon`. */
+@:wire struct AecRenderRequest {
+  @:minLength(1) public final output_path:String;
+  @:minLength(1) public final path:Null<String> = null;
+  @:minLength(1) public final source:Null<String> = null;
+  @:minLength(1) public final source_path:Null<String> = null;
+  @:min(160) @:max(4096) public final width:Null<Int> = null;
+  @:min(120) @:max(4096) public final height:Null<Int> = null;
+  public final views:Null<Array<String>> = null;
+  public final azimuth_deg:Null<Float> = null;
+  public final elevation_deg:Null<Float> = null;
+  @:pattern("^-?[xyz]$") public final section_axis:Null<String> = null;
+  public final section_offset_mm:Null<Float> = null;
+  public final show_edges:Null<Bool> = null;
+  public final show_axes:Null<Bool> = null;
+  public final perspective:Null<Bool> = null;
+  public final show_grid:Null<Bool> = null;
+  @:pattern("^(light|dark)$") public final background:Null<String> = null;
+  @:pattern("^(auto|gpu|cpu)$") public final backend:Null<String> = null;
+  public final include_framing:Null<Bool> = null;
+  public final include_services:Null<Bool> = null;
+}
+
+/** Structured result returned by `aec.render`. */
+@:wire struct AecRenderResult {
+  public final kind:String;
+  public final target_id:String;
+  public final target_label:String;
+  public final output_path:String;
+  public final width:Int;
+  public final height:Int;
+  public final byte_size:Int;
+  public final views:Array<String>;
+  public final triangle_count:Int;
+  public final body_count:Int;
+}
+
 /** Headless AEC analysis, budgeting, sheet export, and multi-building site verification commands. */
 interface AecCommandService {
   /**
@@ -448,6 +485,13 @@ interface AecCommandService {
   @:readOnly
   @:name("aec.verify")
   public function verify(request:AecVerifyRequest):Result<AecVerifyResult, CommandError>;
+
+  /**
+   * Render a building `.hxon` or multi-building `Site` `.hxon` to a shaded multi-angle or custom-orbit PNG
+   * (using headless GPU `SceneRenderer` when registered, with pure-Haxe CPU fallback).
+   */
+  @:name("aec.render")
+  public function render(request:AecRenderRequest):Result<AecRenderResult, CommandError>;
 }
 
 /** Returns the service dispatch table for `AecCommandService`. */

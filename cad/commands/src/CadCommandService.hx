@@ -234,6 +234,10 @@ import std.rpc.ServiceDispatch;
   public final background:Null<String> = null;
   /** `png_views` only: render backend (`auto`, `gpu`, or `cpu`, default `auto`). */
   @:pattern("^(auto|gpu|cpu)$") public final backend:Null<String> = null;
+  /** `png_views` only: use a 35 deg perspective camera instead of orthographic projection (default false). */
+  public final perspective:Null<Bool> = null;
+  /** `png_views` only: show infinite z=0 workplane grid on perspective GPU views (default false). */
+  public final showGrid:Null<Bool> = null;
   /** Replace a file that is already there. */
   public final overwrite:Bool = false;
 }
