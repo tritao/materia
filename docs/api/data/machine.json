@@ -73932,7 +73932,7 @@
        "kind": "method",
        "signature": "():Void",
        "static": true,
-       "doc": "Registers native hardware display and LED drivers once per host startup."
+       "doc": "Registers native hardware display/LED drivers and process-job artifact decoding once per host startup."
       },
       {
        "name": "existingPrinter",
@@ -75745,6 +75745,70 @@
        "signature": "(attach:(String, ExtensionCapability) -> Void, generated:GeneratedAssemblyScene):Void",
        "static": true,
        "doc": "Attaches any generated CNC, printing, or hot-wire job carried by `generated`."
+      }
+     ]
+    },
+    {
+     "name": "ProcessJobDecoder",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/ProcessJobDecoder.hx",
+     "doc": "Decodes manufacturing process jobs (machining, printing, wire-cutting) from loaded scene artifacts.",
+     "fields": [
+      {
+       "name": "DECODER_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true,
+       "doc": "Registers this decoder with `ProjectArtifactLoader`; safe to call repeatedly."
+      },
+      {
+       "name": "cncJob",
+       "kind": "method",
+       "signature": "(generated:GeneratedAssemblyScene):Null<CncJob>",
+       "static": true,
+       "doc": "Reads the decoded CNC machining job carried by `generated`, or null."
+      },
+      {
+       "name": "setCncJob",
+       "kind": "method",
+       "signature": "(generated:GeneratedAssemblyScene, job:Null<CncJob>):Void",
+       "static": true,
+       "doc": "Replaces or clears the decoded CNC machining job carried by `generated`."
+      },
+      {
+       "name": "wireJob",
+       "kind": "method",
+       "signature": "(generated:GeneratedAssemblyScene):Null<WireCutJob>",
+       "static": true,
+       "doc": "Reads the decoded hot-wire cutting job carried by `generated`, or null."
+      },
+      {
+       "name": "printJob",
+       "kind": "method",
+       "signature": "(generated:GeneratedAssemblyScene):Null<SceneArtifactPrinting>",
+       "static": true,
+       "doc": "Reads the decoded 3D printing job carried by `generated`, or null."
+      },
+      {
+       "name": "decodeInto",
+       "kind": "method",
+       "signature": "(context:ArtifactJobContext):Void",
+       "static": true,
+       "doc": "Decodes machining, printing, and wire-cutting extension records into `context.generated.processJobs`."
+      },
+      {
+       "name": "machiningJob",
+       "kind": "method",
+       "signature": "(artifact:SceneArtifactData, records:Array<SceneObjectData>, scale:Float, programReader:Null<(String) -> Bytes>, ?definition:AssemblyDefinition):Null<CncJob>",
+       "static": true,
+       "doc": "The machining job the generator made with its machine, ready to run: meshes in metres in the\nstock part's frame and the tool table as tools. Parts the tool may enter (the stock, and those\nthe job sacrifices) do not collide: the stock simulation cuts and reports what touches them,\nwhere physical contact would only stop the tool going in."
       }
      ]
     },

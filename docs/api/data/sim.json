@@ -16931,6 +16931,29 @@
      ]
     },
     {
+     "name": "RobotAnnotationVisibility",
+     "kind": "interface",
+     "file": "sim/sim/ui/src/RobotViewportOverlayLayer.hx",
+     "doc": "Visibility flags read when painting robot link frames, sensor mounts, and LiDAR rays.",
+     "fields": [
+      {
+       "name": "linksVisible",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "mountVisible",
+       "kind": "method",
+       "signature": "(robot:String, sensor:String):Bool"
+      },
+      {
+       "name": "readingsVisible",
+       "kind": "method",
+       "signature": "(robot:String, sensor:String):Bool"
+      }
+     ]
+    },
+    {
      "name": "RobotLaunchContributor",
      "kind": "class",
      "file": "sim/sim/ui/src/RobotLaunchContributor.hx",
@@ -16985,6 +17008,134 @@
        "kind": "method",
        "signature": "(args:Array<String>, host:LaunchHost):Void",
        "doc": "Applies contributor-owned CLI flags after editor creation (demos, previews, remote connections)."
+      }
+     ]
+    },
+    {
+     "name": "RobotOverlayFrame",
+     "kind": "typedef",
+     "file": "sim/sim/ui/src/RobotViewportOverlayLayer.hx",
+     "fields": [
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Viewport size and camera context for painting robot annotations in one frame."
+    },
+    {
+     "name": "RobotOverlayPaths",
+     "kind": "class",
+     "file": "sim/sim/ui/src/RobotViewportOverlayLayer.hx",
+     "doc": "Retained path builders reused between frames for robot and sensor annotations.",
+     "fields": [
+      {
+       "name": "linkMarkerPath",
+       "kind": "var",
+       "signature": ":PathBuilder",
+       "final": true
+      },
+      {
+       "name": "sensorMarkerPath",
+       "kind": "var",
+       "signature": ":PathBuilder",
+       "final": true
+      },
+      {
+       "name": "sensorRayPath",
+       "kind": "var",
+       "signature": ":PathBuilder",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
+     "name": "RobotViewportOverlayLayer",
+     "kind": "class",
+     "file": "sim/sim/ui/src/RobotViewportOverlayLayer.hx",
+     "implements": [
+      "ViewportOverlayLayer"
+     ],
+     "doc": "Simulation workbench `ViewportOverlayLayer` drawing robot link frames, sensor mounts,\nand LiDAR scan rays over the 3D scene.",
+     "fields": [
+      {
+       "name": "SCENE_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<RobotViewportOverlayLayer>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "delegatedToRenderSurface",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "True while the host render surface still paints robots directly after the GPU scene pass."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "forScene",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):RobotViewportOverlayLayer",
+       "static": true,
+       "doc": "Returns the scene-scoped overlay layer, creating it on first access."
+      },
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Null<RobotViewportOverlayLayer>",
+       "static": true,
+       "doc": "Returns the scene-scoped overlay layer if already created."
+      },
+      {
+       "name": "sync",
+       "kind": "method",
+       "signature": "(enabled:Bool, robots:Array<ViewportRobotAnnotation>, visibility:Null<RobotAnnotationVisibility>, revision:String):Void",
+       "doc": "Updates the robot annotations drawn when this layer paints through `ViewportOverlayStack`."
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, _fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float):Void"
+      },
+      {
+       "name": "paintRobots",
+       "kind": "method",
+       "signature": "(canvas:Canvas, camera:PerspectiveCamera, robots:Array<ViewportRobotAnnotation>, annotations:RobotAnnotationVisibility, isVisible:Null<(Vec3, Float, Float, Float, Float) -> Bool>, frame:RobotOverlayFrame, ?sharedPaths:RobotOverlayPaths):Void",
+       "static": true,
+       "doc": "Link frames, sensor mounts and lidar rays of `robots`; `isVisible` hides what the scene covers, null draws all."
+      }
+     ]
+    },
+    {
+     "name": "RuntimePreviewStep",
+     "kind": "interface",
+     "file": "sim/sim/ui/src/SimulationHostService.hx",
+     "doc": "Runs a runtime preview step against the host scene's runtime geometry without exposing it to the shell.",
+     "fields": [
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(scene:SessionRuntimeGeometry):Bool"
       }
      ]
     },
@@ -17092,6 +17243,165 @@
      ]
     },
     {
+     "name": "ScriptOwnership",
+     "kind": "class",
+     "file": "sim/sim/ui/src/ScriptOwnership.hx",
+     "implements": [
+      "ScriptOwnershipSurface",
+      "Disposable"
+     ],
+     "doc": "Owns a script baseline plus stable-ID document overrides. Scripts are unsandboxed compiled Haxe.",
+     "fields": [
+      {
+       "name": "SESSION_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ScriptOwnership>",
+       "static": true,
+       "final": true,
+       "doc": "Session extension slot carrying the active document's `ScriptOwnership`."
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":EditorDocument",
+       "final": true
+      },
+      {
+       "name": "configurationVersion",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "configurationSha256",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "savedVersion",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "overridesEnabled",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "staleOverrides",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "identityMismatch",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "reference",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(reference:String, ?record:ScriptOwnershipRecord, ?sharedDocument:EditorDocument)"
+      },
+      {
+       "name": "withReload",
+       "kind": "method",
+       "signature": "<T>(build:(ScriptedMaterializationData) -> T):T",
+       "doc": "Re-evaluates the setup script and commits the candidate only if `build` succeeds."
+      },
+      {
+       "name": "materializeData",
+       "kind": "method",
+       "signature": "():ScriptedMaterializationData",
+       "doc": "Evaluates the current baseline and overrides into fresh sensors and copied scene objects."
+      },
+      {
+       "name": "setOverridesEnabled",
+       "kind": "method",
+       "signature": "(value:Bool):Bool"
+      },
+      {
+       "name": "setSensorRate",
+       "kind": "method",
+       "signature": "(robotId:String, sensorId:String, value:Float):Bool"
+      },
+      {
+       "name": "revertSensorRate",
+       "kind": "method",
+       "signature": "(robotId:String, sensorId:String):Bool"
+      },
+      {
+       "name": "sensorRateOrigin",
+       "kind": "method",
+       "signature": "(robotId:String, sensorId:String):String"
+      },
+      {
+       "name": "setOverride",
+       "kind": "method",
+       "signature": "(targetId:String, property:String, kind:String, value:Null<Any>):Bool"
+      },
+      {
+       "name": "revertOverride",
+       "kind": "method",
+       "signature": "(targetId:String, property:String):Bool"
+      },
+      {
+       "name": "origin",
+       "kind": "method",
+       "signature": "(targetId:String, property:String):String"
+      },
+      {
+       "name": "propertyOrigins",
+       "kind": "method",
+       "signature": "(targetId:String, properties:Array<String>):Array<String>"
+      },
+      {
+       "name": "revertTarget",
+       "kind": "method",
+       "signature": "(targetId:String):Bool"
+      },
+      {
+       "name": "removeStaleOverrides",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "backend",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "timestep",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "markSaved",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "():ScriptOwnershipRecord"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
      "name": "ScriptOwnershipSurface",
      "kind": "interface",
      "file": "sim/sim/ui/src/SensorPanel.hx",
@@ -17181,6 +17491,34 @@
        "signature": "():Bool"
       }
      ]
+    },
+    {
+     "name": "ScriptedMaterializationData",
+     "kind": "typedef",
+     "file": "sim/sim/ui/src/ScriptOwnership.hx",
+     "fields": [
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "objects",
+       "kind": "var",
+       "signature": ":Array<SceneObjectData>"
+      },
+      {
+       "name": "sensors",
+       "kind": "var",
+       "signature": ":SensorConfiguration"
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Materialized script baseline and overrides before the host builds its scene wrapper."
     },
     {
      "name": "ScriptedSetup",
@@ -17671,6 +18009,47 @@
      ]
     },
     {
+     "name": "SetupScriptRegistry",
+     "kind": "class",
+     "file": "sim/sim/ui/src/SetupScriptRegistry.hx",
+     "doc": "Explicit allow-list of compiled, unsandboxed Haxe setup scripts.",
+     "fields": [
+      {
+       "name": "TWO_ROBOT_SOURCE_SHA256",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Generated by app/tools/check-script-identity.py --write."
+      },
+      {
+       "name": "references",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "provider",
+       "kind": "method",
+       "signature": "(reference:String):() -> SetupScript",
+       "static": true
+      },
+      {
+       "name": "identity",
+       "kind": "method",
+       "signature": "(reference:String):ScriptPackageIdentity",
+       "static": true
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(reference:String, factory:() -> SetupScript, packageIdentity:ScriptPackageIdentity):Void",
+       "static": true,
+       "doc": "Register or replace an explicitly allowed compiled Haxe setup provider."
+      }
+     ]
+    },
+    {
      "name": "SimulationCommands",
      "kind": "class",
      "file": "sim/sim/ui/src/SimulationCommands.hx",
@@ -17822,6 +18201,71 @@
      "doc": "Running machines, robots, and missions: the `simulation` workbench and the robot launch options.",
      "fields": [
       {
+       "name": "COLLISION_DETAILS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SENSOR_MOUNTS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SENSOR_READINGS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LINK_FRAMES",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ANNOTATIONS_THROUGH_GEOMETRY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SIMULATION_OVERLAYS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Master visibility of viewport inspection aids and live mission overlays."
+      },
+      {
+       "name": "COLLISIONS_VISIBLE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Whether the viewport tints and joins objects that collide or come near while editing (COLLISION.md CL8b)."
+      },
+      {
+       "name": "COLLISION_NEAR",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "How close two objects count as near, in millimetres."
+      },
+      {
+       "name": "defineSettings",
+       "kind": "method",
+       "signature": "(registry:SettingsRegistry):Void",
+       "static": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -17954,6 +18398,48 @@
        "name": "simulatedCameraStatus",
        "kind": "method",
        "signature": "(id:String):String"
+      },
+      {
+       "name": "requestFrame",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Requests another host frame when per-frame runtime polling advances visible state."
+      },
+      {
+       "name": "advanceRuntimePreview",
+       "kind": "method",
+       "signature": "(step:RuntimePreviewStep):Bool",
+       "doc": "Advances `step` against the active scene's runtime geometry."
+      },
+      {
+       "name": "takeLiveDisplayNotices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Returns and clears pending notices from live displays on the active scene."
+      },
+      {
+       "name": "hasLiveDisplays",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the active scene currently has live displays requiring updates."
+      },
+      {
+       "name": "advanceLiveDisplays",
+       "kind": "method",
+       "signature": "(controls:LiveControls):Bool",
+       "doc": "Advances live displays using `controls`; returns true when a frame should be requested."
+      },
+      {
+       "name": "takeLiveJogs",
+       "kind": "method",
+       "signature": "():Array<LiveJog>",
+       "doc": "Returns and clears pending joint jog requests emitted by live displays."
+      },
+      {
+       "name": "applyLiveJogs",
+       "kind": "method",
+       "signature": "(jogs:Array<LiveJog>):Void",
+       "doc": "Applies joint jog requests emitted by live displays to the active document."
       }
      ]
     },

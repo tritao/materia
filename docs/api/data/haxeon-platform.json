@@ -287,6 +287,27 @@
        "doc": "Reads the clipboard's resources."
       },
       {
+       "name": "readClipboardImage",
+       "kind": "method",
+       "signature": "(requests:Requests):Future<Result<Null<ClipboardImage>, NativeKitError>>",
+       "static": true,
+       "doc": "Reads the clipboard's image as tightly packed RGBA8 pixels, or `null` when no image is present."
+      },
+      {
+       "name": "clipboardFormats",
+       "kind": "method",
+       "signature": "():Result<ClipboardFormatFlags, NativeKitError>",
+       "static": true,
+       "doc": "Queries which clipboard formats are currently available without reading their contents."
+      },
+      {
+       "name": "writeClipboardImage",
+       "kind": "method",
+       "signature": "(width:Int, height:Int, pixels:Bytes):Result<Void, NativeKitError>",
+       "static": true,
+       "doc": "Copies tightly packed RGBA8 pixels into the system clipboard."
+      },
+      {
        "name": "openResource",
        "kind": "method",
        "signature": "(requests:Requests, parent:Window, options:FileDialogOptions):Future<Result<Array<Resource>, NativeKitError>>",

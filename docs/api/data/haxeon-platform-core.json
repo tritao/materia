@@ -1474,6 +1474,41 @@
    "name": "haxeon.platform.system",
    "types": [
     {
+     "name": "ClipboardImage",
+     "kind": "class",
+     "file": "haxeon/packages/platform-core/src/system/ClipboardImage.hx",
+     "doc": "Tightly packed RGBA8 pixel image read from or written to the system clipboard.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Image width in pixels."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Image height in pixels."
+      },
+      {
+       "name": "pixels",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true,
+       "doc": "Tightly packed row-major RGBA8 pixels (`width * height * 4` bytes)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Int, height:Int, pixels:Bytes)",
+       "doc": "Creates a clipboard image value around tightly packed RGBA8 pixels."
+      }
+     ]
+    },
+    {
      "name": "FileWatch",
      "kind": "class",
      "file": "haxeon/packages/platform-core/src/system/FileWatch.hx",

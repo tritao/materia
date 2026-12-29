@@ -43196,7 +43196,7 @@
       {
        "name": "compileBlock",
        "kind": "method",
-       "signature": "(kind:String, path:String, _block:Block, part:HxonPart, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):Null<PartHxonBuildResult>",
+       "signature": "(kind:String, path:String, block:Block, part:HxonPart, doc:Document, mmPerUnit:Float, compileRef:(String, String) -> Feature):Null<PartHxonBuildResult>",
        "doc": "Compiles one block whose `kind` is in `blockKinds()` into `doc`, or returns null if unhandled."
       },
       {
@@ -55457,6 +55457,19 @@
      "doc": "Part modeling, sketching, and drawings: the `cad` and `sketch` workbenches and the viewport tools of parts.",
      "fields": [
       {
+       "name": "COSMETIC_THREADS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "defineSettings",
+       "kind": "method",
+       "signature": "(registry:SettingsRegistry):Void",
+       "static": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -56261,6 +56274,21 @@
        "name": "sketchEditSummary",
        "kind": "method",
        "signature": "():Null<String>"
+      }
+     ]
+    },
+    {
+     "name": "CadHierarchyView",
+     "kind": "class",
+     "file": "cad/ui/src/CadHierarchyView.hx",
+     "doc": "Parametric part hierarchy panel and part tools contributed to the Hierarchy dock by `CadWorkbench`.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, context:BuildContext, buildTree:(Float) -> View):Null<View>",
+       "static": true,
+       "doc": "Returns the CAD part hierarchy panel when a parametric part is open, or null for the generic scene tree."
       }
      ]
     },

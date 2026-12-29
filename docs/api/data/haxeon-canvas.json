@@ -1831,6 +1831,13 @@
        "signature": "(path:String, filter:ImageFilter = ImageFilter.Linear):Image",
        "static": true,
        "doc": "Synchronously decodes an image file. Use an application worker for blocking I/O."
+      },
+      {
+       "name": "loadBytes",
+       "kind": "method",
+       "signature": "(data:Bytes, filter:ImageFilter = ImageFilter.Linear):Image",
+       "static": true,
+       "doc": "Synchronously decodes encoded image bytes in memory as RGBA8."
       }
      ]
     },

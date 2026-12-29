@@ -1,0 +1,260 @@
+{
+ "kit": "haxeon-image",
+ "packages": [
+  {
+   "name": "haxeon.image",
+   "types": [
+    {
+     "name": "ImageFormat",
+     "kind": "typedef",
+     "file": "haxeon/packages/image/src/ImageTypes.hx",
+     "alias": "ImageFormat",
+     "doc": "Encoded raster container format recognized by `Images.probeBytes` and `Images.decodeBytes`."
+    },
+    {
+     "name": "ImageInfo",
+     "kind": "class",
+     "file": "haxeon/packages/image/src/ImageInfo.hx",
+     "doc": "Metadata reported by image probe, decode, and thumbnail operations.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":ImageFormat",
+       "final": true,
+       "doc": "Detected encoded container format."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Image width in pixels."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Image height in pixels."
+      },
+      {
+       "name": "channels",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Native channel count reported by the source header (or output channels for thumbnails)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(format:ImageFormat, width:Int, height:Int, channels:Int)",
+       "doc": "Creates an image metadata record."
+      }
+     ]
+    },
+    {
+     "name": "ImageLimits",
+     "kind": "class",
+     "file": "haxeon/packages/image/src/ImageLimits.hx",
+     "doc": "Resource bounds enforced before pixel allocation. Any zero field uses NativeKit's corresponding\ndefault ceiling (64 MiB encoded input, 16384 pixels per side, 64 megapixels total).",
+     "fields": [
+      {
+       "name": "maxInputBytes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Maximum encoded input size in bytes, or `0` for the default ceiling."
+      },
+      {
+       "name": "maxWidth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Maximum image width in pixels, or `0` for the default ceiling."
+      },
+      {
+       "name": "maxHeight",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Maximum image height in pixels, or `0` for the default ceiling."
+      },
+      {
+       "name": "maxPixels",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true,
+       "doc": "Maximum total pixel count (`width * height`), or `0` for the default ceiling."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(maxInputBytes:Int = 0, maxWidth:Int = 0, maxHeight:Int = 0, ?maxPixels:std.Int64)",
+       "doc": "Creates explicit resource bounds; omit or pass `0` for any limit that should use the default."
+      }
+     ]
+    },
+    {
+     "name": "Images",
+     "kind": "class",
+     "file": "haxeon/packages/image/src/Images.hx",
+     "doc": "Bounded CPU raster image probe, decode, resize, thumbnail, and PNG/JPEG encode operations backed\nby NativeKit's optional `image` module. Requires no window or GPU context.",
+     "fields": [
+      {
+       "name": "bytesPerPixel",
+       "kind": "method",
+       "signature": "(format:PixelFormat):Int",
+       "static": true,
+       "doc": "Returns the packed byte stride of one pixel in `format`."
+      },
+      {
+       "name": "probeBytes",
+       "kind": "method",
+       "signature": "(data:Bytes, ?limits:ImageLimits):Result<ImageInfo, NativeKitError>",
+       "static": true,
+       "doc": "Inspects encoded image bytes without decoding pixels."
+      },
+      {
+       "name": "probeFile",
+       "kind": "method",
+       "signature": "(path:String, ?limits:ImageLimits):Result<ImageInfo, NativeKitError>",
+       "static": true,
+       "doc": "Inspects an encoded image file without decoding pixels."
+      },
+      {
+       "name": "decodeBytes",
+       "kind": "method",
+       "signature": "(data:Bytes, ?pixelFormat:PixelFormat, ?limits:ImageLimits):Result<RasterImage, NativeKitError>",
+       "static": true,
+       "doc": "Decodes encoded image bytes into tightly packed pixels of `pixelFormat` (defaults to `Rgba8`)."
+      },
+      {
+       "name": "decodeFile",
+       "kind": "method",
+       "signature": "(path:String, ?pixelFormat:PixelFormat, ?limits:ImageLimits):Result<RasterImage, NativeKitError>",
+       "static": true,
+       "doc": "Decodes an encoded image file into tightly packed pixels of `pixelFormat` (defaults to `Rgba8`)."
+      },
+      {
+       "name": "thumbnailBytes",
+       "kind": "method",
+       "signature": "(data:Bytes, maxWidth:Int, maxHeight:Int, ?pixelFormat:PixelFormat, ?filter:ResizeFilter, ?limits:ImageLimits):Result<RasterImage, NativeKitError>",
+       "static": true,
+       "doc": "Decodes encoded image bytes and fits them inside `(maxWidth, maxHeight)` while preserving\naspect ratio without upscaling images that already fit."
+      },
+      {
+       "name": "resize",
+       "kind": "method",
+       "signature": "(pixels:Bytes, srcWidth:Int, srcHeight:Int, dstWidth:Int, dstHeight:Int, ?pixelFormat:PixelFormat, ?filter:ResizeFilter):Result<RasterImage, NativeKitError>",
+       "static": true,
+       "doc": "Resizes tightly packed pixels from `(srcWidth, srcHeight)` to `(dstWidth, dstHeight)`."
+      },
+      {
+       "name": "encodePng",
+       "kind": "method",
+       "signature": "(pixels:Bytes, width:Int, height:Int, ?pixelFormat:PixelFormat):Result<Bytes, NativeKitError>",
+       "static": true,
+       "doc": "Encodes tightly packed pixels as PNG bytes."
+      },
+      {
+       "name": "encodeJpeg",
+       "kind": "method",
+       "signature": "(pixels:Bytes, width:Int, height:Int, ?pixelFormat:PixelFormat, quality:Int = 0):Result<Bytes, NativeKitError>",
+       "static": true,
+       "doc": "Encodes tightly packed pixels as JPEG bytes (`quality` 1..100; `0` uses default 85)."
+      }
+     ]
+    },
+    {
+     "name": "PixelFormat",
+     "kind": "typedef",
+     "file": "haxeon/packages/image/src/ImageTypes.hx",
+     "alias": "PixelFormat",
+     "doc": "Tightly packed CPU pixel layout accepted by decode, resize, and encode operations."
+    },
+    {
+     "name": "RasterImage",
+     "kind": "class",
+     "file": "haxeon/packages/image/src/RasterImage.hx",
+     "doc": "Tightly packed CPU pixel buffer produced by decoding or resizing an image.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Image width in pixels."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Image height in pixels."
+      },
+      {
+       "name": "pixelFormat",
+       "kind": "var",
+       "signature": ":PixelFormat",
+       "final": true,
+       "doc": "Pixel channel layout of `pixels`."
+      },
+      {
+       "name": "pixels",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true,
+       "doc": "Tightly packed row-major pixels (`width * height * bytesPerPixel`)."
+      },
+      {
+       "name": "sourceFormat",
+       "kind": "var",
+       "signature": ":ImageFormat",
+       "final": true,
+       "doc": "Container format the image was decoded from, or `Unknown` when constructed directly."
+      },
+      {
+       "name": "sourceChannels",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Native channel count of the source image, or output channels when constructed directly."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Int, height:Int, pixelFormat:PixelFormat, pixels:Bytes, ?sourceFormat:ImageFormat, sourceChannels:Int = 0)",
+       "doc": "Creates a CPU raster image around a pixel buffer."
+      },
+      {
+       "name": "resize",
+       "kind": "method",
+       "signature": "(targetWidth:Int, targetHeight:Int, ?filter:ResizeFilter):Result<RasterImage, NativeKitError>",
+       "doc": "Resizes this image to `(targetWidth, targetHeight)` using `filter`."
+      },
+      {
+       "name": "encodePng",
+       "kind": "method",
+       "signature": "():Result<Bytes, NativeKitError>",
+       "doc": "Encodes this image as PNG bytes."
+      },
+      {
+       "name": "encodeJpeg",
+       "kind": "method",
+       "signature": "(quality:Int = 0):Result<Bytes, NativeKitError>",
+       "doc": "Encodes this image as JPEG bytes with `quality` in `1..100` (`0` uses default 85)."
+      }
+     ]
+    },
+    {
+     "name": "ResizeFilter",
+     "kind": "typedef",
+     "file": "haxeon/packages/image/src/ImageTypes.hx",
+     "alias": "ResizeFilter",
+     "doc": "Resampling kernel used by `Images.resize` and `Images.thumbnailBytes`."
+    }
+   ]
+  }
+ ]
+}
