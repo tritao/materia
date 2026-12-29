@@ -74,15 +74,19 @@ struct MachiningJobOperation {
   public final stepover:Null<Float>;
   /** The `setup` block's ID; the first setup when null. */
   public final setup:Null<String> = null;
-  /** Stock left for finishing (mm); turning only. */
+  /** Stock left for finishing (mm); turning and 3D milling. */
   public final allowance:Null<Float> = null;
   /** Thread pitch (mm); `thread_turn` only. */
   public final pitch:Null<Float> = null;
-  /** Axial bounds of a turning operation in job coordinates (mm), `zStart` nearer the front; CAM derives them. */
+  /** Z bounds of a turning or 3D milling operation in job coordinates (mm), `zStart` the higher; CAM derives them. */
   public final zStart:Null<Float> = null;
   public final zEnd:Null<Float> = null;
   /** Axial width of a groove cut from `zStart` (mm). */
   public final grooveWidth:Null<Float> = null;
+  /** Direction of the raster passes in XY (degrees from +X); `surface_parallel` only, 0 when unset. */
+  public final angle:Null<Float> = null;
+  /** Cusp height (mm) a ball-nose `surface_parallel` spaces its passes for when `stepover` is unset. */
+  public final scallop:Null<Float> = null;
 }
 
 /** A clamp's keep-out box in job coordinates (mm). */
@@ -269,6 +273,11 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
   ];
 
   public function new() {}
+
+  static final SURFACING_KINDS:ReadonlyArray<String> = ["waterline_rough", "waterline_finish", "surface_parallel"];
+
+  /** Whether an operation kind machines the part's 3D surface, which needs a part and derives its own depths. */
+  public static function isSurfacingKind(kind:String):Bool return SURFACING_KINDS.contains(kind);
 
   /** Whether an operation kind cuts on a lathe. */
   public static function isTurningKind(kind:String):Bool return TURNING_KINDS.contains(kind);

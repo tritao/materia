@@ -1,0 +1,20 @@
+// A block with a half round of radius 5 along X on its top.
+part "Ridge" #a1 {
+  length_unit = "mm"
+  output = #b1
+
+  block "Base" #k1 {
+    x = 40mm
+    y = 40mm
+    z = 10mm
+    align = ["centre", "centre", "min"]
+  }
+  cylinder "Round" #c1 {
+    radius = 5mm
+    from = -20mm
+    to = 20mm
+    axis = [1, 0, 0]
+    origin_z = 10mm
+  }
+  boolean "Ridge" #b1 { operation = "fuse" first = "k1" second = "c1" }
+}

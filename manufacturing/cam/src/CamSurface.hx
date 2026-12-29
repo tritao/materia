@@ -266,15 +266,15 @@ class CamSurface {
 
   /**
     Drops `guide` (closed when `closed`) onto the part, sampled at most `step` apart: the tip paths, split where the tip
-    would fall below `floor` (off the surface to be finished). A path is kept to the points where its direction changes
+    would fall below `floor` (off the surface to be finished) or stand above `ceiling`. A path is kept to the points where its direction changes
     by more than `tolerance` from the straight line between its neighbours.
 
     With `stock` millimetres left on the surface (normal to it), each open path starts at its shallower end and keeps
     that stock, as it lies along the tool axis there, plus nothing else above its start for the approach.
    **/
   public function project(guide:Array<CamGuidePoint>, step:Float, floor:Float, closed:Bool, stock:Float,
-      tolerance:Float = 1e-4):Array<CamSurfacePath> {
-    final runs = drops(guide, step, floor, closed, tolerance);
+      tolerance:Float = 1e-4, ceiling:Float = Math.POSITIVE_INFINITY):Array<CamSurfacePath> {
+    final runs = drops(guide, step, floor, ceiling, closed, tolerance);
     return [for (run in runs) {
       final first = run[0];
       final last = run[run.length - 1];
@@ -289,7 +289,7 @@ class CamSurface {
     }];
   }
 
-  function drops(guide:Array<CamGuidePoint>, step:Float, floor:Float, closed:Bool,
+  function drops(guide:Array<CamGuidePoint>, step:Float, floor:Float, ceiling:Float, closed:Bool,
       tolerance:Float):Array<Array<Vec3>> {
     if (guide.length < 2 || !(step > 0)) throw "CAM surface guide needs two points and a positive step";
     final points = closed ? guide.concat([guide[0]]) : guide;
@@ -308,7 +308,7 @@ class CamSurface {
         final x = from.x + (to.x - from.x) * i / n;
         final y = from.y + (to.y - from.y) * i / n;
         final z = tip(x, y);
-        if (z < floor) {
+        if (z < floor || z > ceiling) {
           close();
           continue;
         }

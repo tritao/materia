@@ -89,6 +89,10 @@ class CamKitTests {
       println('CAM job compiler tests passed (${CamJobCompilerTests.run()} assertions)');
       return;
     }
+    if (only == "3d") {
+      println('CAM 3D milling tests passed (${Cam3dMillingTests.run()} assertions)');
+      return;
+    }
     if (only == "turning") {
       println('CAM turning tests passed (${CamTurningTests.run()} assertions)');
       return;
@@ -103,6 +107,10 @@ class CamKitTests {
       {
         name: "CamJobCompilerTests",
         run: () -> println('CAM job compiler tests passed (${CamJobCompilerTests.run()} assertions)')
+      },
+      {
+        name: "Cam3dMillingTests",
+        run: () -> println('CAM 3D milling tests passed (${Cam3dMillingTests.run()} assertions)')
       },
       {
         name: "CamTurningTests",

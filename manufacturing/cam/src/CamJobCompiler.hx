@@ -340,8 +340,11 @@ class CamJobCompiler {
       if (CamToolCatalog.isTurning(choice.cutting.type)) {
         return Err('Operation "${op.id}": ${choice.cutting.type} tool #${op.toolId} is a lathe tool');
       }
-      final plan = try CamMillingPlanner.planOp(op, try CamMillingPlanner.cutOf(op, choice), frame, part, warnings)
-        .mapErr(error -> 'Operation "${op.id}": $error');
+      final cut = try CamMillingPlanner.cutOf(op, choice);
+      final attempt = MachiningJobDocumentKind.isSurfacingKind(op.kind)
+        ? Cam3dPlanner.planOp(op, cut, frame, part, placed.stock?.fixtures ?? [])
+        : CamMillingPlanner.planOp(op, cut, frame, part, warnings);
+      final plan = try attempt.mapErr(error -> 'Operation "${op.id}": $error');
       // Each operation is emitted alone first, so that a collision names it and its time is its own.
       final alone = CamMillingPlanner.newJob(frame, plan.cut.rpm);
       var program:Null<ToolpathProgram> = null;

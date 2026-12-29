@@ -1,0 +1,19 @@
+// A 20 mm post under a 28 mm cap, which overhangs it.
+part "Capped Boss" #a1 {
+  length_unit = "mm"
+  output = #b1
+
+  cylinder "Post" #c1 {
+    radius = 10mm
+    from = 0mm
+    to = 10mm
+    axis = [0, 0, 1]
+  }
+  cylinder "Cap" #c2 {
+    radius = 14mm
+    from = 10mm
+    to = 14mm
+    axis = [0, 0, 1]
+  }
+  boolean "Boss" #b1 { operation = "fuse" first = "c1" second = "c2" }
+}

@@ -39,7 +39,8 @@ internal typedef ParsedMachiningJob = {
 /** Parses a `machiningJob` document, validates it alone or against an assembly, and summarizes it as JSON. */
 internal class MachiningJobParser {
   static final VALID_OP_KINDS:ReadonlyArray<String> = [
-    "facing", "pocket", "profile", "drill", "face_turn", "od_rough", "od_finish", "groove", "bore_turn", "thread_turn"
+    "facing", "pocket", "profile", "drill", "face_turn", "od_rough", "od_finish", "groove", "bore_turn", "thread_turn",
+    "waterline_rough", "waterline_finish", "surface_parallel"
   ];
   static final VALID_ORIENTATIONS:ReadonlyArray<String> = [
     "top", "bottom", "front", "back", "left", "right", "lathe_z"
@@ -404,7 +405,9 @@ internal class MachiningJobParser {
     }
     if (side != null && kind != "profile") return Err('$owner.side applies to profile operations only');
     final turning = MachiningJobDocumentKind.isTurningKind(kind);
-    final derived = selected || turning;
+    final surfacing = MachiningJobDocumentKind.isSurfacingKind(kind);
+    if (surfacing && !hasPart) return Err('$owner machines the part surface, but the job declares no part');
+    final derived = selected || turning || surfacing;
     final feedrate = derived
       ? try optionalFloat(block, "feedrate", owner)
       : try requireFloat(block, "feedrate", owner);
@@ -422,12 +425,24 @@ internal class MachiningJobParser {
     final zStart = try optionalLengthMm(block, "z_start", owner, unitScale);
     final zEnd = try optionalLengthMm(block, "z_end", owner, unitScale);
     final grooveWidth = try optionalLengthMm(block, "groove_width", owner, unitScale);
-    if (!turning && (allowance != null || pitch != null || zStart != null || zEnd != null || grooveWidth != null)) {
-      return Err('$owner: allowance, pitch, z_start, z_end and groove_width apply to turning operations only');
+    if (!turning && (pitch != null || grooveWidth != null)) {
+      return Err('$owner: pitch and groove_width apply to turning operations only');
+    }
+    if (!turning && !surfacing && (allowance != null || zStart != null || zEnd != null)) {
+      return Err('$owner: allowance, z_start and z_end apply to turning and 3D milling operations only');
+    }
+    if (surfacing && depth != null) return Err('$owner: a 3D operation takes z_start and z_end, not depth');
+    if (surfacing && kind != "surface_parallel" && (selected || boundsX != null || boundsY != null)) {
+      return Err('$owner: a waterline operation takes no face, feature or bounds');
+    }
+    final angle = try optionalAngleDeg(block, "angle", owner);
+    final scallop = try optionalLengthMm(block, "scallop", owner, unitScale);
+    if (kind != "surface_parallel" && (angle != null || scallop != null)) {
+      return Err('$owner: angle and scallop apply to surface_parallel operations only');
     }
     if (kind == "thread_turn" && pitch == null) return Err('$owner needs a thread pitch');
     return Ok(MachiningJobOperation(id, label, kind, toolId, feedrate, depth, stepdown, boundsX, boundsY, face,
-      feature, side, stepover, setup, allowance, pitch, zStart, zEnd, grooveWidth));
+      feature, side, stepover, setup, allowance, pitch, zStart, zEnd, grooveWidth, angle, scallop));
   }
 
   static function optionalFloat(block:Block, name:String, owner:String):Result<Null<Float>, String> {
@@ -466,6 +481,8 @@ internal class MachiningJobParser {
       final zStart = op.zStart;
       final zEnd = op.zEnd;
       if (allowance != null && allowance < 0.0) errors.push('Operation "${op.id}" allowance must not be negative');
+      final scallop = op.scallop;
+      if (scallop != null && scallop <= 0.0) errors.push('Operation "${op.id}" scallop must be positive');
       if (pitch != null && pitch <= 0.0) errors.push('Operation "${op.id}" pitch must be positive');
       if (grooveWidth != null && grooveWidth <= 0.0) errors.push('Operation "${op.id}" groove_width must be positive');
       if (zStart != null && zEnd != null && zStart <= zEnd) {

@@ -1,0 +1,23 @@
+machiningJob "Capped Boss Waterline" {
+  version = 1
+  units = "mm"
+  part = "capped-boss.part.hxon"
+
+  stock "Blank" {
+    material = "aluminum-6061-t6"
+    x = 40mm
+    y = 40mm
+    z = 14mm
+  }
+
+  setup {
+    safe_z = 5mm
+    fixture "Clamp L" { x = [-34mm, -30mm] y = [-10mm, 10mm] z = [0mm, 30mm] }
+  }
+
+  tool "6mm 3FL Carbide" #t1 { catalog = "endmill-6mm-3fl-carbide" }
+
+  operation "Rough" #op_rough { kind = "waterline_rough" tool = #t1 stepdown = 4mm }
+
+  operation "Finish" #op_finish { kind = "waterline_finish" tool = #t1 stepdown = 4mm }
+}

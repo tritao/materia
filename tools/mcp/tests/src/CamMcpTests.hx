@@ -26,6 +26,27 @@ final SHEET_PANEL = 'part "Panel" #pn0 {\n'
   + '  sheetBase "Wall" #sb1 { source = #s1 material = "steel.mild" thickness = 2mm k_factor = 0.4 }\n'
   + '}\n';
 
+/** A block with a half round of radius 5 along X on its top. */
+final CONTOURED_PART = 'part "Ridge" #a1 {\n'
+  + '  length_unit = "mm"\n'
+  + '  output = #b1\n'
+  + '  block "Base" #k1 { x = 40mm y = 40mm z = 10mm align = ["centre", "centre", "min"] }\n'
+  + '  cylinder "Round" #c1 { radius = 5mm from = -20mm to = 20mm axis = [1, 0, 0] origin_z = 10mm }\n'
+  + '  boolean "Ridge" #b1 { operation = "fuse" first = "k1" second = "c1" }\n'
+  + '}\n';
+
+final CONTOURED_JOB = 'machiningJob "Ridge Milling" {\n'
+  + '  version = 1\n'
+  + '  units = "mm"\n'
+  + '  part = "ridge.part.hxon"\n'
+  + '  stock "Blank" { material = "aluminum-6061-t6" x = 44mm y = 44mm z = 16mm }\n'
+  + '  setup { safe_z = 5mm }\n'
+  + '  tool "6mm 3FL Carbide" #t1 { catalog = "endmill-6mm-3fl-carbide" }\n'
+  + '  tool "6mm Ball" #t2 { catalog = "ballnose-6mm-2fl-carbide" }\n'
+  + '  operation "Rough" #op_rough { kind = "waterline_rough" tool = #t1 stepdown = 3mm }\n'
+  + '  operation "Surface" #op_surface { kind = "surface_parallel" tool = #t2 scallop = 0.05mm angle = 45deg }\n'
+  + '}\n';
+
 function camFixture(name:String):String {
   for (prefix in ["fixtures", "tools/mcp/tests/fixtures", "tests/fixtures"]) {
     final candidate = '$prefix/$name';
@@ -129,6 +150,18 @@ function toolNamed(answer:JsonValue, id:String):JsonValue {
     final grbl = call(server, "cam.verify_job", '{"path":$job,"dialect":"grbl"}');
     Expect.equal(camPassed(grbl), true);
     Expect.equal(refusal(server, "cam.verify_job", '{"path":$job,"resolutionMm":0.02}'), "verify_failed");
+  });
+}
+
+@:test function camVerifiesA3dContouredJob():Void {
+  withCam(server -> {
+    final args = '{"source":${jsonText(CONTOURED_JOB)},"partSource":${jsonText(CONTOURED_PART)}}';
+    final done = call(server, "cam.verify_job", args);
+    Expect.equal(camNumber(done.field("contactCount")), 0.0);
+    Expect.equal(camList(done.field("gougingLines")).length, 0);
+    Expect.equal(camPassed(done), true);
+    Expect.equal(camList(done.field("operations")).length, 2);
+    Expect.that(camNumber(done.field("removedVolumeMm3")) > 0.0);
   });
 }
 

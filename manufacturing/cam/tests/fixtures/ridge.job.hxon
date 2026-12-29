@@ -1,0 +1,23 @@
+machiningJob "Ridge Surfacing" {
+  version = 1
+  units = "mm"
+  part = "ridge.part.hxon"
+
+  stock "Blank" {
+    material = "aluminum-6061-t6"
+    x = 44mm
+    y = 44mm
+    z = 16mm
+  }
+
+  setup { safe_z = 5mm }
+
+  tool "6mm Ball" #t1 { catalog = "ballnose-6mm-2fl-carbide" }
+
+  operation "Surface" #op_surface {
+    kind = "surface_parallel"
+    tool = #t1
+    scallop = 0.05mm
+    angle = 45deg
+  }
+}
