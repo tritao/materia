@@ -49,6 +49,7 @@ class AssemblyWorkbench {
         BlueprintAssemblyCommands.PAINT_BUCKET,
         BlueprintAssemblyCommands.EDIT_IN_CONTEXT,
         BlueprintAssemblyCommands.EXIT_IN_CONTEXT,
+        BlueprintAssemblyCommands.SWEEP_MOTION,
         "assembly.export-step",
         "assembly.export-stl",
         "assembly.export-bom-json",

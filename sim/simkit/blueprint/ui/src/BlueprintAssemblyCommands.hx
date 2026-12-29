@@ -2,6 +2,8 @@ package simkit.blueprint.ui;
 
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
+import componentkit.commands.BlueprintCommandService.BlueprintJointCoordinate;
+import componentkit.commands.BlueprintCommandService.BlueprintSweepMotionResult;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;
@@ -17,6 +19,7 @@ import std.fs.Path;
 class BlueprintAssemblyCommands {
   public static inline final EDIT_IN_CONTEXT:String = "assembly.edit-part-in-context";
   public static inline final EXIT_IN_CONTEXT:String = "assembly.exit-part-in-context";
+  public static inline final SWEEP_MOTION:String = "assembly.sweep-motion";
   /** Shared with the CAD workbench, whose command still answers for an open part. */
   public static inline final PAINT_BUCKET:String = "cad.tool.paint-bucket";
 
@@ -28,6 +31,7 @@ class BlueprintAssemblyCommands {
       MateKindOption.Perpendicular);
     registerPaintCommand(commands, host);
     registerInContextCommands(commands, host);
+    registerSweepMotion(commands, host);
     registerExport(commands, host, "assembly.export-step", "Export assembly STEP…", Step);
     registerExport(commands, host, "assembly.export-stl", "Export assembly STL…", Stl);
     registerExport(commands, host, "assembly.export-bom-json", "Export assembly BOM JSON…", BomJson);
@@ -200,6 +204,60 @@ class BlueprintAssemblyCommands {
     if (blueprint.inContextEdit.exit(commit) is Err(reason)) host.reportFailure(reason);
     host.invalidateView();
   }
+
+  static function registerSweepMotion(commands:CommandRegistry, host:WorkbenchHost):Void {
+    commands.register(Command(SWEEP_MOTION, "Sweep Motion & Check Clashes", () -> {
+      final bp = exportable(host);
+      if (bp != null) sweepMotion(host, bp);
+    }, null, () -> {
+      final bp = exportable(host);
+      return bp != null && !host.isDocumentBlocked() && !host.isSimulationActive() && !bp.inContextEdit.active;
+    }));
+  }
+
+  /** Sweep the assembly's joints, log the outcome and leave the viewport on the worst colliding pose. */
+  public static function sweepMotion(host:WorkbenchHost,
+      blueprint:BlueprintAssemblySession):Null<BlueprintSweepMotionResult> {
+    final result = switch blueprint.parts.kinematics.sweepMotion() {
+      case Ok(swept): swept;
+      case Err(reason):
+        host.reportFailure("Motion sweep failed: " + reason);
+        host.invalidateView();
+        return null;
+    };
+    host.clearFailure();
+    for (line in describeSweep(result)) host.log(line);
+    final worst = BlueprintKinematicController.worstClash(result.dynamicClashes);
+    if (worst != null) {
+      host.reportFailure('Motion sweep found ${result.dynamicClashes.length} colliding pair(s); showing ${worst.a} '
+        + 'against ${worst.b} at ${describePose(worst.worstClashQ)}');
+    }
+    host.invalidateView();
+    return result;
+  }
+
+  static function describeSweep(result:BlueprintSweepMotionResult):Array<String> {
+    final lines = [
+      'Motion sweep of ${result.assemblyName}: ${result.jointCount} joint(s), ${result.sampleCount} pose(s), '
+        + '${result.dynamicClashes.length} colliding pair(s), ${result.midStrokeClashCount} only in motion'
+    ];
+    final envelope = result.sweptEnvelope;
+    if (envelope != null)
+      lines.push('Swept envelope: ${envelope.size.x} x ${envelope.size.y} x ${envelope.size.z} mm');
+    for (load in result.actuatorLoads) {
+      lines.push('${load.jointId}: moves ${load.movedMassKg.roundTo(3)} kg, holds ${load.staticLoad.roundTo(3)} '
+        + '${load.loadUnit}, peak ${load.peakDynamicLoad.roundTo(3)} ${load.loadUnit}');
+    }
+    for (clash in result.dynamicClashes) {
+      lines.push('Clash ${clash.a} / ${clash.b}: ${clash.maxOverlapVolumeMm3} mm3 at '
+        + '${describePose(clash.worstClashQ)}' + (clash.midStrokeOnly ? " (clear at home)" : ""));
+    }
+    for (warning in result.warnings) lines.push("Motion sweep: " + warning);
+    return lines;
+  }
+
+  static function describePose(q:Array<BlueprintJointCoordinate>):String
+    return q.length == 0 ? "home" : [for (c in q) '${c.joint}=${c.value.roundTo(3)}'].join(", ");
 
   static function registerExport(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,
       kind:BlueprintExportKind):Void {

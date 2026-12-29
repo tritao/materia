@@ -453,7 +453,99 @@ import std.rpc.ServiceDispatch;
   public final files:Array<BlueprintExportFileInfo>;
 }
 
-/** Headless ADR-006 `ComponentAssembly` (`.assembly.hxon`) check, inspect, edit, and export commands. */
+/** Travel to sweep for one joint instead of its declared limits, in mm or degrees. */
+@:wire struct BlueprintJointRange {
+  /** The mate `#id`, target occurrence or label. */
+  @:minLength(1) public final joint:String;
+  public final min:Float;
+  public final max:Float;
+}
+
+/** One joint's coordinate in a sampled pose, in mm or degrees. */
+@:wire struct BlueprintJointCoordinate {
+  public final joint:String;
+  public final value:Float;
+}
+
+/** Two occurrences that interfere in at least one sampled pose. */
+@:wire struct BlueprintDynamicClash {
+  public final a:String;
+  public final b:String;
+  /** The first colliding pose in sample order. */
+  public final firstClashQ:Array<BlueprintJointCoordinate>;
+  /** The sampled pose with the largest shared volume. */
+  public final worstClashQ:Array<BlueprintJointCoordinate>;
+  public final maxOverlapVolumeMm3:Float;
+  public final clashSampleCount:Int;
+  /** Clear at the home pose, colliding somewhere in the travel. */
+  public final midStrokeOnly:Bool;
+}
+
+/** Quasi-static sizing of the actuator of one joint, over the sampled poses. */
+@:wire struct BlueprintActuatorLoadInfo {
+  public final jointId:String;
+  public final kind:String;
+  /** The joint coordinate's unit, `mm` or `deg`. */
+  public final unit:String;
+  public final movedMassKg:Float;
+  public final movedOccurrences:Array<String>;
+  /** Gravity (and, for a slide, friction) load in `loadUnit`. */
+  public final staticLoad:Float;
+  /** `staticLoad` plus the load of accelerating the moved mass, in `loadUnit`. */
+  public final peakDynamicLoad:Float;
+  /** `N` for a prismatic joint, `N*m` for a rotating one. */
+  public final loadUnit:String;
+  public final worstPoseQ:Array<BlueprintJointCoordinate>;
+}
+
+/** The space one occurrence covers over the sampled poses. */
+@:wire struct BlueprintOccurrenceEnvelope {
+  public final id:String;
+  public final bounds:BlueprintBounds;
+}
+
+/** Parameters for `blueprint.sweep_motion`. Provide either `path` or `source`. */
+@:wire struct BlueprintSweepMotionRequest {
+  @:minLength(1) public final path:Null<String> = null;
+  @:minLength(1) public final source:Null<String> = null;
+  /** Where `source` would live, so that sibling parts and sub-assemblies resolve. */
+  @:minLength(1) public final sourcePath:Null<String> = null;
+  @:minLength(1) public final variant:Null<String> = null;
+  public final params:Null<Array<BlueprintParamOverride>> = null;
+  /** Evenly spaced samples of each joint's travel, clamped to 2..25 (default 5). */
+  public final stepsPerJoint:Null<Int> = null;
+  /** With 2 to 4 joints, also sample every combination of travel ends (default true). */
+  public final includeCorners:Null<Bool> = null;
+  /** Upper bound on sampled poses (default 64). */
+  @:min(1) @:max(4096) public final maxSamples:Null<Int> = null;
+  /** Default 2. */
+  @:min(0) public final linearAccelMs2:Null<Float> = null;
+  /** Default 5. */
+  @:min(0) public final angularAccelRadS2:Null<Float> = null;
+  /** Default 0.15. */
+  @:min(0) public final frictionCoeff:Null<Float> = null;
+  public final jointRanges:Null<Array<BlueprintJointRange>> = null;
+}
+
+/** Result of `blueprint.sweep_motion`. */
+@:wire struct BlueprintSweepMotionResult {
+  public final kind:String;
+  public final path:Null<String>;
+  /** True when no sampled pose has interference. */
+  public final ok:Bool;
+  public final assemblyName:String;
+  public final sampleCount:Int;
+  public final jointCount:Int;
+  /** Union of every occurrence's bounds over the sampled poses; null for an empty assembly. */
+  public final sweptEnvelope:Null<BlueprintBounds>;
+  public final occurrenceEnvelopes:Array<BlueprintOccurrenceEnvelope>;
+  public final dynamicClashes:Array<BlueprintDynamicClash>;
+  public final midStrokeClashCount:Int;
+  public final actuatorLoads:Array<BlueprintActuatorLoadInfo>;
+  public final warnings:Array<String>;
+}
+
+/** Headless ADR-006 `ComponentAssembly` (`.assembly.hxon`) check, inspect, edit, export and motion sweep commands. */
 interface BlueprintCommandService {
   /**
    * Evaluate an ADR-006 `.assembly.hxon` machine, verify its sibling `.lock.hxon` lockfile if present,
@@ -486,6 +578,14 @@ interface BlueprintCommandService {
    */
   @:name("blueprint.export")
   public function export(request:BlueprintExportRequest):Result<BlueprintExportResult, CommandError>;
+
+  /**
+   * Sweep every kinematic joint of an ADR-006 `.assembly.hxon` machine through its travel: swept envelope,
+   * interference in motion, and the force or torque each joint's actuator must supply.
+   */
+  @:readOnly
+  @:name("blueprint.sweep_motion")
+  public function sweepMotion(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError>;
 }
 
 function blueprintCommands(handler:BlueprintCommandService):Array<ServiceMethodInfo>

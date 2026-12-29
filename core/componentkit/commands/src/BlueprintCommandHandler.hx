@@ -450,6 +450,25 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       info.jointCount, [info]));
   }
 
+  public function sweepMotion(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError> {
+    final loaded = try loadAssembly(request.path, request.source, request.sourcePath, request.params,
+      request.variant);
+    final assembly = loaded.assembly;
+    if (assembly.hasErrors()) {
+      final msgs = [for (d in assembly.diagnostics) if (d.severity == Error) d.describe()];
+      return Err(CommandError("assembly_error", msgs.join("; ")));
+    }
+    if (assembly.unresolved.length > 0) {
+      final missing = [for (u in assembly.unresolved) '#${u.id} (${u.componentId ?? u.alias})'];
+      return Err(CommandError("unresolved_occurrence", 'Unresolved occurrences: ${missing.join(", ")}'));
+    }
+    final ctx = compileAllOccurrences(assembly, loaded.registry);
+    defer ctx.cache.close();
+    if (ctx.compileErrors.length > 0) return Err(CommandError("compile_failed", ctx.compileErrors.join("; ")));
+    return BlueprintMotionSweep.run(assembly, loaded.registry, ctx.compiledByOcc, request,
+      request.path ?? request.sourcePath).mapErr(msg -> CommandError("sweep_failed", msg));
+  }
+
   // ---- Loading, Registry Discovery & Parameter Overrides ----
 
   static function readInput(path:Null<String>, source:Null<String>,

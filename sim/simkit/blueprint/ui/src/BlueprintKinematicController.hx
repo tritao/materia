@@ -1,5 +1,9 @@
 package simkit.blueprint.ui;
 
+import componentkit.commands.BlueprintCommandService.BlueprintDynamicClash;
+import componentkit.commands.BlueprintCommandService.BlueprintSweepMotionRequest;
+import componentkit.commands.BlueprintCommandService.BlueprintSweepMotionResult;
+import componentkit.commands.BlueprintMotionSweep;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ConstrainedAssemblyDrag;
@@ -254,6 +258,42 @@ class BlueprintKinematicController implements Observable {
         session.preview.jointOverrides = savedOverrides;
         Err(reason);
     };
+  }
+
+  /**
+   * Sweep every kinematic joint of the committed assembly through its travel, over the session's compiled solids,
+   * then preview the worst colliding pose if there is one. The preview does not dirty the document.
+   */
+  public function sweepMotion():Result<BlueprintSweepMotionResult, String> {
+    if (session.fastPreviewActive || session.preview.previewSourceText != null) session.cancelParameterPreview();
+    cancelConstrainedDrag();
+    final base = session.authoredAssembly;
+    if (session.closed || base == null) return Err("No open blueprint assembly");
+    final result = try session.note(BlueprintMotionSweep.run(base, session.registry, session.compilation.compiledById,
+      BlueprintSweepMotionRequest(), session.path));
+    final worst = worstClash(result.dynamicClashes);
+    if (worst != null) {
+      final overrides = Map<String, Float>();
+      for (coordinate in worst.worstClashQ) {
+        final mate = BlueprintJointPreview.findKinematicMate(base, coordinate.joint);
+        if (mate == null || Math.abs(coordinate.value - mate.value) <= 1e-9) continue;
+        overrides.set(coordinate.joint, coordinate.value);
+      }
+      _ = try applyJointOverrides(base, overrides);
+    }
+    return Ok(result);
+  }
+
+  /** The clash to show: one that appears only in motion before one already there at home, then the largest. */
+  public static function worstClash(clashes:Array<BlueprintDynamicClash>):Null<BlueprintDynamicClash> {
+    var worst:Null<BlueprintDynamicClash> = null;
+    for (clash in clashes) {
+      if (worst == null || (clash.midStrokeOnly && !worst.midStrokeOnly)
+        || (clash.midStrokeOnly == worst.midStrokeOnly && clash.maxOverlapVolumeMm3 > worst.maxOverlapVolumeMm3)) {
+        worst = clash;
+      }
+    }
+    return worst;
   }
 
   /**
