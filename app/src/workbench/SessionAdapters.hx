@@ -1,20 +1,19 @@
 package app.workbench;
 
-import app.core.ui.SceneSurface;
+import materia.sim.blueprint.ui.BlueprintSessionKit;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
+import materia.bim.ui.EditorBimOpenHost;
+import materia.sim.ui.EditorMachineDocument;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectMaterializer.SavedRecipeReconciler;
-import app.persistence.DesignProject;
 import app.persistence.SceneCodec.SensorRecordSource;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
 import materia.cad.ui.HxonPartProject;
 import materia.machine.ui.ProcessJobCapabilities;
 import materia.machine.ui.RecipeDocuments;
-import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantAttachmentSummary;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
 import haxeon.ui.editing.EditorDocument;
-import app.core.project.DocumentSessionSurface;
 import app.core.project.ProjectEditCoordinator;
 import app.project.ProjectAssemblyController;
 import app.project.ProjectDocumentSession;
@@ -23,10 +22,7 @@ import app.project.ProjectSceneInstaller;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import materia.bim.ui.BimDocumentOpeners.BimOpenHost;
-import materia.bim.ui.BimDocumentOpeners.BimOpenHosts;
 import materia.cad.modeling.AssemblyState;
-import materia.cad.parametric.CompiledBlueprintCache;
 import materia.cad.parametric.Document;
 import materia.machine.ui.ExtrusionFrameEditing;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
@@ -44,22 +40,11 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactExtension;
-import materia.project.scene.SceneObjectData;
-import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHost;
-import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHosts;
-import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneInstall;
-import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneTarget;
-import materia.sim.blueprint.ui.ProjectFamilyDrafts.FamilyProjectSession;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributorMembers;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
-import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
-import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions;
-import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSummary;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
-import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import materia.scene.GeometryData;
 import std.Observable;
 
 /**
@@ -67,21 +52,26 @@ import std.Observable;
  * so a domain can keep its surface and compare it.
  */
 class SessionSurfaces {
-  public final bim:SessionBimAdapter;
-  public final blueprint:SessionBlueprintAdapter;
+  public final bim:EditorBimOpenHost;
+  public final assemblies:BlueprintSessionKit;
   public final contributors:SessionContributors;
-  public final variants:SessionVariantAdapter;
   public final extrusionFrame:SessionExtrusionFrameAdapter;
-  public final machine:SessionMachineAdapter;
+  public final machine:EditorMachineDocument;
   public final simulation:SessionSimulationAdapter;
 
   public function new(final session:ProjectDocumentSession) {
     contributors = SessionContributors(session);
-    bim = SessionBimAdapter(session);
-    blueprint = SessionBlueprintAdapter(session, contributors);
-    variants = SessionVariantAdapter(session, contributors);
+    bim = EditorBimOpenHost(session, session.sharedBlueprintCache);
+    assemblies = BlueprintSessionKit(session, session, {cache: session.sharedBlueprintCache,
+      designProject: () -> session.designProject,
+      applyAssembly: (definition, state, centers, metresPerUnit, physical) -> {
+        session.setProjectPhysical(physical);
+        session.configureAssembly(session.scene, definition);
+        session.installAssemblyRuntime(definition, state, centers, metresPerUnit);
+      },
+        localCenters: () -> session.assemblyLocalCentersByDefinition}, contributors);
     extrusionFrame = SessionExtrusionFrameAdapter(session);
-    machine = SessionMachineAdapter(session, contributors);
+    machine = EditorMachineDocument(session, () -> contributors.attachedPayloads());
     simulation = SessionSimulationAdapter(session, contributors);
   }
 
@@ -91,9 +81,9 @@ class SessionSurfaces {
    */
   public function register(state:DocumentBoundState):Void {
     state.bind(session);
-    session.extensions.set<BimOpenHost>(BimOpenHosts.KEY, bim);
-    session.extensions.set<BlueprintOpenHost>(BlueprintOpenHosts.KEY, blueprint);
-    session.extensions.set<ProjectVariantSessionSurface>(ProjectVariantSessions.KEY, variants);
+    bim.register();
+    assemblies.register();
+    session.extensions.set<ExtrusionFrameSessionSurface>(ExtrusionFrameEditing.SESSION_KEY, extrusionFrame);
   }
 
   /** The state the composed extensions keep with `document`, such as its sensors. */
@@ -137,138 +127,6 @@ class SessionSurfaces {
 
   /** Closes the recipe of a document that is going away, after its scene. */
   public function closeRecipe(recipe:Null<Document>):Void ExtrusionFrameEditing.forgetAndCloseRecipe(recipe);
-}
-
-/** Installs building and site documents. */
-class SessionBimAdapter implements BimOpenHost {
-  final target:ProjectDocumentSession;
-
-  public function new(target:ProjectDocumentSession) this.target = target;
-
-  public var session:DocumentSessionSurface {
-    get return target;
-  }
-
-  @:borrowed public function blueprintCache():CompiledBlueprintCache return target.sharedBlueprintCache;
-  public function installSceneRecords(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>,
-      absolute:Null<String>, viewOnly:Bool = false):Void
-    ProjectSceneInstaller.installSceneRecords(target, records, meshes, absolute, viewOnly);
-}
-
-/** Installs blueprint assemblies and overlay documents. */
-class SessionBlueprintAdapter extends SessionContributorMembers implements BlueprintOpenHost implements FamilyProjectSession {
-  public function new(final target:ProjectDocumentSession, contributors:SessionContributors) {
-    super(contributors);
-  }
-
-  public var session:DocumentSessionSurface {
-    get return target;
-  }
-
-  @:borrowed public function blueprintCache():CompiledBlueprintCache return target.sharedBlueprintCache;
-  public function openProjectPath():Null<String> return target.designProject?.path;
-  public function designProject():Null<DesignProject> return target.designProject;
-  public function isDirty():Bool return target.isDirty();
-  public function installEmptyOverlay(absolute:Null<String>):Void
-    ProjectSceneInstaller.installEmptyOverlay(target, absolute);
-  public function createBlueprintDocument() return ProjectDocumentSession.createDocument();
-  public function installBlueprintScene(install:BlueprintSceneInstall):BlueprintSceneTarget {
-    final ownerDoc = install.document;
-    var next:Null<EditorScene> = null;
-    var nextSensors:Null<DocumentBoundState> = null;
-    var handedOff = false;
-    try {
-      next = EditorScene(install.records, ownerDoc, null, GeneratedMeshes(install.meshes), viewOnly: true,
-        plugins: target.plugins,
-        objectKinds: target.objectKinds);
-      next.prepareCadDetails();
-      nextSensors = target.surfaces.createDocumentState(ownerDoc);
-      handedOff = true;
-      target.replaceDocument({
-        scene: next,
-        sensors: nextSensors,
-        file: install.absolute,
-        ownership: null,
-        document: ownerDoc,
-        preserveRuntime: false
-      });
-    } catch (error:Exception) {
-      if (!handedOff) {
-        next?.dispose();
-        nextSensors?.dispose();
-      }
-      throw error;
-    }
-    return EditorBlueprintSceneTarget(next);
-  }
-
-  public function applyBlueprintAssembly(definition:Null<AssemblyDefinition>, state:Null<AssemblyState>,
-      centers:Null<Map<String, Array<Float>>>, metresPerUnit:Float,
-      physical:Null<AssemblyPhysicalData>):Void {
-    target.setProjectPhysical(physical);
-    target.configureAssembly(target.scene, definition);
-    target.installAssemblyRuntime(definition, state, centers, metresPerUnit);
-  }
-  public function assemblyLocalCenters():Null<Map<String, Array<Float>>> return target.assemblyLocalCentersByDefinition;
-}
-
-/** The declarative design variants of the open project. */
-class SessionVariantAdapter extends SessionContributorMembers implements ProjectVariantSessionSurface {
-  public function new(final session:ProjectDocumentSession, contributors:SessionContributors) {
-    super(contributors);
-  }
-
-  public var generation:Int {
-    get return session.generation;
-  }
-  public var projectFilePath:Null<String> {
-    get return session.projectFilePath;
-  }
-  public var activeVariantId:Null<String> {
-    get return session.activeVariantId;
-  }
-  public var availableVariants:Array<ProjectVariantSummary> {
-    get {
-      final project = session.designProject;
-      return project == null ? [] : summaries(project);
-    }
-  }
-
-  public function designProjectName():Null<String> return session.designProject?.name;
-  public function switchDesignVariant(variantId:Null<String>):Result<Void, String>
-    return session.switchDesignVariant(variantId);
-
-  /** Declarative variants declared by the open `materia.project.hxon` design project. */
-  static function summaries(project:DesignProject):Array<ProjectVariantSummary> {
-    final out:Array<ProjectVariantSummary> = [];
-    for (variant in project.variants) {
-      final rootId = variant.root ?? project.rootId;
-      final docIds:Array<String> = [];
-      final docKinds:Array<String> = [];
-      final attachments:Array<ProjectVariantAttachmentSummary> = [];
-      for (docId in variant.documents) {
-        final link = project.links.find(candidate -> candidate.id == docId);
-        docIds.push(docId);
-        if (link != null) {
-          docKinds.push(link.kindName);
-          attachments.push({id: link.id, label: link.label, kind: link.kindName, source: link.source});
-        } else {
-          docKinds.push("");
-        }
-      }
-      out.push({
-        id: variant.id,
-        label: variant.label,
-        summary: variant.summary,
-        kind: variant.kind,
-        rootId: rootId,
-        attachedDocumentIds: docIds,
-        attachedDocumentKinds: docKinds,
-        attachments: attachments
-      });
-    }
-    return out;
-  }
 }
 
 /** The generated extrusion frame of the open recipe. */
@@ -362,53 +220,6 @@ class SessionExtrusionFrameAdapter implements ExtrusionFrameSessionSurface imple
   }
 }
 
-/** The machine, its joints, and its jobs, as the machine and sensor panels see them. */
-class SessionMachineAdapter extends SessionContributorMembers implements MachineDocumentSurface {
-  public function new(final session:ProjectDocumentSession, contributors:SessionContributors) {
-    super(contributors);
-  }
-
-  public var generation:Int {
-    get return session.generation;
-  }
-  public var missions:Null<Array<SceneArtifactMission>> {
-    get return session.missions;
-  }
-  public var machineMotion:Null<SceneArtifactMachineMotion> {
-    get return session.machineMotion;
-  }
-  public var robotSensors:Array<SceneArtifactRobotSensor> {
-    get return session.robotSensors;
-  }
-  public var controllers:Array<SceneArtifactCellController> {
-    get return session.controllers;
-  }
-  public var hobbingScenario:Null<String> {
-    get return session.hobbingScenario;
-    set(value) return session.hobbingScenario = value;
-  }
-  public var projectAssemblyDefinition:Null<AssemblyDefinition> {
-    get return session.projectAssemblyDefinition;
-  }
-  public var projectAssemblyState:Null<AssemblyStateRecord> {
-    get return session.projectAssemblyState;
-  }
-  public var liveAssemblyState:Null<AssemblyStateRecord> {
-    get return session.liveAssemblyState;
-  }
-
-  public function hasScriptOwnership():Bool return session.scriptOwnership != null;
-  public function assemblyUnitMetres():Float return session.assemblyUnitMetres();
-  public function assemblySceneId(occurrenceId:String):String return session.assemblySceneId(occurrenceId);
-  public function saveCurrentPoseAsInitial():Bool return ProjectAssemblyController.saveCurrentPoseAsInitial(session);
-  public function initialJointCoordinate(id:String, fallback:Float):Float
-    return ProjectAssemblyController.initialJointCoordinate(session, id, fallback);
-  public function assemblyJointIsDependent(jointId:String):Bool return session.assemblyJointIsDependent(jointId);
-  public function setAssemblyJointCoordinate(jointId:String, value:Float):Bool
-    return session.setAssemblyJointCoordinate(jointId, value);
-  public function previewAssemblyJoints(values:Map<String, Float>):Void session.previewAssemblyJoints(values);
-}
-
 /** The project as the simulation builds and runs it. */
 class SessionSimulationAdapter extends SessionContributorMembers implements SimulationProjectHost {
   public function new(final session:ProjectDocumentSession, contributors:SessionContributors) {
@@ -469,35 +280,4 @@ class SessionSimulationAdapter extends SessionContributorMembers implements Simu
   public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>
     return session.assemblyPreviewCenter(definitionId);
   public function sessionProviders() return WorkbenchSessionProviders.collect(session.workbenches());
-}
-
-private class EditorBlueprintSceneTarget implements BlueprintSceneTarget {
-  public var sceneSurface:SceneSurface {
-    get return scene;
-  }
-
-  public function new(final scene:EditorScene) {}
-
-  public function hasObject(id:String):Bool return scene.object(id) != null;
-
-  public function copyVisibilityOnto(records:Array<SceneObjectData>):Void {
-    for (record in records) {
-      final previous = scene.object(record.id);
-      if (previous != null) {
-        record.visible = previous.visible;
-        record.hiddenBy = previous.hiddenBy.copy();
-      }
-    }
-  }
-
-  public function replaceGeneratedGeometry(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void
-    scene.replaceGeneratedGeometry(records, meshes);
-
-  public function setOccurrenceTransforms(transforms:Array<{
-    id:String,
-    x:Float,
-    y:Float,
-    z:Float,
-    rotation:Array<Float>
-  }>):Void scene.setAssemblyOccurrenceTransforms(transforms);
 }

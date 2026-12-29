@@ -5,6 +5,7 @@ import app.core.ui.CatalogBrowser;
 import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
 import app.core.ui.CatalogBrowser.CatalogSource;
 import app.core.ui.EditorStyles;
+import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
 import materia.cad.parametric.Document;
 import haxeon.ui.Color;
@@ -800,8 +801,16 @@ class ExtrusionPanelHosts {
   public static final KEY = ExtensionKey<ExtrusionPanelHost>("machine.extrusion-panel-host",
     raw -> raw as? ExtrusionPanelHost);
 
-  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  /**
+   * The capability attached to `owner`, or `owner` itself when it implements the interface, else one made over the
+   * tab services of `owner` and kept in its slot; null without them.
+   */
   @:borrowed public static function of(owner:Null<WorkbenchHost>):Null<ExtrusionPanelHost> {
-    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? ExtrusionPanelHost);
+    if (owner == null) return null;
+    final attached = owner.extensions.get(KEY) ?? (owner as? ExtrusionPanelHost);
+    if (attached != null) return attached;
+    final tabs = owner.extensions.get(HostServices.TABS);
+    if (tabs == null) return null;
+    return owner.extensions.getOrCreate(KEY, () -> EditorExtrusionPanelHost(owner, tabs));
   }
 }

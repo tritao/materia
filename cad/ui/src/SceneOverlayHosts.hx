@@ -1,8 +1,7 @@
-package app.workbench;
+package materia.cad.ui;
 
-import app.scene.EditorScene;
-import app.scene.ScenePresentation;
-import materia.cad.ui.CosmeticThreadPresentation;
+import app.core.ui.SceneDetailSurface;
+import app.core.ui.SceneDetailSurface.SceneDetailItem;
 import materia.cad.ui.CosmeticThreadPresentation.CosmeticThreadHost;
 import materia.cad.ui.CosmeticThreadPresentation.CosmeticThreadItem;
 import materia.cad.ui.SourceFacePresentation.SourceFaceHost;
@@ -15,24 +14,26 @@ import materia.scene.NodeId;
 import materia.scene.Scene;
 import materia.scene.Transform;
 
-/** The scene as the cosmetic-thread overlays read it. */
+/** A scene as the cosmetic-thread overlays read it. */
 class SceneCosmeticThreadHost implements CosmeticThreadHost {
-  public function new(final owner:EditorScene) {}
+  /** `sessionGeometry` is the live geometry of a CAD object, or null while it has no session. */
+  public function new(final owner:SceneDetailSurface, final sessionGeometry:(String) -> Null<GeometryData>) {}
 
-  @:borrowed public function scene():Scene return owner.scene;
+  @:borrowed public function scene():Scene return owner.nativeScene();
 
   public function contentRevision():Int return owner.contentRevision;
 
   public function items():Array<CosmeticThreadItem> {
     final result:Array<CosmeticThreadItem> = [];
-    for (item in owner.items()) {
+    for (item in owner.detailItems()) {
       var source:Null<GeometryData> = null;
-      if (owner.isCadKind(item.kind)) {
-        final session = owner.cad.cadSessions.get(item.id);
-        if (session != null) source = session.geometry();
+      if (item.cad) {
+        source = sessionGeometry(item.id);
       } else if (item.kind == "cad-preview" && item.meshSnapshot != null) {
         source = owner.previewGeometry(item.meshSnapshot);
       }
+      final node = owner.objectNode(item.id);
+      if (node == null) continue;
       final entry = CosmeticThreadPresentation.itemIfDetailed({
         id: item.id,
         red: item.red,
@@ -41,38 +42,51 @@ class SceneCosmeticThreadHost implements CosmeticThreadHost {
         appearance: item.appearance,
         kind: item.kind,
         geometry: source,
-        parentNode: owner.runtimeFor(item.id).node
+        parentNode: node
       });
       if (entry != null) result.push(entry);
     }
     return result;
   }
 
-  public function materialFor(item:CosmeticThreadItem):MaterialData
-    return ScenePresentation.materialFor(item.red, item.green, item.blue, item.appearance, item.kind);
+  public function materialFor(item:CosmeticThreadItem):MaterialData {
+    final detail:SceneDetailItem = {
+      id: item.id,
+      kind: item.kind,
+      red: item.red,
+      green: item.green,
+      blue: item.blue,
+      appearance: item.appearance,
+      meshSnapshot: null,
+      cad: false
+    };
+    return owner.itemMaterial(detail);
+  }
 
   public function isVisible(id:String):Bool return owner.isVisible(id);
 
-  public function mapNode(node:NodeId, id:String):Void owner.bridge.mapNode(node, id);
+  public function mapNode(node:NodeId, id:String):Void owner.mapRuntimeNode(node, id);
 
-  public function unmapNode(node:NodeId):Void owner.bridge.unmapNode(node);
+  public function unmapNode(node:NodeId):Void owner.unmapRuntimeNode(node);
 
-  public function publishContent():Void owner.publish(null, false);
+  public function publishContent():Void owner.publishRender(null, false);
 
   public function publishRuntimeNodes(nodes:Array<NodeId>):Void owner.publishRuntimeNodes(nodes);
 }
 
-/** The scene as the source-face highlights read it. */
+/** A scene as the source-face highlights read it. */
 class SceneSourceFaceHost implements SourceFaceHost {
-  public function new(final owner:EditorScene, final detailNode:(String, Int) -> Null<NodeId>) {}
+  /** `focusedPart` is the open part project, or null outside one. */
+  public function new(final owner:SceneDetailSurface, final detailNode:(String, Int) -> Null<NodeId>,
+      final focusedPart:() -> Null<HxonPartProject>) {}
 
-  @:borrowed public function scene():Scene return owner.scene;
+  @:borrowed public function scene():Scene return owner.nativeScene();
 
-  public function selectionMaterial():Material return owner.presentation.selectionMaterial;
+  public function selectionMaterial():Material return owner.presentationHighlightMaterial();
 
   public function targets():Array<SourceFaceTarget> {
     final selected = owner.sourceSelection;
-    final project = owner.cad.part;
+    final project = focusedPart();
     final result:Array<SourceFaceTarget> = [];
     if (project != null) {
       final focus = project.focusedStep;
@@ -89,23 +103,24 @@ class SceneSourceFaceHost implements SourceFaceHost {
     return result;
   }
 
-  public function meshSnapshot(id:String):Null<String> return owner.object(id)?.meshSnapshot;
+  public function meshSnapshot(id:String):Null<String>
+    return owner.detailItem(id)?.meshSnapshot;
 
   public function previewMeshSnapshot(id:String):Null<String> {
-    final item = owner.object(id);
+    final item = owner.detailItem(id);
     return item == null || item.kind != "cad-preview" ? null : item.meshSnapshot;
   }
 
   public function previewFaceGeometry(snapshot:String, face:Int):Null<GeometryData>
     return owner.previewGeometry(snapshot).subelementGeometry(face);
 
-  public function runtimeGeometry(id:String):Geometry return owner.runtimeFor(id).geometry;
+  public function runtimeGeometry(id:String):Geometry return owner.objectGeometry(id);
 
-  public function worldTransform(id:String):Transform return owner.info(id).worldTransform();
+  public function worldTransform(id:String):Transform return owner.objectWorldTransform(id);
 
   public function isVisible(id:String):Bool return owner.isVisible(id);
 
   public function cosmeticFaceNode(id:String, face:Int):Null<NodeId> return detailNode(id, face);
 
-  public function publish():Void owner.publish();
+  public function publish():Void owner.publishRender(null, true);
 }

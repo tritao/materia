@@ -2,6 +2,7 @@ package app.core.workbench;
 
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import haxeon.ui.editing.EditorDocument;
@@ -35,13 +36,24 @@ interface DocumentBoundState extends std.Disposable {
   public function bind(session:DocumentSessionSurface):Void;
 }
 
-/** The state of a document when no composed extension keeps any. */
+/**
+ * The state of a document when no composed extension keeps any. It holds the saved records it was given as they are,
+ * so saving a document without the extension that owns them does not drop them.
+ */
 final class NoDocumentState implements DocumentBoundState implements std.Disposable {
+  /** Document session extension slot of the records that no extension claimed. */
+  public static final DOC_KEY = ExtensionKey<NoDocumentState>("app.unclaimed-document-records",
+    raw -> raw as? NoDocumentState);
+
   public final document:EditorDocument;
+  public final records:Null<JsonValue>;
 
-  public function new(document:EditorDocument) this.document = document;
+  public function new(document:EditorDocument, ?records:JsonValue) {
+    this.document = document;
+    this.records = records;
+  }
 
-  public function bind(_session:DocumentSessionSurface):Void {}
+  public function bind(session:DocumentSessionSurface):Void session.extensions.set(DOC_KEY, this);
   public function dispose():Void {}
 }
 
@@ -203,7 +215,7 @@ final class DocumentLifecycleContributors {
       final found = contributor.createDocumentState(document, records, empty);
       if (found != null) return found;
     }
-    return NoDocumentState(document);
+    return NoDocumentState(document, records == null ? null : records as? JsonValue);
   }
 
   public function documentRecords(session:DocumentSessionSurface):Null<JsonValue> {
@@ -211,7 +223,7 @@ final class DocumentLifecycleContributors {
       final found = contributor.documentRecords(session);
       if (found != null) return found;
     }
-    return null;
+    return session.extensions.get(NoDocumentState.DOC_KEY)?.records;
   }
 
   public function artifactValidators():Array<SceneArtifactExtensionValidator> {

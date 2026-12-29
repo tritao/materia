@@ -2,6 +2,7 @@ package tests;
 
 import app.Present;
 import haxeon.ui.core.UiEvent.UiEventPhase;
+import materia.sim.ui.MachineControlPanel.MachineControlHosts;
 import materia.sim.ui.SensorConfiguration;
 
 import app.headless.ProjectArtifactLoader;
@@ -18,8 +19,8 @@ import materia.sim.ui.MachineControlPanel;
 class EnclosureRuntimeTests {
   static function panelView(panel:MachineControlPanel,
       editor:app.EditorApp):haxeon.ui.core.View {
-    panel.update(editor.panels.machine);
-    return panel.build(editor.panels.machine, editor.ui.buildContext);
+    panel.update((MachineControlHosts.of(editor) ?? throw "No machine host"));
+    return panel.build((MachineControlHosts.of(editor) ?? throw "No machine host"), editor.ui.buildContext);
   }
   static var checks = 0;
   static function check(ok:Bool, why:String):Void {

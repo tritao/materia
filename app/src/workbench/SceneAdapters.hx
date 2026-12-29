@@ -1,24 +1,17 @@
 package app.workbench;
 
-import app.core.ui.ForwardingSceneRenderHost;
-import app.core.ui.ForwardingSceneSurface;
 import app.scene.EditorScene;
-import app.scene.SceneObjectMutations;
-import materia.cad.ui.CadDocumentSession;
-import materia.cad.ui.CadRenderContributor.CadSessionModelRef;
-import materia.human.ui.HumanWorkerKind;
+import materia.cad.ui.CadEditSurface;
+import materia.cad.ui.CadEditSurface.CadEditSurfaces;
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
+import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 import materia.human.ui.HumanWorkerKind.WorkerSceneSurface;
-import materia.human.ui.HumanWorkerRenderContributor;
-import materia.machine.ui.ExtrusionEditing;
-import materia.machine.ui.ExtrusionEditing.ExtrusionEditingSurface;
-import materia.machine.ui.ExtrusionPlacement;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionTarget;
-import materia.machine.ui.StockSimulationKind;
+import materia.human.ui.HumanWorkerKind.WorkerSceneSurfaces;
+import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
+import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
-import materia.machine.ui.StockSimulationRenderContributor;
+import materia.machine.ui.StockSimulationKind.StockSceneSurfaces;
 import materia.project.scene.SceneObjectData;
-import materia.project.scene.WorkerObjectData;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.SceneCollision.SceneCollisionSource;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
@@ -31,140 +24,22 @@ import materia.scene.Scene;
 import materia.scene.SceneSnapshot;
 import materia.scene.SceneView;
 import materia.scene.Transform;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
-import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
-import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
-import materia.machine.ui.StockSimulationKind.StockSceneSurfaces;
-import materia.human.ui.HumanWorkerKind.WorkerSceneSurfaces;
 import std.Observable;
+
+/** The domain surfaces of an `EditorScene`, built by their UI kits over its edit contract. */
+typedef SceneExtrusionAdapter = materia.machine.ui.EditorExtrusionScene;
+
+typedef SceneStockAdapter = materia.machine.ui.EditorStockScene;
+typedef SceneWorkerAdapter = materia.human.ui.EditorWorkerScene;
 
 /** Puts the surfaces that workbenches and render contributors look up into `scene.extensions`. */
 class SceneSurfaceSlots {
   public static function register(scene:EditorScene):Void {
     scene.extensions.set<CadPartSceneSurface>(CadSceneSurfaces.KEY, scene.cad);
+    scene.extensions.set<CadEditSurface>(CadEditSurfaces.KEY, scene.cad);
     scene.extensions.set<ExtrusionSceneSurface>(ExtrusionSceneSurfaces.KEY, scene.extrusion);
     scene.extensions.set<StockSimulationSceneSurface>(StockSceneSurfaces.KEY, scene.stock);
     scene.extensions.set<WorkerSceneSurface>(WorkerSceneSurfaces.KEY, scene.workers);
-  }
-}
-
-/** Profile placement, supplier imports, and slot mates of one `EditorScene`. */
-class SceneExtrusionAdapter extends ForwardingSceneSurface implements ExtrusionEditingSurface implements Observable {
-  public var extrusionTargetProvider:Null<(String) -> Null<ExtrusionTarget>> = null;
-  public var extrusionPlacement:ExtrusionPlacement {
-    get return extensions.getOrCreate(ExtrusionPlacement.SCENE_KEY, () -> ExtrusionPlacement(this));
-  }
-
-  public function new(final scene:EditorScene) {
-    super(scene);
-  }
-
-  public function extrusionPlacementRef():ExtrusionPlacement return extrusionPlacement;
-  public function cadModelFor(id:String):Null<CadSessionModelRef> return scene.cad.cadSessions.get(id)?.model;
-  public function externalExtrusionTarget(id:String):Null<ExtrusionTarget> {
-    final provider = extrusionTargetProvider;
-    return provider == null ? null : provider(id);
-  }
-  public function applyExtrusionPoses(updates:Array<ExtrusionPoseUpdate>):Void scene.applyObjectPoses(updates);
-  public function canCreate():Bool return scene.canCreate();
-  public function importStep(path:String, ?supplierId:String):Bool
-    return ExtrusionEditing.importStep(this, path, supplierId);
-  public function importSupplierHardware(path:String, productId:String):Bool
-    return ExtrusionEditing.importSupplierHardware(this, path, productId);
-  public function setExtrusionLength(id:String, value:Float):Void ExtrusionEditing.setExtrusionLength(this, id, value);
-  public function setExtrusionSlotDistance(id:String, distance:Float):Void
-    ExtrusionEditing.setExtrusionSlotDistance(this, id, distance);
-  public function detachExtrusion(id:String):Bool return ExtrusionEditing.detachExtrusion(this, id);
-  public function refreshExtrusionMates():Void if (extrusionPlacement.refresh()) scene.publish();
-  public function allocateSceneId(prefix:String):String return scene.model.allocateId(scene, prefix);
-  public function addSceneRecord(label:String, record:SceneObjectData):Bool
-    return SceneObjectMutations.addSceneRecord(scene, label, record);
-  public function applyCadEdit(id:String, label:String, redo:(CadDocumentSession) -> Void,
-      undo:(CadDocumentSession) -> Void):Bool return scene.cad.applyCadEdit(id, label, redo, undo);
-  public function notifyExtrusionSelection(id:String):Void if (id == selectedId) scene.refreshSelectionRevision();
-}
-
-/** Stock simulation objects of one `EditorScene`. */
-class SceneStockAdapter extends ForwardingSceneRenderHost implements StockSimulationSceneSurface {
-
-  public function new(final scene:EditorScene) {
-    super(scene);
-  }
-
-  public function canCreate():Bool return scene.canCreate();
-  public function createStockSimulation(?source:String,
-      ?size:{width:Float, height:Float, depth:Float}, ?label:String):Bool
-    return scene.model.createDefault(scene, StockSimulationKind.KIND, "stock", "Create stock simulation",
-      record -> {
-        if (source != null) record.setExtension(StockSimulationKind.SOURCE_EXTENSION_KEY, source);
-        if (size != null) {
-          record.width = size.width;
-          record.height = size.height;
-          record.depth = size.depth;
-        }
-        if (label != null && label != "") record.label = label;
-      });
-  public function setStockSimulationSource(id:String, source:Null<String>,
-      ?size:{width:Float, height:Float, depth:Float}, ?label:String):Bool {
-    final item = scene.requiredObject(id);
-    if (item.kind != StockSimulationKind.KIND) throw 'Scene object "$id" is not a stock simulation';
-    final after = scene.records();
-    for (record in after) {
-      if (record.id == id) {
-        record.setExtension(StockSimulationKind.SOURCE_EXTENSION_KEY, source);
-        if (size != null) {
-          record.width = size.width;
-          record.height = size.height;
-          record.depth = size.depth;
-        }
-        if (label != null && label != "") record.label = label;
-        break;
-      }
-    }
-    return scene.model.replaceRecordsWithUndo(scene, "Change stock simulation source", after, id, 256);
-  }
-  public function setStockSimulationPosition(id:String, position:Int):Void
-    StockSimulationRenderContributor.setPosition(this, id, position);
-  public function setStockSimulationColouring(id:String, mode:String):Void
-    StockSimulationRenderContributor.setColouring(this, id, mode);
-}
-
-/** Authored workers of one `EditorScene`. */
-class SceneWorkerAdapter extends ForwardingSceneSurface implements WorkerSceneSurface {
-
-  public function new(final scene:EditorScene) {
-    super(scene);
-  }
-
-  public function canCreate():Bool return scene.canCreate();
-  public function createWorker():Bool
-    return scene.model.createDefault(scene, HumanWorkerKind.KIND, "worker", "Create worker");
-  public function workerData(id:String):Null<WorkerObjectData> {
-    final item = scene.object(id);
-    return item != null && item.kind == HumanWorkerKind.KIND ? item.worker : null;
-  }
-  public function workerRotation(id:String):Null<Array<Float>> return scene.object(id)?.rotation;
-  public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>
-    return scene.cad.partCollisionBounds(id);
-  public function hasWorkerVisual(id:String):Bool return HumanWorkerRenderContributor.hasVisual(scene, id);
-
-  /** Replaces the authored worker payload in one undoable scene edit. */
-  public function setWorkerData(id:String, worker:WorkerObjectData):Bool {
-    final item = scene.requiredObject(id);
-    if (item.kind != HumanWorkerKind.KIND) throw 'Scene object "$id" is not a worker';
-    final after = scene.records();
-    final cost = HumanWorkerKind.applyWorkerData(after, id, worker, item.worker?.asset);
-    return scene.model.replaceRecordsWithUndo(scene, "Edit worker", after, id, cost);
-  }
-
-  /** Sets an authored worker's only editable rotation, about the floor normal. */
-  public function setWorkerYaw(id:String, yaw:Float):Bool {
-    final item = scene.requiredObject(id);
-    if (item.kind != HumanWorkerKind.KIND) throw 'Scene object "$id" is not a worker';
-    final after = scene.records();
-    HumanWorkerKind.applyWorkerYaw(after, id, yaw);
-    return scene.model.replaceRecordsWithUndo(scene, "Rotate worker", after, id, 256);
   }
 }
 

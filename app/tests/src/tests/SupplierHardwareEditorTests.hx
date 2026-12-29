@@ -11,6 +11,7 @@ import materia.machine.catalog.SupplierLibraries;
 import materia.machine.extrusion.SupplierHardware;
 import materia.machine.ui.ExtrusionBrowser;
 import materia.machine.ui.ExtrusionEditing;
+import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 import std.fs.Files;
 
 /** Explicit source-dependent gate; fetch pinned source CAD before running. */
@@ -222,7 +223,7 @@ import std.fs.Files;
     final child = editor.scene.selectedId;
     editor.documentChanged();
     editor.commands.execute("extrusion.mount-selected");
-    check(editor.panels.extrusion.extrusionBrowser.mountExistingId == child,
+    check((ExtrusionPanelHosts.of(editor) ?? throw "No extrusion host").extrusionBrowser.mountExistingId == child,
       "Mount command uses the selected source component");
     editor.scene.select(parent);
     final frame = LayoutFrame(1600, 1000);
@@ -245,13 +246,13 @@ import std.fs.Files;
     restored.dispose();
     editor.scene.select(child);
     editor.commands.execute("extrusion.mount-selected");
-    check(editor.panels.extrusion.extrusionBrowser.mountExistingId == child,
+    check((ExtrusionPanelHosts.of(editor) ?? throw "No extrusion host").extrusionBrowser.mountExistingId == child,
       "Source mount context exists before changing documents");
     editor.session.newDocument();
     editor.documentChanged();
-    check(editor.panels.extrusion.extrusionBrowser.mountExistingId == ""
-      && !editor.panels.extrusion.extrusionBrowser.mountEnabled
-      && editor.panels.extrusion.extrusionBrowser.mountTarget == "",
+    check((ExtrusionPanelHosts.of(editor) ?? throw "No extrusion host").extrusionBrowser.mountExistingId == ""
+      && !(ExtrusionPanelHosts.of(editor) ?? throw "No extrusion host").extrusionBrowser.mountEnabled
+      && (ExtrusionPanelHosts.of(editor) ?? throw "No extrusion host").extrusionBrowser.mountTarget == "",
       "New document clears source mount context and target");
   }
 }

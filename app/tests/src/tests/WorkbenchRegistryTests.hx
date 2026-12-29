@@ -44,7 +44,6 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.text.Text;
 import materia.human.sim.WorkforceSessionProvider;
-import materia.machine.ui.CncHostService.CncHostServices;
 import materia.machine.ui.CncWorkbench;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionBuild;
@@ -448,7 +447,7 @@ class WorkbenchRegistryTests {
       && slots.has(HostServices.PLAN_TOOL) && slots.has(HostServices.INSPECTOR)
       && slots.get(HostServices.CATALOG) == editor.catalogBrowser, "The editor lacks a shell service");
     check(slots.get(HostServices.VIEWPORT)?.isViewportDragging() == false, "An editor without a window drags");
-    check(slots.has(CadHostServices.HOST) && slots.has(BlueprintHostServices.HOST) && slots.has(CncHostServices.HOST)
+    check(slots.has(CadHostServices.HOST) && slots.has(BlueprintHostServices.HOST) && slots.has(HostServices.TABS)
       && slots.has(SimulationHostServices.TRANSPORT), "The editor lacks a domain service");
     final machine = slots.get(SimulationHostServices.HOST) ?? throw Exception("The editor lacks a simulation service");
     check(machine.simulation == editor.simulation && machine.machineDocument == editor.session.surfaces.machine

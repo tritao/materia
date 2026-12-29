@@ -10020,6 +10020,34 @@
      ]
     },
     {
+     "name": "BlueprintSessionBindings",
+     "kind": "typedef",
+     "file": "sim/sim/blueprint/ui/src/EditorBlueprintOpenHost.hx",
+     "fields": [
+      {
+       "name": "applyAssembly",
+       "kind": "var",
+       "signature": ":(Null<AssemblyDefinition>, Null<AssemblyState>, Null<Map<String, Array<Float>>>, Float, Null<AssemblyPhysicalData>) -> Void"
+      },
+      {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":CompiledBlueprintCache"
+      },
+      {
+       "name": "designProject",
+       "kind": "var",
+       "signature": ":() -> Null<DesignProject>"
+      },
+      {
+       "name": "localCenters",
+       "kind": "var",
+       "signature": ":() -> Null<Map<String, Array<Float>>>"
+      }
+     ],
+     "doc": "The kernel-backed state of a session that no domain-free contract can name."
+    },
+    {
      "name": "BlueprintSessionEdits",
      "kind": "class",
      "file": "sim/sim/blueprint/ui/src/BlueprintSessionEdits.hx",
@@ -10178,6 +10206,36 @@
        "signature": "(registry:ComponentRegistry, replacement:ComponentDescriptor):Result<ComponentRegistry, String>",
        "static": true,
        "doc": "Build a fresh scoped `ComponentRegistry` replacing the descriptor matching `(replacement.id, replacement.version)`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSessionKit",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/BlueprintSessionKit.hx",
+     "doc": "The blueprint and variant surfaces of one session, built together and registered in its slots.",
+     "fields": [
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":EditorBlueprintOpenHost",
+       "final": true
+      },
+      {
+       "name": "variants",
+       "kind": "var",
+       "signature": ":EditorVariantSurface",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(document:AssemblyDocumentSurface, target:SceneInstallSurface, bindings:BlueprintSessionBindings, contributors:SessionContributors)"
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "():Void"
       }
      ]
     },
@@ -11231,6 +11289,167 @@
       }
      ],
      "doc": "Real-time colliding or near-clearance occurrence pair detected during 60fps constrained drag."
+    },
+    {
+     "name": "EditorBlueprintHostService",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/EditorBlueprintHostService.hx",
+     "implements": [
+      "BlueprintHostService"
+     ],
+     "doc": "The assembly workbench's services over the surfaces of the document in front.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(opener:() -> BlueprintOpenHost, drafts:() -> FamilyProjectSession, variants:() -> ProjectVariantSessionSurface, hooks:ProjectVariantModelHooks)"
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, service:EditorBlueprintHostService):Void",
+       "static": true
+      },
+      {
+       "name": "retryBlueprintRegistry",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Loads the component registry again after it failed, and evaluates the open assembly with it."
+      },
+      {
+       "name": "createVariantModel",
+       "kind": "method",
+       "signature": "():ProjectVariantModel",
+       "doc": "Makes the host's variant view-model, wired to its document and simulation. Called once per host."
+      },
+      {
+       "name": "familyDraft",
+       "kind": "method",
+       "signature": "():Null<FamilyPublishDraft>",
+       "doc": "The draft that publishes the open part as a family; null unless the open project links the part."
+      }
+     ]
+    },
+    {
+     "name": "EditorBlueprintOpenHost",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/EditorBlueprintOpenHost.hx",
+     "extends": [
+      "SessionContributorMembers"
+     ],
+     "implements": [
+      "BlueprintOpenHost",
+      "FamilyProjectSession"
+     ],
+     "doc": "Installs blueprint assemblies and overlay documents into one session.",
+     "fields": [
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": "(get, never):DocumentSessionSurface",
+       "doc": "The document this opens into."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(target:SceneInstallSurface, bindings:BlueprintSessionBindings, contributors:SessionContributors)"
+      },
+      {
+       "name": "blueprintCache",
+       "kind": "method",
+       "signature": "():CompiledBlueprintCache"
+      },
+      {
+       "name": "openProjectPath",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "designProject",
+       "kind": "method",
+       "signature": "():Null<DesignProject>"
+      },
+      {
+       "name": "isDirty",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "installEmptyOverlay",
+       "kind": "method",
+       "signature": "(absolute:Null<String>):Void"
+      },
+      {
+       "name": "createBlueprintDocument",
+       "kind": "method",
+       "signature": "():EditorDocument",
+       "doc": "An empty document for `installBlueprintScene`."
+      },
+      {
+       "name": "installBlueprintScene",
+       "kind": "method",
+       "signature": "(install:BlueprintSceneInstall):BlueprintSceneTarget"
+      },
+      {
+       "name": "applyBlueprintAssembly",
+       "kind": "method",
+       "signature": "(definition:Null<AssemblyDefinition>, state:Null<AssemblyState>, centers:Null<Map<String, Array<Float>>>, metresPerUnit:Float, physical:Null<AssemblyPhysicalData>):Void"
+      },
+      {
+       "name": "assemblyLocalCenters",
+       "kind": "method",
+       "signature": "():Null<Map<String, Array<Float>>>"
+      }
+     ]
+    },
+    {
+     "name": "EditorVariantSurface",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/EditorVariantSurface.hx",
+     "extends": [
+      "SessionContributorMembers"
+     ],
+     "implements": [
+      "ProjectVariantSessionSurface"
+     ],
+     "doc": "The declarative design variants of the project open in one document.",
+     "fields": [
+      {
+       "name": "generation",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "projectFilePath",
+       "kind": "var",
+       "signature": "(get, never):Null<String>"
+      },
+      {
+       "name": "activeVariantId",
+       "kind": "var",
+       "signature": "(get, never):Null<String>"
+      },
+      {
+       "name": "availableVariants",
+       "kind": "var",
+       "signature": "(get, never):Array<ProjectVariantSummary>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(document:AssemblyDocumentSurface, openProject:() -> Null<DesignProject>, contributors:SessionContributors)"
+      },
+      {
+       "name": "designProjectName",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "switchDesignVariant",
+       "kind": "method",
+       "signature": "(variantId:Null<String>):Result<Void, String>"
+      }
+     ]
     },
     {
      "name": "FamilyDraft",
@@ -15606,6 +15825,247 @@
      "doc": "The travel of an axis and the step its arrow keys move by."
     },
     {
+     "name": "EditorMachineControlHost",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorSimulationPanels.hx",
+     "extends": [
+      "ForwardingWorkbenchHost"
+     ],
+     "implements": [
+      "MachineControlHost",
+      "Observable"
+     ],
+     "doc": "A workbench host, with the host's simulation services, as the machine control panel sees it.",
+     "fields": [
+      {
+       "name": "machineSession",
+       "kind": "var",
+       "signature": "(get, never):MachineDocumentSurface"
+      },
+      {
+       "name": "machineSimulation",
+       "kind": "var",
+       "signature": "(get, never):SimulationControlSurface"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, service:SimulationHostService)"
+      },
+      {
+       "name": "beginAssemblyJointEdit",
+       "kind": "method",
+       "signature": "(jointId:String):JointEditHandle"
+      }
+     ]
+    },
+    {
+     "name": "EditorMachineDocument",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorMachineDocument.hx",
+     "implements": [
+      "MachineDocumentSurface"
+     ],
+     "doc": "A document's assembly, plus the capabilities attached to it, as the machine and sensor panels see them.",
+     "fields": [
+      {
+       "name": "generation",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "missions",
+       "kind": "var",
+       "signature": "(get, never):Null<Array<SceneArtifactMission>>"
+      },
+      {
+       "name": "machineMotion",
+       "kind": "var",
+       "signature": "(get, never):Null<SceneArtifactMachineMotion>"
+      },
+      {
+       "name": "robotSensors",
+       "kind": "var",
+       "signature": "(get, never):Array<SceneArtifactRobotSensor>"
+      },
+      {
+       "name": "controllers",
+       "kind": "var",
+       "signature": "(get, never):Array<SceneArtifactCellController>"
+      },
+      {
+       "name": "hobbingScenario",
+       "kind": "var",
+       "signature": "(get, set):Null<String>"
+      },
+      {
+       "name": "projectAssemblyDefinition",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyDefinition>"
+      },
+      {
+       "name": "projectAssemblyState",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyStateRecord>"
+      },
+      {
+       "name": "liveAssemblyState",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyStateRecord>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(document:AssemblyDocumentSurface, payloads:() -> Array<ExtensionCapability>)"
+      },
+      {
+       "name": "attachedPayloads",
+       "kind": "method",
+       "signature": "():Array<ExtensionCapability>"
+      },
+      {
+       "name": "hasScriptOwnership",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "assemblyUnitMetres",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "assemblySceneId",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String"
+      },
+      {
+       "name": "saveCurrentPoseAsInitial",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "initialJointCoordinate",
+       "kind": "method",
+       "signature": "(id:String, fallback:Float):Float"
+      },
+      {
+       "name": "assemblyJointIsDependent",
+       "kind": "method",
+       "signature": "(jointId:String):Bool"
+      },
+      {
+       "name": "setAssemblyJointCoordinate",
+       "kind": "method",
+       "signature": "(jointId:String, value:Float):Bool"
+      },
+      {
+       "name": "previewAssemblyJoints",
+       "kind": "method",
+       "signature": "(values:Map<String, Float>):Void"
+      },
+      {
+       "name": "beginAssemblyJointEdit",
+       "kind": "method",
+       "signature": "(jointId:String):JointEditHandle"
+      }
+     ]
+    },
+    {
+     "name": "EditorSensorPanelHost",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorSimulationPanels.hx",
+     "extends": [
+      "ForwardingWorkbenchHost"
+     ],
+     "implements": [
+      "SensorPanelHost",
+      "Observable"
+     ],
+     "doc": "A workbench host, with the host's simulation services, as the sensor panel sees it.",
+     "fields": [
+      {
+       "name": "machineSession",
+       "kind": "var",
+       "signature": "(get, never):MachineDocumentSurface"
+      },
+      {
+       "name": "machineSimulation",
+       "kind": "var",
+       "signature": "(get, never):SimulationControlSurface"
+      },
+      {
+       "name": "previewFidelity",
+       "kind": "var",
+       "signature": "(get, set):SimulationFidelity"
+      },
+      {
+       "name": "previewTransport",
+       "kind": "var",
+       "signature": "(get, never):Null<GeometryPreviewTransport>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, service:SimulationHostService, transport:SimulationTransportHost)"
+      },
+      {
+       "name": "previewBlockFor",
+       "kind": "method",
+       "signature": "(level:SimulationFidelity):Null<String>"
+      },
+      {
+       "name": "activeFidelityLabel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "kinematicPreviewState",
+       "kind": "method",
+       "signature": "():Null<FidelityPreviewCursorState>"
+      },
+      {
+       "name": "kinematicPreviewStockTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "scriptOwnership",
+       "kind": "method",
+       "signature": "():Null<ScriptOwnershipSurface>"
+      },
+      {
+       "name": "isSimulationPending",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "sensorPresentation",
+       "kind": "method",
+       "signature": "():Null<SensorPresentationSnapshot>"
+      },
+      {
+       "name": "simulatedCameraProblems",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "simulatedCameraStatus",
+       "kind": "method",
+       "signature": "(id:String):String"
+      },
+      {
+       "name": "reloadScript",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "refreshScriptMaterialization",
+       "kind": "method",
+       "signature": "(message:String):Void"
+      }
+     ]
+    },
+    {
      "name": "FidelityPanel",
      "kind": "class",
      "file": "sim/sim/ui/src/FidelityPanel.hx",
@@ -15774,29 +16234,6 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "One frame of work: starts a settled seek, replays towards the target, and passes inputs assumed before."
-      }
-     ]
-    },
-    {
-     "name": "JointEditHandle",
-     "kind": "interface",
-     "file": "sim/sim/ui/src/SimulationControlSurface.hx",
-     "doc": "Live joint-coordinate preview handle that records only the final position on commit.\nImplemented directly by `app.project.ProjectJointEdit` without adapter wrappers.",
-     "fields": [
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(value:Float):Void"
-      },
-      {
-       "name": "commit",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void"
       }
      ]
     },
@@ -15978,7 +16415,7 @@
        "kind": "method",
        "signature": "(owner:Null<WorkbenchHost>):Null<MachineControlHost>",
        "static": true,
-       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
+       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface, else one made over the\nsimulation services of `owner` and kept in its slot; null without them."
       }
      ]
     },
@@ -16223,6 +16660,11 @@
        "name": "previewAssemblyJoints",
        "kind": "method",
        "signature": "(values:Map<String, Float>):Void"
+      },
+      {
+       "name": "beginAssemblyJointEdit",
+       "kind": "method",
+       "signature": "(jointId:String):JointEditHandle"
       }
      ]
     },
@@ -17215,7 +17657,7 @@
        "kind": "method",
        "signature": "(owner:Null<WorkbenchHost>):Null<SensorPanelHost>",
        "static": true,
-       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
+       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface, else one made over the\nsimulation services of `owner` and kept in its slot; null without them."
       }
      ]
     },
@@ -17402,6 +17844,11 @@
        "signature": "():String"
       },
       {
+       "name": "fidelityLabel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
        "name": "activeSession",
        "kind": "method",
        "signature": "():Null<SimSession>"
@@ -17532,6 +17979,49 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Whether the document is the built-in demo scene."
+      },
+      {
+       "name": "previewCursor",
+       "kind": "method",
+       "signature": "():Null<FidelityPreviewCursorState>",
+       "doc": "The position of the open geometry preview; null without one."
+      },
+      {
+       "name": "previewStockTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "scriptOwnership",
+       "kind": "method",
+       "signature": "():Null<ScriptOwnershipSurface>",
+       "doc": "The script that configures the document's sensors; null when none does."
+      },
+      {
+       "name": "reloadScript",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "refreshScriptMaterialization",
+       "kind": "method",
+       "signature": "(message:String):Void"
+      },
+      {
+       "name": "sensorPresentation",
+       "kind": "method",
+       "signature": "():Null<SensorPresentationSnapshot>",
+       "doc": "The sensor readings of the frame shown now, or null before the first."
+      },
+      {
+       "name": "simulatedCameraProblems",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "simulatedCameraStatus",
+       "kind": "method",
+       "signature": "(id:String):String"
       }
      ]
     },
@@ -17566,7 +18056,7 @@
       {
        "name": "previewFidelity",
        "kind": "var",
-       "signature": "(get, never):SimulationFidelity",
+       "signature": "(get, set):SimulationFidelity",
        "doc": "The level Preview runs."
       },
       {

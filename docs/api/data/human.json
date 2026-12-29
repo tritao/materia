@@ -4546,6 +4546,69 @@
      ]
     },
     {
+     "name": "EditorWorkerScene",
+     "kind": "class",
+     "file": "sim/human/ui/src/EditorWorkerScene.hx",
+     "extends": [
+      "ForwardingSceneSurface"
+     ],
+     "implements": [
+      "WorkerSceneSurface",
+      "Observable"
+     ],
+     "doc": "Authored workers of one editable scene.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface)"
+      },
+      {
+       "name": "canCreate",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the scene takes another object."
+      },
+      {
+       "name": "createWorker",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "workerData",
+       "kind": "method",
+       "signature": "(id:String):Null<WorkerObjectData>"
+      },
+      {
+       "name": "workerRotation",
+       "kind": "method",
+       "signature": "(id:String):Null<Array<Float>>"
+      },
+      {
+       "name": "partCollisionBounds",
+       "kind": "method",
+       "signature": "(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>"
+      },
+      {
+       "name": "hasWorkerVisual",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "setWorkerData",
+       "kind": "method",
+       "signature": "(id:String, worker:WorkerObjectData):Bool",
+       "doc": "Replaces the authored worker payload in one undoable scene edit."
+      },
+      {
+       "name": "setWorkerYaw",
+       "kind": "method",
+       "signature": "(id:String, yaw:Float):Bool",
+       "doc": "Sets an authored worker's only editable rotation, about the floor normal."
+      }
+     ]
+    },
+    {
      "name": "HumanEditorExtension",
      "kind": "class",
      "file": "sim/human/ui/src/HumanEditorExtension.hx",
@@ -4600,13 +4663,6 @@
        "name": "WORKER_GALLERY",
        "kind": "var",
        "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "SIMULATION_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<HumanSimulationHost>",
        "static": true,
        "final": true
       },
@@ -4697,19 +4753,6 @@
        "signature": "(host:LaunchHost, advanceTicks:Int = 0, realtime:Bool = false, document:String = WORKER_RACK_TO_TABLE):Void",
        "static": true,
        "doc": "Opens a saved worker example and steps or starts its simulation."
-      }
-     ]
-    },
-    {
-     "name": "HumanSimulationHost",
-     "kind": "interface",
-     "file": "sim/human/ui/src/HumanLaunchContributor.hx",
-     "doc": "Optional simulation-host bridge stored under `HumanLaunchContributor.SIMULATION_KEY`.",
-     "fields": [
-      {
-       "name": "simulationRuntime",
-       "kind": "method",
-       "signature": "():SimulationRuntime"
       }
      ]
     },

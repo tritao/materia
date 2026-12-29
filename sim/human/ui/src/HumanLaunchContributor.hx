@@ -1,5 +1,6 @@
 package materia.human.ui;
 
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import app.core.ui.LaunchContributor;
 import app.core.ui.LaunchContributor.LaunchHost;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
@@ -15,11 +16,6 @@ import materia.sim.runtime.SimulationRuntime;
 import materia.project.scene.RepositoryFiles;
 import std.Disposable;
 import std.json.Json;
-
-/** Optional simulation-host bridge stored under `HumanLaunchContributor.SIMULATION_KEY`. */
-interface HumanSimulationHost {
-  public function simulationRuntime():SimulationRuntime;
-}
 
 /** Owns an active `CharacterPreview` attached to a `WorkbenchHost.extensions` slot. */
 class CharacterPreviewSlot implements Disposable {
@@ -53,8 +49,6 @@ class HumanLaunchContributor implements LaunchContributor {
   public static inline final WORKER_RACK_TO_TABLE = "app/examples/worker-rack-to-table.materia";
   public static inline final WORKER_GALLERY = "app/examples/worker-gallery.materia";
 
-  public static final SIMULATION_KEY = ExtensionKey<HumanSimulationHost>("materia.human.simulation-host",
-    raw -> raw as? HumanSimulationHost);
   public static final PREVIEW_KEY = ExtensionKey<CharacterPreviewSlot>("materia.human.character-preview",
     raw -> raw as? CharacterPreviewSlot);
 
@@ -116,14 +110,13 @@ class HumanLaunchContributor implements LaunchContributor {
   /** Shows an animated glTF character walking around the origin; it is not saved. */
   public static function enableCharacterPreview(host:WorkbenchHost, path:String,
       ?options:CharacterPreviewOptions):Void {
-    final sim = host.extensions.get(SIMULATION_KEY)
-      ?? throw Exception("Character preview requires a registered HumanSimulationHost");
+    final sim = simulationOf(host) ?? throw Exception("Character preview requires the host's simulation");
     releaseCharacterPreview(host);
     final preview = CharacterPreview(path, options?.clipName, options?.propPath,
       options?.display ?? HumanDisplay.Mesh, options?.route, options?.reachTarget, options?.reachClip);
     host.extensions.set(PREVIEW_KEY, CharacterPreviewSlot(preview));
     // A humanoid preview walks through the shared simulation as a person.
-    sim.simulationRuntime().addParticipant(preview);
+    sim.addParticipant(preview);
     host.invalidateView();
   }
 
@@ -131,8 +124,7 @@ class HumanLaunchContributor implements LaunchContributor {
   public static function releaseCharacterPreview(host:WorkbenchHost):Void {
     final slot = host.extensions.get(PREVIEW_KEY);
     if (slot == null) return;
-    final sim = host.extensions.get(SIMULATION_KEY);
-    sim?.simulationRuntime()?.removeParticipant(slot.preview);
+    simulationOf(host)?.removeParticipant(slot.preview);
     host.extensions.remove(PREVIEW_KEY);
   }
 
@@ -156,9 +148,7 @@ class HumanLaunchContributor implements LaunchContributor {
   static function runGallerySnapshot(args:Array<String>, host:LaunchHost):Void {
     // Every worker of the gallery runs its job; the tick each finished at is kept, and the run stops when all have.
     enableWorkerDemo(host, 0, false, WORKER_GALLERY);
-    final sim = host.editor().extensions.get(SIMULATION_KEY)
-      ?? throw Exception("Worker demo requires a registered HumanSimulationHost");
-    final members = sim.simulationRuntime();
+    final members = simulationOf(host.editor()) ?? throw Exception("Worker demo requires the host's simulation");
     final ids = WorkforceSessionProvider.workerIds(members);
     final finished:Map<String, Int> = Map();
     for (tick in 0...workerDemoSteps(args)) {
@@ -201,9 +191,7 @@ class HumanLaunchContributor implements LaunchContributor {
     final trace = args.contains("--worker-demo-trace");
     final ticks = workerDemoSteps(args);
     enableWorkerDemo(host, trace ? 0 : ticks, false);
-    final sim = host.editor().extensions.get(SIMULATION_KEY)
-      ?? throw Exception("Worker demo requires a registered HumanSimulationHost");
-    final members = sim.simulationRuntime();
+    final members = simulationOf(host.editor()) ?? throw Exception("Worker demo requires the host's simulation");
     final worker = WorkforceSessionProvider.worker(members, "worker-demo");
     final timeline:Array<{tick:Int, seconds:Float, step:Null<Int>, action:String, crouch:Float, walking:Bool}> = [];
     if (trace && worker != null) {
@@ -302,4 +290,7 @@ class HumanLaunchContributor implements LaunchContributor {
     }
     return 0;
   }
+
+  static function simulationOf(host:WorkbenchHost):Null<SimulationRuntime>
+    return host.extensions.get(SimulationHostServices.HOST)?.simulation as? SimulationRuntime;
 }

@@ -15,6 +15,10 @@ import app.persistence.ProjectSceneRecord;
 import app.persistence.ScenePaths;
 
 import app.core.editor.ObjectKindRegistry;
+import app.core.project.AssemblyDocumentSurface;
+import app.core.project.AssemblyDocumentSurface.JointEditHandle;
+import app.core.project.SceneInstallSurface;
+import app.core.ui.SceneEditSurface;
 import app.core.project.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
 import app.core.workbench.EditorPluginBundle;
@@ -57,6 +61,7 @@ import materia.project.SceneArtifactExtension;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.SceneSourceMap.SceneNavigation;
 import materia.material.MaterialDef;
+import materia.scene.GeometryData;
 import materia.project.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.scene.HxonFileWatcher;
 import materia.project.scene.SceneObjectData;
@@ -66,7 +71,7 @@ import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentLifecycleSession implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentLifecycleSession implements AssemblyDocumentSurface implements SceneInstallSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -342,6 +347,17 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Obse
   public function applyExternalHxonChanges(changedPaths:Array<String>, rescan:Bool = false):Bool
     return ProjectExternalReloadController.applyExternalHxonChanges(this, changedPaths, rescan);
 
+  public function hasScriptOwnership():Bool return scriptOwnership != null;
+  public function installSceneRecords(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>,
+      absolute:Null<String>, viewOnly:Bool = false):Void
+    ProjectSceneInstaller.installSceneRecords(this, records, meshes, absolute, viewOnly);
+  public function installEmptyOverlay(absolute:Null<String>):Void
+    ProjectSceneInstaller.installEmptyOverlay(this, absolute);
+  public function createViewDocument():EditorDocument return createDocument();
+  public function installViewScene(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>,
+      absolute:Null<String>, document:EditorDocument):SceneEditSurface
+    return ProjectSceneInstaller.installViewScene(this, records, meshes, absolute, document);
+
   internal function openPart(absolute:Null<String>, source:String):Void surfaces.openPart(absolute, source);
 
   /** Installs a new document, scene, and sensors in place of the open ones. */
@@ -426,7 +442,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Obse
   public function initialJointCoordinate(id:String, fallback:Float):Float
     return ProjectAssemblyController.initialJointCoordinate(this, id, fallback);
 
-  public function beginAssemblyJointEdit(jointId:String):ProjectJointEdit
+  public function beginAssemblyJointEdit(jointId:String):JointEditHandle
     return ProjectAssemblyController.beginAssemblyJointEdit(this, jointId);
 
   internal function previewJointEdit(before:AssemblyStateRecord,

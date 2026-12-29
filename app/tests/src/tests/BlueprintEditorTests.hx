@@ -3326,7 +3326,7 @@ assembly "Locked Drive Cell" {
         'projectFilePath exposes ${entry.relPath} (got $projectPath)');
       check(session.activeVariantId == entry.variantId,
         'activeVariantId == ${entry.variantId} (got ${session.activeVariantId})');
-      final variants = session.surfaces.variants.availableVariants;
+      final variants = session.surfaces.assemblies.variants.availableVariants;
       check(variants.length == 1 && variants[0].id == entry.variantId && variants[0].rootId == entry.rootId
         && variants[0].attachedDocumentKinds.length == 1 && variants[0].attachedDocumentKinds[0] == entry.attKind
         && variants[0].attachedDocumentIds.length == 1 && variants[0].label != "" && variants[0].summary != "",
@@ -3405,7 +3405,7 @@ assembly "Locked Drive Cell" {
 
       // Blank document clears project metadata and refuses switchDesignVariant.
       session.newDocument();
-      check(session.projectFilePath == null && session.surfaces.variants.availableVariants.length == 0
+      check(session.projectFilePath == null && session.surfaces.assemblies.variants.availableVariants.length == 0
         && session.activeVariantId == null && session.switchDesignVariant("mount-plate").isErr(),
         "newDocument clears projectFilePath/availableVariants and switchDesignVariant returns Err");
     }
@@ -3440,7 +3440,7 @@ assembly "Locked Drive Cell" {
       final session = ProjectDocumentSession(false);
       defer session.dispose();
       check(session.openDesignVariant(projPath), "open multi-root project");
-      check(session.activeVariantId == "alpha" && session.surfaces.variants.availableVariants.length == 2
+      check(session.activeVariantId == "alpha" && session.surfaces.assemblies.variants.availableVariants.length == 2
         && session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.assembly?.name == "Alpha Frame",
         "multi-root opened alpha variant");
       check(session.switchDesignVariant("beta").isOk(), "switch multi-root to beta");
@@ -3570,7 +3570,7 @@ assembly "Locked Drive Cell" {
       final session = ProjectDocumentSession(false);
       defer session.dispose();
       check(session.openDesignVariant(TestPaths.of(entry.relPath)), 'open ${entry.relPath}');
-      final model = ProjectVariantModel.forSession(session.surfaces.variants);
+      final model = ProjectVariantModel.forSession(session.surfaces.assemblies.variants);
       final snap = model.snapshot();
       check(snap.hasProject && snap.projectName == entry.projectName,
         'project metadata mismatch for ${entry.relPath}: ${snap.projectName}');
@@ -3750,7 +3750,7 @@ assembly "Locked Drive Cell" {
       final session = ProjectDocumentSession(false);
       defer session.dispose();
       check(session.openDesignVariant(TestPaths.of(entry.relPath)), 'open ${entry.relPath}');
-      final model = ProjectVariantModel.forSession(session.surfaces.variants);
+      final model = ProjectVariantModel.forSession(session.surfaces.assemblies.variants);
       final beforeSnap = model.snapshot();
       check(beforeSnap.canExportCam && beforeSnap.lastCamExport == null,
         'model ready to export CAM for ${entry.relPath}');
@@ -3784,7 +3784,7 @@ assembly "Locked Drive Cell" {
       final session = ProjectDocumentSession(false);
       defer session.dispose();
       check(session.openDesignVariant(TestPaths.of("machines/cnc-router/materia.project.hxon")), "open cnc-router");
-      final model = ProjectVariantModel.forSession(session.surfaces.variants);
+      final model = ProjectVariantModel.forSession(session.surfaces.assemblies.variants);
       check(model.selectVariant(null).isOk(), "switch to Bare Assembly");
       check(!model.snapshot().canExportCam, "Bare Assembly disables Export CAM");
       check(model.exportActiveJobCam(Path.of(outDir).join("bare.nc").toString()).isErr(),

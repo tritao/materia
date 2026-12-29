@@ -2,8 +2,11 @@ package materia.sim.ui;
 
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.sim.SimulationFidelity;
+import materia.sim.ui.FidelityPanel.FidelityPreviewCursorState;
 import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
 import materia.sim.ui.MissionController;
+import materia.sim.ui.SensorPanel.ScriptOwnershipSurface;
+import materia.sim.ui.SensorPanel.SensorPresentationSnapshot;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.sim.ui.SimulationControlSurface.SimulationFrameSummary;
 
@@ -31,6 +34,20 @@ interface SimulationHostService {
 
   /** Whether the document is the built-in demo scene. */
   public function isDemoDocument():Bool;
+
+  /** The position of the open geometry preview; null without one. */
+  public function previewCursor():Null<FidelityPreviewCursorState>;
+  public function previewStockTime():Float;
+
+  /** The script that configures the document's sensors; null when none does. */
+  public function scriptOwnership():Null<ScriptOwnershipSurface>;
+  public function reloadScript():Void;
+  public function refreshScriptMaterialization(message:String):Void;
+
+  /** The sensor readings of the frame shown now, or null before the first. */
+  public function sensorPresentation():Null<SensorPresentationSnapshot>;
+  public function simulatedCameraProblems():Array<String>;
+  public function simulatedCameraStatus(id:String):String;
 }
 
 /** The host's side of the transport commands: simulation builds, geometry previews, and the Simulate mode. */
@@ -38,6 +55,7 @@ interface SimulationTransportHost {
   /** The level Preview runs. */
   public var previewFidelity:SimulationFidelity {
     get;
+    set;
   }
   /** Play, pause, and scrubbing of the open geometry preview; null without one. */
   public var previewTransport:Null<GeometryPreviewTransport> {

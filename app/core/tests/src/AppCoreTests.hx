@@ -27,6 +27,7 @@ class AppCoreTests {
 
   public static function main():Void {
     testDecimalUnchanged();
+    DocumentLifecycleTests.run();
     testParseVcbValues();
     testParseVcbCounts();
     testVcbKeys();

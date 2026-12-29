@@ -55416,6 +55416,38 @@
      ]
     },
     {
+     "name": "CadEditSurface",
+     "kind": "interface",
+     "file": "cad/ui/src/CadEditSurface.hx",
+     "doc": "The CAD models of a scene and their undoable edits, for domains that build on CAD parts.",
+     "fields": [
+      {
+       "name": "cadModelFor",
+       "kind": "method",
+       "signature": "(id:String):Null<CadSessionModel>"
+      },
+      {
+       "name": "applyCadEdit",
+       "kind": "method",
+       "signature": "(id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool"
+      }
+     ]
+    },
+    {
+     "name": "CadEditSurfaces",
+     "kind": "class",
+     "file": "cad/ui/src/CadEditSurface.hx",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<CadEditSurface>",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "CadEditorExtension",
      "kind": "class",
      "file": "cad/ui/src/CadEditorExtension.hx",
@@ -65210,6 +65242,140 @@
       }
      ],
      "doc": "The extrusion whose end cap is being pulled: its depth can simply be changed."
+    },
+    {
+     "name": "SceneCosmeticThreadHost",
+     "kind": "class",
+     "file": "cad/ui/src/SceneOverlayHosts.hx",
+     "implements": [
+      "CosmeticThreadHost"
+     ],
+     "doc": "A scene as the cosmetic-thread overlays read it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(owner:SceneDetailSurface, sessionGeometry:(String) -> Null<GeometryData>)",
+       "doc": "`sessionGeometry` is the live geometry of a CAD object, or null while it has no session."
+      },
+      {
+       "name": "scene",
+       "kind": "method",
+       "signature": "():Scene"
+      },
+      {
+       "name": "contentRevision",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "items",
+       "kind": "method",
+       "signature": "():Array<CosmeticThreadItem>"
+      },
+      {
+       "name": "materialFor",
+       "kind": "method",
+       "signature": "(item:CosmeticThreadItem):MaterialData"
+      },
+      {
+       "name": "isVisible",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "mapNode",
+       "kind": "method",
+       "signature": "(node:NodeId, id:String):Void"
+      },
+      {
+       "name": "unmapNode",
+       "kind": "method",
+       "signature": "(node:NodeId):Void"
+      },
+      {
+       "name": "publishContent",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "publishRuntimeNodes",
+       "kind": "method",
+       "signature": "(nodes:Array<NodeId>):Void"
+      }
+     ]
+    },
+    {
+     "name": "SceneSourceFaceHost",
+     "kind": "class",
+     "file": "cad/ui/src/SceneOverlayHosts.hx",
+     "implements": [
+      "SourceFaceHost"
+     ],
+     "doc": "A scene as the source-face highlights read it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(owner:SceneDetailSurface, detailNode:(String, Int) -> Null<NodeId>, focusedPart:() -> Null<HxonPartProject>)",
+       "doc": "`focusedPart` is the open part project, or null outside one."
+      },
+      {
+       "name": "scene",
+       "kind": "method",
+       "signature": "():Scene"
+      },
+      {
+       "name": "selectionMaterial",
+       "kind": "method",
+       "signature": "():Material"
+      },
+      {
+       "name": "targets",
+       "kind": "method",
+       "signature": "():Array<SourceFaceTarget>"
+      },
+      {
+       "name": "meshSnapshot",
+       "kind": "method",
+       "signature": "(id:String):Null<String>"
+      },
+      {
+       "name": "previewMeshSnapshot",
+       "kind": "method",
+       "signature": "(id:String):Null<String>"
+      },
+      {
+       "name": "previewFaceGeometry",
+       "kind": "method",
+       "signature": "(snapshot:String, face:Int):Null<GeometryData>"
+      },
+      {
+       "name": "runtimeGeometry",
+       "kind": "method",
+       "signature": "(id:String):Geometry"
+      },
+      {
+       "name": "worldTransform",
+       "kind": "method",
+       "signature": "(id:String):Transform"
+      },
+      {
+       "name": "isVisible",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "cosmeticFaceNode",
+       "kind": "method",
+       "signature": "(id:String, face:Int):Null<NodeId>"
+      },
+      {
+       "name": "publish",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
     },
     {
      "name": "SectionAnchor",

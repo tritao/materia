@@ -3,7 +3,6 @@ dependencies = [
   "app-core",
   "app-headless",
   "app-persistence",
-  "haxeon-platform-core",
   "haxeon-ui",
   "materia-arch",
   "materia-bim-ui",

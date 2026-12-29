@@ -1,5 +1,7 @@
 package tests;
 
+import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
+import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 import app.EditorApp;
 import app.Present;
 import app.core.testing.UiQuery;
@@ -29,6 +31,9 @@ import std.fs.Files;
 @:access(app.project.ProjectDocumentSession)
 class ExtrusionLibraryTests {
   static var checks = 0;
+
+  static function extrusionHost(editor:EditorApp):ExtrusionPanelHost
+    return ExtrusionPanelHosts.of(editor) ?? throw "No extrusion host";
 
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -315,18 +320,18 @@ class ExtrusionLibraryTests {
       source);
     editor.documentChanged();
     editor.commands.execute("extrusion.browse");
-    editor.panels.extrusion.extrusionBrowser.frameEnabled = true;
+    extrusionHost(editor).extrusionBrowser.frameEnabled = true;
     editor.invalidateView();
     final frame = LayoutFrame(1600, 1000);
     clickButton(editor, frame, "Load current frame dimensions");
     ExtrusionEditing.insertExtrusion(editor.scene.extrusion, "nut:I5:M4", 100,
       {parent: "project:post-0-0", face: 0, slot: 0, distance: 250});
-    editor.panels.extrusion.extrusionBrowser.frameHeight = "120";
+    extrusionHost(editor).extrusionBrowser.frameHeight = "120";
     editor.invalidateView();
     final apply = UiQuery.find(editor.submit(frame), "Apply to current frame", AccessibilityRole.Button);
     check(apply != null && !apply.enabled, "Resize UI blocks an incompatible attachment before changing the scene");
-    editor.panels.extrusion.extrusionBrowser.frameHeight = "350";
-    editor.panels.extrusion.extrusionBrowser.frameWidth = "500";
+    extrusionHost(editor).extrusionBrowser.frameHeight = "350";
+    extrusionHost(editor).extrusionBrowser.frameWidth = "500";
     editor.invalidateView();
     clickButton(editor, frame, "Apply to current frame");
     var settings = editor.session.surfaces.extrusionFrame.extrusionFrameSettings();
@@ -877,25 +882,25 @@ class ExtrusionLibraryTests {
       editor.dispose();
       fonts.dispose();
     }
-    check(ExtrusionLibraryPanel.lockReason(editor.panels.extrusion) == null, "An empty scene takes extrusions");
+    check(ExtrusionLibraryPanel.lockReason(extrusionHost(editor)) == null, "An empty scene takes extrusions");
     check(editor.scene.createRectangle(), "The open scene has unsaved work");
     final open = editor.session;
     final tabs = editor.openTabs.length;
     final objects = editor.scene.objects.length;
     final path = folder + "/frame.mtrg";
-    ExtrusionLibraryPanel.saveFrameProject(editor.panels.extrusion, editor.panels.extrusion.extrusionBrowser.frame(),
+    ExtrusionLibraryPanel.saveFrameProject(extrusionHost(editor), extrusionHost(editor).extrusionBrowser.frame(),
       path);
     check(editor.openTabs.length == tabs + 1 && editor.session != open,
       "A new frame opens beside an unsaved document");
     check(open.isDirty() && open.scene.objects.length == objects, "The unsaved document keeps its work");
-    reject(() -> ExtrusionLibraryPanel.saveFrameProject(editor.panels.extrusion,
-      editor.panels.extrusion.extrusionBrowser.frame(), path));
+    reject(() -> ExtrusionLibraryPanel.saveFrameProject(extrusionHost(editor),
+      extrusionHost(editor).extrusionBrowser.frame(), path));
 
     final house = folder + "/house.hxon";
     Files.writeText(house, Files.readText(TestPaths.of("aec/arch/examples/house.hxon")).unwrap()).unwrap();
     editor.openPathInNewTab(house);
     check(editor.session.extensions.get(ArchitectureSession.DOC_KEY) != null, "The building opened");
-    final reason = ExtrusionLibraryPanel.lockReason(editor.panels.extrusion);
+    final reason = ExtrusionLibraryPanel.lockReason(extrusionHost(editor));
     check(reason != null && reason.contains("building"), "The lock names the document type: " + reason);
   }
 
@@ -931,13 +936,13 @@ class ExtrusionLibraryTests {
     editor.commands.execute("editor.undo");
     check(editor.scene.objects.length == before + 1, "Toolbar history owns insertion undo");
     final profile = editor.scene.selectedId;
-    editor.panels.extrusion.extrusionBrowser.select("nut:I5:M4");
+    extrusionHost(editor).extrusionBrowser.select("nut:I5:M4");
     editor.invalidateView();
     final count = editor.scene.items().length;
     final revision = editor.scene.document.revision;
     clickButton(editor, frame, "Mount to slot…");
-    check(editor.panels.extrusion.extrusionBrowser.mountEnabled
-      && editor.panels.extrusion.extrusionBrowser.mountTarget == profile,
+    check(extrusionHost(editor).extrusionBrowser.mountEnabled
+      && extrusionHost(editor).extrusionBrowser.mountTarget == profile,
       "Mount mode uses the selected profile");
     root = editor.submit(frame);
     final fit = UiQuery.find(root, "Mount fit preview");
@@ -957,7 +962,7 @@ class ExtrusionLibraryTests {
       viewport.frameSelected();
       editor.invalidateView();
       clickButton(editor, frame, "Pick profile slot in viewport");
-      check(editor.panels.extrusion.extrusionBrowser.picking, "Pick button starts viewport slot picking");
+      check(extrusionHost(editor).extrusionBrowser.picking, "Pick button starts viewport slot picking");
       final viewportNode = UiQuery.find(editor.submit(frame), "Scene perspective GPU view", AccessibilityRole.Image);
       if (viewportNode == null) throw "Missing viewport node";
       final bounds = viewportNode.globalBounds();
@@ -970,25 +975,25 @@ class ExtrusionLibraryTests {
       editor.ui.pointerDown(bounds.x + projected.x, bounds.y + projected.y, 0);
       editor.ui.pointerUp(bounds.x + projected.x, bounds.y + projected.y, 0);
       editor.submit(frame);
-      check(!editor.panels.extrusion.extrusionBrowser.picking
-        && editor.panels.extrusion.extrusionBrowser.mountTarget == profile,
-        "Viewport click resolves a profile slot and ends picking: " + editor.panels.extrusion.extrusionBrowser.error
+      check(!extrusionHost(editor).extrusionBrowser.picking
+        && extrusionHost(editor).extrusionBrowser.mountTarget == profile,
+        "Viewport click resolves a profile slot and ends picking: " + extrusionHost(editor).extrusionBrowser.error
         + " picking="
-        + editor.panels.extrusion.extrusionBrowser.picking + " target="
-        + editor.panels.extrusion.extrusionBrowser.mountTarget + " expected="
+        + extrusionHost(editor).extrusionBrowser.picking + " target="
+        + extrusionHost(editor).extrusionBrowser.mountTarget + " expected="
         + profile);
       clickButton(editor, frame, "Pick profile slot in viewport");
       editor.commands.execute("scene.cancel-drag");
-      check(!editor.panels.extrusion.extrusionBrowser.picking, "Cancelling the picker resets browser state");
+      check(!extrusionHost(editor).extrusionBrowser.picking, "Cancelling the picker resets browser state");
       viewport.dispose();
       editor.setPerspectiveViewport(null);
       return null;
     });
-    editor.panels.extrusion.extrusionBrowser.mountDistance = "0";
+    extrusionHost(editor).extrusionBrowser.mountDistance = "0";
     editor.invalidateView();
     final confirm = UiQuery.find(editor.submit(frame), "Confirm fixed slot mate", AccessibilityRole.Button);
     check(confirm != null && !confirm.enabled, "Invalid end clearance disables confirmation");
-    editor.panels.extrusion.extrusionBrowser.mountDistance = "50";
+    extrusionHost(editor).extrusionBrowser.mountDistance = "50";
     editor.invalidateView();
     clickButton(editor, frame, "Confirm fixed slot mate");
     final mounted = editor.scene.selectedId;
@@ -999,22 +1004,22 @@ class ExtrusionLibraryTests {
     editor.commands.execute("editor.undo");
     check(editor.scene.extrusion.extrusionPlacement.isMounted(mounted),
       "Detach command participates in editor history");
-    editor.panels.extrusion.extrusionBrowser.mountEnabled = false;
+    extrusionHost(editor).extrusionBrowser.mountEnabled = false;
     editor.scene.select(profile);
-    editor.panels.extrusion.extrusionBrowser.select("cap:I5-1x1");
+    extrusionHost(editor).extrusionBrowser.select("cap:I5-1x1");
     editor.invalidateView();
     clickButton(editor, frame, "Mount to end…");
     check(UiQuery.find(editor.submit(frame), "Profile end") != null, "Cap panel exposes the end selector");
     check(UiQuery.find(editor.submit(frame), "Distance from profile start in mm", AccessibilityRole.TextField)
       == null,
       "Cap panel omits slot distance");
-    editor.panels.extrusion.extrusionBrowser.mountEnd = 1;
+    extrusionHost(editor).extrusionBrowser.mountEnd = 1;
     editor.invalidateView();
     clickButton(editor, frame, "Confirm fixed end mate");
     check(editor.scene.extrusion.extrusionPlacement.mate(editor.scene.selectedId)?.end == 1,
       "Cap confirm saves the chosen end");
-    editor.panels.extrusion.extrusionBrowser.mountEnabled = false;
-    editor.panels.extrusion.extrusionBrowser.select("profile:I5-1x1");
+    extrusionHost(editor).extrusionBrowser.mountEnabled = false;
+    extrusionHost(editor).extrusionBrowser.select("profile:I5-1x1");
     editor.invalidateView();
     clickButton(editor, frame, "Motedis product catalog…");
     check(UiQuery.find(editor.submit(frame), "Motedis category") != null,
@@ -1044,9 +1049,9 @@ class ExtrusionLibraryTests {
       "Frame builder exposes dimensions and profile");
     check(UiQuery.find(editor.submit(frame), "Create new frame project…", AccessibilityRole.Button) != null,
       "Frame builder has a project creation action");
-    editor.panels.extrusion.extrusionBrowser.frameWidth = "2";
+    extrusionHost(editor).extrusionBrowser.frameWidth = "2";
     reject(() -> {
-      editor.panels.extrusion.extrusionBrowser.frame();
+      extrusionHost(editor).extrusionBrowser.frame();
     });
     clickButton(editor, frame, "Back to library");
     clickButton(editor, frame, "Cut list & BOM…");
@@ -1058,12 +1063,12 @@ class ExtrusionLibraryTests {
       && UiQuery.find(editor.submit(frame), "Export stock cutting plan CSV…", AccessibilityRole.Button) != null,
       "Schedule panel exposes stock inputs and a plan export");
     clickButton(editor, frame, "Back to library");
-    editor.panels.extrusion.extrusionBrowser.query = "no matching part";
+    extrusionHost(editor).extrusionBrowser.query = "no matching part";
     editor.invalidateView();
     root = editor.submit(frame);
     check(UiQuery.find(root, "Selected component preview") == null, "Empty results remove the stale preview");
     for (width in [1024, 800]) {
-      editor.panels.extrusion.extrusionBrowser.query = "";
+      extrusionHost(editor).extrusionBrowser.query = "";
       editor.invalidateView();
       final narrow = editor.submit(LayoutFrame(width, 768));
       final narrowHeading = UiQuery.find(narrow, "EXTRUSION LIBRARY", AccessibilityRole.Text);
@@ -1086,14 +1091,14 @@ class ExtrusionLibraryTests {
         }
       }
     }
-    check(editor.panels.extrusion.extrusionBrowser.last != null, "Browser retains the last library insertion");
-    editor.panels.extrusion.extrusionBrowser.mountEnabled = true;
-    editor.panels.extrusion.extrusionBrowser.mountTarget = "old-profile";
+    check(extrusionHost(editor).extrusionBrowser.last != null, "Browser retains the last library insertion");
+    extrusionHost(editor).extrusionBrowser.mountEnabled = true;
+    extrusionHost(editor).extrusionBrowser.mountTarget = "old-profile";
     editor.session.newDocument();
     editor.documentChanged();
-    final last = editor.panels.extrusion.extrusionBrowser.last;
-    check(last != null && last.mate == null && !editor.panels.extrusion.extrusionBrowser.mountEnabled
-      && editor.panels.extrusion.extrusionBrowser.mountTarget == "",
+    final last = extrusionHost(editor).extrusionBrowser.last;
+    check(last != null && last.mate == null && !extrusionHost(editor).extrusionBrowser.mountEnabled
+      && extrusionHost(editor).extrusionBrowser.mountTarget == "",
       "Document replacement keeps the part choice but drops old assembly references");
   }
 

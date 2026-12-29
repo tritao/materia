@@ -73632,41 +73632,6 @@
      ]
     },
     {
-     "name": "CncHostService",
-     "kind": "interface",
-     "file": "manufacturing/machine/ui/src/CncHostService.hx",
-     "doc": "What the host offers the CNC workbench for a real printer, beyond its `SimulationHostService`.",
-     "fields": [
-      {
-       "name": "printerEventPump",
-       "kind": "method",
-       "signature": "():Null<EventPump>",
-       "doc": "Event pump that printer links report on, or null when running headless."
-      },
-      {
-       "name": "isDocumentOpen",
-       "kind": "method",
-       "signature": "(document:MachineDocumentSurface):Bool",
-       "doc": "Whether `document` is still open in one of the host's tabs."
-      }
-     ]
-    },
-    {
-     "name": "CncHostServices",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/CncHostService.hx",
-     "doc": "Slot of `WorkbenchHost.extensions` holding the host's `CncHostService`.",
-     "fields": [
-      {
-       "name": "HOST",
-       "kind": "var",
-       "signature": ":ExtensionKey<CncHostService>",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
      "name": "CncJobCapability",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/ProcessJobCapabilities.hx",
@@ -73813,6 +73778,244 @@
        "kind": "method",
        "signature": "(?contributed:WorkbenchContributions):Workbench",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "EditorExtrusionPanelHost",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/EditorExtrusionPanelHost.hx",
+     "extends": [
+      "ForwardingWorkbenchHost"
+     ],
+     "implements": [
+      "ExtrusionPanelHost",
+      "Observable"
+     ],
+     "doc": "A workbench host, with the host's tabs and catalog, as the extrusion library and frame panels see it.",
+     "fields": [
+      {
+       "name": "catalogBrowser",
+       "kind": "var",
+       "signature": ":CatalogBrowser",
+       "final": true
+      },
+      {
+       "name": "extrusionBrowser",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionBrowser"
+      },
+      {
+       "name": "extrusionScene",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionEditingSurface"
+      },
+      {
+       "name": "extrusionFrameSession",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionFrameSessionSurface"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, tabs:DocumentTabsHostService)"
+      },
+      {
+       "name": "isKinematicPreviewOpen",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "extrusionDocumentLock",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "extrusionPendingReason",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "requestNewSceneTab",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "isEmptyUntitledTab",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasOpenDocumentPath",
+       "kind": "method",
+       "signature": "(path:String):Bool"
+      },
+      {
+       "name": "extrusionRecipeDocument",
+       "kind": "method",
+       "signature": "():Null<Document>"
+      },
+      {
+       "name": "openGeneratedFrameArtifact",
+       "kind": "method",
+       "signature": "(bytes:Bytes, path:String):Void"
+      },
+      {
+       "name": "beginExtrusionPick",
+       "kind": "method",
+       "signature": "(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void"
+      },
+      {
+       "name": "cancelExtrusionPick",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "EditorExtrusionScene",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/EditorExtrusionScene.hx",
+     "extends": [
+      "ForwardingSceneSurface"
+     ],
+     "implements": [
+      "ExtrusionEditingSurface",
+      "Observable"
+     ],
+     "doc": "Profile placement, supplier imports, and slot mates of one editable scene.",
+     "fields": [
+      {
+       "name": "extrusionTargetProvider",
+       "kind": "var",
+       "signature": ":Null<(String) -> Null<ExtrusionTarget>>"
+      },
+      {
+       "name": "extrusionPlacement",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionPlacement"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface)"
+      },
+      {
+       "name": "extrusionPlacementRef",
+       "kind": "method",
+       "signature": "():ExtrusionPlacement"
+      },
+      {
+       "name": "cadModelFor",
+       "kind": "method",
+       "signature": "(id:String):Null<CadSessionModel>"
+      },
+      {
+       "name": "externalExtrusionTarget",
+       "kind": "method",
+       "signature": "(id:String):Null<ExtrusionTarget>"
+      },
+      {
+       "name": "applyExtrusionPoses",
+       "kind": "method",
+       "signature": "(updates:Array<SceneObjectPoseUpdate>):Void"
+      },
+      {
+       "name": "canCreate",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "importStep",
+       "kind": "method",
+       "signature": "(path:String, ?supplierId:String):Bool"
+      },
+      {
+       "name": "importSupplierHardware",
+       "kind": "method",
+       "signature": "(path:String, productId:String):Bool"
+      },
+      {
+       "name": "setExtrusionLength",
+       "kind": "method",
+       "signature": "(id:String, value:Float):Void"
+      },
+      {
+       "name": "setExtrusionSlotDistance",
+       "kind": "method",
+       "signature": "(id:String, distance:Float):Void"
+      },
+      {
+       "name": "detachExtrusion",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "refreshExtrusionMates",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "allocateSceneId",
+       "kind": "method",
+       "signature": "(prefix:String):String"
+      },
+      {
+       "name": "addSceneRecord",
+       "kind": "method",
+       "signature": "(label:String, record:SceneObjectData):Bool"
+      },
+      {
+       "name": "applyCadEdit",
+       "kind": "method",
+       "signature": "(id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool"
+      },
+      {
+       "name": "notifyExtrusionSelection",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "EditorStockScene",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/EditorStockScene.hx",
+     "extends": [
+      "ForwardingSceneRenderHost"
+     ],
+     "implements": [
+      "StockSimulationSceneSurface",
+      "Observable"
+     ],
+     "doc": "Stock simulation objects of one editable scene.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface)"
+      },
+      {
+       "name": "canCreate",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the scene takes another object."
+      },
+      {
+       "name": "createStockSimulation",
+       "kind": "method",
+       "signature": "(?jobPath:String, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
+       "doc": "Adds a stock simulation, of the `.job.hxon` at `jobPath` or of the built-in demo (or offered standalone session)."
+      },
+      {
+       "name": "setStockSimulationPosition",
+       "kind": "method",
+       "signature": "(id:String, position:Int):Void"
+      },
+      {
+       "name": "setStockSimulationColouring",
+       "kind": "method",
+       "signature": "(id:String, mode:String):Void"
       }
      ]
     },
@@ -74307,12 +74510,19 @@
      "doc": "Generated extrusion-frame and CadKit recipe document editing within a project's shared history;\nauthored attachments keep stable parent IDs.",
      "fields": [
       {
+       "name": "SESSION_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionFrameSessionSurface>",
+       "static": true,
+       "final": true,
+       "doc": "Document session extension slot of the session's frame recipe surface."
+      },
+      {
        "name": "DOC_KEY",
        "kind": "var",
        "signature": ":ExtensionKey<ExtrusionFrameRecipes>",
        "static": true,
-       "final": true,
-       "doc": "Document session extension slot of the recipes retained for frame resizes."
+       "final": true
       },
       {
        "name": "settings",
@@ -74732,7 +74942,7 @@
        "kind": "method",
        "signature": "(owner:Null<WorkbenchHost>):Null<ExtrusionPanelHost>",
        "static": true,
-       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
+       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface, else one made over the\ntab services of `owner` and kept in its slot; null without them."
       }
      ]
     },
@@ -75295,7 +75505,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(host:WorkbenchHost, machine:SimulationHostService, service:CncHostService)"
+       "signature": "(host:WorkbenchHost, machine:SimulationHostService, service:DocumentTabsHostService)"
       },
       {
        "name": "mirrorBlocked",

@@ -1,5 +1,8 @@
 package materia.sim.ui;
 
+import materia.sim.ui.EditorSimulationPanels.EditorMachineControlHost;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
+import app.core.project.AssemblyDocumentSurface.JointEditHandle;
 import app.core.ui.AngleControl;
 import app.core.ui.EditorStyles;
 import haxeon.ui.component.ReadScope;
@@ -36,7 +39,6 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import materia.sim.SimSession;
 import materia.sim.ui.MachineControlModel.MachineControlAxis;
-import materia.sim.ui.SimulationControlSurface.JointEditHandle;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.spatial.Metres;
 import materia.spatial.Radians;
@@ -642,8 +644,16 @@ class MachineControlHosts {
   public static final KEY = ExtensionKey<MachineControlHost>("sim.machine-control-host",
     raw -> raw as? MachineControlHost);
 
-  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  /**
+   * The capability attached to `owner`, or `owner` itself when it implements the interface, else one made over the
+   * simulation services of `owner` and kept in its slot; null without them.
+   */
   @:borrowed public static function of(owner:Null<WorkbenchHost>):Null<MachineControlHost> {
-    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? MachineControlHost);
+    if (owner == null) return null;
+    final attached = owner.extensions.get(KEY) ?? (owner as? MachineControlHost);
+    if (attached != null) return attached;
+    final service = owner.extensions.get(SimulationHostServices.HOST);
+    if (service == null) return null;
+    return owner.extensions.getOrCreate(KEY, () -> EditorMachineControlHost(owner, service));
   }
 }

@@ -1,5 +1,6 @@
 package materia.sim.ui;
 
+import app.core.project.AssemblyDocumentSurface.JointEditHandle;
 import haxeon.ui.core.View;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
@@ -44,6 +45,7 @@ interface SimulationControlSurface extends SessionMembers {
   public function setFidelity(value:SimulationFidelity):Bool;
   public function setBackend(value:Int):Bool;
   public function userBackendName():String;
+  public function fidelityLabel():String;
   @:borrowed public function activeSession():Null<SimSession>;
   public function control(action:() -> Void):Void;
   public function canRetryFailedStep():Bool;
@@ -56,11 +58,6 @@ interface SimulationControlSurface extends SessionMembers {
  * Live joint-coordinate preview handle that records only the final position on commit.
  * Implemented directly by `app.project.ProjectJointEdit` without adapter wrappers.
  */
-interface JointEditHandle {
-  public function update(value:Float):Void;
-  public function commit():Bool;
-  public function cancel():Void;
-}
 
 /**
  * Minimal document surface read by machine control, CNC, mission, sensor, and guard panels.
@@ -105,6 +102,7 @@ interface MachineDocumentSurface {
   public function assemblyJointIsDependent(jointId:String):Bool;
   public function setAssemblyJointCoordinate(jointId:String, value:Float):Bool;
   public function previewAssemblyJoints(values:Map<String, Float>):Void;
+  public function beginAssemblyJointEdit(jointId:String):JointEditHandle;
 }
 
 /**

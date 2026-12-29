@@ -9,10 +9,13 @@ import app.workbench.SceneAdapters.SceneSimulationAdapter;
 import materia.project.scene.WorkerObjectData;
 import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneCollisionPair;
+import app.core.ui.SceneDetailSurface;
+import app.core.ui.SceneDetailSurface.SceneDetailItem;
+import app.core.ui.SceneEditSurface;
+import app.core.ui.SceneEditSurface.SceneOccurrenceTransform;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneObjectPoseUpdate;
 import app.core.ui.SceneRenderContributor.SceneRenderContributors;
-import app.core.ui.SceneRenderContributor.SceneRenderHost;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
@@ -46,7 +49,7 @@ import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements SceneRenderHost implements Observable implements std.Disposable {
+class EditorScene implements SceneEditSurface implements SceneDetailSurface implements Observable implements std.Disposable {
   // ---- SceneRenderHost & domain capability surface adapters ----
   @:borrowed public function nativeScene():Scene return scene;
   public function objectNode(id:String):Null<NodeId> return bridge.runtime(id)?.node;
@@ -283,7 +286,7 @@ class EditorScene implements SceneRenderHost implements Observable implements st
       red: red, green: green, blue: blue, appearance: appearance, kind: kind, meshSnapshot: meshSnapshot
     });
 
-  internal function previewGeometry(snapshot:String):GeometryData
+  public function previewGeometry(snapshot:String):GeometryData
     return EditorSceneRenderBridge.previewGeometry(this, snapshot);
 
   internal function addObjects(data:Array<SceneObjectData>):Void SceneObjectMutations.addObjects(this, data);
@@ -334,9 +337,8 @@ class EditorScene implements SceneRenderHost implements Observable implements st
     return !viewOnly && !id.startsWith("hxon:") && cad.part == null && object(id) != null
       && !kinematicOccurrences.exists(id) && !extrusion.extrusionPlacement.isMounted(id);
   public function refreshAssemblyProperties():Void if (assemblyPropertyProvider != null) selection.changed(this);
-  public function setAssemblyOccurrenceTransforms(transforms:Array<{
-    id:String, x:Float, y:Float, z:Float, rotation:Array<Float>
-  }>):Void SceneObjectMutations.setAssemblyOccurrenceTransforms(this, transforms);
+  public function setAssemblyOccurrenceTransforms(transforms:Array<SceneOccurrenceTransform>):Void
+    SceneObjectMutations.setAssemblyOccurrenceTransforms(this, transforms);
   public function object(id:String):Null<EditorSceneObject> {
     if (id == null) return null;
     // Subscribe callers to membership revisions without tracking per-object fields.
@@ -344,6 +346,41 @@ class EditorScene implements SceneRenderHost implements Observable implements st
     return objectIndex.get(id);
   }
   public function hasObject(id:String):Bool return object(id) != null;
+
+  // ---- Domain authoring and detail overlays ----
+  public function createDefault(kind:String, prefix:String, label:String,
+      ?configure:(SceneObjectData) -> Void):Bool return model.createDefault(this, kind, prefix, label, configure);
+  public function addSceneRecord(label:String, record:SceneObjectData):Bool
+    return SceneObjectMutations.addSceneRecord(this, label, record);
+  public function allocateSceneId(prefix:String):String return model.allocateId(this, prefix);
+  public function objectRecord(id:String):Null<SceneObjectData> {
+    final item = object(id);
+    return item == null ? null : model.record(item);
+  }
+  public function replaceRecordsWithUndo(label:String, after:Array<SceneObjectData>, selection:String,
+      cost:Int):Bool return model.replaceRecordsWithUndo(this, label, after, selection, cost);
+  public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>
+    return cad.partCollisionBounds(id);
+  public function detailItems():Array<SceneDetailItem> return [for (item in objects) detailOf(item)];
+  public function detailItem(id:String):Null<SceneDetailItem> {
+    final item = object(id);
+    return item == null ? null : detailOf(item);
+  }
+  function detailOf(item:EditorSceneObject):SceneDetailItem
+    return {
+      id: item.id,
+      kind: item.kind,
+      red: item.red,
+      green: item.green,
+      blue: item.blue,
+      appearance: item.appearance,
+      meshSnapshot: item.meshSnapshot,
+      cad: isCadKind(item.kind)
+    };
+  public function objectGeometry(id:String):Geometry return runtimeFor(id).geometry;
+  public function objectWorldTransform(id:String):Transform return info(id).worldTransform();
+  public function itemMaterial(item:SceneDetailItem):MaterialData
+    return ScenePresentation.materialFor(item.red, item.green, item.blue, item.appearance, item.kind);
   public function objectRotation(id:String):Null<Array<Float>> return object(id)?.rotation;
   public function sceneObject(id:String):Null<SceneItemView> return object(id);
   internal function runtimeFor(id:String):EditorSceneRuntimeObject

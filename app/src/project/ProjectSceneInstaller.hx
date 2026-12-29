@@ -9,6 +9,7 @@ import app.persistence.ProjectSceneRecord;
 import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
+import haxeon.ui.editing.EditorDocument;
 import materia.cad.modeling.AssemblyState;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
@@ -300,6 +301,37 @@ class ProjectSceneInstaller {
       }
       throw error;
     }
+  }
+
+  /** Opens a view-only scene of `records` as `document`, releasing them when it cannot. */
+  public static function installViewScene(session:ProjectDocumentSession, records:Array<SceneObjectData>,
+      meshes:Map<String, GeometryData>, absolute:Null<String>, document:EditorDocument):EditorScene {
+    var next:Null<EditorScene> = null;
+    var nextSensors:Null<DocumentBoundState> = null;
+    var handedOff = false;
+    try {
+      next = EditorScene(records, document, null, GeneratedMeshes(meshes), viewOnly: true,
+        plugins: session.plugins,
+        objectKinds: session.objectKinds);
+      next.prepareCadDetails();
+      nextSensors = session.surfaces.createDocumentState(document);
+      handedOff = true;
+      session.replaceDocument({
+        scene: next,
+        sensors: nextSensors,
+        file: absolute,
+        ownership: null,
+        document: document,
+        preserveRuntime: false
+      });
+    } catch (error:Exception) {
+      if (!handedOff) {
+        next?.dispose();
+        nextSensors?.dispose();
+      }
+      throw error;
+    }
+    return next;
   }
 
   public static function installEmptyOverlay(session:ProjectDocumentSession, absolute:Null<String>):Void {

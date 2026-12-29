@@ -1,5 +1,7 @@
 package materia.machine.ui;
 
+import app.core.workbench.HostServices;
+import app.core.workbench.HostServices.DocumentTabsHostService;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
@@ -16,7 +18,6 @@ import materia.machine.process.pressbrake.PressBrakeSessionProvider;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
 import materia.machine.process.program.MachineDigitalProgramSessionProvider;
 import materia.machine.process.program.MachineProgramSessionProvider;
-import materia.machine.ui.CncHostService.CncHostServices;
 import materia.machine.ui.CncPanel.PrinterControls;
 import materia.process.moonraker.MoonrakerStatus;
 import materia.process.moonraker.PrinterLink;
@@ -56,8 +57,9 @@ class PrinterHostState implements Observable implements Disposable {
     get return machine.machineDocument;
   }
 
-  public function new(final host:WorkbenchHost, final machine:SimulationHostService, final service:CncHostService) {
-    link = PrinterLink(service.printerEventPump());
+  public function new(final host:WorkbenchHost, final machine:SimulationHostService,
+      final service:DocumentTabsHostService) {
+    link = PrinterLink(service.eventPump());
     link.onStatus = status -> follow(status);
     link.onEvent = (text, failed) -> reported(text, failed);
   }
@@ -77,7 +79,7 @@ class PrinterHostState implements Observable implements Disposable {
     mirrored = null;
     var note = why == null ? "Mirror is off." : 'Mirror stopped: $why.';
     // A closed tab has no model left to put back.
-    if (mirror != null && service.isDocumentOpen(mirror.project)) {
+    if (mirror != null && service.isDocumentSurfaceOpen(mirror.project)) {
       try {
         mirror.restore();
         note += " The model is back in its design pose.";
@@ -152,7 +154,7 @@ class CncWorkbench {
   /** Returns the per-host `PrinterHostState`, made on first access; null for a host without the printer's services. */
   public static function printerOf(host:WorkbenchHost):Null<PrinterHostState> {
     final machine = host.extensions.get(SimulationHostServices.HOST);
-    final service = host.extensions.get(CncHostServices.HOST);
+    final service = host.extensions.get(HostServices.TABS);
     if (machine == null || service == null) return null;
     return host.extensions.getOrCreate(PrinterHostState.HOST_KEY, () -> PrinterHostState(host, machine, service));
   }

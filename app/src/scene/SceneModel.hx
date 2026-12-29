@@ -294,38 +294,35 @@ class SceneModel {
     });
   }
 
-  public function records():Array<SceneObjectData> {
-    final result:Array<SceneObjectData> = [];
-    for (item in objects) {
-      result.push(SceneObjectData {
-        id = item.id,
-        label = item.label,
-        type = item.kind,
-        x = item.x,
-        y = item.y,
-        z = item.z,
-        width = item.width,
-        height = item.height,
-        depth = item.depth,
-        collisionEnabled = item.collisionEnabled,
-        dynamicBody = item.dynamicBody,
-        mass = item.mass,
-        red = item.red,
-        green = item.green,
-        blue = item.blue,
-        appearance = item.appearance,
-        materialId = item.materialId,
-        visible = item.visible,
-        hiddenBy = SceneVisibility.masks(item.hiddenBy),
-        cadGraph = item.cadGraph,
-        meshSnapshot = item.meshSnapshot,
-        rotation = item.rotation,
-        worker = item.worker,
-        extensions = SceneObjectData.copyExtensions(item.extensions)
-      });
-    }
-    return result;
-  }
+  public function records():Array<SceneObjectData> return [for (item in objects) record(item)];
+
+  public function record(item:EditorSceneObject):SceneObjectData
+    return SceneObjectData {
+      id = item.id,
+      label = item.label,
+      type = item.kind,
+      x = item.x,
+      y = item.y,
+      z = item.z,
+      width = item.width,
+      height = item.height,
+      depth = item.depth,
+      collisionEnabled = item.collisionEnabled,
+      dynamicBody = item.dynamicBody,
+      mass = item.mass,
+      red = item.red,
+      green = item.green,
+      blue = item.blue,
+      appearance = item.appearance,
+      materialId = item.materialId,
+      visible = item.visible,
+      hiddenBy = SceneVisibility.masks(item.hiddenBy),
+      cadGraph = item.cadGraph,
+      meshSnapshot = item.meshSnapshot,
+      rotation = item.rotation,
+      worker = item.worker,
+      extensions = SceneObjectData.copyExtensions(item.extensions)
+    };
 
   public function recordsForSave(owner:EditorScene):Array<SceneObjectData> {
     final result = records();

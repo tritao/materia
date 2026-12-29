@@ -5,8 +5,10 @@ import app.scene.EditorScene;
 import materia.cad.ui.CadRenderContributor.CadOverlayScene;
 import materia.cad.ui.CosmeticThreadPresentation.CosmeticThreadHost;
 import materia.cad.ui.SourceFacePresentation.SourceFaceHost;
-import app.workbench.SceneCadOverlayHosts.SceneCosmeticThreadHost;
-import app.workbench.SceneCadOverlayHosts.SceneSourceFaceHost;
+import materia.cad.ui.CadEditSurface;
+import materia.cad.ui.CadRenderContributor.CadSessionModelRef;
+import materia.cad.ui.SceneOverlayHosts.SceneCosmeticThreadHost;
+import materia.cad.ui.SceneOverlayHosts.SceneSourceFaceHost;
 import materia.cad.Shape;
 import materia.cad.modeling.Plane;
 import materia.cad.parametric.Feature;
@@ -29,7 +31,7 @@ import materia.scene.NodeId;
 import std.Observable;
 
 /** The CAD features, sketches, and part projects of one `EditorScene`: their state and the surface CAD tools edit. */
-class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPickingSurface implements CadOverlayScene implements Observable {
+class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPickingSurface implements CadEditSurface implements CadOverlayScene implements Observable {
   public final document:EditorDocument;
   internal var pendingChoice:Null<PendingReferenceChoice> = null;
   internal final sketchController:SketchEditController;
@@ -53,9 +55,11 @@ class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPicking
   }
 
   // ---- Detail overlays ----
-  public function cosmeticThreadHost():CosmeticThreadHost return SceneCosmeticThreadHost(scene);
+  public function cosmeticThreadHost():CosmeticThreadHost
+    return SceneCosmeticThreadHost(scene, id -> cadSessions.get(id)?.geometry());
   public function sourceFaceHost(detailNode:(String, Int) -> Null<NodeId>):SourceFaceHost
-    return SceneSourceFaceHost(scene, detailNode);
+    return SceneSourceFaceHost(scene, detailNode, () -> part);
+  public function cadModelFor(id:String):Null<CadSessionModelRef> return cadSessions.get(id)?.model;
 
   // ---- Part project ----
   public var part:Null<HxonPartProject> {

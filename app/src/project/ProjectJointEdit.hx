@@ -1,7 +1,7 @@
 package app.project;
 
+import app.core.project.AssemblyDocumentSurface.JointEditHandle;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
-import materia.sim.ui.SimulationControlSurface.JointEditHandle;
 
 /** A live coordinate preview which records only the final position on release. */
 class ProjectJointEdit implements JointEditHandle {

@@ -14229,6 +14229,43 @@
      ]
     },
     {
+     "name": "EditorBimOpenHost",
+     "kind": "class",
+     "file": "aec/bim/ui/src/EditorBimOpenHost.hx",
+     "implements": [
+      "BimOpenHost"
+     ],
+     "doc": "Installs building and site documents into one session.",
+     "fields": [
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": "(get, never):DocumentSessionSurface",
+       "doc": "The document this opens into."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(target:SceneInstallSurface, cache:CompiledBlueprintCache)"
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "blueprintCache",
+       "kind": "method",
+       "signature": "():CompiledBlueprintCache"
+      },
+      {
+       "name": "installSceneRecords",
+       "kind": "method",
+       "signature": "(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>, absolute:Null<String>, viewOnly:Bool = false):Void"
+      }
+     ]
+    },
+    {
      "name": "ElevationSettings",
      "kind": "class",
      "file": "aec/bim/ui/src/ElevationSettings.hx",

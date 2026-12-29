@@ -1,11 +1,13 @@
 package app.core.workbench;
 
 import app.core.ui.CatalogBrowser;
+import haxeon.platform.event.EventPump;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
+import std.bytes.Bytes;
 
 /** Opens the drawing panels (2D plan, sheets, source code) of the active document domain. */
 interface PanelHostService {
@@ -41,6 +43,25 @@ interface InspectorHostService {
   public function inspectorBuilt(inspector:PropertyInspector):Void;
 }
 
+/** The host's document tabs, edit locks, and viewport point picking. */
+interface DocumentTabsHostService {
+  public function requestNewSceneTab():Void;
+  public function isEmptyUntitledTab():Bool;
+  public function hasOpenDocumentPath(path:String):Bool;
+  /** Opens a generated, not yet saved, document in its own tab. */
+  public function openGeneratedArtifact(bytes:Bytes, path:String):Void;
+  /** Whether the document that `surface` reads is still open in a tab. */
+  public function isDocumentSurfaceOpen(surface:Any):Bool;
+  /** Why the document cannot be edited now, or null. */
+  public function documentEditLock():Null<String>;
+  /** Why an edit has to wait, or null. */
+  public function pendingDocumentReason():Null<String>;
+  public function beginPointPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void;
+  public function cancelPointPick():Void;
+  /** Event pump that device links report on, or null when running headless. */
+  public function eventPump():Null<EventPump>;
+}
+
 /**
  * Slots of `WorkbenchHost.extensions` for the shell services several workbenches share. A host registers them once,
  * before any workbench command or panel; a workbench reads them where it needs them and does without an absent one.
@@ -58,6 +79,8 @@ class HostServices {
     raw -> raw as? ViewportHostService);
   public static final INSPECTOR = ExtensionKey<InspectorHostService>("host.inspector",
     raw -> raw as? InspectorHostService);
+  public static final TABS = ExtensionKey<DocumentTabsHostService>("host.document-tabs",
+    raw -> raw as? DocumentTabsHostService);
   /** The host's catalog browser itself, to which workbenches add their sources. */
   public static final CATALOG = ExtensionKey<CatalogBrowser>("host.catalog", raw -> raw as? CatalogBrowser);
 }

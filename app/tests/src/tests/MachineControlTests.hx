@@ -1,5 +1,6 @@
 package tests;
 
+import materia.sim.ui.MachineControlPanel.MachineControlHosts;
 import materia.sim.ui.SensorConfiguration;
 import app.core.testing.UiQuery;
 import app.Present;
@@ -20,8 +21,8 @@ import materia.sim.ui.MachineControlPanel;
 @:access(app.EditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.scene.EditorScene) class MachineControlTests {
   static function panelView(panel:MachineControlPanel,
       editor:app.EditorApp):haxeon.ui.core.View {
-    panel.update(editor.panels.machine);
-    return panel.build(editor.panels.machine, editor.ui.buildContext);
+    panel.update((MachineControlHosts.of(editor) ?? throw "No machine host"));
+    return panel.build((MachineControlHosts.of(editor) ?? throw "No machine host"), editor.ui.buildContext);
   }
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
@@ -127,7 +128,7 @@ import materia.sim.ui.MachineControlPanel;
     final fonts = haxeon.ui.FontCollection.create();
     final ui = haxeon.ui.core.UiContext(null, fonts);
     final session = fixture("mm");
-    var edit:Null<app.project.ProjectJointEdit> = null;
+    var edit:Null<app.core.project.AssemblyDocumentSurface.JointEditHandle> = null;
     final frame = haxeon.ui.LayoutFrame(256, 100);
     function slider():Slider {
       final value = MachineControlModel.axes(session.surfaces.machine).filter(a -> a.id == "x")[0].value;
@@ -197,7 +198,7 @@ import materia.sim.ui.MachineControlPanel;
     final fonts = haxeon.ui.FontCollection.create();
     final ui = haxeon.ui.core.UiContext(null, fonts);
     final frame = haxeon.ui.LayoutFrame(256, 100);
-    var edit:Null<app.project.ProjectJointEdit> = null;
+    var edit:Null<app.core.project.AssemblyDocumentSurface.JointEditHandle> = null;
     final id = "spindle/rotor-turn";
     function value():Float return MachineControlModel.axes(session.surfaces.machine).filter(a -> a.id == id)[0].value;
     function control(dial:Bool, enabled:Bool = true, ?minimum:Float,

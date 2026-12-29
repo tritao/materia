@@ -1,5 +1,7 @@
 package materia.sim.ui;
 
+import materia.sim.ui.EditorSimulationPanels.EditorSensorPanelHost;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.ui.EditorStyles;
@@ -544,8 +546,17 @@ private class SensorReadings {
 class SensorPanelHosts {
   public static final KEY = ExtensionKey<SensorPanelHost>("sim.sensor-panel-host", raw -> raw as? SensorPanelHost);
 
-  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  /**
+   * The capability attached to `owner`, or `owner` itself when it implements the interface, else one made over the
+   * simulation services of `owner` and kept in its slot; null without them.
+   */
   @:borrowed public static function of(owner:Null<WorkbenchHost>):Null<SensorPanelHost> {
-    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? SensorPanelHost);
+    if (owner == null) return null;
+    final attached = owner.extensions.get(KEY) ?? (owner as? SensorPanelHost);
+    if (attached != null) return attached;
+    final service = owner.extensions.get(SimulationHostServices.HOST);
+    final transport = owner.extensions.get(SimulationHostServices.TRANSPORT);
+    if (service == null || transport == null) return null;
+    return owner.extensions.getOrCreate(KEY, () -> EditorSensorPanelHost(owner, service, transport));
   }
 }
