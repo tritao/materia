@@ -15,6 +15,7 @@ import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
+import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.UiEvent;
@@ -553,7 +554,8 @@ class ArchKitPanel {
     return escapeKeys(state).modify(Column(rows, growStyle()));
   }
 
-  public static function plan(session:DocumentSessionSurface, ?files:SceneFileDialogs, ?themeTokens:ThemeTokens):View {
+  public static function plan(session:DocumentSessionSurface, ?files:SceneFileDialogs, ?themeTokens:ThemeTokens,
+      ?commands:CommandRegistry):View {
     final owner = session.documentOwner;
     if (!(owner is ArchitectureSession)) return noBuilding();
     final state:ArchitectureSession = owner;
@@ -562,8 +564,8 @@ class ArchKitPanel {
       return Column([
         Keyed("toolbar", Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
         Keyed("divider", PlanToolbars.dividerH(tokens)),
-        Keyed("quantities", SizedBox(state.quantities.build(state, session.sceneSurface, files), LayoutAxis.grow(),
-          LayoutAxis.grow()))
+        Keyed("quantities", SizedBox(state.quantities.build(state, session.sceneSurface, files, commands),
+          LayoutAxis.grow(), LayoutAxis.grow()))
       ], growStyle());
     }
     if (state.tool == "Verify") {

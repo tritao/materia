@@ -3,6 +3,10 @@ package usability;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.bim.core.CabinetRun;
+import materia.building.BuildingMillwork;
+import materia.machine.ui.CabinetryCncExtension;
+import materia.machine.ui.StockSimulationKind;
+import materia.machine.ui.StockSimulationRenderContributor;
 
 /**
  * A straight kitchen, as someone fitting it out meets it: the wall that carries the run of base cabinets, the panels of
@@ -32,6 +36,7 @@ class BimCabinetryJourney {
   static inline final CABINETS_TOOL = "Click a standalone wall to place base cabinets";
   static inline final TOOL_COUNT = "Number of cabinets to place";
   static inline final TOOL_SIDE = "Side of the wall for cabinets";
+  static inline final PREVIEW_CNC = "Preview & Verify 3D CNC";
 
   final bim:BimPlanDriver;
 
@@ -51,6 +56,7 @@ class BimCabinetryJourney {
     journey.changeRunWithTool();
     journey.placeRunOnNewWall();
     journey.readSchedules();
+    journey.previewMillworkCnc();
   }
 
   /** The kitchen opens on its plan, beside the model, the Hierarchy and the Inspector. */
@@ -265,6 +271,99 @@ class BimCabinetryJourney {
     UsabilitySuite.check(editor.visible(BimPlanDriver.PLAN, AccessibilityRole.Image),
       "the schedules lead back to the plan");
     suite.stepAtEverySize("back to the plan");
+  }
+
+  /**
+   * The Cabinets schedule offers 3D CNC preview & verification right beside CSV export: clicking it creates and
+   * selects a millwork stock simulation backed by a durable `"millwork://sheet/1"` source, exposes sheet switching in
+   * the Inspector, and cleanly survives Undo and Redo at both window sizes.
+   */
+  function previewMillworkCnc():Void {
+    bim.showTools("Views");
+    editor.click("Inspect schedules and quantities", AccessibilityRole.Button);
+    UsabilitySuite.choose(editor, "Schedule", "Custom cabinets");
+    bim.eachSize("cabinets schedule", at -> {
+      bim.checkReached(PREVIEW_CNC, AccessibilityRole.Button, at);
+      UsabilitySuite.check(UsabilitySuite.isEnabledAfterReveal(editor, PREVIEW_CNC),
+        '"$PREVIEW_CNC" is enabled in Custom cabinets' + at);
+    });
+
+    final nesting = BuildingMillwork.analyze(bim.building().plan).nesting;
+    final sheetCount = nesting == null ? 0 : nesting.sheets.length;
+    UsabilitySuite.check(sheetCount >= 1, 'the kitchen produces at least 1 nested millwork sheet, got $sheetCount');
+
+    editor.clickNode(editor.reveal(PREVIEW_CNC, AccessibilityRole.Button));
+    editor.waitFor("3D millwork CNC preview to finish", _ -> {
+      while (suite.events.poll()) {}
+      final selected = editor.app.scene.object(editor.app.scene.selectedId);
+      return selected != null && selected.kind == StockSimulationKind.KIND;
+    }, 60.0);
+
+    final stockId = editor.app.scene.selectedId;
+    final stock = editor.app.scene.object(stockId);
+    UsabilitySuite.check(stock != null && stock.kind == StockSimulationKind.KIND,
+      'clicking "$PREVIEW_CNC" selects a new stock simulation object, got "$stockId"');
+    final source = stock == null ? null : StockSimulationKind.sourceOf(stock.extensions);
+    UsabilitySuite.check(source == CabinetryCncExtension.sheetUri(1),
+      'millwork stock preview uses durable sheet 1 URI, got "$source"');
+    UsabilitySuite.check(stock != null && stock.width > 1.0 && stock.height > 0.5 && stock.depth > 0.005,
+      'millwork stock preview has realistic sheet bounds, got '
+      + (stock == null ? "null" : '${stock.width}x${stock.height}x${stock.depth}m'));
+    final firstSession = StockSimulationRenderContributor.sessionFor(editor.app.scene, stockId);
+    UsabilitySuite.check(firstSession.moveCount() > 0, "millwork stock simulation has CNC moves");
+
+    bim.eachSize("millwork CNC stock preview", at -> {
+      bim.checkReached(PREVIEW_CNC, AccessibilityRole.Button, at);
+      UsabilitySuite.check(UsabilitySuite.isEnabledAfterReveal(editor, PREVIEW_CNC),
+        '"$PREVIEW_CNC" re-enables once verification finishes' + at);
+      bim.checkReached("Millwork sheet", AccessibilityRole.TextField, at);
+      UsabilitySuite.checkField(editor, "Millwork sheet", "1", at);
+      bim.checkReached("Moves cut", AccessibilityRole.TextField, at);
+      bim.checkReached("Colour by", AccessibilityRole.ComboBox, at);
+    });
+
+    if (sheetCount >= 2) {
+      UsabilitySuite.commit(editor, "Millwork sheet", "2");
+      final switched = editor.app.scene.object(stockId);
+      final switchedSource = switched == null ? null : StockSimulationKind.sourceOf(switched.extensions);
+      UsabilitySuite.check(switchedSource == CabinetryCncExtension.sheetUri(2),
+        'switching Millwork sheet to 2 updates source URI, got "$switchedSource"');
+      UsabilitySuite.check(switched != null && switched.width > 1.0,
+        "sheet 2 keeps realistic millwork sheet bounds");
+      bim.eachSize("millwork CNC sheet 2", at -> {
+        bim.checkReached("Millwork sheet", AccessibilityRole.TextField, at);
+        UsabilitySuite.checkField(editor, "Millwork sheet", "2", at);
+        bim.checkReached("Moves cut", AccessibilityRole.TextField, at);
+      });
+      // Undo sheet switch back to sheet 1 before testing Undo/Redo of the simulation object itself.
+      editor.click("Undo", AccessibilityRole.Button);
+      final backToOne = editor.app.scene.object(stockId);
+      final backSource = backToOne == null ? null : StockSimulationKind.sourceOf(backToOne.extensions);
+      UsabilitySuite.check(backSource == CabinetryCncExtension.sheetUri(1),
+        'Undo restores sheet 1 before removing preview, got "$backSource"');
+    }
+
+    editor.click("Undo", AccessibilityRole.Button);
+    UsabilitySuite.check(editor.app.scene.object(stockId) == null,
+      "Undo removes the millwork stock simulation object");
+    suite.stepAtEverySize("undone millwork CNC preview");
+
+    editor.click("Redo", AccessibilityRole.Button);
+    final redone = editor.app.scene.object(stockId);
+    UsabilitySuite.check(redone != null && redone.kind == StockSimulationKind.KIND,
+      "Redo restores the millwork stock simulation object");
+    final redoneSource = redone == null ? null : StockSimulationKind.sourceOf(redone.extensions);
+    UsabilitySuite.check(redoneSource == CabinetryCncExtension.sheetUri(1),
+      'Redo preserves durable sheet 1 URI, got "$redoneSource"');
+    UsabilitySuite.check(redone != null && redone.width > 1.0,
+      "Redo preserves realistic millwork sheet bounds");
+    final rebuilt = StockSimulationRenderContributor.sessionFor(editor.app.scene, stockId);
+    UsabilitySuite.check(rebuilt.moveCount() > 0 && rebuilt.width > 1.0,
+      'Redo rebuilds the durable millwork session cleanly (${rebuilt.moveCount()} moves, ${rebuilt.width}m wide)');
+    bim.eachSize("redone millwork CNC preview", at -> {
+      bim.checkReached("Millwork sheet", AccessibilityRole.TextField, at);
+      bim.checkReached("Moves cut", AccessibilityRole.TextField, at);
+    });
   }
 
   // Helpers

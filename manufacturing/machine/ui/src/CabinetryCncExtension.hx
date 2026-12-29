@@ -207,8 +207,8 @@ class CabinetryCncExtension implements EditorExtension {
         onStaleDisposed: _ -> if (!jobState.disposed) host.invalidateView()
       });
       if (started && scheduler != null) host.invalidateView();
-    }, null, () -> !host.isDocumentBlocked() && !isJobRunning() && architecture() != null && host.canEditObjects()
-      && stockScene()?.canCreate() == true));
+    }, null, () -> !host.isDocumentBlocked() && !host.isSimulationActive() && !isJobRunning()
+      && architecture() != null && stockScene()?.canCreate() == true, isJobRunning));
   }
 
   static function finishCommandPreview(host:WorkbenchHost, arch:ArchitectureSession,
@@ -247,7 +247,7 @@ class CabinetryCncExtension implements EditorExtension {
   }
 
   static function sheetLabel(sheet:NestedSheet):String
-    return 'Millwork Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm)';
+    return 'Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm)';
 
   static function findSheet(plan:Plan, sheetNumber:Int):Null<NestedSheet> {
     final nesting = BuildingMillwork.analyze(plan).nesting;

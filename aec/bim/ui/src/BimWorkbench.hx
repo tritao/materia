@@ -64,7 +64,7 @@ class BimWorkbench {
               ?? Text("Open or create an .hxon building on the Start page to inspect its BIM hierarchy.");
           }));
           contents.push(DockPanelContent.observing("floor-plan",
-            context -> ArchKitPanel.plan(host.documentSession, host.files, context.theme.tokens)));
+            context -> ArchKitPanel.plan(host.documentSession, host.files, context.theme.tokens, host.commands)));
           contents.push(DockPanelContent.observing("hxon-source", _ -> ArchKitPanel.build(host.documentSession, true)));
         },
           inspectorView: (host, context) -> {
@@ -72,6 +72,12 @@ class BimWorkbench {
       final architecture = session.extensions.get(ArchitectureSession.DOC_KEY);
       if (architecture != null && architecture.tool == "Sheet") return SheetInspector.build(architecture, host.files);
       if (architecture != null) {
+        final selectedId = session.sceneSurface.selectedId;
+        if (!architecture.openingLibrary.open && !architecture.assemblies.open
+          && selectedId != "scene" && !selectedId.startsWith("hxon:")
+          && session.sceneSurface.sceneObject(selectedId) != null) {
+          return null;
+        }
         return ArchKitPanel.build(session, false, () -> {
           final drawingPanels = host.extensions.get(HostServices.PANELS);
           if (drawingPanels != null) drawingPanels.openDrawingPanel("hxon-source");

@@ -27,10 +27,12 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
+import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.layout.Column;
@@ -58,6 +60,8 @@ class QuantityPanel {
   final costs = BuildingCostState();
   /** The mode of the cabinet list. It cannot be saved as a schedule, so it has no filters or name. */
   static inline final CABINETS = "cabinets";
+  /** Optional desktop command ID that previews & verifies nested cabinetry CNC sheets in 3D. */
+  static inline final PREVIEW_MILLWORK_CNC = "aec.preview-millwork-cnc";
   /** Starts the key of a layer that has no library material. */
   static inline final LAYER = "layer:";
 
@@ -820,7 +824,8 @@ class QuantityPanel {
     }
   }
 
-  public function build(editor:ArchitectureSession, scene:SceneSurface, files:Null<SceneFileDialogs>):View {
+  public function build(editor:ArchitectureSession, scene:SceneSurface, files:Null<SceneFileDialogs>,
+      ?commands:CommandRegistry):View {
     final data = state.schedule;
     final result = state.summary;
     final cuts = state.openings;
@@ -841,6 +846,10 @@ class QuantityPanel {
     }
     final cabinets = state.mode == CABINETS;
     final fitted = hasCabinets(plan);
+    final previewCommand = cabinets ? commands?.get(PREVIEW_MILLWORK_CNC) : null;
+    final previewRunning = previewCommand?.isChecked() == true;
+    final previewEnabled = previewCommand != null && fitted && !pending && !previewRunning
+      && previewCommand.isEnabled();
     final actions = [Keyed("plan", Button("Back to plan", null, () -> editor.setTool("Select")))];
     if (!cabinets) {
       actions.push(Keyed("reset", Button("Reset", null, () -> {
@@ -852,6 +861,13 @@ class QuantityPanel {
       files != null && !pending && !exporting
       && (if (cabinets) fitted else if (cuts != null) cuts.count > 0 else if (rooms != null) rooms.count > 0 else result
       != null && result.rows.length > 0))));
+    if (previewCommand != null) {
+      actions.push(Keyed("previewCnc", Button(previewRunning ? "Verifying 3D CNC…" : "Preview & Verify 3D CNC", null,
+        () -> {
+          state.status = "";
+          _ = commands?.execute(PREVIEW_MILLWORK_CNC);
+        }, previewEnabled, ButtonVariant.Primary)));
+    }
     pushLine(rows, "actions", actions);
     final activeId = state.active;
     final named = Schedules.find(plan, activeId);
@@ -878,6 +894,7 @@ class QuantityPanel {
     // A saved file's path has no spaces to break at.
     function report():Void {
       if (exporting) pushText(rows, "exporting", editor.sheets.exportLabel);
+      if (previewRunning) pushText(rows, "verifyingCnc", "Verifying 3D millwork CNC sheets…");
       if (state.status != "") {
         rows.push(Keyed("status",
           Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));

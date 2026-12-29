@@ -352,11 +352,11 @@ class StockSimulationKind implements ObjectKindProvider {
     result.push(readOnly(prefix + "stock-picked", "Picked surface", () -> {
       final simulation = StockSimulationRenderContributor.sessionFor(stockScene, id);
       final move = simulation.picked;
-      return move == null ? "Click the stock to name the move that cut it" : simulation.describe(move);
+      return move == null ? "Click stock to pick move" : simulation.describe(move);
     }));
     result.push(readOnly(prefix + "stock-program", "Program", () -> {
       final simulation = StockSimulationRenderContributor.sessionFor(stockScene, id);
-      return '${simulation.moveCount()} moves, ${simulation.gcode.length} G-code lines';
+      return '${simulation.moveCount()} moves · ${simulation.gcode.length} lines';
     }));
     result.push(readOnly(prefix + "stock-rapids",
       "Rapids through stock",
