@@ -1,3 +1,4 @@
+rootPackage = "materia.extensions.runtime.tests"
 dependencies = [
   "materia-component-commands",
   "materia-extensions-runtime",

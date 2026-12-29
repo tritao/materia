@@ -1,3 +1,5 @@
+package materia.extensions.runtime.tests;
+
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
 import materia.component.commands.ExtensionCatalog;
 import materia.extensions.runtime.SourceExtensionLoader;
