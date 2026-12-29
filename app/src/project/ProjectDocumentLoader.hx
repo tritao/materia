@@ -264,7 +264,7 @@ class ProjectDocumentLoader {
       session.setLoadedMaterialsAndMotions(loadedMaterials, loadedMotions);
       return;
     }
-    final data = SceneCodec.decodeRoot(root);
+    final data = SceneCodec.decodeRoot(root, session.sceneObjectValidators());
     final nextDocument = ProjectDocumentSession.createDocument();
     final next = EditorScene(data, nextDocument, plugins: session.plugins, objectKinds: session.objectKinds);
     var nextSensors:DocumentBoundState;

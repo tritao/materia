@@ -12,6 +12,7 @@ import app.persistence.DesignProject;
 import app.persistence.ProjectDeltas;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ProjectSceneRecord;
+import app.persistence.SceneCodec;
 import app.persistence.ScenePaths;
 
 import app.core.editor.ObjectKindRegistry;
@@ -65,6 +66,7 @@ import materia.scene.GeometryData;
 import materia.project.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.scene.HxonFileWatcher;
 import materia.project.scene.SceneObjectData;
+import materia.project.scene.SceneObjectValidator;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
@@ -208,6 +210,9 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   /** How scene artifacts are checked: the built-in validators, then those the composed extensions add. */
   internal function artifactValidation():SceneArtifactValidation
     return SceneArtifactValidators.validation(lifecycle.artifactValidators());
+  /** Built-in scene object validators followed by those contributed by `plugins`. */
+  internal function sceneObjectValidators():Array<SceneObjectValidator>
+    return SceneCodec.composeValidators(plugins.objectValidators());
   internal function bumpGeneration():Void generation++;
 
   internal function setGeneratedSimulationData(data:GeneratedSimulationData):Void {

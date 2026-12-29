@@ -27,6 +27,6 @@ class SketchLaunchContributor implements LaunchContributor {
         }
       }
     }
-    if (args.contains("--sketch-demo=slice")) host.toggleSketchSlice();
+    if (args.contains("--sketch-demo=slice")) host.editor().toggleSketchSlice();
   }
 }

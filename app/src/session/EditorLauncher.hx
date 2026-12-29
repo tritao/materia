@@ -72,10 +72,6 @@ private class EditorLaunchHost implements LaunchHost {
 
   public function environmentPoses():Array<LaunchEnvironmentPose>
     return [for (entry in app.simulation.environmentVisualState()) {id: entry.id, position: entry.position}];
-
-  public function primaryRobotId():String return SensorConfiguration.of(app.session).robotId;
-
-  public function toggleSketchSlice():Void app.perspectiveViewport?.toggleSlice();
 }
 
 /** CLI argument parsing, headless snapshot runner, desktop host setup, live-reload state, and diagnostics for `Main`. */

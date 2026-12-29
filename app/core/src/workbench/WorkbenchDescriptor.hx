@@ -1,16 +1,24 @@
 package app.core.workbench;
 
 /** What an open document is being worked on as; it decides which workbenches apply. */
-enum WorkbenchDomain {
-  Cad;
-  Sketch;
-  Assembly;
+enum abstract WorkbenchDomain(String) to String {
+  var Cad = "cad";
+  var Sketch = "sketch";
+  var Assembly = "assembly";
   /** Cutting, printing and forming parts on machines. */
-  Machining;
-  Architecture;
-  Simulation;
+  var Machining = "machining";
+  var Architecture = "architecture";
+  var Simulation = "simulation";
   /** For a workbench: every document. For a query: every workbench. */
-  All;
+  var All = "all";
+
+  inline function new(value:String) this = value;
+
+  /** Declares a domain owned by an external extension without modifying `app-core`. */
+  public static function custom(id:String):WorkbenchDomain {
+    if (id.trim() == "") throw Exception("Workbench domain id must be non-empty");
+    return WorkbenchDomain(id);
+  }
 }
 
 /** What a workbench is, readable without building any of its interface. */

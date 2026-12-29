@@ -2,7 +2,6 @@ package app.viewport;
 
 import materia.sim.ui.SensorConfiguration;
 import app.EditorApp;
-import app.core.ui.AppSettings;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
 import app.simulation.ApplicationPresentationSnapshot;
@@ -15,6 +14,7 @@ import materia.presentation.AssemblyPresentation.SectionPlane;
 import materia.presentation.AssemblyPresentation.StepAction;
 import materia.sim.runtime.SceneCollision;
 import materia.sim.runtime.SceneCollision.SceneCollisionEntry;
+import materia.sim.ui.SimulationEditorExtension;
 import materia.sim.ui.ViewportRobotAnnotations;
 import materia.project.scene.PresentationCopies;
 
@@ -68,13 +68,13 @@ class PresentationViewportController {
       final annotationSettings = app.preferences.store;
       viewport.setAnnotations(ViewportAnnotations({
         enabled: app.simulationOverlaysVisible,
-        sensors: annotationSettings.getBool(AppSettings.SENSOR_MOUNTS),
-        readings: annotationSettings.getBool(AppSettings.SENSOR_READINGS),
-        links: annotationSettings.getBool(AppSettings.LINK_FRAMES),
-        throughGeometry: annotationSettings.getBool(AppSettings.ANNOTATIONS_THROUGH_GEOMETRY),
+        sensors: annotationSettings.getBool(SimulationEditorExtension.SENSOR_MOUNTS),
+        readings: annotationSettings.getBool(SimulationEditorExtension.SENSOR_READINGS),
+        links: annotationSettings.getBool(SimulationEditorExtension.LINK_FRAMES),
+        throughGeometry: annotationSettings.getBool(SimulationEditorExtension.ANNOTATIONS_THROUGH_GEOMETRY),
         robotId: inspectedSensor == null ? null : SensorConfiguration.of(app.session).robotId,
         sensorId: inspectedSensor?.id,
-        collisions: annotationSettings.getBool(AppSettings.COLLISION_DETAILS)
+        collisions: annotationSettings.getBool(SimulationEditorExtension.COLLISION_DETAILS)
       }));
       if (viewport.annotationsRequested()) {
         final previewKey = app.session.generation + ":" + SensorConfiguration.of(app.session).document.revision + ":"

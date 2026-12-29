@@ -130,6 +130,30 @@ private class OpenBuildingDocument implements OpenDocument {
     building.buildingState.refreshFromPlan(building.plan, path);
     return true;
   }
+
+  public function saveDialogTitle():Null<String> return "Save building";
+  public function defaultSaveFilename():Null<String> return "Untitled.hxon";
+
+  public function draftSaveProblem():Null<String> {
+    if (building.draft == building.accepted) return null;
+    return switch building.resolveDraft() {
+      case Err(problem): problem;
+      // Text that parses can still have failed to build. Restored text only waits for Apply, which saving does.
+      case Ok(_): building.restored || building.draftError == "" ? null : building.draftError;
+    };
+  }
+
+  public function saveLastValid(write:() -> Void):Void {
+    if (building.draft == building.accepted) {
+      write();
+      return;
+    }
+    final undone = building.revertDraft();
+    var failure:Null<Exception> = null;
+    try write() catch (error:Exception) failure = error;
+    _ = undone ? session.document.redo() : session.document.undo();
+    if (failure != null) throw failure;
+  }
 }
 
 private class OpenSiteDocument implements OpenDocument {

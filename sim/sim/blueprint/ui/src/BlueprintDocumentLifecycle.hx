@@ -130,4 +130,6 @@ private class OpenAssemblyDocument implements OpenDocument {
     }
     return updated;
   }
+
+  public function defaultSaveFilename():Null<String> return "Untitled.assembly.hxon";
 }

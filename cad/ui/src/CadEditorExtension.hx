@@ -3,6 +3,10 @@ package materia.cad.ui;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyType;
+import haxeon.ui.settings.SettingDefinition.SettingOptions;
+import haxeon.ui.settings.SettingsRegistry;
 import materia.cad.ui.ModelessFaceSketchController.ModelessFaceSketchInput;
 import materia.cad.ui.PartMaterialDropper.PartMaterialDropperInput;
 import materia.cad.ui.PartProtractorTool.PartProtractorInput;
@@ -11,6 +15,16 @@ import materia.cad.ui.SectionPlaneViewport.SectionPlaneInput;
 
 /** Part modeling, sketching, and drawings: the `cad` and `sketch` workbenches and the viewport tools of parts. */
 class CadEditorExtension implements EditorExtension {
+  public static inline final COSMETIC_THREADS:String = "editors/3d/show_cosmetic_threads";
+
+  public static function defineSettings(registry:SettingsRegistry):Void {
+    final threads = SettingOptions {
+      label = "Show Cosmetic Threads",
+      tooltip = "Draw the nominal threads on named bore and shank faces."
+    };
+    registry.define(COSMETIC_THREADS, PropertyType.Bool, PropertyValue.Bool(true), threads);
+  }
+
   public function new() {}
 
   public function manifest():EditorExtensionManifest return EditorExtensionManifest("materia.cad.ui",
@@ -22,6 +36,7 @@ class CadEditorExtension implements EditorExtension {
     .withRenderContributor(() -> CadRenderContributor())
     .withDocumentLifecycle(() -> CadDocumentLifecycle())
     .withLaunchContributor(SketchLaunchContributor())
+    .withSettingsContributor(defineSettings)
     .withViewportInputHandler(() -> SectionPlaneInput())
     .withViewportInputHandler(() -> SketchViewportInputHandler())
     .withViewportInputHandler(() -> ModelessFaceSketchInput())

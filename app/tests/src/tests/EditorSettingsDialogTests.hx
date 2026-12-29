@@ -15,6 +15,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
 import haxeon.ui.theme.Theme;
+import materia.sim.ui.SimulationEditorExtension;
 
 /** The Editor Settings dialog: opening, editing, resetting and closing it in a laid-out editor. */
 @:access(app.EditorApp) class EditorSettingsDialogTests {
@@ -201,7 +202,7 @@ import haxeon.ui.theme.Theme;
       "Toggle grid saves the choice");
     check(Present.of(editor.commands.get("scene.toggle-grid")).isChecked() == false, "and the menu shows it");
     check(editor.simulationOverlaysVisible && editor.commands.execute("scene.toggle-simulation-overlays")
-      && !editor.simulationOverlaysVisible && !store.getBool(AppSettings.SIMULATION_OVERLAYS)
+      && !editor.simulationOverlaysVisible && !store.getBool(SimulationEditorExtension.SIMULATION_OVERLAYS)
       && Present.of(editor.commands.get("scene.toggle-simulation-overlays")).isChecked() == false,
       "Toggle simulation overlays saves the choice and the menu shows it");
     editor.commands.execute("scene.toggle-simulation-overlays");

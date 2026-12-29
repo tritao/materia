@@ -28,7 +28,9 @@ import app.project.TabSessionController;
 import app.scene.HierarchyPanel;
 import app.scene.InspectorPanel;
 import app.workbench.BuiltinWorkbenches;
+import materia.cad.ui.CadEditorExtension;
 import materia.cad.ui.SketchCommands;
+import materia.sim.ui.SimulationEditorExtension;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -715,10 +717,10 @@ class EditorSessionManager {
   public static function readViewSettings(app:EditorApp):Void {
     final store = app.preferences.store;
     app.gridVisible = store.getBool(AppSettings.GRID_VISIBLE);
-    app.cosmeticThreadsVisible = store.getBool(AppSettings.COSMETIC_THREADS);
-    app.simulationOverlaysVisible = store.getBool(AppSettings.SIMULATION_OVERLAYS);
-    app.collisionsVisible = store.getBool(AppSettings.COLLISIONS_VISIBLE);
-    app.collisionNearMillimetres = store.getFloat(AppSettings.COLLISION_NEAR);
+    app.cosmeticThreadsVisible = store.getBool(CadEditorExtension.COSMETIC_THREADS);
+    app.simulationOverlaysVisible = store.getBool(SimulationEditorExtension.SIMULATION_OVERLAYS);
+    app.collisionsVisible = store.getBool(SimulationEditorExtension.COLLISIONS_VISIBLE);
+    app.collisionNearMillimetres = store.getFloat(SimulationEditorExtension.COLLISION_NEAR);
     app.gridSnapEnabled = store.getBool(AppSettings.GRID_SNAP);
     app.gridSpacing = store.getFloat(AppSettings.GRID_SPACING);
     app.lightingPreset = Math.max(0, AppSettings.LIGHTING_PRESETS.indexOf(store.getString(AppSettings.LIGHTING)))

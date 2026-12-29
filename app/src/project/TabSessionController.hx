@@ -32,6 +32,11 @@ class TabSessionController {
       if (chooser == null) complete(null, "File dialogs require the desktop host");
       else chooser.choose(save, path, complete);
     }, app.documentChanged, app.commitActiveDrag, app.cancelActiveDrag);
+    tabDocuments.chooseSaveDialog = (path, title, suggestedName, complete) -> {
+      final chooser = app.files;
+      if (chooser == null) complete(null, "File dialogs require the desktop host");
+      else chooser.choose(true, path, complete, title, suggestedName);
+    };
     #if !wasm
     if (app.files != null) tabDocuments.confirmUnsaved = app.files.confirmUnsaved;
     #end

@@ -54,14 +54,10 @@ class SceneFileDialogs implements std.Disposable {
     });
   }
 
-  public function choose(save:Bool, current:Null<String>, complete:(Null<String>, Null<String>) -> Void):Void {
-    if (save && current != null && current.endsWith(".hxon") && !current.endsWith(".part.hxon")) {
-      chooseResource(true, "Save building", "Untitled.hxon", current, complete);
-      return;
-    }
-    final part = current != null && current.endsWith(".part.hxon");
-    chooseResource(save, if (save)(if (part) "Save part" else "Save scene") else "Open scene, project or HXON design",
-      if (save)(if (part) "Untitled.part.hxon" else "Untitled.materia") else null, current, complete, several: !save);
+  public function choose(save:Bool, current:Null<String>, complete:(Null<String>, Null<String>) -> Void,
+      ?title:String, ?suggestedName:String):Void {
+    chooseResource(save, if (save)(title ?? "Save scene") else (title ?? "Open scene, project or HXON design"),
+      if (save)(suggestedName ?? "Untitled.materia") else null, current, complete, several: !save);
   }
 
   public function chooseProjectDestination(design:std.fs.Path, complete:(Null<String>, Null<String>) -> Void):Void {

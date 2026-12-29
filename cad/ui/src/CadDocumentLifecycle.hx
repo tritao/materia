@@ -82,4 +82,7 @@ private class OpenPartDocument implements OpenDocument {
     }
     return false;
   }
+
+  public function saveDialogTitle():Null<String> return "Save part";
+  public function defaultSaveFilename():Null<String> return "Untitled.part.hxon";
 }

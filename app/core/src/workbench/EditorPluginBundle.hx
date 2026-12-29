@@ -17,9 +17,10 @@ import app.core.workbench.DocumentLifecycleContributor;
 import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleContributors;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
+import haxeon.ui.settings.SettingsRegistry;
 import materia.component.extensions.ExtensionManifest;
 import materia.component.extensions.ExtensionOrder;
-import haxeon.ui.settings.SettingsRegistry;
+import materia.project.scene.SceneObjectValidator;
 import std.collections.ReadonlyArray;
 
 private struct WorkbenchFactory {
@@ -49,6 +50,7 @@ private struct BundleData {
   public final launchContributors:Array<LaunchContributor> = [];
   public final settingsContributors:Array<(SettingsRegistry) -> Void> = [];
   public final lifecycleFactories:Array<() -> DocumentLifecycleContributor> = [];
+  public final objectValidators:Array<SceneObjectValidator> = [];
 }
 
 /**
@@ -177,6 +179,15 @@ class EditorPluginBundle {
   /** Return a copy with an additional per-session document lifecycle contributor factory appended. */
   public function withDocumentLifecycle(escaping factory:() -> DocumentLifecycleContributor):EditorPluginBundle
     return EditorPluginBundle(data.with(lifecycleFactories: data.lifecycleFactories.concat([factory])));
+
+  /** Return a copy with an additional persisted `SceneObjectData.type` validator appended. */
+  public function withObjectValidator(validator:SceneObjectValidator):EditorPluginBundle {
+    if (validator.kinds.length == 0) throw Exception("Scene object validator must declare at least one kind");
+    return EditorPluginBundle(data.with(objectValidators: data.objectValidators.concat([validator])));
+  }
+
+  /** Persisted scene object validators contributed by this bundle, in registration order. */
+  public function objectValidators():ReadonlyArray<SceneObjectValidator> return data.objectValidators;
 
   /** Create fresh per-session document lifecycle contributors from this bundle's factories. */
   public function createDocumentLifecycle():DocumentLifecycleContributors

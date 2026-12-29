@@ -95,7 +95,7 @@ class ProjectPersistence {
           customMaterials: session.customMaterials,
           recipeDocument: session.surfaces.encodeRecipe(session.recipeDocument),
           robotMotions: session.robotMotions
-        }))),
+        }, session.sceneObjectValidators()))),
       JsonField("dirty", JsonValue.Bool(session.isDirty()))
     ])));
   }
@@ -201,7 +201,7 @@ class ProjectPersistence {
         customMaterials: session.customMaterials,
         recipeDocument: session.surfaces.encodeRecipe(session.recipeDocument),
         robotMotions: session.robotMotions
-      }));
+      }, session.sceneObjectValidators()));
     // Do not move the savepoint or change the document path until publication succeeds.
     session.setPath(absolute);
     session.markSaved();

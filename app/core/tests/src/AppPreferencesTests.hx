@@ -37,10 +37,10 @@ class AppPreferencesTests {
       "anti-aliasing defaults to four samples");
     check(first.showStartPage, "the Start page shows by default");
     check(first.recent.length == 0, "no recent files at first");
-    check(first.store.getBool(AppSettings.COSMETIC_THREADS), "cosmetic threads are shown by default");
-    first.store.set(AppSettings.COSMETIC_THREADS, PropertyValue.Bool(false));
-    check(!AppPreferences(file).store.getBool(AppSettings.COSMETIC_THREADS),
-      "thread visibility survives a restart");
+    check(first.store.getBool(AppSettings.GRID_VISIBLE), "grid is shown by default");
+    first.store.set(AppSettings.GRID_VISIBLE, PropertyValue.Bool(false));
+    check(!AppPreferences(file).store.getBool(AppSettings.GRID_VISIBLE),
+      "grid visibility survives a restart");
 
     first.setAntialiasing(2);
     check(first.antialiasing == 2, "the choice takes effect");

@@ -111,6 +111,4 @@ private class DummyLaunchHost implements LaunchHost {
   public function simulationStep():Void {}
   public function simulationTimestep():Float return 0.01;
   public function environmentPoses():Array<LaunchEnvironmentPose> return [];
-  public function primaryRobotId():String return "";
-  public function toggleSketchSlice():Void {}
 }

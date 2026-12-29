@@ -5,9 +5,7 @@ import app.headless.ProjectSourceLoader;
 import app.persistence.DesignProject;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.SceneCodec;
-import materia.bim.ui.ArchitectureSession;
 import materia.project.FileAccess;
-import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import std.Observable;
 
 /** Document workflow shared by commands, native close requests and confirmation UI. */
@@ -23,6 +21,9 @@ class SceneDocumentController implements Observable {
   public private(set) var codeProblem:Null<String> = null;
   /** A null result falls back to the in-app prompt when native dialogs are unavailable. */
   public var confirmUnsaved:Null < (String, (Null<String> -> Void)) -> Void > = null;
+  /** Optional save-dialog hook receiving `(currentPath, title, suggestedName, complete)`. */
+  public var chooseSaveDialog:Null < (Null<String>, Null<String>, Null<String>,
+    (Null<String> -> Null<String> -> Void)) -> Void > = null;
   /** Opens the file under review once its code is trusted, and reports it as installed unless it loads in the background. */
   var trustedOpen:Null<() -> Void> = null;
   public private(set) var trustReference:Null<String> = null;
@@ -238,29 +239,17 @@ class SceneDocumentController implements Observable {
     return part != null && part.hasDraftChanges ? part.draftLabel() : null;
   }
 
-  /** Why saving would refuse the unapplied Code text of a building, or null when it can be saved. */
-  function invalidCode():Null<String> {
-    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
-    if (editing == null || editing.draft == editing.accepted) return null;
-    return switch editing.resolveDraft() {
-      case Err(problem): problem;
-      // Text that parses can still have failed to build. Restored text only waits for Apply, which saving does.
-      case Ok(_): editing.restored || editing.draftError == "" ? null : editing.draftError;
-    };
-  }
+  /** Why saving would refuse an unapplied draft edit in the active document, or null when it can be saved. */
+  function invalidCode():Null<String> return session.openDocument()?.draftSaveProblem();
 
-  /** Writes the accepted building to `path`. The unapplied Code text stays open, in case the document does too. */
+  /** Writes the last accepted version of the document to `path`, keeping any unapplied draft open. */
   function saveLastValid(path:String):Void {
-    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
-    if (editing == null || editing.draft == editing.accepted) {
+    final open = session.openDocument();
+    if (open == null) {
       session.save(path);
       return;
     }
-    final undone = editing.revertDraft();
-    var failure:Null<Exception> = null;
-    try session.save(path) catch (error:Exception) failure = error;
-    _ = undone ? session.document.redo() : session.document.undo();
-    if (failure != null) throw failure;
+    open.saveLastValid(() -> session.save(path));
   }
 
   /** The prompt came from Save, so there is nothing to continue to without saving. */
@@ -360,11 +349,9 @@ class SceneDocumentController implements Observable {
   function choose(save:Bool, accepted:(String) -> Void):Void {
     choosing = true;
     changed();
-    final suggestion = if (!save
-      || session.path != null) session.path else if (session.extensions.get(ArchitectureSession.DOC_KEY) != null)
-      "Untitled.hxon" else if (session.scene.cad.part != null) "Untitled.part.hxon"
-      else if (session.extensions.get(BlueprintAssemblySession.DOC_KEY) != null) "Untitled.assembly.hxon" else null;
-    try choosePath(save, suggestion, (path, message) -> {
+    final open = save ? session.openDocument() : null;
+    final suggestion = if (!save || session.path != null) session.path else open?.defaultSaveFilename();
+    final complete = (path:Null<String>, message:Null<String>) -> {
       choosing = false;
       if (message != null) {
         fail(message);
@@ -372,7 +359,12 @@ class SceneDocumentController implements Observable {
       }
       changed();
       if (path != null) accepted(path);
-    }) catch (failure:Exception) {
+    };
+    final saveDialog = save ? chooseSaveDialog : null;
+    try {
+      if (saveDialog != null) saveDialog(suggestion, open?.saveDialogTitle(), open?.defaultSaveFilename(), complete);
+      else choosePath(save, suggestion, complete);
+    } catch (failure:Exception) {
       choosing = false;
       fail(failure);
     }

@@ -142,6 +142,14 @@ interface OpenDocument {
   public function reloadFromDisk(_path:String):Bool return false;
   /** Takes over changes made on disk without clobbering local edits; true when something visible changed. */
   public function applyExternalChanges(_changes:ExternalChanges):Bool return false;
+  /** Save-dialog title for this document (e.g. `"Save building"`), or null for the generic default. */
+  public function saveDialogTitle():Null<String> return null;
+  /** Default filename proposed by Save As for this document (e.g. `"Untitled.hxon"`), or null for the generic default. */
+  public function defaultSaveFilename():Null<String> return null;
+  /** Why saving would refuse an unapplied draft edit in this document, or null when it can be saved. */
+  public function draftSaveProblem():Null<String> return null;
+  /** Saves the last accepted version using `write`, keeping any unapplied draft open. */
+  public function saveLastValid(write:() -> Void):Void write();
 }
 
 /** An overlay document of a design variant. */

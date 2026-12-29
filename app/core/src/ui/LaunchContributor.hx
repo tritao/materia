@@ -24,8 +24,6 @@ interface LaunchHost {
   public function simulationStep():Void;
   public function simulationTimestep():Float;
   public function environmentPoses():Array<LaunchEnvironmentPose>;
-  public function primaryRobotId():String;
-  public function toggleSketchSlice():Void;
 }
 
 /**

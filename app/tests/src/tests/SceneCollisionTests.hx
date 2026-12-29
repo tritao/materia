@@ -1,7 +1,6 @@
 package tests;
 
 import app.EditorApp;
-import app.core.ui.AppSettings;
 import app.core.ui.SceneCollisionPair;
 import app.scene.EditorScene;
 import app.viewport.EditorPerspectiveViewport;
@@ -11,6 +10,7 @@ import haxeon.ui.properties.PropertyValue;
 import materia.scene.SceneView;
 import materia.scene.Transform;
 import materia.sim.runtime.SceneCollision;
+import materia.sim.ui.SimulationEditorExtension;
 
 /** The editor's collision world over plain scene objects (COLLISION.md CL8a) and how it is shown (CL8b). */
 @:access(app.scene.EditorScene) @:access(app.scene.ScenePresentation) @:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class SceneCollisionTests {
@@ -186,14 +186,14 @@ import materia.sim.runtime.SceneCollision;
     app.editingCollisions();
     std.reactive.ReactiveRuntime.flushEffects();
     check(summaries.length == 1, "an unchanged collision query does not invalidate summary readers");
-    app.preferences.store.set(AppSettings.COLLISIONS_VISIBLE, PropertyValue.Bool(false));
+    app.preferences.store.set(SimulationEditorExtension.COLLISIONS_VISIBLE, PropertyValue.Bool(false));
     check(!app.collisionsVisible && app.editingCollisions().length == 0 && app.collisionSummary == null,
       "turned off, nothing is shown");
     std.reactive.ReactiveRuntime.flushEffects();
     check(summaries.length == 2 && summaries[1] == null, "turning collisions off publishes the cleared summary");
     app.commands.execute("scene.toggle-collisions");
     check(app.collisionsVisible && app.editingCollisions().length == 1, "the command turns it back on");
-    app.preferences.store.set(AppSettings.COLLISION_NEAR, PropertyValue.Float(0.0));
+    app.preferences.store.set(SimulationEditorExtension.COLLISION_NEAR, PropertyValue.Float(0.0));
     app.scene.setPosition(ids[1], 0, 0.105);
     check(app.editingCollisions().length == 0, "a 0 mm near distance shows only collisions");
     summaryReader.dispose();

@@ -55,7 +55,7 @@ interface DocumentDomainHandler {
   public function canSaveAs(_session:DocumentSessionSurface):Bool return true;
   public function genericObjectEditLockReason(session:DocumentSessionSurface):Null<String>
     return allowsGenericObjectEdits(session) ? null
-      : "This project's source file defines its parts. Extrusions can be added to scene documents.";
+      : "This project's source file defines its contents. Objects can be added to scene documents.";
   public function canDeleteSelection(_host:WorkbenchHost):Bool return false;
   public function deleteSelection(_host:WorkbenchHost):Bool return false;
 }

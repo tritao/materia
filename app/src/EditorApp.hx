@@ -462,6 +462,11 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
       if (chooser == null) complete(null, "File dialogs require the desktop host");
       else chooser.choose(save, path, complete);
     }, () -> onDocumentChanged(), () -> onCommitDrag(), () -> onCancelDrag());
+    documents.chooseSaveDialog = (path, title, suggestedName, complete) -> {
+      final chooser = files;
+      if (chooser == null) complete(null, "File dialogs require the desktop host");
+      else chooser.choose(true, path, complete, title, suggestedName);
+    };
     #if !wasm
     if (files != null) documents.confirmUnsaved = files.confirmUnsaved;
     #end

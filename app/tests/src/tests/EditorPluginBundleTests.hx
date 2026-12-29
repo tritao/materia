@@ -22,6 +22,7 @@ import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchDescriptor;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
+import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import app.session.EditorSessionManager;
@@ -44,6 +45,7 @@ import materia.machine.ui.StockSimulationRenderContributor;
 import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 import materia.sim.ui.RobotLaunchContributor;
+import materia.sim.ui.SimulationEditorExtension;
 
 /** Verifies `EditorPluginBundle` immutability, isolation, factory freshness, and host wiring. */
 class EditorPluginBundleTests {
@@ -78,6 +80,7 @@ class EditorPluginBundleTests {
       .withDefaultFileOpener(StubFileOpener("file-default", ".default"))
       .withViewportInputHandler(() -> StubInputHandler("ih-one", ViewportInputHandlers.PRIORITY_SKETCH))
       .withLaunchContributor(StubLaunchContributor("lc-one", "--one"))
+      .withObjectValidator({kinds: ["test-custom-object"]})
       .withSettingsContributor(registry -> registry.define("test/plugin/flag", PropertyType.Bool,
       PropertyValue.Bool(true)));
 
@@ -92,10 +95,27 @@ class EditorPluginBundleTests {
       "base bundle must have no file openers");
     check(base.createViewportInputHandlers().all().length == 0, "base bundle must have no input handlers");
     check(base.createLaunchContributors().all().length == 0, "base bundle must have no launch contributors");
+    check(base.objectValidators().length == 0, "base bundle must have no object validators");
     check(base.createSettingsRegistry().get("test/plugin/flag") == null,
       "base bundle must have no plugin-contributed settings");
     check(base.createSettingsRegistry().get(MachiningCommands.PRINTER_ENDPOINT) == null,
       "empty bundle must not register printer settings");
+    check(base.createSettingsRegistry().get(CadEditorExtension.COSMETIC_THREADS) == null,
+      "empty bundle must not register CAD cosmetic threads setting");
+    check(base.createSettingsRegistry().get(SimulationEditorExtension.SIMULATION_OVERLAYS) == null
+      && base.createSettingsRegistry().get(SimulationEditorExtension.COLLISIONS_VISIBLE) == null
+      && base.createSettingsRegistry().get(SimulationEditorExtension.COLLISION_NEAR) == null,
+      "empty bundle must not register simulation settings");
+    check(refused(() -> base.withObjectValidator({kinds: []})),
+      "object validator with empty kinds must be rejected");
+    final customDomain = WorkbenchDomain.custom("test.custom");
+    final customDescriptor = WorkbenchDescriptor("test.domain", "Custom", customDomain,
+      "Custom domain workbench", true, []);
+    check(customDescriptor.matches(customDomain)
+      && customDescriptor.matches(WorkbenchDomain.All)
+      && !customDescriptor.matches(WorkbenchDomain.Cad),
+      "WorkbenchDomain.custom must match itself and All only");
+    check(refused(() -> WorkbenchDomain.custom("  ")), "blank custom domain id must be rejected");
 
     check(derived.createWorkbenches().byId("wb-one") != null, "derived bundle missing workbench");
     check(derived.createWorkbenchesFor(StubOwner()).length == 1, "derived bundle missing owner workbench");
@@ -104,6 +124,28 @@ class EditorPluginBundleTests {
     check(derived.createRenderContributors().find("rc-one") != null, "derived bundle missing render contributor");
     check(derived.createViewportInputHandlers().find("ih-one") != null, "derived bundle missing input handler");
     check(derived.createLaunchContributors().ownsArgument("--one"), "derived bundle missing launch contributor");
+    check(derived.objectValidators().length == 1, "derived bundle missing object validator");
+    final customObject = SceneObjectData {
+      id = "custom-1",
+      label = "Custom",
+      type = "test-custom-object",
+      x = 0.0,
+      y = 0.0,
+      z = 0.0,
+      width = 1.0,
+      height = 1.0,
+      depth = 1.0,
+      red = 0.5,
+      green = 0.5,
+      blue = 0.5,
+      visible = true
+    };
+    final composed = SceneCodec.composeValidators(derived.objectValidators());
+    final encoded = SceneCodec.encode({recordsForSave: () -> [customObject]}, null, null, composed);
+    check(refused(() -> SceneCodec.decode(encoded)),
+      "default validators must reject custom plugin object kind");
+    check(SceneCodec.decode(encoded, composed).length == 1,
+      "composed validators must accept custom plugin object kind");
     check(derived.createSettingsRegistry().get("test/plugin/flag") != null,
       "derived bundle missing contributed setting");
 
@@ -319,6 +361,17 @@ class EditorPluginBundleTests {
     check(settings.get(MachiningCommands.PRINTER_ENDPOINT) != null
       && settings.get(MachiningCommands.PRINTER_CONFIG) != null,
       "Default bundle missing contributed printer settings");
+    check(settings.get(CadEditorExtension.COSMETIC_THREADS) != null,
+      "Default bundle missing contributed CAD cosmetic threads setting");
+    check(settings.get(SimulationEditorExtension.SIMULATION_OVERLAYS) != null
+      && settings.get(SimulationEditorExtension.COLLISION_DETAILS) != null
+      && settings.get(SimulationEditorExtension.SENSOR_MOUNTS) != null
+      && settings.get(SimulationEditorExtension.SENSOR_READINGS) != null
+      && settings.get(SimulationEditorExtension.LINK_FRAMES) != null
+      && settings.get(SimulationEditorExtension.ANNOTATIONS_THROUGH_GEOMETRY) != null
+      && settings.get(SimulationEditorExtension.COLLISIONS_VISIBLE) != null
+      && settings.get(SimulationEditorExtension.COLLISION_NEAR) != null,
+      "Default bundle missing contributed simulation settings");
   }
 
   static function around(left:DockNode, right:DockNode, bottom:DockNode):DockNode

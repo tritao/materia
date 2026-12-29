@@ -50,6 +50,12 @@ class SceneCodec {
   /** The built-in object-kind validators used when callers omit `validators`. */
   public static function defaultValidators():Array<SceneObjectValidator> return SceneObjectValidators.defaults();
 
+  /** Built-in object-kind validators followed by any extension-contributed validators. */
+  public static function composeValidators(?extra:ReadonlyArray<SceneObjectValidator>):Array<SceneObjectValidator>
+    return extra == null || extra.length == 0
+      ? SceneObjectValidators.defaults()
+      : SceneObjectValidators.withExtra(extra);
+
   public static function encode(scene:SceneRecordSource,
       ?sensors:SensorRecordSource,
       ?options:SceneEncodeOptions,

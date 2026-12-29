@@ -3,9 +3,70 @@ package materia.sim.ui;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyType;
+import haxeon.ui.settings.SettingDefinition.SettingOptions;
+import haxeon.ui.settings.SettingsRegistry;
 
 /** Running machines, robots, and missions: the `simulation` workbench and the robot launch options. */
 class SimulationEditorExtension implements EditorExtension {
+  public static inline final COLLISION_DETAILS:String = "editors/3d/annotations/collision_details";
+  public static inline final SENSOR_MOUNTS:String = "editors/3d/annotations/sensors";
+  public static inline final SENSOR_READINGS:String = "editors/3d/annotations/readings";
+  public static inline final LINK_FRAMES:String = "editors/3d/annotations/link_frames";
+  public static inline final ANNOTATIONS_THROUGH_GEOMETRY:String = "editors/3d/annotations/through_geometry";
+  /** Master visibility of viewport inspection aids and live mission overlays. */
+  public static inline final SIMULATION_OVERLAYS:String = "editors/3d/simulation/show_overlays";
+  /** Whether the viewport tints and joins objects that collide or come near while editing (COLLISION.md CL8b). */
+  public static inline final COLLISIONS_VISIBLE:String = "editors/3d/collision/show";
+  /** How close two objects count as near, in millimetres. */
+  public static inline final COLLISION_NEAR:String = "editors/3d/collision/near_mm";
+
+  public static function defineSettings(registry:SettingsRegistry):Void {
+    final overlays = SettingOptions {
+      label = "Show Viewport Overlays",
+      tooltip = "Show enabled inspection annotations and live mission overlays."
+    };
+    registry.define(SIMULATION_OVERLAYS, PropertyType.Bool, PropertyValue.Bool(true), overlays);
+    for (entry in [
+      {
+        path: COLLISION_DETAILS,
+        label: "Collision details",
+        tooltip: "Show closest-point markers for all collision and proximity pairs; selection reveals related pairs automatically."
+      },
+      {
+        path: SENSOR_MOUNTS,
+        label: "Sensors",
+        tooltip: "Show all sensor mounts; the inspected sensor is shown automatically."
+      },
+      {path: SENSOR_READINGS, label: "Sensor readings", tooltip: "Show available sensor readings in the viewport."},
+      {path: LINK_FRAMES, label: "Link frames", tooltip: "Show robot link origins and orientation axes."},
+      {
+        path: ANNOTATIONS_THROUGH_GEOMETRY,
+        label: "Show annotations through geometry",
+        tooltip: "Reveal inspection aids hidden behind machine geometry."
+      }
+    ]) {
+      final option = SettingOptions {label = entry.label, tooltip = entry.tooltip};
+      registry.define(entry.path, PropertyType.Bool, PropertyValue.Bool(false), option);
+    }
+    final collisions = SettingOptions {
+      label = "Show Collisions",
+      tooltip =
+        "While editing, tint objects that collide red and objects nearer than the near distance amber, and join their closest points."
+    };
+    registry.define(COLLISIONS_VISIBLE, PropertyType.Bool, PropertyValue.Bool(true), collisions);
+    final near = SettingOptions {
+      label = "Near Distance",
+      tooltip = "Objects closer than this are shown as near.",
+      minimum = 0.0,
+      maximum = 1000.0,
+      step = 1.0,
+      unit = "mm"
+    };
+    registry.define(COLLISION_NEAR, PropertyType.Float, PropertyValue.Float(10.0), near);
+  }
+
   public function new() {}
 
   public function manifest():EditorExtensionManifest
@@ -14,5 +75,6 @@ class SimulationEditorExtension implements EditorExtension {
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("simulation",
     contributed -> SimulationWorkbench.create(contributed))
     .withLaunchContributor(RobotLaunchContributor())
+    .withSettingsContributor(defineSettings)
     .withDocumentLifecycle(() -> SensorDocumentLifecycle());
 }
