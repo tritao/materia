@@ -4,7 +4,7 @@ import app.simulation.ApplicationSimulation;
 import materia.process.session.MissionPerception;
 import materia.process.session.MissionPlayer;
 import materia.robot.simulation.SimulationStepObserver;
-import simkit.runtime.SimulatedCameras;
+import materia.sim.runtime.SimulatedCameras;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 import std.Int64;

@@ -12,10 +12,10 @@ import materia.presentation.AssemblyPresentation.PresentationSource;
 import materia.presentation.AssemblyPresentation.Procedure;
 import materia.presentation.AssemblyPresentation.SectionPlane;
 import materia.presentation.AssemblyPresentation.StepAction;
+import materia.sim.runtime.SceneCollision;
+import materia.sim.runtime.SceneCollision.SceneCollisionEntry;
+import materia.sim.ui.ViewportRobotAnnotations;
 import projectkit.scene.PresentationCopies;
-import simkit.runtime.SceneCollision;
-import simkit.runtime.SceneCollision.SceneCollisionEntry;
-import simkit.ui.ViewportRobotAnnotations;
 
 /** Presentation viewport wiring, saved views, explode offset editing, and illustrative step authoring. */
 class PresentationViewportController {

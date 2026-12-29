@@ -31,7 +31,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
-import simkit.ui.MissionStatusView;
+import materia.sim.ui.MissionStatusView;
 import std.collections.ReadonlyArray;
 import std.json.JsonField;
 import std.json.JsonObject;

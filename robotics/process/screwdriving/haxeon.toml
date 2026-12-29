@@ -9,8 +9,8 @@ dependencies = [
   "materia-robot-autonomy",
   "materia-robot-core",
   "materia-robot-sim",
+  "materia-sim",
   "projectkit",
-  "simkit",
   "spatialkit",
 ]
 

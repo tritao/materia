@@ -45,7 +45,7 @@ cmake = { target = "robotd_native", inputs = [
   "${workspace}/robotics/trajectory/native/include/trajectory_core.h",
   "${workspace}/robotics/trajectory/native/include/trajectory_core.hpp",
   "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt",
-  "${workspace}/sim/simkit/CMakeLists.txt",
+  "${workspace}/sim/sim/CMakeLists.txt",
   "${workspace}/robotics/robot/inference/CMakeLists.txt",
   "${workspace}/robotics/robot/inference/src/inference.cpp",
   "${workspace}/robotics/robot/inference/include/robotkit_inference.h",

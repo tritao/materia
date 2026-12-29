@@ -15,10 +15,10 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
-import simkit.ui.MachineControlModel;
-import simkit.ui.MachineControlPanel.MachineGuardSection;
-import simkit.ui.SimulationControlSurface;
-import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.sim.ui.MachineControlModel;
+import materia.sim.ui.MachineControlPanel.MachineGuardSection;
+import materia.sim.ui.SimulationControlSurface;
+import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import spatialkit.Metres;
 
 /** Commands are queued to the playback owner; feedback is a coherent published image. */

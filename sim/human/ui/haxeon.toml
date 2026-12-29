@@ -1,0 +1,18 @@
+rootPackage = "materia.human.ui"
+dependencies = [
+  "app-core",
+  "haxeon-animation",
+  "haxeon-ui",
+  "materia-human",
+  "materia-human-facility",
+  "materia-human-sim",
+  "materia-process-session",
+  "materia-sim-runtime",
+  "materia-sim-ui",
+  "projectkit",
+  "projectkit.scene",
+  "scenekit",
+]
+
+[package]
+name = "materia-human-ui"

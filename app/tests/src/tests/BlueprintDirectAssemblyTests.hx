@@ -8,14 +8,14 @@ import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import simkit.blueprint.ui.BlueprintContextBar;
-import simkit.blueprint.ui.BlueprintViewportHandles;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
+import materia.sim.blueprint.ui.BlueprintContextBar;
+import materia.sim.blueprint.ui.BlueprintViewportHandles;
 import std.expression.Value;
 
 /**
  * Live constrained drag wired through the editor's `BlueprintViewportHandles`: begin, move, commit, cancel and couplings,
- * with no OCCT handle leaks. The session side of direct assembly is covered by `simkit-blueprint-tests`.
+ * with no OCCT handle leaks. The session side of direct assembly is covered by `materia-sim-blueprint-tests`.
  */
 class BlueprintDirectAssemblyTests {
   static var failures:Array<String> = [];

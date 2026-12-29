@@ -153,7 +153,7 @@ expect yet; none has a date.
   in code.
 
 <!--
-Planned items are distilled from: sim/simkit/plans/FIDELITY.md (SF1–SF5),
+Planned items are distilled from: sim/sim/plans/FIDELITY.md (SF1–SF5),
 robotics/robot/plans/TOOL_CHANGE.md (TC0–TC6), robotics/motion/plans/ONLINE_MOTION.md,
 manufacturing/machinekit/examples/printer/PLAN.md (PL1–PL12), manufacturing/machinekit/examples/lathe/PLAN.md,
 manufacturing/machinekit/examples/foam-cutter/PLAN.md, manufacturing/machinekit/examples/circular-spline-skiver/PLAN.md,

@@ -580,7 +580,7 @@ production path.
   - These are clones of the main checkout's submodules at the pinned commits:
     - `haxeon` (with `.tools/` and `out/haxeon_runtime.hdll` copied in);
     - `nativekit`;
-    - `simkit/vendor/mujoco`.
+    - `sim/sim/vendor/mujoco`.
   - Other submodules (uikit, motionkit and animkit vendors) aren't initialized.
     If a build needs one, clone it the same way from
     `/home/joao/dev/materia/<path>` and check out the pinned sha.

@@ -4,7 +4,7 @@ import haxeon.ui.core.View;
 import hobber.session.HobbingProgramPlayer;
 import hobber.session.HobbingSessionProvider;
 import materia.process.session.SessionMembers;
-import simkit.ui.SimulationControlSurface.MachineProcessReport;
+import materia.sim.ui.SimulationControlSurface.MachineProcessReport;
 
 /** `MachineProcessReport` presenting live gear-hobbing telemetry and inspection metrics inside `CncPanel`. */
 class HobbingProcessReport implements MachineProcessReport {

@@ -23,11 +23,11 @@ import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
 import projectkit.authoring.ProjectReader;
 import projectkit.authoring.PurePartComponent;
-import simkit.blueprint.ui.BlueprintAssemblyController;
-import simkit.blueprint.ui.FamilyDraft;
-import simkit.blueprint.ui.FamilyDraft.FamilyPublishHost;
-import simkit.blueprint.ui.FamilyDraft.PublishedFamilyInfo;
-import simkit.ui.SensorConfiguration;
+import materia.sim.blueprint.ui.BlueprintAssemblyController;
+import materia.sim.blueprint.ui.FamilyDraft;
+import materia.sim.blueprint.ui.FamilyDraft.FamilyPublishHost;
+import materia.sim.blueprint.ui.FamilyDraft.PublishedFamilyInfo;
+import materia.sim.ui.SensorConfiguration;
 import std.fs.Path;
 
 /** Generated simulation payloads installed onto a `ProjectDocumentSession`. */

@@ -10,8 +10,8 @@ import haxeon.ui.DisplayList;
 import haxeon.ui.FontCollection;
 import haxeon.ui.host.UiHostContext;
 import materia.robot.core.SensorFrame;
-import simkit.ui.SensorConfiguration;
-import simkit.ui.ViewportRobotAnnotations;
+import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.ViewportRobotAnnotations;
 import std.Int64;
 
 /** Exercise actual annotation painting, posed occlusion and authored inspection. */
@@ -84,7 +84,7 @@ class ViewportAnnotationsTests {
       ],
       mountRotation: [0.0, 0.0, 0.0, 1.0]
     });
-    final robots:Array<simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual> = [
+    final robots:Array<materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual> = [
       {
         id: "robot",
         position: [0.0, 0.0, 0.0],

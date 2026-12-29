@@ -103,7 +103,7 @@ odometry agrees; diagonal twist; differential drive rejects lateral.
 ## F4 — MuJoCo self-collision between non-adjacent links
 
 Symptom: `add_self_collision_excludes` in
-`simkit/sim_mujoco/src/mujoco_backend.cpp` excludes every pair of bodies in a
+`sim/sim/sim_mujoco/src/mujoco_backend.cpp` excludes every pair of bodies in a
 robot's connected articulation, so an arm can pass through its own base.
 
 Do: exclude only (a) parent–child pairs and (b) pairs whose geometries

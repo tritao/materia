@@ -11,11 +11,11 @@ import materia.bim.ui.BimEditorExtension;
 import materia.cad.ui.CadEditorExtension;
 import materia.framing.ui.FramingEditorExtension;
 import hobber.ui.HobberEditorExtension;
-import humankit.ui.HumanEditorExtension;
+import materia.human.ui.HumanEditorExtension;
 import machinekit.ui.MachineEditorExtension;
 import machinekit.ui.MachineEditorExtension.EnclosureGuardEditorExtension;
-import simkit.blueprint.ui.AssemblyEditorExtension;
-import simkit.ui.SimulationEditorExtension;
+import materia.sim.blueprint.ui.AssemblyEditorExtension;
+import materia.sim.ui.SimulationEditorExtension;
 
 /**
  * Composes the workbenches each document ships with (same on desktop and browser).

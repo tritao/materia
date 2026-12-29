@@ -78,7 +78,7 @@ class WorkerObjectTests {
           throw 'An editor property edit stayed pending; scene edits commit at once';
         case Applied, Unchanged:
       }
-      final paired = humankit.job.HumanJobSpec.parse(worker(app.scene, workerId).job);
+      final paired = materia.human.job.HumanJobSpec.parse(worker(app.scene, workerId).job);
       check(paired.steps[0].hand == "left" && paired.steps[1].hand == "left",
         "hand edit updates pick and place together");
       check(app.scene.document.undo() && worker(app.scene, workerId).job.contains('"hand":"right"'),
@@ -90,7 +90,7 @@ class WorkerObjectTests {
             + targetId + '","hand":"left"},{"action":"wait","seconds":1}]}',
           zones: [targetId]
         });
-      humankit.ui.HumanWorkerKind.selectStep(workerId, 1);
+      materia.human.ui.HumanWorkerKind.selectStep(workerId, 1);
       var action:Null<haxeon.ui.properties.PropertyDescriptor> = null;
       for (field in app.scene.properties()) {
         if (field.id.endsWith("worker-step-1-action")) action = field;
@@ -103,7 +103,7 @@ class WorkerObjectTests {
           throw 'An editor property edit stayed pending; scene edits commit at once';
         case Applied, Unchanged:
       }
-      final defaulted = humankit.job.HumanJobSpec.parse(worker(app.scene, workerId).job);
+      final defaulted = materia.human.job.HumanJobSpec.parse(worker(app.scene, workerId).job);
       check(defaulted.steps[1].hand == "left", "new place defaults to the preceding pick hand");
       final choice = property(app.scene, "Pick object");
       check(choice.type == PropertyType.Enum && choice.option(targetId) != null,

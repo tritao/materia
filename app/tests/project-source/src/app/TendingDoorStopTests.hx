@@ -5,7 +5,7 @@ import materia.robot.execution.ProcessEventValue;
 import toolpathkit.motion.CncSessionProvider;
 
 /** Isolates the real cell's pneumatic door and cushion from CNC/handling sequencing. */
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
+@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class TendingDoorStopTests {

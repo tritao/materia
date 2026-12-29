@@ -14,10 +14,10 @@ import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
+import materia.sim.runtime.SceneCollision;
+import materia.sim.runtime.SceneCollision.CollisionBoxBounds;
+import materia.sim.runtime.SceneCollision.SceneCollisionSource;
 import projectkit.scene.SceneObjectData;
-import simkit.runtime.SceneCollision;
-import simkit.runtime.SceneCollision.CollisionBoxBounds;
-import simkit.runtime.SceneCollision.SceneCollisionSource;
 
 /**
  * Verifies `ViewportInputHandlers` priority ordering, event consumption/short-circuiting,

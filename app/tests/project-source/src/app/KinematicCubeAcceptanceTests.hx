@@ -6,7 +6,7 @@ import app.project.ProjectDocumentSession;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.project.CanonicalJson;
-import simkit.runtime.ProjectKinematicPreview;
+import materia.sim.runtime.ProjectKinematicPreview;
 import std.Int64;
 
 /** Full-size geometry through the same editor adapter and the unchanged physical

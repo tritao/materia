@@ -19,7 +19,7 @@ import projectkit.scene.ProjectSceneId;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
+@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

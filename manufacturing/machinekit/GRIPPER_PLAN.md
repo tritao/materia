@@ -7,7 +7,7 @@ holding without power, opening and jaw loads are derived from them. The pneumati
 baseline. A commercial unit is modelled only as a catalogue envelope for comparison.
 
 Packages involved: `machinekit` (transmission, motion, robotics, examples), `robotkit` (tool commands and
-feedback), `simkit` (drive behaviour at Physical fidelity, see `simkit/plans/FIDELITY.md`).
+feedback), `simkit` (drive behaviour at Physical fidelity, see `sim/sim/plans/FIDELITY.md`).
 
 ## What exists
 

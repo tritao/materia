@@ -179,10 +179,10 @@ import std.wire.JsonWire;
     if (state == null) throw "Missing engineering state";
     final originalState = AssemblyDefinitionCodec.encodeState(definition, state);
     final originalScene = CanonicalJson.write(session.scene.records());
-    final collision = simkit.runtime.SceneCollision.native();
+    final collision = materia.sim.runtime.SceneCollision.native();
     final originalPairs = collision.query(session.scene, session, 0.01,
-      simkit.runtime.SceneCollision.EDITING_CONTACT, {projectGeneration: session.generation});
-    final originalCollisionKey = simkit.runtime.SceneCollision.keyOf(session.scene, session, session.generation);
+      materia.sim.runtime.SceneCollision.EDITING_CONTACT, {projectGeneration: session.generation});
+    final originalCollisionKey = materia.sim.runtime.SceneCollision.keyOf(session.scene, session, session.generation);
     final originalArtifact = SceneArtifact.encode(artifact);
     final originalBom = CanonicalJson.write(assembly.billOfMaterials().lines());
     final controller = viewport.presentation;
@@ -317,11 +317,11 @@ import std.wire.JsonWire;
     check(CanonicalJson.write(session.scene.records()) == originalScene
       && SceneArtifact.encode(artifact).compare(originalArtifact) == 0,
       "View changes preserve engineering scene records, collision inputs and source artifact");
-    check(simkit.runtime.SceneCollision.keyOf(session.scene, session, session.generation) == originalCollisionKey
+    check(materia.sim.runtime.SceneCollision.keyOf(session.scene, session, session.generation) == originalCollisionKey
       && collision.query(session.scene,
       session,
       0.01,
-      simkit.runtime.SceneCollision.EDITING_CONTACT,
+      materia.sim.runtime.SceneCollision.EDITING_CONTACT,
       {projectGeneration: session.generation}) == originalPairs,
       "Presentation preserves collision broadphase input and cached engineering query");
     check(CanonicalJson.write(assembly.billOfMaterials().lines()) == originalBom,

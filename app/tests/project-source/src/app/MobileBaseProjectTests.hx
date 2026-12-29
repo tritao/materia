@@ -9,7 +9,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import materia.robot.world.RobotWorld;
-import simkit.ui.MissionOverlayView;
+import materia.sim.ui.MissionOverlayView;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -17,7 +17,7 @@ import simkit.ui.MissionOverlayView;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
+@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

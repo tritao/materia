@@ -1,0 +1,30 @@
+rootPackage = "materia.sim.blueprint.ui"
+dependencies = [
+  "app-core",
+  "componentkit",
+  "componentkit.commands",
+  "componentkit.extensions",
+  "drawingkit",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-schema",
+  "haxeon-ui",
+  "haxeon-ui-hxon",
+  "kinematicskit",
+  "materia-cad",
+  "materia-cad-scene",
+  "materia-cad-ui",
+  "materia-extensions",
+  "materia-jobs",
+  "materia-sim-assembly",
+  "materia-sim-blueprint",
+  "projectkit",
+  "projectkit.authoring",
+  "projectkit.drawing",
+  "projectkit.scene",
+  "scenekit",
+  "spatialkit",
+]
+
+[package]
+name = "materia-sim-blueprint-ui"

@@ -33,7 +33,7 @@ Evidence:
   queues, commit lead (2 periods) and rate limits every 2 ms.
 - The MuJoCo constraint solver is one model-wide object: its convergence scale
   is `1 / (meaninertia * nv)` over the whole model
-  (`simkit/vendor/mujoco/src/engine/engine_solver.c:481, 784, 2833`).
+  (`sim/sim/vendor/mujoco/src/engine/engine_solver.c:481, 784, 2833`).
 
 Test (`world_settings_are_shared`): the same arm and gantry job at 10 ms x5
 (default Euler), at 2 ms x2 implicitfast, and at 2 ms with MJX G1's 5 and 8

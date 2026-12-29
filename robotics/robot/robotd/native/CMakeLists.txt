@@ -28,7 +28,7 @@ set(NK_BUILD_TESTS OFF CACHE BOOL "Disable SimKit tests in robotd" FORCE)
 set(NK_BUILD_EXAMPLES OFF CACHE BOOL "Disable SimKit examples in robotd" FORCE)
 option(NKSIM_BUILD_MUJOCO "Build the optional MuJoCo simulation backend" OFF)
 
-add_subdirectory("${MATERIA_ROOT}/sim/simkit" simkit)
+add_subdirectory("${MATERIA_ROOT}/sim/sim" simkit)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../.." robotkit)
 
 foreach(target_name

@@ -2,12 +2,12 @@ package app.simulation;
 
 import app.EditorApp;
 import app.session.EditorSessionManager;
-import humankit.ui.HumanLaunchContributor;
 import machinekit.ui.CncWorkbench;
-import simkit.runtime.SimulationRuntime;
-import simkit.ui.LiveControls;
-import simkit.ui.MachineControlModel;
-import simkit.ui.SimulationWorkbench;
+import materia.human.ui.HumanLaunchContributor;
+import materia.sim.runtime.SimulationRuntime;
+import materia.sim.ui.LiveControls;
+import materia.sim.ui.MachineControlModel;
+import materia.sim.ui.SimulationWorkbench;
 
 /** Simulation lifecycle, background build/stop jobs, kinematic preview, and runtime polling for `EditorApp`. */
 class SimulationSessionController {

@@ -164,7 +164,7 @@ struct FeatureGraphProgramData {
 /**
  * Pure-data Layer-1 encoder, 2D profile tessellator, and conservative/exact AABB estimator for
  * `FeatureGraph` blueprints. Consumed identically by `materia-cad` (OCCT + Manifold native),
- * `machines/web` (Wasm-GC + Manifold-WASM), and `simkit-assembly` (proxy bounds & inertia).
+ * `machines/web` (Wasm-GC + Manifold-WASM), and `materia-sim-assembly` (proxy bounds & inertia).
  */
 class FeatureGraphProgram {
   /** The feature kinds `fromFeatures` encodes. */

@@ -127,7 +127,7 @@ releases the route when the task ends.
 | The skill interface | `materia.robot.skill.Skill`, `SkillRunner` (`robotics/robot/core`) |
 | Mobile and handling skills | `robotkit.skill`: `FollowPath`, `GoTo`, `Dock`, `Charge`, `PickPallet`, `PlacePallet`, `HandlePart` (`robotics/robot/autonomy`) |
 | Process skills | `processkit.skill`: welding, finishing, scanning, earthwork |
-| People on the floor | `sim/humankit/facility`: walks and fetch jobs along facility routes |
+| People on the floor | `sim/human/facility`: walks and fetch jobs along facility routes |
 | Tests | `robotics/automation/tests` (simulated transport mission, recorded and replayed through MCAP); `robotics/robot/tests/integration` (`WorldTcpIntegration`: the same mission through `robotd`) |
 
 What exists today: the data model, routing, dispatch, traffic reservations and

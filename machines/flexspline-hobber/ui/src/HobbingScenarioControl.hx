@@ -1,8 +1,8 @@
 package hobber.ui;
 
 import hobber.session.HobbingSessionProvider;
-import simkit.ui.SimulationControlSurface;
-import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.sim.ui.SimulationControlSurface;
+import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 
 /** Switches the hobber's scenario: a fresh runtime and stock, without editing the machine document. */
 class HobbingScenarioControl {

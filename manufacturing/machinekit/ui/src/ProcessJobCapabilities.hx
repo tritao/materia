@@ -4,10 +4,10 @@ import app.headless.GeneratedAssemblyScene;
 import componentkit.extensions.ExtensionCapability;
 import materia.process.foam.WireCutJob;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
-import simkit.runtime.SimulationHostSurface.CncJobCarrier;
-import simkit.runtime.SimulationHostSurface.PrintJobCarrier;
-import simkit.runtime.SimulationHostSurface.WireCutJobCarrier;
-import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.sim.runtime.SimulationHostSurface.CncJobCarrier;
+import materia.sim.runtime.SimulationHostSurface.PrintJobCarrier;
+import materia.sim.runtime.SimulationHostSurface.WireCutJobCarrier;
+import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import toolpathkit.motion.CncJob;
 
 /** Helpers for attaching generated manufacturing process job capabilities to a document session. */

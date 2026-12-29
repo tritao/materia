@@ -12,8 +12,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.project.CanonicalJson;
+import materia.sim.runtime.ProjectKinematicPreview;
 import nativekit.sim.SimulationFidelity;
-import simkit.runtime.ProjectKinematicPreview;
 
 /** Real generated CAD/model adapter, viewport presentation and Play admission. */
 @:access(app.EditorApp)

@@ -33,7 +33,7 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import std.Int64;
 import toolpathkit.motion.PrintProgramPlayer;
 import toolpathkit.motion.PrintSessionProvider;
@@ -72,7 +72,7 @@ typedef CubeRun = {
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
+@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

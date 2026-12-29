@@ -21,7 +21,7 @@ import componentkit.extensions.ExtensionManifest;
 import materia.framing.authoring.FramingAuthoring;
 import machinekit.blueprints.MachineKitBlueprints;
 import materia.jobs.JobDocumentCatalog;
-import simkit.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
+import materia.sim.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
 import std.document.ImportResolver;
 
 /** Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `core/componentkit/commands` to `materia.arch`. */

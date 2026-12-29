@@ -119,7 +119,7 @@ const files = (() => {
     view.setUint32(sizePointer, size, true);
   };
   const installAsset = (path, data) => {
-    if (!path.startsWith("/sim/animkit/assets/")) return;
+    if (!path.startsWith("/sim/anim/assets/")) return;
     const slash = path.lastIndexOf("/"), directory = path.slice(0, slash);
     // The host may embed the asset, or an earlier download have put it there.
     try { Module.FS_unlink(path); } catch { /* Not there yet. */ }

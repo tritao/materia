@@ -14,6 +14,7 @@ import materia.cad.ui.SourceFacePresentation.SourceFaceTarget;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.LiveDisplay.LiveInputs;
+import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
@@ -26,7 +27,6 @@ import nativekit.scene.SceneView;
 import nativekit.scene.SelectionSet;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.Transform;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 
 /** Optional dynamic poses, hover highlight, collision pairs, and thread visibility for `configureRenderView`. */
 typedef RenderViewOptions = {

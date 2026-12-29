@@ -620,7 +620,7 @@ already sets `body_pos`/`body_quat` directly from the given state before
 `mj_forward`, which is exactly the right zero-dof, externally-driven
 placement for a `KINEMATIC` root too, so no other code path changed.
 `kinematic_root_child_velocity_matches_joint_across_substeps`
-(`simkit/sim_mujoco/tests/mujoco.cpp`) reproduces the leak directly (an
+(`sim/sim/sim_mujoco/tests/mujoco.cpp`) reproduces the leak directly (an
 effort-mode torque on a hinge child of a `KINEMATIC` root, so the
 reproduction is independent of the actuator's own mass-matrix addressing —
 see below) and confirms the fix; `robotkit_mujoco_tests`'
@@ -748,7 +748,7 @@ cascade rather than only the next `step()`.
 
 ### Cross-backend acceptance (M8.5)
 
-`simkit/sim_mujoco/tests/mujoco.cpp`'s `cross_backend_link_poses_agree_with_fk`
+`sim/sim/sim_mujoco/tests/mujoco.cpp`'s `cross_backend_link_poses_agree_with_fk`
 is the one place both native backends are checked against each other and
 against RobotKit's own FK formula in a single test binary: a 3-link arm
 (non-zero offsets on both joints, a rotated joint frame on the second) at a

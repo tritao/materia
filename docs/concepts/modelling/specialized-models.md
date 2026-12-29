@@ -142,10 +142,10 @@ walks into and is never pushed back.
 | BIM model, projection, IFC | [`materia.bim.core`](../../../aec/bim/core/README.md) (`Building`), [`materia.bim.geometry`](../../../aec/bim/geometry/README.md) (`Materialize`, `LiveModel`), [`materia-bim`](../../../aec/bim/README.md) (`BimDocument`, `BimSchema`, `HostRelationship`, `BimCodec`, `IfcExporter`) |
 | GlTF import, clips, blending, IK | [`haxeon/packages/animation`](../../../haxeon/packages/animation/README.md): `AnimationAsset`, `AnimationInstance`, `ClipPlayer` |
 | Standard skeleton and landmarks | `haxeon.animation.rig`: `HumanBone`, `RigMapping`, `HumanoidRig`, `HumanPose` |
-| SceneKit presentation | [`animkit`](../../../sim/animkit/README.md): `animkit.scene.SkinnedModel` |
-| Worker, attachments, body, walking | [`humankit`](../../../sim/humankit/README.md): `HumanCharacter`, `HumanGrip`, `HumanDescription`, `HumanBodyProxy`, `HumanBody`, `HumanWalker` |
-| Jobs and actions | `humankit.job` (`HumanJobSpec`, `HumanJobBuilder`), `humankit.action` |
-| People in simulation and facilities | `humankit.sim` (`HumanActor`, `HumanWorker`), `sim/humankit/facility` (`FacilityWalk`) |
+| SceneKit presentation | [`animkit`](../../../sim/anim/README.md): `materia.anim.scene.SkinnedModel` |
+| Worker, attachments, body, walking | [`humankit`](../../../sim/human/README.md): `HumanCharacter`, `HumanGrip`, `HumanDescription`, `HumanBodyProxy`, `HumanBody`, `HumanWalker` |
+| Jobs and actions | `materia.human.job` (`HumanJobSpec`, `HumanJobBuilder`), `materia.human.action` |
+| People in simulation and facilities | `materia.human.sim` (`HumanActor`, `HumanWorker`), `sim/human/facility` (`FacilityWalk`) |
 
 ## What it isn't
 
@@ -183,10 +183,10 @@ walks into and is never pushed back.
   GearKit's `ToothProfile` has the analytic flank and trochoidal fillet. A
   transmission gear and a hobbed gear of the same spec do not share geometry.
 - **The HumanKit README predates the move to Haxeon.** It lists only the
-  Quaternius and Mixamo presets (`sim/humankit/README.md:43`; `RigMapping` also has
-  `universal`) and calls the IK "AnimKit's" (`sim/humankit/README.md:82`). The
+  Quaternius and Mixamo presets (`sim/human/README.md:43`; `RigMapping` also has
+  `universal`) and calls the IK "AnimKit's" (`sim/human/README.md:82`). The
   AnimKit README says `ClipPlayer` plays one clip at a time
-  (`sim/animkit/README.md:20`); Haxeon's describes crossfades plus a whole-body
+  (`sim/anim/README.md:20`); Haxeon's describes crossfades plus a whole-body
   overlay.
 - **Solid-to-sheet conversion is decided but unbuilt.** `SheetConvert` and a
   `sheet-convert` feature (SM-D7, SM5 in `cad/plans/SHEET_METAL.md`) were

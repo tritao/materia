@@ -36,14 +36,14 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import hobber.ui.HobberEditorExtension;
-import humankit.ui.HumanLaunchContributor;
-import humankit.ui.HumanWorkerRenderContributor;
+import materia.human.ui.HumanLaunchContributor;
+import materia.human.ui.HumanWorkerRenderContributor;
 import machinekit.ui.ExtrusionRenderContributor;
 import machinekit.ui.MachiningCommands;
 import machinekit.ui.StockSimulationRenderContributor;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
-import simkit.ui.RobotLaunchContributor;
+import materia.sim.ui.RobotLaunchContributor;
 
 /** Verifies `EditorPluginBundle` immutability, isolation, factory freshness, and host wiring. */
 class EditorPluginBundleTests {

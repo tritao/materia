@@ -70,7 +70,7 @@ its bindings deliberately submit one command batch and retrieve one snapshot
 per tick.
 
 Multi-robot simulation is coordinated by `rk_simulation`, the set of robots
-taking part in one SimKit session (`simkit/sim_core`, `nativekit_sim_session.h`).
+taking part in one SimKit session (`sim/sim/sim_core`, `nativekit_sim_session.h`).
 The session owns the SceneKit scene's physics world, host, clock, and the
 environment: props and people are session objects and actors, not robots. On
 every session tick the robots' participant drains every robot's commands (all

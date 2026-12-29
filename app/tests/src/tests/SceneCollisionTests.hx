@@ -8,9 +8,9 @@ import app.viewport.EditorPerspectiveViewport;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.properties.PropertyValue;
+import materia.sim.runtime.SceneCollision;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import simkit.runtime.SceneCollision;
 
 /** The editor's collision world over plain scene objects (COLLISION.md CL8a) and how it is shown (CL8b). */
 @:access(app.scene.EditorScene) @:access(app.scene.ScenePresentation) @:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class SceneCollisionTests {

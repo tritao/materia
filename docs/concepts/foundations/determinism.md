@@ -123,9 +123,9 @@ reset repeats it exactly (see
 
 | Piece | Where |
 |---|---|
-| Fixed-step clock and explicit steps | `sim/simkit/sim_core`: `nksim_clock`, `nksim_session_step`; Haxe `SimSession.step` |
+| Fixed-step clock and explicit steps | `sim/sim/sim_core`: `nksim_clock`, `nksim_session_step`; Haxe `SimSession.step` |
 | Realtime pacing | `nksim_session_due_ticks`, `nksim_session_step_paced`, `nksim_session_start`; `ApplicationSimulation.pump` |
-| Replay tests | `repeated_replays_are_identical` (`sim/simkit/sim_core/tests/sim_core.cpp`), `mujoco_replay_is_deterministic` (`sim/simkit/sim_mujoco/tests/mujoco.cpp`) |
+| Replay tests | `repeated_replays_are_identical` (`sim/sim/sim_core/tests/sim_core.cpp`), `mujoco_replay_is_deterministic` (`sim/sim/sim_mujoco/tests/mujoco.cpp`) |
 | Seeded planning | `materia.motion.planner.RrtConnect` (`PlannerRandom`), `ManipulatorKinematics.sampleCandidates` |
 | Waiting for plans | `materia.motion.robot.ProgramPlanner`, `ManipulatorMotion.run(program, waitForFirstPlan)` |
 | Ladder threads | `mk_configuration_request.threads` in `robotics/motion/native/include/motionkit.h` (1 by default) |
@@ -161,8 +161,8 @@ reset repeats it exactly (see
 ## Open questions
 
 - **Replay tests cover one falling body.** Both replay tests step a bare world
-  with a single dynamic body (`sim/simkit/sim_core/tests/sim_core.cpp:487`,
-  `sim/simkit/sim_mujoco/tests/mujoco.cpp:405`). No test replays a session with
+  with a single dynamic body (`sim/sim/sim_core/tests/sim_core.cpp:487`,
+  `sim/sim/sim_mujoco/tests/mujoco.cpp:405`). No test replays a session with
   participants, robots or contacts, which is what the guarantee is used for.
 - **The byte-for-byte build check is not in the repository.** Haxeon commit
   `8cfbefb5` credits `tools/check-determinism.py`, which does not exist.
@@ -174,4 +174,4 @@ reset repeats it exactly (see
   (`app/src/ApplicationSimulation.hx:1053`); `runTicks` uses the fixed timestep.
 - **A failed prepare is silent in realtime.** In an explicit step it returns
   the participant's error; in a realtime tick the tick is skipped and the
-  session reports success (`sim/simkit/sim_core/src/session.cpp:1113`).
+  session reports success (`sim/sim/sim_core/src/session.cpp:1113`).

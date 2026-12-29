@@ -24,7 +24,7 @@ Work that is partly done and still moving.
 - **Simulation fidelity levels.** Selectable Kinematic, Ideal and Physical
   simulation, and acceptance checks that state the level they need.
   See [Fidelity levels](../concepts/execution/fidelity.md).
-  <!-- sim/simkit/plans/FIDELITY.md (SF0–SF6; work on branch simulation-fidelity) -->
+  <!-- sim/sim/plans/FIDELITY.md (SF0–SF6; work on branch simulation-fidelity) -->
 - **Jerk-limited path timing.** Timed paths that also respect jerk limits,
   with smooth corners and input shaping, without changing the path's geometry.
   The routers are the first users.

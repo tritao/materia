@@ -109,7 +109,7 @@ computation; any gear metrology (pitch, cumulative pitch, profile, helix, runout
 
 **Accuracy:** error sources and budgets. Runout, thermal growth, bearing and structural stiffness
 chains, and geometric errors are not modelled anywhere. SimKit fidelity levels
-(`simkit/plans/FIDELITY.md`, SF0–SF6) are planned on the 3d-printing line, not on main.
+(`sim/sim/plans/FIDELITY.md`, SF0–SF6) are planned on the 3d-printing line, not on main.
 
 ## Decisions
 

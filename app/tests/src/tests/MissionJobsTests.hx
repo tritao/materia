@@ -11,8 +11,8 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
+import materia.sim.ui.MissionPanel;
 import projectkit.scene.ProjectVariants;
-import simkit.ui.MissionPanel;
 
 @:access(app.EditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {

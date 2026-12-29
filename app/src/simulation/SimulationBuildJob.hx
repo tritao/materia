@@ -3,12 +3,12 @@ package app.simulation;
 import app.project.ProjectLoadJob.WakingLoadControl;
 import app.simulation.ApplicationSimulation.SensorRobotSource;
 import haxeon.platform.event.EventPump;
+import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
+import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.sim.runtime.SimulationRuntime;
+import materia.sim.ui.SensorConfiguration;
 import projectkit.scene.ProjectLoadControl;
-import simkit.runtime.SimulationHostSurface.PreparedRobotModel;
-import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
-import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
-import simkit.runtime.SimulationRuntime;
-import simkit.ui.SensorConfiguration;
 import std.thread.Guarded;
 #if !wasm
 import std.thread.Thread;

@@ -31,9 +31,9 @@ import materia.cad.ui.SketchEditController;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
-import humankit.ui.HumanWorkerKind;
-import humankit.ui.HumanWorkerKind.WorkerSceneSurface;
-import humankit.ui.HumanWorkerRenderContributor;
+import materia.human.ui.HumanWorkerKind;
+import materia.human.ui.HumanWorkerKind.WorkerSceneSurface;
+import materia.human.ui.HumanWorkerRenderContributor;
 import machinekit.ui.ExtrusionEditing;
 import machinekit.ui.ExtrusionEditing.ExtrusionEditingSurface;
 import machinekit.ui.ExtrusionPlacement;
@@ -59,9 +59,9 @@ import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.WorkerObjectData;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import simkit.runtime.SceneCollision.SceneCollisionSource;
-import simkit.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import materia.sim.runtime.SceneCollision.SceneCollisionSource;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import spatialkit.ConvexHullVertices.CollisionHullResult;
 import std.Observable;
 import std.collections.ReadonlyArray;
@@ -505,7 +505,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   // ---- Presentation, render views, and live displays ----
   public function prepareCadDetails():Void presentation.ensureCadDetails(this);
   public function hasLiveDisplays():Bool return presentation.threads.hasLiveDisplays();
-  public function advanceLiveDisplays(controls:simkit.ui.LiveControls):Bool
+  public function advanceLiveDisplays(controls:materia.sim.ui.LiveControls):Bool
     return EditorSceneRenderBridge.advanceLiveDisplays(this, controls);
   public function takeLiveDisplayNotices():Array<String> return presentation.threads.takeNotices();
   public function takeLiveJogs():Array<materia.project.LiveDisplay.LiveJog> return presentation.threads.takeJogs();

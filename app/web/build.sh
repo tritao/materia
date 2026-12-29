@@ -185,7 +185,7 @@ NODE
 deps_args=()
 declare -A deps_seen=()
 main_checkout=$(cd "$(git -C "$materia_dir" rev-parse --git-common-dir)/.." && pwd)
-for deps_dir in "${MATERIA_WEB_DEPS:-}" "$materia_dir"/{sim/simkit,robotics/robot}/build/_deps "$main_checkout"/{sim/simkit,robotics/robot}/build/_deps; do
+for deps_dir in "${MATERIA_WEB_DEPS:-}" "$materia_dir"/{sim/sim,robotics/robot}/build/_deps "$main_checkout"/{sim/sim,robotics/robot}/build/_deps; do
 	[[ -n "$deps_dir" && -d "$deps_dir" ]] || continue
 	for source in "$deps_dir"/*-src; do
 		[[ -d "$source" ]] || continue

@@ -13,7 +13,7 @@ dependencies = [
   "materia-cad-sheetmetal-commands",
   "materia-framing-authoring",
   "materia-jobs",
-  "simkit-blueprint",
+  "materia-sim-blueprint",
 ]
 
 [package]

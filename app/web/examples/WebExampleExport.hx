@@ -120,7 +120,7 @@ class WebExampleExport {
       case Object(obj):
         for (entry in obj) {
           switch entry.value {
-            case Text(s) if (entry.name == "asset" && s.startsWith("sim/animkit/assets/")):
+            case Text(s) if (entry.name == "asset" && s.startsWith("sim/anim/assets/")):
               assets.set(s, true);
             case _:
               collectAssets(entry.value, assets);

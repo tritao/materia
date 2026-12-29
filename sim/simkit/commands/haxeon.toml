@@ -1,5 +1,0 @@
-rootPackage = "nativekit.sim.commands"
-dependencies = ["scenekit", "simkit", "spatialkit"]
-
-[package]
-name = "simkit.commands"

@@ -66,7 +66,7 @@ Every item must leave every suite above green.
      haxeon commit is often local and unpushed, so `git submodule update` fails.
   3. Copy `haxeon/.tools/` and `haxeon/out/haxeon_runtime.hdll` from the main
      checkout; they are gitignored.
-  4. Run `git submodule update --init nativekit simkit/vendor/mujoco` as
+  4. Run `git submodule update --init nativekit sim/sim/vendor/mujoco` as
      needed.
 - One commit per item (more if the item says so), imperative subject in the
   log's style, each commit building and passing tests. Stage explicit paths

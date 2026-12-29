@@ -1808,7 +1808,7 @@ SM0 ── SM1 ── SM2 ── SM3 ─┬─ SM4 ── SM4b
   host targets are rejected, a passive hinge falls under gravity with hold-at-rest enabled,
   and the equivalent ordinary hinge stays held. Existing hydraulic seven and wall-finishing
   64 assertions still pass (`sm8b-passive-maintained-mujoco.log`). The deterministic backend
-  is deliberately kinematic for articulated bodies (`simkit/sim_core/src/physics_backend.cpp`);
+  is deliberately kinematic for articulated bodies (`sim/sim/sim_core/src/physics_backend.cpp`);
   its ownership checks cannot establish gravity or contact response. Physical finger contact,
   switches and the scripted stroke remain outstanding; the final full gate is not yet run.
 

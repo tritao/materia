@@ -134,10 +134,10 @@ and host integration details.
 Use the package README files for focused native build and test commands:
 
 - [NativeKit](haxeon/vendor/nativekit/README.md) and [UIKit](haxeon/packages/ui/README.md) for platform and UI work;
-- [SceneKit](core/scenekit/README.md) and [SimKit](sim/simkit/README.md) for scene and simulation work;
+- [SceneKit](core/scenekit/README.md) and [SimKit](sim/sim/README.md) for scene and simulation work;
 - [CadKit](cad/README.md) for the headless CAD core;
-- [AnimKit](sim/animkit/README.md) for glTF characters and skeletal animation;
-- [HumanKit](sim/humankit/README.md) for humanoid rigs, landmarks, and held props;
+- [AnimKit](sim/anim/README.md) for glTF characters and skeletal animation;
+- [HumanKit](sim/human/README.md) for humanoid rigs, landmarks, and held props;
 - [Haxeon](haxeon/README.md) for compiler, runtime, and project-tool development.
 
 When changing a submodule, publish its commit before updating the corresponding

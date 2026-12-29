@@ -22,7 +22,7 @@ import std.fs.TempDir;
  *  1. 3D scene record ID -> `#id` -> exact `HxonCodeState` line/span focus
  *  2. reverse lookup (`blockIdAtLine` & `selectAtLine`) and imported kit symbol resolution
  *  3. `BuildingPanel` clickable source-link actions without clobbering unsaved drafts
- * Site, part and assembly documents are covered by `materia-bim-ui-tests`, `materia-cad-ui-tests` and `simkit-blueprint-tests`.
+ * Site, part and assembly documents are covered by `materia-bim-ui-tests`, `materia-cad-ui-tests` and `materia-sim-blueprint-tests`.
  */
 class AecSourceLinkTests {
   static function check(ok:Bool, message:String):Void {

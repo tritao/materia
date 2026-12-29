@@ -6,7 +6,7 @@ robotkit_dir="$repo_dir/robotics/robot"
 haxeon="$repo_dir/haxeon/scripts/haxeon"
 cadkit_build="${CADKIT_BUILD_ROOT:-$repo_dir/cad/build/debug}"
 cadkit_library="$cadkit_build/core/libcadkit-core.so"
-mujoco_source="$repo_dir/sim/simkit/vendor/mujoco"
+mujoco_source="$repo_dir/sim/sim/vendor/mujoco"
 robotkit_build="${ROBOTKIT_BUILD_ROOT:-$robotkit_dir/build}"
 
 say() {
@@ -37,7 +37,7 @@ ensure_mujoco() {
   fi
 
   say "MuJoCo prerequisite"
-  if ! git -C "$repo_dir" submodule update --init sim/simkit/vendor/mujoco; then
+  if ! git -C "$repo_dir" submodule update --init sim/sim/vendor/mujoco; then
     printf 'MuJoCo is unavailable; its project will be skipped.\n' >&2
     return 1
   fi
@@ -84,7 +84,7 @@ if ensure_mujoco; then
   run "$haxeon" run --project "$repo_dir/manufacturing/machinekit/cadbridge/tests/mujoco/haxeon.toml"
 else
   printf '\n== MuJoCo wall-finishing scenario ==\n'
-  printf 'SKIP: sim/simkit/vendor/mujoco is unavailable.\n'
+  printf 'SKIP: sim/sim/vendor/mujoco is unavailable.\n'
 fi
 
 say "World TCP integration"

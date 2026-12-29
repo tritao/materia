@@ -30,7 +30,7 @@ import std.time.Clock;
 
 @:access(machinekit.process.pressbrake.PressBrakeControllerPlayer)
 @:access(machinekit.process.pressbrake.AssemblyPressBrakeMachine)
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
+@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 class PressBrakeSimulationChecks {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;

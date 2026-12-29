@@ -10,11 +10,11 @@ import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import simkit.blueprint.ui.BlueprintContextBar;
-import simkit.blueprint.ui.BlueprintDragInterference.DragInterferenceKind;
-import simkit.blueprint.ui.BlueprintMateTool.MateKindOption;
-import simkit.blueprint.ui.BlueprintViewportHandles;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
+import materia.sim.blueprint.ui.BlueprintContextBar;
+import materia.sim.blueprint.ui.BlueprintDragInterference.DragInterferenceKind;
+import materia.sim.blueprint.ui.BlueprintMateTool.MateKindOption;
+import materia.sim.blueprint.ui.BlueprintViewportHandles;
 import std.expression.Value;
 import std.fs.Files;
 
@@ -23,7 +23,7 @@ import std.fs.Files;
  * - Live interference / clearance feedback during constrained drag in `BlueprintViewportHandles`
  * - `assembly.mate-{planar,coaxial,parallel,perpendicular}` launching `BlueprintMateTool`
  * - Zero OCCT handle leaks across all tests
- * Declarative patterns and flexible sub-assemblies are covered by `simkit-blueprint-tests`.
+ * Declarative patterns and flexible sub-assemblies are covered by `materia-sim-blueprint-tests`.
  */
 class AssemblyWave2Tests {
   static var failures:Array<String> = [];

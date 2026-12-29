@@ -2,7 +2,7 @@ package tests;
 
 import app.EditorApp;
 import app.Present;
-import humankit.sim.WorkforceSessionProvider;
+import materia.human.sim.WorkforceSessionProvider;
 
 /**
  * The worker gallery: every case the worker is built for, one lane each, run to the end in the application's shared

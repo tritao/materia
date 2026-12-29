@@ -2,7 +2,7 @@ package machinekit.ui;
 
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.platform.event.EventPump;
-import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 
 /** What the host offers the CNC workbench for a real printer, beyond its `SimulationHostService`. */
 interface CncHostService {

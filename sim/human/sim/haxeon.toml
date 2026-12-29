@@ -1,0 +1,17 @@
+rootPackage = "materia.human.sim"
+dependencies = [
+  "collisionkit",
+  "haxeon-animation",
+  "materia-anim",
+  "materia-human",
+  "materia-process-session",
+  "materia-robot-core",
+  "materia-robot-sim",
+  "materia-sim",
+  "projectkit.scene",
+  "scenekit",
+  "spatialkit",
+]
+
+[package]
+name = "materia-human-sim"

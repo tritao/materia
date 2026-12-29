@@ -10,7 +10,7 @@ import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.SceneArtifact;
 import materia.robot.world.RobotWorld;
-import simkit.ui.MachineControlPanel;
+import materia.sim.ui.MachineControlPanel;
 
 /** Real assembly, native runtime switches and velocity snapshots; no substituted guard feedback. */
 class EnclosureRuntimeTests {
@@ -459,7 +459,7 @@ class EnclosureRuntimeTests {
       editor.ui.pointerDown(b.x + b.width / 2, b.y + b.height / 2, 0);
       editor.ui.pointerUp(b.x + b.width / 2, b.y + b.height / 2, 0);
     }
-    function position(id:String):Float return simkit.ui.MachineControlModel.axes(editor.session).filter(a -> a.id
+    function position(id:String):Float return materia.sim.ui.MachineControlModel.axes(editor.session).filter(a -> a.id
       == id)[0].value;
     click("Open door");
     check(Math.abs(position("enclosure/door/slide") - fitted.shell.layout.stroke) < 1e-6,

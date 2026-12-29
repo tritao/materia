@@ -26,7 +26,7 @@ kits=(
   "stockkit|manufacturing/stockkit/native|-DBUILD_TESTING=ON|"
   "robotkit|robotics/robot|-DRK_BUILD_TESTS=ON|"
   "scenekit|core/scenekit|-DNK_BUILD_TESTS=ON|-L scene"
-  "simkit|sim/simkit|-DNK_BUILD_TESTS=ON|-L sim"
+  "simkit|sim/sim|-DNK_BUILD_TESTS=ON|-L sim"
   "sensorkit|robotics/sensor|-DNK_BUILD_TESTS=ON|-L sensor"
   "visionkit|robotics/vision/native|-DVK_BUILD_TESTS=ON|"
 )

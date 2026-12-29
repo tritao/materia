@@ -1,0 +1,9 @@
+entry = "SimBindingTests"
+sourceRoots = ["."]
+dependencies = ["materia-sim", "scenekit", "spatialkit"]
+
+[package]
+name = "materia-sim-core-binding-tests"
+
+[native]
+cmake = { target = "simkit_core_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/sim/sim/CMakeLists.txt", "${workspace}/core/scenekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core"], source = "native" }

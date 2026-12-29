@@ -273,7 +273,7 @@ failing tests — **write each failing test first**, then fix):
 `robot/runtime/src/simulation.cpp` creates every link's scene node with
 `robot_transform(robot_index)` — identity rotation at `(robot_index, 0, 0)` —
 so all links of a robot start stacked at one point, and every link gets the
-same `shape_`. The MuJoCo backend (`simkit/sim_mujoco/src/mujoco_backend.cpp`,
+same `shape_`. The MuJoCo backend (`sim/sim/sim_mujoco/src/mujoco_backend.cpp`,
 `add_body`) builds its body tree *from those rest poses* and uses only
 `anchor_b` for the joint pivot; `anchor_a` is ignored. Result: any model with
 non-zero joint offsets (every arm) has wrong geometry in MuJoCo.
@@ -619,14 +619,14 @@ each link's actual rest pose by walking the joint tree from the root at
 `q = 0` (the same composition `KinematicChain`'s FK uses), instead of
 placing every link's scene node at the same `robot_transform(robot_index)`
 placeholder. Extended `nksim_joint_desc`/`BackendJointDesc`
-(`simkit/sim_core/include/nativekit_sim.h`, `simkit/sim_core/src/PhysicsBackend.hpp`)
+(`sim/sim/sim_core/include/nativekit_sim.h`, `sim/sim/sim_core/src/PhysicsBackend.hpp`)
 with `rotation_a`/`rotation_b` (xyzw), appended before `reserved` per the
 struct's own "old prefixes remain valid" convention; `World::create_joint`
-(`simkit/sim_core/src/world.cpp`) only reads them when `struct_size` covers
+(`sim/sim/sim_core/src/world.cpp`) only reads them when `struct_size` covers
 the full new struct and otherwise (or when they come through as an
 unnormalizable all-zero value, the common `Type{}` zero-init idiom) defaults
 to identity, so it never reads past a legacy caller's actual allocation.
-`MujocoBackend::configure_body`/`add_body` (`simkit/sim_mujoco/src/mujoco_backend.cpp`)
+`MujocoBackend::configure_body`/`add_body` (`sim/sim/sim_mujoco/src/mujoco_backend.cpp`)
 now place a non-fixed joint's hinge/slide entirely from the child side
 (`anchor_b`/`rotation_b`) and derive its local axis from `axis_a`/`rotation_a`/
 `rotation_b` directly (undo `rotation_a`, reapply `rotation_b`) rather than
@@ -634,10 +634,10 @@ round-tripping through the two bodies' world rest rotations; a new
 `joint_frame_matches_rest_pose` check rejects (`NKSIM_ERROR_INVALID_STATE`)
 a joint whose `anchor_a`/`rotation_a` side disagrees with the bodies' actual
 rest poses instead of silently ignoring `anchor_a` as before. Regenerated
-`simkit/sim_core/bindings/nativekit-sim.hxi` via `update-haxeon-hxi.sh` and verified
+`sim/sim/sim_core/bindings/nativekit-sim.hxi` via `update-haxeon-hxi.sh` and verified
 with `check-haxeon.sh` (no other `.hxi`/binding needed regeneration — the
 public MuJoCo and RobotKit-runtime ABIs are unchanged). Two low-level
-`simkit/sim_mujoco/tests/mujoco.cpp` fixtures pinned a body 1 unit from its
+`sim/sim/sim_mujoco/tests/mujoco.cpp` fixtures pinned a body 1 unit from its
 joint pivot with all-zero anchors, which used to rotate in place around its
 own center (silently ignoring `anchor_a`, exactly F1's bug); adjusted their
 `anchor_b` to the real -1 offset and, for the revolute case, replaced the
@@ -661,13 +661,13 @@ lower-level SimKit suite covering the same MuJoCo backend code F1 touches)
 passes.
 
 **M8.5 F2** (MuJoCo actuator stalling/damping): wrote a failing test first
-(`wheel_velocity_target_does_not_stall` in `simkit/sim_mujoco/tests/mujoco.cpp`
+(`wheel_velocity_target_does_not_stall` in `sim/sim/sim_mujoco/tests/mujoco.cpp`
 — an unlimited wheel joint given a 1 rad/s velocity target settled far short
 of it, confirming the idle position actuator's bias was fighting it), then
 replaced the three built-in position/velocity/effort actuators
 (`MujocoBackend::add_joint_actuators`) with one motor actuator per non-fixed
 joint and computed torque directly in `apply_joint_targets`
-(`simkit/sim_mujoco/src/mujoco_backend.cpp`) per the plan's formula, using
+(`sim/sim/sim_mujoco/src/mujoco_backend.cpp`) per the plan's formula, using
 `data->M[model->dof_Madr[dof]]` for the mass-matrix diagonal (this MuJoCo
 checkout names the sparse mass matrix field `M`, not `qM`) and
 `data->qfrc_bias` for gravity/Coriolis compensation. Added two more tests:
@@ -687,7 +687,7 @@ doesn't touch actuation).
 
 **M8.5 F3** (MuJoCo self-collision only excluded adjacent pairs): wrote a
 failing test first (`non_adjacent_links_do_not_self_collide` in
-`simkit/sim_mujoco/tests/mujoco.cpp` — a 3-body chain, base-link1-link2,
+`sim/sim/sim_mujoco/tests/mujoco.cpp` — a 3-body chain, base-link1-link2,
 where link2's rest pose overlaps the base again; confirmed it failed
 against F1+F2-only code, with link2 visibly pushed and rotated by an
 unexcluded contact). The first geometry attempt put both joint pivots
@@ -696,7 +696,7 @@ there produced zero net torque and the test passed regardless of whether
 exclusion was correct — a reminder to place a lever arm before trusting a
 physical test's silence. Fixed by replacing the direct-joint-pairs-only
 exclude loop with `MujocoBackend::add_self_collision_excludes`
-(`simkit/sim_mujoco/src/mujoco_backend.cpp`): a small union-find over
+(`sim/sim/sim_mujoco/src/mujoco_backend.cpp`): a small union-find over
 `body_order`/`joint_order` groups each weakly-connected robot, and every
 pair of bodies within one group is excluded, not just adjacent ones. `ctest
 -L sim` and the MuJoCo-enabled native robotd build are green except the
@@ -705,22 +705,22 @@ same pre-existing `robotkit_mujoco_tests` failure logged under F1.
 **M8.5 F4** (default backend never moved joint-connected bodies): wrote a
 failing test first
 (`joint_child_bodies_follow_their_joint_in_default_backend` in
-`simkit/sim_core/tests/sim_core.cpp` — a base+arm revolute joint commanded
+`sim/sim/sim_core/tests/sim_core.cpp` — a base+arm revolute joint commanded
 to pi/2 should swing the arm from the base's pivot and a root teleport
 should carry it, but the arm's position never moved at all) then
 implemented `TestPhysicsBackend::recompute_articulated_poses`
-(`simkit/sim_core/src/physics_backend.cpp`) per the plan's formula, gated
+(`sim/sim/sim_core/src/physics_backend.cpp`) per the plan's formula, gated
 `step()`'s gravity/force integration to skip a `DYNAMIC` body with an
 incoming joint, and wired the recompute into `step()` (per substep),
 `set_joint_targets`, and `body_set_state`. Two deviations from a literal
 reading of the plan, both logged: (1) a body with an incoming joint is only
 kinematically driven when it is itself `DYNAMIC` — `batched_joint_targets_are_accepted`
-(`simkit/sim_core/tests/sim_core.cpp`) deliberately uses a `KINEMATIC`
+(`sim/sim/sim_core/tests/sim_core.cpp`) deliberately uses a `KINEMATIC`
 second body to model an externally-scripted link, and the plan's literal
 "recompute each child body" would have zeroed that joint every tick via
 `refresh_kinematic_bodies`'s own `body_set_state` calls, breaking that
 existing, intentional use; (2) `World::set_body_state`/`reset_body`/`reset`/
-`set_joint_targets` (`simkit/sim_core/src/world.cpp`) now call
+`set_joint_targets` (`sim/sim/sim_core/src/world.cpp`) now call
 `read_backend_state()` after the backend call succeeds — without it, the
 recompute happens correctly inside the backend but the *world's own cached*
 body/joint state (what `nksim_body_get_state`/`nksim_joint_get_state`
@@ -739,7 +739,7 @@ backend).
 
 **M8.5 cross-backend acceptance test**: added
 `cross_backend_link_poses_agree_with_fk` to
-`simkit/sim_mujoco/tests/mujoco.cpp`, since it is the one test binary that
+`sim/sim/sim_mujoco/tests/mujoco.cpp`, since it is the one test binary that
 links both `nksim_world_create` (default backend) and
 `nksim_mujoco_world_create` (MuJoCo) — a Haxe-level equivalent isn't
 reachable from the standard `robot/tests/haxeon.json` suite, which

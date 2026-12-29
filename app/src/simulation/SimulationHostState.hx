@@ -3,12 +3,12 @@ package app.simulation;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import app.viewport.EditorPerspectiveViewport;
+import materia.sim.runtime.ProjectKinematicPreview;
+import materia.sim.runtime.SceneCollision;
+import materia.sim.ui.FidelityPanel;
+import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
+import materia.sim.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import nativekit.sim.SimulationFidelity;
-import simkit.runtime.ProjectKinematicPreview;
-import simkit.runtime.SceneCollision;
-import simkit.ui.FidelityPanel;
-import simkit.ui.FidelityPanel.GeometryPreviewTransport;
-import simkit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import std.Observable;
 
 /** Simulation lifecycle jobs, kinematic preview transport, presentation frames, and collision state for the editor. */

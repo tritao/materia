@@ -96,7 +96,7 @@ sit on the other side of a published interface, never a private hook. See
 | Modelling | CollisionKit | Collision world and distance queries over coal | [`core/collisionkit/`](../../../core/collisionkit/README.md) |
 | Modelling | GearKit | Gear geometry, tooth profiles, inspection | `manufacturing/gearkit/` |
 | Modelling | BimKit | Buildings as typed CadKit documents, IFC export | [`aec/bim/`](../../../aec/bim/README.md) |
-| Modelling | AnimKit, HumanKit | Skinned characters; human workers with landmarks and held props | [`sim/animkit/`](../../../sim/animkit/README.md), [`sim/humankit/`](../../../sim/humankit/README.md) |
+| Modelling | AnimKit, HumanKit | Skinned characters; human workers with landmarks and held props | [`sim/anim/`](../../../sim/anim/README.md), [`sim/human/`](../../../sim/human/README.md) |
 | Motion | KinematicsKit | One kinematics core: forest, forward kinematics, Jacobians, solvers | [`core/kinematicskit/`](../../../core/kinematicskit/README.md) |
 | Motion | MotionKit | Paths, planners (Ruckig, TOPP-RA), machine-axis views | [`robotics/motion/`](../../../robotics/motion/README.md) |
 | Motion | TrajectoryKit | Joint polynomials and immutable execution plans | [`robotics/trajectory/`](../../../robotics/trajectory/README.md) |
@@ -106,7 +106,7 @@ sit on the other side of a published interface, never a private hook. See
 | Process | CncKit | LinuxCNC G-code in and out | [`manufacturing/cnckit/`](../../../manufacturing/cnckit/README.md) |
 | Process | StockKit | Material-removal simulation on a tri-dexel stock | [`manufacturing/stockkit/`](../../../manufacturing/stockkit/README.md) |
 | Process | ManufacturingKit | Sheet-stock planning and cut records; tooling contracts | [`manufacturing/manufacturingkit/`](../../../manufacturing/manufacturingkit/README.md) |
-| Execution | SimKit | Simulation sessions; MuJoCo backend | [`sim/simkit/`](../../../sim/simkit/README.md) |
+| Execution | SimKit | Simulation sessions; MuJoCo backend | [`sim/sim/`](../../../sim/sim/README.md) |
 | Execution | SensorKit | Sensor scheduling and measurement models | [`robotics/sensor/`](../../../robotics/sensor/README.md) |
 | Execution | RobotKit | Robot model, runtime, device protocol, `robotd`, autonomy | [`robotics/robot/`](../../../robotics/robot/README.md) |
 | Execution | VisionKit | Camera geometry over OpenCV | [`robotics/vision/`](../../../robotics/vision/README.md) |

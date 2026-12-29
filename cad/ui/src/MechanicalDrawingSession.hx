@@ -124,7 +124,7 @@ interface DrawingSceneSource {
   public function drawingSelectedCadExtract():Null<DrawingPartInput>;
 }
 
-/** Minimal assembly session contract read by `MechanicalDrawingSession` without coupling `materia.cad.ui` to `simkit-blueprint-ui`. */
+/** Minimal assembly session contract read by `MechanicalDrawingSession` without coupling `materia.cad.ui` to `materia-sim-blueprint-ui`. */
 interface DrawingAssemblySource {
   public private(set) var closed:Bool;
   public private(set) var drawingRevision:Int;

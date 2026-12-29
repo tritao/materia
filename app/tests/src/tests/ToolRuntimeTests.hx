@@ -14,11 +14,11 @@ import materia.process.session.MissionSessionProvider;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
-import simkit.runtime.AssemblyRobotBuilder;
+import materia.sim.runtime.AssemblyRobotBuilder;
 import std.Int64;
 
 /** Physical runtime ownership before the mission exchange state machine is enabled. */
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
+@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.process.session.MissionPlayer)
 class ToolRuntimeTests {
   static function check(ok:Bool, message:String):Void {

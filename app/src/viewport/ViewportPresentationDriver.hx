@@ -9,7 +9,7 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PresentationView;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import std.collections.ReadonlyMap;
 
 /** Presentation state updates, camera framing, and explode-offset handle editing extracted from `EditorPerspectiveViewport`. */

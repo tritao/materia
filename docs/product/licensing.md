@@ -70,7 +70,7 @@ licences the repository records today.
 
 MuJoCo's own dependencies (libccd, lodepng, MarchingCubeCpp, miniz, qhull,
 tinyobjloader, tinyxml2) are vendored with their licence files under
-`sim/simkit/vendor/mujoco-deps/`. NativeKit's text, audio and networking libraries
+`sim/sim/vendor/mujoco-deps/`. NativeKit's text, audio and networking libraries
 are submodules of NativeKit with their own licences. Neither group has been
 added to a single inventory yet.
 
@@ -127,7 +127,7 @@ haxeon/vendor/nativekit/LICENSE (Apache-2.0, nativekit 2489d27f);
 cad/third_party/occt/README.md and OCCT_LGPL_EXCEPTION.txt; cad/README.md
 (OCCT V8_0_1); robotics/motion/native/THIRD_PARTY.md; core/kinematicskit/native/THIRD_PARTY.md;
 core/collisionkit/native/THIRD_PARTY.md; robotics/vision/native/THIRD_PARTY.md;
-haxeon/packages/animation/native/THIRD_PARTY.md; sim/simkit/vendor/mujoco/LICENSE;
+haxeon/packages/animation/native/THIRD_PARTY.md; sim/sim/vendor/mujoco/LICENSE;
 robotics/robot/vendor/mcap/LICENSE, robotics/robot/vendor/lz4/LICENSE and robotics/robot/CMakeLists.txt;
 .gitmodules.
 -->

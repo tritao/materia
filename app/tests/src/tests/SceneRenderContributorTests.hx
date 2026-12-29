@@ -6,7 +6,7 @@ import app.core.ui.SceneRenderContributor.SceneRenderHost;
 import app.core.workbench.EditorPluginBundle;
 import app.scene.EditorScene;
 import materia.cad.ui.CadRenderContributor;
-import humankit.ui.HumanWorkerRenderContributor;
+import materia.human.ui.HumanWorkerRenderContributor;
 import machinekit.ui.ExtrusionRenderContributor;
 import machinekit.ui.StockSimulationRenderContributor;
 import nativekit.scene.GeometryData;

@@ -1,0 +1,13 @@
+entry = "HumanSimTests"
+dependencies = ["haxeon-platform", "materia-anim", "materia-human-facility", "materia-human-sim", "scenekit", "spatialkit"]
+
+[package]
+name = "materia-human-sim-tests"
+
+[native]
+cmake = { target = "humankit_sim_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/sim/sim/CMakeLists.txt", "${workspace}/haxeon/packages/animation/native/CMakeLists.txt"], libraries = ["nativekit", "nativekit_gpu", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core", "nativekit_sim_mujoco", "animkit_core"], source = "native" }
+
+[lint]
+# materia-anim: provides haxeon.animation.* via haxeon-animation and animkit_core native target
+# haxeon-platform: provides nativekit.scene.* and nativekit.sim.* via haxeon-nativekit
+allowUnusedDependencies = ["materia-anim", "haxeon-platform"]

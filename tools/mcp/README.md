@@ -13,7 +13,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | `cam.*` | `camkit.commands.CamCommandService` | `cam.list_tools`, `cam.compile_job`, `cam.verify_job`, `cam.export_gcode`, `cam.nest_sheet` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
 | `stock.*` | `stockkit.commands.StockCommandService` | `stock.inspect` |
-| `simulation.*` | `nativekit.sim.commands.SimulationCommandService` | `simulation.list_bodies` |
+| `simulation.*` | `materia.sim.commands.SimulationCommandService` | `simulation.list_bodies` |
 
 One session (`McpSession`) holds each document once: the project, the CAD part, the building plan, the CNC program with the
 stock it cuts, and the simulation. The project's assembly is the one the `assembly.*` commands edit, so `project.*` and `assembly.*` commands see each other's

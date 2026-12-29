@@ -1,0 +1,21 @@
+rootPackage = "materia.sim.ui"
+dependencies = [
+  "app-core",
+  "componentkit.extensions",
+  "haxeon-ui",
+  "kinematicskit",
+  "machinekit-process-session",
+  "materia-human-sim",
+  "materia-process-session",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-remote",
+  "materia-sim",
+  "projectkit",
+  "projectkit.scene",
+  "spatialkit",
+  "toolpathkit-motion",
+]
+
+[package]
+name = "materia-sim-ui"

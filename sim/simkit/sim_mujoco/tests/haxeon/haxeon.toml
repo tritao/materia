@@ -1,9 +1,0 @@
-entry = "MujocoBindingTests"
-sourceRoots = ["."]
-dependencies = ["scenekit", "simkit", "spatialkit"]
-
-[package]
-name = "simkit-mujoco-binding-tests"
-
-[native]
-cmake = { target = "simkit_mujoco_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/core/scenekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "nativekit_sim_mujoco"], source = "native" }

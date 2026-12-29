@@ -1384,7 +1384,7 @@ result after ten simulated seconds, run from the repository root:
 
 The output reports the job, part position, current zone, and robot separation.
 Omit `--snapshot` to view it in the editor. The headless capture command is in
-`sim/humankit/sim/tests/README.md`; screenshots are generated under that test's
+`sim/human/sim/tests/README.md`; screenshots are generated under that test's
 ignored build directory.
 
 To judge a worker's pose by eye instead of by its numbers, capture frames of the rack-to-table
@@ -1547,7 +1547,7 @@ this app against the repository checkout.
 
 `python3 app/tools/worker-event-sheet.py --out /tmp/events --crop 700,300,1700,1000` runs the rack-to-table job headless with a trace
 (`--snapshot --worker-demo=rack-to-table --worker-demo-step=N --worker-demo-trace`), reads when each action began, and captures a frame a moment
-after each with its name on the tile, in a contact sheet. `--asset sim/animkit/assets/quaternius-ual/ual-work.glb --surface 0.6` makes a temporary variant
+after each with its name on the tile, in a contact sheet. `--asset sim/anim/assets/quaternius-ual/ual-work.glb --surface 0.6` makes a temporary variant
 with the library character and lower tops (the example is put back afterwards). `capture-worker-frames.py` takes frames at moments you choose.
 
 ## The worker gallery

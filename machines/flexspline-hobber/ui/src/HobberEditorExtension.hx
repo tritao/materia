@@ -5,10 +5,10 @@ import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.WorkbenchContribution;
 import hobber.session.HobbingSessionProvider;
-import simkit.ui.MachineCapabilities.MachineControlCapability;
-import simkit.ui.MachineCapabilities.ProcessReportCapability;
-import simkit.ui.SessionProviderCapability;
-import simkit.ui.SimulationHostService.SimulationHostServices;
+import materia.sim.ui.MachineCapabilities.MachineControlCapability;
+import materia.sim.ui.MachineCapabilities.ProcessReportCapability;
+import materia.sim.ui.SessionProviderCapability;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** The flexspline hobber: gear hobbing in the `cnc` workbench and cup handling among the machine controls. */
 class HobberEditorExtension implements EditorExtension {

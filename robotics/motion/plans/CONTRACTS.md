@@ -265,7 +265,7 @@ interface KinematicsSolver {
   Use the worktree setup in `motion/IMPLEMENTATION_PLAN.md` §Ground rules:
   - clone haxeon from the main checkout and check out the pinned commit;
   - copy `haxeon/.tools/` and `haxeon/out/haxeon_runtime.hdll`;
-  - initialise `nativekit` and `simkit/vendor/mujoco` as needed.
+  - initialise `nativekit` and `sim/sim/vendor/mujoco` as needed.
 - **Merge to `main` at the end of each lane item** that passes every suite, so
   the other lanes pick changes up early.
   - Before merging, merge `main` into the lane branch and re-run every suite.

@@ -34,7 +34,7 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
-import simkit.ui.MissionStatusView;
+import materia.sim.ui.MissionStatusView;
 
 /** The 3D view's toolbar, and the controls laid over the view: angle, sketch tools, scene card and inspection camera. */
 class EditorToolbar {

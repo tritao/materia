@@ -12,8 +12,8 @@ import haxeon.ui.widgets.controls.SliderGestures.SliderGestureHandlers;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import projectkit.scene.SceneObjectData;
-import simkit.ui.MachineControlModel;
-import simkit.ui.MachineControlPanel;
+import materia.sim.ui.MachineControlModel;
+import materia.sim.ui.MachineControlPanel;
 
 @:access(app.EditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.scene.EditorScene) class MachineControlTests {
   static function panelView(panel:MachineControlPanel,
@@ -369,7 +369,7 @@ import simkit.ui.MachineControlPanel;
   static function orientationEntry():Void {
     final session = fixture("mm");
     final id = "spindle/rotor-turn";
-    function axis():simkit.ui.MachineControlModel.MachineControlAxis return MachineControlModel.axes(session)
+    function axis():materia.sim.ui.MachineControlModel.MachineControlAxis return MachineControlModel.axes(session)
       .filter(a -> a.id
       == id)[0];
     defer session.dispose();
@@ -451,7 +451,7 @@ import simkit.ui.MachineControlPanel;
     fonts.add(TestPaths.font());
     final editor = app.EditorApp(fonts, null, null, {demo: true});
     final session = fixture("mm", editor.session);
-    final panel = simkit.ui.SimulationWorkbench.machineControlPanel(editor);
+    final panel = materia.sim.ui.SimulationWorkbench.machineControlPanel(editor);
     final frame = haxeon.ui.LayoutFrame(1600, 2400);
     defer {
       editor.dispose();

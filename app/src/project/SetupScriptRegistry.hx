@@ -1,10 +1,10 @@
 package app.project;
 
+import materia.sim.ui.SetupScript;
+import materia.sim.ui.TwoRobotSetupScript;
 import projectkit.scene.ScriptPackageIdentity;
 import projectkit.scene.ScriptSourceManifest;
 import projectkit.scene.Sha256Digest;
-import simkit.ui.SetupScript;
-import simkit.ui.TwoRobotSetupScript;
 
 /** Explicit allow-list of compiled, unsandboxed Haxe setup scripts. */
 class SetupScriptRegistry {

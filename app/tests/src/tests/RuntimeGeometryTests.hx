@@ -83,7 +83,7 @@ class RuntimeGeometryTests {
     final changed:Map<Int, GeometryData> = [0 => poseTriangle(0.3)];
     scene.setRuntimeGeometryParts("stock", 2, changed);
     final half = Math.PI / 4;
-    final pose:simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual = {
+    final pose:materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual = {
       id: "stock",
       position: [1, 2, 0],
       rotation: [0, 0, Math.sin(half), Math.cos(half)]

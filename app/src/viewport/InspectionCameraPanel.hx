@@ -25,7 +25,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
-import simkit.runtime.ProjectKinematicPreview;
+import materia.sim.runtime.ProjectKinematicPreview;
 import std.Disposable;
 import std.Observable;
 

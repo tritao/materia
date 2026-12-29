@@ -36,25 +36,25 @@ import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.process.session.MissionSessionProvider;
 import projectkit.scene.HxonFileWatcher;
 import materia.robot.world.RobotWorld;
-import simkit.assembly.AssemblyMjcf;
-import simkit.assembly.AssemblySimBridge;
-import simkit.assembly.AssemblySimModel.AssemblyBackend;
-import simkit.assembly.AssemblySimModel.AssemblyJointKind;
-import simkit.blueprint.ui.BlueprintAssemblyController;
-import simkit.blueprint.ui.BlueprintAssemblyExporter;
-import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import simkit.blueprint.ui.BlueprintInspectorPanel;
-import simkit.blueprint.ui.BlueprintIntegrityOverlay.ClashSeverity;
-import simkit.blueprint.ui.BlueprintIntegrityOverlay.IntegrityIssueKind;
-import simkit.blueprint.ui.BlueprintQuantityInput;
-import simkit.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
-import simkit.blueprint.ui.BlueprintScene;
-import simkit.blueprint.ui.BlueprintViewportHandles;
-import simkit.blueprint.ui.ProjectSessionVariants;
-import simkit.blueprint.ui.ProjectVariantModel;
-import simkit.blueprint.ui.ProjectVariantPanel;
-import simkit.ui.MachineControlModel;
+import materia.sim.assembly.AssemblyMjcf;
+import materia.sim.assembly.AssemblySimBridge;
+import materia.sim.assembly.AssemblySimModel.AssemblyBackend;
+import materia.sim.assembly.AssemblySimModel.AssemblyJointKind;
+import materia.sim.blueprint.ui.BlueprintAssemblyController;
+import materia.sim.blueprint.ui.BlueprintAssemblyExporter;
+import materia.sim.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
+import materia.sim.blueprint.ui.BlueprintInspectorPanel;
+import materia.sim.blueprint.ui.BlueprintIntegrityOverlay.ClashSeverity;
+import materia.sim.blueprint.ui.BlueprintIntegrityOverlay.IntegrityIssueKind;
+import materia.sim.blueprint.ui.BlueprintQuantityInput;
+import materia.sim.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
+import materia.sim.blueprint.ui.BlueprintScene;
+import materia.sim.blueprint.ui.BlueprintViewportHandles;
+import materia.sim.blueprint.ui.ProjectSessionVariants;
+import materia.sim.blueprint.ui.ProjectVariantModel;
+import materia.sim.blueprint.ui.ProjectVariantPanel;
+import materia.sim.ui.MachineControlModel;
 import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
@@ -1830,9 +1830,9 @@ assembly "Locked Drive Cell" {
       final dimHandles = handles.dimensionHandles(camera, vpW, vpH);
       check(dimHandles.length == 3, 'ExtrusionFrame exposes 3 orthogonal dimension handles (got ${dimHandles.length})');
 
-      var widthHandle:Null<simkit.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D> = null;
-      var depthHandle:Null<simkit.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D> = null;
-      var heightHandle:Null<simkit.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var widthHandle:Null<materia.sim.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var depthHandle:Null<materia.sim.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var heightHandle:Null<materia.sim.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D> = null;
       for (h in dimHandles) {
         if (h.paramName == "width" && h.axisIndex == 0) widthHandle = h;
         else if (h.paramName == "depth" && h.axisIndex == 1) depthHandle = h;
@@ -4088,9 +4088,9 @@ assembly "Locked Drive Cell" {
         'expected 2 actuated joints projected from geometric mates, got ${simModel.actuatedJoints.length}');
       final revSpec = simModel.joint("bearing") ?? throw Exception("Missing inferred revolute joint for bearing");
       final prisSpec = simModel.joint("carriage") ?? throw Exception("Missing inferred prismatic joint for carriage");
-      check(revSpec.kind == simkit.assembly.AssemblySimModel.AssemblyJointKind.Revolute,
+      check(revSpec.kind == materia.sim.assembly.AssemblySimModel.AssemblyJointKind.Revolute,
         "bearing inferred as Revolute in AssemblySimModel");
-      check(prisSpec.kind == simkit.assembly.AssemblySimModel.AssemblyJointKind.Prismatic,
+      check(prisSpec.kind == materia.sim.assembly.AssemblySimModel.AssemblyJointKind.Prismatic,
         "carriage inferred as Prismatic in AssemblySimModel");
 
       final mjcfXml = AssemblyMjcf.emit(simModel).unwrap();

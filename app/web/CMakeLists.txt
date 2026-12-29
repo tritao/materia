@@ -48,12 +48,12 @@ add_subdirectory("${MATERIA_ROOT}/core/scenekit/scene_render" scene_render)
 # FetchContent (see build.sh for offline sources).
 set(NKSIM_SCENEKIT_DIR "${MATERIA_ROOT}/core/scenekit")
 set(NK_SIM_MUJOCO_USE_VENDORED ON CACHE BOOL "" FORCE)
-set(NK_MUJOCO_SOURCE_DIR "${MATERIA_ROOT}/sim/simkit/vendor/mujoco" CACHE PATH "" FORCE)
+set(NK_MUJOCO_SOURCE_DIR "${MATERIA_ROOT}/sim/sim/vendor/mujoco" CACHE PATH "" FORCE)
 # Emscripten provides libm through its standard libraries. libCCD's older
 # find_library check expects a physical archive; preserve its portable -lm link.
 set(LIBM_LIBRARY m)
-add_subdirectory("${MATERIA_ROOT}/sim/simkit/sim_core" sim_core)
-add_subdirectory("${MATERIA_ROOT}/sim/simkit/sim_mujoco" sim_mujoco)
+add_subdirectory("${MATERIA_ROOT}/sim/sim/sim_core" sim_core)
+add_subdirectory("${MATERIA_ROOT}/sim/sim/sim_mujoco" sim_mujoco)
 
 # RobotKit's runtime and its SimKit simulation, without the serial and simulated-board devices (no ports or cargo
 # here). Its trajectory core is shared with MotionKit.
@@ -125,7 +125,7 @@ target_link_options(materia_web PRIVATE
     "-sSTACK_OVERFLOW_CHECK=1")
 # Files the kits open by path, embedded into the in-memory filesystem where desktop builds find them relative to the
 # working directory (the filesystem root here): AnimKit's default worker model.
-foreach(asset sim/animkit/assets/quaternius/worker-ual.glb sim/animkit/assets/quaternius/worker.glb)
+foreach(asset sim/anim/assets/quaternius/worker-ual.glb sim/anim/assets/quaternius/worker.glb)
     target_link_options(materia_web PRIVATE "--embed-file=${MATERIA_ROOT}/${asset}@/${asset}")
     set_property(TARGET materia_web APPEND PROPERTY LINK_DEPENDS "${MATERIA_ROOT}/${asset}")
 endforeach()

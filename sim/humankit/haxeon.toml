@@ -1,5 +1,0 @@
-rootPackage = "humankit"
-dependencies = ["animkit", "haxeon-animation", "scenekit", "spatialkit"]
-
-[package]
-name = "humankit"

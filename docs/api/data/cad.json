@@ -7429,7 +7429,7 @@
      "name": "FeatureGraphProgram",
      "kind": "class",
      "file": "cad/ir/src/FeatureGraphProgram.hx",
-     "doc": "Pure-data Layer-1 encoder, 2D profile tessellator, and conservative/exact AABB estimator for\n`FeatureGraph` blueprints. Consumed identically by `materia-cad` (OCCT + Manifold native),\n`machines/web` (Wasm-GC + Manifold-WASM), and `simkit-assembly` (proxy bounds & inertia).",
+     "doc": "Pure-data Layer-1 encoder, 2D profile tessellator, and conservative/exact AABB estimator for\n`FeatureGraph` blueprints. Consumed identically by `materia-cad` (OCCT + Manifold native),\n`machines/web` (Wasm-GC + Manifold-WASM), and `materia-sim-assembly` (proxy bounds & inertia).",
      "fields": [
       {
        "name": "encodes",
@@ -56246,7 +56246,7 @@
      "name": "DrawingAssemblySource",
      "kind": "interface",
      "file": "cad/ui/src/MechanicalDrawingSession.hx",
-     "doc": "Minimal assembly session contract read by `MechanicalDrawingSession` without coupling `materia.cad.ui` to `simkit-blueprint-ui`.",
+     "doc": "Minimal assembly session contract read by `MechanicalDrawingSession` without coupling `materia.cad.ui` to `materia-sim-blueprint-ui`.",
      "fields": [
       {
        "name": "closed",

@@ -2,7 +2,7 @@
 	path = haxeon
 	url = https://github.com/tritao/haxeon.git
 [submodule "simkit/vendor/mujoco"]
-	path = sim/simkit/vendor/mujoco
+	path = sim/sim/vendor/mujoco
 	url = https://github.com/tritao/mujoco.git
 	branch = materia
 [submodule "motionkit/native/vendor/ruckig"]
@@ -26,33 +26,33 @@
 	url = https://gitlab.com/libeigen/eigen.git
 	shallow = true
 [submodule "simkit/vendor/mujoco-deps/ccd"]
-	path = sim/simkit/vendor/mujoco-deps/ccd
+	path = sim/sim/vendor/mujoco-deps/ccd
 	url = https://github.com/danfis/libccd.git
 	shallow = true
 [submodule "simkit/vendor/mujoco-deps/lodepng"]
-	path = sim/simkit/vendor/mujoco-deps/lodepng
+	path = sim/sim/vendor/mujoco-deps/lodepng
 	url = https://github.com/lvandeve/lodepng.git
 	shallow = true
 	# MuJoCo's fetchpackage(CUSTOM_CMAKE) copies its own CMakeLists.txt into this source directory on every configure.
 	ignore = untracked
 [submodule "simkit/vendor/mujoco-deps/marchingcubecpp"]
-	path = sim/simkit/vendor/mujoco-deps/marchingcubecpp
+	path = sim/sim/vendor/mujoco-deps/marchingcubecpp
 	url = https://github.com/aparis69/MarchingCubeCpp.git
 	shallow = true
 [submodule "simkit/vendor/mujoco-deps/miniz"]
-	path = sim/simkit/vendor/mujoco-deps/miniz
+	path = sim/sim/vendor/mujoco-deps/miniz
 	url = https://github.com/richgel999/miniz.git
 	shallow = true
 [submodule "simkit/vendor/mujoco-deps/qhull"]
-	path = sim/simkit/vendor/mujoco-deps/qhull
+	path = sim/sim/vendor/mujoco-deps/qhull
 	url = https://github.com/qhull/qhull.git
 	shallow = true
 [submodule "simkit/vendor/mujoco-deps/tinyobjloader"]
-	path = sim/simkit/vendor/mujoco-deps/tinyobjloader
+	path = sim/sim/vendor/mujoco-deps/tinyobjloader
 	url = https://github.com/tinyobjloader/tinyobjloader.git
 	shallow = true
 [submodule "simkit/vendor/mujoco-deps/tinyxml2"]
-	path = sim/simkit/vendor/mujoco-deps/tinyxml2
+	path = sim/sim/vendor/mujoco-deps/tinyxml2
 	url = https://github.com/leethomason/tinyxml2.git
 	shallow = true
 [submodule "robotkit/vendor/mcap"]

@@ -6,13 +6,13 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.SceneArtifact.SceneArtifactMission;
-import simkit.ui.MissionPanel;
+import materia.sim.ui.MissionPanel;
 import tests.HeadlessEditorProfile.Target;
 
 /** A grounded box and a digital wire between two controllers exercise real mission execution without CAD or motion planning. */
 @:access(app.EditorApp)
 @:access(app.project.ProjectDocumentSession)
-@:access(simkit.ui.MissionPanel)
+@:access(materia.sim.ui.MissionPanel)
 @:access(tests.HeadlessEditorProfile) class MissionRetention {
   static function work(?controller:String, fail:Bool = false):SceneArtifactMission {
     var steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> =
@@ -120,7 +120,7 @@ import tests.HeadlessEditorProfile.Target;
     var called = 0;
     final tokens = editor.appearance.theme.tokens;
     function card(?action:() -> Void):Void editor.ui
-      .submit(simkit.ui.MissionStatusView.build(editor.missionController, tokens, action), frame);
+      .submit(materia.sim.ui.MissionStatusView.build(editor.missionController, tokens, action), frame);
     card();
     card(() -> called = 1);
     HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));

@@ -10,7 +10,7 @@ target/
 /app/app/
 /app/*.dump
 
-/sim/simkit/.cache/
+/sim/sim/.cache/
 
 /robotics/robot/tests/integration/__pycache__/
 

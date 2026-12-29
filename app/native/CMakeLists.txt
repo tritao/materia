@@ -59,13 +59,13 @@ set(VK_BUILD_CALIBRATE OFF CACHE BOOL "Disable the VisionKit calibration CLI in 
 set(MATERIA_ENABLE_MUJOCO ON CACHE BOOL "Build the MuJoCo backend for application simulation" FORCE)
 set(NKSIM_BUILD_MUJOCO ${MATERIA_ENABLE_MUJOCO} CACHE BOOL "Build selectable MuJoCo backend" FORCE)
 set(NK_SIM_MUJOCO_USE_VENDORED ON CACHE BOOL "Use SimKit's pinned MuJoCo" FORCE)
-set(NK_MUJOCO_SOURCE_DIR "${MATERIA_ROOT}/sim/simkit/vendor/mujoco" CACHE PATH
+set(NK_MUJOCO_SOURCE_DIR "${MATERIA_ROOT}/sim/sim/vendor/mujoco" CACHE PATH
     "Path to the pinned MuJoCo checkout" FORCE)
 set(MUJOCO_ENABLE_LTO OFF CACHE BOOL "Keep MuJoCo compatible with the application linker" FORCE)
 set(NK_LIBRARY_TYPE SHARED)
-add_subdirectory("${MATERIA_ROOT}/sim/simkit/sim_core" sim_core)
+add_subdirectory("${MATERIA_ROOT}/sim/sim/sim_core" sim_core)
 if(MATERIA_ENABLE_MUJOCO)
-    add_subdirectory("${MATERIA_ROOT}/sim/simkit/sim_mujoco" sim_mujoco)
+    add_subdirectory("${MATERIA_ROOT}/sim/sim/sim_mujoco" sim_mujoco)
 endif()
 add_subdirectory("${MATERIA_ROOT}/robotics/robot" robotkit)
 if(NOT TARGET motionkit_core)

@@ -7,7 +7,7 @@ import re
 import sys
 
 repo = pathlib.Path(__file__).resolve().parents[2]
-source = repo / "sim/simkit/ui/src/TwoRobotSetupScript.hx"
+source = repo / "sim/sim/ui/src/TwoRobotSetupScript.hx"
 manifest = repo / "core/projectkit/scene/src/ScriptSourceManifest.hx"
 source_text = manifest.read_text()
 match = re.search(r'TWO_ROBOT_SHA256 = "([0-9a-f]{64})"', source_text)

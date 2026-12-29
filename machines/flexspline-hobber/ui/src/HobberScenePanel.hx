@@ -11,8 +11,8 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
 import hobber.session.HobbingSessionProvider;
-import simkit.ui.SimulationControlSurface;
-import simkit.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.sim.ui.SimulationControlSurface;
+import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 
 /** Process selection and presentation are independent; neither edits the authored assembly. */
 class HobberScenePanel {

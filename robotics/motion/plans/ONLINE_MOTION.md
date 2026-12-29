@@ -193,7 +193,7 @@ compilation; there is no second execution path. Per-drive jerk limits need real 
 J3 applies only to non-affine machines and must land before their jerk-dependent acceptance checks.
 
 **Order.** OM0 -> OM1 -> OM2 -> OM3 -> OM4 -> OM5; OM-R1 independent. Starts after 3d-printing lands;
-independent of `simkit/plans/FIDELITY.md` and the pellet printer, so it may run in parallel with them.
+independent of `sim/sim/plans/FIDELITY.md` and the pellet printer, so it may run in parallel with them.
 
 ## Approved two-piece landing (2026-10-25)
 

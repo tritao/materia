@@ -3,21 +3,21 @@ package app.simulation;
 import app.core.workbench.EditorPluginBundle;
 import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
+import materia.sim.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
+import materia.sim.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
+import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
+import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
+import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
+import materia.sim.runtime.SimulationHostSurface.SimulationRobotSource;
+import materia.sim.runtime.SimulationRuntime;
+import materia.sim.runtime.SimulationRuntime.RuntimeWorld;
+import materia.sim.ui.MachineControlModel;
+import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
+import materia.sim.ui.SimulationControlSurface;
 import nativekit.sim.SimulationFidelity;
 import projectkit.scene.ProjectLoadControl;
-import simkit.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
-import simkit.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import simkit.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
-import simkit.runtime.SimulationHostSurface.PreparedRobotModel;
-import simkit.runtime.SimulationHostSurface.SimulationProjectHost;
-import simkit.runtime.SimulationHostSurface.SimulationRobotSource;
-import simkit.runtime.SimulationRuntime;
-import simkit.runtime.SimulationRuntime.RuntimeWorld;
-import simkit.ui.MachineControlModel;
-import simkit.ui.SensorConfiguration;
-import simkit.ui.SessionProviderCapability.WorkbenchSessionProviders;
-import simkit.ui.SimulationControlSurface;
 
 /** The robots of the Sensors panel's configuration, as the headless runtime reads them. */
 final class SensorRobotSource implements SimulationRobotSource {

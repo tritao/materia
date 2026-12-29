@@ -12,7 +12,7 @@ Read first:
 2. `robot/runtime/include/robotkit_simkit.h` and
    `robot/runtime/src/simulation.cpp`: how a blueprint becomes SimKit
    bodies and joints.
-3. `simkit/sim_mujoco/README.md` and `simkit/sim_core/include/nativekit_sim.h`.
+3. `sim/sim/sim_mujoco/README.md` and `sim/sim/sim_core/include/nativekit_sim.h`.
 4. `sensor/README.md`: IMU measurement models.
 5. `motion/plans/LANE_D_REDUNDANCY_SERVO.md`: the QP IK design that H7
    extends.

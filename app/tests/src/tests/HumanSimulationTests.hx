@@ -3,8 +3,8 @@ package tests;
 import app.EditorApp;
 import app.Present;
 import haxeon.ui.FontCollection;
+import materia.sim.ui.TwoRobotSetupScript;
 import nativekit.sim.SimSession;
-import simkit.ui.TwoRobotSetupScript;
 import spatialkit.Transform3;
 
 /** A humanoid character preview takes part in the application simulation as a person. */
@@ -29,7 +29,7 @@ class HumanSimulationTests {
     fonts.add(requirePath(TestPaths.font()));
     final editor = EditorApp(fonts, directory + "/workspace.json", null,
       {setupScript: TwoRobotSetupScript.REFERENCE});
-    editor.enableCharacterPreview(requirePath(TestPaths.of("sim/animkit/assets/quaternius/worker.glb")));
+    editor.enableCharacterPreview(requirePath(TestPaths.of("sim/anim/assets/quaternius/worker.glb")));
     editor.tick();
     check(editor.simulation.pending(editor.sensors, editor.scene), "a new person requires a rebuild");
     check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),

@@ -63,9 +63,9 @@ import haxeon.ui.widgets.text.TextField;
 import machinekit.ui.ExtrusionBrowser;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
-import simkit.runtime.SimulationRuntime;
-import simkit.ui.MachineControlModel;
-import simkit.ui.SimulationWorkbench;
+import materia.sim.runtime.SimulationRuntime;
+import materia.sim.ui.MachineControlModel;
+import materia.sim.ui.SimulationWorkbench;
 import std.collections.ReadonlyArray;
 import std.json.Json;
 

@@ -29,8 +29,8 @@ import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
+import materia.sim.runtime.SimulatedCameras;
 import projectkit.scene.ProjectLoadControl;
-import simkit.runtime.SimulatedCameras;
 import std.Int64;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.CncSessionProvider;
@@ -41,7 +41,7 @@ import toolpathkit.motion.CncSessionProvider;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
+@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

@@ -10,8 +10,8 @@ dependencies = [
   "materia-cad-commands",
   "materia-jobs",
   "materia-mcp",
+  "materia-sim-commands",
   "projectkit",
-  "simkit.commands",
   "stockkit.commands",
   "toolpathkit",
 ]

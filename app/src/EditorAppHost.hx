@@ -9,7 +9,7 @@ import app.viewport.InspectionCameraPanel;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.host.UiHostContext;
-import simkit.runtime.ProjectKinematicPreview;
+import materia.sim.runtime.ProjectKinematicPreview;
 
 /**
  * Narrow app-shell host surface implemented by `EditorApp` so feature modules (such as `viewport`,

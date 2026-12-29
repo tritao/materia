@@ -9,7 +9,6 @@ dependencies = [
   "haxeon-platform",
   "haxeon-platform-core",
   "haxeon-ui",
-  "humankit-ui",
   "machinekit-process-cnc",
   "machinekit-ui",
   "materia-bim-ui",
@@ -18,16 +17,17 @@ dependencies = [
   "materia-cad",
   "materia-cad-ui",
   "materia-framing-ui",
+  "materia-human-ui",
+  "materia-sim",
+  "materia-sim-blueprint-ui",
+  "materia-sim-runtime",
+  "materia-sim-ui",
   "materialkit",
   "projectkit",
   "projectkit.authoring",
   "projectkit.presentation",
   "projectkit.scene",
   "scenekit",
-  "simkit",
-  "simkit-blueprint-ui",
-  "simkit-runtime",
-  "simkit-ui",
   "spatialkit",
 ]
 
@@ -42,4 +42,4 @@ id = "dev.materia.editor"
 platforms = ["linux"]
 
 [native]
-cmake = { target = "haxeon_app_native", inputs = ["native/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/modules/gpu/CMakeLists.txt", "${workspace}/haxeon/packages/ui/native/CMakeLists.txt", "${workspace}/core/scenekit/scene", "${workspace}/core/scenekit/scene_render", "${workspace}/sim/simkit/sim_core/CMakeLists.txt", "${workspace}/sim/simkit/sim_mujoco/CMakeLists.txt", "${workspace}/robotics/sensor/sensor_core/CMakeLists.txt", "${workspace}/robotics/sensor/sensor_sim/CMakeLists.txt", "${workspace}/robotics/vision/native/CMakeLists.txt", "${workspace}/robotics/robot/CMakeLists.txt", "${workspace}/robotics/robot/runtime/CMakeLists.txt", "${workspace}/robotics/robot/runtime/src", "${workspace}/robotics/robot/runtime/include/robotkit_runtime.hpp", "${workspace}/robotics/robot/device_protocol/src/scheduled_core.rs", "${workspace}/robotics/robot/device_protocol/src/scheduled_core/queue.rs", "${workspace}/robotics/robot/device_protocol/src/scheduled_core/execution.rs", "${workspace}/robotics/robot/runtime/include/electronic_gear.hpp", "${workspace}/haxeon/packages/animation/native/CMakeLists.txt", "${workspace}/haxeon/packages/animation/native/include/animkit.h", "${workspace}/haxeon/packages/animation/native/src/api.cpp", "${workspace}/haxeon/packages/animation/native/src/import.cpp", "${workspace}/haxeon/packages/animation/native/src/runtime.cpp"], libraries = ["nativekit", "nativekit_gpu", "nativekit_ui", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core", "nativekit_sensor_core", "nativekit_sensor_sim", "visionkit_core", "trajectory_core", "motionkit_core", "robotkit_runtime", "animkit_core"], source = "native" }
+cmake = { target = "haxeon_app_native", inputs = ["native/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/modules/gpu/CMakeLists.txt", "${workspace}/haxeon/packages/ui/native/CMakeLists.txt", "${workspace}/core/scenekit/scene", "${workspace}/core/scenekit/scene_render", "${workspace}/sim/sim/sim_core/CMakeLists.txt", "${workspace}/sim/sim/sim_mujoco/CMakeLists.txt", "${workspace}/robotics/sensor/sensor_core/CMakeLists.txt", "${workspace}/robotics/sensor/sensor_sim/CMakeLists.txt", "${workspace}/robotics/vision/native/CMakeLists.txt", "${workspace}/robotics/robot/CMakeLists.txt", "${workspace}/robotics/robot/runtime/CMakeLists.txt", "${workspace}/robotics/robot/runtime/src", "${workspace}/robotics/robot/runtime/include/robotkit_runtime.hpp", "${workspace}/robotics/robot/device_protocol/src/scheduled_core.rs", "${workspace}/robotics/robot/device_protocol/src/scheduled_core/queue.rs", "${workspace}/robotics/robot/device_protocol/src/scheduled_core/execution.rs", "${workspace}/robotics/robot/runtime/include/electronic_gear.hpp", "${workspace}/haxeon/packages/animation/native/CMakeLists.txt", "${workspace}/haxeon/packages/animation/native/include/animkit.h", "${workspace}/haxeon/packages/animation/native/src/api.cpp", "${workspace}/haxeon/packages/animation/native/src/import.cpp", "${workspace}/haxeon/packages/animation/native/src/runtime.cpp"], libraries = ["nativekit", "nativekit_gpu", "nativekit_ui", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core", "nativekit_sensor_core", "nativekit_sensor_sim", "visionkit_core", "trajectory_core", "motionkit_core", "robotkit_runtime", "animkit_core"], source = "native" }

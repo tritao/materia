@@ -10,9 +10,9 @@ dependencies = [
   "materia-robot-sim",
   "materia-sensor-laser",
   "materia-sensor-render",
+  "materia-sim",
   "projectkit",
   "scenekit",
-  "simkit",
   "spatialkit",
 ]
 

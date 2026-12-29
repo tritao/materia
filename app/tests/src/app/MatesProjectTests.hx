@@ -2,8 +2,8 @@ package app;
 
 import app.project.ProjectDocumentSession;
 import kinematicskit.AssemblyMateInference.InferredJointKind;
+import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import projectkit.authoring.ComponentAssembly;
-import simkit.blueprint.ui.BlueprintAssemblySession;
 import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;

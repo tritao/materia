@@ -37,7 +37,7 @@ import std.fs.TempDir;
  *  2. Building watcher hot reload, draft safety, and multi-building site open and compose
  *  3. Drafting Waves A–D integration (`SheetSettings`, `SheetInspector`, `QuantityState`, `FloorPlanRenderer`)
  *  4. Two-storey hip roof parity
- * `BuildingPanel` itself is covered by `materia-bim-ui-tests`, and the AEC blueprints by `simkit-blueprint-tests`.
+ * `BuildingPanel` itself is covered by `materia-bim-ui-tests`, and the AEC blueprints by `materia-sim-blueprint-tests`.
  */
 class AecProductizationTests {
   static function check(ok:Bool, message:String):Void {

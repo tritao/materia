@@ -10,7 +10,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
-import simkit.ui.MachineControlModel;
+import materia.sim.ui.MachineControlModel;
 import tests.HeadlessEditorProfile.Target;
 
 /** Small kinematic fixture: no source generator, CAD build or simulation worker. */
@@ -192,7 +192,7 @@ import tests.HeadlessEditorProfile.Target;
       final busy = editor.documents.busy;
       editor.documents.busy = () -> true;
       step("machine-locked", cycle);
-      if (simkit.ui.SimulationWorkbench.existingMachineControlPanel(editor)?.dragging() == true
+      if (materia.sim.ui.SimulationWorkbench.existingMachineControlPanel(editor)?.dragging() == true
         || positionSlider().enabled) {
         throw "Locked machine kept its gesture or enabled controls";
       }

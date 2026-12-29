@@ -14,7 +14,7 @@ import materia.robot.world.RobotWorld;
 import std.collections.ReadonlyArray;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime) @:access(materia.process
+@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime) @:access(materia.process
   .session.MissionPlayer) @:access(materia.process.session.MissionWelding) @:access(materia.process
   .session.MissionEnergyTransfer) @:access(materia.process
   .skill.FindContactWork) @:access(materia.process.ProbePosePlanner) @:access(materia.process.ContactProbeRunner) @:access(materia.process

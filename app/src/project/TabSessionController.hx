@@ -17,7 +17,7 @@ import materia.project.AtomicWrite;
 import projectkit.authoring.ProjectEdit;
 import projectkit.authoring.ProjectModel.DocumentKind;
 import projectkit.authoring.ProjectModel.ProjectLink;
-import simkit.ui.MissionController;
+import materia.sim.ui.MissionController;
 import std.fs.Path;
 
 /** Multi-tab document/project lifecycle, tab switching, and design-project link management for `EditorApp`. */

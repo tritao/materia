@@ -25,8 +25,8 @@ import materia.project.SceneArtifact;
 import materia.robot.model.JointType;
 import materia.robot.model.SteadyLoads;
 import materia.robot.world.RobotWorld;
+import materia.sim.runtime.AssemblyRobotBuilder;
 import projectkit.scene.SceneObjectData;
-import simkit.runtime.AssemblyRobotBuilder;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -34,7 +34,7 @@ import simkit.runtime.AssemblyRobotBuilder;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
+@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
@@ -303,7 +303,7 @@ class ManipulatorProjectTests {
             "picker states the assumed acceleration for a servo without a derived cap");
         }
       }
-      function pose(id:String):simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual {
+      function pose(id:String):materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual {
         final found = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id == id) entry];
         if (found.length != 1) throw "picker has no unique pose for " + id;
         return found[0];
@@ -953,7 +953,7 @@ class ManipulatorProjectTests {
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "the robot arm has no mission";
     simulation.step();
-    function pose(id:String):simkit.runtime.RuntimePresentationSnapshot.SimulationPoseVisual {
+    function pose(id:String):materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual {
       final found = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id == id) entry];
       check(found.length == 1, 'robot arm publishes a pose for $id');
       return found[0];

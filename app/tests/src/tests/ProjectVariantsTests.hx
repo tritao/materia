@@ -13,7 +13,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
-import simkit.ui.MissionPanel;
+import materia.sim.ui.MissionPanel;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;

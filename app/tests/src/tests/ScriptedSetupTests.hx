@@ -21,10 +21,10 @@ import materia.robot.recording.McapRecordingReader;
 import materia.robot.recording.McapRobotRecording;
 import materia.robot.recording.ReplayRobot;
 import materia.robot.world.RobotWorld;
-import simkit.ui.ScriptOverrides;
-import simkit.ui.ScriptedSetup;
-import simkit.ui.SetupScript;
-import simkit.ui.TwoRobotSetupScript;
+import materia.sim.ui.ScriptOverrides;
+import materia.sim.ui.ScriptedSetup;
+import materia.sim.ui.SetupScript;
+import materia.sim.ui.TwoRobotSetupScript;
 
 private class FailingReloadScript implements SetupScript {
   public function new() {}

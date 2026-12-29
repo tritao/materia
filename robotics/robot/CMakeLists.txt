@@ -157,10 +157,10 @@ if(RK_BUILD_SIMKIT)
             add_test(NAME robotkit_mixed_scene COMMAND robotkit_mixed_scene_tests)
             set_tests_properties(robotkit_mixed_scene PROPERTIES LABELS "robot;mujoco;mixed" TIMEOUT 120)
             add_executable(robotkit_mujoco_backend_tests
-                "${MATERIA_ROOT}/sim/simkit/sim_mujoco/tests/mujoco.cpp"
-                "${MATERIA_ROOT}/sim/simkit/sim_mujoco/tests/mujoco_contacts.cpp"
-                "${MATERIA_ROOT}/sim/simkit/sim_mujoco/tests/mujoco_drives.cpp"
-                "${MATERIA_ROOT}/sim/simkit/sim_mujoco/tests/mujoco_transmissions.cpp")
+                "${MATERIA_ROOT}/sim/sim/sim_mujoco/tests/mujoco.cpp"
+                "${MATERIA_ROOT}/sim/sim/sim_mujoco/tests/mujoco_contacts.cpp"
+                "${MATERIA_ROOT}/sim/sim/sim_mujoco/tests/mujoco_drives.cpp"
+                "${MATERIA_ROOT}/sim/sim/sim_mujoco/tests/mujoco_transmissions.cpp")
             target_compile_features(robotkit_mujoco_backend_tests PRIVATE cxx_std_20)
             target_link_libraries(robotkit_mujoco_backend_tests PRIVATE NativeKit::sim_mujoco)
             add_test(NAME robotkit_mujoco_backend COMMAND robotkit_mujoco_backend_tests)

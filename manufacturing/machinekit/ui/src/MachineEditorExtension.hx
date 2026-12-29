@@ -15,7 +15,7 @@ import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionCatalogSource;
 import machinekit.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
-import simkit.ui.MachineCapabilities.MachineGuardCapability;
+import materia.sim.ui.MachineCapabilities.MachineGuardCapability;
 
 /** Making parts: the `cnc` workbench, cutting plans for CAD parts, and extrusion frames in assemblies. */
 class MachineEditorExtension implements EditorExtension {

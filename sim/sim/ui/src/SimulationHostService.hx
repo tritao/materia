@@ -1,0 +1,75 @@
+package materia.sim.ui;
+
+import app.core.workbench.ExtensionSlots.ExtensionKey;
+import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
+import materia.sim.ui.MissionController;
+import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.sim.ui.SimulationControlSurface.SimulationFrameSummary;
+import nativekit.sim.SimulationFidelity;
+
+/** The host's simulation and the document it runs, read by the simulation and machining workbenches. */
+interface SimulationHostService {
+  public var simulation:SimulationControlSurface {
+    get;
+  }
+  /** The document in front; another one after a tab switch. */
+  public var machineDocument:MachineDocumentSurface {
+    get;
+  }
+  public var missionController:MissionController {
+    get;
+  }
+
+  /** The simulation frame shown now, or null before the first. */
+  public function framePresentation():Null<SimulationFrameSummary>;
+
+  /** Whether a geometry preview is open, which locks what else moves the scene. */
+  public function isGeometryPreviewOpen():Bool;
+
+  /** Whether the document is a single part, which has no sensors to edit. */
+  public function isPartDocument():Bool;
+
+  /** Whether the document is the built-in demo scene. */
+  public function isDemoDocument():Bool;
+}
+
+/** The host's side of the transport commands: simulation builds, geometry previews, and the Simulate mode. */
+interface SimulationTransportHost {
+  /** The level Preview runs. */
+  public var previewFidelity:SimulationFidelity {
+    get;
+  }
+  /** Play, pause, and scrubbing of the open geometry preview; null without one. */
+  public var previewTransport:Null<GeometryPreviewTransport> {
+    get;
+  }
+
+  public function isPreviewPlaying():Bool;
+
+  /** Why the document cannot be previewed at `level`, or null when it can. */
+  public function previewBlock(level:SimulationFidelity):Null<String>;
+
+  /** Whether the document or its sensors changed since the simulation was built. */
+  public function isSimulationPending():Bool;
+
+  /** Builds the simulation without blocking the editor, and runs `after` once it is ready. */
+  public function prepareSimulation(?after:() -> Void):Void;
+
+  public function enterSimulationMode():Void;
+
+  /** Ends the simulation or the preview and returns to where it was started from. */
+  public function stopSimulation():Void;
+
+  public function openGeometryPreview():Void;
+
+  /** Closes the geometry preview. `reason` tells the user why, when they did not ask for it themselves. */
+  public function closeGeometryPreview(?reason:String):Void;
+}
+
+/** Slots of `WorkbenchHost.extensions` holding the host's simulation services. */
+class SimulationHostServices {
+  public static final HOST = ExtensionKey<SimulationHostService>("simulation.host-service",
+    raw -> raw as? SimulationHostService);
+  public static final TRANSPORT = ExtensionKey<SimulationTransportHost>("simulation.transport-host",
+    raw -> raw as? SimulationTransportHost);
+}

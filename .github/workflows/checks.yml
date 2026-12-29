@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'robotics/robot/tools/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensor/**', 'robotics/vision/native/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'robotics/robot/tools/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'robotics/sensor/**', 'robotics/vision/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
       # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
@@ -151,14 +151,14 @@ jobs:
             robotics/motion/native/vendor/toppra \
             robotics/motion/native/vendor/eaik \
             core/kinematicskit/native/vendor/proxsuite \
-            sim/simkit/vendor/mujoco \
-            sim/simkit/vendor/mujoco-deps/ccd \
-            sim/simkit/vendor/mujoco-deps/lodepng \
-            sim/simkit/vendor/mujoco-deps/marchingcubecpp \
-            sim/simkit/vendor/mujoco-deps/miniz \
-            sim/simkit/vendor/mujoco-deps/qhull \
-            sim/simkit/vendor/mujoco-deps/tinyobjloader \
-            sim/simkit/vendor/mujoco-deps/tinyxml2 \
+            sim/sim/vendor/mujoco \
+            sim/sim/vendor/mujoco-deps/ccd \
+            sim/sim/vendor/mujoco-deps/lodepng \
+            sim/sim/vendor/mujoco-deps/marchingcubecpp \
+            sim/sim/vendor/mujoco-deps/miniz \
+            sim/sim/vendor/mujoco-deps/qhull \
+            sim/sim/vendor/mujoco-deps/tinyobjloader \
+            sim/sim/vendor/mujoco-deps/tinyxml2 \
             haxeon
           git -C robotics/motion/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
           git -C haxeon submodule update --init --depth 1 vendor/nativekit packages/animation/native/vendor/stb
@@ -230,9 +230,9 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DNK_BUILD_EXAMPLES=OFF
           cmake --build build/ci/scenekit --parallel "$(nproc)" --target scene/all scene_render/all scene_interaction/all
           ctest --test-dir build/ci/scenekit --output-on-failure --parallel "$(nproc)" -L '^scene$'
-      - name: Build and test simkit/sim_core
+      - name: Build and test sim/sim/sim_core
         run: |
-          cmake -S sim/simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S sim/sim -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF
@@ -242,9 +242,9 @@ jobs:
             nativekit_sim_core_exit_with_live_handles
           ctest --test-dir build/ci/simkit --output-on-failure --parallel "$(nproc)" \
             -R '^sim_'
-      - name: Build and test simkit/sim_mujoco
+      - name: Build and test sim/sim/sim_mujoco
         run: |
-          cmake -S sim/simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S sim/sim -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON
@@ -262,7 +262,7 @@ jobs:
           cmake_minimum_required(VERSION 3.21)
           project(ci_robotkit_simkit LANGUAGES C CXX)
           include(CTest)
-          add_subdirectory("${MATERIA_ROOT}/sim/simkit" simkit)
+          add_subdirectory("${MATERIA_ROOT}/sim/sim" simkit)
           add_subdirectory("${MATERIA_ROOT}/robotics/robot" robotkit)
           CMAKE
           cmake -S build/ci/robotkit-simkit-src -B build/ci/robotkit-simkit -G Ninja \
@@ -348,14 +348,14 @@ jobs:
               haxeon
               robotics/robot/vendor/mcap
               robotics/robot/vendor/lz4
-              sim/simkit/vendor/mujoco
-              sim/simkit/vendor/mujoco-deps/ccd
-              sim/simkit/vendor/mujoco-deps/lodepng
-              sim/simkit/vendor/mujoco-deps/marchingcubecpp
-              sim/simkit/vendor/mujoco-deps/miniz
-              sim/simkit/vendor/mujoco-deps/qhull
-              sim/simkit/vendor/mujoco-deps/tinyobjloader
-              sim/simkit/vendor/mujoco-deps/tinyxml2
+              sim/sim/vendor/mujoco
+              sim/sim/vendor/mujoco-deps/ccd
+              sim/sim/vendor/mujoco-deps/lodepng
+              sim/sim/vendor/mujoco-deps/marchingcubecpp
+              sim/sim/vendor/mujoco-deps/miniz
+              sim/sim/vendor/mujoco-deps/qhull
+              sim/sim/vendor/mujoco-deps/tinyobjloader
+              sim/sim/vendor/mujoco-deps/tinyxml2
     env:
       SAN_FLAGS: "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
       SAN_LINK_FLAGS: "-fsanitize=address,undefined"
@@ -387,7 +387,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'robotics/sensor/**') }}
+          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'core/scenekit/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'robotics/sensor/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-scene-sim-sensor-
       - name: Cache ccache (ASan+UBSan, mujoco)
@@ -395,7 +395,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/tools/**') }}
+          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'core/scenekit/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/tools/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-mujoco-
       # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
@@ -563,10 +563,10 @@ jobs:
           SUPP
           LSAN_OPTIONS="suppressions=/tmp/gtk_lsan.supp" \
             ctest --test-dir build/ci-asan/scenekit --output-on-failure --parallel "$(nproc)" -L '^scene$'
-      - name: Build and test simkit/sim_core (ASan+UBSan)
+      - name: Build and test sim/sim/sim_core (ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
-          cmake -S sim/simkit -B build/ci-asan/simkit -G Ninja \
+          cmake -S sim/sim -B build/ci-asan/simkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -589,7 +589,7 @@ jobs:
           cmake_minimum_required(VERSION 3.21)
           project(ci_robotkit_simkit LANGUAGES C CXX)
           include(CTest)
-          add_subdirectory("${MATERIA_ROOT}/sim/simkit" simkit)
+          add_subdirectory("${MATERIA_ROOT}/sim/sim" simkit)
           add_subdirectory("${MATERIA_ROOT}/robotics/robot" robotkit)
           CMAKE
           cmake -S build/ci-asan/robotkit-simkit-src -B build/ci-asan/robotkit-simkit -G Ninja \
@@ -628,17 +628,17 @@ jobs:
           LSAN_OPTIONS="suppressions=/tmp/gtk_lsan.supp" \
             ctest --test-dir build/ci-asan/sensorkit --output-on-failure --parallel "$(nproc)" \
               -R '^sensor_(core|wire|stream|sim|sim_exit_with_live_handles|render)$'
-      - name: Build and test simkit/sim_mujoco (ASan+UBSan)
+      - name: Build and test sim/sim/sim_mujoco (ASan+UBSan)
         if: matrix.shard == 'mujoco'
         run: |
           # Vendored MuJoCo passes NULL with length 0 to memcpy/memset in mju_copy/mju_zero/mju_copyInt.
           # Keep only C nonnull-attribute recoverable so the suppression matches those two files alone
           # while halt_on_error=1 still aborts on any other nonnull-attribute UB.
           cat > /tmp/mujoco_ubsan.supp <<'SUPP'
-          nonnull-attribute:sim/simkit/vendor/mujoco/src/engine/engine_util_blas.c
-          nonnull-attribute:sim/simkit/vendor/mujoco/src/engine/engine_util_misc.c
+          nonnull-attribute:sim/sim/vendor/mujoco/src/engine/engine_util_blas.c
+          nonnull-attribute:sim/sim/vendor/mujoco/src/engine/engine_util_misc.c
           SUPP
-          cmake -S sim/simkit -B build/ci-asan/simkit-mujoco -G Ninja \
+          cmake -S sim/sim -B build/ci-asan/simkit-mujoco -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -662,7 +662,7 @@ jobs:
           cmake_minimum_required(VERSION 3.21)
           project(ci_robotkit_simkit_mujoco LANGUAGES C CXX)
           include(CTest)
-          add_subdirectory("${MATERIA_ROOT}/sim/simkit" simkit)
+          add_subdirectory("${MATERIA_ROOT}/sim/sim" simkit)
           add_subdirectory("${MATERIA_ROOT}/robotics/robot" robotkit)
           CMAKE
           cmake -S build/ci-asan/robotkit-mujoco-src -B build/ci-asan/robotkit-mujoco -G Ninja \
@@ -978,7 +978,7 @@ jobs:
             manufacturing/machinekit/haxeon.scripts.toml
             robotics/process/tests/laser/haxeon.replay.toml
             robotics/robot/worldd/haxeon.toml
-            sim/animkit/viewer/haxeon.toml
+            sim/anim/viewer/haxeon.toml
             tools/humanoid/haxeon.toml
           )
           for manifest in "${manifests[@]}"; do
@@ -1066,20 +1066,20 @@ jobs:
       - name: Check out SimKit & MuJoCo submodules
         run: |
           git submodule update --init --depth 1 \
-            sim/simkit/vendor/mujoco \
-            sim/simkit/vendor/mujoco-deps/ccd \
-            sim/simkit/vendor/mujoco-deps/lodepng \
-            sim/simkit/vendor/mujoco-deps/marchingcubecpp \
-            sim/simkit/vendor/mujoco-deps/miniz \
-            sim/simkit/vendor/mujoco-deps/qhull \
-            sim/simkit/vendor/mujoco-deps/tinyobjloader \
-            sim/simkit/vendor/mujoco-deps/tinyxml2
+            sim/sim/vendor/mujoco \
+            sim/sim/vendor/mujoco-deps/ccd \
+            sim/sim/vendor/mujoco-deps/lodepng \
+            sim/sim/vendor/mujoco-deps/marchingcubecpp \
+            sim/sim/vendor/mujoco-deps/miniz \
+            sim/sim/vendor/mujoco-deps/qhull \
+            sim/sim/vendor/mujoco-deps/tinyobjloader \
+            sim/sim/vendor/mujoco-deps/tinyxml2
           git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol vendor/libuv vendor/llhttp
       - name: Cache ccache (simkit-assembly)
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-simkit-assembly-${{ hashFiles('.github/workflows/checks.yml', 'core/scenekit/CMakeLists.txt', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'sim/simkit/assembly/tests/native/CMakeLists.txt') }}
+          key: ccache-${{ runner.os }}-simkit-assembly-${{ hashFiles('.github/workflows/checks.yml', 'core/scenekit/CMakeLists.txt', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'sim/sim/assembly/tests/native/CMakeLists.txt') }}
           restore-keys: |
             ccache-${{ runner.os }}-simkit-assembly-
       - name: Install build tools and native dependencies
@@ -1093,7 +1093,7 @@ jobs:
           } >> "$GITHUB_ENV"
           CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
       - name: Run SimKit assembly bridge & 20-machine MuJoCo fleet tests
-        run: haxeon/scripts/haxeon run --project sim/simkit/assembly/tests/haxeon.toml
+        run: haxeon/scripts/haxeon run --project sim/sim/assembly/tests/haxeon.toml
       - name: Show ccache statistics
         if: always()
         run: ccache --show-stats

@@ -20,8 +20,8 @@ import materia.process.session.SimulationAssemblyParts;
 import materia.project.SceneArtifact;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
+import materia.sim.runtime.ProjectSessionBuildContext;
 import projectkit.scene.SceneObjectData;
-import simkit.runtime.ProjectSessionBuildContext;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -36,7 +36,7 @@ import std.fs.TempDir;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime)
+@:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(app.scene.EditorScene)
 @:access(materia.process.session.SimulatedTools)
 @:access(materia.robot.control.CellSignalBus)

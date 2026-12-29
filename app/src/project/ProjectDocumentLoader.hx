@@ -19,8 +19,8 @@ import materia.cad.ui.HxonPartProject;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.RobotMotionTrack;
-import simkit.blueprint.ui.ProjectSessionVariants;
-import simkit.ui.SensorConfiguration;
+import materia.sim.blueprint.ui.ProjectSessionVariants;
+import materia.sim.ui.SensorConfiguration;
 import std.document.DocumentVariant;
 
 /**
@@ -303,14 +303,14 @@ class ProjectDocumentLoader {
   }
 
   /** Declarative variants declared by the open `materia.project.hxon` design project. */
-  public static function availableVariants(project:Null<DesignProject>):Array<simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSummary> {
+  public static function availableVariants(project:Null<DesignProject>):Array<materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSummary> {
     if (project == null) return [];
-    final out:Array<simkit.blueprint.ui.ProjectVariantModel.ProjectVariantSummary> = [];
+    final out:Array<materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSummary> = [];
     for (variant in project.variants) {
       final rootId = variant.root ?? project.rootId;
       final docIds:Array<String> = [];
       final docKinds:Array<String> = [];
-      final attachments:Array<simkit.blueprint.ui.ProjectVariantModel.ProjectVariantAttachmentSummary> = [];
+      final attachments:Array<materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantAttachmentSummary> = [];
       for (docId in variant.documents) {
         final link = project.links.find(candidate -> candidate.id == docId);
         docIds.push(docId);

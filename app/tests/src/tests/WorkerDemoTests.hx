@@ -2,8 +2,8 @@ package tests;
 
 import app.EditorApp;
 import app.Present;
-import humankit.sim.HumanWorkerSignals;
-import humankit.sim.WorkforceSessionProvider;
+import materia.human.sim.HumanWorkerSignals;
+import materia.human.sim.WorkforceSessionProvider;
 
 /** Runs the saved worker document in the application's shared SimKit session. */
 class WorkerDemoTests {
@@ -204,7 +204,7 @@ class WorkerDemoTests {
       throw "Dangling zone remained selected";
     }
     try editor.scene.setWorkerData("worker-demo",
-      {asset: "sim/animkit/assets/props/wrench.glb", job: original.job, zones: original.zones}) catch (error:Exception)
+      {asset: "sim/anim/assets/props/wrench.glb", job: original.job, zones: original.zones}) catch (error:Exception)
       throw 'Bad asset edit failed: $error';
     final failedPreview = scene.snapshot();
     final failedPreviewNodes = failedPreview.nodeCount();
@@ -231,9 +231,9 @@ class WorkerDemoTests {
     editor.enableWorkerDemo();
     final found = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
     if (found == null) throw "No worker";
-    final worker:humankit.sim.HumanWorker = found;
+    final worker:materia.human.sim.HumanWorker = found;
     final body = worker.body;
-    final proxy = humankit.HumanBodyProxy.standard(body.character.pose, body.description);
+    final proxy = materia.human.HumanBodyProxy.standard(body.character.pose, body.description);
     // x, y, z centre and half extents of the example's rack and table.
     final boxes = [[0.9, -0.2, 1.01, 0.4, 0.4, 0.05], [2.4, 1.8, 1.01, 0.4, 0.4, 0.05]];
     final worst:Map<String, String> = Map();
@@ -438,7 +438,7 @@ class WorkerDemoTests {
 
   static function linkBounds():Void {
     final quarter = Math.sqrt(0.5);
-    final center = humankit.sim.RobotLinkBounds.worldCenter([1.0,
+    final center = materia.human.sim.RobotLinkBounds.worldCenter([1.0,
       2.0, 1.3], [0.0, 0.0, quarter, quarter], [
         0.45,
         0.0,

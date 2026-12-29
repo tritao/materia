@@ -51,13 +51,14 @@ import materia.robot.recording.ReplayRobot;
 import materia.robot.recording.RobotRecording;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.world.RobotWorld;
-import simkit.runtime.SimulationRuntime;
-import simkit.ui.SensorConfiguration;
+import materia.sim.runtime.SimulationRuntime;
+import materia.sim.ui.SensorConfiguration;
 import std.bytes.Bytes;
 import app.core.testing.UiQuery.PaintMark;
 import app.scene.GeneratedMeshes;
 
-@:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime) @:access(app.EditorApp) @:access(haxeon.ui
+@:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(app.simulation.ApplicationSimulation) @:access(materia.sim
+  .runtime.SimulationRuntime) @:access(app.EditorApp) @:access(haxeon.ui
   .core.RenderNode) class SceneEditingTests {
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
     for (candidate in properties) {

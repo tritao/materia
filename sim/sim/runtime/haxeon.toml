@@ -1,0 +1,38 @@
+rootPackage = "materia.sim.runtime"
+dependencies = [
+  "cadbridge",
+  "collisionkit",
+  "collisionkit-native",
+  "componentkit.extensions",
+  "machinekit-process",
+  "machinekit-process-foam",
+  "machinekit-process-pressbrake",
+  "machinekit-process-session",
+  "materia-cad",
+  "materia-human-sim",
+  "materia-jobs",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-process-foam",
+  "materia-process-screwdriving",
+  "materia-process-session",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-serial",
+  "materia-robot-sim",
+  "materia-sensor",
+  "materia-sim",
+  "materia-sim-blueprint",
+  "materialkit",
+  "projectkit",
+  "projectkit.scene",
+  "scenekit",
+  "spatialkit",
+  "toolpathkit",
+  "toolpathkit-motion",
+]
+
+[package]
+name = "materia-sim-runtime"
+friends = ["app-tests", "app-usability-tests", "editor-performance", "project-source-tests"]
