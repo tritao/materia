@@ -2,19 +2,20 @@ package app.persistence;
 
 import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
 import app.persistence.ProjectSceneRecord.ProjectSceneInstance;
-import materia.cad.scene.SketchDraftCodec;
+import materia.material.MaterialDef;
+import materia.material.MaterialLibrary;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;
 import materia.project.JsonText;
 import materia.project.RobotMotionTrack;
-import materia.material.MaterialDef;
-import materia.material.MaterialLibrary;
 import materia.project.scene.SceneObjectData;
+import materia.project.scene.SceneObjectValidator;
+import materia.project.scene.SceneObjectValidator.SceneDecodeContext;
 import materia.project.scene.ScriptOverrideRecord;
 import materia.project.scene.ScriptOwnershipRecord;
 import materia.project.scene.Sha256Digest;
-import materia.project.scene.WorkerObjectData;
+import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -45,22 +46,24 @@ typedef SceneEncodeOptions = {
 class SceneCodec {
   public static inline final FORMAT:String = "materia.scene";
   public static inline final VERSION:Int = 2;
-  static inline final STOCK_SIMULATION_KIND:String = "stock-simulation";
-  static inline final STOCK_SOURCE_EXTENSION_KEY:String = "materia.stock.source";
-  static inline final EXTRUSION_LIBRARY_KIND:String = "cad-extrusion-library";
+
+  /** The built-in object-kind validators used when callers omit `validators`. */
+  public static function defaultValidators():Array<SceneObjectValidator> return SceneObjectValidators.defaults();
 
   public static function encode(scene:SceneRecordSource,
       ?sensors:SensorRecordSource,
-      ?options:SceneEncodeOptions):String {
+      ?options:SceneEncodeOptions,
+      ?validators:ReadonlyArray<SceneObjectValidator>):String {
     final script = options?.script;
     final project = options?.project;
     final authoredObjects = options?.authoredObjects;
     final recipeDocument = options?.recipeDocument;
     final robotMotions = options?.robotMotions;
     final custom = options?.customMaterials ?? [];
+    final activeValidators = validators ?? SceneObjectValidators.defaults();
     MaterialLibrary.validateCustom(custom);
     final objects = script == null ? (authoredObjects ?? scene.recordsForSave()) : [];
-    final encodedObjects:Array<JsonValue> = [for (object in objects) encodeObject(object, custom)];
+    final encodedObjects:Array<JsonValue> = [for (object in objects) encodeObject(object, custom, activeValidators)];
     return Json.print(CanonicalJson.toJsonValue({
       format: FORMAT,
       version: VERSION,
@@ -77,8 +80,10 @@ class SceneCodec {
   }
 
   /** Serialize editor color fields as sparse material visuals. */
-  public static function encodeObject(object:SceneObjectData, ?customMaterials:Array<MaterialDef>):JsonValue {
+  public static function encodeObject(object:SceneObjectData, ?customMaterials:Array<MaterialDef>,
+      ?validators:ReadonlyArray<SceneObjectValidator>):JsonValue {
     final custom = customMaterials ?? [];
+    final activeValidators = validators ?? SceneObjectValidators.defaults();
     final finish = object.appearance == null ? "neutral" : object.appearance.finish;
     final id = object.materialId ?? (if (hasMaterial(finish, custom)) finish else "neutral");
     final material = resolveMaterial(id, custom);
@@ -109,14 +114,9 @@ class SceneCodec {
     if (meshSnapshot != null) fields.push(JsonField("meshSnapshot", JsonValue.Text(meshSnapshot)));
     final sketchDraft = object.sketchDraft;
     if (sketchDraft != null) fields.push(JsonField("sketchDraft", JsonValue.Text(sketchDraft)));
-    final worker = object.worker;
-    if (worker != null) {
-      fields.push(JsonField("worker", JsonValue.Object(JsonObject.of([
-        JsonField("asset", JsonValue.Text(worker.asset)),
-        JsonField("job", JsonValue.Text(worker.job)),
-        JsonField("zones", JsonValue.List([for (zone in worker.zones) JsonValue.Text(zone)]))
-      ]))));
-    }
+    final owner = findValidator(activeValidators, object.type);
+    final encodeHook = owner?.encode;
+    if (encodeHook != null) encodeHook(object, fields);
     final extensions = object.extensions;
     if (extensions != null) {
       final keys = [for (key in extensions.keys()) key];
@@ -452,17 +452,22 @@ class SceneCodec {
   }
 
   /** Validate the entire file before allocating native scene resources. */
-  public static function decode(text:String):Array<SceneObjectData> return decodeRoot(parse(text));
+  public static function decode(text:String,
+      ?validators:ReadonlyArray<SceneObjectValidator>):Array<SceneObjectData> return decodeRoot(parse(text),
+    validators);
 
-  public static function decodeRoot(root:Null<Any>):Array<SceneObjectData> {
+  public static function decodeRoot(root:Null<Any>,
+      ?validators:ReadonlyArray<SceneObjectValidator>):Array<SceneObjectData> {
     final rootObj = asObject(root);
     if (rootObj == null) throw "Scene document must be an object";
     final values = field(rootObj, "objects").asList();
     if (values == null) throw "Scene objects must be an array";
     if (values.length > 10000) throw "Scene documents support at most 10000 objects";
+    final activeValidators = validators ?? SceneObjectValidators.defaults();
+    final validatorByKind = indexValidators(activeValidators);
+    final context = SceneDecodeContext();
     final result:Array<SceneObjectData> = [];
     final ids:Map<String, Bool> = Map();
-    var sketchDraftCount = 0;
     final custom = decodeCustomMaterialsRoot(rootObj);
     for (entry in values) {
       final value = requireObject(entry, "objects");
@@ -470,11 +475,11 @@ class SceneCodec {
       if (id == "scene" || ids.exists(id)) throw "Duplicate or reserved object ID: " + id;
       ids.set(id, true);
       final kind = stringField(value, "type");
-      if (kind != "rectangle" && kind != "cad-plate" && kind != "cad-bracket"
-        && kind != "cad-step" && kind != "cad-part" && kind != "cad-preview" && kind != STOCK_SIMULATION_KIND
-        && kind != "human-worker" && kind != EXTRUSION_LIBRARY_KIND) {
+      final ownerIndex = validatorByKind.get(kind);
+      if (ownerIndex == null) {
         throw "Unsupported scene object type: " + kind;
       }
+      final validator = activeValidators[ownerIndex];
       final materialId = stringField(value, "materialId");
       final material = resolveMaterial(materialId, custom);
       final visualField = value.field("visualOverrides");
@@ -507,78 +512,18 @@ class SceneCodec {
       final visible = field(value, "visible").asBool();
       if (visible == null) throw "Object visibility must be a boolean";
       final visibleValue:Bool = visible;
-      final collisionEnabled = optionalBool(value, "collisionEnabled", visibleValue);
-      final dynamicBody = optionalBool(value, "dynamicBody", false);
-      final cadGraph = optionalText(value, "cadGraph");
-      final meshSnapshot = optionalText(value, "meshSnapshot");
-      final sketchDraft = optionalText(value, "sketchDraft");
-      var extensions = optionalExtensions(value);
-      final legacyJobPath = optionalText(value, "job_path");
-      if (legacyJobPath != null) {
-        if (kind != STOCK_SIMULATION_KIND || legacyJobPath.trim() == "" || containsNul(legacyJobPath))
-          throw "Invalid stock simulation job path";
-        final target = extensions ?? {
-          final created = Map<String, String>();
-          extensions = created;
-          created;
-        };
-        if (!target.exists(STOCK_SOURCE_EXTENSION_KEY)) target.set(STOCK_SOURCE_EXTENSION_KEY, legacyJobPath);
-      }
-      final stockSource = extensions?.get(STOCK_SOURCE_EXTENSION_KEY);
-      if (stockSource != null && (kind != STOCK_SIMULATION_KIND || stockSource.trim() == ""))
-        throw "Invalid stock simulation source";
-      var worker:Null<WorkerObjectData> = null;
-      if (kind == "human-worker") {
-        final source = field(value, "worker").asObject();
-        if (source == null) throw "Worker data must be an object";
-        final zonesRaw = field(source, "zones").asList();
-        if (zonesRaw == null) throw "Worker zones must be an array";
-        final zones:Array<String> = [];
-        for (zoneValue in zonesRaw) {
-          final zone = zoneValue.asText();
-          if (zone == null || zone == "") throw "Worker zone needs an object ID";
-          zones.push(zone);
-        }
-        worker = {asset: stringField(source, "asset"), job: stringField(source, "job"), zones: zones};
-      } else {
-        final workerField = value.field("worker");
-        if (workerField != null && !workerField.match(JsonValue.Null))
-          throw "Worker data belongs only to human-worker objects";
-      }
-      if ((kind == "cad-plate" || kind == "cad-bracket" || kind == "cad-step" || kind == "cad-part"
-        || kind == EXTRUSION_LIBRARY_KIND)
-        && cadGraph != null && cadGraph.byteLength() > 10000000) {
-        throw "CAD feature graph is too large";
-      }
-      if (kind == EXTRUSION_LIBRARY_KIND && cadGraph == null)
-        throw "Library part requires a recipe graph";
-      if (kind == "cad-preview" && (meshSnapshot == null
-        || meshSnapshot.byteLength() > 50000000)) {
-        throw "CAD preview object requires a bounded mesh snapshot";
-      }
-      if (kind != "cad-preview" && meshSnapshot != null) throw "Mesh snapshots are only valid on CAD preview objects";
-      if (sketchDraft != null) {
-        sketchDraftCount++;
-        if (sketchDraftCount > 1) throw "Scene documents can contain only one active sketch draft";
-        if (sketchDraft.byteLength() > 10000000 || (kind != "cad-plate"
-          && kind != "cad-bracket" && kind != "cad-step" && kind != "cad-part")) {
-          throw "Invalid sketch draft owner";
-        }
-        final draft = SketchDraftCodec.decode(sketchDraft);
-        if (draft.featureIndex < 0 && kind != "cad-part") throw "new sketch drafts require a generic CAD part";
-      }
-      result.push(SceneObjectData {
+      final record = SceneObjectData {
         id,
         label = stringField(value, "label"),
         type = kind,
         x = bounded(value, "x", -1000000, 1000000),
         y = bounded(value, "y", -1000000, 1000000),
-        z = kind == "human-worker" ? 0.0 : bounded(value, "z", -1000000, 1000000),
+        z = bounded(value, "z", -1000000, 1000000),
         width = bounded(value, "width", 0.000001, 1000000),
         height = bounded(value, "height", 0.000001, 1000000),
         depth = optionalBounded(value, "depth", 0.000001, 1000000, 0.1),
-        collisionEnabled = kind == "human-worker" ? false : collisionEnabled,
-        dynamicBody = kind == "human-worker" ? false : dynamicBody,
+        collisionEnabled = optionalBool(value, "collisionEnabled", visibleValue),
+        dynamicBody = optionalBool(value, "dynamicBody", false),
         mass = optionalBounded(value, "mass", 0.000001, 1000000, 1.0),
         red = color[0],
         green = color[1],
@@ -587,22 +532,47 @@ class SceneCodec {
         materialId,
         visible = visibleValue,
         hiddenBy = optionalTextArray(value, "hiddenBy", 256),
-        rotation = kind == "human-worker" ? workerYawRotation(optionalRotation(value)) : optionalRotation(value),
-        cadGraph,
-        meshSnapshot,
-        sketchDraft,
-        worker,
-        extensions
-      });
+        rotation = optionalRotation(value),
+        cadGraph = optionalText(value, "cadGraph"),
+        meshSnapshot = optionalText(value, "meshSnapshot"),
+        sketchDraft = optionalText(value, "sketchDraft"),
+        extensions = optionalExtensions(value)
+      };
+      final decodeHook = validator.decode;
+      if (decodeHook != null) decodeHook(value, record, context);
+      for (index in 0...activeValidators.length) {
+        if (index != ownerIndex) {
+          final rejectForeign = activeValidators[index].rejectForeign;
+          if (rejectForeign != null) rejectForeign(value, record, context);
+        }
+      }
+      result.push(record);
     }
     return result;
   }
 
-  static function workerYawRotation(rotation:Null<Array<Float>>):Null<Array<Float>> {
-    if (rotation == null) return null;
-    final yaw = Math.atan2(2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
-      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
-    return [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
+  static function indexValidators(validators:ReadonlyArray<SceneObjectValidator>):Map<String, Int> {
+    final byKind = Map<String, Int>();
+    for (index in 0...validators.length) {
+      final validator = validators[index];
+      if (validator.kinds.length == 0) throw "Scene object validator must declare at least one kind";
+      for (kind in validator.kinds) {
+        if (kind.trim() == "" || containsNul(kind)) throw "Invalid scene object validator kind: " + kind;
+        if (byKind.exists(kind)) throw "Duplicate scene object validator for type: " + kind;
+        byKind.set(kind, index);
+      }
+    }
+    return byKind;
+  }
+
+  static function findValidator(validators:ReadonlyArray<SceneObjectValidator>,
+      kind:String):Null<SceneObjectValidator> {
+    for (validator in validators) {
+      for (owned in validator.kinds) {
+        if (owned == kind) return validator;
+      }
+    }
+    return null;
   }
 
   static function requireObject(value:JsonValue, name:String):JsonObject {
@@ -611,12 +581,12 @@ class SceneCodec {
     return obj;
   }
 
-  static function field(value:JsonObject, name:String):JsonValue {
+  internal static function field(value:JsonObject, name:String):JsonValue {
     final data = value.field(name);
     if (data == null) throw "Missing scene field: " + name;
     return data;
   }
-  static function stringField(value:JsonObject, name:String):String {
+  internal static function stringField(value:JsonObject, name:String):String {
     final result = field(value, name).asText();
     if (result == null) throw "Scene field must be text: " + name;
     if (result.trim() == ""
@@ -653,7 +623,7 @@ class SceneCodec {
     if (result == null) throw 'Scene field must be boolean: $name';
     return result;
   }
-  static function optionalText(value:JsonObject, name:String):Null<String> {
+  internal static function optionalText(value:JsonObject, name:String):Null<String> {
     final raw = value.field(name);
     if (raw == null || raw.match(JsonValue.Null)) return null;
     final result = raw.asText();

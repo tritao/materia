@@ -4,6 +4,7 @@ import app.Present;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.PerspectiveCamera;
 import app.persistence.SceneCodec;
+import app.persistence.SceneObjectValidators;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.scene.EditorScene;
@@ -11,8 +12,18 @@ import app.viewport.PerspectiveSceneDrag;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.scene.SketchDraftCodec;
+import materia.cad.sketch.ConstrainedSketch;
+import materia.cad.sketch.SolverSettings;
+import materia.project.scene.SceneObjectData;
+import materia.project.scene.SceneObjectValidator;
 import materia.sim.ui.SensorConfiguration;
 import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 class SceneDocumentTests {
   public static function main():Void {
@@ -94,46 +105,45 @@ class SceneDocumentTests {
 
       final parsed = Json.parse(encoded).unwrap().asObject();
       if (parsed == null) throw "expected JSON object";
-      function withField(obj:std.json.JsonObject, name:String, value:std.json.JsonValue):std.json.JsonObject {
+      function withField(obj:JsonObject, name:String, value:JsonValue):JsonObject {
         final fields = [for (f in obj) if (f.name != name) f];
-        fields.push(std.json.JsonField(name, value));
-        return std.json.JsonObject.of(fields);
+        fields.push(JsonField(name, value));
+        return JsonObject.of(fields);
       }
-      function withObjects(rootObj:std.json.JsonObject,
-          list:Array<std.json.JsonValue>):std.json.JsonObject return withField(rootObj, "objects",
-        std.json.JsonValue.List(list));
+      function withObjects(rootObj:JsonObject, list:Array<JsonValue>):JsonObject return withField(rootObj, "objects",
+        JsonValue.List(list));
       final records = parsed.array("objects");
       if (records == null) throw "expected scene objects";
       final objs = records.copy();
       var obj0 = objs[0].asObject();
       final obj1 = objs[1].asObject();
       if (obj0 == null || obj1 == null) throw "expected object entries";
-      obj0 = withField(withField(obj0, "id", std.json.JsonValue.Text("part/custom-id")), "label",
-        std.json.JsonValue.Text("Custom part"));
-      objs[0] = std.json.JsonValue.Object(obj0);
+      obj0 = withField(withField(obj0, "id", JsonValue.Text("part/custom-id")), "label",
+        JsonValue.Text("Custom part"));
+      objs[0] = JsonValue.Object(obj0);
       final record = withObjects(parsed, objs);
-      final loaded = EditorScene(SceneCodec.decode(Json.print(std.json.JsonValue.Object(record))));
+      final loaded = EditorScene(SceneCodec.decode(Json.print(JsonValue.Object(record))));
       check(loaded.items()[0].id == "part/custom-id", "document IDs survive native scene reconstruction");
       check(loaded.items()[0].label == "Custom part", "object names restored");
       loaded.dispose();
       rejects(() -> {
-        SceneCodec.decode(Json.print(std.json.JsonValue.Object(withField(record, "version",
-          std.json.JsonValue.Integer(std.Int64.ofInt(99))))));
+        SceneCodec.decode(Json.print(JsonValue.Object(withField(record, "version",
+          JsonValue.Integer(std.Int64.ofInt(99))))));
       }, "unsupported version rejected");
       final dupObjs = objs.copy();
-      dupObjs[1] = std.json.JsonValue.Object(withField(obj1, "id", std.json.JsonValue.Text("part/custom-id")));
+      dupObjs[1] = JsonValue.Object(withField(obj1, "id", JsonValue.Text("part/custom-id")));
       rejects(() -> {
-        SceneCodec.decode(Json.print(std.json.JsonValue.Object(withObjects(record, dupObjs))));
+        SceneCodec.decode(Json.print(JsonValue.Object(withObjects(record, dupObjs))));
       }, "duplicate IDs rejected");
       final negObjs = objs.copy();
-      negObjs[0] = std.json.JsonValue.Object(withField(obj0, "width", std.json.JsonValue.Number(-1)));
+      negObjs[0] = JsonValue.Object(withField(obj0, "width", JsonValue.Number(-1)));
       rejects(() -> {
-        SceneCodec.decode(Json.print(std.json.JsonValue.Object(withObjects(record, negObjs))));
+        SceneCodec.decode(Json.print(JsonValue.Object(withObjects(record, negObjs))));
       }, "negative dimensions rejected");
       final badVisObjs = objs.copy();
-      badVisObjs[0] = std.json.JsonValue.Object(withField(obj0, "visible", std.json.JsonValue.Text("yes")));
+      badVisObjs[0] = JsonValue.Object(withField(obj0, "visible", JsonValue.Text("yes")));
       rejects(() -> {
-        SceneCodec.decode(Json.print(std.json.JsonValue.Object(withObjects(record, badVisObjs))));
+        SceneCodec.decode(Json.print(JsonValue.Object(withObjects(record, badVisObjs))));
       }, "wrong field types rejected");
       rejects(() -> {
         SceneCodec.decode("null");
@@ -334,6 +344,7 @@ class SceneDocumentTests {
       rejects(() -> {
         SceneFileDialogs.localPath("file:///tmp/%00");
       }, "NUL URI rejected");
+      testPluggableObjectValidators();
       session.dispose();
       std.fs.Files.delete(first).unwrap();
       std.fs.Files.delete(second).unwrap();
@@ -345,5 +356,197 @@ class SceneDocumentTests {
       session.dispose();
       throw error;
     }
+  }
+
+  static function rejectsWith(action:() -> Void, expectedFragment:String, message:String):Void {
+    var actual:Null<String> = null;
+    try action() catch (error:Exception) actual = '$error';
+    check(actual != null && actual.contains(expectedFragment),
+      '$message (expected "$expectedFragment", got ${actual ?? "no error"})');
+  }
+
+  static function makeRecord(id:String, type:String):SceneObjectData return SceneObjectData {
+    id,
+    label = id,
+    type,
+    x = 0.0,
+    y = 0.0,
+    z = 0.0,
+    width = 1.0,
+    height = 1.0,
+    depth = 0.1,
+    collisionEnabled = true,
+    dynamicBody = false,
+    mass = 1.0,
+    red = 0.5,
+    green = 0.5,
+    blue = 0.5,
+    visible = true
+  };
+
+  static function testPluggableObjectValidators():Void {
+    final panelExtensionKey = "custom.panel.material";
+    final panelValidator:SceneObjectValidator = {kinds: ["custom-panel"],
+      decode: (raw, record, _ctx) -> {
+        final legacyGrade = raw.string("panel_grade");
+        if (legacyGrade != null && record.extension(panelExtensionKey) == null) {
+          record.setExtension(panelExtensionKey, legacyGrade.trim());
+        }
+        final material = record.extension(panelExtensionKey);
+        if (material == null || material.trim() == "") {
+          throw "Custom panel requires custom.panel.material";
+        }
+        record.setExtension(panelExtensionKey, material.trim());
+        record.z = 0.0;
+      },
+        rejectForeign: (_raw, record, _ctx) -> {
+      if (record.extension(panelExtensionKey) != null) {
+        throw "custom.panel.material belongs only to custom-panel objects";
+      }
+    },
+      encode: (record, fields) -> {
+      final material = record.extension(panelExtensionKey);
+      if (material != null) fields.push(JsonField("panel_grade", JsonValue.Text(material)));
+    }
+    };
+    final extended = SceneObjectValidators.withExtra([panelValidator]);
+
+    // Custom pluggable kind round-trips through encode/decode without modifying SceneCodec.
+    final panel = makeRecord("panel-1", "custom-panel");
+    panel.z = 2.5;
+    panel.setExtension(panelExtensionKey, "  birch-18mm  ");
+    final encodedPanel = SceneCodec.encode({recordsForSave: () -> [panel]}, null, null, extended);
+    check(encodedPanel.contains('"panel_grade"'), "custom validator encode hook emits kind-specific JSON field");
+    final decodedPanel = SceneCodec.decode(encodedPanel, extended);
+    check(decodedPanel.length == 1 && decodedPanel[0].type == "custom-panel"
+      && decodedPanel[0].extension(panelExtensionKey) == "birch-18mm" && decodedPanel[0].z == 0.0,
+      "custom pluggable kind decodes, validates, and normalizes cleanly");
+
+    // Without the custom validator, SceneCodec rejects the custom kind as unsupported.
+    rejectsWith(() -> SceneCodec.decode(encodedPanel), "Unsupported scene object type: custom-panel",
+      "unregistered custom kind rejected by default validators");
+
+    // Unknown object kind still throws the exact unsupported-type error.
+    final mystery = makeRecord("mystery-1", "mystery-widget");
+    final encodedMystery = SceneCodec.encode({recordsForSave: () -> [mystery]});
+    rejectsWith(() -> SceneCodec.decode(encodedMystery), "Unsupported scene object type: mystery-widget",
+      "unknown object kind rejected");
+
+    // Custom validator rejects invalid payload on its own kind and rejects foreign ownership on rectangles.
+    final invalidPanel = makeRecord("panel-bad", "custom-panel");
+    final encodedInvalidPanel = SceneCodec.encode({recordsForSave: () -> [invalidPanel]}, null, null, extended);
+    rejectsWith(() -> SceneCodec.decode(encodedInvalidPanel, extended),
+      "Custom panel requires custom.panel.material",
+      "custom validator rejects missing required extension");
+    final foreignPanelExt = makeRecord("rect-bad", "rectangle");
+    foreignPanelExt.setExtension(panelExtensionKey, "birch-18mm");
+    final encodedForeignExt = SceneCodec.encode({recordsForSave: () -> [foreignPanelExt]});
+    rejectsWith(() -> SceneCodec.decode(encodedForeignExt, extended),
+      "custom.panel.material belongs only to custom-panel objects",
+      "custom validator rejectForeign blocks extension on rectangle");
+
+    // Validator registry rejects empty and duplicate kind declarations.
+    rejectsWith(() -> SceneCodec.decode(encodedPanel, [{kinds: []}]),
+      "Scene object validator must declare at least one kind",
+      "empty validator kinds rejected");
+    rejectsWith(() -> SceneCodec.decode(encodedPanel,
+      SceneObjectValidators.withExtra([SceneObjectValidators.rectangle()])),
+      "Duplicate scene object validator for type: rectangle",
+      "duplicate validator kind rejected");
+
+    // Built-in human-worker validator normalizes z, physics flags, and pure yaw rotation, and rejects foreign worker data.
+    final workerRecord = makeRecord("worker-norm", "human-worker");
+    workerRecord.z = 3.2;
+    workerRecord.collisionEnabled = true;
+    workerRecord.dynamicBody = true;
+    // Combined pitch + yaw quaternion; validator must strip pitch and keep pure Z yaw.
+    final halfPitch = 0.25;
+    final halfYaw = 0.4;
+    final qx = Math.sin(halfPitch) * Math.cos(halfYaw);
+    final qy = Math.sin(halfPitch) * Math.sin(halfYaw);
+    final qz = Math.cos(halfPitch) * Math.sin(halfYaw);
+    final qw = Math.cos(halfPitch) * Math.cos(halfYaw);
+    workerRecord.rotation = [qx, qy, qz, qw];
+    workerRecord.worker = {
+      asset: "sim/anim/assets/quaternius/worker-ual.glb",
+      job: '{"version":1,"loop":false,"steps":[]}',
+      zones: ["zone-a"]
+    };
+    final encodedWorker = SceneCodec.encode({recordsForSave: () -> [workerRecord]});
+    final decodedWorker = SceneCodec.decode(encodedWorker);
+    final restoredWorker = decodedWorker[0];
+    final restoredRot = restoredWorker.rotation;
+    final restoredWorkerData = restoredWorker.worker;
+    check(restoredWorker.z == 0.0 && !restoredWorker.collisionEnabled && !restoredWorker.dynamicBody
+      && restoredWorkerData != null && restoredWorkerData.zones.length == 1
+      && restoredRot != null && restoredRot[0] == 0.0 && restoredRot[1] == 0.0,
+      "human-worker validator normalizes floor height, physics flags, and yaw-only rotation");
+
+    // Injecting "worker" field onto a rectangle is rejected by humanWorker().rejectForeign.
+    final rectBase = makeRecord("rect-with-worker", "rectangle");
+    final rectRoot = Json.parse(SceneCodec.encode({recordsForSave: () -> [rectBase]})).unwrap().asObject();
+    if (rectRoot == null) throw "Expected rectangle JSON root";
+    final rectObjs = rectRoot.array("objects");
+    final rectObj = rectObjs == null ? null : rectObjs[0].asObject();
+    if (rectObj == null) throw "Expected rectangle JSON object";
+    final withWorkerFields = [for (f in rectObj) f];
+    withWorkerFields.push(JsonField("worker", JsonValue.Object(JsonObject.of([
+      JsonField("asset", JsonValue.Text("a.glb")),
+      JsonField("job", JsonValue.Text("{}")),
+      JsonField("zones", JsonValue.List([]))
+    ]))));
+    final rootWithBadWorker = [for (f in rectRoot) if (f.name != "objects") f];
+    rootWithBadWorker.push(JsonField("objects", JsonValue.List([JsonValue.Object(JsonObject.of(withWorkerFields))])));
+    rejectsWith(() -> SceneCodec.decode(Json.print(JsonValue.Object(JsonObject.of(rootWithBadWorker)))),
+      "Worker data belongs only to human-worker objects",
+      "worker field rejected on non-worker object");
+
+    // Built-in cad-preview, cad-extrusion-library, and cad-* sketchDraft validators.
+    final preview = makeRecord("preview-1", "cad-preview");
+    preview.meshSnapshot = "mesh-bytes";
+    check(SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [preview]}))[0].meshSnapshot == "mesh-bytes",
+      "cad-preview round-trips with bounded meshSnapshot");
+    final badPreview = makeRecord("preview-empty", "cad-preview");
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [badPreview]})),
+      "CAD preview object requires a bounded mesh snapshot",
+      "cad-preview without meshSnapshot rejected");
+    final rectWithMesh = makeRecord("rect-mesh", "rectangle");
+    rectWithMesh.meshSnapshot = "mesh-bytes";
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [rectWithMesh]})),
+      "Mesh snapshots are only valid on CAD preview objects",
+      "meshSnapshot on rectangle rejected");
+
+    final libNoGraph = makeRecord("lib-no-graph", "cad-extrusion-library");
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [libNoGraph]})),
+      "Library part requires a recipe graph",
+      "cad-extrusion-library without cadGraph rejected");
+    final libWithGraph = makeRecord("lib-ok", "cad-extrusion-library");
+    libWithGraph.cadGraph = "{}";
+    check(SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [libWithGraph]}))[0].cadGraph == "{}",
+      "cad-extrusion-library with cadGraph decodes");
+
+    final sketch = ConstrainedSketch(Plane(Vector(0.0, 0.0, 0.0), Vector(1.0, 0.0, 0.0), Vector(0.0, 0.0, 1.0)),
+      "mm", SolverSettings());
+    final newDraft = SketchDraftCodec.encode(sketch, -1);
+    final editDraft = SketchDraftCodec.encode(sketch, 0);
+    final cadPart = makeRecord("part-1", "cad-part");
+    cadPart.sketchDraft = newDraft;
+    check(SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [cadPart]}))[0].sketchDraft == newDraft,
+      "cad-part accepts new sketchDraft");
+    final cadPlateBad = makeRecord("plate-bad", "cad-plate");
+    cadPlateBad.sketchDraft = newDraft;
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [cadPlateBad]})),
+      "new sketch drafts require a generic CAD part",
+      "cad-plate rejects new sketchDraft with negative featureIndex");
+    final rectDraft = makeRecord("rect-draft", "rectangle");
+    rectDraft.sketchDraft = editDraft;
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [rectDraft]})),
+      "Invalid sketch draft owner",
+      "rectangle rejects sketchDraft");
+    final cadPartTwo = makeRecord("part-2", "cad-part");
+    cadPartTwo.sketchDraft = editDraft;
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [cadPart, cadPartTwo]})),
+      "Scene documents can contain only one active sketch draft",
+      "multiple active sketch drafts in one document rejected");
   }
 }
