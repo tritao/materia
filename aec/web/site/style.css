@@ -209,8 +209,26 @@ body {
 .mw-file-grid {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin-top: 8px;
+}
+
+.mw-select {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-family: var(--sans);
+  cursor: pointer;
+}
+
+.mw-select:hover,
+.mw-select:focus {
+  border-color: var(--accent);
+  outline: none;
 }
 
 .btn {

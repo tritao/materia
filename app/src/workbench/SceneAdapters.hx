@@ -93,9 +93,18 @@ class SceneStockAdapter extends ForwardingSceneRenderHost implements StockSimula
   }
 
   public function canCreate():Bool return scene.canCreate();
-  public function createStockSimulation(?jobPath:String):Bool
+  public function createStockSimulation(?jobPath:String,
+      ?size:{width:Float, height:Float, depth:Float}, ?label:String):Bool
     return scene.model.createDefault(scene, StockSimulationKind.KIND, "stock", "Create stock simulation",
-      record -> record.jobPath = jobPath);
+      record -> {
+        record.jobPath = jobPath;
+        if (size != null) {
+          record.width = size.width;
+          record.height = size.height;
+          record.depth = size.depth;
+        }
+        if (label != null && label != "") record.label = label;
+      });
   public function setStockSimulationPosition(id:String, position:Int):Void
     StockSimulationRenderContributor.setPosition(this, id, position);
   public function setStockSimulationColouring(id:String, mode:String):Void

@@ -1,6 +1,5 @@
 package materia.machine.ui;
 
-import materia.machine.ui.StockSimulationKind.StockSceneSurfaces;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
@@ -17,9 +16,12 @@ import materia.cabinetry.PanelCnc.SheetCncProgram;
 import materia.cabinetry.PanelNesting.NestedSheet;
 import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.process.cnc.StockSimulationSession.StockSimulationVerification;
+import materia.machine.ui.StockSimulationKind.StockSceneSurfaces;
 import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
+import materia.machine.ui.StockSimulationKind.StockSimulationStore;
+import std.text.Numbers;
 
-/** Result of generating and 3D-verifying one nested cabinetry CNC sheet via StockKit. */
+/** Result of generating and 3D-verifying one nested cabinetry CNC sheet via `materia.stock`. */
 struct CabinetryCncSheetCheck {
   public final sheet:NestedSheet;
   public final program:SheetCncProgram;
@@ -29,8 +31,8 @@ struct CabinetryCncSheetCheck {
 
 /**
  * Bridges BIM cabinetry millwork (`BuildingMillwork` + `PanelCnc`) into the desktop editor's
- * 3D StockKit simulation and `CamJobToolpathOverlay` ribbons without pulling native StockKit
- * into pure-data `cabinetrykit` or Wasm-GC `materia.bim.ui`.
+ * 3D `materia.stock` simulation and `CamJobToolpathOverlay` ribbons without pulling native
+ * `materia-stock` into pure-data `materia-cabinetry` or Wasm-GC `materia.bim.ui`.
  */
 class CabinetryCncExtension implements EditorExtension {
   public static inline final COMMAND_PREVIEW = "aec.preview-millwork-cnc";
@@ -55,26 +57,29 @@ class CabinetryCncExtension implements EditorExtension {
       final arch = architecture();
       final scene = stockScene();
       if (arch == null || scene == null) return;
-      final preview = switch buildFirstSheetPreview(arch.plan) {
+      final preview = switch buildPreviewAndVerifyAll(arch.plan) {
         case Ok(value): value;
         case Err(reason):
           host.reportFailure("Millwork CNC: " + reason);
           return;
       };
-      var owned:Null<StockSimulationSession> = preview.session;
-      defer owned?.dispose();
+      final sheet = preview.previewCheck.sheet;
+      final size = {
+        width: preview.session.width,
+        height: preview.session.height,
+        depth: preview.session.depth
+      };
+      final label = 'Millwork Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm)';
+      final store = scene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
+      store.offerStandalone(preview.session);
+      defer store.withdrawStandalone();
+      var created = false;
       host.runSceneEdit("Could not open 3D cabinetry CNC preview", () -> {
-        if (!scene.createStockSimulation()) return false;
-        final createdId = scene.selectedId;
-        if (createdId == "") return false;
-        final handoff = owned;
-        if (handoff == null) return false;
-        owned = null;
-        StockSimulationRenderContributor.attach(scene, createdId, handoff);
-        return true;
+        created = scene.createStockSimulation(null, size, label);
+        return created;
       });
-      if (owned == null) {
-        host.log(preview.check.summary);
+      if (created) {
+        host.log(preview.summary);
         host.invalidateView();
       }
     }, null, () -> !host.isDocumentBlocked() && architecture() != null && host.canEditObjects()
@@ -97,7 +102,63 @@ class CabinetryCncExtension implements EditorExtension {
       return Err("No nested millwork sheets found in this building");
     if (sheetIndex < 0 || sheetIndex >= nesting.sheets.length)
       return Err('Sheet index $sheetIndex out of range (0..${nesting.sheets.length - 1})');
-    final sheet = nesting.sheets[sheetIndex];
+    return verifySheet(nesting.sheets[sheetIndex], profile, spacing);
+  }
+
+  /**
+   * Analyze millwork for `plan`, 3D-verify every nested sheet via `materia.stock`, and keep the
+   * live `StockSimulationSession` for `previewIndex` (defaulting to Sheet 1) ready for 3D display.
+   * Caller owns and must dispose the returned `session`.
+   */
+  public static function buildPreviewAndVerifyAll(plan:Plan, previewIndex:Int = 0,
+      ?profile:RouterProfile, ?spacing:Float):Result<{
+        checks:Array<CabinetryCncSheetCheck>,
+        previewCheck:CabinetryCncSheetCheck,
+        session:StockSimulationSession,
+        summary:String
+      }, String> {
+    final report = BuildingMillwork.analyze(plan);
+    final nesting = report.nesting;
+    if (nesting == null || nesting.sheets.length == 0)
+      return Err("No nested millwork sheets found in this building");
+    if (previewIndex < 0 || previewIndex >= nesting.sheets.length)
+      return Err('Sheet index $previewIndex out of range (0..${nesting.sheets.length - 1})');
+
+    final checks:Array<CabinetryCncSheetCheck> = [];
+    var previewCheck:Null<CabinetryCncSheetCheck> = null;
+    var previewSession:Null<StockSimulationSession> = null;
+    defer previewSession?.dispose();
+
+    for (i in 0...nesting.sheets.length) {
+      final built = try verifySheet(nesting.sheets[i], profile, spacing);
+      checks.push(built.check);
+      if (i == previewIndex) {
+        previewCheck = built.check;
+        previewSession = built.session;
+      } else {
+        built.session.dispose();
+      }
+    }
+
+    final keptCheck = previewCheck;
+    final keptSession = previewSession;
+    if (keptCheck == null || keptSession == null)
+      return Err("Internal error: preview sheet was not built");
+    previewSession = null;
+
+    final summary = formatMultiSheetSummary(checks, keptCheck);
+    return Ok({
+      checks: checks,
+      previewCheck: keptCheck,
+      session: keptSession,
+      summary: summary
+    });
+  }
+
+  static function verifySheet(sheet:NestedSheet, ?profile:RouterProfile, ?spacing:Float):Result<{
+    check:CabinetryCncSheetCheck,
+    session:StockSimulationSession
+  }, String> {
     final prog = PanelCnc.generateSheet(sheet, profile);
     final targetMesh = PanelCnc.targetPanelMesh(sheet);
     final session = try StockSimulationSession.fromToolpathProgram(prog.program, spacing, {
@@ -109,10 +170,40 @@ class CabinetryCncExtension implements EditorExtension {
     final summary = 'Millwork CNC Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm): '
       + '${prog.summary.panelCount} panels, ${prog.summary.cutoutCount} cutouts, '
       + '${verification.moveCount} moves, ${verification.rapidContacts} rapid contacts, '
-      + '${verification.collisions} collisions, ${verification.deepestGougeMm} mm max gouge — $status';
+      + '${verification.collisions} collisions, ${Numbers.fixed(verification.deepestGougeMm, 3)} mm max gouge — $status';
     return Ok({
       check: CabinetryCncSheetCheck(sheet, prog, verification, summary),
       session: session
     });
+  }
+
+  static function formatMultiSheetSummary(checks:Array<CabinetryCncSheetCheck>,
+      previewCheck:CabinetryCncSheetCheck):String {
+    if (checks.length == 1) return checks[0].summary;
+    var passedCount = 0;
+    var totalPanels = 0;
+    var totalCutouts = 0;
+    var totalMoves = 0;
+    var totalRapidContacts = 0;
+    var totalCollisions = 0;
+    var maxGougeMm = 0.0;
+    for (check in checks) {
+      if (check.verification.passed) passedCount++;
+      totalPanels += check.program.summary.panelCount;
+      totalCutouts += check.program.summary.cutoutCount;
+      totalMoves += check.verification.moveCount;
+      totalRapidContacts += check.verification.rapidContacts;
+      totalCollisions += check.verification.collisions;
+      if (check.verification.deepestGougeMm > maxGougeMm) maxGougeMm = check.verification.deepestGougeMm;
+    }
+    final status = passedCount == checks.length ? "PASS" : "CHECK";
+    final lines:Array<String> = [
+      'Millwork CNC (${checks.length} sheets, previewing Sheet ${previewCheck.sheet.sheetIndex}): '
+        + '$passedCount/${checks.length} passed, $totalPanels panels, $totalCutouts cutouts, '
+        + '$totalMoves moves, $totalRapidContacts rapid contacts, $totalCollisions collisions, '
+        + '${Numbers.fixed(maxGougeMm, 3)} mm max gouge — $status'
+    ];
+    for (check in checks) lines.push("  " + check.summary);
+    return lines.join("\n");
   }
 }

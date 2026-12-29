@@ -58,8 +58,8 @@ class SceneModel {
     final data = records();
     final id = allocateId(owner, prefix);
     final record = owner.objectKinds.require(kind).createDefaultRecord(id);
-    record.x = clearX(data, record);
     if (configure != null) configure(record);
+    record.x = clearX(data, record);
     data.push(record);
     if (!changeObjects(owner, label, data, id)) return false;
     final created = onCreated;

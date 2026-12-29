@@ -295,16 +295,16 @@ class BuildingMillwork {
     return PanelCnc.generateAll(nesting, profile);
   }
 
-  /** Deterministic CNC sheet program summary CSV (metrics, pass count, estimated time, warnings). */
+  /** Deterministic CNC sheet program summary CSV (metrics, cutout count, pass count, estimated time, warnings). */
   public static function cncSummaryCsv(programs:Array<SheetCncProgram>):String {
     final out = StringBuilder();
-    out.append("sheet_index,filename,material,thickness_mm,dialect,panel_count,pass_count,cut_length_mm,"
-      + "rapid_length_mm,estimated_minutes,warnings\n");
+    out.append("sheet_index,filename,material,thickness_mm,dialect,panel_count,cutout_count,pass_count,"
+      + "cut_length_mm,rapid_length_mm,estimated_minutes,warnings\n");
     for (prog in programs) {
       final s = prog.summary;
       final warnText = s.warnings.join(" | ");
       out.append('${s.sheetIndex},${csvCell(prog.filename)},${csvCell(s.material)},${formatNumber(s.thicknessMm)},'
-        + '${csvCell(s.dialect)},${s.panelCount},${s.passCount},${Numbers.fixed(s.cutLengthMm, 2)},'
+        + '${csvCell(s.dialect)},${s.panelCount},${s.cutoutCount},${s.passCount},${Numbers.fixed(s.cutLengthMm, 2)},'
         + '${Numbers.fixed(s.rapidLengthMm, 2)},${Numbers.fixed(s.estimatedMinutes, 2)},${csvCell(warnText)}\n');
     }
     return out.toString();

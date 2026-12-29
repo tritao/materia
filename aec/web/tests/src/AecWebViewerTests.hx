@@ -446,6 +446,26 @@ class AecWebViewerTests {
     Expect.that(mwFiles.exists(f -> getString(asObject(f), "name") == "mep-audit.csv"));
     Expect.that(mwFiles.exists(f -> getString(asObject(f), "name").endsWith(".dxf")));
 
+    // 3b. Optional CNC G-code dialect appends cnc/cnc-summary.csv (with cutout_count) and per-sheet .nc programs.
+    final mwGrbl =
+      asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2","cncDialect":"grbl"}'));
+    Expect.that(getBool(mwGrbl, "ok"), 'exportMillwork grbl failed: ${mwGrbl.string("error") ?? ""}');
+    Expect.equal(getString(mwGrbl, "cncDialect"), "grbl");
+    final mwGrblFiles = asList(mwGrbl.field("files") ?? Null);
+    Expect.equal(mwGrblFiles.length, mwFiles.length + 1 + getInt(mwGrbl, "sheetCount"));
+    final cncSummary = mwGrblFiles.find(f -> getString(asObject(f), "name") == "cnc/cnc-summary.csv");
+    Expect.that(cncSummary != null, "Expected cnc/cnc-summary.csv in GRBL millwork export");
+    final cncSummaryText = getString(asObject(cncSummary ?? Null), "content");
+    Expect.that(cncSummaryText.startsWith("sheet_index,filename,material,thickness_mm,dialect,panel_count,cutout_count,pass_count,"));
+    Expect.that(cncSummaryText.contains(",grbl,"));
+    final firstNc = mwGrblFiles.find(f -> getString(asObject(f), "name").endsWith(".nc"));
+    Expect.that(firstNc != null, "Expected at least one .nc G-code file");
+    Expect.that(getString(asObject(firstNc ?? Null), "content").contains("G21 G90 G17 G61"));
+
+    final mwBadDialect =
+      asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2","cncDialect":"bogus"}'));
+    Expect.that(!getBool(mwBadDialect, "ok"), "Expected invalid cncDialect to fail exportMillwork");
+
     // 4. Client-side PKZIP handover bundle op for building and site.
     final bundleRes = asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"housing-t2"}'));
     Expect.that(getBool(bundleRes, "ok"), 'exportBundle failed: ${bundleRes.string("error") ?? ""}');

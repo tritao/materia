@@ -368,8 +368,12 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.equal(grblFiles.length, baseFiles.length + 1 + sheets);
   final summaryFile = grblFiles.find(f -> f.name == "cnc/cnc-summary.csv")
     ?? throw Exception("Missing cnc/cnc-summary.csv");
-  Expect.that(summaryFile.content.startsWith("sheet_index,filename,material,thickness_mm,dialect,"));
+  Expect.that(summaryFile.content
+    .startsWith("sheet_index,filename,material,thickness_mm,dialect,panel_count,cutout_count,pass_count,"));
   Expect.that(summaryFile.content.contains(",grbl,"));
+  final summaryLines = summaryFile.content.trim().split("\n");
+  Expect.equal(summaryLines.length, 1 + sheets);
+  Expect.equal(summaryLines[1].split(",").length, 12);
   final grblNcFiles = [for (f in grblFiles) if (f.name.startsWith("cnc/") && f.name.endsWith(".nc")) f];
   Expect.equal(grblNcFiles.length, sheets);
   for (nc in grblNcFiles) {

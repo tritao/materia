@@ -21,8 +21,9 @@ import materia.project.scene.SceneObjectData;
 interface StockSimulationSceneSurface extends SceneRenderHost {
   /** Whether the scene takes another object. */
   public function canCreate():Bool;
-  /** Adds a stock simulation, of the `.job.hxon` at `jobPath` or of the built-in demo. */
-  public function createStockSimulation(?jobPath:String):Bool;
+  /** Adds a stock simulation, of the `.job.hxon` at `jobPath` or of the built-in demo (or offered standalone session). */
+  public function createStockSimulation(?jobPath:String,
+      ?size:{width:Float, height:Float, depth:Float}, ?label:String):Bool;
   public function setStockSimulationPosition(id:String, position:Int):Void;
   public function setStockSimulationColouring(id:String, mode:String):Void;
 }
@@ -39,6 +40,8 @@ class StockSimulationStore implements std.Disposable {
   final sources:Map<String, String> = Map();
   /** Sessions already loaded from a job, by its path, waiting for their object to be made. */
   final offered:Map<String, StockSimulationSession> = Map();
+  /** One standalone custom-program session (e.g. nested cabinetry sheet) waiting for its object to be made. */
+  var offeredStandalone:Null<StockSimulationSession> = null;
 
   public function new() {}
 
@@ -49,6 +52,8 @@ class StockSimulationStore implements std.Disposable {
     sessions.clear();
     for (session in offered) session.dispose();
     offered.clear();
+    offeredStandalone?.dispose();
+    offeredStandalone = null;
     sources.clear();
   }
 
@@ -72,9 +77,21 @@ class StockSimulationStore implements std.Disposable {
     offered.remove(jobPath);
   }
 
+  /** Takes `session` over until the next standalone stock-simulation object is created. */
+  public function offerStandalone(session:StockSimulationSession):Void {
+    offeredStandalone?.dispose();
+    offeredStandalone = session;
+  }
+
+  /** Disposes any unclaimed standalone session offered by `offerStandalone`. */
+  public function withdrawStandalone():Void {
+    offeredStandalone?.dispose();
+    offeredStandalone = null;
+  }
+
   /**
     Object `id`'s simulation. With a `jobPath`, `load` reads it; when it gives
-    none, the object shows the demo until its path or size changes.
+    none, the object shows an offered standalone session or the demo until its path or size changes.
    **/
   @:borrowed public function getOrCreate(id:String, width:Float, height:Float, depth:Float, ?jobPath:String,
       ?load:(String) -> Null<StockSimulationSession>):StockSimulationSession {
@@ -88,6 +105,9 @@ class StockSimulationStore implements std.Disposable {
       created = offered.get(jobPath);
       offered.remove(jobPath);
       if (created == null && load != null) created = load(jobPath);
+    } else if (offeredStandalone != null) {
+      created = offeredStandalone;
+      offeredStandalone = null;
     }
     final session = created ?? StockSimulationSession(width, height, depth);
     existing?.dispose();
