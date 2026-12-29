@@ -1,7 +1,6 @@
 entry = "MateriaMcpMain"
 dependencies = [
   "haxeon-document",
-  "haxeon-gpu",
   "haxeon-mcp",
   "materia-arch",
   "materia-arch-commands",

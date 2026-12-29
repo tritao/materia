@@ -145,8 +145,9 @@ class ArchitectureInspector {
     else if (name == "cassettePattern" || name == "cassetteSpacing" || name == "ventGap")
       state.create(materia.arch.Authoring.cassetteOption(state.plan, id, name, scalar));
     else if (materia.arch.Authoring.fasteningFields.contains(name)
-      || materia.arch.Authoring.bracingFields.contains(name))
+      || materia.arch.Authoring.bracingFields.contains(name)) {
       state.create(materia.arch.Authoring.fastening(state.plan, id, name, scalar));
+    }
     else if (materia.arch.Authoring.isEarthworkOption(name) || materia.arch.Authoring.isRaftOption(name)
       || materia.arch.Authoring
       .isPadOption(name) || name == "padFootings" || name == "bearing" || materia.arch.Authoring.isStripOption(name)) {

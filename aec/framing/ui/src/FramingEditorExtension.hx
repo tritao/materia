@@ -10,7 +10,7 @@ class FramingEditorExtension implements EditorExtension {
   public function new() {}
 
   public function manifest():EditorExtensionManifest
-    return EditorExtensionManifest("framingkit.ui", displayName: "Steel framing", dependsOn: ["bimkit.ui"]);
+    return EditorExtensionManifest("materia.framing.ui", displayName: "Steel framing", dependsOn: ["materia.bim.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
     return bundle.withOwnerWorkbenches(owner -> owner is ArchitectureSession ? [LgsWorkbench(owner)] : []);

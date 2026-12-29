@@ -49,13 +49,13 @@ typedef CharacterPreviewOptions = {
  * snapshot runs, and transient `CharacterPreview` lifecycle stored in `WorkbenchHost.extensions`.
  */
 class HumanLaunchContributor implements LaunchContributor {
-  public static inline final ID = "humankit.launch";
+  public static inline final ID = "materia.human.launch";
   public static inline final WORKER_RACK_TO_TABLE = "app/examples/worker-rack-to-table.materia";
   public static inline final WORKER_GALLERY = "app/examples/worker-gallery.materia";
 
-  public static final SIMULATION_KEY = ExtensionKey<HumanSimulationHost>("humankit.simulation-host",
+  public static final SIMULATION_KEY = ExtensionKey<HumanSimulationHost>("materia.human.simulation-host",
     raw -> raw as? HumanSimulationHost);
-  public static final PREVIEW_KEY = ExtensionKey<CharacterPreviewSlot>("humankit.character-preview",
+  public static final PREVIEW_KEY = ExtensionKey<CharacterPreviewSlot>("materia.human.character-preview",
     raw -> raw as? CharacterPreviewSlot);
 
   public function new() {}

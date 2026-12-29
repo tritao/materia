@@ -24,8 +24,8 @@ class MachineEditorExtension implements EditorExtension {
   public function new() {}
 
   public function manifest():EditorExtensionManifest
-    return EditorExtensionManifest("machinekit.ui", displayName: "Machining",
-      dependsOn: ["cadkit.ui", "simkit.blueprint.ui"]);
+    return EditorExtensionManifest("materia.machine.ui", displayName: "Machining",
+      dependsOn: ["materia.cad.ui", "materia.sim.blueprint.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("cnc",
     contributed -> CncWorkbench.create(contributed))
@@ -72,8 +72,8 @@ class EnclosureGuardEditorExtension implements EditorExtension {
   public function new() {}
 
   public function manifest():EditorExtensionManifest
-    return EditorExtensionManifest("machinekit.ui.enclosure-guard", displayName: "Enclosure guard",
-      dependsOn: ["machinekit.ui", "simkit.ui"]);
+    return EditorExtensionManifest("materia.machine.ui.enclosure-guard", displayName: "Enclosure guard",
+      dependsOn: ["materia.machine.ui", "materia.sim.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
     return bundle.withWorkbenchContribution("simulation",

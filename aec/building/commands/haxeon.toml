@@ -5,6 +5,7 @@ dependencies = [
   "haxeon-mcp",
   "materia-arch",
   "materia-bim",
+  "materia-bim-core",
   "materia-building",
   "materia-drawing",
   "materia-framing",

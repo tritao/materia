@@ -14,7 +14,7 @@ class HumanEditorExtension implements EditorExtension {
   public function new() {}
 
   public function manifest():EditorExtensionManifest
-    return EditorExtensionManifest("humankit.ui", displayName: "Workers", dependsOn: ["simkit.ui"]);
+    return EditorExtensionManifest("materia.human.ui", displayName: "Workers", dependsOn: ["materia.sim.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withWorkbenchContribution("simulation",
     () -> WorkbenchContribution(commandIds: [

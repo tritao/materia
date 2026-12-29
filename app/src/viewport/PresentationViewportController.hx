@@ -19,8 +19,6 @@ import materia.project.scene.PresentationCopies;
 
 /** Presentation viewport wiring, saved views, explode offset editing, and illustrative step authoring. */
 class PresentationViewportController {
-  @:processWide("always empty: the answer without collisions, which its readers only list")
-  static final NoCollisionPairs:Array<SceneCollisionPair> = [];
   /** A new object that would look smaller than this is framed. */
   static inline final MIN_CREATED_PIXELS:Float = 48.0;
 
@@ -116,7 +114,7 @@ class PresentationViewportController {
    */
   public static function editingCollisions(app:EditorApp):Array<SceneCollisionPair> {
     final sim = app.simState;
-    final integrityPairs = app.activeDomain()?.integrityCollisionPairs(app.session) ?? NoCollisionPairs;
+    final integrityPairs = app.activeDomain()?.integrityCollisionPairs(app.session) ?? [];
     if (!app.collisionsVisible) {
       sim.collisionSummary = null;
       return integrityPairs;

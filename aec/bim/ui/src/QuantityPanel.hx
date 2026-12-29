@@ -761,9 +761,12 @@ class QuantityPanel {
         [Keyed("use", TextField(state.roomUse, v -> state.roomUse = v, box, "Room use", placeholder: "Use")),
         Keyed("apply", Button("Apply", null, () -> {
           if (!editor.create(materia.arch.RoomDetails.edit(plan, row.id, state.roomName, state.roomNumber,
-            state.roomUse)))
+            state.roomUse))) {
             state.status = editor.message;
-          else state.selectRoom(state.roomId);
+          }
+          else {
+            state.selectRoom(state.roomId);
+          }
         }, !pending && state.roomName.trim() != "" && state.roomUse.trim() != ""
           && (state.roomName.trim() != row.name || state.roomNumber.trim() != plan.roomNumber(row.id)
           || state.roomUse.trim() != row.use))),

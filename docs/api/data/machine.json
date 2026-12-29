@@ -71859,7 +71859,7 @@
      "name": "ExtrusionCommands",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/ExtrusionCommands.hx",
-     "doc": "Extrusion library, mounting, frame-editing, and Motedis catalog commands owned by `machinekit.ui`.",
+     "doc": "Extrusion library, mounting, frame-editing, and Motedis catalog commands owned by `materia.machine.ui`.",
      "fields": [
       {
        "name": "register",

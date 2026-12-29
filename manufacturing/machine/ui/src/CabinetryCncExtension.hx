@@ -1,4 +1,4 @@
-package app.workbench;
+package materia.machine.ui;
 
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
@@ -17,7 +17,6 @@ import materia.cabinetry.PanelNesting.NestedSheet;
 import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.process.cnc.StockSimulationSession.StockSimulationVerification;
 import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
-import materia.machine.ui.StockSimulationRenderContributor;
 
 /** Result of generating and 3D-verifying one nested cabinetry CNC sheet via StockKit. */
 struct CabinetryCncSheetCheck {
@@ -30,7 +29,7 @@ struct CabinetryCncSheetCheck {
 /**
  * Bridges BIM cabinetry millwork (`BuildingMillwork` + `PanelCnc`) into the desktop editor's
  * 3D StockKit simulation and `CamJobToolpathOverlay` ribbons without pulling native StockKit
- * into pure-data `cabinetrykit` or Wasm-GC `bimkit.ui`.
+ * into pure-data `cabinetrykit` or Wasm-GC `materia.bim.ui`.
  */
 class CabinetryCncExtension implements EditorExtension {
   public static inline final COMMAND_PREVIEW = "aec.preview-millwork-cnc";
@@ -39,11 +38,11 @@ class CabinetryCncExtension implements EditorExtension {
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("app.cabinetry-cnc", displayName: "Cabinetry CNC preview",
-      dependsOn: ["bimkit.ui", "machinekit.ui"]);
+      dependsOn: ["materia.bim.ui", "materia.machine.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
     return bundle.withWorkbenchContribution("bim", () -> WorkbenchContribution(commandIds: [COMMAND_PREVIEW],
-      registerCommands: registerCommands));
+      registerCommands:));
 
   static function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
     function architecture():Null<ArchitectureSession>

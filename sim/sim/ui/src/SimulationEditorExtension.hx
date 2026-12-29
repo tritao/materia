@@ -9,7 +9,7 @@ class SimulationEditorExtension implements EditorExtension {
   public function new() {}
 
   public function manifest():EditorExtensionManifest
-    return EditorExtensionManifest("simkit.ui", displayName: "Simulation");
+    return EditorExtensionManifest("materia.sim.ui", displayName: "Simulation");
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("simulation",
     contributed -> SimulationWorkbench.create(contributed))

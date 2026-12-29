@@ -42,7 +42,7 @@ interface WorkerSceneSurface extends WorkerTargetBounds {
 
 /** Scene-scoped registry of idle worker visuals and failed asset paths, disposed with `scene.extensions`. */
 class WorkerVisualStore implements std.Disposable {
-  public static final SCENE_KEY = ExtensionKey<WorkerVisualStore>("humankit.worker-visuals",
+  public static final SCENE_KEY = ExtensionKey<WorkerVisualStore>("materia.human.worker-visuals",
     raw -> raw as? WorkerVisualStore);
 
   public final visuals:Map<String, WorkerVisual> = Map();

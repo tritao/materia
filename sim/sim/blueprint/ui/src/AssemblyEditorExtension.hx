@@ -13,7 +13,7 @@ class AssemblyEditorExtension implements EditorExtension {
   public function new() {}
 
   public function manifest():EditorExtensionManifest
-    return EditorExtensionManifest("simkit.blueprint.ui", displayName: "Assembly", dependsOn: ["cadkit.ui"]);
+    return EditorExtensionManifest("materia.sim.blueprint.ui", displayName: "Assembly", dependsOn: ["materia.cad.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("assembly",
     contributed -> AssemblyWorkbench.create(contributed))

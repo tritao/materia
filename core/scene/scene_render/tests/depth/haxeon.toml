@@ -2,7 +2,6 @@ entry = "DepthCaptureTests"
 sourceRoots = ["."]
 dependencies = [
   "haxeon-gpu",
-  "haxeon-platform",
   "materia-collision",
   "materia-collision-native",
   "materia-motion",

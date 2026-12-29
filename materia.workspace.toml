@@ -35,10 +35,10 @@ enable = [
   "unused-parameter",
 ]
 # Rules of `strict` that .github/workflows/format.yml runs in steps of their own, but for `missing-import`, which it does not run.
+# They stay out of the default `haxeon lint` to keep it quick: CI scopes them to the sources each can pass on.
 disable = [
   "integer-text",
   "missing-import",
-  "object-initializer",
   "throw-non-exception",
   "unbound-local",
   "unreachable",
@@ -251,14 +251,6 @@ redundant-package-dirs = true
 kebab-case-package-names = true
 redundant-defaults = true
 
-[lint.allow]
-# These run with the Haxeon of the revisions they audit, which has no short forms.
-redundant-defaults = ["app/plans/assembly-audit"]
-# Intentionally mixed-layout packages.
-redundant-package-dirs = [
-  "sim/human/sim",
-]
-
 [lint.allowUndeclaredDependencies]
 # Test and example harnesses exercise transitive types across workspace kits.
 "**/tests" = ["*"]
@@ -283,12 +275,10 @@ no-allow-escape = [
 no-unwrap = [
   "**/tests/**",
   "**/examples/**",
-  "app/plans/**",
 ]
 no-checked-cast = [
   "**/tests/**",
   "**/examples/**",
-  "app/plans/**",
 ]
 shared-mutable-static = [
   "**/tests/**",
@@ -296,7 +286,6 @@ shared-mutable-static = [
   # Sources no [[projects]] entry reaches: the rule types a workspace's projects, and these alone, without their packages.
   "**/benchmarks/**",
   "**/studies/**",
-  "app/plans/**",
   "app/scripted/**",
   "core/scene/scene_interaction/bindings/**",
   "core/scene/scene_interaction/gizmo/uikit/**",

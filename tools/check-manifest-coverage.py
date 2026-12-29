@@ -22,7 +22,6 @@ IGNORED_PREFIXES = ('haxeon/', 'exosuit/', 'third_party/', 'vendor/')
 MANIFEST_NAME = re.compile(r'(?:^|/)haxeon(?:\.[^/]+)?\.toml$')
 
 EXEMPT = {
-    'app/plans/assembly-audit/aec/prototype/tests/haxeon.toml': 'historical assembly-audit design probe',
     'app/tests/fixtures/pin-plate/haxeon.toml': 'fixture compiled dynamically by app/tests',
     'app/tests/fixtures/project-variants/haxeon.toml': 'fixture compiled dynamically by app/tests',
     'app/tests/provider-fixture/haxeon.toml': 'fixture compiled dynamically by app/tests',

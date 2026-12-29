@@ -376,9 +376,15 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
     final i0 = mesh.indices[i] * 3;
     final i1 = mesh.indices[i + 1] * 3;
     final i2 = mesh.indices[i + 2] * 3;
-    final ax = mesh.positions[i0], ay = mesh.positions[i0 + 1], az = mesh.positions[i0 + 2];
-    final bx = mesh.positions[i1], by = mesh.positions[i1 + 1], bz = mesh.positions[i1 + 2];
-    final cx = mesh.positions[i2], cy = mesh.positions[i2 + 1], cz = mesh.positions[i2 + 2];
+    final ax = mesh.positions[i0];
+    final ay = mesh.positions[i0 + 1];
+    final az = mesh.positions[i0 + 2];
+    final bx = mesh.positions[i1];
+    final by = mesh.positions[i1 + 1];
+    final bz = mesh.positions[i1 + 2];
+    final cx = mesh.positions[i2];
+    final cy = mesh.positions[i2 + 1];
+    final cz = mesh.positions[i2 + 2];
     signedVol6 += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
     i += 3;
   }

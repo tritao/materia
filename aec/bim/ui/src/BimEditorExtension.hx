@@ -9,7 +9,8 @@ import materia.bim.ui.IfcDocumentDomain.IfcFileOpener;
 class BimEditorExtension implements EditorExtension {
   public function new() {}
 
-  public function manifest():EditorExtensionManifest return EditorExtensionManifest("bimkit.ui", displayName: "BIM");
+  public function manifest():EditorExtensionManifest return EditorExtensionManifest("materia.bim.ui",
+    displayName: "BIM");
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("bim",
     contributed -> BimWorkbench.create(contributed))

@@ -1,6 +1,6 @@
 package app.core.testing;
 
-import app.core.hxon.HxonCodeFont;
+import app.core.ui.HxonCodeFont;
 import haxeon.ui.FontCollection;
 import materia.project.scene.RepositoryFiles;
 import std.thread.Once;

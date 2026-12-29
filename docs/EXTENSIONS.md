@@ -34,7 +34,7 @@ class HumanEditorExtension implements EditorExtension {
   public function new() {}
 
   public function manifest():EditorExtensionManifest
-    return EditorExtensionManifest("humankit.ui", dependsOn: ["simkit.ui"]);
+    return EditorExtensionManifest("materia.human.ui", dependsOn: ["materia.sim.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
     return bundle.withRenderContributor(() -> HumanWorkerRenderContributor())
@@ -57,7 +57,7 @@ The editor (`app/`) keeps its shell (`Main.hx`, `EditorSessionManager`, `EditorC
    - Each built-in workbench (`CadWorkbench`, `SketchWorkbench`, `AssemblyWorkbench`, `CncWorkbench`, `SimulationWorkbench`, `BimWorkbench`) lives in its own UI kit.
    - Host services reach a workbench through typed slots of `WorkbenchHost.extensions`, so a plugin workbench gets them the same way as a built-in one:
      - `HostServices` (`app-core`) has the shared shell services: `PANELS`, `PROJECT_BROWSER`, `PLAN_TOOL`, `VIEWPORT`, `INSPECTOR`, and `CATALOG`.
-     - A UI kit declares the keys of services that name its own types: `CadHostServices.HOST` (`materia-cad-ui`), `BlueprintHostServices.HOST` (`materia.sim.blueprint.ui`), `SimulationHostServices.HOST` and `.TRANSPORT` (`materia.sim.ui`), and `CncHostServices.HOST` (`machinekit.ui`).
+     - A UI kit declares the keys of services that name its own types: `CadHostServices.HOST` (`materia-cad-ui`), `BlueprintHostServices.HOST` (`materia.sim.blueprint.ui`), `SimulationHostServices.HOST` and `.TRANSPORT` (`materia.sim.ui`), and `CncHostServices.HOST` (`materia.machine.ui`).
      - The editor registers all of them once, in `app/src/workbench/EditorHostServices.hx`. Read a slot with `host.extensions.get(KEY)` and handle null: another host may not offer the service.
 2. **Document Domains (`app/src/editor/EditorDomain.hx`, `EditorDomainRegistry.hx`):**
    - Document-level modes (`ArchitectureDomain`, `BlueprintDomain`, plus plugins via `EditorDomainRegistry.registerFactory`) own document-specific hierarchy providers, layout sync, Escape/Delete behavior, commands, status-bar labels, tab icons, More-menu export commands, collision integrity overlays, and save permissions.

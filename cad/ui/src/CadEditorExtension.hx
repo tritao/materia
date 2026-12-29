@@ -13,7 +13,8 @@ import materia.cad.ui.SectionPlaneViewport.SectionPlaneInput;
 class CadEditorExtension implements EditorExtension {
   public function new() {}
 
-  public function manifest():EditorExtensionManifest return EditorExtensionManifest("cadkit.ui", displayName: "CAD");
+  public function manifest():EditorExtensionManifest return EditorExtensionManifest("materia.cad.ui",
+    displayName: "CAD");
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("cad",
     contributed -> CadWorkbench.create(contributed))

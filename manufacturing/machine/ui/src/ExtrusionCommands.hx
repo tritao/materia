@@ -6,7 +6,7 @@ import haxeon.ui.core.CommandRegistry;
 import materia.machine.extrusion.ExtrusionAccessory;
 import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 
-/** Extrusion library, mounting, frame-editing, and Motedis catalog commands owned by `machinekit.ui`. */
+/** Extrusion library, mounting, frame-editing, and Motedis catalog commands owned by `materia.machine.ui`. */
 class ExtrusionCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
     if (host is ExtrusionPanelHost) registerOnHost(commands, host);

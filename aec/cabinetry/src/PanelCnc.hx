@@ -652,14 +652,12 @@ class PanelCnc {
     final indices:Array<Int> = [];
     final cx = sheet.boardLengthMm * 0.5;
     final cy = sheet.boardWidthMm * 0.5;
-    final halfT = sheet.thicknessMm * 0.5;
-    final z0 = -halfT / 1000.0;
-    final z1 = halfT / 1000.0;
+    final halfZ = sheet.thicknessMm * 0.5 / 1000.0;
 
     for (panel in sheet.placements) {
       if (panel.cutouts.length == 0) {
-        appendOutwardBox(positions, indices, (panel.x - cx) / 1000.0, (panel.y - cy) / 1000.0, z0,
-          (panel.x + panel.width - cx) / 1000.0, (panel.y + panel.height - cy) / 1000.0, z1);
+        appendOutwardBox(positions, indices, (panel.x - cx) / 1000.0, (panel.y - cy) / 1000.0,
+          (panel.x + panel.width - cx) / 1000.0, (panel.y + panel.height - cy) / 1000.0, halfZ);
         continue;
       }
       final xs:Array<Float> = [0.0, panel.width];
@@ -695,8 +693,8 @@ class PanelCnc {
             }
           }
           if (!insideCutout) {
-            appendOutwardBox(positions, indices, (panel.x + x0 - cx) / 1000.0, (panel.y + y0 - cy) / 1000.0, z0,
-              (panel.x + x1 - cx) / 1000.0, (panel.y + y1 - cy) / 1000.0, z1);
+            appendOutwardBox(positions, indices, (panel.x + x0 - cx) / 1000.0, (panel.y + y0 - cy) / 1000.0,
+              (panel.x + x1 - cx) / 1000.0, (panel.y + y1 - cy) / 1000.0, halfZ);
           }
         }
       }
@@ -714,8 +712,10 @@ class PanelCnc {
     return out;
   }
 
-  static function appendOutwardBox(positions:Array<Float>, indices:Array<Int>, minX:Float, minY:Float, minZ:Float,
-      maxX:Float, maxY:Float, maxZ:Float):Void {
+  static function appendOutwardBox(positions:Array<Float>, indices:Array<Int>, minX:Float, minY:Float,
+      maxX:Float, maxY:Float, halfZ:Float):Void {
+    final minZ = -halfZ;
+    final maxZ = halfZ;
     final base = (positions.length / 3).toInt();
     final verts = [
       minX, minY, minZ,

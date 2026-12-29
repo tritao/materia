@@ -13,7 +13,7 @@ import nativekit.scene.NodeId;
  * authored `human-worker` scene nodes.
  */
 class HumanWorkerRenderContributor implements SceneRenderContributor {
-  public static inline final ID = "humankit.worker-visuals";
+  public static inline final ID = "materia.human.worker-visuals";
 
   public function new() {}
 

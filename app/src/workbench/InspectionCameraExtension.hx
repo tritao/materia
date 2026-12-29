@@ -28,7 +28,7 @@ class InspectionCameraExtension implements EditorExtension {
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("app.inspection-camera", displayName: "Inspection camera",
-      dependsOn: ["simkit.ui"]);
+      dependsOn: ["materia.sim.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
     return bundle.withWorkbenchContribution("simulation", () -> WorkbenchContribution(panels: [

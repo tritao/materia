@@ -1,4 +1,4 @@
-package app.core.hxon;
+package app.core.ui;
 
 import haxeon.canvas.FontCollection.FontFamily;
 import haxeon.ui.FontCollection;

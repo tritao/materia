@@ -100,8 +100,9 @@ class ControllerWiring {
       sourceSensors.set(source.sensor, true);
       final port = flat.member(source.instanceId).port(source.portName);
       if (port.kind != materia.machine.component.PortKind.Signal
-        || port.role != materia.machine.component.PortRole.Supply)
+        || port.role != materia.machine.component.PortRole.Supply) {
         throw 'Joint switch "${source.sensor}" has no signal output at "${source.instanceId}/${source.portName}"';
+      }
       var cabinet:Null<String> = null;
       for (wire in flat.connections) {
         if (wire.fromInstance == source.instanceId && wire.fromPort == source.portName

@@ -17,6 +17,7 @@ dependencies = [
   "materia-drawing-ui",
   "materia-material",
   "materia-project",
+  "materia-project-authoring",
   "materia-project-drawing",
   "materia-project-scene",
   "materia-scene",

@@ -16,7 +16,7 @@ class HobberEditorExtension implements EditorExtension {
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("hobber.ui", displayName: "Flexspline hobber",
-      dependsOn: ["machinekit.ui", "simkit.ui"]);
+      dependsOn: ["materia.machine.ui", "materia.sim.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withWorkbenchContribution("cnc",
     () -> WorkbenchContribution(capabilities: [

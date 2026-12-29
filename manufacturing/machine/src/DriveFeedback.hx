@@ -136,8 +136,9 @@ class DriveFeedback {
       throw 'Source "${record.instanceId}/${record.portName}" does not supply a declared joint switch "${record.sensor}"';
     final port = flat.member(record.instanceId).port(record.portName);
     if (port.kind != materia.machine.component.PortKind.Signal
-      || port.role != materia.machine.component.PortRole.Supply)
+      || port.role != materia.machine.component.PortRole.Supply) {
       throw 'Joint switch "${record.sensor}" needs a signal output at "${record.instanceId}/${record.portName}"';
+    }
     for (existing in flat.switchSources) {
       if (existing.sensor == record.sensor) throw 'Joint switch "${record.sensor}" has multiple physical sources';
       if (existing.instanceId == record.instanceId && existing.portName == record.portName)

@@ -3706,7 +3706,7 @@
     {
      "name": "CharacterPreview",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/CharacterPreview.hx",
+     "file": "sim/human/sim/src/CharacterPreview.hx",
      "implements": [
       "SessionParticipant"
      ],
@@ -3771,7 +3771,7 @@
     {
      "name": "HumanActor",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/HumanActor.hx",
+     "file": "sim/human/sim/src/HumanActor.hx",
      "implements": [
       "Disposable"
      ],
@@ -3812,7 +3812,7 @@
     {
      "name": "HumanWorker",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/HumanWorker.hx",
+     "file": "sim/human/sim/src/HumanWorker.hx",
      "implements": [
       "Disposable"
      ],
@@ -3981,7 +3981,7 @@
     {
      "name": "HumanWorkerSignals",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/HumanWorkerSignals.hx",
+     "file": "sim/human/sim/src/HumanWorkerSignals.hx",
      "doc": "Safety sample from one completed simulation tick. Distances are metres.",
      "fields": [
       {
@@ -4012,7 +4012,7 @@
     {
      "name": "HumanWorkforce",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/HumanWorkforce.hx",
+     "file": "sim/human/sim/src/HumanWorkforce.hx",
      "implements": [
       "SessionMember",
       "SessionOwnerThread"
@@ -4101,7 +4101,7 @@
     {
      "name": "HumanZone",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/HumanZone.hx",
+     "file": "sim/human/sim/src/HumanZone.hx",
      "doc": "A floor polygon in session world metres.",
      "fields": [
       {
@@ -4131,7 +4131,7 @@
     {
      "name": "RobotLinkBounds",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/RobotLinkBounds.hx",
+     "file": "sim/human/sim/src/RobotLinkBounds.hx",
      "doc": "Bounding spheres for a robot model's authored link collision shapes.",
      "fields": [
       {
@@ -4198,7 +4198,7 @@
     {
      "name": "WorkerVisual",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/WorkerVisual.hx",
+     "file": "sim/human/sim/src/WorkerVisual.hx",
      "doc": "Idle skinned character attached beneath an authored worker's transform.",
      "fields": [
       {
@@ -4233,7 +4233,7 @@
     {
      "name": "WorkforceEntry",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/HumanWorkforce.hx",
+     "file": "sim/human/sim/src/HumanWorkforce.hx",
      "doc": "One worker with the character and asset it animates; the worker is set once it is built.",
      "fields": [
       {
@@ -4269,7 +4269,7 @@
     {
      "name": "WorkforceRobots",
      "kind": "typedef",
-     "file": "sim/human/sim/src/materia/human/sim/HumanWorkforce.hx",
+     "file": "sim/human/sim/src/HumanWorkforce.hx",
      "fields": [
       {
        "name": "ids",
@@ -4292,7 +4292,7 @@
     {
      "name": "WorkforceScene",
      "kind": "interface",
-     "file": "sim/human/sim/src/materia/human/sim/WorkforceScene.hx",
+     "file": "sim/human/sim/src/WorkforceScene.hx",
      "doc": "The scene a workforce draws its workers' characters into.",
      "fields": [
       {
@@ -4312,7 +4312,7 @@
     {
      "name": "WorkforceSessionInput",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/WorkforceSessionProvider.hx",
+     "file": "sim/human/sim/src/WorkforceSessionProvider.hx",
      "doc": "Host-provided scene, worker definitions, and job targets for `WorkforceSessionProvider`.",
      "fields": [
       {
@@ -4343,7 +4343,7 @@
     {
      "name": "WorkforceSessionProvider",
      "kind": "class",
-     "file": "sim/human/sim/src/materia/human/sim/WorkforceSessionProvider.hx",
+     "file": "sim/human/sim/src/WorkforceSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -4428,7 +4428,7 @@
     {
      "name": "WorkforceWorker",
      "kind": "typedef",
-     "file": "sim/human/sim/src/materia/human/sim/WorkforceScene.hx",
+     "file": "sim/human/sim/src/WorkforceScene.hx",
      "fields": [
       {
        "name": "assetPath",

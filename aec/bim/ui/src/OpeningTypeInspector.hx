@@ -1,6 +1,6 @@
 package materia.bim.ui;
 
-import app.core.hxon.ComponentInspector;
+import app.core.ui.ComponentInspector;
 import haxeon.ui.hxon.HxonSchemaInspector;
 import materia.arch.OpeningFields;
 import materia.arch.OpeningTypes;

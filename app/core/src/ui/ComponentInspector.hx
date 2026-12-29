@@ -1,4 +1,4 @@
-package app.core.hxon;
+package app.core.ui;
 
 import materia.component.ComponentContract;
 import materia.component.ComponentContract.ParameterState;
