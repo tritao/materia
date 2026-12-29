@@ -1,0 +1,25 @@
+// A revolved shaft about Z, front face at z = 60mm: an M24x1.5 end with its relief groove, two larger diameters and a
+// two-step blind bore. Profile points are (radius, z).
+part "Stepped Shaft" #a1 {
+  length_unit = "mm"
+  output = #r1
+
+  profile "Section" #pr1 {
+    plane = "XZ"
+    vertex "Axis Back" #v01 { u = 0mm v = 0mm }
+    vertex "Flange Back" #v02 { u = 20mm v = 0mm }
+    vertex "Flange Front" #v03 { u = 20mm v = 20mm }
+    vertex "Body Back" #v04 { u = 16mm v = 20mm }
+    vertex "Body Front" #v05 { u = 16mm v = 45mm }
+    vertex "Groove Back" #v06 { u = 10mm v = 45mm }
+    vertex "Groove Front" #v07 { u = 10mm v = 49mm }
+    vertex "Thread Back" #v08 { u = 12mm v = 49mm }
+    vertex "Thread Front" #v09 { u = 12mm v = 60mm }
+    vertex "Counterbore Mouth" #v10 { u = 8mm v = 60mm }
+    vertex "Counterbore Floor" #v11 { u = 8mm v = 50mm }
+    vertex "Bore Step" #v12 { u = 7mm v = 50mm }
+    vertex "Bore Floor" #v13 { u = 7mm v = 35mm }
+    vertex "Axis Floor" #v14 { u = 0mm v = 35mm }
+  }
+  revolve "Shaft" #r1 { source = #pr1 angle = 360deg axis = [0, 0, 1] }
+}

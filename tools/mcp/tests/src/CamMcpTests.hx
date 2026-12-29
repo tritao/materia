@@ -67,7 +67,7 @@ function toolNamed(answer:JsonValue, id:String):JsonValue {
 @:test function camListsToolsWithMaterialRecommendations():Void {
   withCam(server -> {
     final all = call(server, "cam.list_tools");
-    Expect.equal(camList(all.field("tools")).length, 23);
+    Expect.equal(camList(all.field("tools")).length, 28);
     final aluminium = call(server, "cam.list_tools", '{"material":"aluminium","kind":"flat"}');
     final stainless = call(server, "cam.list_tools", '{"material":"stainless-304","kind":"flat"}');
     Expect.equal(camList(aluminium.field("tools")).length, 10);

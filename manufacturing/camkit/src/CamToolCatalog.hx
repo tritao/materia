@@ -33,7 +33,10 @@ struct CamToolBlock {
   static function millimetres(metres:Float):Float return Math.fround(metres * 1e9) / 1e6;
 }
 
-/** A cutting tool; lengths in millimetres. `type` is `flat`, `ball`, `drill`, `chamfer` or `face_mill`. */
+/**
+ * A cutting tool; lengths in millimetres. `type` is `flat`, `ball`, `drill`, `chamfer` or `face_mill` for a mill, and
+ * `turn_rough`, `turn_finish`, `groove`, `bore` or `thread` for a lathe.
+ */
 struct CamCatalogTool {
   public final id:String;
   public final name:String;
@@ -69,6 +72,12 @@ private struct CamCutFamily {
 /** The built-in cutting tools (`tools.hxon`) and material-aware feeds and speeds. */
 class CamToolCatalog {
   public static inline final MAX_SPINDLE_RPM:Float = 24000.0;
+  public static inline final MAX_LATHE_RPM:Float = 4000.0;
+  /** Work diameter a lathe tool's values are given at when no workpiece is known. */
+  public static inline final REFERENCE_WORK_DIAMETER_MM:Float = 25.0;
+
+  public static function isTurning(type:String):Bool
+    return type == "turn_rough" || type == "turn_finish" || type == "groove" || type == "bore" || type == "thread";
 
   @:processWide("immutable compile-time embedded tool catalog of value records")
   static final catalog = Embed.hxon<CamToolCatalogData>("../tools.hxon");
@@ -78,8 +87,12 @@ class CamToolCatalog {
   public static function lookup(id:String):Null<CamCatalogTool>
     return catalog.tool.find(block -> block.header.labels[0] == id)?.definition();
 
-  /** Feeds and speeds for `tool` in the `MaterialLibrary` material that `materialId` resolves to. */
+  /**
+   * Feeds and speeds for `tool` in the `MaterialLibrary` material that `materialId` resolves to. A lathe tool's are
+   * those on a `REFERENCE_WORK_DIAMETER_MM` workpiece.
+   */
   public static function recommendCut(tool:CamCatalogTool, materialId:String):Result<CamCutRecommendation, String> {
+    if (isTurning(tool.type)) return recommendTurning(tool, materialId, REFERENCE_WORK_DIAMETER_MM);
     final material = MaterialLibrary.resolve(materialId);
     if (material == null) return Err('Unknown material "$materialId"');
     final family = familyOf(material.id);
@@ -93,6 +106,35 @@ class CamToolCatalog {
     return Ok(CamCutRecommendation(rpm, rpm * Math.PI * tool.diameter / 1000.0, chip, feed,
       drilling ? feed : (feed * 0.3).roundTo(1), family.stepdownPerDiameter * tool.diameter, family.stepover,
       material.machining?.specificCuttingForce ?? family.specificCuttingForce));
+  }
+
+  /**
+   * Lathe values on a workpiece `workDiameterMm` across: the spindle turns the work, so the speed follows its
+   * diameter. `chipLoadMm` is the feed per revolution and `stepdownMm` the depth of one pass.
+   */
+  public static function recommendTurning(tool:CamCatalogTool, materialId:String,
+      workDiameterMm:Float):Result<CamCutRecommendation, String> {
+    final material = MaterialLibrary.resolve(materialId);
+    if (material == null) return Err('Unknown material "$materialId"');
+    final family = familyOf(material.id);
+    if (family == null) return Err('No cutting data for material "${material.id}"');
+    if (!(workDiameterMm > 0)) return Err('Tool "${tool.id}" needs a positive work diameter');
+    final hardness = (family.chipPerDiameter / 0.005).clamp(0.6, 1.5);
+    final values = switch tool.type {
+      case "turn_rough": {speed: 1.0, feed: 0.25, depth: 1.5};
+      case "turn_finish": {speed: 1.2, feed: 0.1, depth: 0.25};
+      case "groove": {speed: 0.6, feed: 0.06, depth: 1.0};
+      case "bore": {speed: 0.8, feed: 0.1, depth: 0.75};
+      case "thread": {speed: 0.5, feed: 1.0, depth: 0.25};
+      default: return Err('Tool "${tool.id}" is not a lathe tool');
+    };
+    final rpm = Math.min(MAX_LATHE_RPM,
+      family.surfaceSpeed * values.speed * 1000.0 / (Math.PI * workDiameterMm)).roundTo(0);
+    // A threading feed is its pitch, which the operation states.
+    final feedPerRevolution = tool.type == "thread" ? values.feed : values.feed * hardness;
+    final feed = (rpm * feedPerRevolution).roundTo(1);
+    return Ok(CamCutRecommendation(rpm, rpm * Math.PI * workDiameterMm / 1000.0, feedPerRevolution, feed, feed,
+      values.depth * hardness, 1.0, material.machining?.specificCuttingForce ?? family.specificCuttingForce));
   }
 
   static function familyOf(id:String):Null<CamCutFamily> {

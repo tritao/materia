@@ -1,0 +1,33 @@
+// A plate with a pocket in its top face and another in its underside.
+part "Two Sided Plate" #a1 {
+  length_unit = "mm"
+  output = #p2
+
+  body "Plate" #y1 {
+    sketch "Outline" #s0 {
+      profile = "rectangle"
+      width = 80mm
+      height = 60mm
+      plane = "XY"
+    }
+    extrude "Slab" #e1 { source = #s0 amount = 12mm direction = [0, 0, 1] }
+
+    sketch "Top Pocket" #s1 { profile = "rectangle" width = 30mm height = 20mm plane = "XY" x = -15mm z = 12mm }
+    extrude "Top Recess" #p1 {
+      source = #s1
+      target = #e1
+      operation = "cut"
+      amount = 4mm
+      direction = [0, 0, -1]
+    }
+
+    sketch "Under Pocket" #s2 { profile = "rectangle" width = 20mm height = 20mm plane = "XY" x = 18mm y = 10mm }
+    extrude "Under Recess" #p2 {
+      source = #s2
+      target = #p1
+      operation = "cut"
+      amount = 3mm
+      direction = [0, 0, 1]
+    }
+  }
+}

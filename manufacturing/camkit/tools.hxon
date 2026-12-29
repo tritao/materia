@@ -1,4 +1,6 @@
 // Standard metric cutting tools, embedded at compile time by `CamToolCatalog`. `fluteLength` is the usable cutting length.
+// For lathe tools `diameter` is twice the nose radius (turning inserts, threading tip), the insert width (grooving) or
+// the smallest bore the bar enters (boring bar), and `fluteLength` the usable edge length or reach.
 tools {
   // Flat carbide endmills
   tool "endmill-2mm-2fl-carbide" {
@@ -165,5 +167,41 @@ tools {
     diameter = 50mm
     flutes = 4
     fluteLength = 8mm
+  }
+  // Lathe tools
+  tool "cnmg-80-rough" {
+    name = "CNMG 80 degree roughing insert, 0.8mm nose radius"
+    type = "turn_rough"
+    diameter = 1.6mm
+    flutes = 1
+    fluteLength = 9mm
+  }
+  tool "dnmg-55-finish" {
+    name = "DNMG 55 degree finishing insert, 0.4mm nose radius"
+    type = "turn_finish"
+    diameter = 0.8mm
+    flutes = 1
+    fluteLength = 7mm
+  }
+  tool "grooving-3mm" {
+    name = "3mm wide grooving insert"
+    type = "groove"
+    diameter = 3mm
+    flutes = 1
+    fluteLength = 10mm
+  }
+  tool "boring-bar-12mm" {
+    name = "Boring bar for bores from 12mm"
+    type = "bore"
+    diameter = 12mm
+    flutes = 1
+    fluteLength = 40mm
+  }
+  tool "threading-60deg" {
+    name = "60 degree metric threading insert"
+    type = "thread"
+    diameter = 0.2mm
+    flutes = 1
+    fluteLength = 2mm
   }
 }

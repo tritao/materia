@@ -1,0 +1,20 @@
+machiningJob "Two Sided Plate" {
+  version = 1
+  units = "mm"
+  part = "flip-plate.part.hxon#Plate"
+
+  stock "Blank" {
+    material = "aluminum-6061-t6"
+    x = 80mm
+    y = 60mm
+    z = 12mm
+  }
+
+  setup "Op1" #op1 { orientation = "top" work_offset = "G54" safe_z = 5mm }
+  setup "Op2" #op2 { orientation = "bottom" work_offset = "G55" safe_z = 5mm }
+
+  tool "6mm 3FL Carbide" #t1 { catalog = "endmill-6mm-3fl-carbide" }
+
+  operation "Top" #top { kind = "pocket" tool = #t1 feature = #p1 }
+  operation "Under" #under { kind = "pocket" tool = #t1 feature = #p2 setup = #op2 }
+}

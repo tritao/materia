@@ -1,0 +1,30 @@
+machiningJob "Stepped Shaft Turning" {
+  version = 1
+  units = "mm"
+  part = "stepped-shaft.part.hxon"
+
+  stock "Bar" {
+    material = "aluminum-6061-t6"
+    diameter = 44mm
+    length = 62mm
+  }
+
+  setup "Lathe" #lathe {
+    orientation = "lathe_z"
+    safe_z = 3mm
+    fixture "Chuck Jaws" { x = [-30mm, 30mm] y = [-30mm, 30mm] z = [-20mm, -2mm] }
+  }
+
+  tool "Roughing" #t1 { catalog = "cnmg-80-rough" }
+  tool "Finishing" #t2 { catalog = "dnmg-55-finish" }
+  tool "Grooving" #t3 { catalog = "grooving-3mm" }
+  tool "Boring" #t4 { catalog = "boring-bar-12mm" }
+  tool "Threading" #t5 { catalog = "threading-60deg" }
+
+  operation "Face" #face { kind = "face_turn" tool = #t1 }
+  operation "Rough" #rough { kind = "od_rough" tool = #t1 allowance = 0.25mm }
+  operation "Finish" #finish { kind = "od_finish" tool = #t2 }
+  operation "Relief" #relief { kind = "groove" tool = #t3 }
+  operation "Bore" #bore { kind = "bore_turn" tool = #t4 }
+  operation "M24x1.5" #thread { kind = "thread_turn" tool = #t5 pitch = 1.5mm }
+}

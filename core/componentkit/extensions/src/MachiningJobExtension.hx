@@ -35,6 +35,10 @@ struct MachiningJobStock {
   public final y:Float;
   public final z:Float;
   public final origin:Array<Float>;
+  /** Bar diameter of round stock (mm); null for a block. A round blank's axis is Z, through `origin`. */
+  public final diameter:Null<Float> = null;
+  /** Bar length of round stock (mm); null for a block. */
+  public final length:Null<Float> = null;
 }
 
 /**
@@ -71,6 +75,17 @@ struct MachiningJobOperation {
   public final side:Null<String>;
   /** Fraction of the tool diameter between pocket or facing passes. */
   public final stepover:Null<Float>;
+  /** The `setup` block's ID; the first setup when null. */
+  public final setup:Null<String> = null;
+  /** Stock left for finishing (mm); turning only. */
+  public final allowance:Null<Float> = null;
+  /** Thread pitch (mm); `thread_turn` only. */
+  public final pitch:Null<Float> = null;
+  /** Axial bounds of a turning operation in job coordinates (mm), `zStart` nearer the front; CAM derives them. */
+  public final zStart:Null<Float> = null;
+  public final zEnd:Null<Float> = null;
+  /** Axial width of a groove cut from `zStart` (mm). */
+  public final grooveWidth:Null<Float> = null;
 }
 
 /** A clamp's keep-out box in job coordinates (mm). */
@@ -84,13 +99,25 @@ struct MachiningJobFixture {
   public final maxZ:Float;
 }
 
-/** Work zero, clearance height and fixtures of the job, declared by the `setup` block. */
+/** Work zero, clearance height and fixtures of one workholding, declared by a `setup` block. */
 struct MachiningJobSetup {
   /** Work zero in job coordinates; null puts it at the centre of the stock's top face. */
   public final origin:Null<Array<Float>>;
   /** Rapid clearance above the stock top and every fixture. */
   public final safeZ:Float;
   public final fixtures:Array<MachiningJobFixture>;
+  public final id:String = "setup_1";
+  public final label:String = "Setup 1";
+  /** `G54` to `G59`. */
+  public final workOffset:String = "G54";
+  /**
+   * Which side of the part faces +Z: `top`, `bottom` (turned 180 degrees about X), `front` (-Y), `back` (+Y),
+   * `left` (-X), `right` (+X), or `lathe_z` for turning about the part's Z axis.
+   */
+  public final orientation:String = "top";
+  /** The rotary axis (`A`, `B` or `C`) a 3+2 setup is indexed about; the part turns with it, right-handed. */
+  public final indexAxis:Null<String> = null;
+  public final indexAngleDeg:Null<Float> = null;
 }
 
 /** A tool whose cutting values are all authored in the document. */
@@ -138,7 +165,8 @@ typedef MachiningJobAttachmentSpec = {
   envelopeY:Float,
   envelopeZ:Float,
   ?part:Null<String>,
-  ?setup:Null<MachiningJobSetup>
+  ?setup:Null<MachiningJobSetup>,
+  ?setups:Array<MachiningJobSetup>
 }
 
 /**
@@ -160,7 +188,9 @@ class MachiningJobAttachment implements ExtensionCapability {
   public final envelopeZ:Float;
   /** The `.part.hxon` the job cuts, relative to the job file, with an optional `#bodyName`. */
   public final part:Null<String>;
+  /** The first of `setups`, or null when the job declares none. */
   public final setup:Null<MachiningJobSetup>;
+  public final setups:Array<MachiningJobSetup>;
 
   public function new(spec:MachiningJobAttachmentSpec) {
     path = spec.path;
@@ -176,7 +206,10 @@ class MachiningJobAttachment implements ExtensionCapability {
     envelopeY = spec.envelopeY;
     envelopeZ = spec.envelopeZ;
     part = spec.part;
-    setup = spec.setup;
+    final single = spec.setup;
+    final only = single == null ? [] : [single];
+    setups = spec.setups ?? only;
+    setup = setups.length > 0 ? setups[0] : null;
   }
 
   /**
@@ -198,7 +231,7 @@ class MachiningJobAttachment implements ExtensionCapability {
     for (op in operations) {
       final feedrate = op.feedrate;
       final depth = op.depth;
-      if (feedrate == null || depth == null) {
+      if (feedrate == null || depth == null || MachiningJobDocumentKind.isTurningKind(op.kind)) {
         return Err('Job "$label": operation "${op.id}" leaves values to CAM; compile the job with camkit.CamJobCompiler');
       }
       cuts.push(MachiningJobExplicitOperation(op.id, op.label, op.kind, op.toolId, feedrate, depth, op.stepdown,
@@ -229,7 +262,7 @@ private typedef ParsedMachiningJob = {
   final envelopeY:Float;
   final envelopeZ:Float;
   final part:Null<String>;
-  final setup:Null<MachiningJobSetup>;
+  final setups:Array<MachiningJobSetup>;
 }
 
 /**
@@ -249,13 +282,28 @@ class MachiningJobExtension {
 
 /** `DocumentKindContribution` for `"machining-job"` (`*.job.hxon`, root block `machiningJob`). */
 class MachiningJobDocumentKind implements DocumentKindContribution {
-  static final VALID_OP_KINDS:ReadonlyArray<String> = ["facing", "pocket", "profile", "drill"];
+  static final VALID_OP_KINDS:ReadonlyArray<String> = [
+    "facing", "pocket", "profile", "drill", "face_turn", "od_rough", "od_finish", "groove", "bore_turn", "thread_turn"
+  ];
+  static final TURNING_KINDS:ReadonlyArray<String> = [
+    "face_turn", "od_rough", "od_finish", "groove", "bore_turn", "thread_turn"
+  ];
+  static final VALID_ORIENTATIONS:ReadonlyArray<String> = [
+    "top", "bottom", "front", "back", "left", "right", "lathe_z"
+  ];
+  static final VALID_WORK_OFFSETS:ReadonlyArray<String> = ["G54", "G55", "G56", "G57", "G58", "G59"];
+  static final VALID_INDEX_AXES:ReadonlyArray<String> = ["A", "B", "C"];
   static final VALID_AXES:ReadonlyArray<String> = ["x", "y", "z"];
   static final VALID_SIDES:ReadonlyArray<String> = ["outside", "inside"];
-  static final VALID_TOOL_TYPES:ReadonlyArray<String> = ["flat", "ball", "drill", "chamfer", "face_mill"];
+  static final VALID_TOOL_TYPES:ReadonlyArray<String> = [
+    "flat", "ball", "drill", "chamfer", "face_mill", "turn_rough", "turn_finish", "groove", "bore", "thread"
+  ];
   static inline final DEFAULT_SAFE_Z_MM:Float = 5.0;
 
   public function new() {}
+
+  /** Whether an operation kind cuts on a lathe. */
+  public static function isTurningKind(kind:String):Bool return TURNING_KINDS.contains(kind);
 
   public function kind():String return MachiningJobExtension.DOCUMENT_KIND;
 
@@ -315,7 +363,7 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       envelopeY: parsed.envelopeY,
       envelopeZ: parsed.envelopeZ,
       part: parsed.part,
-      setup: parsed.setup
+      setups: parsed.setups.copy()
     });
     return Ok(attachment);
   }
@@ -433,7 +481,7 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
     final axes:Array<MachiningJobAxisBinding> = [];
     final seenAxes = Map<String, Bool>();
     var stock:Null<MachiningJobStock> = null;
-    var setup:Null<MachiningJobSetup> = null;
+    final setups:Array<MachiningJobSetup> = [];
     final part = optionalString(root, "part");
     if (root.field("part") != null && part == null) return Err("machiningJob.part must be a non-empty string");
     final tools:Array<MachiningJobTool> = [];
@@ -465,14 +513,15 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
           if (stock != null) return Err("Duplicate stock block in machiningJob");
           final stockLabel = child.labels.length > 0 ? child.labels[0].trim() : "Stock";
           final material = try requireString(child, "material", "stock");
-          final sx = try requireLengthMm(child, "x", "stock", unitScale);
-          final sy = try requireLengthMm(child, "y", "stock", unitScale);
-          final sz = try requireLengthMm(child, "z", "stock", unitScale);
-          final origin = try optionalVec3Mm(child, "origin", "stock", unitScale);
-          stock = MachiningJobStock(stockLabel, material, sx, sy, sz, origin);
+          stock = try parseStock(child, stockLabel, material, unitScale);
         case "setup":
-          if (setup != null) return Err("Duplicate setup block in machiningJob");
-          setup = try parseSetup(child, unitScale);
+          final parsed = try parseSetup(child, unitScale, setups.length + 1);
+          if (setups.exists(other -> other.id == parsed.id)) return Err('Duplicate setup #${parsed.id}');
+          final shared = setups.find(other -> other.workOffset == parsed.workOffset);
+          if (shared != null) {
+            return Err('setups #${shared.id} and #${parsed.id} both use ${parsed.workOffset}; give each its own work_offset');
+          }
+          setups.push(parsed);
         case "tool":
           final tool = try parseTool(child, unitScale);
           if (toolsById.exists(tool.id)) return Err('Duplicate tool #${tool.id}');
@@ -494,6 +543,12 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
     if (stock == null) return Err("machiningJob requires a stock block");
     if (tools.length == 0) return Err("machiningJob requires at least one tool block");
     if (operations.length == 0) return Err("machiningJob requires at least one operation block");
+    for (op in operations) {
+      final reference = op.setup;
+      if (reference != null && !setups.exists(s -> s.id == reference)) {
+        return Err('operation "${op.id}" references unknown setup #$reference');
+      }
+    }
 
     var envX = stock.x;
     var envY = stock.y;
@@ -517,11 +572,60 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       envelopeY: envY,
       envelopeZ: envZ,
       part: part,
-      setup: setup
+      setups: setups
     });
   }
 
-  static function parseSetup(block:Block, unitScale:Float):Result<MachiningJobSetup, String> {
+  /** A block `x`, `y`, `z`, or round stock as `diameter` and `length`, whose envelope is then derived from them. */
+  static function parseStock(block:Block, label:String, material:String,
+      unitScale:Float):Result<MachiningJobStock, String> {
+    final origin = try optionalVec3Mm(block, "origin", "stock", unitScale);
+    final shape = optionalString(block, "shape");
+    if (block.field("shape") != null && shape != "box" && shape != "cylinder") {
+      return Err('stock.shape must be "box" or "cylinder"');
+    }
+    final round = shape == "cylinder" || block.field("diameter") != null || block.field("length") != null;
+    if (!round) {
+      final x = try requireLengthMm(block, "x", "stock", unitScale);
+      final y = try requireLengthMm(block, "y", "stock", unitScale);
+      final z = try requireLengthMm(block, "z", "stock", unitScale);
+      return Ok(MachiningJobStock(label, material, x, y, z, origin));
+    }
+    if (shape == "box") return Err("box stock takes x, y and z, not diameter and length");
+    if (block.field("diameter") != null || block.field("length") != null) {
+      final diameter = try requireLengthMm(block, "diameter", "stock", unitScale);
+      final length = try requireLengthMm(block, "length", "stock", unitScale);
+      return Ok(MachiningJobStock(label, material, diameter, diameter, length, origin, diameter, length));
+    }
+    final x = try requireLengthMm(block, "x", "stock", unitScale);
+    final y = try requireLengthMm(block, "y", "stock", unitScale);
+    final z = try requireLengthMm(block, "z", "stock", unitScale);
+    final diameter = Math.max(x, y);
+    return Ok(MachiningJobStock(label, material, diameter, diameter, z, origin, diameter, z));
+  }
+
+  static function parseSetup(block:Block, unitScale:Float, number:Int):Result<MachiningJobSetup, String> {
+    final id = block.id ?? 'setup_$number';
+    final label = block.labels.length > 0 ? block.labels[0].trim() : 'Setup $number';
+    final setupOwner = 'setup #$id';
+    final workOffset = (optionalString(block, "work_offset") ?? "G54").toUpperCase();
+    if (!VALID_WORK_OFFSETS.contains(workOffset) || (block.field("work_offset") != null
+      && optionalString(block, "work_offset") == null)) {
+      return Err('$setupOwner.work_offset must be one of ${VALID_WORK_OFFSETS.join(", ")}');
+    }
+    final orientation = (optionalString(block, "orientation") ?? "top").toLowerCase();
+    if (!VALID_ORIENTATIONS.contains(orientation) || (block.field("orientation") != null
+      && optionalString(block, "orientation") == null)) {
+      return Err('$setupOwner.orientation must be one of ${VALID_ORIENTATIONS.join(", ")}');
+    }
+    final indexAxis = optionalString(block, "index_axis")?.toUpperCase();
+    if (block.field("index_axis") != null && (indexAxis == null || !VALID_INDEX_AXES.contains(indexAxis))) {
+      return Err('$setupOwner.index_axis must be one of ${VALID_INDEX_AXES.join(", ")}');
+    }
+    final indexAngle = try optionalAngleDeg(block, "index_angle", setupOwner);
+    if ((indexAxis == null) != (indexAngle == null)) {
+      return Err('$setupOwner needs both index_axis and index_angle, or neither');
+    }
     final origin = block.field("origin") == null ? null : try optionalVec3Mm(block, "origin", "setup", unitScale);
     final safeZ = try optionalLengthMm(block, "safe_z", "setup", unitScale);
     final fixtures:Array<MachiningJobFixture> = [];
@@ -535,7 +639,19 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       final z = try requireRangeMm(child, "z", owner, unitScale);
       fixtures.push(MachiningJobFixture(name, x[0], x[1], y[0], y[1], z[0], z[1]));
     }
-    return Ok(MachiningJobSetup(origin, safeZ ?? DEFAULT_SAFE_Z_MM, fixtures));
+    return Ok(MachiningJobSetup(origin, safeZ ?? DEFAULT_SAFE_Z_MM, fixtures, id, label, workOffset, orientation,
+      indexAxis, indexAngle));
+  }
+
+  static function optionalAngleDeg(block:Block, name:String, owner:String):Result<Null<Float>, String> {
+    final field = block.field(name);
+    if (field == null) return Ok(null);
+    final value = try evalExpr(field.expression).mapErr(e -> '$owner.$name: $e');
+    return switch value {
+      case Number(n, "angle") if (Math.isFinite(n)): Ok((n:Null<Float>));
+      case Number(n, "") if (Math.isFinite(n)): Ok((n:Null<Float>));
+      default: Err('$owner.$name must evaluate to an angle or a number of degrees');
+    };
   }
 
   static function requireRangeMm(block:Block, name:String, owner:String,
@@ -602,18 +718,31 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       return Err('$owner.side must be "outside" or "inside"');
     }
     if (side != null && kind != "profile") return Err('$owner.side applies to profile operations only');
-    final feedrate = selected
+    final turning = isTurningKind(kind);
+    final derived = selected || turning;
+    final feedrate = derived
       ? try optionalFloat(block, "feedrate", owner)
       : try requireFloat(block, "feedrate", owner);
-    final depth = selected
+    final depth = derived
       ? try optionalLengthMm(block, "depth", owner, unitScale)
       : try requireLengthMm(block, "depth", owner, unitScale);
     final stepdown = try optionalLengthMm(block, "stepdown", owner, unitScale);
     final boundsX = try optionalLengthMm(block, "bounds_x", owner, unitScale);
     final boundsY = try optionalLengthMm(block, "bounds_y", owner, unitScale);
     final stepover = try optionalFloat(block, "stepover", owner);
+    final setup = optionalStringOrRef(block, "setup");
+    if (block.field("setup") != null && setup == null) return Err('$owner.setup must be a setup ID or #reference');
+    final allowance = try optionalLengthMm(block, "allowance", owner, unitScale);
+    final pitch = try optionalLengthMm(block, "pitch", owner, unitScale);
+    final zStart = try optionalLengthMm(block, "z_start", owner, unitScale);
+    final zEnd = try optionalLengthMm(block, "z_end", owner, unitScale);
+    final grooveWidth = try optionalLengthMm(block, "groove_width", owner, unitScale);
+    if (!turning && (allowance != null || pitch != null || zStart != null || zEnd != null || grooveWidth != null)) {
+      return Err('$owner: allowance, pitch, z_start, z_end and groove_width apply to turning operations only');
+    }
+    if (kind == "thread_turn" && pitch == null) return Err('$owner needs a thread pitch');
     return Ok(MachiningJobOperation(id, label, kind, toolId, feedrate, depth, stepdown, boundsX, boundsY, face,
-      feature, side, stepover));
+      feature, side, stepover, setup, allowance, pitch, zStart, zEnd, grooveWidth));
   }
 
   static function optionalFloat(block:Block, name:String, owner:String):Result<Null<Float>, String> {
@@ -646,18 +775,39 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       if (op.stepdown != null && op.stepdown <= 0.0) {
         errors.push('Operation "${op.id}" stepdown must be positive');
       }
-      if (depth != null && depth > job.stock.z + 1e-6) {
-        errors.push('Operation "${op.id}" depth (${round3(depth)}mm) exceeds stock thickness (${round3(job.stock.z)}mm)');
+      final allowance = op.allowance;
+      final pitch = op.pitch;
+      final grooveWidth = op.grooveWidth;
+      final zStart = op.zStart;
+      final zEnd = op.zEnd;
+      if (allowance != null && allowance < 0.0) errors.push('Operation "${op.id}" allowance must not be negative');
+      if (pitch != null && pitch <= 0.0) errors.push('Operation "${op.id}" pitch must be positive');
+      if (grooveWidth != null && grooveWidth <= 0.0) errors.push('Operation "${op.id}" groove_width must be positive');
+      if (zStart != null && zEnd != null && zStart <= zEnd) {
+        errors.push('Operation "${op.id}" z_start must be above z_end');
       }
-      if (op.boundsX != null && (op.boundsX <= 0.0 || op.boundsX > job.stock.x + 1e-6)) {
-        errors.push('Operation "${op.id}" bounds_x (${round3(op.boundsX)}mm) exceeds stock x (${round3(job.stock.x)}mm)');
+      // A setup turned onto its side sees another stock dimension as its height and width.
+      final first = job.setups.length > 0 ? job.setups[0] : null;
+      final setup = job.setups.find(s -> s.id == op.setup) ?? first;
+      final turned = setup != null && (setup.indexAxis != null
+        || (setup.orientation != "top" && setup.orientation != "bottom" && setup.orientation != "lathe_z"));
+      final largest = Math.max(job.stock.x, Math.max(job.stock.y, job.stock.z));
+      final limitX = turned ? largest : job.stock.x;
+      final limitY = turned ? largest : job.stock.y;
+      final limitZ = turned ? largest : job.stock.z;
+      if (depth != null && depth > limitZ + 1e-6) {
+        errors.push('Operation "${op.id}" depth (${round3(depth)}mm) exceeds stock thickness (${round3(limitZ)}mm)');
       }
-      if (op.boundsY != null && (op.boundsY <= 0.0 || op.boundsY > job.stock.y + 1e-6)) {
-        errors.push('Operation "${op.id}" bounds_y (${round3(op.boundsY)}mm) exceeds stock y (${round3(job.stock.y)}mm)');
+      if (op.boundsX != null && (op.boundsX <= 0.0 || op.boundsX > limitX + 1e-6)) {
+        errors.push('Operation "${op.id}" bounds_x (${round3(op.boundsX)}mm) exceeds stock x (${round3(limitX)}mm)');
+      }
+      if (op.boundsY != null && (op.boundsY <= 0.0 || op.boundsY > limitY + 1e-6)) {
+        errors.push('Operation "${op.id}" bounds_y (${round3(op.boundsY)}mm) exceeds stock y (${round3(limitY)}mm)');
       }
     }
-    final setup = job.setup;
-    if (setup != null && setup.safeZ <= 0.0) errors.push("Setup safe_z must be positive");
+    for (setup in job.setups) {
+      if (setup.safeZ <= 0.0) errors.push('Setup #${setup.id} safe_z must be positive');
+    }
     return errors;
   }
 
@@ -694,7 +844,19 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
         JsonField("x", Number(round3(job.stock.x))),
         JsonField("y", Number(round3(job.stock.y))),
         JsonField("z", Number(round3(job.stock.z))),
-        JsonField("origin", List([for (v in job.stock.origin) Number(round3(v))]))
+        JsonField("origin", List([for (v in job.stock.origin) Number(round3(v))])),
+        JsonField("diameter", numberOrNull(job.stock.diameter)),
+        JsonField("length", numberOrNull(job.stock.length))
+      ])),
+      JsonField("setups", List([
+        for (s in job.setups) obj([
+          JsonField("id", Text(s.id)),
+          JsonField("label", Text(s.label)),
+          JsonField("work_offset", Text(s.workOffset)),
+          JsonField("orientation", Text(s.orientation)),
+          JsonField("index_axis", textOrNull(s.indexAxis)),
+          JsonField("index_angle", numberOrNull(s.indexAngleDeg))
+        ])
       ])),
       JsonField("envelope", obj([
         JsonField("x", Number(round3(job.envelopeX))),
@@ -723,7 +885,8 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
           JsonField("bounds_x", numberOrNull(op.boundsX)),
           JsonField("bounds_y", numberOrNull(op.boundsY)),
           JsonField("face", textOrNull(op.face)),
-          JsonField("feature", textOrNull(op.feature))
+          JsonField("feature", textOrNull(op.feature)),
+          JsonField("setup", textOrNull(op.setup))
         ])
       ]))
     ];

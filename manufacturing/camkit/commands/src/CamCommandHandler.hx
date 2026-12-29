@@ -10,6 +10,7 @@ import camkit.CamToolCatalog;
 import camkit.commands.CamCommandService;
 import cnckit.CncController;
 import cnckit.CncGrblWriter;
+import cnckit.CncLatheWriter;
 import cnckit.CncWriter;
 import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
 import haxeon.mcp.CommandError;
@@ -240,9 +241,15 @@ class CamCommandHandler implements CamCommandService {
     final compiled = try CamJobCompiler.compile(job,
       {partSourceOverride: request.partSource, extensions: partExtensions})
       .mapErr(reason -> CommandError("compile_failed", reason));
+    final isTurning = compiled.setups.exists(setup -> setup.turning);
     final gcode = try {
-      request.dialect == "grbl" ? CncGrblWriter.write(compiled.program, CncController())
-        : CncWriter.write(compiled.program, CncController());
+      if (isTurning || request.dialect == "lathe") {
+        CncLatheWriter.write(compiled.program);
+      } else if (request.dialect == "grbl") {
+        CncGrblWriter.write(compiled.program, CncController());
+      } else {
+        CncWriter.write(compiled.program, CncController());
+      }
     } catch (error:Exception) {
       return Err(CommandError("post_failed", error.message));
     }

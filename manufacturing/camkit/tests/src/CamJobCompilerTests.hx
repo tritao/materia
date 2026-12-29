@@ -1,6 +1,8 @@
 import CadKit;
 import camkit.CamJobCompiler;
 import camkit.CamToolCatalog;
+import cnckit.CncController;
+import cnckit.CncWriter;
 import componentkit.extensions.MachiningJobExtension;
 import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
 import std.Result;
@@ -22,6 +24,8 @@ class CamJobCompilerTests {
     withoutLeaks("fixture collision", fixtureCollision);
     withoutLeaks("part errors", partErrors);
     withoutLeaks("legacy job", legacyJob);
+    withoutLeaks("flipped setups", flippedSetups);
+    withoutLeaks("indexed setup", indexedSetup);
     return assertions;
   }
 
@@ -155,5 +159,61 @@ class CamJobCompilerTests {
     check(compiled.operations[2].holes.exists(h -> Math.abs(h.x - 0.02357) < 1e-9 && Math.abs(h.y - 0.02357) < 1e-9),
       "legacy hole spacing");
     check(compiled.totalCycleTimeSeconds > 0 && compiled.peakForceN > 0, "legacy estimates");
+  }
+
+  static function flippedSetups():Void {
+    final job = load('$FIXTURES/flip-plate.job.hxon');
+    check(job.setups.length == 2 && job.setup?.id == "op1", "both setups are declared, the first is primary");
+    final compiled = require(CamJobCompiler.compile(job), "compile");
+    check(compiled.setups.length == 2 && compiled.operations.length == 2, "both setups compile");
+    final under = compiled.setups[1];
+    check(under.setupId == "op2" && under.workOffset == "G55" && under.orientation == "bottom", "Op2 is the flip");
+    for (result in compiled.setups) {
+      check(result.cycleTimeSeconds > 0 && !result.turning, '${result.setupId} has a cycle time');
+      check(result.program.ops.exists(op -> op.match(Move(Cut, _, _, _, _))), '${result.setupId} cuts');
+    }
+    check(Math.abs(compiled.operations[0].depthMm - 4.0) < 1e-6, "top pocket depth");
+    check(Math.abs(compiled.operations[1].depthMm - 3.0) < 1e-6, "underside pocket depth");
+    // Turned about X, the underside pocket at (18, 10) lies at (18, -10) of the flipped work zero.
+    var cuts = 0;
+    var deepest = 0.0;
+    for (op in under.program.ops) {
+      if (op is Move(Cut, Line(_, to), _, _, _)) {
+        cuts++;
+        deepest = Math.min(deepest, to.z);
+        check(to.x >= 0.011 - 1e-9 && to.x <= 0.025 + 1e-9 && to.y >= -0.017 - 1e-9 && to.y <= -0.003 + 1e-9,
+          'Op2 cuts inside the underside pocket: ${to.x}, ${to.y}');
+      }
+    }
+    check(cuts > 0 && Math.abs(deepest + 0.003) < 1e-9, 'Op2 reaches the pocket floor, got $deepest');
+    check(compiled.program.ops.count(op -> op.match(ProgramStop(_))) == 1, "one stop to flip the part");
+    check(compiled.program.ops.count(op -> op.match(End(_))) == 1, "one end");
+    check(compiled.program.setups.length == 2, "the combined program has both offsets");
+    final gcode = CncWriter.write(compiled.program, CncController());
+    check(gcode.contains("G54") && gcode.contains("M0") && gcode.contains("G55"), "combined G-code");
+    check(CncWriter.write(under.program, CncController()).contains("G55"), "Op2 posts alone");
+  }
+
+  static function indexedSetup():Void {
+    final job = load('$FIXTURES/indexed-block.job.hxon');
+    final compiled = require(CamJobCompiler.compile(job), "compile");
+    check(compiled.setups.length == 2, "both setups compile");
+    final side = compiled.setups[1];
+    check(side.indexAxis == "A" && side.indexAngleDeg == 90 && side.workOffset == "G55", "indexed setup");
+    var indexed = false;
+    for (op in side.program.ops) {
+      if (op is PositionJoint("A", angle, _)) indexed = indexed || Math.abs(angle - Math.PI / 2) < 1e-12;
+    }
+    check(indexed, "indexes A to 90 degrees");
+    check(Math.abs(compiled.operations[1].depthMm - 8.0) < 1e-6,
+      'the side hole keeps its depth, got ${compiled.operations[1].depthMm}');
+    final holes = compiled.operations[1].holes;
+    check(holes.length == 1 && Math.abs(holes[0].x - 0.015) < 1e-7 && Math.abs(holes[0].y) < 1e-7,
+      'the side hole is under the spindle: $holes');
+    final controller = CncController();
+    controller.setRotaryAxis("A");
+    final gcode = CncWriter.write(compiled.program, controller);
+    check(gcode.contains("G55") && gcode.contains("G0 A90") && gcode.contains("G0 A0"), "indexed G-code");
+    check(!gcode.contains("M0\n"), "indexing needs no operator stop");
   }
 }
