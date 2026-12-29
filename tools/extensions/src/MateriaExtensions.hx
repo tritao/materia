@@ -16,6 +16,7 @@ import materia.component.commands.ExtensionCatalog.ExtensionCommandDomain;
 import materia.component.commands.ExtensionCatalog.ExtensionSessionAccess;
 import materia.component.commands.ExtensionCatalog.MateriaExtension;
 import materia.component.commands.ExtensionCatalog;
+import materia.component.commands.StandardFastenerBlueprints.StandardFastenersExtension;
 import materia.component.extensions.ExtensionCapability;
 import materia.component.extensions.ExtensionManifest;
 import materia.framing.authoring.FramingAuthoring;
@@ -45,6 +46,7 @@ class MateriaExtensions {
       FramingExtensionPlugin(),
       AecDeliveryExtension(),
       MechanicalBlueprintsExtension(),
+      StandardFastenersExtension(),
       SimkitBlueprintExtension()
     ]);
 

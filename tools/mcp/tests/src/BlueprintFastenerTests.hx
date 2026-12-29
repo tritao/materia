@@ -11,6 +11,8 @@ import materia.component.ComponentRegistry;
 import materia.component.commands.BlueprintFastenerPopulator;
 import materia.component.commands.BlueprintFastenerPopulator.BlueprintFastenerOptions;
 import materia.component.commands.BlueprintFastenerPopulator.BlueprintFastenerPlan;
+import materia.component.commands.ExtensionCatalog;
+import materia.extensions.MateriaExtensions;
 import materia.machine.catalog.MetricThreadCatalog;
 import materia.machine.catalog.MetricThreadCatalog;
 import materia.project.authoring.ComponentAssembly;
@@ -163,6 +165,22 @@ function populated(base:String, top:String, ?options:BlueprintFastenerOptions,
     Expect.equal(first.matches.length, 0);
     Expect.equal(first.insertedOccurrences.length, 0);
   });
+}
+
+@:test function builtinCatalogContributesTheStandardFasteners():Void {
+  final ids = [
+    BlueprintFastenerPopulator.SCREW_ID, BlueprintFastenerPopulator.COUNTERSUNK_ID,
+    BlueprintFastenerPopulator.HEX_BOLT_ID, BlueprintFastenerPopulator.WASHER_ID, BlueprintFastenerPopulator.NUT_ID
+  ];
+  final builtin = MateriaExtensions.createBuiltin();
+  Expect.that(builtin.has("materia.standard-fasteners"));
+  final registry = ComponentRegistry();
+  ok(builtin.registerBlueprints(registry));
+  for (id in ids) Expect.that(registry.has(id, "1"));
+  // The catalog itself adds none: they come from the extension.
+  final bare = ComponentRegistry();
+  ok(ExtensionCatalog.empty().registerBlueprints(bare));
+  for (id in ids) Expect.that(!bare.has(id, "1"));
 }
 
 @:test function embedsTheMetricThreadTable():Void {

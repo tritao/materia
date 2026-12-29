@@ -201,8 +201,6 @@ class ExtensionCatalog {
     for (ext in extensions) {
       _ = try ext.registerBlueprints(registry);
     }
-    // The fasteners `BlueprintFastenerPopulator` writes into an assembly have to resolve wherever it is opened.
-    _ = try BlueprintFastenerPopulator.register(registry);
     return Ok([for (descriptor in registry.list()) descriptor.id]);
   }
 
