@@ -1,3 +1,4 @@
+import CastingShopRecipe;
 import materia.tooling.ToolingCodec;
 import materia.tooling.panel.PanelJoints;
 

@@ -84,10 +84,11 @@ and one mineral-cast material entry. Casting/tooling work follows
 Run the foundation, serialization and new component geometry checks with:
 
 ```sh
-./haxeon/scripts/haxeon run --project=manufacturing/machinekit/tests/casting/haxeon.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/tests/core/haxeon.toml -- --only CastingTests
 ```
 
-Append `-- --recipes` to also run the existing contract suite across all registered recipes.
+The contract suite across all registered recipes runs in the main MachineKit suite:
+`haxeon run --project=manufacturing/machinekit/tests/haxeon.toml -- --only RecipeContractTests`.
 
 Fluid components expose typed `CylinderSpec`, `ValveSpec` and `PressureSource`
 capabilities. `addCylinder` binds a part to its existing prismatic guide; each

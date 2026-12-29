@@ -9,6 +9,7 @@ import machinekit.motion.MotorDriver;
 import machinekit.motion.ScrewLinearModulePart;
 import machinekit.motion.ScrewLinearModuleSpec;
 import machinekit.motion.SealedScaleData;
+import machinekit.testing.SupplierCadAvailability;
 import materia.assembly.AssemblyFrames as F;
 
 class ScrewLinearModuleChecks {

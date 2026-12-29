@@ -701,7 +701,7 @@ name = "machinekit-pendant_virtual"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/machinekit/tests/haxeon.core.toml"
+path = "manufacturing/machinekit/tests/core/haxeon.toml"
 name = "machinekit-core"
 tags = ["cadkit"]
 shards = 4

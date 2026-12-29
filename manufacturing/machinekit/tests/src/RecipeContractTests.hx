@@ -1,3 +1,4 @@
+import machinekit.testing.SupplierCadAvailability;
 import machinekit.component.Same;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;

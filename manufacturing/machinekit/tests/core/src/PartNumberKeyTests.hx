@@ -5,6 +5,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumberLint;
 import machinekit.hobbing.Hob;
+import machinekit.testing.SupplierCadAvailability;
 import machinekit.transmission.TimingBeltProfile;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

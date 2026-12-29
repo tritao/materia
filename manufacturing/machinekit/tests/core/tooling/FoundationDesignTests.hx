@@ -1,8 +1,10 @@
+import MillProject;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
 import machinekit.component.PartRecordings;
 import machinekit.structural.MineralCasting;
+import machinekit.testing.SupplierCadAvailability;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingCavities;

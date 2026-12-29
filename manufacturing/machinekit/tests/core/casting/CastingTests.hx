@@ -1,3 +1,4 @@
+import machinekit.testing.SupplierCadAvailability;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
@@ -214,10 +215,6 @@ class CastingTests {
       machinekit.structural.InsertHoles.through(40, 20))),
       "reject insert bore consuming seat");
     println('CastingTests: $assertions assertions passed');
-    if (std.process.Environment.arguments().contains("--recipes")) {
-      RecipeContractTests.run();
-      println("CastingTests: registered recipe contracts passed");
-    }
   }
 }
 

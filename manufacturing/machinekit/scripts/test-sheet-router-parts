@@ -7,9 +7,9 @@ if [[ ! -f "$cadkit_build/libcadkit-core.so" ]]; then
     echo "missing existing CadKit library in $cadkit_build; set CADKIT_BUILD_ROOT" >&2
     exit 1
 fi
-output="$materia_root/manufacturing/machinekit/tests/build/host/sheet-router-parts.hl"
+output="$materia_root/manufacturing/machinekit/tests/core/build/host/sheet-router-parts.hl"
 export HAXEON_COMPILER_SERVER=0
 "$materia_root/haxeon/scripts/haxeon" build --compiler-only \
-    --project "$materia_root/manufacturing/machinekit/tests/haxeon.core.toml" --output "$output"
+    --project "$materia_root/manufacturing/machinekit/tests/core/haxeon.toml" --output "$output"
 export LD_LIBRARY_PATH="$cadkit_build:$materia_root/app/build/host/native/collisionkit-native:$materia_root/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 exec "$materia_root/haxeon/out/sdk/bin/hl" "$output" --only SheetRouterPartsTests

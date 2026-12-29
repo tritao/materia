@@ -4,6 +4,7 @@ import std.bytes.Bytes;
 import std.compression.Deflate;
 import std.encoding.Base64;
 import std.text.StringBuilder;
+import std.thread.Once;
 
 internal struct TtfTableRef {
   public final offset:Int;
@@ -62,8 +63,8 @@ private typedef PdfFontGlyphMap = {
  * glyph ID mapping, `/W` width arrays, and `/ToUnicode` CMaps work identically on host and Wasm.
  */
 internal class PdfFont {
-  @:processWide("the parsed constant Liberation Sans font metrics and compressed stream, published whole and never changed")
-  static var cached:Null<PdfFont> = null;
+  @:processWide("the embedded font, made once and never changed; its Bytes and tables have no read-only types")
+  static final cached = Once<PdfFont>();
 
   public final postScriptName:String;
   public final rawTtf:Bytes;
@@ -104,16 +105,14 @@ internal class PdfFont {
   }
 
   /** Load and cache the embedded Liberation Sans TrueType font. */
-  public static function load():Result<PdfFont, String> {
-    final existing = cached;
-    if (existing != null) return Ok(existing);
+  public static function load():Result<PdfFont, String> return cached.getOrTry(loadEmbedded);
+
+  static function loadEmbedded():Result<PdfFont, String> {
     final raw = switch Base64.decode(Embed.text("../assets/LiberationSans-Regular.ttf.base64")) {
       case Ok(bytes): bytes;
       case Err(e): return Err('Cannot decode embedded font: $e');
     };
-    final parsed = parse("LiberationSans", raw)?;
-    cached = parsed;
-    return Ok(parsed);
+    return parse("LiberationSans", raw);
   }
 
   /** Parse a TrueType SFNT binary stream into PDF Type0/CIDFontType2 metrics and glyph tables. */

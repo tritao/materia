@@ -4,6 +4,7 @@ import drawingkit.PdfFont.GlyphRun;
 import drawingkit.ZipArchive.ZipEntry;
 import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.MarkStyle;
+import std.thread.Once;
 import std.Comparison;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
@@ -30,8 +31,8 @@ class SheetPdf {
   static inline final PT_PER_MM = 72.0 / 25.4;
   static inline final CIRCLE_KAPPA = 0.5522847498307936;
 
-  @:processWide("the compressed static sRGB ICC profile stream, published whole and never changed")
-  static var cachedCompressedIcc:Null<Bytes> = null;
+  @:processWide("the embedded sRGB profile stream, made once and never written; Bytes has no read-only type")
+  static final compressedSrgbIcc = Once<Bytes>();
 
   /** Renders one or more validated sheets into PDF/A-2b bytes. */
   public static function render(pages:Array<Sheet>, title:String = "Sheets"):Result<Bytes, String> {
@@ -81,16 +82,14 @@ class SheetPdf {
     };
   }
 
-  static function loadCompressedIcc():Result<Bytes, String> {
-    final existing = cachedCompressedIcc;
-    if (existing != null) return Ok(existing);
+  static function loadCompressedIcc():Result<Bytes, String> return compressedSrgbIcc.getOrTry(compressEmbeddedIcc);
+
+  static function compressEmbeddedIcc():Result<Bytes, String> {
     final raw = switch Base64.decode(Embed.text("../assets/srgb.icc.base64")) {
       case Ok(bytes): bytes;
       case Err(e): return Err('Cannot decode embedded sRGB ICC profile: $e');
     };
-    final compressed = Deflate.compressZlib(raw);
-    cachedCompressedIcc = compressed;
-    return Ok(compressed);
+    return Ok(Deflate.compressZlib(raw));
   }
 
   static function destinationStem(path:String):String {

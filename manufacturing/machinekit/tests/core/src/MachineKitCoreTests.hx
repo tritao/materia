@@ -1,3 +1,4 @@
+import machinekit.testing.SupplierCadAvailability;
 import std.test.Shards;
 
 /** Sharded MachineKit core, catalog, mounting, casting, and tooling tests (`--shard I/N`, `--only A,B*`, `--list`). */
@@ -14,6 +15,14 @@ class MachineKitCoreTests {
     CastingAggregateReview.run(null, hobber ? null : CastingAggregateReview.MILL);
   }
 
+  /** A group that inspects model, CAD or planner data only: constructing a simulation in it fails. */
+  static function modelCheck(name:String, action:() -> Void):std.test.Shards.TestGroup return {
+    name: name,
+    run: () -> nativekit.sim.SimulationAcceptance.run(name,
+      nativekit.sim.SimulationRequirement.Model,
+      action)
+  };
+
   public static function main():Void {
     final everything = Shards.run([
       {
@@ -24,35 +33,35 @@ class MachineKitCoreTests {
       {name: "EnclosureGeometryChecks", run: EnclosureGeometryChecks.main},
       {name: "ExtrusionTests", run: ExtrusionTests.main},
       {name: "LevelingFootTests", run: LevelingFootTests.main},
-      {name: "AssemblyIntegrityTests", run: AssemblyIntegrityTests.run},
+      modelCheck("AssemblyIntegrityTests", AssemblyIntegrityTests.run),
       {name: "BeltPoseTests", run: BeltPoseTests.main},
       {name: "BoardEnvelopeTests", run: BoardEnvelopeTests.run},
-      {name: "BomDocumentTests", run: BomDocumentTests.run},
+      modelCheck("BomDocumentTests", BomDocumentTests.run),
       {name: "ComponentRegistryTests", run: ComponentRegistryTests.run},
-      {name: "PartNumberKeyTests", run: PartNumberKeyTests.run},
+      modelCheck("PartNumberKeyTests", PartNumberKeyTests.run),
       {name: "DesignInterfaceTests", run: DesignInterfaceTests.run},
       {name: "ErobActuatorTests", run: ErobActuatorTests.main},
       {name: "HardwareCatalogTests", run: HardwareCatalogTests.run},
-      {name: "HmiPartsTests", run: HmiPartsTests.run},
+      modelCheck("HmiPartsTests", HmiPartsTests.run),
       {name: "JointFastenerTests", run: JointFastenerTests.run},
       {name: "LeadshineServoTests", run: LeadshineServoTests.main},
-      {name: "ManufacturingRouteTests", run: ManufacturingRouteTests.run},
+      modelCheck("ManufacturingRouteTests", ManufacturingRouteTests.run),
       {name: "MemoTests", run: MemoTests.main},
-      {name: "NutBlockTests", run: NutBlockTests.run},
-      {name: "OperatorProfileTests", run: OperatorProfileTests.run},
-      {name: "PanelLayoutTests", run: PanelLayoutTests.run},
+      modelCheck("NutBlockTests", NutBlockTests.run),
+      modelCheck("OperatorProfileTests", OperatorProfileTests.run),
+      modelCheck("PanelLayoutTests", PanelLayoutTests.run),
       {name: "PendantAttachTests", run: PendantAttachTests.main},
-      {name: "PendantCompilerTests", run: PendantCompilerTests.run},
+      modelCheck("PendantCompilerTests", PendantCompilerTests.run),
       {name: "PendantDocumentTests", run: PendantDocumentTests.run},
-      {name: "PendantJogDriverTests", run: PendantJogDriverTests.run},
+      modelCheck("PendantJogDriverTests", PendantJogDriverTests.run),
       {name: "PendantRecipeTests", run: PendantRecipeTests.main},
-      {name: "PendantTests", run: PendantTests.run},
-      {name: "ProcurementTests", run: ProcurementTests.run},
+      modelCheck("PendantTests", PendantTests.run),
+      modelCheck("ProcurementTests", ProcurementTests.run),
       {name: "RepositoryRootTests", run: RepositoryRootTests.main},
       {name: "SceneGroupTests", run: SceneGroupTests.main},
       {name: "SealedScaleTests", run: SealedScaleTests.main},
       {name: "SheetRouterPartsTests", run: SheetRouterPartsTests.main},
-      {name: "SupplierEnvelopeTests", run: SupplierEnvelopeTests.run},
+      modelCheck("SupplierEnvelopeTests", SupplierEnvelopeTests.run),
       {name: "WayCoverTests", run: WayCoverTests.run},
       {name: "ScrewLinearModuleChecks", run: () -> ScrewLinearModuleChecks.run()},
       {name: "LinearMountAccessTests", run: LinearMountAccessTests.main},
@@ -60,7 +69,7 @@ class MachineKitCoreTests {
       {name: "PackedCableChainMeshTests", run: PackedCableChainMeshTests.main},
       {name: "LinearMountContactTests", run: LinearMountContactTests.main},
       {name: "LinearMountTests", run: LinearMountTests.main},
-      {name: "PowerComponentTests", run: PowerComponentTests.main},
+      modelCheck("PowerComponentTests", PowerComponentTests.main),
       {name: "CastingAggregateReview", run: () -> aggregateReview(), weight: 2.0},
       {name: "AggregateSourceChecks", run: AggregateSourceChecks.main, weight: 2.0},
       {name: "AggregateWallTests", run: AggregateWallTests.main},

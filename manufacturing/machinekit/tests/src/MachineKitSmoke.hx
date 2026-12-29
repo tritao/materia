@@ -1,4 +1,7 @@
+import BenchMill;
 import CadKit;
+import SheetRouterSizingChecks;
+import TendingReach;
 import eoat.EndEffectorExampleChecks;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.InstancePath;
@@ -27,20 +30,8 @@ class MachineKitSmoke {
       run: PartRecordingTests.run,
       weight: 0.01
     }, {
-      name: "BomDocumentTests",
-      run: BomDocumentTests.run,
-      weight: 0.01
-    }, {
       name: "BomExampleTests",
       run: BomExampleTests.run,
-      weight: 0.01
-    }, {
-      name: "PartNumberKeyTests",
-      run: PartNumberKeyTests.run,
-      weight: 0.01
-    }, {
-      name: "ProcurementTests",
-      run: ProcurementTests.run,
       weight: 0.01
     }, {
       name: "StockSimulationJobTests",
@@ -50,30 +41,6 @@ class MachineKitSmoke {
       name: "ControllerWiringTests",
       run: ControllerWiringTests.run,
       weight: 0.01
-    }, {
-      name: "OperatorProfileTests",
-      run: OperatorProfileTests.run,
-      weight: 0.05
-    }, {
-      name: "PendantCompilerTests",
-      run: PendantCompilerTests.run,
-      weight: 0.05
-    }, {
-      name: "PendantJogDriverTests",
-      run: PendantJogDriverTests.run,
-      weight: 0.05
-    }, {
-      name: "PanelLayoutTests",
-      run: PanelLayoutTests.run,
-      weight: 0.3
-    }, {
-      name: "PendantTests",
-      run: PendantTests.run,
-      weight: 0.5
-    }, {
-      name: "HmiPartsTests",
-      run: HmiPartsTests.run,
-      weight: 0.5
     }, {
       name: "TendingCell.TendingMissionChecks",
       run: () -> TendingCell.TendingMissionChecks.run(),
@@ -131,10 +98,6 @@ class MachineKitSmoke {
       run: () -> AxisBuilderChecks.run(),
       weight: 1.0
     }, {
-      name: "AssemblyIntegrityTests",
-      run: () -> AssemblyIntegrityTests.run(),
-      weight: 1.0
-    }, {
       name: "FrameAnalysisTests",
       run: () -> FrameAnalysisTests.run(),
       weight: 1.0
@@ -142,14 +105,6 @@ class MachineKitSmoke {
       name: "FoamComponentsTests",
       run: () -> FoamComponentsTests.run(),
       weight: 0.5
-    }, {
-      name: "ManufacturingRouteTests",
-      run: () -> ManufacturingRouteTests.run(),
-      weight: 1.0
-    }, {
-      name: "NutBlockTests",
-      run: () -> NutBlockTests.run(),
-      weight: 1.0
     }, {
       name: "SheetRouterChecks",
       run: () -> SheetRouterChecks.run(),
@@ -414,16 +369,8 @@ class MachineKitSmoke {
       run: RecipeContractTests.run,
       weight: 7.1
     }, {
-      name: "SupplierEnvelopeTests",
-      run: SupplierEnvelopeTests.run,
-      weight: 0.1
-    }, {
       name: "MotorDriverTests",
       run: MotorDriverTests.run,
-      weight: 0.05
-    }, {
-      name: "PowerSupplyTests",
-      run: PowerSupplyTests.run,
       weight: 0.05
     }, {
       name: "GearboxTests",

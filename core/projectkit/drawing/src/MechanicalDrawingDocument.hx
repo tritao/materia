@@ -408,7 +408,6 @@ typedef ComposedMechanicalSheet = {
  * Shared across the desktop app, `DrawingCommandHandler` (MCP), and direct headless CLI.
  */
 class MechanicalDrawingDocument {
-  @:processWide("immutable compiled schema constant, never mutated")
   static final parsedSchema = switch Schema.fromType<MechanicalDrawingInput>("drawing") {
     case Ok(s): s;
     case Err(error): throw Exception('Invalid MechanicalDrawingInput schema: $error');

@@ -192,7 +192,6 @@ private typedef ExportedParam = {
  * `Blueprint`s (`BlueprintBody.Part(HxonSource(...))`).
  */
 class PurePartComponent {
-  @:processWide("immutable compiled schema constant, never mutated")
   static final partSchema = switch Schema.parse(Embed.text("../../../cadkit/schemas/parametric.schema.hxon")) {
     case Ok(s): s;
     case Err(e): throw Exception('Invalid parametric.schema.hxon: $e');
@@ -316,8 +315,8 @@ class PurePartComponent {
     if (parts == null || registry.has(reference, version)) return registry.resolve(reference, version);
     final body = try PartBodyTable.parseName(parts.after).mapErr(reason -> 'Component "$reference": $reason');
     final file = parts.before.trim();
-    final id = file.endsWith(PART_SUFFIX) && !registry.has(file, version)
-      ? file.substring(0, file.length - PART_SUFFIX.length) : file;
+    final stem = file.endsWith(PART_SUFFIX) && !registry.has(file, version) ? file.splitOnceLast(PART_SUFFIX) : null;
+    final id = stem?.before ?? file;
     return Ok(bodyDescriptor(try registry.resolve(id, version), body, reference));
   }
 

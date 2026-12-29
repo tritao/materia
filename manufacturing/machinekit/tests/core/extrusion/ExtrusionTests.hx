@@ -1,4 +1,5 @@
 import CadKit;
+import ExtrusionFrame;
 import cadkit.ElementNames;
 import cadkit.modeling.Location;
 import cadkit.modeling.Part;

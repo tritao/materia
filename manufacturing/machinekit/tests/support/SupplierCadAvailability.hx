@@ -1,3 +1,5 @@
+package machinekit.testing;
+
 import machinekit.catalog.HzMotionCatalog;
 import machinekit.catalog.SupplierLibraries;
 import machinekit.milling.ZppComponent;

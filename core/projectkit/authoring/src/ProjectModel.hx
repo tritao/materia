@@ -12,11 +12,11 @@ class ProjectModel {
     this.variants = variants ?? [];
   }
 
-  @:processWide("compiled read-only regex constant")
+  @:processWide("a compiled regex, which threads may share: its lazily built automata guard their own state")
   static final validId = pattern("[A-Za-z0-9_][A-Za-z0-9_-]*");
-  @:processWide("compiled read-only regex constant")
+  @:processWide("a compiled regex, which threads may share: its lazily built automata guard their own state")
   static final validKind = pattern("[A-Za-z0-9_][A-Za-z0-9._-]*");
-  @:processWide("compiled read-only regex constant")
+  @:processWide("a compiled regex, which threads may share: its lazily built automata guard their own state")
   static final identifier = pattern("[A-Za-z_][A-Za-z0-9_]*");
 
   internal static function isValidId(value:String):Bool return validId.matchesWhole(value);

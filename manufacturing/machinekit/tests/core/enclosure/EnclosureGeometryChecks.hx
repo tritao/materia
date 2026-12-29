@@ -1,3 +1,4 @@
+import EnclosureKitPreview;
 import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;

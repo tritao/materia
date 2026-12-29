@@ -12,7 +12,6 @@ class RouterRackMountChecks {
     switch mode {
       case "contracts":
         AxisBuilderChecks.run();
-        AssemblyIntegrityTests.run();
         RealRackMountTests.main();
       case "pivot":
         RadialPinionTests.main();

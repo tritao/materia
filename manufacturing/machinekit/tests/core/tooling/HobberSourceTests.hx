@@ -2,6 +2,7 @@ import hobber.HobberCastingPockets;
 import hobber.HobberSkeleton;
 import hobber.MineralCastBed;
 import hobber.MineralCastColumn;
+import machinekit.testing.SupplierCadAvailability;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.BoxAlgebra;
 import materia.casting.CastingCavities;
