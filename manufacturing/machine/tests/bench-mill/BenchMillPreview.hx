@@ -725,19 +725,22 @@ class EnclosedMillChecks {
     var seenDoorOpen = false;
     var seenViseClamp = false;
     var seenStock = false;
-    for (sensor in processDefinition.sensors) {
-      if (sensor.id == "door-closed" && sensor.kind == "joint_switch"
-        && sensor.windowLower != null) {
-        seenDoorClosed = Math.abs(sensor.windowLower + doorOvertravel) < 1e-9;
+    final sensors = processDefinition.sensors;
+    if (sensors != null) {
+      for (sensor in sensors) {
+        if (sensor.id == "door-closed" && sensor.kind == "joint_switch"
+          && sensor.windowLower != null) {
+          seenDoorClosed = Math.abs(sensor.windowLower + doorOvertravel) < 1e-9;
+        }
+        if (sensor.id == "door-open" && sensor.kind == "joint_switch") seenDoorOpen = true;
+        final lower = sensor.windowLower;
+        final upper = sensor.windowUpper;
+        if (sensor.id == "vise-clamped" && sensor.kind == "joint_switch" && lower != null && upper != null) {
+          final grip = vise.grippedPosition;
+          seenViseClamp = lower < grip && grip < upper && upper < vise.stroke;
+        }
+        if (sensor.id == "stock-present" && sensor.kind == "presence") seenStock = true;
       }
-      if (sensor.id == "door-open" && sensor.kind == "joint_switch") seenDoorOpen = true;
-      final lower = sensor.windowLower;
-      final upper = sensor.windowUpper;
-      if (sensor.id == "vise-clamped" && sensor.kind == "joint_switch" && lower != null && upper != null) {
-        final grip = vise.grippedPosition;
-        seenViseClamp = lower < grip && grip < upper && upper < vise.stroke;
-      }
-      if (sensor.id == "stock-present" && sensor.kind == "presence") seenStock = true;
     }
     if (!seenDoorClosed || !seenDoorOpen
       || !seenViseClamp || !seenStock) {

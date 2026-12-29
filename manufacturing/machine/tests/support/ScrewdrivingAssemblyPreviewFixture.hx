@@ -409,12 +409,13 @@ class ScrewdrivingAssemblyPreviewFixture {
     }
     var screwEntrySearch:Null<materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEntrySearch> = null;
     if (forceSearch) {
-      if (scene.robotSensors == null) throw "Force-search example lost its screwdriver, sensors or mission";
+      final robotSensors = scene.robotSensors;
+      if (robotSensors == null) throw "Force-search example lost its screwdriver, sensors or mission";
       final drivers = [for (tool in robotTools) if (tool.kind == "screwdriver") tool];
       if (drivers.length != 1) throw "Force-search example needs its unique screwdriver";
       final contact = drivers[0].contact;
       final sensorId = "arm/tool/force-torque";
-      scene.robotSensors.push({kind: "force_torque", id: sensorId, mount: contact});
+      robotSensors.push({kind: "force_torque", id: sensorId, mount: contact});
       screwEntrySearch = forceSearchProfile(sensorId);
     }
     primaryMission = {
