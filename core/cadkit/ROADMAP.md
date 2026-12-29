@@ -6,6 +6,22 @@ Waves 1–8, `AssetStore` STEP/BREP/STL `import`, Sheet-Metal Wave 2, and 60fps
 Manifold preview) are summarized in [README.md](README.md) and
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Completed Platform Waves (since `A-1`)
+
+| Wave | Delivered | Commits |
+|---|---|---|
+| `W-6` — Web Wave 3 | Part Lab drags reuse a cached op prefix; feature hover, section plane and X-ray in the web viewer | `d02e2d1da` |
+| `R-1` .. `R-6` | Architectural simplifications | — |
+| `DRW-4` | Persisted section planes, angled section views and parametric callouts | `0d2f790a0` |
+| `MCP-1` .. `MCP-2` | Stateless CAD and Blueprint MCP: inspect, edit and unified export | `23f201c68`, `8752333cd` |
+| `CAM-1a` / `1b` / `2` / `3` | Declarative `.job.hxon` CAM, 3D cut-stock verification, multi-setup, 3+2 and lathe turning | `1f8cbfc1b`, `3846cf3e6`, `936e61932`, `7c0917ce5` |
+
+## Next Horizon
+
+- **`SIM-1`** — kinematic motion sweeps and joint torque.
+- **`DRW-5`** — exploded and ballooned assembly drawings.
+- **`W-7`** — nesting and quoting in the browser.
+
 ---
 
 ## C-1 — Converge `DocumentHxon` onto ONE `FeatureGraph` Execution Engine *(Done — `1a247f77a`)*
@@ -43,6 +59,14 @@ first-class `block "import"` + `AssetStore`).
      every `*Feature.hx` class whose sole consumer was `DocumentHxonCompiler`,
      keeping only programmatic/BIM-specific helpers (`Level*`, `DatumSketch`,
      `ConstrainedSketch`) until they also lower to `FeatureGraph`.
+
+### Where it stands
+- `FeatureGraphCheckpoints` produces the solids in one batch run.
+  `DocumentHxonCompiler` still evaluates, per feature, what the batch cannot, and
+  is split into `DocumentHxonCompileContext`, `DocumentHxonSketchBuilder`,
+  `DocumentHxonFeatureEval` and `DocumentHxonFinishEval`.
+- The `*Feature.hx` classes remain, `PinnedAssetFeature.hx` included: codec
+  registries, `DocumentBuilder` or tests still reference them.
 
 ### Acceptance Criteria
 - `.part.hxon` evaluation executes through ONE OCCT `FeatureGraph` path across
@@ -126,7 +150,7 @@ and N3 bounded 1-level neighbour stems):
 
 ---
 
-## Direct Modeling & 3D Spatial Inference UX Wave 1 (`S-1` .. `S-4`) *(In Progress)*
+## Direct Modeling & 3D Spatial Inference UX Wave 1 (`S-1` .. `S-4`) *(Done)*
 
 Turns Materia's OCCT B-Rep + 60fps Manifold + `.part.hxon` stack into
 Shapr3D / Plasticity-speed direct modeling — **zero destructive mesh soup, zero
@@ -184,7 +208,7 @@ duplicate mini-kernels**. Every gesture writes clean, lossless, parametric
 
 ---
 
-## Direct Modeling UX Wave 2 (`S-5` .. `S-10`) *(`S-5`..`S-10` Done)*
+## Direct Modeling UX Wave 2 (`S-5` .. `S-10`) *(Done)*
 
 Builds directly on `S-1` (`SpatialInference3D` + VCB), `S-2..S-4`, `C-2`
 (multi-body), `M-Mat` (`materials.hxon` via `Embed.hxon<T>`), and Drawings

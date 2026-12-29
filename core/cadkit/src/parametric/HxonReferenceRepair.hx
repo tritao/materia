@@ -105,7 +105,7 @@ class HxonReferenceRepair {
                 }];
               default: [0.0, 0.0, 1.0];
             };
-            HxonFaceSupport.recipe(DocumentHxonCompiler.resolveVector(axis, target.id), name, "all", false);
+            HxonFaceSupport.recipe(HxonPartGraph.requireVector(axis, target.id), name, "all", false);
           };
           for (shape in recipe.resolve(support.result())) shape.close();
         } catch (_:Exception) issues.push(target);

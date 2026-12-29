@@ -404,15 +404,15 @@ class FeatureGraphCheckpoints implements PartGeometry implements std.Disposable 
       if (shell != null) {
         // The document has no selection by feature or by a turned frame.
         return shell.feature != null || shell.x_axis != null ? null
-          : DocumentHxonCompiler.shellSelection(shell).indices(source);
+          : DocumentHxonFinishEval.shellSelection(shell).indices(source);
       }
       final draft = drafts.get(path);
-      if (draft != null) return DocumentHxonCompiler.draftSelection(draft).indices(source);
+      if (draft != null) return DocumentHxonFinishEval.draftSelection(draft).indices(source);
       final fillet = fillets.get(path);
       final chamfer = chamfers.get(path);
       if (fillet == null && chamfer == null) return null;
-      final recipe = if (fillet != null) DocumentHxonCompiler.filletSelection(fillet) else if (chamfer != null)
-        DocumentHxonCompiler.chamferSelection(chamfer) else null;
+      final recipe = if (fillet != null) DocumentHxonFinishEval.filletSelection(fillet) else if (chamfer != null)
+        DocumentHxonFinishEval.chamferSelection(chamfer) else null;
       return recipe == null ? [] : recipe.indices(source);
     } catch (_:Exception) {
       return null;

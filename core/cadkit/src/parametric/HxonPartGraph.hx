@@ -11,7 +11,7 @@ import std.schema.HxonPath;
 
 /**
  * Shared `.part.hxon` indexing, vector/plane math, and datum plane/axis resolution used by both
- * `DocumentHxonCompiler` (OCCT B-Rep) and `FeatureGraphLowerer` (Manifold / FeatureGraph IR).
+ * `DocumentHxonCompiler` and its collaborators (OCCT B-Rep) and `FeatureGraphLowerer` (Manifold / FeatureGraph IR).
  */
 class HxonPartGraph {
   public static function headerPath(header:BlockHeader):String {

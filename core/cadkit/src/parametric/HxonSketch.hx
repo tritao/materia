@@ -51,7 +51,7 @@ class HxonSketch {
   /** How a `projectEdge` block finds its edge on its source. */
   public static function projectionRecipe(edge:HxonPartProjectEdge):SelectionRecipe {
     final owner = 'projectEdge #${edge.header.id ?? ""}';
-    return DocumentHxonCompiler.buildEdgeSelection({
+    return DocumentHxonFinishEval.buildEdgeSelection({
       geometry: edge.edge_geometry,
       name: edge.edge_name,
       parallel: edge.edge_parallel,
