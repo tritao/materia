@@ -55,7 +55,7 @@ class AngleGuide {
  */
 class PartProtractorTool implements std.Observable implements std.Disposable {
   /** The scene slot of the open part's protractor. */
-  public static final KEY = ExtensionKey<PartProtractorTool>("cadkit.protractor",
+  public static final KEY = ExtensionKey<PartProtractorTool>("materia.cad.protractor",
     raw -> raw as? PartProtractorTool);
 
   static inline final DRAG_PIXELS:Float = 3.0;
@@ -704,7 +704,7 @@ class PartProtractorOverlayLayer implements ViewportOverlayLayer {
 
 /** Routes viewport input to the open part's protractor while it is out. */
 class PartProtractorInput implements ViewportInputHandler {
-  public static inline final ID:String = "cadkit.protractor";
+  public static inline final ID:String = "materia.cad.protractor";
   var dragging:Bool = false;
 
   public function new() {}

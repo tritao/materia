@@ -40811,6 +40811,30 @@
      ]
     },
     {
+     "name": "KFactorTable",
+     "kind": "class",
+     "file": "cad/sheetmetal/src/KFactorTable.hx",
+     "doc": "Published or calibrated neutral-axis positions. Values are stored in the ANSI convention.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ratios:Array<Float>, factors:Array<Float>, din:Bool = false)"
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(ratio:Float):Float"
+      },
+      {
+       "name": "rows",
+       "kind": "method",
+       "signature": "():Array<KFactorRow>",
+       "doc": "Canonical ANSI rows for saved stock specifications; callers cannot mutate the table."
+      }
+     ]
+    },
+    {
      "name": "LengthSpec",
      "kind": "enum",
      "file": "cad/sheetmetal/src/LengthSpec.hx",
@@ -42087,6 +42111,40 @@
      ]
     },
     {
+     "name": "SheetDiagnosis",
+     "kind": "class",
+     "file": "cad/sheetmetal/src/SheetDiagnosis.hx",
+     "extends": [
+      "Exception"
+     ],
+     "doc": "A sheet failure names the rule and the geometry that failed it.",
+     "fields": [
+      {
+       "name": "elements",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, message:String, ?elements:ReadonlyArray<String>)"
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The message."
+      }
+     ]
+    },
+    {
      "name": "SheetDocumentBuilder",
      "kind": "class",
      "file": "cad/sheetmetal/src/SheetDocumentBuilder.hx",
@@ -43259,7 +43317,7 @@
        "kind": "method",
        "signature": "(definition:MaterialDef, thickness:Float, ?grainAngle:Float):SheetMaterial",
        "static": true,
-       "doc": "Copy library defaults into authored stock; rolling direction belongs to the part's root frame."
+       "doc": "Copy the library material and its `SheetMaterialCatalog` defaults into authored stock; rolling direction belongs to the part's root frame."
       },
       {
        "name": "new",
@@ -43297,6 +43355,70 @@
        "doc": "Inner radius for a new bend of signed `angle`: the process's for an air bend, else the authored ratio."
       }
      ]
+    },
+    {
+     "name": "SheetMaterialCatalog",
+     "kind": "class",
+     "file": "cad/sheetmetal/src/SheetMaterialCatalog.hx",
+     "doc": "Sheet development defaults of built-in materials (`sheet-materials.hxon`), keyed by `MaterialLibrary` ID. A material\nwithout an entry is not a sheet grade.",
+     "fields": [
+      {
+       "name": "ids",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true,
+       "doc": "IDs of the sheet grades, in catalog order."
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(materialId:String):Null<SheetMaterialDefaults>",
+       "static": true,
+       "doc": "A new record, or null when the material is not a sheet grade."
+      },
+      {
+       "name": "materials",
+       "kind": "method",
+       "signature": "():Array<MaterialDef>",
+       "static": true,
+       "doc": "The library materials that are sheet grades."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(defaults:SheetMaterialDefaults):Void",
+       "static": true,
+       "doc": "Throws a `SheetDiagnosis` for radius ratios or K-factor rows that cannot develop a sheet."
+      }
+     ]
+    },
+    {
+     "name": "SheetMaterialDefaults",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/src/SheetMaterialCatalog.hx",
+     "fields": [
+      {
+       "name": "defaultRadiusRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "grain",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "kFactorTable",
+       "kind": "var",
+       "signature": ":Array<KFactorRow>"
+      },
+      {
+       "name": "minRadiusRatio",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Sheet development defaults; grain indicates that the authored rolling direction matters."
     },
     {
      "name": "SheetMaterialOptions",
@@ -43341,6 +43463,37 @@
       }
      ],
      "doc": "Optional bend, process, strength, radius-ratio, and grain parameters for `SheetMaterial`."
+    },
+    {
+     "name": "SheetMechanical",
+     "kind": "class",
+     "file": "cad/sheetmetal/src/SheetMechanical.hx",
+     "doc": "Validated sheet strengths and elastic modulus, in MPa.",
+     "fields": [
+      {
+       "name": "uts",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yield",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "youngs",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(uts:Float, yield:Float, youngs:Float)"
+      }
+     ]
     },
     {
      "name": "SheetProfile",
@@ -44063,6 +44216,884 @@
        "name": "new",
        "kind": "method",
        "signature": "(isSheetMetal:Bool, materialId:Null<String>, bends:Array<SheetBendInfo>)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "materia.cad.sheetmetal.ir",
+   "types": [
+    {
+     "name": "BoundaryOrigin",
+     "kind": "enum",
+     "file": "cad/sheetmetal/ir/src/BoundaryOrigin.hx",
+     "doc": "Boundary purpose derived from authoring operations, independent of opaque edge identities.",
+     "fields": [
+      {
+       "name": "Authored",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Cut",
+       "kind": "case",
+       "signature": "(owner:String)"
+      },
+      {
+       "name": "Relief",
+       "kind": "case",
+       "signature": "(owner:String)"
+      }
+     ]
+    },
+    {
+     "name": "KFactorRow",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SheetStockRecord.hx",
+     "fields": [
+      {
+       "name": "k",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "ANSI K factor at one nonnegative inner-radius/thickness ratio."
+    },
+    {
+     "name": "ProcessCalibrationRecord",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/ProcessRuleRecord.hx",
+     "fields": [
+      {
+       "name": "depthOffset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dieId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "firstAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "innerRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lastAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lot",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "punchId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "ProcessRuleRecord",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/ProcessRuleRecord.hx",
+     "fields": [
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":Array<ProcessCalibrationRecord>"
+      },
+      {
+       "name": "lot",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "tooling",
+       "kind": "var",
+       "signature": ":ProcessToolingRecord"
+      }
+     ],
+     "doc": "Authored tooling and measurements only; predictions are derived on every rebuild."
+    },
+    {
+     "name": "ProcessToolingRecord",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/ProcessRuleRecord.hx",
+     "fields": [
+      {
+       "name": "dieAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dieId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "punchAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "punchId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "punchRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shoulderRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vWidth",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "ProcessToolingRecords",
+     "kind": "class",
+     "file": "cad/sheetmetal/ir/src/ProcessRuleRecord.hx",
+     "doc": "Contact data has the same validity contract in a material rule and an installed station.",
+     "fields": [
+      {
+       "name": "invalid",
+       "kind": "method",
+       "signature": "(record:ProcessToolingRecord):Null<String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactBend",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "bend",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "clampApproach",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactJointTarget>",
+       "optional": true
+      },
+      {
+       "name": "clampRegrip",
+       "kind": "var",
+       "signature": ":SceneArtifactSheetGrip",
+       "optional": true
+      },
+      {
+       "name": "control",
+       "kind": "var",
+       "signature": ":SceneArtifactBendControl"
+      },
+      {
+       "name": "grip",
+       "kind": "var",
+       "signature": ":SceneArtifactSheetGrip"
+      },
+      {
+       "name": "orientation",
+       "kind": "var",
+       "signature": ":SceneArtifactBendOrientation"
+      },
+      {
+       "name": "programStep",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "registrationAxis",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "registrationEntry",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "withdrawalTranslation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "A bend names authored stock and a rebuilt press step; its tool frame is the mission step's `at`."
+    },
+    {
+     "name": "SceneArtifactBendControl",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "creepSpeedMetresPerSecond",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gain",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumCreepMetres",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumFollowDeviationMetres",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "phaseTimeoutSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "registrationAngleRadians",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "registrationDistanceMetres",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Explicit robot-side bounds; the active controller supplies the servo period."
+    },
+    {
+     "name": "SceneArtifactBendOrientation",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "bedCenterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "faceAUp",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "reverse",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Stock face, gauge-facing end and lateral bend centre; press dimensions use millimetres."
+    },
+    {
+     "name": "SceneArtifactBendingStation",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "dieTopHeightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "openTipHeightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "punchLineYmm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tooling",
+       "kind": "var",
+       "signature": ":ProcessToolingRecord"
+      }
+     ],
+     "doc": "Contact datums at measured zero ram travel, in press-frame millimetres."
+    },
+    {
+     "name": "SceneArtifactPressBending",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "carrier",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      },
+      {
+       "name": "stations",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactBendingStation>"
+      }
+     ],
+     "doc": "Installed process facts live once on the press binding, rebuilt from its assembly and tooling."
+    },
+    {
+     "name": "SceneArtifactRegrip",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "approach",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMissionWaypoint>",
+       "optional": true
+      },
+      {
+       "name": "grip",
+       "kind": "var",
+       "signature": ":SceneArtifactSheetGrip"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "toolFrame",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      }
+     ],
+     "doc": "Place the held stock on the step's support, then contact the named wall grip afresh."
+    },
+    {
+     "name": "SceneArtifactSheet",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SceneArtifactSheet.hx",
+     "fields": [
+      {
+       "name": "graph",
+       "kind": "var",
+       "signature": ":SheetDefinition"
+      },
+      {
+       "name": "initialAngles",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactSheetAngle>"
+      },
+      {
+       "name": "maximumErrorMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Authored stock for one free occurrence; physical density belongs to its existing material record."
+    },
+    {
+     "name": "SceneArtifactSheetAngle",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SceneArtifactSheet.hx",
+     "fields": [
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bend",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactSheetGrip",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "faceA",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "The physical grip belongs to wall material, independent of native face or child-body handles."
+    },
+    {
+     "name": "SceneBending",
+     "kind": "class",
+     "file": "cad/sheetmetal/ir/src/SceneBending.hx",
+     "doc": "Saved process references are checked before a mission or native stock is built.",
+     "fields": [
+      {
+       "name": "validatePress",
+       "kind": "method",
+       "signature": "(binding:SceneArtifactPressBending, existsFrame:(SceneArtifactPlace) -> Bool, existsOccurrence:(String) -> Bool):Void",
+       "static": true
+      },
+      {
+       "name": "validateBend",
+       "kind": "method",
+       "signature": "(bend:SceneArtifactBend, stock:SceneArtifactSheet, programSteps:Int):Void",
+       "static": true
+      },
+      {
+       "name": "validateRegrip",
+       "kind": "method",
+       "signature": "(regrip:SceneArtifactRegrip, stock:SceneArtifactSheet):Void",
+       "static": true
+      },
+      {
+       "name": "validateControl",
+       "kind": "method",
+       "signature": "(control:SceneArtifactBendControl, axis:Array<Float>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetAttachmentDefinition",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "identity",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":SheetSegmentDefinition"
+      }
+     ]
+    },
+    {
+     "name": "SheetBendCutDefinition",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":BoundaryOrigin"
+      },
+      {
+       "name": "owner",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "region",
+       "kind": "var",
+       "signature": ":SheetOutlineDefinition"
+      }
+     ]
+    },
+    {
+     "name": "SheetBendDefinition",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cuts",
+       "kind": "var",
+       "signature": ":Array<SheetBendCutDefinition>"
+      },
+      {
+       "name": "edgeA",
+       "kind": "var",
+       "signature": ":SheetAttachmentDefinition"
+      },
+      {
+       "name": "edgeB",
+       "kind": "var",
+       "signature": ":SheetAttachmentDefinition"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wallA",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "wallB",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "SheetBendingArtifact",
+     "kind": "class",
+     "file": "cad/sheetmetal/ir/src/SheetBendingArtifact.hx",
+     "doc": "Sheet stock and press bending as scene artifact extensions: stock on the artifact, the installed press process on its\npress binding and each bend or regrip on its mission step. `validate` checks them against the artifact that carries\nthem; the artifact codec itself does not.",
+     "fields": [
+      {
+       "name": "STOCK",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PRESS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BEND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "REGRIP",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "stockExtension",
+       "kind": "method",
+       "signature": "(sheets:Array<SceneArtifactSheet>):SceneArtifactExtension",
+       "static": true
+      },
+      {
+       "name": "pressExtension",
+       "kind": "method",
+       "signature": "(binding:SceneArtifactPressBending):SceneArtifactExtension",
+       "static": true
+      },
+      {
+       "name": "bendExtension",
+       "kind": "method",
+       "signature": "(bend:SceneArtifactBend):SceneArtifactExtension",
+       "static": true
+      },
+      {
+       "name": "regripExtension",
+       "kind": "method",
+       "signature": "(regrip:SceneArtifactRegrip):SceneArtifactExtension",
+       "static": true
+      },
+      {
+       "name": "sheets",
+       "kind": "method",
+       "signature": "(extensions:Null<Array<SceneArtifactExtension>>):Array<SceneArtifactSheet>",
+       "static": true,
+       "doc": "The authored stock, empty when the artifact has none."
+      },
+      {
+       "name": "pressBending",
+       "kind": "method",
+       "signature": "(press:Null<SceneArtifactPressBrake>):Null<SceneArtifactPressBending>",
+       "static": true
+      },
+      {
+       "name": "bend",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Null<SceneArtifactBend>",
+       "static": true
+      },
+      {
+       "name": "regrip",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Null<SceneArtifactRegrip>",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):Void",
+       "static": true,
+       "doc": "Check every sheet and bending record of an artifact whose header the project core has already validated."
+      }
+     ]
+    },
+    {
+     "name": "SheetDefinition",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "bends",
+       "kind": "var",
+       "signature": ":Array<SheetBendDefinition>"
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":SheetStockRecord"
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "rips",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Array<SheetWallDefinition>"
+      }
+     ],
+     "doc": "Authored sheet graph in millimetres; solids, FK, allowances and process predictions are rebuilt."
+    },
+    {
+     "name": "SheetDefinitions",
+     "kind": "class",
+     "file": "cad/sheetmetal/ir/src/SheetDefinition.hx",
+     "doc": "One current graph format; callers rebuild native sheet semantics after typed decoding.",
+     "fields": [
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "validateVersion",
+       "kind": "method",
+       "signature": "(value:SheetDefinition):Void",
+       "static": true
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(value:SheetDefinition):String",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(text:String):SheetDefinition",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetOutlineDefinition",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "identities",
+       "kind": "var",
+       "signature": ":Array<Array<String>>"
+      },
+      {
+       "name": "loops",
+       "kind": "var",
+       "signature": ":Array<Array<SheetSegmentDefinition>>"
+      },
+      {
+       "name": "origins",
+       "kind": "var",
+       "signature": ":Array<Array<BoundaryOrigin>>"
+      }
+     ]
+    },
+    {
+     "name": "SheetPointDefinition",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SheetSegmentDefinition",
+     "kind": "enum",
+     "file": "cad/sheetmetal/ir/src/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "Line",
+       "kind": "case",
+       "signature": "(start:SheetPointDefinition, end:SheetPointDefinition)"
+      },
+      {
+       "name": "Arc",
+       "kind": "case",
+       "signature": "(center:SheetPointDefinition, radius:Float, startAngle:Float, sweep:Float)"
+      }
+     ]
+    },
+    {
+     "name": "SheetStockRecord",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SheetStockRecord.hx",
+     "fields": [
+      {
+       "name": "defaultRadiusRatio",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "grainAngle",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kFactors",
+       "kind": "var",
+       "signature": ":Null<Array<KFactorRow>>"
+      },
+      {
+       "name": "mechanical",
+       "kind": "var",
+       "signature": ":Null<MaterialMechanical>"
+      },
+      {
+       "name": "minRadiusRatio",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":Null<ProcessRuleRecord>"
+      }
+     ],
+     "doc": "Authored stock parameters shared by feature documents and portable sheet graphs."
+    },
+    {
+     "name": "SheetWallDefinition",
+     "kind": "typedef",
+     "file": "cad/sheetmetal/ir/src/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "outline",
+       "kind": "var",
+       "signature": ":SheetOutlineDefinition"
       }
      ]
     }
@@ -55169,7 +56200,7 @@
       {
        "name": "selectedObjectRows",
        "kind": "method",
-       "signature": "(host:WorkbenchHost, selected:SceneItemView, ?customMaterials:ReadonlyArray<MaterialDef>):Array<Keyed>",
+       "signature": "(host:WorkbenchHost, selected:SceneItemView):Array<Keyed>",
        "static": true
       }
      ]

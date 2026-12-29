@@ -304,7 +304,7 @@ class EditorPluginBundleTests {
     final handlerIds = [for (handler in bundle.createViewportInputHandlers().all()) handler.id()];
     check(handlerIds.join(",")
       == "app.viewport-xray,materia.cad.section-plane,materia.cad.tape-measure,materia.cad.protractor,"
-      + "cadkit.material-dropper,materia.cad.modeless-face-sketch,materia.cad.sketch,simkit.blueprint.handles",
+      + "materia.cad.material-dropper,materia.cad.modeless-face-sketch,materia.cad.sketch,materia.sim.blueprint.handles",
       'Unexpected default input handler order: ${handlerIds.join(",")}');
     final openerIds = [for (opener in bundle.hxonOpeners()) opener.id()];
     check(openerIds.contains("building") && openerIds.contains("site")
@@ -390,7 +390,7 @@ class EditorPluginBundleTests {
     check([for (manifest in manifests) manifest.id].join(",")
       == "materia.cad.ui,materia.sim.blueprint.ui,materia.machine.ui,materia.sim.ui,"
       + "materia.bim.ui,materia.framing.ui,materia.machine.ui.enclosure-guard,hobber.ui,materia.human.ui,app.inspection-camera,"
-      + "app.cabinetry-cnc",
+      + "materia.cabinetry-cnc",
       'Unexpected default extensions: ${[for (manifest in manifests) manifest.id]}');
     final composed:Array<String> = [];
     for (manifest in manifests) {

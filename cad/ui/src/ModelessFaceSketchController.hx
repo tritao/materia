@@ -342,7 +342,7 @@ private class FaceRegionProfile {
  */
 class ModelessFaceSketchController implements std.Observable implements std.Disposable {
   /** The scene slot of the open part's controller. */
-  public static final KEY = ExtensionKey<ModelessFaceSketchController>("cadkit.modeless-face-sketch",
+  public static final KEY = ExtensionKey<ModelessFaceSketchController>("materia.cad.modeless-face-sketch",
     raw -> raw as? ModelessFaceSketchController);
 
   /** The quick tools: name, label and key. Each is the sketch tool of the same name. */
@@ -1071,7 +1071,7 @@ class ModelessFaceSketchController implements std.Observable implements std.Disp
 
 /** Routes viewport input to the open part's `ModelessFaceSketchController` while it is drawing. */
 class ModelessFaceSketchInput implements ViewportInputHandler {
-  public static inline final ID:String = "cadkit.modeless-face-sketch";
+  public static inline final ID:String = "materia.cad.modeless-face-sketch";
   var lastPressTime:Float = -1.0;
   var lastPressX:Float = 0.0;
   var lastPressY:Float = 0.0;

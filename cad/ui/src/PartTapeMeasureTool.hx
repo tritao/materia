@@ -75,7 +75,7 @@ private class GuideDrag {
  */
 class PartTapeMeasureTool implements std.Observable implements std.Disposable {
   /** The scene slot of the open part's tape measure. */
-  public static final KEY = ExtensionKey<PartTapeMeasureTool>("cadkit.tape-measure",
+  public static final KEY = ExtensionKey<PartTapeMeasureTool>("materia.cad.tape-measure",
     raw -> raw as? PartTapeMeasureTool);
 
   static inline final MIN_OFFSET_MM:Float = 1e-3;
@@ -713,7 +713,7 @@ class PartTapeOverlayLayer implements ViewportOverlayLayer {
 
 /** Routes viewport input to the open part's tape measure while it is out. */
 class PartTapeMeasureInput implements ViewportInputHandler {
-  public static inline final ID:String = "cadkit.tape-measure";
+  public static inline final ID:String = "materia.cad.tape-measure";
   var dragging:Bool = false;
 
   public function new() {}

@@ -14,7 +14,7 @@ private typedef RobotEndpoint = {
 
 /** Launch contributor handling `--robot=HOST:PORT` remote robot connection and continuous frames. */
 class RobotLaunchContributor implements LaunchContributor {
-  public static inline final ID = "simkit.remote-robot";
+  public static inline final ID = "materia.sim.remote-robot";
 
   public function new() {}
 

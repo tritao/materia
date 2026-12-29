@@ -5,95 +5,6 @@
    "name": "materia.material",
    "types": [
     {
-     "name": "ChipLoadRecord",
-     "kind": "class",
-     "file": "core/material/src/MaterialCatalog.hx",
-     "fields": [
-      {
-       "name": "minDiameterMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxDiameterMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "minChipMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "nominalChipMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxChipMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(minDiameterMm:Float, maxDiameterMm:Float, minChipMm:Float, nominalChipMm:Float, maxChipMm:Float)"
-      }
-     ]
-    },
-    {
-     "name": "KFactorRecord",
-     "kind": "class",
-     "file": "core/material/src/MaterialCatalog.hx",
-     "fields": [
-      {
-       "name": "ratio",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "k",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(ratio:Float, k:Float)"
-      }
-     ]
-    },
-    {
-     "name": "MachiningRecord",
-     "kind": "class",
-     "file": "core/material/src/MaterialCatalog.hx",
-     "fields": [
-      {
-       "name": "specificCuttingForce",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "method",
-       "signature": "():MaterialMachining"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(specificCuttingForce:Float)"
-      }
-     ]
-    },
-    {
      "name": "MaterialBlock",
      "kind": "class",
      "file": "core/material/src/MaterialCatalog.hx",
@@ -208,24 +119,6 @@
        "final": true
       },
       {
-       "name": "sheet",
-       "kind": "var",
-       "signature": ":Null<SheetRecord>",
-       "final": true
-      },
-      {
-       "name": "routerCutting",
-       "kind": "var",
-       "signature": ":Null<RouterRecord>",
-       "final": true
-      },
-      {
-       "name": "machining",
-       "kind": "var",
-       "signature": ":Null<MachiningRecord>",
-       "final": true
-      },
-      {
        "name": "id",
        "kind": "method",
        "signature": "():String"
@@ -239,7 +132,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, name:String, aliases:Null<Array<String>>, spec:String, density:Float, friction:Null<Float>, conductive:Null<Bool>, baseColor:Array<Float>, metallic:Float, roughness:Float, emissive:Null<Array<Float>>, alpha:Null<Float>, youngsModulus:Null<Float>, dampingLossFactor:Null<Float>, thermalExpansionPerK:Null<Float>, thermalConductivityWPerMK:Null<Float>, propertiesAssumed:Null<Bool>, mechanical:Null<MechanicalRecord>, sheet:Null<SheetRecord>, routerCutting:Null<RouterRecord>, machining:Null<MachiningRecord>)",
+       "signature": "(header:BlockHeader, name:String, aliases:Null<Array<String>>, spec:String, density:Float, friction:Null<Float>, conductive:Null<Bool>, baseColor:Array<Float>, metallic:Float, roughness:Float, emissive:Null<Array<Float>>, alpha:Null<Float>, youngsModulus:Null<Float>, dampingLossFactor:Null<Float>, thermalExpansionPerK:Null<Float>, thermalConductivityWPerMK:Null<Float>, propertiesAssumed:Null<Bool>, mechanical:Null<MechanicalRecord>)",
        "doc": "One `material \"<id>\"` block."
       }
      ]
@@ -302,12 +195,6 @@
        "signature": ":String"
       },
       {
-       "name": "machining",
-       "kind": "var",
-       "signature": ":Null<MaterialMachining>",
-       "optional": true
-      },
-      {
        "name": "mechanical",
        "kind": "var",
        "signature": ":Null<MaterialMechanical>",
@@ -324,42 +211,12 @@
        "signature": ":MaterialPhysical"
       },
       {
-       "name": "routerCutting",
-       "kind": "var",
-       "signature": ":Null<MaterialRouterCutting>",
-       "optional": true
-      },
-      {
-       "name": "sheet",
-       "kind": "var",
-       "signature": ":Null<MaterialSheet>",
-       "optional": true
-      },
-      {
        "name": "visual",
        "kind": "var",
        "signature": ":MaterialVisual"
       }
      ],
      "doc": "Visual and bulk properties; density is kg/m3, mechanical properties are MPa."
-    },
-    {
-     "name": "MaterialKFactorRow",
-     "kind": "typedef",
-     "file": "core/material/src/MaterialDef.hx",
-     "fields": [
-      {
-       "name": "k",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ratio",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "ANSI K factor at one nonnegative inner-radius/thickness ratio."
     },
     {
      "name": "MaterialLibrary",
@@ -369,12 +226,6 @@
      "fields": [
       {
        "name": "all",
-       "kind": "method",
-       "signature": "():Array<MaterialDef>",
-       "static": true
-      },
-      {
-       "name": "sheetMaterials",
        "kind": "method",
        "signature": "():Array<MaterialDef>",
        "static": true
@@ -453,18 +304,11 @@
        "static": true
       },
       {
-       "name": "validateMachiningProperties",
+       "name": "validateMechanicalProperties",
        "kind": "method",
        "signature": "(item:MaterialDef):Void",
        "static": true,
-       "doc": "Validate optional cutting data without assigning defaults."
-      },
-      {
-       "name": "validateSheetProperties",
-       "kind": "method",
-       "signature": "(item:MaterialDef):Void",
-       "static": true,
-       "doc": "Validate optional structural and development data without assigning defaults."
+       "doc": "Validate optional structural data without assigning defaults."
       },
       {
        "name": "fromSpec",
@@ -473,19 +317,6 @@
        "static": true
       }
      ]
-    },
-    {
-     "name": "MaterialMachining",
-     "kind": "typedef",
-     "file": "core/material/src/MaterialDef.hx",
-     "fields": [
-      {
-       "name": "specificCuttingForce",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Cutting data for machining the material."
     },
     {
      "name": "MaterialMechanical",
@@ -657,89 +488,6 @@
      ]
     },
     {
-     "name": "MaterialRouterChipLoad",
-     "kind": "typedef",
-     "file": "core/material/src/MaterialDef.hx",
-     "fields": [
-      {
-       "name": "maxChipMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxDiameterMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minChipMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minDiameterMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "nominalChipMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "MaterialRouterCutting",
-     "kind": "typedef",
-     "file": "core/material/src/MaterialDef.hx",
-     "fields": [
-      {
-       "name": "assumed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "chipLoads",
-       "kind": "var",
-       "signature": ":Array<MaterialRouterChipLoad>"
-      },
-      {
-       "name": "specificEnergyJPerMm3",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Assumed router ranges for stated diameter bands, not supplier recommendations."
-    },
-    {
-     "name": "MaterialSheet",
-     "kind": "typedef",
-     "file": "core/material/src/MaterialDef.hx",
-     "fields": [
-      {
-       "name": "defaultRadiusRatio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "grain",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "kFactorTable",
-       "kind": "var",
-       "signature": ":Array<MaterialKFactorRow>"
-      },
-      {
-       "name": "minRadiusRatio",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Sheet development defaults; grain indicates that the authored rolling direction matters."
-    },
-    {
      "name": "MaterialVisual",
      "kind": "typedef",
      "file": "core/material/src/MaterialDef.hx",
@@ -809,82 +557,6 @@
      ]
     },
     {
-     "name": "RouterRecord",
-     "kind": "class",
-     "file": "core/material/src/MaterialCatalog.hx",
-     "fields": [
-      {
-       "name": "assumed",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "specificEnergyJPerMm3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "chipLoads",
-       "kind": "var",
-       "signature": ":Array<ChipLoadRecord>",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "method",
-       "signature": "():MaterialRouterCutting"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(assumed:Bool, specificEnergyJPerMm3:Float, chipLoads:Array<ChipLoadRecord>)"
-      }
-     ]
-    },
-    {
-     "name": "SheetRecord",
-     "kind": "class",
-     "file": "core/material/src/MaterialCatalog.hx",
-     "fields": [
-      {
-       "name": "kFactorTable",
-       "kind": "var",
-       "signature": ":Array<KFactorRecord>",
-       "final": true
-      },
-      {
-       "name": "defaultRadiusRatio",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "minRadiusRatio",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "grain",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "method",
-       "signature": "():MaterialSheet"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(kFactorTable:Array<KFactorRecord>, defaultRadiusRatio:Float, minRadiusRatio:Float, grain:Bool)"
-      }
-     ]
-    },
-    {
      "name": "ValueBasis",
      "kind": "enum",
      "file": "core/material/src/ValueBasis.hx",
@@ -914,100 +586,6 @@
        "name": "Measured",
        "kind": "case",
        "signature": ""
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "materia.material.sheetmetal",
-   "types": [
-    {
-     "name": "KFactorTable",
-     "kind": "class",
-     "file": "core/material/src/sheetmetal/KFactorTable.hx",
-     "doc": "Published or calibrated neutral-axis positions. Values are stored in the ANSI convention.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(ratios:Array<Float>, factors:Array<Float>, din:Bool = false)"
-      },
-      {
-       "name": "at",
-       "kind": "method",
-       "signature": "(ratio:Float):Float"
-      },
-      {
-       "name": "rows",
-       "kind": "method",
-       "signature": "():Array<MaterialKFactorRow>",
-       "doc": "Canonical ANSI rows for saved stock specifications; callers cannot mutate the table."
-      }
-     ]
-    },
-    {
-     "name": "SheetDiagnosis",
-     "kind": "class",
-     "file": "core/material/src/sheetmetal/SheetDiagnosis.hx",
-     "extends": [
-      "Exception"
-     ],
-     "doc": "A sheet failure names the rule and the geometry that failed it.",
-     "fields": [
-      {
-       "name": "elements",
-       "kind": "var",
-       "signature": ":ReadonlyArray<String>",
-       "final": true
-      },
-      {
-       "name": "code",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(code:String, message:String, ?elements:ReadonlyArray<String>)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The message."
-      }
-     ]
-    },
-    {
-     "name": "SheetMechanical",
-     "kind": "class",
-     "file": "core/material/src/sheetmetal/SheetMechanical.hx",
-     "doc": "Validated sheet strengths and elastic modulus, in MPa.",
-     "fields": [
-      {
-       "name": "uts",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "yield",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "youngs",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(uts:Float, yield:Float, youngs:Float)"
       }
      ]
     }

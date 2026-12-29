@@ -39,9 +39,9 @@ struct MoveCopyRay {
 
 /** The quick bar's Copy toggle: while it is set, a plain drag copies instead of moving. */
 class BlueprintCopyMode implements ViewportToolHandle {
-  public static inline final ID:String = "simkit.blueprint-copy";
+  public static inline final ID:String = "materia.sim.blueprint-copy";
   static inline final CUE:String = "Drag a component to copy it";
-  static final SCENE_KEY = ExtensionKey<BlueprintCopyMode>("simkit.blueprint-copy-mode",
+  static final SCENE_KEY = ExtensionKey<BlueprintCopyMode>("materia.sim.blueprint-copy-mode",
     raw -> raw as? BlueprintCopyMode);
 
   public function new(public final rotate:Bool, final scene:SceneSurface) {}

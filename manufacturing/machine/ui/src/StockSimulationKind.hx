@@ -29,7 +29,7 @@ interface StockSimulationSceneSurface extends SceneRenderHost {
 
 /** Scene-scoped registry of live stock simulations, disposed automatically with `scene.extensions`. */
 class StockSimulationStore implements std.Disposable {
-  public static final SCENE_KEY = ExtensionKey<StockSimulationStore>("machinekit.stock-simulations",
+  public static final SCENE_KEY = ExtensionKey<StockSimulationStore>("materia.machine.stock-simulations",
     raw -> raw as? StockSimulationStore);
 
   public final sessions:Map<String, StockSimulationSession> = Map();

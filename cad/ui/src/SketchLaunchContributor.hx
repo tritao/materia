@@ -6,7 +6,7 @@ import app.core.ui.LaunchContributor.LaunchHost;
 
 /** Launch contributor handling `--sketch-demo` and `--sketch-demo=<mode>` startup flags. */
 class SketchLaunchContributor implements LaunchContributor {
-  public static inline final ID = "cadkit.sketch-demo";
+  public static inline final ID = "materia.cad.sketch-demo";
 
   public function new() {}
 

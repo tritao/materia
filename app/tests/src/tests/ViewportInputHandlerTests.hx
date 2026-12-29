@@ -179,11 +179,11 @@ class ViewportInputHandlerTests {
     defer scene.dispose();
     final defaults = BuiltinWorkbenches.defaultBundle().createViewportInputHandlers().all();
     final ids = [for (handler in defaults) handler.id()];
-    check(ids.contains("cadkit.sketch"), "SketchViewportInputHandler default missing");
-    check(ids.contains("simkit.blueprint.handles"), "BlueprintViewportInputHandler default missing");
-    final modalIdx = ids.indexOf("cadkit.tape-measure");
-    final sketchIdx = ids.indexOf("cadkit.sketch");
-    final handlesIdx = ids.indexOf("simkit.blueprint.handles");
+    check(ids.contains("materia.cad.sketch"), "SketchViewportInputHandler default missing");
+    check(ids.contains("materia.sim.blueprint.handles"), "BlueprintViewportInputHandler default missing");
+    final modalIdx = ids.indexOf("materia.cad.tape-measure");
+    final sketchIdx = ids.indexOf("materia.cad.sketch");
+    final handlesIdx = ids.indexOf("materia.sim.blueprint.handles");
     check(modalIdx < sketchIdx && sketchIdx < handlesIdx,
       'Default handler order must be modal < sketch < handles, got ${ids.join(",")}');
   }

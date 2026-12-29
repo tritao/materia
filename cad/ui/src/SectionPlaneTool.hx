@@ -42,9 +42,9 @@ private struct ParentView {
  * typed offset. The cut itself lives in `ViewportSectionState` and stays when the gizmo is put away.
  */
 class SectionPlaneTool implements ViewportToolHandle implements std.Observable {
-  public static final KEY = ExtensionKey<SectionPlaneTool>("cadkit.section-plane",
+  public static final KEY = ExtensionKey<SectionPlaneTool>("materia.cad.section-plane",
     raw -> raw as? SectionPlaneTool);
-  public static final FACES_KEY = ExtensionKey<SectionFaceSource>("cadkit.section-faces",
+  public static final FACES_KEY = ExtensionKey<SectionFaceSource>("materia.cad.section-faces",
     raw -> raw as? SectionFaceSource);
 
   /** Whether the gizmo has the pointer. */

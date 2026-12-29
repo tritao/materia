@@ -39,7 +39,7 @@ struct MaterialSwatch {
  */
 class PartMaterialDropper implements std.Observable {
   /** The scene slot of the open part's paint bucket. */
-  public static final KEY = ExtensionKey<PartMaterialDropper>("cadkit.material-dropper",
+  public static final KEY = ExtensionKey<PartMaterialDropper>("materia.cad.material-dropper",
     raw -> raw as? PartMaterialDropper);
 
   public static inline final ALL:String = "All";
@@ -312,7 +312,7 @@ class PartMaterialDropper implements std.Observable {
 
 /** Routes viewport clicks to the open part's paint bucket while it is out. */
 class PartMaterialDropperInput implements ViewportInputHandler {
-  public static inline final ID:String = "cadkit.material-dropper";
+  public static inline final ID:String = "materia.cad.material-dropper";
 
   public function new() {}
 

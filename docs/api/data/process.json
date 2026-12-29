@@ -18155,10 +18155,10 @@
        "signature": "():Array<SceneArtifactRobotTool>"
       },
       {
-       "name": "sheets",
+       "name": "artifactExtensions",
        "kind": "method",
-       "signature": "():Array<SceneArtifactSheet>",
-       "doc": "Authored physical sheet stocks in the project."
+       "signature": "():Array<SceneArtifactExtension>",
+       "doc": "The project's records owned by vertical packages."
       },
       {
        "name": "mobileBase",

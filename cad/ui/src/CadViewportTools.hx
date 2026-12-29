@@ -91,11 +91,11 @@ private class PaintHandle implements ViewportToolHandle {
 
 /** Brings the tools that work on a part's faces under the scene's `ActiveViewportTool`. */
 class CadViewportTools {
-  public static inline final FACE_SKETCH:String = "cadkit.face-sketch";
-  public static inline final TAPE:String = "cadkit.tape-measure";
-  public static inline final PROTRACTOR:String = "cadkit.protractor";
-  public static inline final PAINT:String = "cadkit.paint-bucket";
-  public static inline final SECTION:String = "cadkit.section-plane";
+  public static inline final FACE_SKETCH:String = "materia.cad.face-sketch";
+  public static inline final TAPE:String = "materia.cad.tape-measure";
+  public static inline final PROTRACTOR:String = "materia.cad.protractor";
+  public static inline final PAINT:String = "materia.cad.paint-bucket";
+  public static inline final SECTION:String = "materia.cad.section-plane";
 
   /** Give the pointer to quick drawing. The caller then starts it. */
   public static function claimFaceSketch(scene:CadPartSceneSurface):Void

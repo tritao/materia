@@ -65,7 +65,7 @@ private class ActivePull {
  * Units: `worldPose` and every `...Mm` argument are millimetres; viewport rays are world metres.
  */
 class BlueprintInContextEdit implements ViewportToolHandle {
-  public static inline final ID:String = "simkit.blueprint-in-context-edit";
+  public static inline final ID:String = "materia.sim.blueprint-in-context-edit";
   static inline final METRES_PER_MM:Float = CadSceneGeometry.METRES_PER_MILLIMETRE;
   static inline final INDEX_PREFIX:String = "index:";
 

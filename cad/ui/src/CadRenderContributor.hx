@@ -31,7 +31,7 @@ typedef CadSessionModelRef = CadSessionModel;
  * and every live native geometry handle backed by `CadGeometryData`.
  */
 class CadSceneState implements Observable implements Disposable {
-  public static final SCENE_KEY = ExtensionKey<CadSceneState>("cadkit.scene-display",
+  public static final SCENE_KEY = ExtensionKey<CadSceneState>("materia.cad.scene-display",
     raw -> raw as? CadSceneState);
 
   public var edgeMode:CadEdgeMode = Feature;
@@ -54,7 +54,7 @@ class CadSceneState implements Observable implements Disposable {
  * tracking across single and batched geometry uploads, and cleanup on scene disposal.
  */
 class CadRenderContributor implements SceneRenderContributor {
-  public static inline final ID = "cadkit.sketch-lifecycle";
+  public static inline final ID = "materia.cad.sketch-lifecycle";
 
   public function new() {}
 

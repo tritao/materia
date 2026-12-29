@@ -10,8 +10,8 @@ import std.expression.Value;
 
 /** The paint bucket while it is out: each click paints the component under it, and `Alt` picks a material up instead. */
 class BlueprintPaintMode implements ViewportToolHandle {
-  public static inline final ID:String = "simkit.blueprint-paint";
-  static final SCENE_KEY = ExtensionKey<BlueprintPaintMode>("simkit.blueprint-paint-mode",
+  public static inline final ID:String = "materia.sim.blueprint-paint";
+  static final SCENE_KEY = ExtensionKey<BlueprintPaintMode>("materia.sim.blueprint-paint-mode",
     raw -> raw as? BlueprintPaintMode);
 
   public private(set) var materialId:String = "aluminium";

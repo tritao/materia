@@ -5083,180 +5083,6 @@
      "alias": "SceneArtifactBeltWrap"
     },
     {
-     "name": "SceneArtifactBend",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifactBend.hx",
-     "fields": [
-      {
-       "name": "bend",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "clampApproach",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactJointTarget>",
-       "optional": true
-      },
-      {
-       "name": "clampRegrip",
-       "kind": "var",
-       "signature": ":SceneArtifactSheetGrip",
-       "optional": true
-      },
-      {
-       "name": "control",
-       "kind": "var",
-       "signature": ":SceneArtifactBendControl"
-      },
-      {
-       "name": "grip",
-       "kind": "var",
-       "signature": ":SceneArtifactSheetGrip"
-      },
-      {
-       "name": "orientation",
-       "kind": "var",
-       "signature": ":SceneArtifactBendOrientation"
-      },
-      {
-       "name": "programStep",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "registrationAxis",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "registrationEntry",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "stock",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "withdrawalTranslation",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "A bend names authored stock and a rebuilt press step; its tool frame is the mission step's `at`."
-    },
-    {
-     "name": "SceneArtifactBendControl",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifactBend.hx",
-     "fields": [
-      {
-       "name": "creepSpeedMetresPerSecond",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gain",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumAngularSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumCreepMetres",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumFollowDeviationMetres",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumLinearSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "phaseTimeoutSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "registrationAngleRadians",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "registrationDistanceMetres",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Explicit robot-side bounds; the active controller supplies the servo period."
-    },
-    {
-     "name": "SceneArtifactBendOrientation",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifactBend.hx",
-     "fields": [
-      {
-       "name": "bedCenterMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "faceAUp",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "reverse",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ],
-     "doc": "Stock face, gauge-facing end and lateral bend centre; press dimensions use millimetres."
-    },
-    {
-     "name": "SceneArtifactBendingStation",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifactBend.hx",
-     "fields": [
-      {
-       "name": "dieTopHeightMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "openTipHeightMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "punchLineYmm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "tooling",
-       "kind": "var",
-       "signature": ":ProcessToolingRecord"
-      }
-     ],
-     "doc": "Contact datums at measured zero ram travel, in press-frame millimetres."
-    },
-    {
      "name": "SceneArtifactBoardPattern",
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
@@ -5296,7 +5122,7 @@
      "name": "SceneArtifactCodec",
      "kind": "class",
      "file": "core/project/src/project/SceneArtifactCodec.hx",
-     "doc": "Encoding, decoding, and content digesting for `SceneArtifact` v53 (`@:wire MessagePack` metadata + raw streams).",
+     "doc": "Encoding, decoding, and content digesting for `SceneArtifact` v54 (`@:wire MessagePack` metadata + raw streams).",
      "fields": [
       {
        "name": "MAX_VERTICES",
@@ -5449,6 +5275,44 @@
      ]
     },
     {
+     "name": "SceneArtifactExtension",
+     "kind": "typedef",
+     "file": "core/project/src/project/SceneArtifactExtension.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "payload",
+       "kind": "var",
+       "signature": ":Bytes"
+      }
+     ],
+     "doc": "One vertical-owned record carried by a scene artifact, a mission step or a press binding. The project core stores the\npayload without reading it; the package that owns `id` encodes, decodes and validates it."
+    },
+    {
+     "name": "SceneArtifactExtensions",
+     "kind": "class",
+     "file": "core/project/src/project/SceneArtifactExtension.hx",
+     "doc": "Identity rules and lookup shared by every extension owner.",
+     "fields": [
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(extensions:Null<Array<SceneArtifactExtension>>, id:String):Null<Bytes>",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(extensions:Null<Array<SceneArtifactExtension>>, owner:String):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "SceneArtifactFaceRange",
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
@@ -5590,7 +5454,16 @@
      "name": "SceneArtifactMissionValidator",
      "kind": "class",
      "file": "core/project/src/project/SceneArtifactMissionValidator.hx",
-     "doc": "Validation routines for `SceneArtifact` robot missions, welds, tool changers, and cameras."
+     "doc": "Validation routines for `SceneArtifact` robot missions, welds, tool changers, and cameras.",
+     "fields": [
+      {
+       "name": "validateJointTargets",
+       "kind": "method",
+       "signature": "(mission:SceneArtifactMission, data:SceneArtifactData, index:Int, targets:Null<Array<SceneArtifactJointTarget>>):Void",
+       "static": true,
+       "doc": "Check joint via-points of mission step `index` against the mission's controller and the joint limits."
+      }
+     ]
     },
     {
      "name": "SceneArtifactMissionWait",
@@ -5651,29 +5524,6 @@
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactPowerUpSideOffset"
-    },
-    {
-     "name": "SceneArtifactPressBending",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifactBend.hx",
-     "fields": [
-      {
-       "name": "carrier",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "frame",
-       "kind": "var",
-       "signature": ":SceneArtifactPlace"
-      },
-      {
-       "name": "stations",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactBendingStation>"
-      }
-     ],
-     "doc": "Installed process facts live once on the press binding, rebuilt from its assembly and tooling."
     },
     {
      "name": "SceneArtifactPressBrake",
@@ -5763,35 +5613,6 @@
      "alias": "SceneArtifactProjectMotion"
     },
     {
-     "name": "SceneArtifactRegrip",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifactBend.hx",
-     "fields": [
-      {
-       "name": "approach",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMissionWaypoint>",
-       "optional": true
-      },
-      {
-       "name": "grip",
-       "kind": "var",
-       "signature": ":SceneArtifactSheetGrip"
-      },
-      {
-       "name": "stock",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "toolFrame",
-       "kind": "var",
-       "signature": ":SceneArtifactPlace"
-      }
-     ],
-     "doc": "Place the held stock on the step's support, then contact the named wall grip afresh."
-    },
-    {
      "name": "SceneArtifactRobotSensor",
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
@@ -5861,84 +5682,6 @@
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactShaper"
-    },
-    {
-     "name": "SceneArtifactSheet",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifactSheet.hx",
-     "fields": [
-      {
-       "name": "graph",
-       "kind": "var",
-       "signature": ":SheetDefinition"
-      },
-      {
-       "name": "initialAngles",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactSheetAngle>"
-      },
-      {
-       "name": "maximumErrorMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Authored stock for one free occurrence; physical density belongs to its existing material record."
-    },
-    {
-     "name": "SceneArtifactSheetAngle",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifactSheet.hx",
-     "fields": [
-      {
-       "name": "angle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bend",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ]
-    },
-    {
-     "name": "SceneArtifactSheetGrip",
-     "kind": "typedef",
-     "file": "core/project/src/project/SceneArtifactBend.hx",
-     "fields": [
-      {
-       "name": "faceA",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "xMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "yMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "The physical grip belongs to wall material, independent of native face or child-body handles."
     },
     {
      "name": "SceneArtifactSignalPort",
@@ -6023,6 +5766,13 @@
        "signature": "(data:SceneArtifactData):Void",
        "static": true,
        "doc": "Records each tool's carrying controller (`toolController`) in a scene with modelled controllers."
+      },
+      {
+       "name": "frameExists",
+       "kind": "method",
+       "signature": "(definition:Null<AssemblyDefinition>, place:Null<SceneArtifactPlace>):Bool",
+       "static": true,
+       "doc": "Whether `place` names a connector of an occurrence in the flattened assembly."
       }
      ]
     },
@@ -6067,38 +5817,6 @@
      "kind": "typedef",
      "file": "core/project/src/project/SceneArtifact.hx",
      "alias": "SceneArtifactWorkOffset"
-    },
-    {
-     "name": "SceneBending",
-     "kind": "class",
-     "file": "core/project/src/project/SceneBending.hx",
-     "doc": "Saved process references are checked before a mission or native stock is built.",
-     "fields": [
-      {
-       "name": "validatePress",
-       "kind": "method",
-       "signature": "(binding:SceneArtifactPressBending, existsFrame:(SceneArtifactPlace) -> Bool, existsOccurrence:(String) -> Bool):Void",
-       "static": true
-      },
-      {
-       "name": "validateBend",
-       "kind": "method",
-       "signature": "(bend:SceneArtifactBend, stock:SceneArtifactSheet, programSteps:Int):Void",
-       "static": true
-      },
-      {
-       "name": "validateRegrip",
-       "kind": "method",
-       "signature": "(regrip:SceneArtifactRegrip, stock:SceneArtifactSheet):Void",
-       "static": true
-      },
-      {
-       "name": "validateControl",
-       "kind": "method",
-       "signature": "(control:SceneArtifactBendControl, axis:Array<Float>):Void",
-       "static": true
-      }
-     ]
     },
     {
      "name": "SceneBlowFeed",
@@ -8196,6 +7914,12 @@
        "optional": true
       },
       {
+       "name": "extensions",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactExtension>",
+       "optional": true
+      },
+      {
        "name": "lengthUnit",
        "kind": "var",
        "signature": ":String",
@@ -8275,12 +7999,6 @@
        "name": "robotTools",
        "kind": "var",
        "signature": ":Array<SceneArtifactRobotTool>",
-       "optional": true
-      },
-      {
-       "name": "sheets",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactSheet>",
        "optional": true
       },
       {
@@ -9440,12 +9158,6 @@
        "optional": true
       },
       {
-       "name": "bend",
-       "kind": "var",
-       "signature": ":SceneArtifactBend",
-       "optional": true
-      },
-      {
        "name": "configuration",
        "kind": "var",
        "signature": ":SceneArtifactArmConfiguration",
@@ -9455,6 +9167,12 @@
        "name": "contactWork",
        "kind": "var",
        "signature": ":SceneContactWork",
+       "optional": true
+      },
+      {
+       "name": "extensions",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactExtension>",
        "optional": true
       },
       {
@@ -9490,12 +9208,6 @@
        "name": "poses",
        "kind": "var",
        "signature": ":Array<SceneArtifactMissionWaypoint>",
-       "optional": true
-      },
-      {
-       "name": "regrip",
-       "kind": "var",
-       "signature": ":SceneArtifactRegrip",
        "optional": true
       },
       {
@@ -10060,12 +9772,6 @@
      "file": "core/project/src/project/artifact/SceneArtifactMotionTypes.hx",
      "fields": [
       {
-       "name": "bending",
-       "kind": "var",
-       "signature": ":SceneArtifactPressBending",
-       "optional": true
-      },
-      {
        "name": "controllerId",
        "kind": "var",
        "signature": ":String",
@@ -10075,6 +9781,12 @@
        "name": "depthAxis",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "extensions",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactExtension>",
+       "optional": true
       },
       {
        "name": "extraction",
@@ -22615,438 +22327,6 @@
       }
      ],
      "doc": "Authored worker content stored on a scene object."
-    }
-   ]
-  },
-  {
-   "name": "materia.sheetmetal",
-   "types": [
-    {
-     "name": "BoundaryOrigin",
-     "kind": "enum",
-     "file": "core/project/src/sheetmetal/BoundaryOrigin.hx",
-     "doc": "Boundary purpose derived from authoring operations, independent of opaque edge identities.",
-     "fields": [
-      {
-       "name": "Authored",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Cut",
-       "kind": "case",
-       "signature": "(owner:String)"
-      },
-      {
-       "name": "Relief",
-       "kind": "case",
-       "signature": "(owner:String)"
-      }
-     ]
-    },
-    {
-     "name": "ProcessCalibrationRecord",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
-     "fields": [
-      {
-       "name": "depthOffset",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dieId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "firstAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "innerRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "lastAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "lot",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "punchId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "ProcessRuleRecord",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
-     "fields": [
-      {
-       "name": "calibration",
-       "kind": "var",
-       "signature": ":Array<ProcessCalibrationRecord>"
-      },
-      {
-       "name": "lot",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "tooling",
-       "kind": "var",
-       "signature": ":ProcessToolingRecord"
-      }
-     ],
-     "doc": "Authored tooling and measurements only; predictions are derived on every rebuild."
-    },
-    {
-     "name": "ProcessToolingRecord",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
-     "fields": [
-      {
-       "name": "dieAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dieId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "punchAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "punchId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "punchRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "shoulderRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "vWidth",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "ProcessToolingRecords",
-     "kind": "class",
-     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
-     "doc": "Contact data has the same validity contract in a material rule and an installed station.",
-     "fields": [
-      {
-       "name": "invalid",
-       "kind": "method",
-       "signature": "(record:ProcessToolingRecord):Null<String>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SheetAttachmentDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "identity",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "span",
-       "kind": "var",
-       "signature": ":SheetSegmentDefinition"
-      }
-     ]
-    },
-    {
-     "name": "SheetBendCutDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":BoundaryOrigin"
-      },
-      {
-       "name": "owner",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "region",
-       "kind": "var",
-       "signature": ":SheetOutlineDefinition"
-      }
-     ]
-    },
-    {
-     "name": "SheetBendDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "angle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cuts",
-       "kind": "var",
-       "signature": ":Array<SheetBendCutDefinition>"
-      },
-      {
-       "name": "edgeA",
-       "kind": "var",
-       "signature": ":SheetAttachmentDefinition"
-      },
-      {
-       "name": "edgeB",
-       "kind": "var",
-       "signature": ":SheetAttachmentDefinition"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "radius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wallA",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "wallB",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ]
-    },
-    {
-     "name": "SheetDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "bends",
-       "kind": "var",
-       "signature": ":Array<SheetBendDefinition>"
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":SheetStockRecord"
-      },
-      {
-       "name": "placement",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "rips",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "version",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "walls",
-       "kind": "var",
-       "signature": ":Array<SheetWallDefinition>"
-      }
-     ],
-     "doc": "Authored sheet graph in millimetres; solids, FK, allowances and process predictions are rebuilt."
-    },
-    {
-     "name": "SheetDefinitions",
-     "kind": "class",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "doc": "One current graph format; callers rebuild native sheet semantics after typed decoding.",
-     "fields": [
-      {
-       "name": "VERSION",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "validateVersion",
-       "kind": "method",
-       "signature": "(value:SheetDefinition):Void",
-       "static": true
-      },
-      {
-       "name": "encode",
-       "kind": "method",
-       "signature": "(value:SheetDefinition):String",
-       "static": true
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(text:String):SheetDefinition",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SheetOutlineDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "identities",
-       "kind": "var",
-       "signature": ":Array<Array<String>>"
-      },
-      {
-       "name": "loops",
-       "kind": "var",
-       "signature": ":Array<Array<SheetSegmentDefinition>>"
-      },
-      {
-       "name": "origins",
-       "kind": "var",
-       "signature": ":Array<Array<BoundaryOrigin>>"
-      }
-     ]
-    },
-    {
-     "name": "SheetPointDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "SheetSegmentDefinition",
-     "kind": "enum",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "Line",
-       "kind": "case",
-       "signature": "(start:SheetPointDefinition, end:SheetPointDefinition)"
-      },
-      {
-       "name": "Arc",
-       "kind": "case",
-       "signature": "(center:SheetPointDefinition, radius:Float, startAngle:Float, sweep:Float)"
-      }
-     ]
-    },
-    {
-     "name": "SheetStockRecord",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetStockRecord.hx",
-     "fields": [
-      {
-       "name": "defaultRadiusRatio",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "grainAngle",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kFactors",
-       "kind": "var",
-       "signature": ":Null<Array<MaterialKFactorRow>>"
-      },
-      {
-       "name": "mechanical",
-       "kind": "var",
-       "signature": ":Null<MaterialMechanical>"
-      },
-      {
-       "name": "minRadiusRatio",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "process",
-       "kind": "var",
-       "signature": ":Null<ProcessRuleRecord>"
-      }
-     ],
-     "doc": "Authored stock parameters shared by feature documents and portable sheet graphs."
-    },
-    {
-     "name": "SheetWallDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "outline",
-       "kind": "var",
-       "signature": ":SheetOutlineDefinition"
-      }
-     ]
     }
    ]
   }

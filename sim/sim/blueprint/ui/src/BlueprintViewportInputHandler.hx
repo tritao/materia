@@ -15,7 +15,7 @@ import haxeon.ui.core.UiKey;
  * continues alongside handle/port highlight updates.
  */
 class BlueprintViewportInputHandler implements ViewportInputHandler {
-  public static inline final ID:String = "simkit.blueprint.handles";
+  public static inline final ID:String = "materia.sim.blueprint.handles";
   var lastPressTime:Float = -1.0;
   var lastPressX:Float = 0.0;
   var lastPressY:Float = 0.0;

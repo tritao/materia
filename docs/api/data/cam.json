@@ -3047,6 +3047,47 @@
      ]
     },
     {
+     "name": "MachiningMaterial",
+     "kind": "typedef",
+     "file": "manufacturing/cam/src/MachiningMaterialCatalog.hx",
+     "fields": [
+      {
+       "name": "specificCuttingForce",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Cutting data for machining a material."
+    },
+    {
+     "name": "MachiningMaterialCatalog",
+     "kind": "class",
+     "file": "manufacturing/cam/src/MachiningMaterialCatalog.hx",
+     "doc": "Machining data of built-in materials (`machining-materials.hxon`), keyed by `MaterialLibrary` ID.",
+     "fields": [
+      {
+       "name": "ids",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(materialId:String):Null<MachiningMaterial>",
+       "static": true,
+       "doc": "Null when the material states no machining data."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(data:MachiningMaterial):Void",
+       "static": true,
+       "doc": "Throws unless the specific cutting force is finite and positive."
+      }
+     ]
+    },
+    {
      "name": "MillingForces",
      "kind": "class",
      "file": "manufacturing/cam/src/MillingForces.hx",

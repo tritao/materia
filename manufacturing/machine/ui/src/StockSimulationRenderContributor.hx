@@ -18,7 +18,7 @@ import std.fs.Path;
  * surface picking, and per-scene session cleanup.
  */
 class StockSimulationRenderContributor implements SceneRenderContributor {
-  public static inline final ID = "machinekit.stock-simulation";
+  public static inline final ID = "materia.machine.stock-simulation";
   static inline final OVERLAY_SUBELEMENT = 0x40000000;
 
   public function new() {}

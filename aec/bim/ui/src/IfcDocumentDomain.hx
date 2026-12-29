@@ -65,7 +65,7 @@ class IfcDocumentDomain implements DocumentDomainHandler {
 
 /** Opens `.ifc` files as an `IfcSession`. A file that cannot be parsed leaves the open document as it is. */
 class IfcFileOpener implements FileDocumentOpener {
-  public static inline final ID = "bimkit.ifc";
+  public static inline final ID = "materia.bim.ifc";
 
   public function new() {}
 

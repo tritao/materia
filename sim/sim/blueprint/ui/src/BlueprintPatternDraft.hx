@@ -30,8 +30,8 @@ typedef PatternGhost = {
  * nothing is compiled or written until `confirm`, which adds one `pattern` block as a single undo step.
  */
 class BlueprintPatternDraft implements std.Observable implements ViewportToolHandle {
-  public static inline final ID:String = "simkit.blueprint-pattern";
-  static final SCENE_KEY = ExtensionKey<BlueprintPatternDraft>("simkit.blueprint-pattern-draft",
+  public static inline final ID:String = "materia.sim.blueprint-pattern";
+  static final SCENE_KEY = ExtensionKey<BlueprintPatternDraft>("materia.sim.blueprint-pattern-draft",
     raw -> raw as? BlueprintPatternDraft);
   public static final KINDS:ReadonlyArray<PatternKindOption> = [Linear, Circular, Mirror];
   public static final AXES:ReadonlyArray<String> = ["X", "Y", "Z"];

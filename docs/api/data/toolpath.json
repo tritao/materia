@@ -5587,6 +5587,38 @@
      ]
     },
     {
+     "name": "RouterChipLoad",
+     "kind": "typedef",
+     "file": "manufacturing/toolpath/src/router/RouterMaterialCatalog.hx",
+     "fields": [
+      {
+       "name": "maxChipMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minChipMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nominalChipMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "RouterCut",
      "kind": "class",
      "file": "manufacturing/toolpath/src/router/RouterCut.hx",
@@ -5728,6 +5760,57 @@
        "signature": ":Float"
       }
      ]
+    },
+    {
+     "name": "RouterMaterialCatalog",
+     "kind": "class",
+     "file": "manufacturing/toolpath/src/router/RouterMaterialCatalog.hx",
+     "doc": "Router cutting data of built-in materials (`router-materials.hxon`), keyed by material ID.",
+     "fields": [
+      {
+       "name": "ids",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(materialId:String):Null<RouterMaterialCutting>",
+       "static": true,
+       "doc": "A new record, or null when the material has no router data."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(data:RouterMaterialCutting):Void",
+       "static": true,
+       "doc": "Throws unless the energy is positive and every band has ordered, positive diameters and chip loads."
+      }
+     ]
+    },
+    {
+     "name": "RouterMaterialCutting",
+     "kind": "typedef",
+     "file": "manufacturing/toolpath/src/router/RouterMaterialCatalog.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "chipLoads",
+       "kind": "var",
+       "signature": ":Array<RouterChipLoad>"
+      },
+      {
+       "name": "specificEnergyJPerMm3",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Assumed router ranges for stated diameter bands, not supplier recommendations."
     }
    ]
   },

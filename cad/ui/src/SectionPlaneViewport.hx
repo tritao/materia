@@ -35,7 +35,7 @@ import materia.spatial.Vec3;
 
 /** Routes the pointer and keys to the section gizmo while it is out. */
 class SectionPlaneInput implements ViewportInputHandler {
-  public static inline final ID:String = "cadkit.section-plane";
+  public static inline final ID:String = "materia.cad.section-plane";
   static inline final GRAB_PIXELS:Float = 10.0;
 
   var geometry:Null<PartSnapGeometry> = null;

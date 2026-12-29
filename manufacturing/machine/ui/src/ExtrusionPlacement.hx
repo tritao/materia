@@ -38,7 +38,7 @@ interface ExtrusionSceneSurface extends SceneSurface {
 /** Fixed slot mates are saved on accessory recipes; their poses are solved through AssemblyModel. */
 class ExtrusionPlacement {
   /** Typed scene extension key storing per-scene extrusion placement state on `SceneSurface.extensions`. */
-  public static final SCENE_KEY = ExtensionKey<ExtrusionPlacement>("machinekit.extrusion-placement",
+  public static final SCENE_KEY = ExtensionKey<ExtrusionPlacement>("materia.machine.extrusion-placement",
     raw -> raw as? ExtrusionPlacement);
 
   final scene:ExtrusionSceneSurface;

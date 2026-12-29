@@ -154,7 +154,7 @@ private typedef ResolvedPickPort = {
  *   `Implied / Redundant`, and `Conflicting` diagnostics + 3D preview poses before commit
  */
 class BlueprintMateTool implements ViewportToolHandle {
-  public static inline final ID:String = "simkit.blueprint-mate";
+  public static inline final ID:String = "materia.sim.blueprint-mate";
 
   public static inline final DEFAULT_PICK_RADIUS_M:Float = 0.05;
   static final ROLL_STEPS:ReadonlyArray<Float> = [0.0, 90.0, 180.0, -90.0];

@@ -30,7 +30,7 @@ private final class AttachedContributorsSlot {
 class RuntimeSessionProviders {
   /** Typed overlay document attachments active on the open project session (e.g. `.job.hxon`). */
   public static final ATTACHED_CONTRIBUTORS =
-    SessionKey<Array<AttachedDocumentRecord>>("simkit.runtime.attachedContributors",
+    SessionKey<Array<AttachedDocumentRecord>>("materia.sim.runtime.attachedContributors",
     raw -> (raw as? AttachedContributorsSlot)?.value, AttachedContributorsSlot.wrap);
 
   /** Shares what the host supplies to its domain session providers before they are asked. */

@@ -29,13 +29,14 @@ private class SketchViewportState {
  * plugged into `EditorPerspectiveViewport` via `ViewportInputHandlers`.
  */
 class SketchViewportInputHandler implements ViewportInputHandler {
-  public static inline final ID:String = "cadkit.sketch";
+  public static inline final ID:String = "materia.cad.sketch";
 
   /** Viewport extension slot holding the `ViewportSketchOverlay` used for constraint/label hit testing. */
-  public static final OVERLAY_KEY:ExtensionKey<ViewportSketchOverlay> = ExtensionKey("cadkit.sketch-viewport-overlay",
+  public static final OVERLAY_KEY:ExtensionKey<ViewportSketchOverlay> =
+    ExtensionKey("materia.cad.sketch-viewport-overlay",
     raw -> raw as? ViewportSketchOverlay);
 
-  static final STATE_KEY:ExtensionKey<SketchViewportState> = ExtensionKey("cadkit.sketch-viewport-state",
+  static final STATE_KEY:ExtensionKey<SketchViewportState> = ExtensionKey("materia.cad.sketch-viewport-state",
     raw -> raw as? SketchViewportState);
 
   public function new() {}

@@ -9,7 +9,7 @@ import app.core.ui.SceneRenderContributor.SceneRenderHost;
  * scene snapshots publish.
  */
 class ExtrusionRenderContributor implements SceneRenderContributor {
-  public static inline final ID = "machinekit.extrusion-placement";
+  public static inline final ID = "materia.machine.extrusion-placement";
 
   public function new() {}
 

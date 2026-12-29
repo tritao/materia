@@ -38,7 +38,7 @@ class CabinetryCncExtension implements EditorExtension {
   public function new() {}
 
   public function manifest():EditorExtensionManifest
-    return EditorExtensionManifest("app.cabinetry-cnc", displayName: "Cabinetry CNC preview",
+    return EditorExtensionManifest("materia.cabinetry-cnc", displayName: "Cabinetry CNC preview",
       dependsOn: ["materia.bim.ui", "materia.machine.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
