@@ -319,24 +319,22 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
   var sinkMaxY = Math.NEGATIVE_INFINITY;
 
   for (i in 0...out.program.ops.length) {
-    switch out.program.ops[i] {
-      case ToolpathOp.Move(kind, PathGeometry.Line(a, b), _, _, prov):
-        final ref = prov.featureRef ?? "";
-        if (ref.startsWith("cutout:")) {
-          if (firstCutoutOp < 0) firstCutoutOp = i;
-          lastCutoutOp = i;
-          if (ref.endsWith(":sink_1") && kind == MoveKind.Cut) {
-            for (pt in [a, b]) {
-              sinkMinX = Math.min(sinkMinX, pt.x * 1000.0);
-              sinkMaxX = Math.max(sinkMaxX, pt.x * 1000.0);
-              sinkMinY = Math.min(sinkMinY, pt.y * 1000.0);
-              sinkMaxY = Math.max(sinkMaxY, pt.y * 1000.0);
-            }
+    if (out.program.ops[i] is ToolpathOp.Move(kind, PathGeometry.Line(a, b), _, _, prov)) {
+      final ref = prov.featureRef ?? "";
+      if (ref.startsWith("cutout:")) {
+        if (firstCutoutOp < 0) firstCutoutOp = i;
+        lastCutoutOp = i;
+        if (ref.endsWith(":sink_1") && kind == MoveKind.Cut) {
+          for (pt in [a, b]) {
+            sinkMinX = Math.min(sinkMinX, pt.x * 1000.0);
+            sinkMaxX = Math.max(sinkMaxX, pt.x * 1000.0);
+            sinkMinY = Math.min(sinkMinY, pt.y * 1000.0);
+            sinkMaxY = Math.max(sinkMaxY, pt.y * 1000.0);
           }
-        } else if (ref.startsWith("profile:") && firstProfileOp < 0) {
-          firstProfileOp = i;
         }
-      case _:
+      } else if (ref.startsWith("profile:") && firstProfileOp < 0) {
+        firstProfileOp = i;
+      }
     }
   }
   Expect.that(firstCutoutOp >= 0 && lastCutoutOp >= firstCutoutOp, "Expected internal cutout moves");

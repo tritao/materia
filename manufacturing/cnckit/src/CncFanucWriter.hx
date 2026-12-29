@@ -11,7 +11,7 @@ class CncFanucWriter {
   public static function write(program:ToolpathProgram, controller:CncController, programNumber:Int = 1,
       programComment:String = ""):String {
     final base = CncWriter.write(program, controller);
-    final rawNum = programNumber < 1 ? 1 : (programNumber > 9999 ? programNumber % 10000 : programNumber);
+    final rawNum = if (programNumber < 1) 1 else if (programNumber > 9999) programNumber % 10000 else programNumber;
     final progNum = '${rawNum == 0 ? 1 : rawNum}'.padStart(4, "0");
     final cleanComment = sanitizeComment(programComment);
     final header = cleanComment == "" ? 'O$progNum' : 'O$progNum ($cleanComment)';

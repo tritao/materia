@@ -352,7 +352,8 @@ class PanelCnc {
             for (eIdx in 0...cutEdges.length) {
               final edge = cutEdges[eIdx];
               final tabs = isFinalPass ? cutTabs[eIdx] : [];
-              emitProfileEdge(motion, edge, zMm, tabZMm, tabs, cfg.feedMmMin, cfg.plungeMmMin, cutRef);
+              emitProfileEdge(motion, edge, tabs,
+                {zMm: zMm, tabZMm: tabZMm, feedMmMin: cfg.feedMmMin, plungeMmMin: cfg.plungeMmMin, featureRef: cutRef});
             }
           }
           motion.rapidTo(cx0, cy0, highZ, MoveKind.Retract, cutRef);
