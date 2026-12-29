@@ -4,7 +4,7 @@
 
 #include "scene_internal.hpp"
 
-// Diagnostic capture: run under xvfb-run with an existing output directory.
+// Diagnostic capture: runs headlessly via nkgpu_renderer_create_headless() into an existing output directory.
 // Produces eight orbit-*.ppm images. Options: "dark" for the dark material variant, "metal" for brushed
 // metal, "panels" for the editor's Studio look (haxeon.editor.ViewportLook): soft panels, light room, tone mapping.
 

@@ -1255,6 +1255,8 @@ jobs:
             sim/sim/vendor/mujoco-deps/tinyxml2 `
             haxeon
           git -C robotics/motion/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
+          git -C haxeon submodule update --init --depth 1 vendor/nativekit
+          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol vendor/libuv vendor/llhttp
       - name: No error dialogs
         run: |
           Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Windows' -Name ErrorMode -Value 2 -Type DWord
@@ -1274,7 +1276,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/sccache
-          key: sccache-${{ runner.os }}-native-${{ hashFiles('.github/workflows/checks.yml', 'cmake/**', 'core/collision/native/**', 'core/kinematics/native/**', 'robotics/motion/native/**', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'manufacturing/machine/pendant_virtual/**', 'robotics/vision/native/**') }}
+          key: sccache-${{ runner.os }}-native-${{ hashFiles('.github/workflows/checks.yml', 'cmake/**', 'core/collision/native/**', 'core/kinematics/native/**', 'core/scene/**', 'robotics/motion/native/**', 'robotics/trajectory/native/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'manufacturing/machine/pendant_virtual/**', 'robotics/vision/native/**') }}
           restore-keys: |
             sccache-${{ runner.os }}-native-
       # The same path and key as in windows-app, so both jobs share one cached OpenCV.
@@ -1352,6 +1354,16 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
           cmake --build build/ci/visionkit
           ctest --test-dir build/ci/visionkit --output-on-failure --no-tests=error --parallel $env:NUMBER_OF_PROCESSORS
+      - name: Build and test core/scene (including headless D3D11/WARP GPU tests)
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S core/scene -B build/ci/scenekit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON `
+            -DMATERIA_WARNINGS_AS_ERRORS=ON -DNK_BUILD_EXAMPLES=OFF -DNK_ENABLE_WEBVIEW2=OFF `
+            "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$PWD/build/ci/scenekit/bin" "-DCMAKE_EXE_LINKER_FLAGS=/STACK:8388608" `
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          cmake --build build/ci/scenekit --target scene/all scene_render/all scene_interaction/all nativekit_gpu_headless_smoke_test
+          ctest --test-dir build/ci/scenekit --output-on-failure --no-tests=error --parallel $env:NUMBER_OF_PROCESSORS -L '^(scene|headless)$'
       - name: Show sccache statistics
         if: always()
         run: sccache --show-stats
