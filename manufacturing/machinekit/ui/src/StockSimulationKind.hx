@@ -79,7 +79,7 @@ class StockSimulationStore implements std.Disposable {
   @:borrowed public function getOrCreate(id:String, width:Float, height:Float, depth:Float, ?jobPath:String,
       ?load:(String) -> Null<StockSimulationSession>):StockSimulationSession {
     final existing = sessions.get(id);
-    if (existing != null && sources.get(id) == jobPath && (existing.job != null
+    if (existing != null && sources.get(id) == jobPath && (existing.job != null || existing.customProgram
       || (existing.width == width && existing.height == height && existing.depth == depth))) {
       return existing;
     }

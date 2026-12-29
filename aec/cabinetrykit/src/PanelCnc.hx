@@ -80,6 +80,12 @@ struct SheetCncProgram {
   public final filename:String;
 }
 
+/** Closed outward-CCW triangle mesh in metres (stock-centred frame) representing expected finished panels. */
+struct TargetTriangleMesh {
+  public final positions:Array<Float>;
+  public final indices:Array<Int>;
+}
+
 private typedef DrillHole = {
   final xMm:Float;
   final yMm:Float;
@@ -255,9 +261,11 @@ class PanelCnc {
     final hasDrilling = drillHoles.length > 0;
 
     final tools = ToolLibrary();
-    tools.set(Tool(ROUTER_TOOL_NUMBER, 0.0, cfg.toolDiameterMm / 1000.0));
+    final routerFluteM = Math.max(0.035, (sheet.thicknessMm + cfg.spoilboardClearanceMm + 6.0) / 1000.0);
+    tools.set(Tool(ROUTER_TOOL_NUMBER, 0.0, cfg.toolDiameterMm / 1000.0, null, routerFluteM, routerFluteM + 0.025));
     if (hasDrilling) {
-      tools.set(Tool(DRILL_TOOL_NUMBER, 0.0, cfg.drillDiameterMm / 1000.0));
+      final drillFluteM = Math.max(0.03, (cfg.shelfPinDepthMm + 10.0) / 1000.0);
+      tools.set(Tool(DRILL_TOOL_NUMBER, 0.0, cfg.drillDiameterMm / 1000.0, null, drillFluteM, drillFluteM + 0.02));
     }
 
     final stock = SetupStock({
@@ -632,6 +640,104 @@ class PanelCnc {
     final labelLower = panel.label.toLowerCase();
     if (idLower.contains("drawer") || labelLower.contains("drawer")) return false;
     return idLower.endsWith("/left") || idLower.endsWith("/right") || idLower == "left" || idLower == "right";
+  }
+
+  /**
+   * Build a closed outward-CCW triangle mesh (in metres, centred in the sheet's stock frame) representing every
+   * placed panel on `sheet`, subtracting any internal rectangular `cutouts`. Suitable for `stockkit.Stock.fromTriangles`
+   * deviation and gouge verification without any CAD/OCCT dependency.
+   */
+  public static function targetPanelMesh(sheet:NestedSheet):TargetTriangleMesh {
+    final positions:Array<Float> = [];
+    final indices:Array<Int> = [];
+    final cx = sheet.boardLengthMm * 0.5;
+    final cy = sheet.boardWidthMm * 0.5;
+    final halfT = sheet.thicknessMm * 0.5;
+    final z0 = -halfT / 1000.0;
+    final z1 = halfT / 1000.0;
+
+    for (panel in sheet.placements) {
+      if (panel.cutouts.length == 0) {
+        appendOutwardBox(positions, indices, (panel.x - cx) / 1000.0, (panel.y - cy) / 1000.0, z0,
+          (panel.x + panel.width - cx) / 1000.0, (panel.y + panel.height - cy) / 1000.0, z1);
+        continue;
+      }
+      final xs:Array<Float> = [0.0, panel.width];
+      final ys:Array<Float> = [0.0, panel.height];
+      for (c in panel.cutouts) {
+        final ax = Math.max(0.0, Math.min(panel.width, c.xMm));
+        final bx = Math.max(0.0, Math.min(panel.width, c.xMm + c.lengthMm));
+        final ay = Math.max(0.0, Math.min(panel.height, c.yMm));
+        final by = Math.max(0.0, Math.min(panel.height, c.yMm + c.widthMm));
+        if (bx - ax > EPS && by - ay > EPS) {
+          xs.push(ax);
+          xs.push(bx);
+          ys.push(ay);
+          ys.push(by);
+        }
+      }
+      final ux = uniqueSorted(xs);
+      final uy = uniqueSorted(ys);
+      for (ix in 0...(ux.length - 1)) {
+        final x0 = ux[ix];
+        final x1 = ux[ix + 1];
+        final midX = (x0 + x1) * 0.5;
+        for (iy in 0...(uy.length - 1)) {
+          final y0 = uy[iy];
+          final y1 = uy[iy + 1];
+          final midY = (y0 + y1) * 0.5;
+          var insideCutout = false;
+          for (c in panel.cutouts) {
+            if (midX > c.xMm + EPS && midX < c.xMm + c.lengthMm - EPS && midY > c.yMm + EPS
+              && midY < c.yMm + c.widthMm - EPS) {
+              insideCutout = true;
+              break;
+            }
+          }
+          if (!insideCutout) {
+            appendOutwardBox(positions, indices, (panel.x + x0 - cx) / 1000.0, (panel.y + y0 - cy) / 1000.0, z0,
+              (panel.x + x1 - cx) / 1000.0, (panel.y + y1 - cy) / 1000.0, z1);
+          }
+        }
+      }
+    }
+    return TargetTriangleMesh(positions, indices);
+  }
+
+  static function uniqueSorted(values:Array<Float>):Array<Float> {
+    final sorted = values.copy();
+    sorted.sort((a, b) -> Comparison.compare(a, b));
+    final out:Array<Float> = [];
+    for (v in sorted) {
+      if (out.length == 0 || Math.abs(v - out[out.length - 1]) > 1e-4) out.push(v);
+    }
+    return out;
+  }
+
+  static function appendOutwardBox(positions:Array<Float>, indices:Array<Int>, minX:Float, minY:Float, minZ:Float,
+      maxX:Float, maxY:Float, maxZ:Float):Void {
+    final base = (positions.length / 3).toInt();
+    final verts = [
+      minX, minY, minZ,
+      maxX, minY, minZ,
+      maxX, maxY, minZ,
+      minX, maxY, minZ,
+      minX, minY, maxZ,
+      maxX, minY, maxZ,
+      maxX, maxY, maxZ,
+      minX, maxY, maxZ
+    ];
+    for (v in verts) positions.push(v);
+    // Outward counter-clockwise faces: bottom (-Z), top (+Z), south (-Y), north (+Y), west (-X), east (+X).
+    final tris = [
+      0, 3, 2, 0, 2, 1,
+      4, 5, 6, 4, 6, 7,
+      0, 1, 5, 0, 5, 4,
+      3, 7, 6, 3, 6, 2,
+      0, 4, 7, 0, 7, 3,
+      1, 2, 6, 1, 6, 5
+    ];
+    for (t in tris) indices.push(base + t);
   }
 
   static function sheetFilename(sheet:NestedSheet, dialectTok:String):String {

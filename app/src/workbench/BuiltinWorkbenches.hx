@@ -36,7 +36,8 @@ class BuiltinWorkbenches {
       EnclosureGuardEditorExtension(),
       HobberEditorExtension(),
       HumanEditorExtension(),
-      InspectionCameraExtension()
+      InspectionCameraExtension(),
+      CabinetryCncExtension()
     ]);
   }
 

@@ -1,3 +1,10 @@
+import cabinetrykit.CabinetUnits;
+import cabinetrykit.CabinetUnits.CountertopCutoutSpec;
+import cabinetrykit.CabinetUnits.CountertopSpec;
+import cabinetrykit.PanelCnc;
+import cabinetrykit.PanelCnc.RouterProfile;
+import cabinetrykit.PanelNesting;
+import cabinetrykit.PanelNesting.SheetBoardSpec;
 import machinekit.process.cnc.StockSimulationSession;
 import std.fs.Files;
 import std.test.Expect;
@@ -40,7 +47,46 @@ class StockSimulationJobTests {
     defer demo.dispose();
     Expect.that(demo.moveCount() > 50);
     Expect.equal(demo.rapidContacts(), 0);
+    verifyCabinetrySheetProgram();
     Expect.equal(CadKit.resourceCountsGetChecked().get_shapeCount(), before.get_shapeCount());
+  }
+
+  /** A CabinetryKit nested worktop with sink cutout cut and verified in 3D StockKit with toolpath overlay. */
+  static function verifyCabinetrySheetProgram():Void {
+    final worktop = CabinetUnits.countertop(CountertopSpec("wt_sim", runLengthMm: 1200.0, baseDepthMm: 600.0,
+      thicknessMm: 28.0, backsplashHeightMm: 0.0, cutouts: [
+        CountertopCutoutSpec("sink_1", "sink", 200.0, 80.0, 450.0, 380.0)
+      ])).unwrap();
+    final nesting = PanelNesting.nest(worktop.panels, SheetBoardSpec(lengthMm: 1400.0, widthMm: 800.0,
+      thicknessMm: 28.0, kerfMm: 8.0, trimMarginMm: 20.0, grainLocked: true)).unwrap();
+    final sheet = nesting.sheets[0];
+    final prog = PanelCnc.generateSheet(sheet, RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 10.0,
+      tabCount: 2, tabWidthMm: 12.0, tabHeightMm: 2.5, spoilboardClearanceMm: 0.2, dialect: "linuxcnc"));
+    final targetMesh = PanelCnc.targetPanelMesh(sheet);
+
+    final session = switch StockSimulationSession.fromToolpathProgram(prog.program, 0.002, {
+      positions: targetMesh.positions,
+      indices: targetMesh.indices
+    }) {
+      case Ok(loaded): loaded;
+      case Err(error): throw error;
+    };
+    defer session.dispose();
+    Expect.that(session.customProgram);
+    Expect.near(session.width, 1.4, 1e-6);
+    Expect.near(session.height, 0.8, 1e-6);
+    Expect.near(session.depth, 0.028, 1e-6);
+    final report = session.verify(0.5);
+    Expect.that(report.moveCount > 20);
+    Expect.equal(report.rapidContacts, 0);
+    Expect.equal(report.collisions, 0);
+    Expect.that(report.removedVolumeMm3 > 0.0);
+    Expect.that(report.deepestGougeMm <= 0.5, 'Unexpected gouge: ${report.deepestGougeMm} mm');
+    Expect.that(report.passed);
+    Expect.that(session.toolpathOverlayGeometry() != null);
+    Expect.that(session.geometry().triangleCount() > 0);
+    session.setColorBy("deviation");
+    Expect.that(session.geometry().triangleCount() > 0);
   }
 
   /** The MCP tests' CAM fixtures, found from wherever the test is run. */

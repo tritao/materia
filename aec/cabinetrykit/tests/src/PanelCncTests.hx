@@ -357,3 +357,33 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
   Expect.equal(narrowOut.summary.cutoutCount, 0);
   Expect.that(narrowOut.summary.warnings.exists(w -> w.contains("slot") && w.contains("too narrow")));
 }
+
+@:test function targetPanelMeshMatchesExactPanelMinusCutoutVolume():Void {
+  final worktop = CabinetUnits.countertop(CountertopSpec("wt_mesh", runLengthMm: 1800.0, baseDepthMm: 600.0,
+    thicknessMm: 28.0, frontOverhangMm: 0.0, backsplashHeightMm: 0.0, cutouts: [
+      CountertopCutoutSpec("sink_1", "sink", 200.0, 80.0, 500.0, 400.0)
+    ])).unwrap();
+  final nesting = PanelNesting.nest(worktop.panels, SheetBoardSpec(lengthMm: 2800.0, widthMm: 2070.0,
+    thicknessMm: 28.0, kerfMm: 8.0, trimMarginMm: 10.0, grainLocked: true)).unwrap();
+  final mesh = PanelCnc.targetPanelMesh(nesting.sheets[0]);
+  Expect.that(mesh.positions.length > 0 && mesh.indices.length > 0);
+  Expect.equal(mesh.indices.length % 3, 0);
+
+  // Signed volume of a closed outward-CCW triangle mesh must equal (panelArea - cutoutArea) * thickness.
+  var signedVol6 = 0.0;
+  var i = 0;
+  while (i < mesh.indices.length) {
+    final i0 = mesh.indices[i] * 3;
+    final i1 = mesh.indices[i + 1] * 3;
+    final i2 = mesh.indices[i + 2] * 3;
+    final ax = mesh.positions[i0], ay = mesh.positions[i0 + 1], az = mesh.positions[i0 + 2];
+    final bx = mesh.positions[i1], by = mesh.positions[i1 + 1], bz = mesh.positions[i1 + 2];
+    final cx = mesh.positions[i2], cy = mesh.positions[i2 + 1], cz = mesh.positions[i2 + 2];
+    signedVol6 += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
+    i += 3;
+  }
+  final volMm3 = (signedVol6 / 6.0) * 1e9;
+  final expectedMm3 = (1800.0 * 600.0 - 500.0 * 400.0) * 28.0;
+  Expect.that(Math.abs(volMm3 - expectedMm3) < 1.0,
+    'Expected exact solid volume $expectedMm3 mm^3, got $volMm3 mm^3');
+}

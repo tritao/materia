@@ -45,6 +45,17 @@ struct StockFixtureBox {
   public final max:Vec3;
 }
 
+/** Result of verifying a `StockSimulationSession` by 3D StockKit ray-dexel simulation. */
+struct StockSimulationVerification {
+  public final moveCount:Int;
+  public final rapidContacts:Int;
+  public final collisions:Int;
+  public final removedVolumeMm3:Float;
+  public final remainingVolumeMm3:Float;
+  public final deepestGougeMm:Float;
+  public final passed:Bool;
+}
+
 /** What a session simulates, in the object's frame. The session takes over `target`. */
 struct StockSimulationProgram {
   public final gcode:Array<String>;
@@ -87,8 +98,10 @@ class StockSimulationSession implements std.Disposable {
   public final timeline:StockTimeline;
   public final toolpathSegments:Array<StockPathSegment>;
   public final fixtureBoxes:Array<StockFixtureBox>;
-  /** The job being simulated; null for the demo. */
+  /** The job being simulated; null for the demo or a standalone `ToolpathProgram`. */
   public final job:Null<MachiningJobAttachment>;
+  /** True when the session simulates an explicit job or `ToolpathProgram` rather than the built-in demo. */
+  public final customProgram:Bool;
   /** "operation" or "deviation". */
   public private(set) var colorBy:String = "operation";
   public private(set) var picked:Null<CutMove> = null;
@@ -103,6 +116,7 @@ class StockSimulationSession implements std.Disposable {
       throw "Stock simulation needs a block between 10 × 10 × 3 mm and 500 × 500 × 200 mm";
     }
     final input = program ?? demoInput(width, height, depth);
+    customProgram = program != null;
     gcode = input.gcode;
     moves = input.moves;
     operations = input.operations;
@@ -125,6 +139,58 @@ class StockSimulationSession implements std.Disposable {
       ?spacing:Float):Result<StockSimulationSession, String> {
     final job = try CamJobVerifier.parseJob(null, jobSource);
     return fromAttachment(job, options, spacing);
+  }
+
+  /**
+    Simulate any `ToolpathProgram` whose first setup declares a `SetupStock` (for example a CabinetryKit nested
+    panel sheet, foam board, or custom milling program). Posts to LinuxCNC G-code and compiles back through CncKit so
+    every simulated surface traces to a real G-code line. Optional `targetMesh` (closed outward-CCW triangles in
+    metres, centred in the stock frame) enables deviation colouring and gouge measurement.
+   **/
+  public static function fromToolpathProgram(program:ToolpathProgram, ?spacing:Float,
+      ?targetMesh:{positions:Array<Float>, indices:Array<Int>}):Result<StockSimulationSession, String> {
+    if (program.setups.length == 0) return Err("ToolpathProgram has no setup");
+    final stock = program.setups[0].stock;
+    if (stock == null) return Err("ToolpathProgram setup has no stock");
+    final width = stock.maxX - stock.minX;
+    final height = stock.maxY - stock.minY;
+    final depth = stock.top - stock.bottom;
+    if (!(width > 0.0) || !(height > 0.0) || !(depth > 0.0))
+      return Err("ToolpathProgram stock dimensions must be positive");
+    final frame = Vec3((stock.minX + stock.maxX) * 0.5, (stock.minY + stock.maxY) * 0.5,
+      (stock.bottom + stock.top) * 0.5);
+    final faces = width * height + height * depth + depth * width;
+    final resolvedSpacing = spacing ?? Math.max(SPACING, Math.sqrt(faces / 1900000.0));
+    if (!Math.isFinite(resolvedSpacing) || resolvedSpacing <= 0.0)
+      return Err("Stock simulation spacing must be positive");
+    try {
+      final controller = CncController(CncDialect.LinuxCnc, program.tools);
+      final text = CncWriter.write(program, controller);
+      final read = CncCompiler.compileDetailed(text, controller, Vec3(0.0, 0.0, stock.safeZ));
+      if (read.diagnostics.length > 0) return Err('The posted program does not read back: ${read.diagnostics[0]}');
+      final moves = CutMoves.fromProgram(read.program, frame);
+      final operations = [for (i in 0...read.program.ops.length) {
+        final idx = provenanceOf(read.program.ops[i]).operationIndex;
+        idx ?? 1;
+      }];
+      final lattice = StockLattice.covering(-width / 2, -height / 2, -depth / 2, width / 2, height / 2, depth / 2,
+        resolvedSpacing);
+      final target:Null<Stock> = if (targetMesh != null && targetMesh.positions.length > 0
+        && targetMesh.indices.length > 0) {
+          Stock.fromTriangles(lattice, targetMesh.positions, targetMesh.indices);
+        } else {
+        null;
+      };
+      try {
+        return Ok(StockSimulationSession(width, height, depth,
+          StockSimulationProgram(text.split("\n"), moves, operations, lattice, target, [], null)));
+      } catch (error:Exception) {
+        target?.dispose();
+        return Err(error.message);
+      }
+    } catch (error:Exception) {
+      return Err(error.message);
+    }
   }
 
   /** The simulation of an attached job; see `fromMachiningJob`. */
@@ -292,6 +358,20 @@ class StockSimulationSession implements std.Disposable {
     if (part == null) return deepest;
     for (comparison in timeline.stock.compareAll(part)) deepest = Math.max(deepest, comparison.deepestGouge());
     return deepest;
+  }
+
+  /** Run the full program through StockKit and return structured contact, removal, and gouge verification metrics. */
+  public function verify(gougeToleranceMm:Float = 0.5):StockSimulationVerification {
+    seek(moves.length);
+    final rapids = rapidContacts();
+    final cols = collisions();
+    var removedM3 = 0.0;
+    for (outcome in timeline.outcomes) removedM3 += outcome.removed;
+    final remainingM3 = timeline.stock.volume();
+    final gougeMm = (deepestGouge() * 1000.0).roundTo(3);
+    final ok = rapids == 0 && cols == 0 && gougeMm <= gougeToleranceMm;
+    return StockSimulationVerification(moves.length, rapids, cols, (removedM3 * 1e9).roundTo(2),
+      (remainingM3 * 1e9).roundTo(2), gougeMm, ok);
   }
 
   public function dispose():Void {

@@ -389,7 +389,8 @@ class EditorPluginBundleTests {
     final manifests = BuiltinWorkbenches.defaultBundle().extensions();
     check([for (manifest in manifests) manifest.id].join(",")
       == "cadkit.ui,simkit.blueprint.ui,machinekit.ui,simkit.ui,"
-      + "bimkit.ui,framingkit.ui,machinekit.ui.enclosure-guard,hobber.ui,humankit.ui,app.inspection-camera",
+      + "bimkit.ui,framingkit.ui,machinekit.ui.enclosure-guard,hobber.ui,humankit.ui,app.inspection-camera,"
+      + "app.cabinetry-cnc",
       'Unexpected default extensions: ${[for (manifest in manifests) manifest.id]}');
     final composed:Array<String> = [];
     for (manifest in manifests) {
