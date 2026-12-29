@@ -119,7 +119,7 @@ internal class EditorHostRuntime {
   public static function extrusionDocumentLock(app:EditorApp):Null<String> {
     if (app.scene.cad.part != null)
       return "This document is a single part. Extrusions can be added to scene documents.";
-    if (app.session.scriptOwnership != null) {
+    if (app.session.hasScriptOwnership()) {
       return "A script generates this scene, so parts cannot be added by hand. Extrusions can be added to scene documents.";
     }
     return app.activeDomain()?.genericObjectEditLockReason(app.session);

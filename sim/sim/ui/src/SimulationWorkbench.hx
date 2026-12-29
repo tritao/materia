@@ -2,6 +2,7 @@ package materia.sim.ui;
 
 import materia.sim.ui.SensorPanel.SensorPanelHosts;
 import materia.sim.ui.MachineControlPanel.MachineControlHosts;
+import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.Workbench;
@@ -146,7 +147,13 @@ class SimulationWorkbench {
           });
         }));
       },
-        onDocumentChanged: host -> {
+        viewportOverlays: context -> {
+      final layers:Array<ViewportOverlayLayer> = [];
+      final scene = context.scene;
+      if (scene != null) layers.push(RobotViewportOverlayLayer.forScene(scene));
+      return layers;
+    },
+      onDocumentChanged: host -> {
       existingMachineControlPanel(host)?.cancelGesture();
     },
       onFrameUpdate: host -> {

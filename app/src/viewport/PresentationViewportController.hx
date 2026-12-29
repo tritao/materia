@@ -14,6 +14,7 @@ import materia.presentation.AssemblyPresentation.SectionPlane;
 import materia.presentation.AssemblyPresentation.StepAction;
 import materia.sim.runtime.SceneCollision;
 import materia.sim.runtime.SceneCollision.SceneCollisionEntry;
+import materia.sim.ui.RobotViewportOverlayLayer;
 import materia.sim.ui.SimulationEditorExtension;
 import materia.sim.ui.ViewportRobotAnnotations;
 import materia.project.scene.PresentationCopies;
@@ -62,6 +63,8 @@ class PresentationViewportController {
         sim.syncedPerspectiveFrame = frame;
         sim.syncedPerspectiveActive = active;
       }
+      final robotLayer = RobotViewportOverlayLayer.existing(app.scene);
+      if (robotLayer != null) robotLayer.delegatedToRenderSurface = true;
       viewport.setSimulationOverlays(app.simulationOverlaysVisible);
       final inspectedSensor = EditorWorkspaceLayout.panelVisible(app.workspace.root, "sensors")
         ? SensorConfiguration.of(app.session).selected() : null;

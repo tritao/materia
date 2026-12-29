@@ -116,7 +116,7 @@ class InspectorPanel {
     final propertyStyle = style;
     propertyStyle.height = LayoutAxis.fit();
     final widthClass = if (app.viewportWidth < 760.0) 0 else if (app.viewportWidth < 1180.0) 1 else 2;
-    final ownership = session.scriptOwnership;
+    final ownership = session.extensions.get(materia.sim.ui.ScriptOwnership.SESSION_KEY);
     final inspectorState = inspectorState(app, modelKey);
     final inspector = PropertyInspector(properties, propertyStyle, null, null, inspectorState,
       "Selected object inspector",

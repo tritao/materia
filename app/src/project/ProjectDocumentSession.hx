@@ -94,7 +94,9 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public private(set) var recipeDocument:Null<materia.cad.parametric.Document> = null;
   public private(set) var path:Null<String> = null;
   public private(set) var generation:Int = 0;
-  public private(set) var scriptOwnership:Null<ScriptOwnership> = null;
+  public var scriptOwnership:Null<ScriptOwnership> {
+    get return extensions.get(materia.sim.ui.ScriptOwnership.SESSION_KEY) as? ScriptOwnership;
+  }
   public private(set) var projectReference:Null<String> = null;
   /** Selected configuration or study in the source project. */
   public private(set) var projectVariant:Null<String> = null;
@@ -536,7 +538,8 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     document = replacement.document;
     edits = ProjectEditCoordinator(replacement.document);
     scene = replacement.scene;
-    scriptOwnership = replacement.ownership;
+    final ownership:Null<materia.sim.ui.ScriptOwnership> = replacement.ownership;
+    extensions.set(materia.sim.ui.ScriptOwnership.SESSION_KEY, ownership);
     projectReference = null;
     projectVariant = null;
     scene.sourceMap = null;
@@ -585,12 +588,14 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     final activeWatcher = fileWatcher;
     fileWatcher = null;
     activeWatcher?.dispose();
+    // Capture before extensions.dispose() clears slots; the slot wrapper does not dispose it.
+    final ownership = scriptOwnership;
     // Disposes every vertical session state, sensors and retained frame recipes included.
     extensions.dispose();
     scene.cad.part?.close();
     sharedBlueprintCache.dispose();
     scene.dispose();
-    scriptOwnership?.dispose();
+    ownership?.dispose();
     surfaces.closeRecipe(recipeDocument);
   }
 

@@ -9,7 +9,6 @@ import app.EditorApp;
 import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
 import app.project.ScriptOwnership;
-import app.project.SetupScriptRegistry;
 import app.simulation.ApplicationSimulation;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -25,6 +24,7 @@ import materia.robot.world.RobotWorld;
 import materia.sim.ui.ScriptOverrides;
 import materia.sim.ui.ScriptedSetup;
 import materia.sim.ui.SetupScript;
+import materia.sim.ui.SetupScriptRegistry;
 import materia.sim.ui.TwoRobotSetupScript;
 
 private class FailingReloadScript implements SetupScript {
@@ -154,8 +154,9 @@ class ScriptedSetupTests {
       std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(rootFields)))).unwrap();
     reopened.open(incompatiblePath);
     final mismatchLidar:Sensor = Present.of(SensorConfiguration.of(reopened).selected());
-    check(reopened.scriptOwnership != null
-      && reopened.scriptOwnership.identityMismatch != null && mismatchLidar.updateRate == 33.0,
+    final reopenedOwnership = reopened.scriptOwnership;
+    check(reopenedOwnership != null
+      && reopenedOwnership.identityMismatch != null && mismatchLidar.updateRate == 33.0,
       "script identity mismatch stays open with a diagnostic and valid overrides");
 
     final legacy = '{"format":"materia.scene","version":2,"objects":[],"sensors":null,"script":{'

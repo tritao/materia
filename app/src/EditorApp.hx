@@ -704,8 +704,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     EditorHostRuntime.refreshScriptMaterialization(this, message);
 
   public function canEditObjects():Bool return activeDomain()?.allowsGenericObjectEdits(session) != false
-    && scene.cad.part == null && session.scriptOwnership
-    == null && !documents.blocked()
+    && scene.cad.part == null && !session.hasScriptOwnership() && !documents.blocked()
     && !simulation.isActive() && simState.kinematicPreview == null
     && (perspectiveViewport == null || !perspectiveViewport.dragging());
 

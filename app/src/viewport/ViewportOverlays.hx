@@ -9,30 +9,33 @@ import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
-import materia.sim.ui.ViewportRobotAnnotations;
+import materia.sim.ui.RobotViewportOverlayLayer;
+import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
+import materia.sim.ui.RobotViewportOverlayLayer.RobotOverlayPaths;
 import materia.sim.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import materia.scene.SceneView;
 import materia.scene.Transform;
-import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 
+private class ViewportAnnotationVisibilityAdapter implements RobotAnnotationVisibility {
+  public function new(final annotations:ViewportAnnotations) {}
+
+  public function linksVisible():Bool return annotations.linksVisible();
+  public function mountVisible(robot:String, sensor:String):Bool return annotations.mountVisible(robot, sensor);
+  public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
+}
+
 /**
- * Draws the line work laid over (or under) the rendered 3D scene: world axes, sheet bend lines, picked part edges, robot
- * and sensor annotations, collision pairs, and the marks of a drag or an orbit. It projects through the viewport's camera
- * and holds no view state; what is switched on is the caller's decision.
+ * Draws the line work laid over (or under) the rendered 3D scene: world axes, picked part edges,
+ * collision pairs, and the marks of a drag or an orbit. Robot and sensor overlays live in
+ * `materia.sim.ui.RobotViewportOverlayLayer`. It projects through the viewport's camera and holds no view state.
  */
 class ViewportOverlays {
   /** The closest pairs drawn in the viewport; the toolbar counts all of them. */
   static inline final MAX_DRAWN_COLLISIONS:Int = 16;
 
-  static final LINK_MARKER_COLOR = Color.rgba(0.2, 0.85, 0.55, 0.9);
-  static final SENSOR_MARKER_COLOR = Color.rgba(1.0, 0.75, 0.2, 0.95);
-  static final SENSOR_RAY_COLOR = Color.rgba(0.25, 0.8, 1.0, 0.22);
-
   // Kept between paints: a scan is hundreds of segments a frame.
-  final linkMarkerPath = PathBuilder();
-  final sensorMarkerPath = PathBuilder();
-  final sensorRayPath = PathBuilder();
+  final robotPaths = RobotOverlayPaths();
 
   public function new(final scene:EditorScene, final camera:PerspectiveCamera) {}
 
@@ -123,148 +126,13 @@ class ViewportOverlays {
     if (drawn) canvas.strokeTransient(path.build(), Color.rgba(1, 0.68, 0.05, 1), 3);
   }
 
-  /** Link frames, sensor mounts and lidar rays of `robots`; `occlusionView` hides what the scene covers, null draws all. */
-  public function paintRobots(canvas:Canvas, projection:Transform, robots:Array<ViewportRobotAnnotation>,
+  /** Link frames, sensor mounts and lidar rays of `robots`; delegates to `RobotViewportOverlayLayer`. */
+  public function paintRobots(canvas:Canvas, _projection:Transform, robots:Array<ViewportRobotAnnotation>,
       annotations:ViewportAnnotations, occlusionView:Null<SceneView>, width:Float, height:Float):Void {
-    for (robot in robots) {
-      linkMarkerPath.clear();
-      sensorMarkerPath.clear();
-      sensorRayPath.clear();
-      var hasLinkMarkers = false;
-      var hasSensorMarkers = false;
-      var visibleRays = 0;
-      if (annotations.linksVisible()) {
-        for (link in robot.links) {
-          final point = camera.projectWithMatrix(projection,
-            link.position[0],
-            link.position[1],
-            link.position[2],
-            width,
-            height);
-          if (point != null && visible(occlusionView, Vec3(link.position[0], link.position[1], link.position[2]),
-            point.x, point.y, width, height)) {
-            paintFrame(canvas, projection, link.position, link.rotation, width, height, occlusionView);
-            appendMarker(linkMarkerPath, point.x, point.y, 4.0);
-            hasLinkMarkers = true;
-          }
-        }
-      }
-      for (sensor in robot.sensors) {
-        final showMount = annotations.mountVisible(robot.id, sensor.id);
-        final showReadings = annotations.readingsVisible(robot.id, sensor.id);
-        if (!showMount && !showReadings) continue;
-        var linkPosition = robot.position;
-        var linkRotation = robot.rotation;
-        for (link in robot.links) {
-          if (link.id == sensor.linkId) {
-            linkPosition = link.position;
-            linkRotation = link.rotation;
-            break;
-          }
-        }
-        final mountPosition = sensor.position;
-        final mx = mountPosition[0];
-        final my = mountPosition[1];
-        final mz = mountPosition[2];
-        final qx = linkRotation[0];
-        final qy = linkRotation[1];
-        final qz = linkRotation[2];
-        final qw = linkRotation[3];
-        final tx = 2 * (qy * mz - qz * my);
-        final ty = 2 * (qz * mx - qx * mz);
-        final tz = 2 * (qx * my - qy * mx);
-        final originX = linkPosition[0] + mx + qw * tx + qy * tz - qz * ty;
-        final originY = linkPosition[1] + my + qw * ty + qz * tx - qx * tz;
-        final originZ = linkPosition[2] + mz + qw * tz + qx * ty - qy * tx;
-        final mount = camera.projectWithMatrix(projection, originX, originY, originZ, width, height);
-        if (mount == null) continue;
-        final visibleMount = visible(occlusionView, Vec3(originX, originY, originZ),
-          mount.x, mount.y, width, height);
-        if (showMount && visibleMount) {
-          appendMarker(sensorMarkerPath, mount.x, mount.y, 3.0);
-          hasSensorMarkers = true;
-        }
-        final mountRotation = sensor.rotation;
-        final rx = qw
-          * mountRotation[0] + qx * mountRotation[3] + qy * mountRotation[2] - qz * mountRotation[1];
-        final ry = qw
-          * mountRotation[1] - qx * mountRotation[2] + qy * mountRotation[3] + qz * mountRotation[0];
-        final rz = qw
-          * mountRotation[2] + qx * mountRotation[1] - qy * mountRotation[0] + qz * mountRotation[3];
-        final rw = qw
-          * mountRotation[3] - qx * mountRotation[0] - qy * mountRotation[1] - qz * mountRotation[2];
-        if (showMount && visibleMount) {
-          paintFrame(canvas, projection, [originX, originY, originZ],
-            [rx, ry, rz, rw], width, height, occlusionView);
-        }
-        final reading = sensor.reading;
-        if (!showReadings || sensor.kind != "lidar" || reading == null || reading.values.length == 0
-          || !visibleMount) {
-          continue;
-        }
-        final values = reading.values;
-        for (index in 0...values.length) {
-          final angle = ViewportRobotAnnotations.rayAngle(index, values.length, sensor.startAngle, sensor.fieldOfView);
-          final vx = Math.cos(angle);
-          final vy = Math.sin(angle);
-          final dx = -2 * rz * vy;
-          final dy = 2 * rz * vx;
-          final dz = 2 * (rx * vy - ry * vx);
-          final directionX = vx + rw * dx + ry * dz - rz * dy;
-          final directionY = vy + rw * dy + rz * dx - rx * dz;
-          final directionZ = rw * dz + rx * dy - ry * dx;
-          final distance = values.get(index);
-          final hit = camera.projectWithMatrix(projection,
-            originX + directionX * distance,
-            originY + directionY * distance,
-            originZ + directionZ * distance,
-            width,
-            height);
-          if (hit != null && (hit.x != mount.x || hit.y != mount.y) && visible(occlusionView,
-            Vec3(originX + directionX * distance, originY + directionY * distance, originZ + directionZ * distance),
-            hit.x, hit.y, width, height)) {
-            sensorRayPath.moveTo(mount.x, mount.y).lineTo(hit.x, hit.y);
-            visibleRays++;
-          }
-        }
-        // Every ray can project to nothing or have no length before the first scan.
-      }
-      if (hasLinkMarkers) canvas.fillTransient(linkMarkerPath.build(), LINK_MARKER_COLOR);
-      if (hasSensorMarkers) canvas.fillTransient(sensorMarkerPath.build(), SENSOR_MARKER_COLOR);
-      if (visibleRays > 0) canvas.strokeTransient(sensorRayPath.build(), SENSOR_RAY_COLOR, 1.0);
-    }
-  }
-
-  function paintFrame(canvas:Canvas, projection:Transform, position:Array<Float>, rotation:Array<Float>,
-      width:Float, height:Float, occlusionView:Null<SceneView>):Void {
-    final frame = Transform3.fromArrays(position, rotation);
-    final length = camera.distance * 0.025;
-    final colors = [Color.rgba(0.85, 0.25, 0.2, 0.9), Color.rgba(0.2, 0.7, 0.3, 0.9), Color.rgba(0.25, 0.5, 1, 0.9)];
-    for (axis in 0...3) {
-      final end = frame.transformPointVec(Vec3(axis == 0 ? length : 0,
-        axis == 1 ? length : 0, axis == 2 ? length : 0));
-      final segment = camera.projectSegmentWithMatrix(projection, {
-        x0: position[0],
-        y0: position[1],
-        z0: position[2],
-        x1: end.x,
-        y1: end.y,
-        z1: end.z
-      }, width, height);
-      if (segment == null || !visible(occlusionView, end,
-        segment[1].x, segment[1].y, width, height)) {
-        continue;
-      }
-      final path = PathBuilder();
-      path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);
-      canvas.strokeTransient(path.build(), colors[axis], 1.5);
-    }
-  }
-
-  static inline function appendMarker(path:PathBuilder, x:Float, y:Float, halfSize:Float):Void {
-    path.moveTo(x - halfSize,
-      y - halfSize).lineTo(x + halfSize, y - halfSize).lineTo(x + halfSize, y + halfSize).lineTo(x - halfSize,
-      y + halfSize).close();
+    final occlusion:Null<(Vec3, Float, Float, Float, Float) -> Bool> = occlusionView == null ? null
+      : (world, screenX, screenY, w, h) -> visible(occlusionView, world, screenX, screenY, w, h);
+    RobotViewportOverlayLayer.paintRobots(canvas, camera, robots, ViewportAnnotationVisibilityAdapter(annotations),
+      occlusion, {width: width, height: height}, robotPaths);
   }
 
   /** Use the same posed, visible, sectioned scene as viewport picking. */
