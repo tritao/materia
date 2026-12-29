@@ -1,6 +1,0 @@
-entry = "EnclosureKitPreview"
-sourceRoots = ["."]
-dependencies = ["machinekit", "machinekit-enclosure"]
-
-[package]
-name = "machinekit-enclosure-kit-example"

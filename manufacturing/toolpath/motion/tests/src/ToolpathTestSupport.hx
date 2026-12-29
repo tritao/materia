@@ -1,6 +1,6 @@
 import RobotKitRuntime;
-import machinekit.motionbridge.MachineKitRobotCompiler;
 import materia.cnc.CncCompiler;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
 import materia.motion.event.ChannelKind;
 import materia.motion.event.EventValue;
 import materia.motion.path.OrientationPolicy;
@@ -84,7 +84,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
   }
   public function cncTrial(virtualDevice:Bool, linkLoss:Bool = false):Array<Float> {
     var blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 200,
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(200, 200,
       200)),
       0.01,
       0.04);

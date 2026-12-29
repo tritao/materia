@@ -8,13 +8,13 @@ import hobber.HobberSkeleton;
 import hobber.HobberSpindleRelief;
 import hobber.HobberSpindleSeat;
 import hobber.MineralCastBed;
-import machinekit.assembly.AssemblyIntegrity;
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.PosedParts;
-import machinekit.design.DesignRequirement;
-import machinekit.hobbing.HobSpindle;
-import machinekit.hobbing.SpindleHousing;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.assembly.AssemblyIntegrity;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.assembly.PosedParts;
+import materia.machine.design.DesignRequirement;
+import materia.machine.hobbing.HobSpindle;
+import materia.machine.hobbing.SpindleHousing;
 
 /** Frame, drive and integrity checks on the assembled hobber (FRAME_PLAN.md H1-H6). */
 class HobberFrameChecks {
@@ -28,7 +28,7 @@ class HobberFrameChecks {
   static function integrityOptions(machine:FlexsplineHobber, sweep:Bool, gap:Float = 2.0):IntegrityOptions {
     // The column is lowered onto the carriage after the carriage's block and nut-block screws are fitted: those screws are reached before it is in place
     // (the assembly order, per fastener: the column still blocks every other screw's driver and counts for holes and heads).
-    final baseFitted:Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder> = [
+    final baseFitted:Array<materia.machine.assembly.AssemblyIntegrity.FastenerFitOrder> = [
       // Fit the belt after fastening the servo flange; the stationary loop covers its wrench access.
       {member: "spindle/belt", fastened: ["spindle/motor"]},
       {member: "column/", fastened: ["Xbridge"], faces: ["blockL1", "blockL2", "blockR1", "blockR2", "nut-block"]},
@@ -82,7 +82,7 @@ class HobberFrameChecks {
 
     for (rule in machine.yModule.fittingOrder()) {
       final faces = rule.faces;
-      final mapped:machinekit.assembly.AssemblyIntegrity.FastenerFitOrder = faces != null ? {
+      final mapped:materia.machine.assembly.AssemblyIntegrity.FastenerFitOrder = faces != null ? {
         member: "Ymodule/" + rule.member,
         fastened: [for (id in rule.fastened) "Ymodule/" + id],
         faces: faces.copy()
@@ -215,16 +215,16 @@ class HobberFrameChecks {
             routingMax = full;
             routing = member.id;
           }
-          if ((member.component is machinekit.motion.SealedScalePart)) {
-            final scale = cast(member.component, machinekit.motion.SealedScalePart);
+          if ((member.component is materia.machine.motion.SealedScalePart)) {
+            final scale = cast(member.component, materia.machine.motion.SealedScalePart);
             final box = scale.bodyBox();
-            if (scale.variant == machinekit.motion.SealedScalePart.HEAD) {
+            if (scale.variant == materia.machine.motion.SealedScalePart.HEAD) {
               final boot = scale.bootBox();
               for (i in [0, 2, 4]) box[i] = Math.min(box[i], boot[i]);
               for (i in [1, 3, 5]) box[i] = Math.max(box[i], boot[i]);
             } else if (scale.airPort != "none") {
-              if (scale.airPort == "start") box[4] -= machinekit.motion.SealedScaleData.AIR_FITTING_LENGTH;
-              else box[5] += machinekit.motion.SealedScaleData.AIR_FITTING_LENGTH;
+              if (scale.airPort == "start") box[4] -= materia.machine.motion.SealedScaleData.AIR_FITTING_LENGTH;
+              else box[5] += materia.machine.motion.SealedScaleData.AIR_FITTING_LENGTH;
             }
             var lo = 1e9, hi = -1e9;
             for (x in [box[0], box[1]]) {
@@ -298,7 +298,7 @@ class HobberFrameChecks {
           }
         }
       }
-      final bom = machinekit.component.Bom();
+      final bom = materia.machine.component.Bom();
       var count = 0;
       var mass = 0.0;
       var screws = 0;
@@ -339,9 +339,10 @@ class HobberFrameChecks {
     var space = 20.0;
     while (space < 400) {
       try {
-        final plan = machinekit.cover.WayCoverPlan(machinekit.cover.WayCoverCatalog.get("BELLOWS-LAMELLA-8x8"),
+        final plan =
+          materia.machine.cover.WayCoverPlan(materia.machine.cover.WayCoverCatalog.get("BELLOWS-LAMELLA-8x8"),
           width,
-          height, stroke, space, machinekit.cover.WayCoverPlan.boxCover());
+          height, stroke, space, materia.machine.cover.WayCoverPlan.boxCover());
         return {space: space, folds: plan.folds, half: plan.fullPlateHalf()};
       } catch (_:Exception) space += 1;
     }
@@ -380,7 +381,7 @@ class HobberFrameChecks {
             if (volume.access) {
               for (hole in joint.hostHoles) {
                 final tool =
-                  machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(volume.diameter / 2,
+                  materia.machine.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(volume.diameter / 2,
                   volume.from, volume.to, hole.x, hole.y), frame));
                 final bounds = PosedParts.boxOf(tool);
                 for (other in members) {
@@ -595,7 +596,7 @@ class HobberFrameChecks {
     final holding = machine.swivel.housing.brakeHoldingTorque();
     function r(v:Float, digits:Int = 2):Float return Math.fround(v * Math.pow(10, digits)) / Math.pow(10, digits);
     final old =
-      machinekit.hobbing.SwivelHead(machinekit.motion.TorqueMotor(machinekit.component.ComponentValues()
+      materia.machine.hobbing.SwivelHead(materia.machine.motion.TorqueMotor(materia.machine.component.ComponentValues()
       .setNumber("height", 20)
       .setNumber("ratedSpeed", Math.PI / 12).setNumber("maxSpeed", Math.PI / 6).setNumber("torqueConstant", 2)
       .setNumber("backEmfConstant", 2 / Math.sqrt(3))), null, Math.PI / 12);
@@ -636,8 +637,9 @@ class HobberFrameChecks {
     final poses = machine.solvedPoses();
     final arbor = machine.spindle.arbor;
     final inv = F.inverse(requirePose(poses, "spindle/arbor"));
-    final radial = machinekit.hobbing.OutboardSupport.INDICATED_RADIAL + machinekit.hobbing.OutboardSupport.SEAT_RADIAL
-      + machinekit.hobbing.OutboardSupport.BEARING_RADIAL + machinekit.hobbing.OutboardSupport.THERMAL_RADIAL;
+    final radial = materia.machine.hobbing.OutboardSupport.INDICATED_RADIAL
+      + materia.machine.hobbing.OutboardSupport.SEAT_RADIAL
+      + materia.machine.hobbing.OutboardSupport.BEARING_RADIAL + materia.machine.hobbing.OutboardSupport.THERMAL_RADIAL;
     for (id in ["outboard", "outboardSleeve", "outboardBearingFront", "outboardBearingRear"]) {
       final p = F.compose(inv, requirePose(poses, id));
       final axis = F.transformVector(p, 0, 0, 1);
@@ -655,10 +657,11 @@ class HobberFrameChecks {
       0, 1).z > -0.999999) {
       throw "outboard DB pair does not seat against journal shoulder";
     }
-    if (radial > machinekit.hobbing.OutboardSupport.RADIAL_BUDGET + 1e-12) throw "outboard coaxiality budget exceeded";
-    final thermal = machinekit.hobbing.OutboardSupport.STEEL_EXPANSION * arbor.parameterNumber("height")
-      * machinekit.hobbing.OutboardSupport.TEMPERATURE_RISE;
-    final floatMargin = 1 - thermal - machinekit.hobbing.OutboardSupport.ASSEMBLY_AXIAL;
+    if (radial > materia.machine.hobbing.OutboardSupport.RADIAL_BUDGET + 1e-12)
+      throw "outboard coaxiality budget exceeded";
+    final thermal = materia.machine.hobbing.OutboardSupport.STEEL_EXPANSION * arbor.parameterNumber("height")
+      * materia.machine.hobbing.OutboardSupport.TEMPERATURE_RISE;
+    final floatMargin = 1 - thermal - materia.machine.hobbing.OutboardSupport.ASSEMBLY_AXIAL;
     final nutClearance = (30 - 22 / Math.cos(Math.PI / 6)) / 2;
     if (floatMargin <= 0 || nutClearance < 2) throw "outboard thermal travel or nut access insufficient";
     return ['Outboard: SKF 7002 CDGA/P4A DB pair, 15x32x9 each, class-A 20 N unmounted preload; installed radial budget 5 um '
@@ -675,13 +678,13 @@ class HobberFrameChecks {
     final designTorque = 1.6;
     final jamTorque = machine.spindle.motor.rating.peakTorque;
     if (capacity / designTorque < 1.5 || capacity / jamTorque < 1.2) throw "BT30 arbor face key fails torque reserve";
-    if (machine.spindle.maxSpeed() * 60 / (2 * Math.PI) > machinekit.hobbing.Bt30SpindleData.MAX_RPM)
+    if (machine.spindle.maxSpeed() * 60 / (2 * Math.PI) > materia.machine.hobbing.Bt30SpindleData.MAX_RPM)
       throw "B exceeds bought BT30 speed limit";
     if (machine.hob.parameterNumber("faceKeyWidth") < 5.2
       || machine.hob.parameterNumber("faceKeyDepth") < 2.2) {
       throw "hob end slot does not clear arbor key";
     }
-    if (machine.billOfMaterials().quantity(machinekit.hobbing.Bt30SpindleData.DESIGNATION) != 1)
+    if (machine.billOfMaterials().quantity(materia.machine.hobbing.Bt30SpindleData.DESIGNATION) != 1)
       throw "BT30 purchase is not unique";
     return ['BT30 arbor: face-key bearing capacity ${keyBearing.roundTo(2)} N m, root ${keyRoot.roundTo(2)} N m '
       + '(240 MPa bearing, 600/sqrt(3) MPa shear ASSUMED), factors ${(capacity / designTorque).roundTo(1)} design / ${(capacity / jamTorque).roundTo(2)} motor peak; '
@@ -759,7 +762,7 @@ class HobberFrameChecks {
     //           DOFs: y displacement and rotation about x of the attachment point, 2 x 2 generalised eigenproblem with the servo's mass and inertia.
     //  lateral  the same cantilever bending in x, the base rolling about y, the rest block's width as a roll spring.
     var e = 210000.0, g = e / 2.6, kappa = 5.0 / 6.0, base = sec.floorTop, flange = machine.spindle.motor.mounting();
-    if (flange == null) flange = machinekit.motion.ServoMotor.assumedMounting(motor.rating.designation);
+    if (flange == null) flange = materia.machine.motion.ServoMotor.assumedMounting(motor.rating.designation);
     var zq = HobSpindle.motorHeight(), zTop = zq;
     for (h in flange.holes) zTop = Math.max(zTop, zq + h.y);
     final eta = HobberFeResults.RIB_PARTICIPATION, hq = zTop - base, steps = Math.round(hq);
@@ -1010,9 +1013,10 @@ class HobberFrameChecks {
     FlexsplineHobberLayoutReport.measure(machine);
     final mass = z.mass;
     final q = 0.005 / (2 * Math.PI);
-    final nut = cast(machine.components().filter(m -> m.id == "Znut")[0].component, machinekit.motion.BallNut);
-    final motor = cast(machine.components().filter(m -> m.id == "Zmotor")[0].component, machinekit.motion.ServoMotor);
-    final demand = machinekit.motion.LinearDriveSizing.demand({
+    final nut = cast(machine.components().filter(m -> m.id == "Znut")[0].component, materia.machine.motion.BallNut);
+    final motor = cast(machine.components().filter(m -> m.id == "Zmotor")[0].component,
+      materia.machine.motion.ServoMotor);
+    final demand = materia.machine.motion.LinearDriveSizing.demand({
       massKg: mass, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
       acceleration: 0.5, velocity: 0.2, strokeM: 0.2,
       cuttingForceN: 100, dragForceN: 100, gravityForceN: mass * g, rotaryDragNm: 0.1, reserve: 1.5
@@ -1022,8 +1026,8 @@ class HobberFrameChecks {
     final arm = Math.abs(offset - z.y) / 1000;
     final mirrored = Math.abs(-offset - z.y) / 1000;
     final block = cast(machine.components().filter(m -> m.id
-      == "blockZLeft")[0].component, machinekit.motion.LinearRailBlock);
-    var rating:Null<machinekit.motion.LinearRailProfile.LinearRailRating> = null;
+      == "blockZLeft")[0].component, materia.machine.motion.LinearRailBlock);
+    var rating:Null<materia.machine.motion.LinearRailProfile.LinearRailRating> = null;
     for (item in block.spec.ratings) {
       if (item.yawMoment != null && rating == null) rating = item;
     }
@@ -1181,7 +1185,8 @@ class HobberFrameChecks {
     final wall = HobberCastingPockets.WALL;
     final d = HobberSkeleton.reference().foundationDimensions("bed");
     final resolvedRelief = relief;
-    final slabPosed = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(resolvedRelief.x0,
+    final slabPosed =
+      materia.machine.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(resolvedRelief.x0,
       resolvedRelief.x1, resolvedRelief.y0, resolvedRelief.y1,
       resolvedRelief.z0 - wall, resolvedRelief.z0),
       castingPose));
@@ -1248,13 +1253,13 @@ class HobberFrameChecks {
       final id = entry.axis;
       final members = machine.components();
       final motor = cast(members.filter(m -> m.id == HobberDrives.member(id,
-        "motor"))[0].component, machinekit.motion.ServoMotor);
+        "motor"))[0].component, materia.machine.motion.ServoMotor);
       final nut = cast(members.filter(m -> m.id == HobberDrives.member(id, "nut"))[0].component,
-        machinekit.motion.BallNut);
+        materia.machine.motion.BallNut);
       final lead = 0.005;
       final q = lead / (2 * Math.PI);
       final mass = entry.movingMassKg;
-      final demand = machinekit.motion.LinearDriveSizing.demand({
+      final demand = materia.machine.motion.LinearDriveSizing.demand({
         massKg: mass, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
         acceleration: 0.5, velocity: 0.2, strokeM: if (id == "Y") 0.03 else if (id == "X") 0.095 else 0.2,
         cuttingForceN: 100, dragForceN: 100,
@@ -1321,7 +1326,7 @@ class HobberFrameChecks {
       }
     }
     if (args.contains("memos")) {
-      for (line in machinekit.cache.Memos.report()) println(line);
+      for (line in materia.machine.cache.Memos.report()) println(line);
     }
     if (args.contains("procedures")) {
       final basePresentation = materia.project.presentation.Presentations.assembled(machine.definition(), -1.1, 0.35,
@@ -1388,7 +1393,7 @@ class HobberFrameChecks {
     }
     if (args.contains("nutblocks")) {
       for (d in HobberDrives.all(HobberSkeleton.reference()).filter(axis -> axis.id != "Y")) {
-        final nut = machinekit.motion.BallNut();
+        final nut = materia.machine.motion.BallNut();
         final b = HobberDrives.nutBlock(d, nut);
         final pose = HobberDrives.nutBlockPose(d, nut);
         function w(x:Float, y:Float, z:Float) {

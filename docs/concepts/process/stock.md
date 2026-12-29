@@ -177,7 +177,7 @@ Rays must match the exact reference to 1e-9 m.
   move").
 - **Turning has two designs.** `manufacturing/stock/docs/DESIGN.md` says turning is a new
   swept-volume kind on the same stock; the lathe plan defines a separate
-  `SectionStock` of meridian sections (`manufacturing/machinekit/examples/lathe/PLAN.md:239-242`).
+  `SectionStock` of meridian sections (`manufacturing/machine/examples/lathe/PLAN.md:239-242`).
   Neither exists in code.
 - **Stale status lines.** The README heading still says "phases 0–5, phase 6
   under way" (`manufacturing/stock/README.md:107`), while `manufacturing/stock/TODO.md:3-5` says

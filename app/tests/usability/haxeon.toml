@@ -2,12 +2,12 @@ entry = "usability.UsabilitySuite"
 dependencies = [
   "app",
   "app-core",
-  "machinekit-extrusion",
-  "machinekit-robotics",
-  "machinekit-tooling",
-  "machinekit-ui",
   "materia-bim-ui",
   "materia-cad-ui",
+  "materia-machine-extrusion",
+  "materia-machine-robotics",
+  "materia-machine-tooling",
+  "materia-machine-ui",
   "materia-project-presentation",
   "materia-project-scene",
 ]

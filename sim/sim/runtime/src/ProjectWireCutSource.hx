@@ -1,8 +1,8 @@
 package materia.sim.runtime;
 
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
-import machinekit.process.foam.WireCutProjectSource;
-import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
+import materia.machine.process.foam.WireCutProjectSource;
+import materia.machine.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;

@@ -1,5 +1,5 @@
 entry = "WorkcellMachinesTests"
-dependencies = ["machinekit-core", "machines-tests-configurator", "materia-project-authoring"]
+dependencies = ["machines-tests-configurator", "materia-machine-core", "materia-project-authoring"]
 
 [package]
 name = "workcell-machines-tests"

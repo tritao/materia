@@ -5,42 +5,42 @@ import hobber.HobberSkeleton;
 import hobber.HobberZBellowsPart;
 import hobber.MineralCastBed;
 import hobber.MineralCastColumn;
-import machinekit.assembly.MachineAssembly;
-import machinekit.component.ComponentDisplayMesh;
-import machinekit.component.ComponentValues;
-import machinekit.component.EngineeringMetadata;
-import machinekit.component.MachineComponent;
-import machinekit.component.ManufacturingRoute;
-import machinekit.hobbing.Bt30SpindleData;
-import machinekit.hobbing.ExpandingMandrel;
-import machinekit.hobbing.FlexsplineCupBlank;
-import machinekit.hobbing.Hob;
-import machinekit.hobbing.HobArbor;
-import machinekit.hobbing.HobSpindle;
-import machinekit.hobbing.HobSpindlePart;
-import machinekit.hobbing.MandrelSleeve;
-import machinekit.hobbing.OutboardBearingPart;
-import machinekit.hobbing.OutboardSupport;
-import machinekit.hobbing.RotaryClamp;
-import machinekit.hobbing.RotaryTable;
-import machinekit.hobbing.SpindleHousing;
-import machinekit.hobbing.SwivelHead;
-import machinekit.hobbing.SwivelHousing;
-import machinekit.hobbing.TableHousing;
-import machinekit.hobbing.TablePlaten;
-import machinekit.motion.AngularContactBearing;
-import machinekit.motion.BallScrew;
-import machinekit.motion.CrossedRollerBearing;
-import machinekit.motion.LinearRail;
-import machinekit.motion.PrecisionErrors;
-import machinekit.motion.RotaryEncoderRing;
-import machinekit.motion.SpindleBearing;
-import machinekit.motion.TorqueMotor;
-import machinekit.structural.CastInsert;
-import machinekit.structural.FoundationIntegrity;
-import machinekit.structural.MineralCasting;
-import machinekit.structural.MineralFoundation;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.component.ComponentDisplayMesh;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.EngineeringMetadata;
+import materia.machine.component.MachineComponent;
+import materia.machine.component.ManufacturingRoute;
+import materia.machine.hobbing.Bt30SpindleData;
+import materia.machine.hobbing.ExpandingMandrel;
+import materia.machine.hobbing.FlexsplineCupBlank;
+import materia.machine.hobbing.Hob;
+import materia.machine.hobbing.HobArbor;
+import materia.machine.hobbing.HobSpindle;
+import materia.machine.hobbing.HobSpindlePart;
+import materia.machine.hobbing.MandrelSleeve;
+import materia.machine.hobbing.OutboardBearingPart;
+import materia.machine.hobbing.OutboardSupport;
+import materia.machine.hobbing.RotaryClamp;
+import materia.machine.hobbing.RotaryTable;
+import materia.machine.hobbing.SpindleHousing;
+import materia.machine.hobbing.SwivelHead;
+import materia.machine.hobbing.SwivelHousing;
+import materia.machine.hobbing.TableHousing;
+import materia.machine.hobbing.TablePlaten;
+import materia.machine.motion.AngularContactBearing;
+import materia.machine.motion.BallScrew;
+import materia.machine.motion.CrossedRollerBearing;
+import materia.machine.motion.LinearRail;
+import materia.machine.motion.PrecisionErrors;
+import materia.machine.motion.RotaryEncoderRing;
+import materia.machine.motion.SpindleBearing;
+import materia.machine.motion.TorqueMotor;
+import materia.machine.structural.CastInsert;
+import materia.machine.structural.FoundationIntegrity;
+import materia.machine.structural.MineralCasting;
+import materia.machine.structural.MineralFoundation;
 
 class HobberPartTests {
   static var assertions = 0;
@@ -100,7 +100,7 @@ class HobberPartTests {
       check(!HobberChipCover.recipeType().materialEditable, "guard steel fixed for stated mass " + role);
       shape.close();
     }
-    final plug = machinekit.standard.PanelHolePlug();
+    final plug = materia.machine.standard.PanelHolePlug();
     final plugMetadata = EngineeringMetadata.of(plug);
     check(plugMetadata != null && plugMetadata.ratingsBasis == Assumed, "panel plug procurement envelope is assumed");
     check(plug.fastensByForm() && plug.mountingFace() != null, "panel plug has a retained port interface");
@@ -267,7 +267,7 @@ class HobberPartTests {
     final edited = RotaryTable(faster);
     check(edited.definition().joints.filter(j -> j.id == "C")[0].limits.effort == 42,
       "edited motor changes derived C limit");
-    final spindleServo = cast(spindle.motor, machinekit.motion.LeadshineServo);
+    final spindleServo = cast(spindle.motor, materia.machine.motion.LeadshineServo);
     check(spindle.motor.rating.designation == HobSpindle.MOTOR && spindle.motor.ratingsBasis == Catalog
       && spindleServo.assumedWinding,
       "spindle is driven by the catalogue ELM2H-1000LA80F with an assumed winding");
@@ -361,9 +361,9 @@ class HobberPartTests {
     for (z in [-40.0, -30.0, -20.0, -10.0, -1.0]) {
       final radius = 31.75 / 2 + z * 7 / 48;
       for (a in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
-        final inside = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(0.03, z, z + 0.05,
+        final inside = materia.machine.component.PartRecordings.evaluate(b -> b.cylinderZ(0.03, z, z + 0.05,
           (radius - 0.1) * Math.cos(a), (radius - 0.1) * Math.sin(a)));
-        final outside = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(0.03, z, z + 0.05,
+        final outside = materia.machine.component.PartRecordings.evaluate(b -> b.cylinderZ(0.03, z, z + 0.05,
           (radius + 0.1) * Math.cos(a), (radius + 0.1) * Math.sin(a)));
         final hit = arb.intersect(inside);
         final miss = arb.intersect(outside);
@@ -526,7 +526,7 @@ class HobberPartTests {
     for (assembly in assemblies) {
       final poses = assembly.solvedPoses();
       final members = assembly.components();
-      final cache = machinekit.assembly.PosedParts();
+      final cache = materia.machine.assembly.PosedParts();
       final housing = members.filter(m -> m.id == "housing")[0];
       function requirePose(id:String):materia.assembly.AssemblyRecord.AssemblyFrame {
         final pose = poses.get(id);
@@ -561,14 +561,14 @@ class HobberPartTests {
     final p = HobberSkeleton.reference().zBellowsPlan();
     check(p.stroke >= 210 && p.compressed <= p.space, "Z bellows spans travel and overtravel");
     for (role in [
-      machinekit.cover.WayCoverSection.WayCoverRole.Fixed,
-      machinekit.cover.WayCoverSection.WayCoverRole.Moving
+      materia.machine.cover.WayCoverSection.WayCoverRole.Fixed,
+      materia.machine.cover.WayCoverSection.WayCoverRole.Moving
     ]) {
-      final original = machinekit.cover.WayCoverSection(p, role,
-        role == machinekit.cover.WayCoverSection.WayCoverRole.Fixed ? p.fixedLevel() : p.movingLevel());
+      final original = materia.machine.cover.WayCoverSection(p, role,
+        role == materia.machine.cover.WayCoverSection.WayCoverRole.Fixed ? p.fixedLevel() : p.movingLevel());
       final made = HobberZBellowsPart(original.values());
       final shape = made.geometry();
-      final b = machinekit.assembly.PosedParts.boxOf(shape);
+      final b = materia.machine.assembly.PosedParts.boxOf(shape);
       check(shape.solidCount() == 1, "Z bellows end remains connected after flange trimming");
       check(b.maxY <= p.shape.hostMax + 1e-6, "Z bellows flange stays behind Z saddle");
       check(made.holes().length >= 4, "Z bellows retains both rows of side fastenings");

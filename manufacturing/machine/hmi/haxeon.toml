@@ -1,0 +1,13 @@
+rootPackage = "materia.machine.hmi"
+dependencies = [
+  "materia-cad",
+  "materia-machine",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-standard",
+  "materia-material",
+  "materia-project",
+]
+
+[package]
+name = "materia-machine-hmi"

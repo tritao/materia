@@ -1,9 +1,9 @@
 import RobotKitRuntime;
-import cadbridge.AssemblyPhysicalPartView;
-import cadbridge.AssemblySimulationBridge;
+import materia.cadbridge.AssemblyPhysicalPartView;
+import materia.cadbridge.AssemblySimulationBridge;
 import materia.cad.modeling.AssemblyModel;
-import machinekit.motionbridge.MachineKitRobotCompiler;
-import machinekit.motionbridge.MachineKitRobotCompiler;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
 import materia.motion.event.ChannelKind;
 import materia.motion.event.EventValue;
 import materia.motion.robot.AxisKinematics;
@@ -20,7 +20,7 @@ import materia.toolpath.tool.Tool;
 
 class ToolpathProcessTests extends ToolpathTestSupport {
   public function testPhysicalAssemblyCncBinding():Void {
-    final gantry = machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 80, 80));
+    final gantry = materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(80, 80, 80));
     final assembly = AssemblyModel();
     gantry.addTo(assembly, "");
     final definition = assembly.definition("physical-gantry");
@@ -185,7 +185,7 @@ class ToolpathProcessTests extends ToolpathTestSupport {
 
   public function testCncProgramBinding():Void {
     final blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 200,
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(200, 200,
       200)),
       0.1,
       0.4);

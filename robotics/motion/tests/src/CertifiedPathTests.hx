@@ -1,6 +1,6 @@
 import RobotKitRuntime;
 import TrajectoryCore;
-import machinekit.motionbridge.MachineKitRobotCompiler;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
 import materia.motion.event.ChannelKind;
 import materia.motion.event.EventValue;
 import materia.motion.event.HoldPolicy;
@@ -74,7 +74,7 @@ class CertifiedPathTests extends MotionKitTestSupport {
   public function testCertifiedPathContext():Void {
     for (mode in 0...8) {
       final blueprint =
-        MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 80,
+        MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(80, 80,
         80)),
         0.1,
         0.4);

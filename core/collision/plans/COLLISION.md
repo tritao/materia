@@ -1507,7 +1507,7 @@ Done as planned, with these choices:
   recorded. `describeClearanceBodies` adds `ArmClearance`'s inputs
   (`ClearanceBodyData`: link hulls, tool hulls, parts and weld beads on
   links) to the same bodies, for CL4a.
-- **CAD** (`cadbridge.CadCollision`): mechanisms through
+- **CAD** (`materia.cadbridge.CadCollision`): mechanisms through
   `AssemblySimulationBridge.toRobotModel` and the robot builder, with the
   CAD link hulls; parts and fixtures at their world pose as an enclosing
   hull, a surface mesh, or decomposed.

@@ -2,11 +2,11 @@ package app;
 
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import machinekit.testing.FoamCutterFixture;
-import machinekit.testing.FoamCutterHeatingFixture;
-import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.cad.modeling.AssemblyState;
 import materia.cnc.CncCompiler;
+import materia.machine.testing.FoamCutterFixture;
+import materia.machine.testing.FoamCutterHeatingFixture;
+import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.process.foam.WireFoamThermalModel;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import materia.robot.simulation.SimulationSpace;
@@ -140,11 +140,12 @@ class WireCutConfigurationTests {
   }
 
   static function retainedGeometry(cutter:FoamCutterFixture):Void {
-    final data = machinekit.assembly.AssemblyPreview.scene(cutter, "wire-retained-geometry");
+    final data = materia.machine.assembly.AssemblyPreview.scene(cutter, "wire-retained-geometry");
     final definition = data.assemblyDefinition;
     if (definition == null) throw "Wire fixture has no assembly";
     final foam = materia.cad.modeling.Part.box(100, 200, 100);
-    data.parts.push(machinekit.assembly.AssemblyPreview.part("foam-geometry", "Foam", foam, "eps", {deflection: 0.01}));
+    data.parts.push(materia.machine.assembly.AssemblyPreview.part("foam-geometry", "Foam", foam, "eps",
+      {deflection: 0.01}));
     foam.close();
     definition.definitions.push({id: "foam-geometry", connectors: []});
     definition.occurrences.push({
@@ -153,7 +154,7 @@ class WireCutConfigurationTests {
       initialPose: materia.assembly.AssemblyFrames.translation(200, 0, FoamCutterFixture.TABLE_TOP)
     });
     final reference = materia.cad.modeling.Part.box(80, 180, 80);
-    data.parts.push(machinekit.assembly.AssemblyPreview.part("wire-target", "Target", reference, "eps",
+    data.parts.push(materia.machine.assembly.AssemblyPreview.part("wire-target", "Target", reference, "eps",
       {deflection: 0.01}));
     reference.close();
     final job = FoamCutterHeatingFixture.sceneJob(cutter, "M2", ["foam"], 0.5, WireFoamThermalModel(0.2, 160, true));

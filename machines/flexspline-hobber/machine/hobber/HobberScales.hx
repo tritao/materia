@@ -1,12 +1,12 @@
 package hobber;
 
-import machinekit.assembly.AxisBuilder;
-import machinekit.component.BoltedFace;
-import machinekit.component.ManufacturingRoute.RouteHole;
-import machinekit.motion.SealedScalePart;
-import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.machine.assembly.AxisBuilder;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.ManufacturingRoute.RouteHole;
+import materia.machine.motion.SealedScalePart;
+import materia.machine.standard.SocketHeadCapScrew;
 
 /**
  * One axis's sealed scale (JFT-40, `SealedScalePart`) placed in the hobber, in the native manufacturing datum at joint zero.
@@ -86,7 +86,7 @@ class HobberScales {
 
   /** Each axis' scale, derived once per skeleton and axis and shared: no caller changes it. */
   @:processWide("bounded thread-safe process-wide memo cache")
-  static final cache = machinekit.cache.Memo<HobberScaleAxis>("hobber-scales", 8);
+  static final cache = materia.machine.cache.Memo<HobberScaleAxis>("hobber-scales", 8);
 
   static function overtravel(skeleton:HobberSkeleton):Float return skeleton.overtravel;
 
@@ -105,8 +105,8 @@ class HobberScales {
     final normal = F.transformVector(hp, 0, 1, 0),
       along = F.transformVector(hp, 0, 0, 1),
       across = F.transformVector(hp, -1, 0, 0);
-    final body = machinekit.motion.ScrewLinearModulePart(s.values().setToken("role", "wallLeft")).geometry(),
-      b = machinekit.assembly.PosedParts.boxOf(body);
+    final body = materia.machine.motion.ScrewLinearModulePart(s.values().setToken("role", "wallLeft")).geometry(),
+      b = materia.machine.assembly.PosedParts.boxOf(body);
     body.close();
     return {
       id: "Y",
@@ -187,7 +187,7 @@ class HobberScales {
     // The head centre's distance from the housing start at joint zero: window start + margin - (lower - overtravel).
     final headFromStart = h0.startOffset() + margin - (s.lower - overtravel(skeleton));
     final place = layout(skeleton, id, headFromStart, len);
-    final values = machinekit.component.ComponentValues().setToken("headSide",
+    final values = materia.machine.component.ComponentValues().setToken("headSide",
       place.side > 0 ? "+x" : "-x").setToken("airPort", place.air).setToken("cableBend", place.bend);
     final pair = SealedScalePart.pair("JFT-40", span, accuracy, "5", false, values);
     final h = pair.housing;

@@ -1,6 +1,6 @@
 import RobotKitRuntime;
-import machinekit.motionbridge.MachineKitRobotCompiler;
-import machinekit.structural.LinearAxis;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
+import materia.machine.structural.LinearAxis;
 import materia.motion.AxisTarget;
 import materia.motion.MotionOptions;
 import materia.motion.axis.MotionAxis;
@@ -68,7 +68,8 @@ class StreamTests extends MotionKitTestSupport {
 
   public function testBufferedExecution():Void {
     final blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 60, 40)),
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(80, 60,
+      40)),
       0.1,
       0.4);
     final simulationHarness = SimulationHarness(0.01);

@@ -62,7 +62,7 @@ class UnifiedHobberTests {
     }
     check(simulation.rebuild(project.sensors, project.scene, project), "Build unified scene: " + simulation.error);
     final player = hobber.session.HobbingSessionProvider.player(simulation);
-    final guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation);
+    final guard = materia.machine.process.guard.EnclosureGuardSessionProvider.player(simulation);
     if (player == null || guard == null) throw "Missing shared process/guard";
     final robot = @:privateAccess player.robot;
     final hobJoint = (@:privateAccess player.indices)[4];

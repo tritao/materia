@@ -1,12 +1,12 @@
 package tests;
 
-import machinekit.catalog.SupplierLibraries;
+import materia.machine.catalog.SupplierLibraries;
 import std.fs.Files;
 import std.process.Environment;
 
 /**
  * Unified optional-asset contract for external downloaded supplier CAD packs, resolving library
- * roots through `machinekit.catalog.SupplierLibraries` (`MATERIA_*_ROOT` overrides supported).
+ * roots through `materia.machine.catalog.SupplierLibraries` (`MATERIA_*_ROOT` overrides supported).
  *
  * Fresh checkouts and CI runners without downloaded supplier archives cleanly skip dependent tests
  * with an explicit `SKIP [...]` notice instead of failing with opaque `Err(NotFound)` errors.

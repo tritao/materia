@@ -1,14 +1,14 @@
 package hobber;
 
-import machinekit.component.BoltedFace;
-import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.MachineComponent;
-import machinekit.component.ManufacturingRoute;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.BoltedFace.PinnedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentRecipeSupport as P;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.MachineComponent;
+import materia.machine.component.ManufacturingRoute;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 
@@ -39,7 +39,7 @@ class HobberCarriageRib extends MachineComponent {
     addConnector("datum", Mount, F.identity());
     // Blast-clean the dry steel lands; no bond or dowel credit in rib slip.
     addFacet(routeFor(skeleton, role));
-    addFacet(machinekit.component.EngineeringMetadata
+    addFacet(materia.machine.component.EngineeringMetadata
       .assumed("Bright drawn bar and dry bolted joint remain unqualified"));
   }
   override public function componentType():Null<ComponentType> return recipeType();
@@ -96,14 +96,14 @@ class HobberCarriageRib extends MachineComponent {
       width = nominal;
       thickness = nominal;
     }
-    final blank:machinekit.component.ManufacturingRoute.BarBlank = {
+    final blank:materia.machine.component.ManufacturingRoute.BarBlank = {
       width: width,
       thickness: thickness,
       length: 246,
       source: "nominal bright drawn steel section; supplier quote and blast-cleaned faying-face qualification pending",
       assumed: true
     };
-    final faces:Array<machinekit.component.ManufacturingRoute.MachinedFace> = [{
+    final faces:Array<materia.machine.component.ManufacturingRoute.MachinedFace> = [{
       name: "bare blast-cleaned steel faying face, mu>=0.40 ASSUMED until coupon-qualified; mask block-pad datums, no paint/oil/adhesive; holes drilled, counterbored and match-reamed",
       tolerance: 0.1,
       roughnessRa: null
@@ -130,7 +130,7 @@ class HobberCarriageRib extends MachineComponent {
   public function pinXs():Array<Float> return [175, 345];
   override public function fasteningFaces():Array<BoltedFace> {
     final b = band();
-    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get(boltSize());
+    final screw = materia.machine.standard.SocketHeadCapScrew.catalog().get(boltSize());
     final recess = screw.headHeight + 0.5;
     final faces = [BoltedFace.clamped("plate", recordedDatum("plate"),
       [for (x in boltXs()) {x: x - 263, y: 0.0}], screw.clearanceMedium,

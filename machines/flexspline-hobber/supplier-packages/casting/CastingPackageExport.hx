@@ -1,15 +1,15 @@
 import hobber.HobberSkeleton;
 import hobber.MineralCastBed;
 import hobber.MineralCastColumn;
-import machinekit.assembly.PosedParts;
-import machinekit.structural.CastInsert;
-import machinekit.structural.CastingCavityCad;
-import machinekit.structural.MineralFoundation;
-import machinekit.tooling.CastingSectionContours;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertSpec.InsertBody;
 import materia.casting.InsertStages.InsertStage;
+import materia.machine.assembly.PosedParts;
+import materia.machine.structural.CastInsert;
+import materia.machine.structural.CastingCavityCad;
+import materia.machine.structural.MineralFoundation;
+import materia.machine.tooling.CastingSectionContours;
 import materia.project.FileAccess;
 
 private typedef PackageBounds = {min:Array<Float>, max:Array<Float>};
@@ -273,7 +273,7 @@ class CastingPackageExport {
           finish: finish
         };
       }
-      final anchors = machinekit.structural.InsertAnchorGeometry.components(spec);
+      final anchors = materia.machine.structural.InsertAnchorGeometry.components(spec);
       final anchorRows:Array<Any> = [];
       for (a in anchors) {
         final ap = F.compose(row.pose, a.pose);
@@ -367,7 +367,7 @@ class CastingPackageExport {
       }
     }
     final datumScheme = body.foundationDatumScheme();
-    final data = {source: "materia manufacturing/machinekit/haxe/src/machinekit/hobbing/"
+    final data = {source: "materia manufacturing/machine/haxe/src/machinekit/hobbing/"
       + (kind == "bed" ? "MineralCastBed.hx" : "MineralCastColumn.hx")
       + " (HobberFoundationSizing, FoundationLayout), as FlexsplineHobber installs it",
       units: "mm, kg; casting frame: x/y centred on the body, z = 0 at the cast underside, +z up",
@@ -376,7 +376,7 @@ class CastingPackageExport {
       bounds: boxJson(bounds),
       volumeMm3: volume,
       massKg: mass,
-      centreOfMass: {final com = machinekit.structural.MineralCasting(body.values().copy().setToken("buildStage",
+      centreOfMass: {final com = materia.machine.structural.MineralCasting(body.values().copy().setToken("buildStage",
       STAGE)).massProperties().centreOfMass;
     [com.x, com.y, com.z];
     },
@@ -409,7 +409,7 @@ class CastingPackageExport {
     // Profiling: MACHINEKIT_MEMO_REPORT=1 prints the sizing time and each build-time memo's hits and misses.
     if (std.process.Environment.variable("MACHINEKIT_MEMO_REPORT") != null) {
       println('sized $kind in ${sized.roundTo(1)} s');
-      for (line in machinekit.cache.Memos.report()) println(line);
+      for (line in materia.machine.cache.Memos.report()) println(line);
     }
   }
 }

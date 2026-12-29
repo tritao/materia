@@ -1,7 +1,7 @@
 import hobber.HobberSkeleton;
-import machinekit.assembly.PosedParts;
-import machinekit.assembly.PosedParts.PartBox;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.assembly.PosedParts;
+import materia.machine.assembly.PosedParts.PartBox;
 
 /** P3 envelope study, not an alternate installed machine. Both side directions
  * retain the purchased drive and a rigidly rotated cradle. The negative-X side
@@ -122,7 +122,7 @@ class HobberMotorStudy {
     final state = materia.cad.modeling.AssemblyState(studyDefinition);
     final cache = PosedParts();
     final zc = HobberSkeleton.reference().nativeHobCentreZ;
-    final adapter = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-58, -48, 150, 239, zc - 36,
+    final adapter = materia.machine.component.PartRecordings.evaluate(b -> b.boxBetween(-58, -48, 150, 239, zc - 36,
       zc + 36));
     final adapterMass = adapter.volume() * 1e-9 * 7850;
     final targets = [

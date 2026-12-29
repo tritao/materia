@@ -1,6 +1,6 @@
 import app.headless.MateriaProjectRunner;
 import app.persistence.ExampleCatalogData;
-import machinekit.catalog.SupplierLibraries;
+import materia.machine.catalog.SupplierLibraries;
 import materia.project.AtomicWrite;
 import materia.project.FileAccess;
 import materia.project.JsonText;

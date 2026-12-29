@@ -113,7 +113,7 @@ CamKit turns them into programs.
 Examples: the picking station plans plywood sheets and records cuts
 (`machines/picking-station/`); the box mold, panel tooling and bench
 mill suites generate casting tooling; the sheet router produces the frame
-weld packet (`manufacturing/machinekit/tests/sheet-router/fabrication/`).
+weld packet (`manufacturing/machine/tests/sheet-router/fabrication/`).
 
 **Implemented:** sheet plans, inventory and cut records; panel tooling; box and
 multi-core mold planning; the phase-5 fabrication review package; fill, cure

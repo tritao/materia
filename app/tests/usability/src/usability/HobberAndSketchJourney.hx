@@ -4,12 +4,12 @@ import app.viewport.EditorPerspectiveViewport;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.assembly.MachineAssembly;
-import machinekit.tooling.ToolingBlock;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.machine.assembly.AssemblyPreview;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.tooling.ToolingBlock;
 import materia.project.SceneArtifact;
 
 /**

@@ -1,5 +1,0 @@
-entry = "ActuatorTests"
-dependencies = ["machinekit-actuator"]
-
-[package]
-name = "machinekit-actuator-tests"

@@ -10,7 +10,7 @@ import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ProjectSceneRecord;
 import app.persistence.SceneCodec;
 import app.persistence.ScenePaths;
-import machinekit.ui.RecipeDocuments;
+import materia.machine.ui.RecipeDocuments;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;

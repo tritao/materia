@@ -1,8 +1,8 @@
 import hobber.HobberChipCover;
 import hobber.HobberSkeleton;
-import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.Vector;
+import materia.machine.assembly.PosedParts;
 
 /** Actual-solid ingress samples complement the strict collision sweep. Includes
  * the carriage above the skirt aperture, so its running gap is not waived. */
@@ -65,7 +65,7 @@ class HobberChipGuardChecks {
       for (y in [-40.0, -20.0, 0.0, 20.0, 40.0]) {
         for (station in 0...45) {
           final xx = 180.0 + station * 10;
-          final ray = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(0.1, 214, 282, xx, y));
+          final ray = materia.machine.component.PartRecordings.evaluate(b -> b.cylinderZ(0.1, 214, 282, xx, y));
           var hit = false;
           for (p in shields) {
             final common = p.intersect(ray);
@@ -85,7 +85,7 @@ class HobberChipGuardChecks {
     for (y in [-155.0, -145.0, -135.0, 73.0, 81.0, 89.0, 135.0, 145.0, 155.0]) {
       for (k in 0...22) {
         // Z guards travel with X: translate the ray by the same X displacement.
-        final ray = machinekit.component.PartRecordings
+        final ray = materia.machine.component.PartRecordings
           .evaluate(b -> b.cylinderAlong(Vector(120 + 115, y, 320 + k * 20), Vector.X(), 0.1, 0, 26));
         var hit = false;
         for (p in zguards) {

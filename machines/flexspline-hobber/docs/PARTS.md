@@ -209,7 +209,7 @@ pressure deformation and seals remain unqualified.
 
 The HB-D11 built-up table alternative installs a Ø220 × Ø180 × 20 mm C bearing (the generic component row
 above retains its Ø120 reference default), Ø270 housing and Ø240 platen with
-an integral hollow hub. Three `machinekit.structural.LevelingFoot` components
+an integral hollow hub. Three `materia.machine.structural.LevelingFoot` components
 provide 47 mm floor clearance. Each recessed mount has a separately itemised
 110 × 110 × 15 mm `LevelingSeat` plate and two nominal M24×3 nuts, accessible
 through a cast side pocket. A 70 mm solid roof carries the removable plate;

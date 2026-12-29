@@ -1,7 +1,7 @@
-import machinekit.motion.SpindleBearing;
 import materia.assembly.AssemblyFrames as F;
 import materia.gear.GearSpec;
 import materia.gear.Involute;
+import materia.machine.motion.SpindleBearing;
 import materia.stock.hobbing.HobbingAxes;
 
 /** Nominal installation checks, separate from fits, tool retention and cutting accuracy. */

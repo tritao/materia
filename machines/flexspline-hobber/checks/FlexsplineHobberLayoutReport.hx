@@ -57,7 +57,7 @@ class FlexsplineHobberLayoutReport {
   /** Radial side view from actual posed solid envelopes; Y-offset parts are projected. */
   public static function writeSection(machine:FlexsplineHobber, path:String):Void {
     final poses = machine.solvedPoses();
-    final cache = machinekit.assembly.PosedParts();
+    final cache = materia.machine.assembly.PosedParts();
     final work = F.inverse(hobber.HobberSkeleton.reference().workFrame());
     final hob = F.compose(work, F.compose(requirePose(poses, "hob"), machine.hob.connector("centre").frame));
     final lines = [
@@ -169,7 +169,7 @@ class FlexsplineHobberLayoutReport {
       machine.hob.connector("centre").frame);
     final offsets:Map<String, Float> = [];
     for (axis in ["X", "Y", "Z"]) {
-      final rail = members.filter(m -> (m.component is machinekit.motion.LinearRail)
+      final rail = members.filter(m -> (m.component is materia.machine.motion.LinearRail)
         && m.id == HobberDrives.railMember(axis, "Left"))[0];
       final frame:materia.assembly.AssemblyRecord.AssemblyFrame = requirePose(poses, rail.id);
       final normal = F.transformVector(frame, 0, 1, 0);
@@ -180,7 +180,7 @@ class FlexsplineHobberLayoutReport {
     final collisionPieces:Array<{part:String, hulls:Int}> = [];
     var collisionTotal = 0;
     for (m in members) {
-      final facet = machinekit.component.CollisionHullFacet.of(m.component);
+      final facet = materia.machine.component.CollisionHullFacet.of(m.component);
       final count = facet == null ? 1 : facet.hulls.length;
       collisionTotal += count;
       collisionPieces.push({part: m.id, hulls: count});
@@ -209,10 +209,10 @@ class FlexsplineHobberLayoutReport {
     final drives:Array<HobberDriveMargin> = [];
     for (axis in ["X", "Y", "Z"]) {
       final motor = members.filter(m -> m.id == HobberDrives.member(axis,
-        "motor"))[0].component as? machinekit.motion.ServoMotor
+        "motor"))[0].component as? materia.machine.motion.ServoMotor
         ?? throw Exception('Expected ServoMotor component for $axis motor');
       final nut = members.filter(m -> m.id == HobberDrives.member(axis,
-        "nut"))[0].component as? machinekit.motion.BallNut
+        "nut"))[0].component as? materia.machine.motion.BallNut
         ?? throw Exception('Expected BallNut component for $axis nut');
       final available = 2 * Math.PI * motor.rating.ratedTorque * nut.efficiency() / 0.005 * 0.8;
       final mass = moving.get(axis);
@@ -231,7 +231,7 @@ class FlexsplineHobberLayoutReport {
         basis: "assumed 0.5 m/s2 acceleration, 100 N process force plus 100 N friction; Z includes full gravity and Y includes gravity at A +/-15 degrees; 5 mm lead and declared nut efficiency"
       });
     }
-    final cache = machinekit.assembly.PosedParts();
+    final cache = materia.machine.assembly.PosedParts();
     var loX = Math.POSITIVE_INFINITY;
     var hiX = Math.NEGATIVE_INFINITY;
     var loY = Math.POSITIVE_INFINITY;

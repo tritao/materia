@@ -1,0 +1,13 @@
+entry = "materia.machine.document.RecipeBlueprintAdapterTests"
+rootPackage = "materia.machine.document"
+dependencies = [
+  "materia-cad",
+  "materia-component",
+  "materia-machine",
+  "materia-machine-core",
+  "materia-machine-document",
+  "materia-project-authoring",
+]
+
+[package]
+name = "materia-machine-recipe-adapter-tests"

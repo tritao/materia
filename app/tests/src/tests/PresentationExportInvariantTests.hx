@@ -1,14 +1,14 @@
 package tests;
 
 import app.Present;
-import machinekit.assembly.PosedParts;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Part;
+import materia.machine.assembly.PosedParts;
 
 /** Compare actual CAD/BOM outputs with fixed export metadata, without normalizing output bytes. */
 class PresentationExportInvariantTests {
   public static function run(session:app.project.ProjectDocumentSession,
-      assembly:machinekit.assembly.MachineAssembly,
+      assembly:materia.machine.assembly.MachineAssembly,
       viewport:app.viewport.EditorPerspectiveViewport,
       directory:String):Void {
     final controller = viewport.presentation;

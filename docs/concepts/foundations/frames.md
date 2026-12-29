@@ -172,7 +172,7 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
   `materia.vision.Pose3` and `materia.robot.mobile.Pose3` also exist, alongside
   `AssemblyFrame` and `materia.kinematics.Transform`.
 - **Connector approach axis differs by origin.** MachineKit connectors put
-  faces and axes on +Y (`manufacturing/machinekit/haxe/src/machinekit/component/ConnectorRole.hx:5`);
+  faces and axes on +Y (`manufacturing/machine/haxe/src/machinekit/component/ConnectorRole.hx:5`);
   CadKit geometric connectors put the feature direction on +Z
   (`cad/src/parametric/GeometricConnectors.hx:44`) and editor
   mates use axis +Z (`app/src/ProjectDocumentSession.hx:668`). Each record
@@ -180,7 +180,7 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
 - **Two routes to a tool frame, only one converts.** `EndEffectorBridge`
   turns a MachineKit +Y connector into a RobotKit +Z tool frame
   (`EndEffectorFrames.approachYToZ`,
-  `manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorFrames.hx:11`); the
+  `manufacturing/machine/haxe/src/machinekit/robotics/EndEffectorFrames.hx:11`); the
   editor's `AssemblyRobotBuilder.add`'s `mountFrame` (`app/src/AssemblyRobotBuilder.hx:366`) uses the
   contact connector's frame unchanged.
 - **Hard-coded millimetres at some frame seams.** `EndEffectorFrames.toMetres`

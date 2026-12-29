@@ -1,5 +1,5 @@
-import cadbridge.AssemblyPhysicalPartView;
-import cadbridge.AssemblySimulationBridge;
+import materia.cadbridge.AssemblyPhysicalPartView;
+import materia.cadbridge.AssemblySimulationBridge;
 import materia.motion.MotionOptions;
 import materia.motion.kinematics.AffineJointMap;
 import materia.motion.kinematics.IkTolerance;
@@ -71,13 +71,13 @@ class CoreXyTests extends MotionKitTestSupport {
   }
 
   public function testBeltDisplay():Void {
-    final belt = machinekit.transmission.TimingBelt.twoPulley(machinekit.transmission.TimingBeltProfile.GT2,
+    final belt = materia.machine.transmission.TimingBelt.twoPulley(materia.machine.transmission.TimingBeltProfile.GT2,
       20,
       20,
       100,
       6);
-    final a = machinekit.transmission.TimingBeltMesh.build(belt, 0.0);
-    final b = machinekit.transmission.TimingBeltMesh.build(belt, belt.pitch * 0.25);
+    final a = materia.machine.transmission.TimingBeltMesh.build(belt, 0.0);
+    final b = materia.machine.transmission.TimingBeltMesh.build(belt, belt.pitch * 0.25);
     check(a.positions.length > 1000 && a.indices.length > 1000, "the display belt has a tooth mesh");
     var different = a.positions.length != b.positions.length;
     for (i in 0...Math.min(a.positions.length,
@@ -85,7 +85,7 @@ class CoreXyTests extends MotionKitTestSupport {
       if (Math.abs(a.positions[i] - b.positions[i]) > 1e-8) different = true;
     }
     check(different, "the driving pulley's material phase moves the tooth mesh");
-    final cycle = machinekit.transmission.TimingBeltMesh.build(belt, belt.pitch);
+    final cycle = materia.machine.transmission.TimingBeltMesh.build(belt, belt.pitch);
     check(cycle.positions.length == a.positions.length, "one tooth pitch preserves mesh topology");
     for (i in 0...a.positions.length) {
       near(cycle.positions[i],
@@ -94,7 +94,7 @@ class CoreXyTests extends MotionKitTestSupport {
         1e-7);
     }
     for (value in a.normals) check(Math.isFinite(value), "belt display normals remain finite");
-    final scene = SceneArtifact.decode(machinekit.testing.CoreXyPlotterFixture.plotter());
+    final scene = SceneArtifact.decode(materia.machine.testing.CoreXyPlotterFixture.plotter());
     final machine = scene.machineMotion;
     if (machine == null) throw "CoreXY preview scene lost its machineMotion";
     check(machine.belts.length == 2 && machine.belts[0].driverJoint == "pulleyA-turn",
@@ -342,7 +342,7 @@ class CoreXyTests extends MotionKitTestSupport {
   public function testCompiledExactStopClock():Void plotterTrial(true, true);
 
   function plotterTrial(virtual:Bool, fixedClock:Bool = false):Void {
-    final scene = SceneArtifact.decode(machinekit.testing.CoreXyPlotterFixture.plotter());
+    final scene = SceneArtifact.decode(materia.machine.testing.CoreXyPlotterFixture.plotter());
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "CoreXY plotter scene has no assembly definition";
     var model = AssemblySimulationBridge.toRobotModel(definition,
@@ -362,7 +362,7 @@ class CoreXyTests extends MotionKitTestSupport {
     final runtimeBlueprint = RobotRuntimeCompiler.compile(model, materia.robot.profile.RobotProfile(), 1);
     final index = Map<String, Int>();
     for (joint in 0...model.joints.length) index.set(model.joints[joint].id, joint);
-    final radius = 1e-3 * machinekit.testing.CoreXyPlotterFixture.TEETH * 2.0 / (2.0 * Math.PI);
+    final radius = 1e-3 * materia.machine.testing.CoreXyPlotterFixture.TEETH * 2.0 / (2.0 * Math.PI);
 
     // The axes' limits come from both motors, and are the planner's.
     final planning = RobotModel("plotter.axes");
@@ -574,7 +574,7 @@ class CoreXyTests extends MotionKitTestSupport {
    * and homing use) projects it from the axes' trajectories instead of refusing the machine.
    */
   public function testDerivedPulleysFollowBothAxes():Void {
-    final scene = SceneArtifact.decode(machinekit.testing.CoreXyPlotterFixture.plotter());
+    final scene = SceneArtifact.decode(materia.machine.testing.CoreXyPlotterFixture.plotter());
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "CoreXY plotter scene has no assembly definition";
     final model = AssemblySimulationBridge.toRobotModel(definition,
@@ -629,7 +629,7 @@ class CoreXyTests extends MotionKitTestSupport {
    * motor stands almost still, and the other carries both axes' force.
    */
   public function testPlanCheckAddsTheAxesOnASharedMotor():Void {
-    final scene = SceneArtifact.decode(machinekit.testing.CoreXyPlotterFixture.plotter());
+    final scene = SceneArtifact.decode(materia.machine.testing.CoreXyPlotterFixture.plotter());
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "CoreXY plotter scene has no assembly definition";
     var model = AssemblySimulationBridge.toRobotModel(definition,

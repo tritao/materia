@@ -8,7 +8,7 @@
 
 An architectural type is independent of its solids. The same Studio window can produce different CAD definitions in walls of different depths. Mechanical projects can regenerate a recipe document from code, then reconcile a saved CAD document against it. In that workflow, absence of an override is ambiguous.
 
-A local MotorPlate experiment with [reconcileDocument](../machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) showed why ownership matters. Source supplied an 8 mm occurrence override. Resetting it yielded 6 mm. Reconciling the saved reset against regenerated source returned 8 mm without a diagnostic. In a separate check, setting the generated 6 mm definition default to 6 mm left the CAD input's user-edit marker false. The issue concerns regeneration. A normal CAD round trip preserves explicit instance overrides.
+A local MotorPlate experiment with [reconcileDocument](../machine/haxe/src/machinekit/document/MachineKitRecipes.hx) showed why ownership matters. Source supplied an 8 mm occurrence override. Resetting it yielded 6 mm. Reconciling the saved reset against regenerated source returned 8 mm without a diagnostic. In a separate check, setting the generated 6 mm definition default to 6 mm left the CAD input's user-edit marker false. The issue concerns regeneration. A normal CAD round trip preserves explicit instance overrides.
 
 ## Decision
 
@@ -20,7 +20,7 @@ For a component adopted into the new project authoring model, **HXON is the edit
 | Shared properties and inspection | [ComponentKit](src/ComponentContract.hx) |
 | Opening declarations, host rules and schedules | ArchKit and BIMKit |
 | Mechanical declarations, engineering rules, material restrictions, connector frames and BOM policy | MachineKit |
-| Mapping recipe inputs to HXON and building mechanical CAD output | Optional [MachineKit authoring package](../machinekit/authoring/README.md) |
+| Mapping recipe inputs to HXON and building mechanical CAD output | Optional [MachineKit authoring package](../machine/authoring/README.md) |
 | Feature history, shapes, CAD operators and standalone part editing | CadKit |
 | Assembly structure, relationships and saved state | ProjectKit and the owning domain |
 | Preview, publishing and project undo | Materia editor |
@@ -40,7 +40,7 @@ Keep recipe ID and version, authored type ID, occurrence ID, CAD definition iden
 
 A host builds a candidate from the last accepted snapshot, resolves HXON dependencies, runs domain checks and prepares any required derived output. Only a successful candidate replaces the project state. The editor transaction records one source change. Undo and redo restore the associated source and regenerate derived output. A failed candidate leaves history, geometry, mates and BOM untouched.
 
-Desktop hosts should share the [project edit coordinator](../app/src/ProjectEditCoordinator.hx). Stage a fresh CAD document and validate its BOM before swapping projections. Retain the two source snapshots for each edit. The [fixed assembly fixture](../machinekit/tests/authoring/plate-stack.hxon) exercises named connectors and stable mate endpoints after a type fork. The [motor mount](../machinekit/tests/authoring/motor-mount.hxon) uses one schema with a separate type family per registered recipe and expressions across families. Migration remains untested.
+Desktop hosts should share the [project edit coordinator](../app/src/ProjectEditCoordinator.hx). Stage a fresh CAD document and validate its BOM before swapping projections. Retain the two source snapshots for each edit. The [fixed assembly fixture](../machine/tests/authoring/plate-stack.hxon) exercises named connectors and stable mate endpoints after a type fork. The [motor mount](../machine/tests/authoring/motor-mount.hxon) uses one schema with a separate type family per registered recipe and expressions across families. Migration remains untested.
 
 Standalone CAD retains its document codec, native parameters, sketches, features and undo. For adopted project components, a generated CAD document is disposable. Editing an exported copy has no effect on its HXON source. Geometry-only controls such as preview detail are outside the mechanical recipe contract.
 

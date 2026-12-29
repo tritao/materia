@@ -37,7 +37,7 @@ The direction is sound. The layering lint passes on both revisions. No AEC sourc
 | Concern | Mechanical | AEC |
 | --- | --- | --- |
 | Identity | Authored ID or generated path. [Lug pair](../../../examples/lug-pair.assembly.hxon) has `c1` and `c2`. Nested leaves become `c1/…`. | Walls may derive IDs from room contact ([`WallIdentity`](../../../../aec/arch/src/WallIdentity.hx)). Members derive theirs from role, such as `b1/d1/header`. A topology change can retire an ID. |
-| Placement | Six-value `placement`, or a pose driven by mates ([`AxisDriver`](../../../../manufacturing/machinekit/authoring/src/AxisDriver.hx)). | Calculated from rooms, walls and roof faces. Members use wall, floor or cassette coordinates. |
+| Placement | Six-value `placement`, or a pose driven by mates ([`AxisDriver`](../../../../manufacturing/machine/authoring/src/AxisDriver.hx)). | Calculated from rooms, walls and roof faces. Members use wall, floor or cassette coordinates. |
 | Connection | Named frames on a definition. One tree parent per part, plus closures. | A `Rivet` names two members, a grip and an axis, and drills both ([`ConnectionPattern`](../../../../aec/framing/src/ConnectionPattern.hx)). |
 | Configuration | Type and occurrence overrides, plus saved joint state. | Opening types and rules. One Studio window gives different geometry in walls of different depth. No joint state. |
 | Source owner | The assembly file owns placement. Each part file owns its features. | The building file owns intent. [`ResolvedFraming`](../../../../aec/framing/src/ResolvedFraming.hx) is rebuilt for each accepted building. |
@@ -62,11 +62,11 @@ A list of members fits. The connections do not. No choice of parents removes 662
 
 | Candidate | Decision |
 | --- | --- |
-| Type inheritance and overrides | **Already shared.** [`OpeningTypes`](../../../../aec/arch/src/OpeningTypes.hx) and [`RecipeDocument`](../../../../manufacturing/machinekit/authoring/src/RecipeDocument.hx) both use `ComponentContract`. |
+| Type inheritance and overrides | **Already shared.** [`OpeningTypes`](../../../../aec/arch/src/OpeningTypes.hx) and [`RecipeDocument`](../../../../manufacturing/machine/authoring/src/RecipeDocument.hx) both use `ComponentContract`. |
 | Project files and undo | **Already shared** through `ProjectFiles` and [`ProjectEditCoordinator`](../../../src/ProjectEditCoordinator.hx). |
-| Solid overlap | **Extract to CadKit.** [`PosedParts.commonVolume`](../../../../manufacturing/machinekit/haxe/src/machinekit/assembly/PosedParts.hx) and [`SolidInterference.overlap`](../../../../aec/framing/geometry/src/SolidInterference.hx) intersect the same `Part` type. |
+| Solid overlap | **Extract to CadKit.** [`PosedParts.commonVolume`](../../../../manufacturing/machine/haxe/src/machinekit/assembly/PosedParts.hx) and [`SolidInterference.overlap`](../../../../aec/framing/geometry/src/SolidInterference.hx) intersect the same `Part` type. |
 | Pair policy | **Keep separate.** MachineKit allows thread and gear engagement and reports volumes above 0.001 mm³. FramingKit's cutoff is 0.000001 mm³, and its group check throws on the first clash. |
-| Selection, highlighting, clash lists | **Adapt in the app.** `InterferenceSolid` in [`InterferenceCheck`](../../../../manufacturing/machinekit/haxe/src/machinekit/assembly/InterferenceCheck.hx) exists only locally and already needs just an ID and a borrowed world shape. |
+| Selection, highlighting, clash lists | **Adapt in the app.** `InterferenceSolid` in [`InterferenceCheck`](../../../../manufacturing/machine/haxe/src/machinekit/assembly/InterferenceCheck.hx) exists only locally and already needs just an ID and a borrowed world shape. |
 | Mates, joints, solvers | **Keep mechanical.** |
 | Rivets, bearings, machining stations | **Keep in FramingKit.** |
 | Occurrence IDs | **Keep native.** Share a reference made of document ID and native path. |
@@ -86,11 +86,11 @@ Items 1 to 3 are predictions from source. No merge was attempted.
 | Step | Work | Verify |
 | --- | --- | --- |
 | 0. Merge | Adopt HXON. Route assembly saves through `writeDesign`. Carry variant files with linked parts. | Layering lint and ProjectKit authoring tests pass. New tests edit a linked variant and check that only its file changes, then edit its base and check that the assembly refreshes. |
-| 1. Extract | Add overlap and box rejection to CadKit. Both kits call it and keep their cutoffs and policies. | [`InterferenceTests`](../../../tests/src/tests/InterferenceTests.hx), [`AssemblyIntegrityTests`](../../../../manufacturing/machinekit/tests/src/AssemblyIntegrityTests.hx) and [`WallInterferenceTests`](../../../../aec/framing/geometry/tests/src/WallInterferenceTests.hx) pass with unchanged expectations. |
+| 1. Extract | Add overlap and box rejection to CadKit. Both kits call it and keep their cutoffs and policies. | [`InterferenceTests`](../../../tests/src/tests/InterferenceTests.hx), [`AssemblyIntegrityTests`](../../../../manufacturing/machine/tests/src/AssemblyIntegrityTests.hx) and [`WallInterferenceTests`](../../../../aec/framing/geometry/tests/src/WallInterferenceTests.hx) pass with unchanged expectations. |
 | 2. Adapt | In the app, list placed solids from `RecipeProjection` and from framing, with native references. Read only. | The lug pair and one framed wall corner give the same pairs as their own checks. Closing or editing either document invalidates the list. |
 | 3. Decide | Continue only for an approved workflow, such as a machine in a workshop. Link it by document ID and place it as one rigid item. | Reopen, move and undo keep both sources intact. Existing IFC GUIDs stay the same. |
 
-Stop after step 1 if no cross-domain workflow is approved. A new package is justified when a second headless consumer, such as IFC export or the MCP server, needs the step 2 adapter. [`cadbridge-bim`](../../../../manufacturing/machinekit/cadbridge/bim/haxe/cadbridge/bim/WallBridge.hx) is the precedent for a narrow bridge above both domains.
+Stop after step 1 if no cross-domain workflow is approved. A new package is justified when a second headless consumer, such as IFC export or the MCP server, needs the step 2 adapter. [`cadbridge-bim`](../../../../manufacturing/machine/cadbridge/bim/haxe/cadbridge/bim/WallBridge.hx) is the precedent for a narrow bridge above both domains.
 
 ## Test evidence
 

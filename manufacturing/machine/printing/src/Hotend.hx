@@ -1,0 +1,154 @@
+package materia.machine.printing;
+
+import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
+import materia.machine.catalog.Catalog;
+import materia.machine.catalog.CatalogMetadata.Conformance;
+import materia.machine.catalog.CatalogMetadata.DimensionKind;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentRecipeSupport;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.MachineComponent;
+import materia.machine.component.PartRecordings;
+import std.thread.Once;
+
+typedef HotendSpec = {
+  final designation:String;
+  /** Heatsink: diameter and length, mm. The filament enters at its top. */
+  final heatsinkDiameter:Float;
+  final heatsinkLength:Float;
+  /** Heater block, mm. It carries the cartridge, the thermistor and the nozzle. */
+  final blockWidth:Float;
+  final blockDepth:Float;
+  final blockHeight:Float;
+  /** Thermal model (assumed): heat capacity of the block with nozzle and cartridge, J/K; heat lost to still air, W/K;
+   * extra loss at full part-cooling fan, W/K. */
+  final heatCapacity:Float;
+  final lossCoefficient:Float;
+  final fanLossCoefficient:Float;
+  /** Nominal melt-zone throughput for this hardware (assumed), mm^3/s. */
+  final maxVolumetricFlow:Float;
+  final maxTemperature:Float;
+}
+
+/**
+ * A hotend without its nozzle, cartridge or thermistor, which are separate parts: a heatsink and the heater block they
+ * clamp to. All thermal and flow values are assumptions for a V6-style hotend, to be replaced by a measured part.
+ * Origin: the block's underside on the nozzle axis, which runs along +Z; `nozzleSeat` is there, `filamentEntry` is at
+ * the top of the heatsink and the cartridge and thermistor seats are in the block.
+ */
+class Hotend extends MachineComponent {
+  static final table = Once<Catalog<HotendSpec>>();
+  static final recipe = Once<ComponentType>();
+  public final spec:HotendSpec;
+
+  public static function catalog():Catalog<HotendSpec> {
+    return table.get(() -> Catalog("hotend",
+      s -> s.designation,
+      [{
+        designation: "GENERIC-V6-STYLE",
+        heatsinkDiameter: 22.0,
+        heatsinkLength: 30.0,
+        blockWidth: 16.0,
+        blockDepth: 20.0,
+        blockHeight: 11.5,
+        heatCapacity: 13.5,
+        lossCoefficient: 0.12,
+        fanLossCoefficient: 0.05,
+        maxVolumetricFlow: 15.0,
+        maxTemperature: 285.0
+      }],
+      _ -> ({
+        source: "Assumed V6-style hotend; thermal and flow values are not measured",
+        standard: null,
+        standardEdition: null,
+        dimensionKind: Unverified,
+        conformance: GenericApproximation,
+        verifiedFields: []
+      })));
+  }
+
+  public function new(designation:String = "GENERIC-V6-STYLE") {
+    final row = catalog().get(designation);
+    super(designation, "Hotend heatsink and heater block", "aluminium 6061");
+    spec = row;
+    if (isExactly(Hotend))
+      addFacet(materia.machine.component.EngineeringMetadata.assumed(""));
+    addConnector("nozzleSeat", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("filamentEntry", Axis, AssemblyFrames.axial(0, 0, row.blockHeight + row.heatsinkLength));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, row.blockHeight + row.heatsinkLength - 6));
+    // The cartridge lies along y through the block's middle, the thermistor along x behind it.
+    addConnector("cartridgeSeat", Axis, AssemblyFrames.axial(0, -row.blockDepth / 2, row.blockHeight / 2));
+    addConnector("thermistorSeat", Axis, AssemblyFrames.axial(-row.blockWidth / 2, 0, row.blockHeight / 2 + 3));
+    addPort({name: "heater", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
+  }
+
+  /** Heat leaving the block at `celsius` above `ambient` with the part-cooling fan at `fanDuty` (0 to 1), watts. */
+  public function loss(celsius:Float, ambient:Float,
+      fanDuty:Float):Float return (spec.lossCoefficient + spec.fanLossCoefficient * fanDuty) * (celsius - ambient);
+
+  /** The fastest filament speed the melt zone delivers through a bead of `area` m^2, m/s of travel: flow over area. */
+  public function maxSpeed(area:Float):Float {
+    if (!(area > 0)) throw "A bead needs a positive area";
+    return spec.maxVolumetricFlow * 1e-9 / area;
+  }
+
+  public static function recipeType():ComponentType {
+    return recipe.get(() -> ComponentType("machinekit.printing.hotend",
+      [ComponentRecipeSupport.catalog("designation", catalog(), "GENERIC-V6-STYLE")],
+      v -> Hotend(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
+      null)).requiring(v -> {
+        final row = catalog().get(v.token("designation"));
+        return [
+          materia.machine.component.Procurement.ProcurementCodec.requirement("heatsinkDiameter", "mm", null, null,
+            row.heatsinkDiameter),
+          materia.machine.component.Procurement.ProcurementCodec.requirement("maxTemperature", "C", row.maxTemperature),
+          materia.machine.component.Procurement.ProcurementCodec.requirement("volumetricFlow", "mm3/s",
+            row.maxVolumetricFlow)
+        ];
+      }));
+  }
+  override public function componentType():Null<ComponentType> return isExactly(Hotend)
+    ? recipeType() : null;
+  override public function values():ComponentValues return ComponentValues().setToken("designation",
+    designation).setToken("material",
+    materialSpec());
+  override public function hasGeometry():Bool return true;
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return b.label(b.unionAll([block(b), plainSink(b)]), "Hotend");
+    // The heatsink's fins: a core with a fin every 2.5 mm below a solid mounting collar at its top.
+    final r = spec.heatsinkDiameter / 2;
+    final core = 0.4 * r;
+    final base = spec.blockHeight + 3;
+    final top = spec.blockHeight + spec.heatsinkLength;
+    final collar = top - 8;
+    final section = Outline(0, base).line(core, base);
+    var z = base;
+    while (z + 2.5 <= collar) {
+      section.line(core, z + 1.5).line(r, z + 1.5).line(r, z + 2.5).line(core, z + 2.5);
+      z += 2.5;
+    }
+    section.line(core, collar).line(r, collar).line(r, top).line(0, top).close();
+    return b.label(b.unionAll([block(b), neck(b), b.label(section.turned(b), "Heatsink")]), "Hotend");
+  }
+
+  /** The turned heatsink without its fins, as before they were drawn. */
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(b -> b.unionAll([
+    block(b),
+    neck(b),
+    plainSink(b)
+  ]));
+
+  function block(b:DocumentBuilder):Feature return b.label(b.boxBetween(-spec.blockWidth / 2, spec.blockWidth / 2,
+    -spec.blockDepth / 2, spec.blockDepth / 2, 0, spec.blockHeight), "Block");
+
+  function neck(b:DocumentBuilder):Feature
+    return b.label(b.cylinderZ(3.5, spec.blockHeight - 0.5, spec.blockHeight + 3), "Neck");
+
+  function plainSink(b:DocumentBuilder):Feature return b.label(b.cylinderZ(spec.heatsinkDiameter / 2,
+    spec.blockHeight, spec.blockHeight + spec.heatsinkLength), "Heatsink");
+}

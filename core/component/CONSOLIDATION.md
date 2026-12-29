@@ -48,7 +48,7 @@ interface InspectorDraft {
 - Map resolved value, units, bounds and options into descriptors. Show origin, fallback and driver links alongside the row. Display an authored formula read-only with a jump to its source. Handle missing, explicit null, zero and mixed selection separately. Offer SetNull only for nullable fields.
 - A descriptor's external committer stages SetLiteral. The actions list contains only available explicit actions. [PropertyBinding.apply](https://github.com/tritao/haxeon/blob/cc060ce63207158965a93890dc5eba253bdc8723/packages/ui/src/properties/PropertyBinding.hx) short-circuits equal values before calling the committer. PinCurrent must call stage directly. Reset removes the assignment, even when the displayed value stays equal. Preserve ordinary equality filtering for other editors.
 - Hold only pending intents. Validate the entire candidate once on Apply, prepare derived outputs, then publish one history entry. Cancel releases previews. A rejected candidate keeps its draft diagnostics and the previous source, CAD and history cursor. Use ComponentContract.patch for mixed set and reset drafts.
-- Use [OpeningTypes](../arch/src/OpeningTypes.hx) and [RecipeDocument](../machinekit/authoring/src/RecipeDocument.hx) for the first two adapters. Keep full regeneration off the keystroke path. The [benchmark](../machinekit/tests/authoring-scale/README.md#cad-document-generation) measures the cost.
+- Use [OpeningTypes](../arch/src/OpeningTypes.hx) and [RecipeDocument](../machine/authoring/src/RecipeDocument.hx) for the first two adapters. Keep full regeneration off the keystroke path. The [benchmark](../machine/tests/authoring-scale/README.md#cad-document-generation) measures the cost.
 
 ### Acceptance cases
 

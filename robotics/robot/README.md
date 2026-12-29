@@ -334,7 +334,7 @@ and source/receive clocks. `Payload`, `LoadState`, and `LoadLimits` represent
 load knowledge and a configured mass, load-moment, and lift-height envelope;
 runtime joint limits remain authoritative.
 
-`cadbridge.MachineAssemblyMassBridge` brings a MachineKit assembly into these
+`materia.cadbridge.MachineAssemblyMassBridge` brings a MachineKit assembly into these
 checks. `applyToLink(assembly, link, ?state)` sets RobotKit link mass, centre of
 mass, and centroidal inertia in SI units. `payloadViolation(assembly, limits,
 liftHeightMeters, lengthMeters, widthMeters, heightMeters, ?state)` uses the

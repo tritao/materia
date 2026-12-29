@@ -1,5 +1,5 @@
-import machinekit.motionbridge.MachineKitRobotCompiler;
-import machinekit.structural.LinearAxis;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
+import materia.machine.structural.LinearAxis;
 import materia.motion.MotionOptions;
 import materia.motion.program.Blend;
 import materia.motion.program.MotionOp;
@@ -944,7 +944,8 @@ class PlanCheckTests extends MotionKitTestSupport {
    */
   function gantryRun(weak:Bool):GantryRun {
     final blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 80, 80)),
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(80, 80,
+      80)),
       0.1,
       0.4);
     final model = blueprint.model;
@@ -1128,7 +1129,8 @@ class PlanCheckTests extends MotionKitTestSupport {
    */
   public function testCompilerRunsPlanCheck():Void {
     final blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 80, 80)),
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(80, 80,
+      80)),
       0.1,
       0.4);
     final model = blueprint.model;

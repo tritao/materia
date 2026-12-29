@@ -1,0 +1,6 @@
+entry = "ToolServiceRunner"
+sourceRoots = ["."]
+dependencies = ["materia-cad", "materia-machine", "materia-machine-drive", "materia-machine-robotics", "materia-project"]
+
+[package]
+name = "materia-machine-tool-service"

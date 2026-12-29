@@ -2676,7 +2676,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?document:Document, ?hxonDoc:DocumentHxon, ?partExtensions:Array<PartHxonExtension>)",
+       "signature": "(?document:Document, ?hxonDoc:DocumentHxon, ?partExtensions:Array<PartHxonExtension>, ?renderBackend:ShadedMeshRenderBackend)",
        "doc": "Takes over `document` (or `hxonDoc`), whose features have been evaluated."
       },
       {
@@ -3254,9 +3254,9 @@
       {
        "name": "renderShadedViewsPng",
        "kind": "method",
-       "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>",
+       "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions, ?backend:ShadedMeshRenderBackend):Result<ShadedRenderResult, String>",
        "static": true,
-       "doc": "Render shaded multi-angle PNG views from one or more `ShadedMeshItem`s (zero GPU)."
+       "doc": "Render shaded multi-angle PNG views from one or more `ShadedMeshItem`s (GPU if registered, else CPU)."
       }
      ]
     },
@@ -3363,6 +3363,13 @@
        "doc": "`png_views` only: studio backdrop theme (`light` or `dark`, default `light`)."
       },
       {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`png_views` only: render backend (`auto`, `gpu`, or `cpu`, default `auto`)."
+      },
+      {
        "name": "overwrite",
        "kind": "var",
        "signature": ":Bool",
@@ -3372,7 +3379,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, background:Null<String> = null, overwrite:Bool = false)",
+       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, overwrite:Bool = false)",
        "doc": "Parameters of `cad.export`."
       }
      ]
@@ -13044,7 +13051,7 @@
      "name": "AssemblyKinematics",
      "kind": "class",
      "file": "cad/src/modeling/AssemblyKinematics.hx",
-     "doc": "A flattened `AssemblyDefinition` compiled into a `kinematicskit` model.\nOccurrences become bodies (roots placed at their initial pose), tree\njoints become joints (`parent · parentConnector · motion · childConnector⁻¹`),\ncouplings become shared DOFs, every occurrence connector becomes a frame,\nand closure joints become closures between their two connector frames.\nLengths stay in the definition's unit.",
+     "doc": "A flattened `AssemblyDefinition` compiled into a `materia-kinematics` model.\nOccurrences become bodies (roots placed at their initial pose), tree\njoints become joints (`parent · parentConnector · motion · childConnector⁻¹`),\ncouplings become shared DOFs, every occurrence connector becomes a frame,\nand closure joints become closures between their two connector frames.\nLengths stay in the definition's unit.",
      "fields": [
       {
        "name": "model",
@@ -19126,9 +19133,27 @@
      ]
     },
     {
+     "name": "DocumentHxonCompileContext",
+     "kind": "class",
+     "file": "cad/src/parametric/DocumentHxonCompileContext.hx",
+     "doc": "What one compilation of a part knows so far, and how one block finds the features it refers to."
+    },
+    {
      "name": "DocumentHxonCompiler",
      "kind": "class",
      "file": "cad/src/parametric/DocumentHxonCompiler.hx"
+    },
+    {
+     "name": "DocumentHxonFeatureEval",
+     "kind": "class",
+     "file": "cad/src/parametric/DocumentHxonFeatureEval.hx",
+     "doc": "Compiles the features that make, repeat, split or combine solids."
+    },
+    {
+     "name": "DocumentHxonFinishEval",
+     "kind": "class",
+     "file": "cad/src/parametric/DocumentHxonFinishEval.hx",
+     "doc": "Compiles holes, face edits and finishes of a body, and the face and edge selections they take."
     },
     {
      "name": "DocumentHxonProjection",
@@ -19205,6 +19230,12 @@
        "doc": "Open an HXON document source as a typed interactive `HxonSession<HxonPart>`."
       }
      ]
+    },
+    {
+     "name": "DocumentHxonSketchBuilder",
+     "kind": "class",
+     "file": "cad/src/parametric/DocumentHxonSketchBuilder.hx",
+     "doc": "Compiles the sections of a part (sketches and profiles) and the datums they stand on."
     },
     {
      "name": "DocumentId",
@@ -21398,6 +21429,29 @@
        "signature": "():Int"
       }
      ]
+    },
+    {
+     "name": "FeatureNode",
+     "kind": "typedef",
+     "file": "cad/src/parametric/DocumentHxonCompileContext.hx",
+     "fields": [
+      {
+       "name": "bodyName",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "node",
+       "kind": "var",
+       "signature": ":Block"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "An authored feature block and the label of the body that encloses it."
     },
     {
      "name": "FeatureSubgraphEvaluator",
@@ -24767,7 +24821,7 @@
      "name": "HxonPartGraph",
      "kind": "class",
      "file": "cad/src/parametric/HxonPartGraph.hx",
-     "doc": "Shared `.part.hxon` indexing, vector/plane math, and datum plane/axis resolution used by both\n`DocumentHxonCompiler` (OCCT B-Rep) and `FeatureGraphLowerer` (Manifold / FeatureGraph IR).",
+     "doc": "Shared `.part.hxon` indexing, vector/plane math, and datum plane/axis resolution used by both\n`DocumentHxonCompiler` and its collaborators (OCCT B-Rep) and `FeatureGraphLowerer` (Manifold / FeatureGraph IR).",
      "fields": [
       {
        "name": "headerPath",
@@ -56279,6 +56333,17 @@
        "signature": "():Array<DrawingDetailPartInput>"
       },
       {
+       "name": "committedAssembly",
+       "kind": "method",
+       "signature": "():Null<EvaluatedAssembly>",
+       "doc": "The committed assembly and its solids, which a drawing explodes by its own settings."
+      },
+      {
+       "name": "committedCompiled",
+       "kind": "method",
+       "signature": "(_occurrenceId:String):Null<CompiledBlueprint>"
+      },
+      {
        "name": "currentExplodeFactor",
        "kind": "method",
        "signature": "():Float"
@@ -56431,6 +56496,18 @@
        "signature": ":Array<Float>"
       },
       {
+       "name": "exploded",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "explosionTrails",
+       "kind": "var",
+       "signature": ":Array<ExplosionTrailSegment>",
+       "optional": true
+      },
+      {
        "name": "features",
        "kind": "var",
        "signature": ":DrawingFeatureMetadata",
@@ -56445,6 +56522,12 @@
        "name": "metresPerUnit",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "occurrenceAnchors",
+       "kind": "var",
+       "signature": ":Array<AssemblyOccurrenceAnchor>",
+       "optional": true
       },
       {
        "name": "part",
@@ -58284,6 +58367,16 @@
        "signature": ":Float"
       },
       {
+       "name": "explodeMode",
+       "kind": "var",
+       "signature": ":Null<ExplodeMode>"
+      },
+      {
+       "name": "explodeSteps",
+       "kind": "var",
+       "signature": ":Array<ExplodeStep>"
+      },
+      {
        "name": "format",
        "kind": "var",
        "signature": ":String"
@@ -58604,6 +58697,18 @@
        "name": "toggleOption",
        "kind": "method",
        "signature": "(which:String):Void"
+      },
+      {
+       "name": "activeExplodeMode",
+       "kind": "method",
+       "signature": "():Null<ExplodeMode>",
+       "doc": "The explode mode the drawing applies to an assembly; null when the drawing itself is assembled."
+      },
+      {
+       "name": "setExplodeMode",
+       "kind": "method",
+       "signature": "(mode:Null<ExplodeMode>):Void",
+       "doc": "Assemble (`null`) or explode the drawing (undoable). `Steps` needs authored `explode_step` blocks."
       },
       {
        "name": "setTool",

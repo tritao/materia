@@ -1,25 +1,25 @@
 package app;
 
-import machinekit.testing.ArmWeldingToolFixture;
-import machinekit.testing.RobotArmFixture;
-import machinekit.testing.RobotArmFixture.ArmBlock;
-import machinekit.testing.RobotArmFixture.ArmTable;
+import materia.machine.testing.ArmWeldingToolFixture;
+import materia.machine.testing.RobotArmFixture;
+import materia.machine.testing.RobotArmFixture.ArmBlock;
+import materia.machine.testing.RobotArmFixture.ArmTable;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import materia.cad.modeling.AssemblyState;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.assembly.MachineAssembly;
-import machinekit.gantry.LinearTrack;
-import machinekit.robot.RobotScene;
-import machinekit.welding.GasCylinder;
-import machinekit.welding.WeldMetal;
-import machinekit.welding.WeldingEquipment;
-import machinekit.welding.WeldingEquipment.WeldingEquipmentData;
-import machinekit.welding.WeldingPowerSource;
-import machinekit.welding.WeldingRecipe;
-import machinekit.welding.Weldment;
-import machinekit.welding.WireFeeder;
-import machinekit.welding.WorkClamp;
+import materia.machine.assembly.AssemblyPreview;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.gantry.LinearTrack;
+import materia.machine.robot.RobotScene;
+import materia.machine.welding.GasCylinder;
+import materia.machine.welding.WeldMetal;
+import materia.machine.welding.WeldingEquipment;
+import materia.machine.welding.WeldingEquipment.WeldingEquipmentData;
+import materia.machine.welding.WeldingPowerSource;
+import materia.machine.welding.WeldingRecipe;
+import materia.machine.welding.Weldment;
+import materia.machine.welding.WireFeeder;
+import materia.machine.welding.WorkClamp;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
@@ -94,31 +94,33 @@ private class TrackWelderAssembly extends LinearTrack {
     addComponent("source", source, AssemblyFrames.translation(-800, 100, 0));
     addComponent("feeder", feeder, AssemblyFrames.translation(-700, 300, 0));
     addComponent("cylinder", cylinder, AssemblyFrames.translation(-800, 500, 0));
-    connectPorts("gas-hose", "cylinder", "gas", "source", "gas", machinekit.welding.WeldingServiceStock.gasHose(6));
+    connectPorts("gas-hose", "cylinder", "gas", "source", "gas",
+      materia.machine.welding.WeldingServiceStock.gasHose(6));
     connectPorts("weld-cable",
       "source",
       "weldPositive",
       "feeder",
       "power",
-      machinekit.welding.WeldingServiceStock.powerLead(false, 6, 35));
-    connectPorts("feeder-gas", "source", "gasOut", "feeder", "gas", machinekit.welding.WeldingServiceStock.gasHose(6));
+      materia.machine.welding.WeldingServiceStock.powerLead(false, 6, 35));
+    connectPorts("feeder-gas", "source", "gasOut", "feeder", "gas",
+      materia.machine.welding.WeldingServiceStock.gasHose(6));
     connectPorts("feeder-control",
       "source",
       "feederControl",
       "feeder",
       "control",
-      machinekit.welding.WeldingServiceStock.controlLead(6, 12));
+      materia.machine.welding.WeldingServiceStock.controlLead(6, 12));
     connectPorts("work-lead",
       "source",
       "weldNegative",
       "clamp",
       "lead",
-      machinekit.welding.WeldingServiceStock.powerLead(true, 6, 35));
+      materia.machine.welding.WeldingServiceStock.powerLead(true, 6, 35));
     connectPorts("torch-power", "feeder", "torchPower", "arm/tool/torch", "power");
     connectPorts("torch-gas", "feeder", "torchGas", "arm/tool/torch", "gas");
     connectPorts("torch-wire", "feeder", "torchWire", "arm/tool/torch", "wire");
     connectPorts("torch-control", "feeder", "torchControl", "arm/tool/torch", "control");
-    addBomItem(machinekit.welding.WeldingServiceStock.torchPack("TRACK", 6));
+    addBomItem(materia.machine.welding.WeldingServiceStock.torchPack("TRACK", 6));
     exposePort("mains", "source", "mains");
     exposePort("control", "source", "control");
   }

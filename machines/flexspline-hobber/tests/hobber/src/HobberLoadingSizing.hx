@@ -1,11 +1,11 @@
 import hobber.HobberDrives;
-import machinekit.assembly.PosedParts;
-import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.Part;
 import materia.gear.GearSpec;
 import materia.gear.Involute;
+import materia.machine.assembly.PosedParts;
+import materia.machine.component.MachineComponent;
 
 /** The retract one loading direction needs, and the head part that sets it. */
 typedef LoadingDirection = {
@@ -40,7 +40,8 @@ class HobberLoadingSizing {
   public static inline final FRONT_LIFT = 35.0;
   public static inline final CLEARANCE = 10.0;
   static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float,
-      z1:Float):Part return machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(x0, x1, y0, y1, z0, z1));
+      z1:Float):Part return materia.machine.component.PartRecordings.evaluate(b -> b.boxBetween(x0, x1, y0, y1, z0,
+    z1));
   /** Head-clearance volumes include 10 mm clearance plus the all-angle enclosure.
       The filled cup locating volume is checked only against the X group here;
       actual hollow cup and jaw/fixture checks are separate. */
@@ -49,12 +50,12 @@ class HobberLoadingSizing {
     final r = radius + pad;
     if (top) {
       return [
-        machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(r, z - pad, z + 120 + 40 + pad)),
-        machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(radius + 25 + pad, z + 30 - pad, 1400))
+        materia.machine.component.PartRecordings.evaluate(b -> b.cylinderZ(r, z - pad, z + 120 + 40 + pad)),
+        materia.machine.component.PartRecordings.evaluate(b -> b.cylinderZ(radius + 25 + pad, z + 30 - pad, 1400))
       ];
     }
     final parts = [
-      machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(r, z - pad, z + FRONT_LIFT + 40 + pad)),
+      materia.machine.component.PartRecordings.evaluate(b -> b.cylinderZ(r, z - pad, z + FRONT_LIFT + 40 + pad)),
       box(-600, 0, -r, r, z + FRONT_LIFT - pad, z + FRONT_LIFT + 40 + pad)
     ];
     // Two side fingers: rear extent +15 mm, 25 mm outside the cup,

@@ -21,7 +21,8 @@ class CadTimelineEditorTests {
     return 0;
   }
   public static function run():Void {
-    final recorded = machinekit.pendant.PendantCaseDocument.plate(machinekit.pendant.ReferencePendant.pendantCase());
+    final recorded =
+      materia.machine.pendant.PendantCaseDocument.plate(materia.machine.pendant.ReferencePendant.pendantCase());
     final graph = DocumentCodec.encode(recorded.document);
     recorded.document.close();
     final scene = EditorScene([materia.project.scene.SceneObjectData {

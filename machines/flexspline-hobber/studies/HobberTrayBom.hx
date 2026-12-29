@@ -1,6 +1,6 @@
-import machinekit.component.Bom;
-import machinekit.component.BomItem;
 import materia.casting.CastingRecordCodec as R;
+import materia.machine.component.Bom;
+import materia.machine.component.BomItem;
 import materia.project.FileAccess;
 import sourcing.SourcingPlan;
 import sourcing.SupplierOffer;
@@ -20,7 +20,7 @@ class HobberTrayBom {
     if (R.jsonString(data, "revision") != proposal.revision) throw "Stale tray BOM revision";
     final items = R.jsonArray(data, "items");
     final bom = Bom();
-    final assembly = machinekit.assembly.MachineAssembly();
+    final assembly = materia.machine.assembly.MachineAssembly();
     final ids:Map<String, Bool> = [];
     assembly.group("Floor tray");
     final materials:Map<String, Null<String>> = [];
@@ -43,10 +43,11 @@ class HobberTrayBom {
         description: baseItem.description,
         quantity: baseItem.quantity,
         material: baseItem.material,
-        fingerprint: machinekit.component.BomRevision.fingerprint(materia.project.CanonicalJson.write(baseItem), 1),
+        fingerprint: materia.machine.component.BomRevision.fingerprint(materia.project.CanonicalJson.write(baseItem),
+          1),
         procurement: baseItem.partNumber == "HOBBER-TRAY-SHEET-RECT-V2" ? Make("routing") : Buy(null, null, null),
         maturity: "Assumed",
-        requirements: [machinekit.component.Procurement.ProcurementCodec.choice("proposalDescription",
+        requirements: [materia.machine.component.Procurement.ProcurementCodec.choice("proposalDescription",
           baseItem.description)],
         measure: baseItem.partNumber == "HOBBER-TRAY-GASKET-TAPE-CANDIDATE" ? {value: 1, unit: "m"} : null
       };
@@ -69,7 +70,7 @@ class HobberTrayBom {
       throw "Sheet/gasket quantity mismatch";
     }
     final view =
-      machinekit.component.BomJson.parse(materia.project.CanonicalJson.write(assembly.bomDocument("tray-proposal",
+      materia.machine.component.BomJson.parse(materia.project.CanonicalJson.write(assembly.bomDocument("tray-proposal",
       "proposal", "2026-01-01T00:00:00Z"))).procurement;
     final plan = SourcingPlan();
     final offers = R.jsonArray(sources, "offers");

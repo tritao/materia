@@ -1,10 +1,10 @@
 import hobber.HobberDrives;
 import hobber.HobberSkeleton;
-import machinekit.assembly.PosedParts;
-import machinekit.design.DesignRequirement;
-import machinekit.motion.BallNut;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.Vector;
+import materia.machine.assembly.PosedParts;
+import materia.machine.design.DesignRequirement;
+import materia.machine.motion.BallNut;
 
 /** Physical service datums and long-tool access, independent of the removal
  * sweep. The nut may reverse, but the existing carriage interface must stay. */
@@ -30,7 +30,7 @@ class HobberServiceDesignChecks {
     final poses = machine.solvedPoses();
     final back = F.inverse(HobberSkeleton.reference().workFrame());
     final members = machine.components();
-    final screw = cast(members.filter(m -> m.id == "Xscrew")[0].component, machinekit.motion.HzMotionDrawingScrew);
+    final screw = cast(members.filter(m -> m.id == "Xscrew")[0].component, materia.machine.motion.HzMotionDrawingScrew);
     final initial = machine.travel.filter(t -> t.id == "X")[0].initial;
     var reserve = 1e9;
     var barrel = 1e9;
@@ -65,7 +65,7 @@ class HobberServiceDesignChecks {
               final start = p.x - v.to;
               final length = HobberSkeleton.reference().xNominal().bedRear + 5 - start;
               final tool =
-                machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(Vector(start, p.y, p.z),
+                materia.machine.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(Vector(start, p.y, p.z),
                 Vector.X(), v.diameter / 2, 0, length));
               final box = PosedParts.boxOf(tool);
               for (m in members) {

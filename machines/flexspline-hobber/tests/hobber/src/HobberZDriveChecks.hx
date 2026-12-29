@@ -1,7 +1,7 @@
 import hobber.HobberSkeleton;
-import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.AssemblyModel;
+import materia.machine.assembly.PosedParts;
 class HobberZDriveChecks {
   public static function run():Void {
     var n = 0;
@@ -33,13 +33,13 @@ class HobberZDriveChecks {
     final direction = F.transformVector(screw, 0, 0, 1);
     near(direction.z, -1, "screw axis points down");
     check(fixed.z > floating.z, "fixed bearing above floating bearing");
-    final part = cast(members.filter(p -> p.id == "Zscrew")[0].component, machinekit.motion.HzMotionDrawingScrew);
+    final part = cast(members.filter(p -> p.id == "Zscrew")[0].component, materia.machine.motion.HzMotionDrawingScrew);
     near(part.totalLength, 420, "screw length");
     final flange = m.column.insertLocations().filter(p -> p.id == "driveSeat")[0];
     final body = m.column.body.geometry();
     final flangeDims = flange.part.boxDimensions(flange.id);
     final back =
-      machinekit.component.PartRecordings.evaluate(doc -> doc.placeFrame(doc.boxBetween(-flangeDims.width / 2,
+      materia.machine.component.PartRecordings.evaluate(doc -> doc.placeFrame(doc.boxBetween(-flangeDims.width / 2,
       flangeDims.width / 2, -flangeDims.depth / 2, flangeDims.depth / 2, -125, 0),
       flange.pose));
     // Backing means as-cast occupancy: resin plus the permanent steel and anchors cast into the pockets

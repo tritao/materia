@@ -95,7 +95,7 @@ same shape (severity, code, subject, message), but not the same class.
 | Recompute failure: the failing `FeatureId` and its `ReferenceState` | `materia.cad.parametric.RecomputeError`, `ParametricError` |
 | Assembly document errors (code, subject, message) | `materia.cad.parametric.AssemblyDocumentDiagnostic` |
 | MachineKit's shared list: `Diagnostics`, `Diagnostic`, `DiagnosticSeverity` | `machinekit.assembly` (also used by design, tooling, welding, milling checks) |
-| Assembly integrity: support gaps, interference at rest and in sweeps, drive consistency (`integrity.*` codes) | `machinekit.assembly.AssemblyIntegrity`, `IntegrityReport` |
+| Assembly integrity: support gaps, interference at rest and in sweeps, drive consistency (`integrity.*` codes) | `materia.machine.assembly.AssemblyIntegrity`, `IntegrityReport` |
 | Sheet metal checks | `materia.cad.sheetmetal.SheetFinding` |
 | Robot model compile errors, by field path | `materia.robot.runtime.RobotCompileDiagnostic` |
 | Plan limit failures, per check | `materia.motion.trajectory.PlanLimitError` (`ValidationReport`) |

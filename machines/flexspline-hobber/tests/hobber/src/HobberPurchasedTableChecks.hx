@@ -1,15 +1,15 @@
 import hobber.HobberComponents;
 import hobber.HobberSkeleton;
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.PrecisionRotaryAxis;
-import machinekit.assembly.PurchasedRotaryTable;
-import machinekit.component.ComponentValues;
-import machinekit.hobbing.RotaryTable;
-import machinekit.motion.CrossedRollerBearing;
-import machinekit.motion.EncoderPart;
-import machinekit.motion.PurchasedRotaryPart;
-import machinekit.motion.TorqueMotor;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.assembly.PrecisionRotaryAxis;
+import materia.machine.assembly.PurchasedRotaryTable;
+import materia.machine.component.ComponentValues;
+import materia.machine.hobbing.RotaryTable;
+import materia.machine.motion.CrossedRollerBearing;
+import materia.machine.motion.EncoderPart;
+import materia.machine.motion.PurchasedRotaryPart;
+import materia.machine.motion.TorqueMotor;
 import materia.stock.hobbing.HobbingAxes;
 import materia.stock.hobbing.errors.HobbingErrorSource;
 import materia.stock.hobbing.errors.RingCompliance;
@@ -131,9 +131,9 @@ class HobberPurchasedTableChecks {
     near(part.axis.number("radialRunout"), 0.001, 0, "measured value persists");
     check(part.axis.basis("radialRunout") == materia.material.ValueBasis.Measured, "Measured basis persists");
     final m = FlexsplineHobber();
-    final cache = machinekit.assembly.PosedParts();
+    final cache = materia.machine.assembly.PosedParts();
     final poses = m.solvedPoses();
-    final cylinder = machinekit.component.PartRecordings
+    final cylinder = materia.machine.component.PartRecordings
       .evaluate(b -> b.placeFrame(b.cylinderZ(19.99, -590, HobberSkeleton.reference().nativeTableFace + 20),
       HobberSkeleton.reference().workFrame()));
     {
@@ -148,7 +148,7 @@ class HobberPurchasedTableChecks {
           if (memberPose == null) throw "Missing pose for " + member.id;
           final shape = cache.posed(member.component,
             memberPose);
-          final v = machinekit.assembly.PosedParts.sharedVolume(shape,
+          final v = materia.machine.assembly.PosedParts.sharedVolume(shape,
             cylinder);
           shape.close();
           check(v < 0.001, '40 mm union access blocked by ${member.id}');

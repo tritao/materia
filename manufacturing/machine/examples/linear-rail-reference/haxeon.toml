@@ -1,0 +1,19 @@
+entry = "LinearRailReferenceChecks"
+sourceRoots = ["."]
+dependencies = [
+  "materia-cad",
+  "materia-cam",
+  "materia-cnc",
+  "materia-fabrication",
+  "materia-machine",
+  "materia-machine-bench-mill-testing",
+  "materia-machine-catalog",
+  "materia-machine-drive",
+  "materia-machine-milling",
+  "materia-project",
+  "materia-robot-autonomy",
+  "materia-toolpath",
+]
+
+[package]
+name = "materia-machine-linear-rail-reference"

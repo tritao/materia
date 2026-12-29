@@ -7,10 +7,6 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
-import machinekit.process.cnc.StockSimulationSession;
-import machinekit.process.cnc.StockSimulationSession.StockSimulationVerification;
-import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
-import machinekit.ui.StockSimulationRenderContributor;
 import materia.arch.Plan;
 import materia.bim.ui.ArchitectureSession;
 import materia.building.BuildingMillwork;
@@ -18,6 +14,10 @@ import materia.cabinetry.PanelCnc;
 import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelCnc.SheetCncProgram;
 import materia.cabinetry.PanelNesting.NestedSheet;
+import materia.machine.process.cnc.StockSimulationSession;
+import materia.machine.process.cnc.StockSimulationSession.StockSimulationVerification;
+import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
+import materia.machine.ui.StockSimulationRenderContributor;
 
 /** Result of generating and 3D-verifying one nested cabinetry CNC sheet via StockKit. */
 struct CabinetryCncSheetCheck {

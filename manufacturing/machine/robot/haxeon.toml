@@ -1,0 +1,15 @@
+rootPackage = "materia.machine.robot"
+dependencies = [
+  "materia-cad",
+  "materia-machine",
+  "materia-machine-component",
+  "materia-machine-pneumatic",
+  "materia-machine-robotics",
+  "materia-machine-screwdriving",
+  "materia-machine-welding",
+  "materia-project",
+  "materia-sensor-laser",
+]
+
+[package]
+name = "materia-machine-robot"

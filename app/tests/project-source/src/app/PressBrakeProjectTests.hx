@@ -5,15 +5,15 @@ import RobotKitRuntime;
 import app.ProjectSourceTestSupport.check;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cadbridge.AssemblySimulationBridge;
-import machinekit.process.pressbrake.PressBrakeSessionProvider;
-import machinekit.process.pressbrake.PressCarrier;
-import machinekit.process.pressbrake.SheetStockSessionProvider;
-import machinekit.process.pressbrake.SimulatedSheetStock.SheetStockCarrier;
-import machinekit.process.program.MachineDigitalProgramPlayer;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
+import materia.cadbridge.AssemblySimulationBridge;
 import materia.kinematics.AssemblyMateInference.InferredJointKind;
+import materia.machine.process.pressbrake.PressBrakeSessionProvider;
+import materia.machine.process.pressbrake.PressCarrier;
+import materia.machine.process.pressbrake.SheetStockSessionProvider;
+import materia.machine.process.pressbrake.SimulatedSheetStock.SheetStockCarrier;
+import materia.machine.process.program.MachineDigitalProgramPlayer;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.process.session.SimulationAssemblyParts;
@@ -158,7 +158,7 @@ class PressBrakeProjectTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors,
       session.scene, session), 'press simulation builds: ${simulation.error}');
-    final player = machinekit.process.program.MachineDigitalProgramSessionProvider.player(simulation);
+    final player = materia.machine.process.program.MachineDigitalProgramSessionProvider.player(simulation);
     if (player == null) throw "Press simulation lost its timed hydraulic program";
     final robot:AssemblyRobot = @:privateAccess player.robot;
     final unknown:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
@@ -355,10 +355,10 @@ class PressBrakeProjectTests {
     final visual = visuals.get(stock.id);
     check(visual != null && visual.count == stock.sheet.physicalParts().length,
       "The stock scene renders every actual physical patch");
-    final geometry = machinekit.pressbrake.planning.PressGeometry.of(BendingPartPlan(1).press);
+    final geometry = materia.machine.pressbrake.planning.PressGeometry.of(BendingPartPlan(1).press);
     final station = geometry.station("V12");
     final tooling = geometry.installedTools.stations()[0].processTooling();
-    final orientation = machinekit.pressbrake.planning.BendOrientation(true, false, 0);
+    final orientation = materia.machine.pressbrake.planning.BendOrientation(true, false, 0);
     final frame = Transform3.from(Vec3(-3, -3, 2), Quat.identity());
     space.session.stop();
     final carrier = space.session.createObject(nativekit.sim.MotionType.Static,
@@ -369,7 +369,8 @@ class PressBrakeProjectTests {
       PressCarrier.ofObject(space.session, carrier));
     for (i in 0...21) {
       final state = graph.flat().set(bend.id, process.loadedAngle * i / 20);
-      final pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(graph, state, bend.id, tooling, station,
+      final pose = materia.machine.pressbrake.planning.PressSheetPose.manufactured(graph, state, bend.id, tooling,
+        station,
         orientation);
       stock.sheet.driveAtDepth(pose.depth);
       simulation.step();

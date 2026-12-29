@@ -12,13 +12,13 @@ import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorSceneTree;
 import app.simulation.ApplicationSimulation;
-import cadbridge.AssemblySimulationBridge;
-import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.cad.modeling.AssemblyState;
+import materia.cadbridge.AssemblySimulationBridge;
+import materia.machine.robotics.CobotClass;
 import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
@@ -864,7 +864,7 @@ class ManipulatorProjectTests {
       mission.simulation.holdObjectOnObject(object, parent, materia.spatial.Transform3(0.08, 0, 0));
       final forced = Map<String, String>();
       forced.set("held-clearance-carrier", mission.robot.model.links[link].id);
-      function checkLeaf(snapshot:cadbridge.CellCollisionSnapshot):Void {
+      function checkLeaf(snapshot:materia.cadbridge.CellCollisionSnapshot):Void {
         final leaf = [for (hull in snapshot.hulls) if (hull.member == "held-clearance-probe") hull];
         check(leaf.length > 0, "The retained child keeps its own clearance geometry");
         for (hull in leaf) {

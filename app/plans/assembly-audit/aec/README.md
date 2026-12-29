@@ -101,7 +101,7 @@ The local SDK sources match pin `df4ceab38`. For U, build a scratch snapshot. Th
 
 ```sh
 mkdir /tmp/aec-u
-git archive 87cfe9e57 aec core materia.workspace.toml app/haxeon.toml manufacturing/machinekit/haxeon.toml | tar -x -C /tmp/aec-u
+git archive 87cfe9e57 aec core materia.workspace.toml app/haxeon.toml manufacturing/machine/haxeon.toml | tar -x -C /tmp/aec-u
 cp -a /path/to/built/haxeon /tmp/aec-u/haxeon
 app/plans/assembly-audit/aec/prototype/run-upstream.sh /tmp/aec-u
 ```

@@ -1,9 +1,9 @@
-import machinekit.component.PartRecordings;
-import machinekit.hobbing.Hob;
 import materia.gear.ConjugateRack;
 import materia.gear.GearSpec;
 import materia.gear.HobDesign;
 import materia.gear.Involute;
+import materia.machine.component.PartRecordings;
+import materia.machine.hobbing.Hob;
 
 class HobGeometryTests {
   static var checks = 0;
@@ -134,7 +134,7 @@ class HobGeometryTests {
       if (std.process.Environment.variable("HOB_DETAIL_EXPORT_MESH") == "1") {
         println("HOB_DETAIL_MESH_START");
         _ = std.io.Stdio.stdout().flush();
-        final rendered = machinekit.assembly.AssemblyPreview.part("hob",
+        final rendered = materia.machine.assembly.AssemblyPreview.part("hob",
           "Detailed conjugate-rack hob",
           shape,
           hob.materialId,

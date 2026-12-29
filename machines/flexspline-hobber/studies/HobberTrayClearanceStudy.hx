@@ -1,6 +1,6 @@
-import machinekit.assembly.PosedParts;
-import machinekit.component.PartRecordings;
 import materia.cad.modeling.AssemblyModel;
+import materia.machine.assembly.PosedParts;
+import materia.machine.component.PartRecordings;
 import materia.project.FileAccess;
 
 /** Rectangular sheet against existing machine at travel endpoints; no fabricated backing/strength claim. */

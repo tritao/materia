@@ -1,5 +1,5 @@
-import machinekit.assembly.AssemblyPreview;
-import machinekit.assembly.MachineAssembly;
+import materia.machine.assembly.AssemblyPreview;
+import materia.machine.assembly.MachineAssembly;
 
 /** Export, motion, navigation and inspection for the installed physical cell. */
 class HobberScenePresentation {
@@ -89,13 +89,13 @@ class HobberScenePresentation {
           occurrence: "machine/bed/casting",
           label: "Open mold",
           variant: "plinth-mold",
-          target: machinekit.tooling.CastingMoldView.REFERENCE_ID
+          target: materia.machine.tooling.CastingMoldView.REFERENCE_ID
         },
         {
           occurrence: "machine/column/casting",
           label: "Open mold",
           variant: "column-mold",
-          target: machinekit.tooling.CastingMoldView.REFERENCE_ID
+          target: materia.machine.tooling.CastingMoldView.REFERENCE_ID
         }
       ],
       variant: existingProject?.variant,
@@ -133,10 +133,11 @@ class HobberScenePresentation {
   static function stateDriveJerk(scene:materia.project.SceneArtifact.SceneArtifactData,
       assembly:MachineAssembly,
       definition:materia.assembly.AssemblyDefinition):Void {
-    final physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    final model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
+    final physical = materia.cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    final model = materia.cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical,
+      scene.assemblyState).model;
     final drives = ["machine/Xdrive", "machine/Ydrive", "machine/Zdrive", "machine/table-drive"];
-    final drivers = Map<String, machinekit.motion.MotorDriver>();
+    final drivers = Map<String, materia.machine.motion.MotorDriver>();
     for (entry in assembly.components()) {
       for (drive in drives) {
         if (entry.id == drive + "-driver") {
@@ -145,7 +146,7 @@ class HobberScenePresentation {
         }
       }
     }
-    cadbridge.ServoJerkAssumptions.apply(definition,
+    materia.cadbridge.ServoJerkAssumptions.apply(definition,
       model,
       drivers,
       ["machine/X", "machine/" + FlexsplineHobber.Y, "machine/Z", "machine/" + FlexsplineHobber.C],

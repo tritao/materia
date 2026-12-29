@@ -5,9 +5,9 @@ import hobber.HobberAccuracyBudget.AccuracyRunout;
 import hobber.HobberAccuracyBudget.HobberAccuracyInputs;
 import hobber.HobberScales;
 import hobber.HobberSkeleton;
-import machinekit.hobbing.OutboardSupport;
-import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.hobbing.OutboardSupport;
+import materia.machine.motion.PrecisionErrors;
 
 /**
  * Accuracy budget of the flexspline hobber (FRAME_PLAN, "Accuracy budget"): reads the machine, builds `HobberAccuracyBudget`'s rows, prints the

@@ -1,7 +1,7 @@
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.PosedParts;
-import machinekit.design.DesignRequirement;
-import machinekit.enclosure.EnclosureCutPanel;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.assembly.PosedParts;
+import materia.machine.design.DesignRequirement;
+import materia.machine.enclosure.EnclosureCutPanel;
 
 class HobberEnclosureChecks {
   /**
@@ -84,7 +84,7 @@ class HobberEnclosureChecks {
         final pose = poses.get(id);
         if (pose == null) throw "Missing casting pose: " + id;
         final part = machine.components().filter(member -> member.id == id)[0].component;
-        final declared = HobberEnclosureFit.castingBox(cast(part, machinekit.structural.MineralCasting), pose);
+        final declared = HobberEnclosureFit.castingBox(cast(part, materia.machine.structural.MineralCasting), pose);
         final actual = cache.box(part, pose);
         final a = [actual.minX, actual.minY, actual.minZ, actual.maxX, actual.maxY, actual.maxZ];
         final b = [declared.minX, declared.minY, declared.minZ, declared.maxX, declared.maxY, declared.maxZ];
@@ -162,7 +162,7 @@ class HobberEnclosureChecks {
       })) p];
       if (tray.length != 6) throw "Tray must have six separately removable blanks";
       for (p in tray) {
-        final panel = cast(p.component, machinekit.enclosure.EnclosurePanel);
+        final panel = cast(p.component, materia.machine.enclosure.EnclosurePanel);
         final box = cache.box(p.component,
           state.worldPose(p.id));
         if (panel.construction.id != "compact-laminate-13"
@@ -176,7 +176,7 @@ class HobberEnclosureChecks {
       if (supports.length != 4) throw "Expected four separate tray support angles";
       for (p in supports) {
         final box = cache.box(p.component, state.worldPose(p.id));
-        if (Math.abs(box.maxZ + machinekit.enclosure.TraySeat.GASKET - trayBox.minZ)
+        if (Math.abs(box.maxZ + materia.machine.enclosure.TraySeat.GASKET - trayBox.minZ)
           > 0.001) {
           throw "Tray is not seated on " + p.id;
         }
@@ -387,7 +387,7 @@ class HobberEnclosureChecks {
       state.setJoint("enclosure/door/slide", shell.layout.stroke);
       state.forwardKinematics();
       final b = shell.layout.input.loading;
-      final corridor = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY,
+      final corridor = materia.machine.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY,
         b.maxY,
         b.minZ, b.maxZ));
       for (p in panels) {
@@ -402,7 +402,7 @@ class HobberEnclosureChecks {
       corridor.close();
       for (access in shell.serviceAccess) {
         final accessBounds = access.bounds;
-        final space = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(accessBounds.minX,
+        final space = materia.machine.component.PartRecordings.evaluate(doc -> doc.boxBetween(accessBounds.minX,
           accessBounds.maxX, accessBounds.minY, accessBounds.maxY,
           accessBounds.minZ, accessBounds.maxZ));
         for (p in panels) {
@@ -424,7 +424,8 @@ class HobberEnclosureChecks {
       if (Math.abs(geometry.volume() - expected) > 0.01) throw "Mist hole not cut through panel";
       geometry.close();
       if (Math.abs(port.massProperties().mass - (expected * 1e-9 * 7850)) > 1e-9) throw "Cut panel mass ignored hole";
-      final proxy:Null<machinekit.component.CollisionHullFacet> = machinekit.component.CollisionHullFacet.of(port);
+      final proxy:Null<materia.machine.component.CollisionHullFacet> =
+        materia.machine.component.CollisionHullFacet.of(port);
       if (proxy == null || proxy.hulls.length != 4) throw "Cut panel proxy filled its opening";
       final rebuilt = MachineAssembly.decode(assembly.encode(), hobber.HobberComponents.registry());
       if (rebuilt.components().length != parts.length) throw "Enclosure save/reopen lost components";
@@ -449,7 +450,7 @@ class HobberEnclosureChecks {
       std.fs.Files.write(out + "/hobber.mtrg", materia.project.SceneArtifact.encode(scene)).unwrap();
       final cuts = ["part,width_mm,depth_mm,thickness_mm,construction"];
       for (p in tray) {
-        final panel = cast(p.component, machinekit.enclosure.EnclosurePanel);
+        final panel = cast(p.component, materia.machine.enclosure.EnclosurePanel);
         cuts.push([
           p.id,
           '${panel.width}',

@@ -1,7 +1,0 @@
-entry = "CableHarnessCheck"
-sourceRoots = ["."]
-outputDir = "../../../../build/suppliers/lcsccable/cad-check"
-dependencies = ["machinekit", "machinekit-power"]
-
-[package]
-name = "machinekit-cable-harness-check"

@@ -25,7 +25,7 @@ a demo or a preview goes straight to the model instead.
 ## Open a project from the command line
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machine/examples/gantry-picker/materia.project.hxon
 ```
 
 `--project` takes a `materia.project.hxon` manifest or a prebuilt `.mtrg`

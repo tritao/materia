@@ -4,8 +4,8 @@ import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
-import machinekit.process.cnc.StockSimulationSession;
-import machinekit.ui.StockSimulationRenderContributor;
+import materia.machine.process.cnc.StockSimulationSession;
+import materia.machine.ui.StockSimulationRenderContributor;
 
 /** The editor's stock-simulation object: scrubbing, colouring, and picking back to G-code. */
 class StockSimulationTests {

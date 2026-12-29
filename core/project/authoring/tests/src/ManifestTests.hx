@@ -2,7 +2,7 @@ import materia.project.authoring.ProjectReader;
 import std.document.Document;
 import std.test.Expect;
 
-final fixture = Embed.text("../../../../../manufacturing/machinekit/examples/linear-module/materia.project.hxon");
+final fixture = Embed.text("../../../../../manufacturing/machine/examples/linear-module/materia.project.hxon");
 
 @:test function matchesLinearModule():Void {
   final manifest = ProjectReader.parseGenerator(fixture).unwrap();

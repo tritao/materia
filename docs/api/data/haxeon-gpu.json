@@ -1113,6 +1113,13 @@
        "doc": "A renderer drawing to `surface`, disposed with it, or why the device cannot give one (`Unsupported` where the\nsystem has no backend the module was built with)."
       },
       {
+       "name": "createHeadless",
+       "kind": "method",
+       "signature": "():Result<Renderer, GpuError>",
+       "static": true,
+       "doc": "A windowless GPU renderer for offscreen render passes, compute, and readback without creating an OS window or\ndisplay surface (`Unsupported` where no headless graphics backend is available)."
+      },
+      {
        "name": "nativeHandle",
        "kind": "method",
        "signature": "():nkgpu_renderer",

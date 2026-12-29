@@ -2,8 +2,8 @@ import hobber.HobberMadePart;
 import hobber.HobberMotorCradle;
 import hobber.HobberSkeleton;
 import hobber.HobberXCarriage;
-import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.component.MachineComponent;
 import materia.project.FileAccess;
 
 /** A bolt's loaded patch: its centre in the module frame and its radius, mm. */
@@ -48,7 +48,7 @@ class HobberFemExport {
         for (p in joint.worldHoles) held.push(point(p));
       }
       if (joint.clampedMember == "Ymodule/carriage") {
-        final diameter = machinekit.standard.SocketHeadCapScrew.catalog().get(joint.size).diameter;
+        final diameter = materia.machine.standard.SocketHeadCapScrew.catalog().get(joint.size).diameter;
         if (joint.receivingMember == "spindleSeat"
           || joint.receivingMember == "outboardCarrier") {
           for (p in joint.worldHoles) {
@@ -303,14 +303,14 @@ class HobberFemExport {
     var xmin = Math.POSITIVE_INFINITY;
     var xmax = Math.NEGATIVE_INFINITY;
     final toDeck = F.inverse(requirePose("Xbridge"));
-    final cache = machinekit.assembly.PosedParts();
+    final cache = materia.machine.assembly.PosedParts();
     defer cache.close();
     for (entry in machine.components()) {
       if (entry.id.startsWith("column/")
-        && (entry.component is machinekit.structural.CastInsert)
+        && (entry.component is materia.machine.structural.CastInsert)
         && entry.component.parameterToken("role") == "column-mount") {
         final placed = cache.posed(entry.component, F.compose(toDeck, requirePose(entry.id)));
-        final box = machinekit.assembly.PosedParts.boxOf(placed);
+        final box = materia.machine.assembly.PosedParts.boxOf(placed);
         placed.close();
         footprints.push({x0: r(box.minX, 6), x1: r(box.maxX, 6), y0: r(box.minY, 6), y1: r(box.maxY, 6)});
         xmin = Math.min(xmin, box.minX);

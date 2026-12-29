@@ -2,9 +2,9 @@ package app;
 
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
-import machinekit.testing.ScrewdrivingAssemblyPreviewFixture;
-import machinekit.testing.ScrewdrivingOnePreviewFixture;
-import machinekit.testing.ScrewdrivingPreviewFixture;
+import materia.machine.testing.ScrewdrivingAssemblyPreviewFixture;
+import materia.machine.testing.ScrewdrivingOnePreviewFixture;
+import materia.machine.testing.ScrewdrivingPreviewFixture;
 import materia.project.SceneArtifact;
 import materia.project.scene.PreparedSceneCaches;
 import std.bytes.Bytes;

@@ -1,12 +1,12 @@
 import hobber.HobberSkeleton;
-import machinekit.catalog.RepositoryRoot;
-import machinekit.tooling.CastingMoldCad;
-import machinekit.tooling.CastingWallReview;
-import machinekit.tooling.ToolingProcessExport;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.Scope;
 import materia.casting.Box3;
 import materia.casting.BoxAlgebra;
+import materia.machine.catalog.RepositoryRoot;
+import materia.machine.tooling.CastingMoldCad;
+import materia.machine.tooling.CastingWallReview;
+import materia.machine.tooling.ToolingProcessExport;
 import materia.project.FileAccess;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
@@ -23,7 +23,7 @@ class CastingAggregateReview {
   /** Review the castings named in `only`, or all of them. */
   public static function run(?outDir:String, ?only:Array<String>):Void {
     final out = outDir ?? RepositoryRoot.path("machines/flexspline-hobber/build/aggregate-review");
-    machinekit.tooling.ToolingFiles.directory(out);
+    materia.machine.tooling.ToolingFiles.directory(out);
     final selected = only ?? MILL.concat(HOBBER);
     for (id in selected) {
       if (!MILL.contains(id) && !HOBBER.contains(id)) throw "Unknown casting selector: " + id;
@@ -64,12 +64,12 @@ class CastingAggregateReview {
           spec,
           fabrication.gravityMps2,
           fabrication,
-          machinekit.tooling.CastingFillAnalysis.fromPlan,
+          materia.machine.tooling.CastingFillAnalysis.fromPlan,
           CastingWallReview.fromPlan);
         final report = process.aggregate;
         final dir = out + "/" + entry.id;
         if (report == null) throw "Missing classified aggregate report";
-        machinekit.tooling.ToolingFiles.directory(dir);
+        materia.machine.tooling.ToolingFiles.directory(dir);
         final rows = ToolingProcessExport.writeAggregate(plan, report, dir);
         if (allRows.length == 0) allRows.push(rows.groups[0]);
         for (index in 1...rows.groups.length) allRows.push(rows.groups[index]);
@@ -112,8 +112,8 @@ class CastingAggregateReview {
     };
     final molded = scope.own(CastingMoldCad.source(plan));
     final inverse = F.inverse(plan.document.setup.sourceToMold);
-    final source = scope.own(machinekit.assembly.PosedParts.moved(molded, inverse));
-    final clip = scope.own(machinekit.tooling.ToolingBlock.placedBox(region));
+    final source = scope.own(materia.machine.assembly.PosedParts.moved(molded, inverse));
+    final clip = scope.own(materia.machine.tooling.ToolingBlock.placedBox(region));
     final actual = scope.own(source.intersect(clip));
     final cuts:Array<Box3> = [];
     for (obstacle in CastingWallReview.sourceObstacles(plan, scope)) {
@@ -137,7 +137,7 @@ class CastingAggregateReview {
     }
     var difference = 0.0;
     if (best != null) {
-      final inner = scope.own(machinekit.tooling.ToolingBlock.placedBox(best));
+      final inner = scope.own(materia.machine.tooling.ToolingBlock.placedBox(best));
       final outside = scope.own(inner.subtract(actual));
       difference = outside.volume();
       if (difference > 1e-5) throw "Aft section inner certificate is outside the actual casting";

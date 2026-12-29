@@ -1,0 +1,79 @@
+package materia.machine.pressbrake;
+
+import materia.assembly.AssemblyFrames;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentRecipeSupport;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.Dimension;
+import materia.machine.component.MachineComponent;
+import std.thread.Once;
+
+/** Reference tooling clamp. Dimensions are an assumed envelope, with no inferred holding rating. */
+class ToolClamp extends MachineComponent {
+  static final recipe = Once<ComponentType>();
+
+  public function new(public final mode:ToolClampMode, public final width:Float = 50, public final depth:Float = 40,
+      public final height:Float = 60) {
+    if (mode == null || !Math.isFinite(width) || !Math.isFinite(depth) || !Math.isFinite(height)
+      || !(width > 0 && depth > 0 && height > 0)) {
+      throw "Tool clamp needs a mode and positive dimensions";
+    }
+    super('TOOL-CLAMP-$mode-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
+      "Reference press-brake tool clamp",
+      "steel",
+      true);
+    addFacet(materia.machine.component.EngineeringMetadata(ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, height));
+    addConnector("tool", Face, AssemblyFrames.axial(0, 0, 0));
+    if (mode.match(Powered)) {
+      addPort({name: "lock", kind: Signal, role: Consumer, iface: Plug("generic", 3), required: true});
+      addPort({name: "unlock", kind: Signal, role: Consumer, iface: Plug("generic", 3), required: true});
+      addPort({name: "locked", kind: Signal, role: Supply, iface: Plug("generic", 3), required: true});
+      addPort({name: "air", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
+    }
+  }
+
+  override public function hasGeometry():Bool return true;
+
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Clamp");
+  }
+
+  public static function recipeType():ComponentType {
+    return recipe.get(() -> ComponentType("machinekit.pressbrake.tool-clamp", [
+      ComponentRecipeSupport.choice("mode", ["Manual", "Powered"], "Manual"),
+      ComponentRecipeSupport.length("width", 50),
+      ComponentRecipeSupport.length("depth", 40),
+      ComponentRecipeSupport.length("height", 60)
+    ], v -> {
+      final mode = switch v.token("mode") {
+        case "Manual":
+          ToolClampMode.Manual;
+        case "Powered":
+          ToolClampMode.Powered;
+        case value:
+          throw 'Unknown tool clamp mode "$value"';
+      };
+      return ToolClamp(mode, v.number("width"), v.number("depth"), v.number("height"));
+    }).numbered(v -> 'TOOL-CLAMP-${v.token("mode").toUpperCase()}-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}')
+      .procured(_ -> NotSupplied));
+  }
+
+  override public function componentType():Null<ComponentType> return recipeType();
+
+  override public function values():ComponentValues return ComponentValues().setToken("mode",
+    '$mode').setNumber("width",
+    width).setNumber("depth",
+    depth).setNumber("height",
+    height).setToken("material",
+    materialSpec());
+}
+
+/** How the tooling clamp is operated. */
+enum ToolClampMode {
+  Manual;
+  Powered;
+}

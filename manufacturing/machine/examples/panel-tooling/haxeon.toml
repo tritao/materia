@@ -1,0 +1,7 @@
+entry = "PanelToolingPreview"
+sourceRoots = ["."]
+outputDir = "build/runner"
+dependencies = ["materia-drawing", "materia-machine", "materia-machine-tooling", "materia-project-presentation"]
+
+[package]
+name = "materia-machine-panel-tooling-example"

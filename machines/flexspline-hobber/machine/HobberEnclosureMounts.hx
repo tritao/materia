@@ -1,8 +1,8 @@
 import hobber.HobberSkeleton;
-import machinekit.assembly.MachineAssembly;
-import machinekit.enclosure.GeneratedEnclosure;
-import machinekit.structural.BlockBracket;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.enclosure.GeneratedEnclosure;
+import materia.machine.structural.BlockBracket;
 
 /** Four dry-side mounting envelopes. Fastener sizing and insert retention are fabrication work. */
 class HobberEnclosureMounts {

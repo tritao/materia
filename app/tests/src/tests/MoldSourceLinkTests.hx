@@ -16,12 +16,12 @@ import materia.project.SceneArtifact;
     return 0;
   }
   public static function run():Void {
-    final assembly = machinekit.assembly.MachineAssembly();
-    final block = machinekit.tooling.ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: 10, depth: 10, height: 10},
+    final assembly = materia.machine.assembly.MachineAssembly();
+    final block = materia.machine.tooling.ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: 10, depth: 10, height: 10},
       "steel");
     assembly.addComponent("casting", block, F.identity());
     assembly.addComponent("former", block, F.translation(30, 0, 0));
-    final artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "mold-links");
+    final artifact = materia.machine.assembly.AssemblyPreview.scene(assembly, "mold-links");
     final definition = artifact.assemblyDefinition;
     if (definition == null) throw "Missing assembly";
     for (occurrence in definition.occurrences) {

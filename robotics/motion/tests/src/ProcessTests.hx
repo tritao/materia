@@ -1,10 +1,10 @@
 import RobotKitRuntime;
 import materia.kinematics.KinematicSnapshot;
 import materia.kinematics.KinematicState;
-import machinekit.motion.LeadScrewThread;
-import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
-import machinekit.motionbridge.MachineKitRobotCompiler;
-import machinekit.structural.LinearAxis;
+import materia.machine.motion.LeadScrewThread;
+import materia.machine.motion.LeadScrewThread.LeadScrewThreadFamily;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
+import materia.machine.structural.LinearAxis;
 import materia.motion.AxisTarget;
 import materia.motion.Feed;
 import materia.motion.MotionOptions;
@@ -278,7 +278,7 @@ class ProcessTests extends MotionKitTestSupport {
   }
 
   public function testCompiledXYZGantryRunsThroughSimulation():Void {
-    final assembly = machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 60, 40));
+    final assembly = materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(80, 60, 40));
     final blueprint = MachineKitRobotCompiler.compileGantry(assembly, 0.1, 0.4);
     check(blueprint.model.joints.length == blueprint.model.couplings.length + 3
       && blueprint.model.actuators.length == 4,

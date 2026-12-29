@@ -112,7 +112,7 @@ artifact remains separate.
 
 ### Assumed installed-mandrel support sensitivity
 
-`machinekit.hobbing.MandrelRadialSupport` estimates radial support from explicit
+`materia.machine.hobbing.MandrelRadialSupport` estimates radial support from explicit
 assumed design parameters on `ExpandingMandrel`: sleeve wall 1.5 mm, end-ring span
 16 mm, 8 mm tooth band, steel E=210000 N/mm² and nu=0.3, oil cavity 0.5 mm and
 bulk modulus 1500 N/mm². The envelope CAD does not resolve this sleeve or cavity.

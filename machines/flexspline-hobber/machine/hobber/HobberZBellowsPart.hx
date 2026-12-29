@@ -1,17 +1,17 @@
 package hobber;
 
-import machinekit.component.BoltedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentParameter;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.Procurement.ProcurementCodec;
-import machinekit.cover.WayCoverCatalog;
-import machinekit.cover.WayCoverPlan;
-import machinekit.cover.WayCoverSection;
-import machinekit.motion.ScrewLinearModuleSpec;
-import machinekit.cover.WayCoverSection.WayCoverRole;
-import machinekit.component.ComponentRecipeSupport as P;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentParameter;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.Procurement.ProcurementCodec;
+import materia.machine.cover.WayCoverCatalog;
+import materia.machine.cover.WayCoverPlan;
+import materia.machine.cover.WayCoverSection;
+import materia.machine.motion.ScrewLinearModuleSpec;
+import materia.machine.cover.WayCoverSection.WayCoverRole;
+import materia.machine.component.ComponentRecipeSupport as P;
 import std.thread.Once;
 
 /** Custom RFQ version of the shared bellows: trim the end flanges to the
@@ -82,7 +82,7 @@ class HobberZBellowsPart extends WayCoverSection {
   /** Custom RFQ pattern: retain complete M3 washer lands after trimming the
    * flange clear of the catalogue supports. The joint owns this single pattern. */
   override public function holes():Array<{x:Float, y:Float}> {
-    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get(plan.row.screw);
+    final screw = materia.machine.standard.SocketHeadCapScrew.catalog().get(plan.row.screw);
     final half = plan.fullPlateHalf() - ScrewLinearModuleSpec.GAP,
       low = plan.row.flangeThickness + 0.2,
       edge = 1.5 * screw.diameter;

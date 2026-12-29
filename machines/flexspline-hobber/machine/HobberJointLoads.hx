@@ -1,6 +1,6 @@
-import machinekit.assembly.JointSlip.JointLoad;
-import machinekit.assembly.JointSlip.LoadCase;
-import machinekit.motion.ErobActuatorData;
+import materia.machine.assembly.JointSlip.JointLoad;
+import materia.machine.assembly.JointSlip.LoadCase;
+import materia.machine.motion.ErobActuatorData;
 
 /**
  * The loads the hobber's bolted joints carry, declared for the slip check of `JointFasteners` (BOM_PLAN F1, `fasteners.slip`). Every figure comes from the
@@ -17,7 +17,7 @@ class HobberJointLoads {
   public static inline final CUTTING_FORCE = 100.0;
 
   /** The member of `machine` with id `id`. */
-  public static function member(machine:FlexsplineHobber, id:String):machinekit.component.MachineComponent {
+  public static function member(machine:FlexsplineHobber, id:String):materia.machine.component.MachineComponent {
     for (entry in machine.components()) {
       if (entry.id == id) return entry.component;
     }
@@ -206,7 +206,7 @@ class HobberJointLoads {
       shear: {peak: weight + CUTTING_FORCE, momentary: weight + jam}
     });
     // The cradle on the seat carries the belt's pull on the servo at its peak torque (twice the pretension, `HobberFrameChecks.spindleDrive`) and the servo group's weight.
-    final pull = 2 * machinekit.hobbing.HobSpindle.pretension(machine.spindle.motor.rating.peakTorque,
+    final pull = 2 * materia.machine.hobbing.HobSpindle.pretension(machine.spindle.motor.rating.peakTorque,
       machine.spindle.motorPulley.pitchDiameter);
     loads.push({
       label: "Motor cradle on the spindle seat",

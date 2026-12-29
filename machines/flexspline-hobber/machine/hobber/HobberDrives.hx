@@ -1,12 +1,12 @@
 package hobber;
 
-import machinekit.assembly.AxisBuilder;
-import machinekit.motion.BallNut;
-import machinekit.motion.NutBlock;
-import machinekit.motion.SupportedScrewDrive;
-import machinekit.motion.SupportedScrewDrive.ScrewDriveAxis;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.machine.assembly.AxisBuilder;
+import materia.machine.motion.BallNut;
+import materia.machine.motion.NutBlock;
+import materia.machine.motion.SupportedScrewDrive;
+import materia.machine.motion.SupportedScrewDrive.ScrewDriveAxis;
 import std.thread.Once;
 
 /** Where one hobber axis's supported screw drive sits (work frame, mm) and what carries its nut. */
@@ -52,7 +52,7 @@ class HobberDrives {
 
   /** The three axes of each skeleton, each built once and shared: no caller changes them. */
   @:processWide("bounded thread-safe process-wide memo cache")
-  static final axes = machinekit.cache.Memo<HobberDriveAxis>("hobber-drive-axes", 12);
+  static final axes = materia.machine.cache.Memo<HobberDriveAxis>("hobber-drive-axes", 12);
 
   /** X: screw along -x from the motor end at the back of the bed, supports on pads 15 mm above the bed insert. */
   public static function x(skeleton:HobberSkeleton):HobberDriveAxis return axes.get(skeleton.key() + "/X", () -> {
@@ -202,7 +202,7 @@ class HobberDrives {
       if (h.kind == "tapped") {
         final thread = h.thread;
         if (thread == null) throw "Tapped seat hole requires thread";
-        drill = machinekit.standard.SocketHeadCapScrew.catalog().get(thread).tapDrill;
+        drill = materia.machine.standard.SocketHeadCapScrew.catalog().get(thread).tapDrill;
       }
       {
         position: [h.position.x, h.position.y, h.position.z], direction: [
@@ -216,7 +216,7 @@ class HobberDrives {
 
   /** The same holes as `seatHoles`, with their kind and thread, for a drawing's hole table (world frame). */
   public static function seatRouteHoles(d:HobberDriveAxis,
-      support:String):Array<machinekit.component.ManufacturingRoute.RouteHole> {
+      support:String):Array<materia.machine.component.ManufacturingRoute.RouteHole> {
     final counts = Map<String, Int>();
     final result = [];
     for (h in d.drive.seatHoles(d.axis, d.length)) {
@@ -225,7 +225,7 @@ class HobberDrives {
         if (h.kind == "tapped") {
           final thread = h.thread;
           if (thread == null) throw "Tapped seat hole requires thread";
-          spec = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
+          spec = materia.machine.standard.SocketHeadCapScrew.catalog().get(thread);
         }
         final n = (counts.get(h.kind) ?? 0) + 1;
         counts.set(h.kind, n);
@@ -262,12 +262,12 @@ class HobberDrives {
   /** Reliefs by the mount's geometry and pose: the saddle's pad and pieces ask for the same mount's relief, and each answer
    * cuts the supplier body. */
   @:processWide("bounded thread-safe process-wide memo cache")
-  static final reliefs = machinekit.cache.Memo<Array<Float>>("hobber-mount-reliefs", 64, bounds -> bounds.copy());
+  static final reliefs = materia.machine.cache.Memo<Array<Float>>("hobber-mount-reliefs", 64, bounds -> bounds.copy());
 
-  static function measureRelief(mount:machinekit.component.MachineComponent,
+  static function measureRelief(mount:materia.machine.component.MachineComponent,
       pose:AssemblyFrame):Array<Float> {
     final body = mount.geometry();
-    final slab = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-200, 200, -10, 0, -100, 300));
+    final slab = materia.machine.component.PartRecordings.evaluate(b -> b.boxBetween(-200, 200, -10, 0, -100, 300));
     final hanging = body.combineKept(slab, materia.cad.modeling.Mode.Intersect);
     body.close();
     slab.close();

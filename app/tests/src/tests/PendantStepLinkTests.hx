@@ -15,7 +15,7 @@ import materia.project.SceneArtifact;
     return 0;
   }
   public static function run():Void {
-    final bytes = SceneArtifact.encode(machinekit.pendant.PendantScene.build());
+    final bytes = SceneArtifact.encode(materia.machine.pendant.PendantScene.build());
     final session = app.project.ProjectDocumentSession(false);
     session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(bytes), "/tmp/pendant-steps.mtrg");
     final scene = session.scene;

@@ -1,9 +1,9 @@
 sourceRoots = ["."]
 rootPackage = "materia.motion.testing"
 dependencies = [
-  "machinekit-gantry",
-  "machinekit-motion",
-  "machinekit-structural",
+  "materia-machine-gantry",
+  "materia-machine-motion",
+  "materia-machine-structural",
   "materia-motion",
   "materia-motion-robot",
   "materia-robot-autonomy",

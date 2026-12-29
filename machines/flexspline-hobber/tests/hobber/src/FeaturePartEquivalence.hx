@@ -3,10 +3,10 @@ import hobber.HobberChipCover;
 import hobber.HobberMadePart;
 import hobber.HobberYPart;
 import hobber.HobberZBellowsPart;
-import machinekit.assembly.PosedParts;
-import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.machine.assembly.PosedParts;
+import materia.machine.component.MachineComponent;
 
 /**
  * The machine-frame snapshot of the parts this machine designs, which restructuring them must preserve.
@@ -22,7 +22,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class FeaturePartEquivalence {
   static final FIXTURE = "machines/flexspline-hobber/tests/hobber/fixtures/feature-parts-baseline.tsv";
 
-  static function fixture():String return machinekit.catalog.RepositoryRoot.path(FIXTURE);
+  static function fixture():String return materia.machine.catalog.RepositoryRoot.path(FIXTURE);
 
   /** Absolute and relative tolerance by value name; anything unlisted is compared exactly. */
   static function tolerance(name:String):{abs:Float, rel:Float} return switch name {
@@ -36,8 +36,8 @@ class FeaturePartEquivalence {
   /** The parts this machine designs itself. */
   static function designed(component:MachineComponent):Null<String> {
     if ((component is HobberMadePart)) return "made";
-    if ((component is machinekit.structural.MineralCasting)) return "casting";
-    if ((component is machinekit.structural.CastInsert)) return "cast-insert";
+    if ((component is materia.machine.structural.MineralCasting)) return "casting";
+    if ((component is materia.machine.structural.CastInsert)) return "cast-insert";
     if ((component is HobberCarriageRib)) return "rib";
     if ((component is HobberChipCover)) return "chip-cover";
     if ((component is HobberYPart)) return "y-part";

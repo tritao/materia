@@ -1,0 +1,5 @@
+rootPackage = "materia.machine.standard"
+dependencies = ["haxeon-schema", "materia-cad", "materia-machine-catalog", "materia-machine-component", "materia-project"]
+
+[package]
+name = "materia-machine-standard"

@@ -6,8 +6,8 @@ import haxeon.ui.core.UiEvent.UiEventPhase;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import machinekit.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.machine.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.project.SceneArtifact;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.MachineControlPanel;
@@ -51,7 +51,7 @@ class EnclosureRuntimeTests {
     check(assemblyDefinition.joints.any(j -> j.role
       == materia.assembly.AssemblyDefinition.AssemblyJointRole.Closure),
       "Enclosure mounting constraints remain authored");
-    final bridge = cadbridge.AssemblySimulationBridge.toRobotModel(assemblyDefinition, physical);
+    final bridge = materia.cadbridge.AssemblySimulationBridge.toRobotModel(assemblyDefinition, physical);
     check(!bridge.closures.any(c -> c.parent == c.child),
       "Rigid mounting closures do not create physics constraints from a body to itself");
     final badMountArtifact = SceneArtifact.decode(SceneArtifact.encode(data));
@@ -65,7 +65,7 @@ class EnclosureRuntimeTests {
     badMount.childConnector = "baseMount0";
     var badMountRejected = false;
     try {
-      cadbridge.AssemblySimulationBridge.toRobotModel(badMountDefinition, physical);
+      materia.cadbridge.AssemblySimulationBridge.toRobotModel(badMountDefinition, physical);
     } catch (e:Exception) {
       badMountRejected = '$e'.contains("Inconsistent rigid assembly closure");
     }
@@ -134,10 +134,10 @@ class EnclosureRuntimeTests {
     check(simulation.rebuild(project.sensors, project.scene, project), "Runtime builds: " + simulation.error);
     println("Guarded native runtime built");
     _ = std.io.Stdio.stdout().flush();
-    final guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation);
+    final guard = materia.machine.process.guard.EnclosureGuardSessionProvider.player(simulation);
     final cut = hobber.session.HobbingSessionProvider.player(simulation);
     if (guard == null || cut == null) throw "Guarded cutting player missing";
-    check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
+    check(guard.status().state == materia.machine.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
       && !guard.status().feedbackSampled && !guard.status().initialized,
       "Prepared controller publishes paused, unsampled status");
     final observedRobot = @:privateAccess guard.robot;
@@ -161,19 +161,19 @@ class EnclosureRuntimeTests {
     until(() -> Present.of(guard).status().canStart, 2000, "Measured closed and lock feedback make runtime ready");
     check(!cut.cutStarted && !guard.status().allowCut, "Play/stepping alone cannot start cutting");
     until(() -> Present.of(guard).status().initialized, 3000, "Controller confirms startup feedback and standstill");
-    check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
+    check(guard.status().state == materia.machine.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
       && !guard.status().canStartCut,
       "Stepping while paused does not enable playback actions");
     simulation.start();
     final runningStatus = guard.status();
-    check(runningStatus.state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Ready
+    check(runningStatus.state == materia.machine.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Ready
       && runningStatus.canOpen,
       "Transport start publishes ready actions immediately");
     simulation.stop();
-    check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
+    check(guard.status().state == materia.machine.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
       && guard.status().canResume && !guard.status().canOpen,
       "Transport pause publishes disabled actions immediately");
-    check(runningStatus.state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Ready,
+    check(runningStatus.state == materia.machine.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Ready,
       "Previously published status remains immutable after pausing");
     guard.requestOpen();
     until(() -> Present.of(guard).status().open, 50000, "Actual native door joint reaches open feedback");
@@ -214,7 +214,7 @@ class EnclosureRuntimeTests {
     check(!guard.status().allowCut, "Interrupted stock requires explicit simulation reset before another cut");
     check(simulation.reset(), "Explicit reset restores the guarded runtime");
     check(!guard.status().initialized && !guard.status().feedbackSampled
-      && guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused,
+      && guard.status().state == materia.machine.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused,
       "Reset clears initialization and stale feedback");
     until(() -> Present.of(guard).status().canStart, 2000, "Reset waits for fresh lock feedback");
     check(!cut.cutStarted && !guard.status().allowCut, "Reset cannot automatically restart cutting");
@@ -233,7 +233,7 @@ class EnclosureRuntimeTests {
     fonts.add(materia.project.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     final editor = app.EditorApp(fonts,
       materia.project.scene.RepositoryFiles.resolve("build/enclosure-ui.json"), null, {demo: true});
-    final panel = machinekit.ui.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
+    final panel = materia.machine.ui.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
     check(panel != null, "Runtime exposes operator guard controls");
     var tree = editor.ui.submit(Present.of(panel), haxeon.ui.LayoutFrame(900, 600));
     check(has(tree, "Open door") && has(tree, "Close door") && has(tree, "Start cut") && has(tree, "Reset guard"),
@@ -473,9 +473,9 @@ class EnclosureRuntimeTests {
     final previewSimulation = editor.simulation;
     check(previewSimulation.rebuild(editor.session.sensors, editor.session.scene, editor.session),
       "Simulation builds from open design preview");
-    final previewGuard = machinekit.process.guard.EnclosureGuardSessionProvider.player(previewSimulation);
+    final previewGuard = materia.machine.process.guard.EnclosureGuardSessionProvider.player(previewSimulation);
     if (previewGuard == null) throw "Missing preview-transition guard";
-    final paused = machinekit.ui.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
+    final paused = materia.machine.ui.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
     if (paused == null) throw "Missing paused controls";
     check(has(editor.ui.submit(paused, frame), "Resume simulation"),
       "Prepared paused simulation offers Resume beside the doors");
@@ -516,7 +516,7 @@ class EnclosureRuntimeTests {
       shapes.push(materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(i,
         materia.robot.model.CollisionShape(materia.collision.CollisionGeometry.Convex(points))));
     }
-    final surface = machinekit.process.SimulationContactSurfaces.robotPart();
+    final surface = materia.machine.process.SimulationContactSurfaces.robotPart();
     final pairs = [materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair(0, 2, surface)];
     final packed = materia.robot.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
     check(packed.hulls.length == 1 && packed.hulls[0] == 1 && packed.shapes.length == 3,

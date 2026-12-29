@@ -1,0 +1,6 @@
+entry = "LeadshineServos"
+sourceRoots = ["."]
+dependencies = ["materia-machine", "materia-machine-drive"]
+
+[package]
+name = "materia-machine-leadshine-servos"

@@ -1,11 +1,11 @@
 package hobber;
 
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ManufacturingRoute;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.ManufacturingRoute;
 import std.thread.Once;
 
 /**
@@ -13,7 +13,7 @@ import std.thread.Once;
  * webs. Recorded in its own frame (the layout places it there): the upright's foot, centred along it.
  */
 class HobberElectricalPanel extends HobberMadePart {
-  public static inline final ELECTRICAL_HEIGHT = MineralCastBed.PLINTH_HEIGHT - machinekit.enclosure.TraySeat.DEPTH
+  public static inline final ELECTRICAL_HEIGHT = MineralCastBed.PLINTH_HEIGHT - materia.machine.enclosure.TraySeat.DEPTH
     - 6;
   static final panelRecipe = Once<ComponentType>();
 

@@ -17,7 +17,7 @@ mkdir -p "$layout_evidence"
   --output="$layout_evidence/main.hl" > "$layout_evidence/build.log" 2>&1
 {
   git rev-parse HEAD
-  git diff --binary HEAD -- manufacturing/machinekit machines/flexspline-hobber | sha256sum
+  git diff --binary HEAD -- manufacturing/machine machines/flexspline-hobber | sha256sum
   sha256sum "$layout_evidence/main.hl" machines/flexspline-hobber/machine/hobber/HobberZSaddle.hx
 } > "$layout_evidence/provenance.txt"
 haxeon/out/sdk/bin/hl "$layout_evidence/main.hl" --only FlexsplineHobberChecks > "$layout_evidence/mechanical.log" 2>&1

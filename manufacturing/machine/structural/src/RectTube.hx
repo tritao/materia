@@ -1,0 +1,49 @@
+package materia.machine.structural;
+
+import materia.cad.modeling.Part;
+import materia.machine.component.Dimension;
+import materia.machine.component.PartRecordings;
+import materia.machine.structural.FrameAssembly.SectionBounds;
+
+/** Rectangular (or, with `width == height`, square) hollow structural tube, extruded along
+ * local +Z from z=0 to z=`length`, cross-section centred on the axis.
+ */
+class RectTube implements FrameAssembly.RecordedProfile {
+  public final designation:String;
+  public final description:String;
+
+  public function new(public final width:Float, public final height:Float, public final wall:Float) {
+    if (!(width > 0) || !(height > 0) || !(wall > 0)) throw "Rect tube needs a positive width, height, and wall";
+    if (!(2 * wall < Math.min(width, height))) throw "Rect tube wall is too thick for its section";
+    final size = '${Dimension.format(width)}x${Dimension.format(height)}x${Dimension.format(wall)}';
+    designation = 'RECT-$size';
+    description = 'Rectangular tube $size';
+  }
+
+  public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      length:Float):materia.cad.parametric.Feature {
+    if (!(length > 0)) throw "Rect tube needs a positive length";
+    final outer = b.label(b.boxBetween(-width / 2, width / 2, -height / 2, height / 2, 0, length), "Tube");
+    final w = width / 2 - wall;
+    final h = height / 2 - wall;
+    return b.label(b.cutAll(outer, [b.boxBetween(-w, w, -h, h, -0.1, length + 0.1)], ["Bore"]), "Hollow tube");
+  }
+
+  public function geometry(length:Float):Part return PartRecordings.evaluate(b -> record(b, length));
+
+  /** A closed thin-walled tube (Bredt): 4 Am² t / pm over the wall's mid-line. */
+  public function torsionConstant():Float {
+    final w = width - wall;
+    final h = height - wall;
+    return 4 * (w * h) * (w * h) * wall / (2 * (w + h));
+  }
+
+  public function profileDesignation():String return designation;
+  public function profileDescription():String return description;
+  public function sectionBounds():SectionBounds return {
+    minX: -width / 2,
+    maxX: width / 2,
+    minY: -height / 2,
+    maxY: height / 2
+  };
+}

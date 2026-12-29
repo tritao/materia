@@ -1,5 +1,5 @@
 rootPackage = "sourcing"
-dependencies = ["machinekit-catalog", "materia-project"]
+dependencies = ["materia-machine-catalog", "materia-project"]
 
 [package]
 name = "materia-sourcing"

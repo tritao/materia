@@ -12,8 +12,8 @@ import materia.cad.ui.CadEditorExtension;
 import materia.framing.ui.FramingEditorExtension;
 import hobber.ui.HobberEditorExtension;
 import materia.human.ui.HumanEditorExtension;
-import machinekit.ui.MachineEditorExtension;
-import machinekit.ui.MachineEditorExtension.EnclosureGuardEditorExtension;
+import materia.machine.ui.MachineEditorExtension;
+import materia.machine.ui.MachineEditorExtension.EnclosureGuardEditorExtension;
 import materia.sim.blueprint.ui.AssemblyEditorExtension;
 import materia.sim.ui.SimulationEditorExtension;
 

@@ -1,9 +1,9 @@
 package materia.sim.runtime;
 
 import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
-import machinekit.process.MissionCellAdapters;
-import machinekit.process.SimulatedMobilePower;
-import machinekit.process.perception.LaserProfileSessionProvider;
+import materia.machine.process.MissionCellAdapters;
+import materia.machine.process.SimulatedMobilePower;
+import materia.machine.process.perception.LaserProfileSessionProvider;
 import materia.human.sim.HumanWorkforce.WorkforceWorker;
 import materia.human.sim.WorkerSceneTargets;
 import materia.human.sim.WorkforceSessionProvider;

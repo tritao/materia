@@ -1,0 +1,6 @@
+entry = "ExtrusionFramePreview"
+sourceRoots = ["."]
+dependencies = ["materia-cad", "materia-machine", "materia-machine-document", "materia-machine-extrusion", "materia-project"]
+
+[package]
+name = "materia-machine-extrusion-frame-example"

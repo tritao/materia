@@ -1,0 +1,112 @@
+package materia.machine.pendant.device;
+
+import materia.machine.operator.OperatorProfile;
+import materia.machine.operator.OperatorProfileCodec;
+import materia.machine.operator.PendantCompiler;
+import materia.machine.operator.PendantDisplaySignals;
+import materia.machine.operator.PendantJogDriver;
+import materia.project.LiveDisplay;
+import std.bytes.Bytes;
+import std.thread.Guarded;
+
+/**
+ * One simulated pendant, shared by everything in a scene that shows a part of it (the OLED now, the key LEDs next): the firmware's
+ * own core and the real operator service behind a `VirtualPendant`, fed from the model's joints through the display's bindings.
+ * `acquire` gives every output of one pendant the same device, so a pendant is simulated once however many outputs it has;
+ * each output calls `update` with the frame's time and the first call of a frame does the work.
+ */
+class PendantDevice {
+  /** The 100 PPR wheel, read in quadrature. */
+  static inline final COUNTS_PER_TURN:Int = 400;
+
+  /** The running pendants, dropped with their last user, guarded together with each device's `users` count. */
+  @:processWide("the running pendants, dropped with their last user, guarded")
+  static final shared = Guarded<Map<String, PendantDevice>>([]);
+
+  final pendant:VirtualPendant;
+  final profile:OperatorProfile;
+  final jogs:Array<LiveJog> = [];
+  var users = 0;
+  var updatedAt = -1;
+
+  /** The device for this profile and these bindings, started on first use and shared until every user has released it. */
+  public static function acquire(config:LiveDisplayConfig):PendantDevice {
+    final names = [for (name in config.bindings.keys()) name];
+    std.Comparison.sort(names);
+    final key = config.profile + "|" + [for (name in names) name + "=" + config.bindings.get(name)].join(",");
+    return shared.with(map -> {
+      var device = map.get(key);
+      if (device == null) {
+        device = PendantDevice(key, config);
+        map.set(key, device);
+      }
+      device.users++;
+      device;
+    });
+  }
+
+  function new(final key:String, final config:LiveDisplayConfig) {
+    pendant = VirtualPendant(0);
+    final profile = OperatorProfileCodec.decode(Bytes.ofString(config.profile));
+    this.profile = profile;
+    final compiled = PendantCompiler.compile(profile, [1, 10, 100], 50, 250);
+    pendant.attachController(0, compiled.profile, compiled.reasons, compiled.labels);
+  }
+
+  /** How many pendants are running. */
+  public static function active():Int {
+    return shared.with(map -> {
+      var count = 0;
+      for (_ in map) count++;
+      count;
+    });
+  }
+
+  /** Gives the device up; the last one to do so stops it. */
+  public function release():Void {
+    shared.withVoid(map -> if (--users <= 0) map.remove(key));
+  }
+
+  /**
+   * Runs the pendant up to `nowMs` with the controls as the model's joints are now. The core runs on its own 10 ms timeline up to
+   * there (see `pendant_virtual_tick`), so the link coming up, the labels arriving and the display dimming and blanking happen at
+   * their times whenever this is next called. Calling it again with the same time does nothing.
+   */
+  public function update(nowMs:Int, inputs:LiveInputs):Void {
+    if (nowMs == updatedAt) return;
+    updatedAt = nowMs;
+    final counts = Math.round(inputs.position(config.joint(PendantDisplaySignals.WHEEL)) / 360 * COUNTS_PER_TURN);
+    var keys = 0;
+    final names = PendantDisplaySignals.keys();
+    for (bit in 0...names.length) {
+      if (inputs.pressed(config.joint(names[bit]))) keys |= 1 << bit;
+    }
+    final axis = inputs.detentIndex(config.joint(PendantDisplaySignals.AXIS));
+    final step = inputs.detentIndex(config.joint(PendantDisplaySignals.STEP));
+    final enabled = inputs.pressed(config.joint(PendantDisplaySignals.WHEEL_ENABLE));
+    // The E-stop's head pushed in opens the chain; a model without one leaves it closed.
+    final chainClosed = !inputs.pressed(config.joint(PendantDisplaySignals.ESTOP));
+    pendant.tick(nowMs, counts, axis, step, keys, enabled, chainClosed);
+    // What the controller let through to the host: a jog of one of the profile's axes, which the model binds to a joint (or not).
+    while (true) {
+      final jog = pendant.takeJog();
+      if (jog == null) break;
+      final joint = config.joint(PendantDisplaySignals.jog(profile.axes[jog.axis].id));
+      if (joint != "") jogs.push(LiveJog(joint, jog.distance * PendantJogDriver.UNIT));
+    }
+  }
+
+  /** The jogs since they were last taken, for the model's joints. */
+  public function takeJogs():Array<LiveJog> {
+    return jogs.splice(0, jogs.length);
+  }
+
+  /** The key LEDs, in the order of `PendantDisplaySignals.keys()`: bit n is key n's LED. */
+  public function leds(nowMs:Int):Int return pendant.leds(nowMs);
+
+  public function displayPower(nowMs:Int):Int return pendant.displayPower(nowMs);
+
+  public function checksum(nowMs:Int):Int return pendant.checksum(nowMs);
+
+  public function pixels(nowMs:Int):Bytes return pendant.pixels(nowMs);
+}

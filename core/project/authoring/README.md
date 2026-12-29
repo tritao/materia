@@ -133,7 +133,7 @@ The app and the MCP server open a variant like any other document and save it th
 
 ## Generator projects
 
-A generator declares how to build a scene. See the [linear module](../../../manufacturing/machinekit/examples/linear-module/materia.project.hxon) for variants and the [picking station](../../../manufacturing/machinekit/examples/picking-station/materia.project.hxon) for a UI extension. Rendering the linear module requires the [HG rail reference and HZMotion support models](../../../tools/suppliers/README.md#hzmotion-motor-mounts-and-screw-supports). You can inspect its manifest without downloading supplier models.
+A generator declares how to build a scene. See the [linear module](../../../manufacturing/machine/examples/linear-module/materia.project.hxon) for variants and the [picking station](../../../manufacturing/machine/examples/picking-station/materia.project.hxon) for a UI extension. Rendering the linear module requires the [HG rail reference and HZMotion support models](../../../tools/suppliers/README.md#hzmotion-motor-mounts-and-screw-supports). You can inspect its manifest without downloading supplier models.
 
 ```hcl
 project "Machine" {

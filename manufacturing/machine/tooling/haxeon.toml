@@ -1,0 +1,19 @@
+rootPackage = "materia.machine.tooling"
+dependencies = [
+  "materia-cad",
+  "materia-drawing",
+  "materia-fabrication",
+  "materia-machine",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-design",
+  "materia-machine-standard",
+  "materia-machine-structural",
+  "materia-material",
+  "materia-project",
+  "materia-project-presentation",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-machine-tooling"

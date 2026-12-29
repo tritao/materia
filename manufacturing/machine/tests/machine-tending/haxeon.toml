@@ -1,0 +1,26 @@
+entry = "TendingReach"
+sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.hx", "TendingReachSceneSetup.hx", "TendingReachPoseSelector.hx", "TendingReachSolver.hx", "TendingReachInputs.hx", "TendingCameraView.hx", "TendingPoses.hx", "TendingGeometryCache.hx", "TendingReachSetupChecks.hx", "TendingReachReuse.hx", "TendingReachReuseChecks.hx", "TendingReachPlacementChecks.hx", "TendingReachLayout.hx", "TendingReachCertificate.hx", "TendingReachFirstToolPoses.hx", "TendingReachOtherToolPoses.hx", "TendingReachTransferPaths.hx", "TendingControllers.hx", "TendingBlank.hx", "TendingMission.hx", "TendingCell.hx", "PartTray.hx", "TendingCellTable.hx", "TendingCellRiser.hx", "TendingEndEffectorPreview.hx"]
+sourceRoots = ["."]
+dependencies = [
+  "materia-cad",
+  "materia-cadbridge",
+  "materia-cnc",
+  "materia-collision-native",
+  "materia-machine",
+  "materia-machine-bench-mill-testing",
+  "materia-machine-control",
+  "materia-machine-milling",
+  "materia-machine-pneumatic",
+  "materia-machine-robotics",
+  "materia-machine-structural",
+  "materia-machine-testing",
+  "materia-machine-vision",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-project",
+  "materia-project-presentation",
+  "materia-robot",
+]
+
+[package]
+name = "materia-machine-machine-tending-testing"

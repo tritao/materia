@@ -3174,6 +3174,19 @@
      "doc": "One triangulated body or occurrence fed into `ShadedMeshRenderer`."
     },
     {
+     "name": "ShadedMeshRenderBackend",
+     "kind": "interface",
+     "file": "core/project/src/image/ShadedMeshRenderer.hx",
+     "doc": "Optional accelerated render backend (e.g. headless GPU `SceneRenderer.captureRgba8`).",
+     "fields": [
+      {
+       "name": "renderPng",
+       "kind": "method",
+       "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>"
+      }
+     ]
+    },
+    {
      "name": "ShadedMeshRenderer",
      "kind": "class",
      "file": "core/project/src/image/ShadedMeshRenderer.hx",
@@ -3194,6 +3207,27 @@
        "doc": "Validate and parse a comma-separated list of view names (e.g. `\"front,top,right,iso\"` or `\"quad\"`)."
       },
       {
+       "name": "renderWithBackend",
+       "kind": "method",
+       "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions, ?gpuBackend:ShadedMeshRenderBackend):Result<ShadedRenderResult, String>",
+       "static": true,
+       "doc": "Dispatch a shaded PNG render according to `options.backend` (`\"auto\"` tries `gpuBackend` and\nfalls back to pure-Haxe CPU rasterization; `\"gpu\"` requires `gpuBackend`; `\"cpu\"` forces CPU)."
+      },
+      {
+       "name": "resolvePlan",
+       "kind": "method",
+       "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String>",
+       "static": true,
+       "doc": "Resolve cameras, bounds, section plane, and multi-view panel layout for CPU or GPU backends."
+      },
+      {
+       "name": "compositePanelTiles",
+       "kind": "method",
+       "signature": "(plan:ShadedRenderPlan, tiles:Array<Bytes>):Bytes",
+       "static": true,
+       "doc": "Composite GPU-rendered transparent RGBA8 panel tiles over the studio gradient backdrop,\nadd grid dividers, 5x7 panel labels, and RGB orientation triads, and encode as zlib PNG."
+      },
+      {
        "name": "renderPng",
        "kind": "method",
        "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>",
@@ -3201,6 +3235,99 @@
        "doc": "Render one or more triangulated meshes into a multi-view shaded RGBA PNG image."
       }
      ]
+    },
+    {
+     "name": "ShadedPanelPlan",
+     "kind": "typedef",
+     "file": "core/project/src/image/ShadedMeshRenderer.hx",
+     "fields": [
+      {
+       "name": "h",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "halfU",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "halfV",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "halfW",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "ux",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "uy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "uz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "w",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "wx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "One resolved camera panel inside a multi-view shaded render layout."
     },
     {
      "name": "ShadedRenderOptions",
@@ -3211,6 +3338,12 @@
        "name": "azimuthDeg",
        "kind": "var",
        "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":String",
        "optional": true
       },
       {
@@ -3269,6 +3402,129 @@
       }
      ],
      "doc": "Configuration for `ShadedMeshRenderer.renderPng`."
+    },
+    {
+     "name": "ShadedRenderPlan",
+     "kind": "typedef",
+     "file": "core/project/src/image/ShadedMeshRenderer.hx",
+     "fields": [
+      {
+       "name": "bodyCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "cellH",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "cellW",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "cols",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dark",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "panels",
+       "kind": "var",
+       "signature": ":Array<ShadedPanelPlan>"
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":Null<{axis:Int, keepGreater:Bool, offset:Float, tag:String}>"
+      },
+      {
+       "name": "showAxes",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showEdges",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Resolved scene bounds, cameras, section plane, and layout shared by CPU and GPU backends."
     },
     {
      "name": "ShadedRenderResult",
@@ -10983,438 +11239,6 @@
    ]
   },
   {
-   "name": "materia.sheetmetal",
-   "types": [
-    {
-     "name": "BoundaryOrigin",
-     "kind": "enum",
-     "file": "core/project/src/sheetmetal/BoundaryOrigin.hx",
-     "doc": "Boundary purpose derived from authoring operations, independent of opaque edge identities.",
-     "fields": [
-      {
-       "name": "Authored",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Cut",
-       "kind": "case",
-       "signature": "(owner:String)"
-      },
-      {
-       "name": "Relief",
-       "kind": "case",
-       "signature": "(owner:String)"
-      }
-     ]
-    },
-    {
-     "name": "ProcessCalibrationRecord",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
-     "fields": [
-      {
-       "name": "depthOffset",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dieId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "firstAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "innerRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "lastAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "lot",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "punchId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "ProcessRuleRecord",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
-     "fields": [
-      {
-       "name": "calibration",
-       "kind": "var",
-       "signature": ":Array<ProcessCalibrationRecord>"
-      },
-      {
-       "name": "lot",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "tooling",
-       "kind": "var",
-       "signature": ":ProcessToolingRecord"
-      }
-     ],
-     "doc": "Authored tooling and measurements only; predictions are derived on every rebuild."
-    },
-    {
-     "name": "ProcessToolingRecord",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
-     "fields": [
-      {
-       "name": "dieAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dieId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "punchAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "punchId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "punchRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "shoulderRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "vWidth",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "ProcessToolingRecords",
-     "kind": "class",
-     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
-     "doc": "Contact data has the same validity contract in a material rule and an installed station.",
-     "fields": [
-      {
-       "name": "invalid",
-       "kind": "method",
-       "signature": "(record:ProcessToolingRecord):Null<String>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SheetAttachmentDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "identity",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "span",
-       "kind": "var",
-       "signature": ":SheetSegmentDefinition"
-      }
-     ]
-    },
-    {
-     "name": "SheetBendCutDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":BoundaryOrigin"
-      },
-      {
-       "name": "owner",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "region",
-       "kind": "var",
-       "signature": ":SheetOutlineDefinition"
-      }
-     ]
-    },
-    {
-     "name": "SheetBendDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "angle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cuts",
-       "kind": "var",
-       "signature": ":Array<SheetBendCutDefinition>"
-      },
-      {
-       "name": "edgeA",
-       "kind": "var",
-       "signature": ":SheetAttachmentDefinition"
-      },
-      {
-       "name": "edgeB",
-       "kind": "var",
-       "signature": ":SheetAttachmentDefinition"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "radius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wallA",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "wallB",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ]
-    },
-    {
-     "name": "SheetDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "bends",
-       "kind": "var",
-       "signature": ":Array<SheetBendDefinition>"
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":SheetStockRecord"
-      },
-      {
-       "name": "placement",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "rips",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "version",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "walls",
-       "kind": "var",
-       "signature": ":Array<SheetWallDefinition>"
-      }
-     ],
-     "doc": "Authored sheet graph in millimetres; solids, FK, allowances and process predictions are rebuilt."
-    },
-    {
-     "name": "SheetDefinitions",
-     "kind": "class",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "doc": "One current graph format; callers rebuild native sheet semantics after typed decoding.",
-     "fields": [
-      {
-       "name": "VERSION",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "validateVersion",
-       "kind": "method",
-       "signature": "(value:SheetDefinition):Void",
-       "static": true
-      },
-      {
-       "name": "encode",
-       "kind": "method",
-       "signature": "(value:SheetDefinition):String",
-       "static": true
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(text:String):SheetDefinition",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SheetOutlineDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "identities",
-       "kind": "var",
-       "signature": ":Array<Array<String>>"
-      },
-      {
-       "name": "loops",
-       "kind": "var",
-       "signature": ":Array<Array<SheetSegmentDefinition>>"
-      },
-      {
-       "name": "origins",
-       "kind": "var",
-       "signature": ":Array<Array<BoundaryOrigin>>"
-      }
-     ]
-    },
-    {
-     "name": "SheetPointDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "SheetSegmentDefinition",
-     "kind": "enum",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "Line",
-       "kind": "case",
-       "signature": "(start:SheetPointDefinition, end:SheetPointDefinition)"
-      },
-      {
-       "name": "Arc",
-       "kind": "case",
-       "signature": "(center:SheetPointDefinition, radius:Float, startAngle:Float, sweep:Float)"
-      }
-     ]
-    },
-    {
-     "name": "SheetStockRecord",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetStockRecord.hx",
-     "fields": [
-      {
-       "name": "defaultRadiusRatio",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "grainAngle",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kFactors",
-       "kind": "var",
-       "signature": ":Null<Array<MaterialKFactorRow>>"
-      },
-      {
-       "name": "mechanical",
-       "kind": "var",
-       "signature": ":Null<MaterialMechanical>"
-      },
-      {
-       "name": "minRadiusRatio",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "process",
-       "kind": "var",
-       "signature": ":Null<ProcessRuleRecord>"
-      }
-     ],
-     "doc": "Authored stock parameters shared by feature documents and portable sheet graphs."
-    },
-    {
-     "name": "SheetWallDefinition",
-     "kind": "typedef",
-     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "outline",
-       "kind": "var",
-       "signature": ":SheetOutlineDefinition"
-      }
-     ]
-    }
-   ]
-  },
-  {
    "name": "materia.project.authoring",
    "types": [
     {
@@ -13333,7 +13157,7 @@
      "name": "BlueprintBomDocument",
      "kind": "class",
      "file": "core/project/authoring/src/BlueprintBomDocument.hx",
-     "doc": "Single source of truth for converting an ADR-006 `EvaluatedAssembly` into schema-v1\n`machinekit.bom` entries and JSON documents.\n\nShared by Layer-5 `materia.component.commands.BlueprintAssemblyExport` (desktop app, headless CLI,\nand MCP) and Layer-6 `machinekit.assembly.BlueprintBom` so every exporter emits byte-for-byte\nidentical schema-v1 `machinekit.bom` JSON without pulling Layer-6 `machinekit` into lower layers.",
+     "doc": "Single source of truth for converting an ADR-006 `EvaluatedAssembly` into schema-v1\n`machinekit.bom` entries and JSON documents.\n\nShared by Layer-5 `materia.component.commands.BlueprintAssemblyExport` (desktop app, headless CLI,\nand MCP) and Layer-6 `materia.machine.assembly.BlueprintBom` so every exporter emits byte-for-byte\nidentical schema-v1 `machinekit.bom` JSON without pulling Layer-6 `machinekit` into lower layers.",
      "fields": [
       {
        "name": "normalizeUnit",
@@ -13347,7 +13171,7 @@
        "kind": "method",
        "signature": "(key:String, generatorVersion:Int = 1):String",
        "static": true,
-       "doc": "Canonical `machinekit.bom-revision` SHA-256 fingerprint (matches `machinekit.component.BomRevision`)."
+       "doc": "Canonical `machinekit.bom-revision` SHA-256 fingerprint (matches `materia.machine.component.BomRevision`)."
       },
       {
        "name": "extractEntries",
@@ -13361,7 +13185,7 @@
        "kind": "method",
        "signature": "(machineId:String, evaluated:EvaluatedAssembly, sourceCommit:String, generatedAt:String):Result<{doc:JsonValue, procurementCount:Int}, String>",
        "static": true,
-       "doc": "Build the complete schema-v1 `machinekit.bom` `JsonValue` (including rolled-up `procurement`\nlines) matching `machinekit.assembly.BomDocument` field-for-field."
+       "doc": "Build the complete schema-v1 `machinekit.bom` `JsonValue` (including rolled-up `procurement`\nlines) matching `materia.machine.assembly.BomDocument` field-for-field."
       }
      ]
     },
@@ -16669,7 +16493,7 @@
      "name": "DrawingSourceProvider",
      "kind": "interface",
      "file": "core/project/commands/src/DrawingCommandHandler.hx",
-     "doc": "Host-supplied geometry source bridge for `DrawingCommandHandler`.\nKeeps `projectkit` free of `materia-cad` dependencies while letting MCP, CLI, and app reuse one command handler.",
+     "doc": "Host-supplied geometry source bridge for `DrawingCommandHandler`.\nKeeps `materia-project` free of `materia-cad` dependencies while letting MCP, CLI, and app reuse one command handler.",
      "fields": [
       {
        "name": "resolvePart",
@@ -17864,14 +17688,35 @@
      "name": "AssemblyDrawingMerge",
      "kind": "class",
      "file": "core/project/drawing/src/AssemblyDrawingMerge.hx",
-     "doc": "Shared Layer-2 assembly drawing helpers:\n- merges posed `SceneArtifactPart` streams (with optional radial `explodeFactor`) and BOM counts;\n- projects standard multi-view engineering drawings (`Front`, `Top`, `Right`, `Isometric`) with\ncanonical A3 -> ortho-only A3 -> A2 auto-fit sheet composition.\n\nShared across `materia.project.commands.DrawingCommandHandler`, `materia.component.commands.BlueprintCommandHandler`,\nand `app.blueprint.BlueprintAssemblyExporter` so app, CLI, and MCP drawings stay identical.",
+     "doc": "Shared Layer-2 assembly drawing helpers:\n- merges posed `SceneArtifactPart` streams (optionally exploded by `AssemblyExplodePlanner`) and BOM counts;\n- projects standard multi-view engineering drawings (`Front`, `Top`, `Right`, `Isometric`) with\ncanonical A3 -> ortho-only A3 -> A2 auto-fit sheet composition.\n\nShared across `materia.project.commands.DrawingCommandHandler`, `materia.component.commands.BlueprintCommandHandler`,\nand `app.blueprint.BlueprintAssemblyExporter` so app, CLI, and MCP drawings stay identical.",
      "fields": [
       {
        "name": "mergeSceneParts",
        "kind": "method",
-       "signature": "(title:String, items:Array<MergeAssemblyItem>, explodeFactor:Float = 0.0):MergedAssemblyDrawing",
+       "signature": "(title:String, items:Array<MergeAssemblyItem>, explodeFactor:Float = 0.0, ?explode:AssemblyExplodeOptions, ?occurrenceIds:Array<String>):MergedAssemblyDrawing",
        "static": true,
-       "doc": "Merge posed assembly `SceneArtifactPart` streams (with optional radial `explodeFactor`) and build BOM rows."
+       "doc": "Merge posed assembly `SceneArtifactPart` streams and build BOM rows. `explode` selects a step or mate-axis\nexplosion; without it a positive `explodeFactor` explodes radially. `occurrenceIds`, parallel to `items`, names\nthe parts for explode steps and mate hints; without it they go by component ID."
+      },
+      {
+       "name": "explodeSubjects",
+       "kind": "method",
+       "signature": "(items:Array<MergeAssemblyItem>, ?occurrenceIds:Array<String>):Array<ExplodeSubject>",
+       "static": true,
+       "doc": "The planner's view of merge items: item numbers follow BOM order, anchors are world bounding-box centres."
+      },
+      {
+       "name": "explodeSubject",
+       "kind": "method",
+       "signature": "(occurrenceId:String, componentId:String, itemNumber:String, frame:AssemblyFrame, vertices:Bytes, vertexCount:Int):ExplodeSubject",
+       "static": true,
+       "doc": "One planner subject from a part's local vertex stream (24-byte XYZ doubles) posed by `frame`."
+      },
+      {
+       "name": "attachExplosionTrails",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, specs:Array<DrawingViewSpec>, metresPerUnit:Float, trails:Array<ExplosionTrailSegment>):Void",
+       "static": true,
+       "doc": "Project explosion trails through the same view cameras as the linework. Section views carry none, and a trail\nseen end-on is dropped."
       },
       {
        "name": "attachComponentAnchors",
@@ -17900,6 +17745,105 @@
        "signature": "(raw:String, maxChars:Int):String",
        "static": true,
        "doc": "Truncate a BOM description cleanly to at most `maxChars` Unicode codepoints with `\"...\"`."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyExplodeOptions",
+     "kind": "class",
+     "file": "core/project/drawing/src/AssemblyExplodePlanner.hx",
+     "doc": "Explode settings for one assembly view.",
+     "fields": [
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":ExplodeMode",
+       "final": true
+      },
+      {
+       "name": "factor",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Radial and mate-axis separation, 0 (assembled) to 1."
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Array<ExplodeStep>",
+       "final": true
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": ":Array<MateExplodeHint>",
+       "final": true
+      },
+      {
+       "name": "unitsPerMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Model units in one millimetre, for step distances."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mode:ExplodeMode = ExplodeMode.Radial, factor:Float = 0.0, steps:Array<ExplodeStep> = [], mates:Array<MateExplodeHint> = [], unitsPerMm:Float = 1.0)",
+       "doc": "Explode settings for one assembly view."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyExplodePlan",
+     "kind": "class",
+     "file": "core/project/drawing/src/AssemblyExplodePlanner.hx",
+     "doc": "Exploded frames and translations, in the order of the subjects, and the trails that join them.",
+     "fields": [
+      {
+       "name": "frames",
+       "kind": "var",
+       "signature": ":Array<AssemblyFrame>",
+       "final": true
+      },
+      {
+       "name": "offsets",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "trails",
+       "kind": "var",
+       "signature": ":Array<ExplosionTrailSegment>",
+       "final": true
+      },
+      {
+       "name": "unmatched",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Step targets that name no subject."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(frames:Array<AssemblyFrame>, offsets:Array<Array<Float>>, trails:Array<ExplosionTrailSegment>, unmatched:Array<String>)",
+       "doc": "Exploded frames and translations, in the order of the subjects, and the trails that join them."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyExplodePlanner",
+     "kind": "class",
+     "file": "core/project/drawing/src/AssemblyExplodePlanner.hx",
+     "doc": "Layer-2 math of exploded assembly views. `Steps` applies authored displacements; `MateAxis` slides every mated\npart off its parent along the mate axis (unmated parts separate radially); `Radial` pushes every part away from\nthe mean of the part origins. A mode without its inputs falls back to `Radial`.",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(subjects:Array<ExplodeSubject>, options:AssemblyExplodeOptions):AssemblyExplodePlan",
+       "static": true
       }
      ]
     },
@@ -17987,9 +17931,27 @@
        "optional": true
       },
       {
+       "name": "autoBalloons",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "explosionTrails",
+       "kind": "var",
+       "signature": ":Array<ExplosionTrailSegment>",
+       "optional": true
+      },
+      {
        "name": "features",
        "kind": "var",
        "signature": ":DrawingFeatureMetadata",
+       "optional": true
+      },
+      {
+       "name": "occurrenceAnchors",
+       "kind": "var",
+       "signature": ":Array<AssemblyOccurrenceAnchor>",
        "optional": true
       },
       {
@@ -18006,6 +17968,109 @@
       }
      ],
      "doc": "Optional project metadata, sheet number, analytical circles, and feature metadata for `AssemblyDrawingMerge.composeAutoSheet`."
+    },
+    {
+     "name": "BalloonLayoutArea",
+     "kind": "class",
+     "file": "core/project/drawing/src/DrawingBalloonLayout.hx",
+     "doc": "Where balloons go: around `geometry`, inside `limits`, and clear of every `obstacle`.",
+     "fields": [
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":BalloonRect",
+       "final": true
+      },
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":BalloonRect",
+       "final": true,
+       "doc": "Balloon centres stay at least one radius inside this rectangle."
+      },
+      {
+       "name": "obstacles",
+       "kind": "var",
+       "signature": ":Array<BalloonRect>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(geometry:BalloonRect, limits:BalloonRect, obstacles:Array<BalloonRect> = [])",
+       "doc": "Where balloons go: around `geometry`, inside `limits`, and clear of every `obstacle`."
+      }
+     ]
+    },
+    {
+     "name": "BalloonRect",
+     "kind": "class",
+     "file": "core/project/drawing/src/DrawingBalloonLayout.hx",
+     "doc": "Axis-aligned rectangle in paper millimetres, +Y down.",
+     "fields": [
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, maxX:Float, maxY:Float)",
+       "doc": "Axis-aligned rectangle in paper millimetres, +Y down."
+      }
+     ]
+    },
+    {
+     "name": "BalloonTarget",
+     "kind": "class",
+     "file": "core/project/drawing/src/DrawingBalloonLayout.hx",
+     "doc": "One part a balloon points at, in paper millimetres.",
+     "fields": [
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(item:String, x:Float, y:Float)",
+       "doc": "One part a balloon points at, in paper millimetres."
+      }
+     ]
     },
     {
      "name": "ComposedMechanicalSheet",
@@ -18394,6 +18459,43 @@
      ]
     },
     {
+     "name": "DrawingBalloonLayout",
+     "kind": "class",
+     "file": "core/project/drawing/src/DrawingBalloonLayout.hx",
+     "doc": "Layer-2 perimeter layout of leader balloons. Each balloon takes the side of the part bounds nearest its target,\nkeeps the order of the targets along that side so leaders do not cross, and is relaxed until neighbours are at\nleast `SPACING_RADII` radii apart. A balloon that still has no clear seat takes the nearest free one further out.",
+     "fields": [
+      {
+       "name": "DEFAULT_RADIUS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SPACING_RADII",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STANDOFF_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Clearance between the part bounds and the balloon outline."
+      },
+      {
+       "name": "layout",
+       "kind": "method",
+       "signature": "(targets:Array<BalloonTarget>, area:BalloonLayoutArea, radius:Float = DEFAULT_RADIUS_MM):Array<PlacedBalloon>",
+       "static": true,
+       "doc": "Targets with no free seat anywhere inside the limits are left out of the result."
+      }
+     ]
+    },
+    {
      "name": "DrawingBomRow",
      "kind": "class",
      "file": "core/project/drawing/src/DrawingSvgExporter.hx",
@@ -18430,9 +18532,16 @@
        "final": true
       },
       {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Mass of one unit in kg, already formatted; the column appears when any row has one."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(item:String, partId:String, description:String, quantity:String, material:String = \"\")",
+       "signature": "(item:String, partId:String, description:String, quantity:String, material:String = \"\", massKg:String = \"\")",
        "doc": "One row in a mechanical drawing parts list / bill of materials table."
       }
      ]
@@ -18839,6 +18948,56 @@
        "kind": "method",
        "signature": "(header:BlockHeader, x1:Float = 0.0, y1:Float = 0.0, x2:Float = 0.0, y2:Float = 0.0, offset:Float = 8.0, label:String = \"\")",
        "doc": "Typed schema contract for one paper-space `dim` child block inside `.drawing.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingExplodeStepInput",
+     "kind": "class",
+     "file": "core/project/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Typed schema contract for one `explode_step` child block inside `.drawing.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, occurrence:String = \"\", occurrences:Null<Array<String>>, direction:Null<JsonValue>, distance:Float = 0.0, step:Int = 1)",
+       "doc": "Typed schema contract for one `explode_step` child block inside `.drawing.hxon`."
       }
      ]
     },
@@ -19754,6 +19913,20 @@
        "signature": "(sheet:Sheet, destination:String):Result<Void, String>",
        "static": true,
        "doc": "Serializes and writes an already-composed `materia.drawing.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread)."
+      },
+      {
+       "name": "balloonViewId",
+       "kind": "method",
+       "signature": "(viewIds:Array<String>):Null<String>",
+       "static": true,
+       "doc": "The view perimeter balloons go around: the isometric when there is one."
+      },
+      {
+       "name": "appendPerimeterBalloons",
+       "kind": "method",
+       "signature": "(sheet:Sheet, views:Array<ProjectedDrawingView>, bomRows:Array<DrawingBomRow>, ?reserved:Array<BalloonSpec>):Int",
+       "static": true,
+       "doc": "Balloon every BOM row that has a component anchor in the balloon view, around that view's content and clear of\nother views and of `reserved` balloons. Answers how many found no room."
       }
      ]
     },
@@ -19889,6 +20062,255 @@
      "doc": "Orthographic view inputs use the part's model units; direction points toward the viewer."
     },
     {
+     "name": "ExplodeMode",
+     "kind": "enum",
+     "file": "core/project/drawing/src/AssemblyExplodePlanner.hx",
+     "doc": "How an exploded view displaces its parts.",
+     "fields": [
+      {
+       "name": "Radial",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "MateAxis",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Steps",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "rawValue",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:String):Null<ExplodeMode>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
+      }
+     ]
+    },
+    {
+     "name": "ExplodeStep",
+     "kind": "class",
+     "file": "core/project/drawing/src/AssemblyExplodePlanner.hx",
+     "doc": "One authored displacement of one or more occurrences. `direction` need not be unit length.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Occurrence IDs, or component IDs to move every instance of a component."
+      },
+      {
+       "name": "directionX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "directionY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "directionZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "distanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Sequence index; lower steps move first."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, occurrences:Array<String>, directionX:Float, directionY:Float, directionZ:Float, distanceMm:Float, step:Int = 1)",
+       "doc": "One authored displacement of one or more occurrences. `direction` need not be unit length."
+      }
+     ]
+    },
+    {
+     "name": "ExplodeSubject",
+     "kind": "class",
+     "file": "core/project/drawing/src/AssemblyExplodePlanner.hx",
+     "doc": "One posed part to explode. The anchor is the world point its trail follows, usually the bounding-box centre.",
+     "fields": [
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "itemNumber",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":AssemblyFrame",
+       "final": true
+      },
+      {
+       "name": "anchorX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "anchorY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "anchorZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "World bounds, used to size mate-axis separation."
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(occurrenceId:String, componentId:String, itemNumber:String, frame:AssemblyFrame, anchorX:Float, anchorY:Float, anchorZ:Float, minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float)",
+       "doc": "One posed part to explode. The anchor is the world point its trail follows, usually the bounding-box centre."
+      }
+     ]
+    },
+    {
+     "name": "ExplosionTrailSegment",
+     "kind": "class",
+     "file": "core/project/drawing/src/AssemblyExplodePlanner.hx",
+     "doc": "One straight piece of the path a part takes from its assembled to its exploded position, in model units.",
+     "fields": [
+      {
+       "name": "fromX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fromY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fromZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "toX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "toY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "toZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "itemNumber",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(fromX:Float, fromY:Float, fromZ:Float, toX:Float, toY:Float, toZ:Float, occurrenceId:String, itemNumber:String)",
+       "doc": "One straight piece of the path a part takes from its assembled to its exploded position, in model units."
+      }
+     ]
+    },
+    {
      "name": "HoleCalloutExtractor",
      "kind": "class",
      "file": "core/project/drawing/src/HoleCalloutExtractor.hx",
@@ -19932,6 +20354,57 @@
      ]
     },
     {
+     "name": "MateExplodeHint",
+     "kind": "class",
+     "file": "core/project/drawing/src/AssemblyExplodePlanner.hx",
+     "doc": "The mate that holds one occurrence on its parent, with the joint axis in world axes.",
+     "fields": [
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "parentOccurrenceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axisX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axisY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axisZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Mates between this occurrence and the root of its chain."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(occurrenceId:String, parentOccurrenceId:String, axisX:Float, axisY:Float, axisZ:Float, depth:Int = 1)",
+       "doc": "The mate that holds one occurrence on its parent, with the joint axis in world axes."
+      }
+     ]
+    },
+    {
      "name": "MechanicalDrawingDocument",
      "kind": "class",
      "file": "core/project/drawing/src/MechanicalDrawingDocument.hx",
@@ -19943,6 +20416,13 @@
        "signature": "():Schema",
        "static": true,
        "doc": "Struct-derived HXON schema for `.drawing.hxon` files (supports `HxonAssist` completion & hover)."
+      },
+      {
+       "name": "explodeOptions",
+       "kind": "method",
+       "signature": "(state:MechanicalDrawingState, ?mates:Array<MateExplodeHint>, unitsPerMm:Float = 1.0):AssemblyExplodeOptions",
+       "static": true,
+       "doc": "How to explode the assembly `state` draws, for `AssemblyDrawingMerge.mergeSceneParts`. Mate hints come from the\nassembly; `unitsPerMm` converts step distances to its model units."
       },
       {
        "name": "enabledViews",
@@ -20045,6 +20525,18 @@
        "name": "explode",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "explodeMode",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "explodeStep",
+       "kind": "var",
+       "signature": ":Array<DrawingExplodeStepInput>",
        "final": true
       },
       {
@@ -20218,7 +20710,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, source:String = \"\", explode:Float = 0.0, format:String = \"A3\", portrait:Bool = false, scale:Float = 0.0, sectionAxis:Int = 1, front:Bool = true, top:Bool = true, right:Bool = true, iso:Bool = true, section:Bool = false, hiddenLines:Bool = true, dimensions:Bool = true, centerlines:Bool = true, callouts:Bool = true, bom:Bool = true, autoBalloons:Bool = false, drawnBy:String = \"Materia\", checkedBy:String = \"\", revision:String = \"A\", offset:Array<DrawingOffsetInput>, balloon:Array<DrawingBalloonInput>, gdt:Array<DrawingGdtInput>, surfaceFinish:Array<DrawingSurfaceFinishInput>, datum:Array<DrawingDatumInput>, dim:Array<DrawingDimInput>, assocDim:Array<DrawingAssocDimInput>, diameterDim:Array<DrawingDiameterDimInput>, sectionView:Array<DrawingSectionViewInput>, detail:Array<DrawingDetailInput>)",
+       "signature": "(header:BlockHeader, source:String = \"\", explode:Float = 0.0, explodeMode:String = \"\", explodeStep:Array<DrawingExplodeStepInput>, format:String = \"A3\", portrait:Bool = false, scale:Float = 0.0, sectionAxis:Int = 1, front:Bool = true, top:Bool = true, right:Bool = true, iso:Bool = true, section:Bool = false, hiddenLines:Bool = true, dimensions:Bool = true, centerlines:Bool = true, callouts:Bool = true, bom:Bool = true, autoBalloons:Bool = false, drawnBy:String = \"Materia\", checkedBy:String = \"\", revision:String = \"A\", offset:Array<DrawingOffsetInput>, balloon:Array<DrawingBalloonInput>, gdt:Array<DrawingGdtInput>, surfaceFinish:Array<DrawingSurfaceFinishInput>, datum:Array<DrawingDatumInput>, dim:Array<DrawingDimInput>, assocDim:Array<DrawingAssocDimInput>, diameterDim:Array<DrawingDiameterDimInput>, sectionView:Array<DrawingSectionViewInput>, detail:Array<DrawingDetailInput>)",
        "doc": "Root typed schema contract for `.drawing.hxon` mechanical engineering drawing sheets."
       }
      ]
@@ -20273,6 +20765,18 @@
        "name": "explodeFactor",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "explodeMode",
+       "kind": "var",
+       "signature": ":ExplodeMode",
+       "optional": true
+      },
+      {
+       "name": "explodeSteps",
+       "kind": "var",
+       "signature": ":Array<ExplodeStep>",
+       "optional": true
       },
       {
        "name": "format",
@@ -20488,9 +20992,16 @@
        "final": true
       },
       {
+       "name": "balloonViewId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The view that gets room around it for perimeter balloons."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(sheetId:String = \"M101\", project:String = \"Materia\", title:String = \"\", number:String = \"M101\", format:String = \"A4\", portrait:Bool = false, scale:Null<Float> = null, titleBlock:Null<TitleBlock> = null, details:Null<SheetDetails> = null, revision:Null<DrawingRevision> = null, bomTitle:String = \"PARTS LIST\", bomRows:Null<Array<DrawingBomRow>> = null, showDimensions:Bool = false, showCenterlines:Bool = true, showCallouts:Bool = true)",
+       "signature": "(sheetId:String = \"M101\", project:String = \"Materia\", title:String = \"\", number:String = \"M101\", format:String = \"A4\", portrait:Bool = false, scale:Null<Float> = null, titleBlock:Null<TitleBlock> = null, details:Null<SheetDetails> = null, revision:Null<DrawingRevision> = null, bomTitle:String = \"PARTS LIST\", bomRows:Null<Array<DrawingBomRow>> = null, showDimensions:Bool = false, showCenterlines:Bool = true, showCallouts:Bool = true, balloonViewId:Null<String> = null)",
        "doc": "Options for composing one or more projected mechanical views onto a DrawingKit Sheet."
       }
      ]
@@ -20544,12 +21055,61 @@
        "signature": ":Array<Float>"
       },
       {
+       "name": "explosionTrails",
+       "kind": "var",
+       "signature": ":Array<ExplosionTrailSegment>"
+      },
+      {
        "name": "occurrenceAnchors",
        "kind": "var",
        "signature": ":Array<AssemblyOccurrenceAnchor>"
       }
      ],
      "doc": "Merged world-space assembly geometry, bounding center, and aggregated BOM rows."
+    },
+    {
+     "name": "PlacedBalloon",
+     "kind": "class",
+     "file": "core/project/drawing/src/DrawingBalloonLayout.hx",
+     "doc": "The centre of one placed balloon and the point its leader runs to.",
+     "fields": [
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(item:String, x:Float, y:Float, targetX:Float, targetY:Float)",
+       "doc": "The centre of one placed balloon and the point its leader runs to."
+      }
+     ]
     },
     {
      "name": "ProjectedDrawingView",
@@ -20585,6 +21145,12 @@
        "optional": true
       },
       {
+       "name": "explosionTrails",
+       "kind": "var",
+       "signature": ":Array<ProjectedTrailLine>",
+       "optional": true
+      },
+      {
        "name": "lengthUnit",
        "kind": "var",
        "signature": ":String"
@@ -20603,6 +21169,56 @@
        "name": "viewId",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "ProjectedTrailLine",
+     "kind": "class",
+     "file": "core/project/drawing/src/DrawingProjection.hx",
+     "doc": "One explosion trail projected into view millimetres (+Y up).",
+     "fields": [
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "x2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "itemNumber",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x1:Float, y1:Float, x2:Float, y2:Float, occurrenceId:String, itemNumber:String)",
+       "doc": "One explosion trail projected into view millimetres (+Y up)."
       }
      ]
     },
@@ -20747,6 +21363,12 @@
      "kind": "typedef",
      "file": "core/project/drawing/src/DrawingSvgExporter.hx",
      "fields": [
+      {
+       "name": "balloonMarginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
       {
        "name": "showCallouts",
        "kind": "var",
@@ -21775,6 +22397,12 @@
        "signature": ":Null<WorkerObjectData>"
       },
       {
+       "name": "jobPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The `.job.hxon` a stock simulation cuts; null for other objects and the built-in demo."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -21944,6 +22572,438 @@
       }
      ],
      "doc": "Authored worker content stored on a scene object."
+    }
+   ]
+  },
+  {
+   "name": "materia.sheetmetal",
+   "types": [
+    {
+     "name": "BoundaryOrigin",
+     "kind": "enum",
+     "file": "core/project/src/sheetmetal/BoundaryOrigin.hx",
+     "doc": "Boundary purpose derived from authoring operations, independent of opaque edge identities.",
+     "fields": [
+      {
+       "name": "Authored",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Cut",
+       "kind": "case",
+       "signature": "(owner:String)"
+      },
+      {
+       "name": "Relief",
+       "kind": "case",
+       "signature": "(owner:String)"
+      }
+     ]
+    },
+    {
+     "name": "ProcessCalibrationRecord",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
+     "fields": [
+      {
+       "name": "depthOffset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dieId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "firstAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "innerRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lastAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lot",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "punchId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "ProcessRuleRecord",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
+     "fields": [
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":Array<ProcessCalibrationRecord>"
+      },
+      {
+       "name": "lot",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "tooling",
+       "kind": "var",
+       "signature": ":ProcessToolingRecord"
+      }
+     ],
+     "doc": "Authored tooling and measurements only; predictions are derived on every rebuild."
+    },
+    {
+     "name": "ProcessToolingRecord",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
+     "fields": [
+      {
+       "name": "dieAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dieId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "punchAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "punchId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "punchRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shoulderRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vWidth",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "ProcessToolingRecords",
+     "kind": "class",
+     "file": "core/project/src/sheetmetal/ProcessRuleRecord.hx",
+     "doc": "Contact data has the same validity contract in a material rule and an installed station.",
+     "fields": [
+      {
+       "name": "invalid",
+       "kind": "method",
+       "signature": "(record:ProcessToolingRecord):Null<String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetAttachmentDefinition",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "identity",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":SheetSegmentDefinition"
+      }
+     ]
+    },
+    {
+     "name": "SheetBendCutDefinition",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":BoundaryOrigin"
+      },
+      {
+       "name": "owner",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "region",
+       "kind": "var",
+       "signature": ":SheetOutlineDefinition"
+      }
+     ]
+    },
+    {
+     "name": "SheetBendDefinition",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cuts",
+       "kind": "var",
+       "signature": ":Array<SheetBendCutDefinition>"
+      },
+      {
+       "name": "edgeA",
+       "kind": "var",
+       "signature": ":SheetAttachmentDefinition"
+      },
+      {
+       "name": "edgeB",
+       "kind": "var",
+       "signature": ":SheetAttachmentDefinition"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wallA",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "wallB",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "SheetDefinition",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "bends",
+       "kind": "var",
+       "signature": ":Array<SheetBendDefinition>"
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":SheetStockRecord"
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "rips",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Array<SheetWallDefinition>"
+      }
+     ],
+     "doc": "Authored sheet graph in millimetres; solids, FK, allowances and process predictions are rebuilt."
+    },
+    {
+     "name": "SheetDefinitions",
+     "kind": "class",
+     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
+     "doc": "One current graph format; callers rebuild native sheet semantics after typed decoding.",
+     "fields": [
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "validateVersion",
+       "kind": "method",
+       "signature": "(value:SheetDefinition):Void",
+       "static": true
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(value:SheetDefinition):String",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(text:String):SheetDefinition",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetOutlineDefinition",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "identities",
+       "kind": "var",
+       "signature": ":Array<Array<String>>"
+      },
+      {
+       "name": "loops",
+       "kind": "var",
+       "signature": ":Array<Array<SheetSegmentDefinition>>"
+      },
+      {
+       "name": "origins",
+       "kind": "var",
+       "signature": ":Array<Array<BoundaryOrigin>>"
+      }
+     ]
+    },
+    {
+     "name": "SheetPointDefinition",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SheetSegmentDefinition",
+     "kind": "enum",
+     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "Line",
+       "kind": "case",
+       "signature": "(start:SheetPointDefinition, end:SheetPointDefinition)"
+      },
+      {
+       "name": "Arc",
+       "kind": "case",
+       "signature": "(center:SheetPointDefinition, radius:Float, startAngle:Float, sweep:Float)"
+      }
+     ]
+    },
+    {
+     "name": "SheetStockRecord",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/SheetStockRecord.hx",
+     "fields": [
+      {
+       "name": "defaultRadiusRatio",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "grainAngle",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kFactors",
+       "kind": "var",
+       "signature": ":Null<Array<MaterialKFactorRow>>"
+      },
+      {
+       "name": "mechanical",
+       "kind": "var",
+       "signature": ":Null<MaterialMechanical>"
+      },
+      {
+       "name": "minRadiusRatio",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":Null<ProcessRuleRecord>"
+      }
+     ],
+     "doc": "Authored stock parameters shared by feature documents and portable sheet graphs."
+    },
+    {
+     "name": "SheetWallDefinition",
+     "kind": "typedef",
+     "file": "core/project/src/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "outline",
+       "kind": "var",
+       "signature": ":SheetOutlineDefinition"
+      }
+     ]
     }
    ]
   }

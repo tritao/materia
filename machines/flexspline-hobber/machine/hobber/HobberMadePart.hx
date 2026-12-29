@@ -1,15 +1,15 @@
 package hobber;
 
-import machinekit.component.BoltedFace;
-import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.component.ComponentValues;
-import machinekit.component.EngineeringMetadata;
-import machinekit.component.ExtrusionCollision;
-import machinekit.component.MachineComponent;
-import machinekit.component.ManufacturingRoute;
-import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.Part;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.BoltedFace.PinnedFace;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.EngineeringMetadata;
+import materia.machine.component.ExtrusionCollision;
+import materia.machine.component.MachineComponent;
+import materia.machine.component.ManufacturingRoute;
+import materia.machine.component.PartRecordings;
 
 /** Shared identity and manufacturing lifecycle for the machine's made parts. Each concrete part has its own recipe;
  * geometry, fastener interfaces and routes belong to it. */
@@ -45,7 +45,7 @@ class HobberMadePart extends MachineComponent {
   override public function pinnedFaces():Array<PinnedFace> return [];
   override public function fasteningFaces():Array<BoltedFace> return [];
   public function manufacturingRoute():Null<ManufacturingRoute> return null;
-  public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return [];
+  public function holes():Array<materia.machine.component.ManufacturingRoute.RouteHole> return [];
   /** The stock pieces (no derived holes), for the collision pieces: a recorded part's recorded body. */
   public function pieces():Array<Part> {
     if (!isRecorded()) throw "Concrete made part must declare its stock pieces";

@@ -29,7 +29,7 @@ jobs:
       - name: Check device wire6 generated code
         run: python3 -B -m tools.wire check --config robotics/robot/wire6.json
       - name: Check machinekit operator_link generated code
-        run: python3 -B -m tools.wire check --config manufacturing/machinekit/operator_link.json
+        run: python3 -B -m tools.wire check --config manufacturing/machine/operator_link.json
       - name: Check sensorkit wire generated code
         run: python3 -B -m tools.wire check --config robotics/sensor/wire.json
       - name: Check RKF1 protocol schema lock
@@ -49,12 +49,12 @@ jobs:
       - name: Run machinekit hermetic Python unit tests
         run: |
           set -euo pipefail
-          python3 -B manufacturing/machinekit/tests/test-bom-gate-compare.py
-          python3 -B -m unittest discover -s manufacturing/machinekit/examples/zeroerr-arm -p 'test_cover_regression.py'
-          python3 -B -m unittest discover -s manufacturing/machinekit/examples/zeroerr-arm -p 'test_j2_bench.py'
-          python3 -B -m unittest discover -s manufacturing/machinekit/tests/sheet-router/fem -p 'test_jerk_limits.py'
-          python3 -B -m unittest discover -s manufacturing/machinekit/tests/sheet-router/fem/tests -p 'test_mount_mass.py'
-          python3 -B -c "import sys, unittest; sys.path.insert(0, 'manufacturing/machinekit/tests/bench-mill/fem'); mods = ['test_column_foot_corners', 'test_compliance', 'test_independent_static', 'test_leveling', 'test_mesh_cache', 'test_modal_mass', 'test_modal_motion', 'test_pose_sweep', 'test_resource_guard', 'test_tool_cases']; res = unittest.TextTestRunner(verbosity=1).run(unittest.TestLoader().loadTestsFromNames(mods)); sys.exit(0 if res.wasSuccessful() else 1)"
+          python3 -B manufacturing/machine/tests/test-bom-gate-compare.py
+          python3 -B -m unittest discover -s manufacturing/machine/examples/zeroerr-arm -p 'test_cover_regression.py'
+          python3 -B -m unittest discover -s manufacturing/machine/examples/zeroerr-arm -p 'test_j2_bench.py'
+          python3 -B -m unittest discover -s manufacturing/machine/tests/sheet-router/fem -p 'test_jerk_limits.py'
+          python3 -B -m unittest discover -s manufacturing/machine/tests/sheet-router/fem/tests -p 'test_mount_mass.py'
+          python3 -B -c "import sys, unittest; sys.path.insert(0, 'manufacturing/machine/tests/bench-mill/fem'); mods = ['test_column_foot_corners', 'test_compliance', 'test_independent_static', 'test_leveling', 'test_mesh_cache', 'test_modal_mass', 'test_modal_motion', 'test_pose_sweep', 'test_resource_guard', 'test_tool_cases']; res = unittest.TextTestRunner(verbosity=1).run(unittest.TestLoader().loadTestsFromNames(mods)); sys.exit(0 if res.wasSuccessful() else 1)"
       - name: Run flexspline-hobber budget resume regression
         run: python3 -B machines/flexspline-hobber/tests/hobber/test_budget_resume.py
       - name: Check that made parts are recorded
@@ -107,7 +107,7 @@ jobs:
             cargo clippy --locked --manifest-path "$@" -- \
               -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
           }
-          pendant=manufacturing/machinekit/pendant_firmware/Cargo.toml
+          pendant=manufacturing/machine/pendant_firmware/Cargo.toml
           nucleo=robotics/robot/device_protocol/boards/nucleo-g474re/Cargo.toml
           cargo fmt --manifest-path "$pendant" --all -- --check
           cargo fmt --manifest-path "$nucleo" --all -- --check
@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stock/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'robotics/robot/tools/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematics/native/CMakeLists.txt', 'core/kinematics/native/src/**', 'core/kinematics/native/include/**', 'core/kinematics/native/tests/**', 'core/scene/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'robotics/sensor/**', 'robotics/vision/native/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stock/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'robotics/robot/tools/**', 'manufacturing/machine/pendant_virtual/CMakeLists.txt', 'manufacturing/machine/pendant_virtual/include/**', 'manufacturing/machine/pendant_virtual/src/stub.c', 'manufacturing/machine/pendant_virtual/tests/c_abi.c', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematics/native/CMakeLists.txt', 'core/kinematics/native/src/**', 'core/kinematics/native/include/**', 'core/kinematics/native/tests/**', 'core/scene/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'robotics/sensor/**', 'robotics/vision/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
       # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
@@ -204,7 +204,7 @@ jobs:
       - name: Build and test the virtual pendant's C interface
         run: |
           # Its Rust unit tests run in the rust job; this links the library the editor loads and calls it through its header.
-          cmake -S manufacturing/machinekit/pendant_virtual -B build/ci/pendant -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S manufacturing/machine/pendant_virtual -B build/ci/pendant -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DMK_PENDANT_BUILD_TESTS=ON -DMATERIA_WARNINGS_AS_ERRORS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/pendant --parallel "$(nproc)"
           ctest --test-dir build/ci/pendant --output-on-failure --parallel "$(nproc)"
@@ -371,7 +371,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stock/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/vision/native/**') }}
+          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stock/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'manufacturing/machine/pendant_virtual/CMakeLists.txt', 'manufacturing/machine/pendant_virtual/include/**', 'manufacturing/machine/pendant_virtual/src/stub.c', 'manufacturing/machine/pendant_virtual/tests/c_abi.c', 'robotics/vision/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-core-
       - name: Cache ccache (ASan+UBSan, motion)
@@ -487,7 +487,7 @@ jobs:
       - name: Build and test the virtual pendant's C interface (ASan+UBSan)
         if: matrix.shard == 'core'
         run: |
-          cmake -S manufacturing/machinekit/pendant_virtual -B build/ci-asan/pendant -G Ninja \
+          cmake -S manufacturing/machine/pendant_virtual -B build/ci-asan/pendant -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMK_PENDANT_BUILD_TESTS=ON -DMATERIA_WARNINGS_AS_ERRORS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -940,7 +940,7 @@ jobs:
       - name: Type-check secondary manifests
         run: |
           set -euo pipefail
-          python3 manufacturing/machinekit/examples/reference-arms/asset_location.py
+          python3 manufacturing/machine/examples/reference-arms/asset_location.py
           manifests=(
             aec/arch/benchmarks/haxeon.toml
             aec/arch/examples/haxeon.toml
@@ -956,26 +956,26 @@ jobs:
             machines/flexspline-hobber/haxeon.toml
             machines/flexspline-hobber/haxeon.tools.toml
             manufacturing/gear/studies/tooth-design/haxeon.toml
-            manufacturing/machinekit/tests/bench-mill/haxeon.checks.toml
-            manufacturing/machinekit/examples/cable-harness/haxeon.toml
-            manufacturing/machinekit/examples/dh-gripper/haxeon.checks.toml
-            manufacturing/machinekit/examples/leadshine-servos/haxeon.toml
-            manufacturing/machinekit/examples/linear-module/haxeon.toml
-            manufacturing/machinekit/examples/linear-rail-reference/haxeon.toml
-            manufacturing/machinekit/tests/machine-tending/haxeon.checks.toml
-            manufacturing/machinekit/examples/panel-tooling/haxeon.toml
-            manufacturing/machinekit/examples/pendant/haxeon.toml
-            manufacturing/machinekit/tests/press-brake/haxeon.sheet-simulation.toml
-            manufacturing/machinekit/examples/reference-arms/haxeon.checks.toml
-            manufacturing/machinekit/examples/reference-arms/haxeon.toml
-            manufacturing/machinekit/tests/sheet-router/haxeon.checks.toml
-            manufacturing/machinekit/examples/spindle-drive-study/haxeon.catalog.toml
-            manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
-            manufacturing/machinekit/examples/supplier-fasteners/haxeon.toml
-            manufacturing/machinekit/examples/supplier-racks/haxeon.toml
-            manufacturing/machinekit/examples/tool-service/haxeon.toml
-            manufacturing/machinekit/examples/zeroerr-arm/haxeon.toml
-            manufacturing/machinekit/haxeon.scripts.toml
+            manufacturing/machine/tests/bench-mill/haxeon.checks.toml
+            manufacturing/machine/examples/cable-harness/haxeon.toml
+            manufacturing/machine/examples/dh-gripper/haxeon.checks.toml
+            manufacturing/machine/examples/leadshine-servos/haxeon.toml
+            manufacturing/machine/examples/linear-module/haxeon.toml
+            manufacturing/machine/examples/linear-rail-reference/haxeon.toml
+            manufacturing/machine/tests/machine-tending/haxeon.checks.toml
+            manufacturing/machine/examples/panel-tooling/haxeon.toml
+            manufacturing/machine/examples/pendant/haxeon.toml
+            manufacturing/machine/tests/press-brake/haxeon.sheet-simulation.toml
+            manufacturing/machine/examples/reference-arms/haxeon.checks.toml
+            manufacturing/machine/examples/reference-arms/haxeon.toml
+            manufacturing/machine/tests/sheet-router/haxeon.checks.toml
+            manufacturing/machine/examples/spindle-drive-study/haxeon.catalog.toml
+            manufacturing/machine/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
+            manufacturing/machine/examples/supplier-fasteners/haxeon.toml
+            manufacturing/machine/examples/supplier-racks/haxeon.toml
+            manufacturing/machine/examples/tool-service/haxeon.toml
+            manufacturing/machine/examples/zeroerr-arm/haxeon.toml
+            manufacturing/machine/haxeon.scripts.toml
             robotics/process/tests/laser/haxeon.replay.toml
             robotics/robot/worldd/haxeon.toml
             sim/anim/viewer/haxeon.toml

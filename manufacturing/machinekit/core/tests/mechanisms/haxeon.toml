@@ -1,5 +1,0 @@
-entry = "MechanismBlueprintsTests"
-dependencies = ["machinekit-core", "materia-component"]
-
-[package]
-name = "machinekit-mechanisms-tests"

@@ -69,7 +69,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(result["status"], "inspect_linked_cad")
         self.assertFalse(result["cad_download_verified"])
         self.assertEqual(result["links"]["archive"], ["https://vallder.com/cad.zip?version=1"])
-        self.assertIn("machinekit.structural.TSlotExtrusion", result["candidate_families"])
+        self.assertIn("materia.machine.structural.TSlotExtrusion", result["candidate_families"])
 
 
 if __name__ == "__main__":

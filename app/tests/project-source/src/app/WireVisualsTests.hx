@@ -2,9 +2,9 @@ package app;
 
 import NativeKitScene.NksceneVertexSemantic;
 import app.scene.EditorScene;
-import machinekit.process.foam.WireCuttingStock.WireStock;
-import machinekit.process.foam.WireStockVisuals;
-import machinekit.process.foam.WireVisuals;
+import materia.machine.process.foam.WireCuttingStock.WireStock;
+import materia.machine.process.foam.WireStockVisuals;
+import materia.machine.process.foam.WireVisuals;
 import materia.process.foam.StockSource;
 import materia.process.foam.WireSupplyPlant;
 import materia.process.foam.WireThermalSpec;

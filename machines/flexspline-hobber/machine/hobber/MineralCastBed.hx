@@ -1,7 +1,7 @@
 package hobber;
 
 /** Hobber layout on the shared typed foundation model. */
-class MineralCastBed extends machinekit.structural.MineralFoundation {
+class MineralCastBed extends materia.machine.structural.MineralFoundation {
 
   public static inline final PLINTH_HEIGHT = 800.0;
   public static inline final TABLE_SEAT_HEIGHT = 608.0;
@@ -62,9 +62,9 @@ class MineralCastBed extends machinekit.structural.MineralFoundation {
   // clamps remain on the same finished plane; side/end toe overlap is
   // 11/9.5 mm respectively, with grip qualification still a physical input.
   public static inline final SOURCE_STEEL_COVER_MM = 10.0;
-  public static inline final TRAY_SOCKET_EDGE_INSET = machinekit.enclosure.TraySeat.WIDTH
+  public static inline final TRAY_SOCKET_EDGE_INSET = materia.machine.enclosure.TraySeat.WIDTH
     + MineralCastBed.TRAY_SOCKET_OUTSIDE_DIAMETER / 2 + MineralCastBed.SOURCE_STEEL_COVER_MM;
-  public static inline final TRAY_SOCKET_END_INSET:Float = machinekit.enclosure.TraySeat.WIDTH
+  public static inline final TRAY_SOCKET_END_INSET:Float = materia.machine.enclosure.TraySeat.WIDTH
     + (MineralCastBed.TRAY_SOCKET_TAIL_WIDTH
     > MineralCastBed.TRAY_SOCKET_OUTSIDE_DIAMETER ? MineralCastBed.TRAY_SOCKET_TAIL_WIDTH
     : MineralCastBed.TRAY_SOCKET_OUTSIDE_DIAMETER) / 2 + MineralCastBed.SOURCE_STEEL_COVER_MM;

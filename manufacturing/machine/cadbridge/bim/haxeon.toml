@@ -1,0 +1,13 @@
+rootPackage = "materia.cadbridge.bim"
+dependencies = [
+  "materia-bim-core",
+  "materia-bim-geometry",
+  "materia-cad",
+  "materia-cadbridge-process",
+  "materia-process",
+  "materia-robot-core",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-cadbridge-bim"

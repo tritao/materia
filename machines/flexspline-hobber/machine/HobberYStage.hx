@@ -1,10 +1,10 @@
 import hobber.HobberSkeleton;
 import hobber.HobberYPart;
-import machinekit.assembly.ScrewLinearModule;
-import machinekit.component.ComponentValues;
-import machinekit.design.DesignRequirement;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.assembly.ScrewLinearModule;
+import materia.machine.component.ComponentValues;
+import materia.machine.design.DesignRequirement;
 
 class HobberYStage extends HobberUnit {
   public final yModule:ScrewLinearModule;

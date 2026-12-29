@@ -121,12 +121,12 @@ temporarily widened to a stated finite limit, never switched off.
 |---|---|
 | The axis view | `materia.motion.robot.MotionSystem`, `MotionSystemBlueprint`; `materia.motion.axis.MotionAxis`, `MotionAxisBlueprint`; `materia.motion.AxisTarget` |
 | Resolving followers into axes | `MotionSystemBlueprint.fromRobotModel`, `MotionAxisCouplings` (`expand`, `derived`), `CouplingProjection` |
-| Gantry to axis view | `MachineKitRobotCompiler.compileGantry`, from `machinekit.gantry.Gantry` / `GantrySpec` |
+| Gantry to axis view | `MachineKitRobotCompiler.compileGantry`, from `materia.machine.gantry.Gantry` / `GantrySpec` |
 | Exact XYZ kinematics over an axis view | `materia.motion.robot.AxisKinematics` (used by CNC through `MachineBinding`) |
 | Tool freedom | `materia.motion.path.OrientationPolicy` → `materia.motion.robot.ToolFreedom` → `materia.kinematics.FrameOrientation` |
 | Arms, groups and external axes | `materia.robot.manipulation.KinematicGroup`, `Manipulator`, `ExternalAxes.derive`, `ArmSwivel`; `materia.kinematics.DofDampingTask` |
 | Redundancy along a path | `RedundancyResolver`, `RedundancyParameterization`: `SwivelParameterization`, `ExternalAxesParameterization` |
-| Track as an external axis | `machinekit.gantry.LinearTrack` |
+| Track as an external axis | `materia.machine.gantry.LinearTrack` |
 | Skew groups | `materia.robot.device.DeviceTransmission`, `DeviceLayout.forActuators`, `DeviceBinding`; racking tolerance on the leader's joint limits |
 | Squaring | `materia.motion.robot.HomingCycle`, `HomingAxis`; `materia.robot.runtime.HomingSideControl` |
 | Planning limits | `materia.motion.robot.PlanningLimits`, over `RobotModel.coupledLimits` |

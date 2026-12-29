@@ -1,0 +1,35 @@
+entry = "MillProject"
+sources = ["BenchMill.hx", "BenchMillPreview.hx", "BearingBlock.hx", "BearingBlockJob.hx", "EnclosedBenchMill.hx", "MillProject.hx", "MillFramePreview.hx", "MillCapacityStudy.hx", "MillMotorStudy.hx", "MillMachiningSetup.hx", "BenchMillFrame.hx", "MillCastingDetails.hx", "MillLiftingPattern.hx", "DrillTapLayout.hx", "DrillTapGuides.hx", "DrillTapStudy.hx", "DrillTapTooling.hx", "ReferenceHousing.hx", "DrillTapScene.hx", "DrillTapHousingProgram.hx", "DrillTapProcessPlan.hx", "DrillTapAtc.hx", "MillAxisSizing.hx"]
+sourceRoots = ["."]
+dependencies = [
+  "casting-shop",
+  "materia-cad",
+  "materia-cadbridge",
+  "materia-cam",
+  "materia-cnc",
+  "materia-fabrication",
+  "materia-machine",
+  "materia-machine-control",
+  "materia-machine-cover",
+  "materia-machine-design",
+  "materia-machine-document",
+  "materia-machine-drive",
+  "materia-machine-enclosure",
+  "materia-machine-milling",
+  "materia-machine-pneumatic",
+  "materia-machine-structural",
+  "materia-machine-testing",
+  "materia-machine-tooling",
+  "materia-material",
+  "materia-project",
+  "materia-robot-autonomy",
+  "materia-toolpath",
+  "materia-toolpath-motion",
+]
+
+[package]
+name = "materia-machine-bench-mill-testing"
+
+[lint]
+# casting-shop: calls root-level CastingShopExport and CastingShopRecipe (no package declaration)
+allowUnusedDependencies = ["casting-shop"]

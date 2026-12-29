@@ -1,5 +1,3 @@
-import machinekit.hobbing.Hob;
-import machinekit.hobbing.HobSolid;
 import materia.cad.Shape;
 import materia.cad.cache.DiskStore;
 import materia.cad.cache.OpCache;
@@ -7,6 +5,8 @@ import materia.gear.ConjugateRack;
 import materia.gear.GearSpec;
 import materia.gear.HobDesign;
 import materia.gear.Involute;
+import materia.machine.hobbing.Hob;
+import materia.machine.hobbing.HobSolid;
 import std.bytes.Bytes;
 import std.text.StringBuilder;
 

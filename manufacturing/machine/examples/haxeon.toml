@@ -1,0 +1,15 @@
+entry = "MotorShaftBearingsPreview"
+sources = ["MotorShaftBearings.hx", "MotorShaftBearingsPreview.hx"]
+sourceRoots = ["."]
+dependencies = [
+  "materia-cad",
+  "materia-machine",
+  "materia-machine-catalog",
+  "materia-machine-document",
+  "materia-machine-drive",
+  "materia-machine-structural",
+  "materia-project",
+]
+
+[package]
+name = "materia-machine-motor-shaft-example"

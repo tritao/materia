@@ -1,6 +1,6 @@
-import machinekit.facets.WeldingFacet;
 import machines.testing.configurator.MachineConfiguratorHarness;
 import machines.testing.configurator.MachineConfiguratorHarness.MachineConfiguratorSpec;
+import materia.machine.facets.WeldingFacet;
 import materia.project.authoring.ComponentAssembly;
 import std.expression.Value;
 import std.test.Expect;

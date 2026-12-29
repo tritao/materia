@@ -1,0 +1,128 @@
+package materia.machine.motion;
+
+import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentRecipeSupport;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.Dimension;
+import materia.machine.component.IncludedInPurchase;
+import materia.machine.component.MachineComponent;
+import std.thread.Once;
+
+/** Assumed 4 N m spring-applied shaft brake. The hub and disc rotate with the motor;
+ * front, shell and back sectors attach to its mount. Separate sectors keep their convex
+ * collision hulls clear of the shaft and released disc. Dimensions are mm, delays seconds.
+ * These envelopes, steel mass allocation and ratings are reference values, not vendor data. */
+class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
+  public final sectors:Int;
+  public final depth:Float = 10;
+  public final discThickness:Float = 2;
+  public final releaseClearance:Float = 0.1;
+  public final hubRadius:Float;
+  public final discRadius:Float;
+  public final bodyRadius:Float;
+  static final recipe = Once<ComponentType>();
+
+  public function new(public final bore:Float, public final role:String, public final sector:Int = 0) {
+    if (!(bore > 0) || !Math.isFinite(bore) || (switch role {
+      case "hub" | "disc" | "front" | "shell" | "back": false;
+      default: true;
+    }) || sector < 0 || sector >= sectorCount(bore,
+      role) || ((role == "hub"
+      || role == "disc") && sector != 0)) {
+      throw "Shaft brake needs a positive bore and a valid part role/sector";
+    }
+    super('SHAFT-BRAKE-4NM-$bore-$role-$sector', role == "hub" ? "Assumed spring-applied shaft brake"
+      : "Assumed spring-applied shaft brake " + role, "steel");
+    sectors = sectorCount(bore, role);
+    hubRadius = bore / 2 + 2;
+    discRadius = bore / 2 + 8;
+    bodyRadius = bore / 2 + 16;
+    if (role != "hub") addFacet(IncludedInPurchase(purchaseNumber(bore)));
+    addFacet(materia.machine.component.EngineeringMetadata.assumed(""));
+    final section = sectionGeometry();
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, section.start));
+    addConnector("axis", Axis, AssemblyFrames.axial(0, 0, (section.start + section.end) / 2));
+    addConnector("end", Face, AssemblyFrames.axial(0, 0, section.end));
+  }
+
+  /** Fewest sectors whose convex inner chord clears the actual rotating radius. */
+  public static function sectorCount(bore:Float, role:String):Int {
+    if (role == "hub" || role == "disc") return 1;
+    final rotor = bore / 2 + (role == "shell" ? 8 : 2);
+    final inner = rotor + 1;
+    var count = 3;
+    while (inner * Math.cos(Math.PI / count) <= rotor) {
+      count++;
+      if (count > 64) throw "Shaft brake bore exceeds the convex sector budget";
+    }
+    return count;
+  }
+
+  public static function purchaseNumber(bore:Float):String return 'BRAKE-ASSUMED-4NM-B${Dimension.format(bore)}';
+
+  public function holdingTorque():Float return 4;
+  public function releaseDelaySeconds():Float return 0.05;
+  public function applicationDelaySeconds():Float return 0.03;
+  override public function motorBrakeSpec():Null<MotorBrakeSpec> return role == "shell" && sector == 0 ? this : null;
+
+  public function discStart():Float return (depth - discThickness) / 2;
+  public function discEnd():Float return (depth + discThickness) / 2;
+  override public function hasGeometry():Bool return true;
+  function sectionGeometry():{inner:Float, outer:Float, start:Float, end:Float} {
+    return switch role {
+      case "hub":
+        {inner: bore / 2, outer: hubRadius, start: releaseClearance, end: depth - releaseClearance};
+      case "disc":
+        {inner: hubRadius, outer: discRadius, start: discStart(), end: discEnd()};
+      case "front":
+        {inner: hubRadius + 1, outer: bodyRadius, start: 0, end: discStart() - releaseClearance};
+      case "shell":
+        {
+          inner: discRadius + 1,
+          outer: bodyRadius,
+          start: discStart() - releaseClearance,
+          end: discEnd() + releaseClearance
+        };
+      case "back":
+        {inner: hubRadius + 1, outer: bodyRadius, start: discEnd() + releaseClearance, end: depth};
+      case _:
+        throw "Unknown shaft brake part role";
+    };
+  }
+  /** The ring turned from its section; a sector part turns only its share of the turn, from its first angle. */
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final s = sectionGeometry();
+    final section = materia.cad.parametric.recording.Outline(s.inner, s.start).line(s.outer, s.start).to("outside",
+      s.outer, s.end).line(s.inner, s.end)
+      .close("bore");
+    if (role == "hub" || role == "disc") return b.label(section.turned(b), "Ring");
+    final share = 2 * Math.PI / sectors;
+    return b.label(b.rotate(section.turned(b, null, share), Vector(0, 0, 0), Vector.Z(), sector * share), "Sector");
+  }
+
+  public static function recipeType():ComponentType {
+    return recipe.get(() -> ComponentType("machinekit.motion.shaft-brake-part",
+      [
+        ComponentRecipeSupport.length("bore", 19),
+        ComponentRecipeSupport.choice("role", ["hub", "disc", "front", "shell", "back"], "shell"),
+        ComponentRecipeSupport.count("sector", 0)
+      ],
+      values -> ShaftBrakePart(values.number("bore"), values.token("role"),
+      values.integer("sector"))).numbered(v -> v.token("role") == "hub" ? purchaseNumber(v.number("bore"))
+      : '${purchaseNumber(v.number("bore"))}-${v.token("role").toUpperCase()}-${v.integer("sector")}')
+      .procured(_ -> Buy(null, null, null)).requiring(v -> [
+        materia.machine.component.Procurement.ProcurementCodec.requirement("bore", "mm", null, null, v.number("bore")),
+        materia.machine.component.Procurement.ProcurementCodec.requirement("holdingTorque", "N m", 4)
+      ]));
+  }
+  override public function componentType():Null<ComponentType> return recipeType();
+  override public function values():ComponentValues return ComponentValues().setNumber("bore",
+    bore).setToken("role",
+    role).setInteger("sector",
+    sector).setToken("material",
+    materialSpec());
+}

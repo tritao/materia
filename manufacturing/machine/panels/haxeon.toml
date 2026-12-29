@@ -1,0 +1,5 @@
+rootPackage = "materia.machine.panels"
+dependencies = ["materia-material"]
+
+[package]
+name = "materia-machine-panels"

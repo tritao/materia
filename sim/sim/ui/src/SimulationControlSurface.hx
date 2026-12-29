@@ -92,7 +92,7 @@ interface MachineDocumentSurface {
 
 /**
  * Optional machine-specific process report (e.g. gear hobbing inspection) that plugs into `CncPanel`
- * without coupling `machinekit-ui` to concrete machine packages.
+ * without coupling `materia-machine-ui` to concrete machine packages.
  */
 interface MachineProcessReport {
   /** Sample live session members; return true when this report is active for the current session. */

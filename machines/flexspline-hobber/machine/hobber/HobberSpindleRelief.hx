@@ -1,15 +1,15 @@
 package hobber;
 
-import machinekit.hobbing.HobSpindle;
+import materia.machine.hobbing.HobSpindle;
 
-import machinekit.assembly.PosedParts;
-import machinekit.component.PartRecordings;
-import machinekit.motion.LeadshineServo;
-import machinekit.structural.CastingFeaturePatterns as Patterns;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns as C;
+import materia.machine.assembly.PosedParts;
+import materia.machine.component.PartRecordings;
+import materia.machine.motion.LeadshineServo;
+import materia.machine.structural.CastingFeaturePatterns as Patterns;
 
 /** The relief the bed casting needs under the hob spindle's servo, in the casting's frame (mm). */
 typedef SpindleRelief = {
@@ -67,7 +67,7 @@ class HobberSpindleRelief {
   public static inline final ABOVE_TOP = 10.0;
 
   @:processWide("bounded thread-safe process-wide memo cache")
-  static final cache = machinekit.cache.Memo<Null<SpindleRelief>>("hobber-spindle-reliefs", 8);
+  static final cache = materia.machine.cache.Memo<Null<SpindleRelief>>("hobber-spindle-reliefs", 8);
 
   /** The relief for the servo's clocking `HobSpindle.MOTOR_CLOCKING`, or null if the servo never comes within the running gap of the casting. */
   public static function result(skeleton:HobberSkeleton):Null<SpindleRelief> return of(skeleton,

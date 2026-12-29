@@ -1,5 +1,0 @@
-entry = "Mk2OverlayIntegrityTests"
-dependencies = ["machinekit", "machinekit-core", "materia-cad", "materia-component", "materia-project", "materia-project-authoring"]
-
-[package]
-name = "machinekit-mk2-overlay-integrity-tests"

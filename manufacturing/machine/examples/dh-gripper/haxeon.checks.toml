@@ -1,0 +1,6 @@
+entry = "DhGripperChecksRunner"
+sourceRoots = ["."]
+dependencies = ["materia-cad", "materia-machine", "materia-machine-robotics", "materia-project", "materia-project-presentation"]
+
+[package]
+name = "materia-machine-dh-gripper-checks"

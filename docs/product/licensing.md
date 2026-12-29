@@ -16,7 +16,7 @@ Where this page and a `LICENSE` file disagree, the `LICENSE` file wins.
 |---|---|
 | Code in this repository and in Haxeon (compiler, runtime, packages) | [Apache-2.0](../../LICENSE) |
 | NativeKit (windows, input, GPU, audio), a Haxeon submodule | Apache-2.0 |
-| Machine designs in `manufacturing/machinekit/examples/` and their generated outputs (BOMs, cut lists, drawings, weld sequences) | Apache-2.0, the same as the code |
+| Machine designs in `manufacturing/machine/examples/` and their generated outputs (BOMs, cut lists, drawings, weld sequences) | Apache-2.0, the same as the code |
 | Documentation in `docs/` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Apache-2.0 lets you use, change and sell what you build with Materia,

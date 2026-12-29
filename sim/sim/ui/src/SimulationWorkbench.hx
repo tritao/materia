@@ -20,7 +20,7 @@ import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
-import machinekit.process.perception.LaserProfileSessionProvider;
+import materia.machine.process.perception.LaserProfileSessionProvider;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.RobotMotionSessionProvider;
 import materia.process.session.SessionMembers;

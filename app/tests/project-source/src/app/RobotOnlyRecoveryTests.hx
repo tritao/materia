@@ -2,8 +2,8 @@ package app;
 
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import machinekit.robotics.CobotClass;
 import materia.cnc.controller.RobotCellAlarm;
+import materia.machine.robotics.CobotClass;
 import materia.robot.world.RobotWorld;
 
 /** Local safety recovery must not invent a CNC reset wire in a robot-only project. */

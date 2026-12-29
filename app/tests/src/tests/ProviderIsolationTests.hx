@@ -1,16 +1,16 @@
 package tests;
 
-import machinekit.assembly.MachineAssembly;
-import machinekit.component.ComponentRegistry;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.MachineKitComponents;
-import machinekit.document.MachineAssemblyDocuments;
-import machinekit.document.MachineKitRecipes;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.parametric.Document as CadDocument;
 import materia.cad.parametric.DocumentCodec;
 import materia.cad.parametric.InstanceElement;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.component.ComponentRegistry;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.MachineKitComponents;
+import materia.machine.document.MachineAssemblyDocuments;
+import materia.machine.document.MachineKitRecipes;
 import supplier.Shim;
 
 private typedef Provider = {type:ComponentType, registry:ComponentRegistry, depth:Float, connector:String};

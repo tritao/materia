@@ -11,7 +11,7 @@ import std.schema.Schema;
 import std.test.Expect;
 
 final mixed = Embed.text("../../../../../examples.project.hxon");
-final generator = Embed.text("../../../../../manufacturing/machinekit/examples/linear-module/materia.project.hxon");
+final generator = Embed.text("../../../../../manufacturing/machine/examples/linear-module/materia.project.hxon");
 
 function build(project:ProjectModel):ProjectGenerator {
   return switch project.content {
@@ -132,7 +132,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
 @:test function generatorMetadataOnly():Void {
   scoped var temp = TempDir.create().unwrap();
   final path = temp.path.join("materia.project.hxon");
-  final recipe = Embed.text("../../../../../manufacturing/machinekit/examples/materia.project.hxon");
+  final recipe = Embed.text("../../../../../manufacturing/machine/examples/materia.project.hxon");
   Files.writeText(path, recipe).unwrap();
   rejects(ProjectFiles.setRoot(path, recipe, "a1"), "Expected a document project");
   final opened = ProjectFiles.open(path).unwrap();
@@ -160,7 +160,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
 }
 
 @:test function generatorOptions():Void {
-  final frame = Embed.text("../../../../../manufacturing/machinekit/examples/extrusion-frame/materia.project.hxon");
+  final frame = Embed.text("../../../../../manufacturing/machine/examples/extrusion-frame/materia.project.hxon");
   final entry = build(ProjectReader.parse("frame.project.hxon", frame).unwrap()).entrypoints[0];
   Expect.that(entry.cache);
   final project = ProjectReader.parseGenerator(generator).unwrap();

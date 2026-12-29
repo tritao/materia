@@ -1,7 +1,7 @@
 package machines.web;
 
-import machinekit.blueprints.MachineKitBlueprints;
 import materia.component.ComponentRegistry;
+import materia.machine.blueprints.MachineKitBlueprints;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ProjectReader;
 import materia.project.authoring.PurePartComponent;

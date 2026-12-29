@@ -60,7 +60,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import machinekit.ui.ExtrusionBrowser;
+import materia.machine.ui.ExtrusionBrowser;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.sim.runtime.SimulationRuntime;

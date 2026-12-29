@@ -1,10 +1,10 @@
 package app;
 
 import app.scene.EditorScene;
-import machinekit.process.foam.WireCuttingStock;
-import machinekit.process.foam.WireCuttingStock.WireStockPose;
-import machinekit.process.foam.WireOffcutPhysics;
-import machinekit.process.foam.WireStockVisuals;
+import materia.machine.process.foam.WireCuttingStock;
+import materia.machine.process.foam.WireCuttingStock.WireStockPose;
+import materia.machine.process.foam.WireOffcutPhysics;
+import materia.machine.process.foam.WireStockVisuals;
 import materia.process.foam.WireCutJob;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;

@@ -1,11 +1,11 @@
 import hobber.HobberComponents;
 import hobber.HobberSkeleton;
 import hobber.MineralCastBed;
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.PosedParts;
-import machinekit.structural.LevelingFoot;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.Part;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.assembly.PosedParts;
+import materia.machine.structural.LevelingFoot;
 /** Verify the load-bearing roof, wrench access and plate extraction using exact solids. */
 class HobberFootChecks {
   public static function run():Void {
@@ -44,7 +44,8 @@ class HobberFootChecks {
       return v;
     }
     function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):Part
-      return machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2,
+      return materia.machine.component.PartRecordings.evaluate(b -> b.boxBetween(x - w / 2, x + w / 2, y - d / 2,
+        y + d / 2,
         z, z + h));
     {
       defer {

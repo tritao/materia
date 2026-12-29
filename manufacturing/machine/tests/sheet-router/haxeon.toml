@@ -1,0 +1,22 @@
+entry = "SheetRouterPreview"
+sources = ["SheetRouter.hx", "SheetRouterSpec.hx", "SheetRouterPreview.hx", "SheetRouterAtcCover.hx", "SheetRouterServiceTable.hx", "SheetValveServiceStand.hx"]
+sourceRoots = ["."]
+dependencies = [
+  "materia-cad",
+  "materia-machine",
+  "materia-machine-control",
+  "materia-machine-drive",
+  "materia-machine-gantry",
+  "materia-machine-hmi",
+  "materia-machine-pneumatic",
+  "materia-machine-routing",
+  "materia-machine-structural",
+  "materia-machine-welding",
+  "materia-material",
+  "materia-motion-robot",
+  "materia-project",
+  "materia-toolpath",
+]
+
+[package]
+name = "materia-machine-sheet-router-testing"

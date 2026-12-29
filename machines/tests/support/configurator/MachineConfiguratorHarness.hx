@@ -1,7 +1,7 @@
 package machines.testing.configurator;
 
 import materia.component.ComponentRegistry;
-import machinekit.blueprints.MachineKitBlueprints;
+import materia.machine.blueprints.MachineKitBlueprints;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ComponentAssembly.BomLine;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;

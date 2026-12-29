@@ -1,11 +1,11 @@
 package materia.sim.runtime;
 
-import machinekit.process.BeltVisuals;
-import machinekit.process.CableChainVisuals;
-import machinekit.process.foam.WireCutSessionProvider;
-import machinekit.process.pressbrake.SheetStockPresentation;
-import machinekit.process.pressbrake.SheetStockSessionProvider;
-import machinekit.process.pressbrake.SimulatedSheetStock;
+import materia.machine.process.BeltVisuals;
+import materia.machine.process.CableChainVisuals;
+import materia.machine.process.foam.WireCutSessionProvider;
+import materia.machine.process.pressbrake.SheetStockPresentation;
+import materia.machine.process.pressbrake.SheetStockSessionProvider;
+import materia.machine.process.pressbrake.SimulatedSheetStock;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionCapabilities.SessionPhysicsPresentation;
 import materia.process.session.SessionMember;

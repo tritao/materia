@@ -1,0 +1,7 @@
+entry = "BoxMoldPreview"
+sourceRoots = ["."]
+outputDir = "build/runner"
+dependencies = ["materia-drawing", "materia-machine", "materia-machine-structural", "materia-machine-tooling"]
+
+[package]
+name = "materia-machine-box-mold-example"

@@ -1,0 +1,239 @@
+package materia.machine.motion;
+
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.machine.catalog.Catalog;
+import materia.machine.catalog.CatalogMetadata.Conformance;
+import materia.machine.catalog.CatalogMetadata.DimensionKind;
+import materia.machine.component.Bom;
+import materia.machine.component.MachineComponent;
+import materia.machine.motion.LinearRailProfile.LinearRailProfileSpec;
+import materia.machine.motion.LinearRailProfile.LinearRailRating;
+import materia.machine.motion.MiniatureRailCatalog.MiniatureCarriageBlock;
+import std.collections.ReadonlyArray;
+import std.thread.Once;
+
+/** Catalog-backed profile-rail guide assembly. This is an alternative to the round-rod
+ * `LinearGuideSystem`: the rail is fixed and one or more blocks travel along its axis. Rows are
+ * keyed by carriage designation; each names its rail, the tables it comes from, and the load
+ * ratings published for it. */
+class LinearRailSystem {
+  static final table = Once<Catalog<LinearRailProfileSpec>>();
+
+  public static inline final HIWIN_MG =
+    "https://damencnc.com/userdata/file/3455-3_HIWIN_MGN_and_MGW_Product_Catalog_2023.pdf";
+  public static inline final HIWIN_2008 =
+    "https://www.lm76.com/Hiwin%20Linear%20Guideway%20Catalog_G99TE13-0809_opt.pdf";
+  public static inline final HIWIN_2024 = "https://www.hiwin.com/wp-content/uploads/HIWIN-Linear-Guideway-Catalog.pdf";
+
+  static final HG_TABLE_FIELDS:ReadonlyArray<String> = [
+    "railWidth",
+    "railHeight",
+    "blockWidth",
+    "blockHeight",
+    "blockLength",
+    "blockHoleSpacingAlong",
+    "blockHoleSpacingAcross",
+    "blockMountThread",
+    "railHolePitch",
+    "railEndMargin",
+    "railMountScrew",
+    "railBore",
+    "blockMassKg",
+    "railMassKgPerMetre",
+    "ratings"
+  ];
+
+  static final MG_TABLE_FIELDS:ReadonlyArray<String> = [
+    "railWidth",
+    "railHeight",
+    "blockWidth",
+    "blockHeight",
+    "blockLength",
+    "blockHoleSpacingAlong",
+    "blockHoleSpacingAcross",
+    "blockMountThread",
+    "blockMountThreadDepth",
+    "railHolePitch",
+    "railMountScrew",
+    "railBore",
+    "blockMassKg",
+    "railMassKgPerMetre",
+    "ratings"
+  ];
+
+  public final rail:LinearRail;
+  public final blocks:Array<LinearRailBlock>;
+  public final travelMin:Float;
+  public final travelMax:Float;
+  public final stroke:Float;
+
+  static function hiwinMg(row:MiniatureCarriageBlock):LinearRailRating return {
+    source: "HIWIN MG catalogue 2023",
+    reference: HIWIN_MG,
+    dynamicLoad: row.dynamicLoad,
+    staticLoad: row.staticLoad,
+    lifeBasisKm: 50,
+    rollMoment: row.rollMoment,
+    pitchMoment: row.pitchMoment,
+    yawMoment: row.yawMoment,
+    original: true
+  };
+
+  /**
+   * HIWIN's own figures where we have them, after the Vallder rating that sizing uses: Vallder (and the HG clones
+   * reviewed with it) reproduce the 2008 edition, which the 2024 edition raises by 30 to 50 %.
+   */
+  static function hiwinRatings(designation:String):Array<LinearRailRating> {
+    function edition(source:String, reference:String, c:Float, c0:Float):LinearRailRating return {
+      source: source,
+      reference: reference,
+      dynamicLoad: c,
+      staticLoad: c0,
+      lifeBasisKm: 50,
+      original: true
+    };
+    function both(c2008:Float, c02008:Float, c2024:Float, c02024:Float):Array<LinearRailRating> return [
+      edition("HIWIN G99TE13-0809", HIWIN_2008, c2008, c02008),
+      edition("HIWIN G99TE24-2410", HIWIN_2024, c2024, c02024)
+    ];
+    return switch designation {
+      case "HGH15CA", "HGW15CC":
+        both(11380, 16970, 14700, 23470);
+      case "HGH20CA":
+        both(17750, 27760, 27100, 36680);
+      case "HGH25CA", "HGW25CC":
+        both(26480, 36490, 34900, 52820);
+      case _:
+        [];
+    };
+  }
+
+  static function rows():Array<LinearRailProfileSpec> {
+    final result = MiniatureRailCatalog.builtIn().profiles(hiwinMg);
+    for (model in HgReferenceData.blocks()) {
+      final spec = HgReferenceData.carriage(model);
+      final updated:LinearRailProfileSpec = {
+        designation: spec.designation,
+        rail: spec.rail,
+        family: spec.family,
+        railWidth: spec.railWidth,
+        railHeight: spec.railHeight,
+        blockWidth: spec.blockWidth,
+        blockHeight: spec.blockHeight,
+        blockLength: spec.blockLength,
+        blockHoleSpacingAlong: spec.blockHoleSpacingAlong,
+        blockHoleSpacingAcross: spec.blockHoleSpacingAcross,
+        blockMountThread: spec.blockMountThread,
+        blockMountThreadDepth: spec.blockMountThreadDepth,
+        railHolePitch: spec.railHolePitch,
+        railEndMargin: spec.railEndMargin,
+        railMountScrew: spec.railMountScrew,
+        railBore: spec.railBore,
+        blockMassKg: spec.blockMassKg,
+        railMassKgPerMetre: spec.railMassKgPerMetre,
+        ratings: spec.ratings.concat(hiwinRatings(model)),
+        preloadTarget: model == "HGH25CA" ? "Z1 target, assumed; verify supplier preload and friction"
+          : spec.preloadTarget
+      };
+      result.push(updated);
+    }
+    return result;
+  }
+
+  /** Profile-rail carriages and their rails: HIWIN MGN miniature guides and the HG family. */
+  public static function catalog():Catalog<LinearRailProfileSpec> {
+    return table.get(() -> Catalog("linear rail profile",
+      spec -> spec.designation, rows(), spec -> spec.designation.startsWith("MGN") ? ({
+        source: "HIWIN MGN/MGW catalogue: " + HIWIN_MG,
+        standard: null,
+        standardEdition: null,
+        dimensionKind: Nominal,
+        conformance: NominalEnvelope,
+        // Every field checked against the 2023 catalogue on 2026-10-22.
+        verifiedFields: MG_TABLE_FIELDS.copy()
+      }) : ({
+        source: "Vallder HG tables ("
+          + spec.ratings[0].reference + ", https://vallder.com/product/hgr-linear-guideways/)",
+        sources: ["Pinned HIWIN reference CAD (tools/suppliers/hg-reference.json)"],
+        standard: null,
+        standardEdition: null,
+        dimensionKind: Nominal,
+        conformance: NominalEnvelope,
+        // tools/suppliers/hg.py emits every one of these from the reviewed table rows.
+        verifiedFields: HG_TABLE_FIELDS.copy()
+      })));
+  }
+
+  /** The rating sizing uses: the first one listed, the purchase source's. */
+  public static function rating(spec:LinearRailProfileSpec):LinearRailRating return spec.ratings[0];
+
+  /** Construct a rail and one or more matching blocks from a catalog designation. */
+  public static function forProfile(designation:String,
+      railLength:Float, blockCount:Int = 1):LinearRailSystem return LinearRailSystem(catalog().get(designation),
+    railLength,
+    blockCount);
+
+  public function new(public final spec:LinearRailProfileSpec, public final railLength:Float,
+      public final blockCount:Int = 1) {
+    if (blockCount < 1) throw "Linear rail guide needs at least one block";
+    if (!(railLength > spec.railEndMargin
+      * 2 + spec.blockLength)) {
+      throw "Linear rail length must leave room for a block and both end margins";
+    }
+    travelMin = spec.railEndMargin + spec.blockLength / 2;
+    travelMax = railLength - spec.railEndMargin - spec.blockLength / 2;
+    stroke = travelMax - travelMin;
+    if (!(stroke > 0)) throw "Linear rail guide needs a positive stroke";
+    for (i in 0...blockCount) {
+      if (travelMin + i * spec.blockLength
+        > travelMax + 1e-9) {
+        throw "Linear rail is too short for the requested blocks";
+      }
+    }
+    rail = LinearRail.metric(spec.designation, railLength);
+    blocks = [for (_ in 0...blockCount) LinearRailBlock.metric(spec.designation)];
+  }
+
+  function initialTravel(index:Int):Float return travelMin + index * spec.blockLength;
+
+  /** Build a kinematic guide model with one prismatic joint per block. Joint coordinates are
+   * measured from the rail's axis connector and constrained to the usable stroke. */
+  public function assembly():AssemblyModel {
+    final model = AssemblyModel();
+    rail.addTo(model, "rail");
+    for (i in 0...blocks.length) {
+      final id = 'block${i + 1}';
+      blocks[i].addTo(model, id);
+      model.mateOnAxis('$id-slide',
+        "prismatic",
+        {occurrence: "rail", connector: "axis"},
+        {occurrence: id, connector: "rail"},
+        AssemblyVector(0, 1, 0),
+        initialTravel(i),
+        {lower: travelMin, upper: travelMax, velocity: null, effort: null});
+    }
+    return model;
+  }
+
+  /** Move one block to a distance along the rail. */
+  public function setTravel(state:AssemblyState, travel:Float, blockIndex:Int = 0):Void {
+    if (blockIndex < 0 || blockIndex >= blockCount) throw "Linear rail block index is out of range";
+    state.setJoint('block${blockIndex + 1}-slide', travel);
+  }
+
+  public function bom():Bom {
+    final result = Bom();
+    result.addComponent(rail);
+    for (block in blocks) result.addComponent(block);
+    return result;
+  }
+
+  /** Components and stable instance ids for geometry exporters. */
+  public function components():Array<{id:String, component:MachineComponent}> {
+    final result:Array<{id:String, component:MachineComponent}> = [{id: "rail", component: rail}];
+    for (i in 0...blocks.length) result.push({id: 'block${i + 1}', component: blocks[i]});
+    return result;
+  }
+}

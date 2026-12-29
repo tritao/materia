@@ -1,0 +1,5 @@
+rootPackage = "materia.machine.control"
+dependencies = ["materia-cad", "materia-machine-component", "materia-machine-power", "materia-project"]
+
+[package]
+name = "materia-machine-control"

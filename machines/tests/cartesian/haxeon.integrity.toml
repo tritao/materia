@@ -1,7 +1,7 @@
 entry = "CartesianIntegrityTests"
 sourceRoots = ["integrity/src"]
 outputDir = "integrity/build"
-dependencies = ["machinekit-core", "machines-tests-integrity"]
+dependencies = ["machines-tests-integrity", "materia-machine-core"]
 
 [package]
 name = "machines-cartesian-integrity-tests"

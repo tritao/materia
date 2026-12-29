@@ -1,6 +1,6 @@
 package tests;
 
-import machinekit.process.preview.KinematicPreview;
+import materia.machine.process.preview.KinematicPreview;
 import materia.motion.MotionOptions;
 import materia.motion.program.Blend;
 import materia.motion.program.MotionOp;

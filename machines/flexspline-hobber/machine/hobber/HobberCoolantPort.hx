@@ -1,13 +1,13 @@
 package hobber;
 
-import machinekit.component.BoltedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentParameter;
-import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.Vector;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentParameter;
+import materia.machine.component.ComponentRecipeSupport as P;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
 import std.thread.Once;
 
 /**

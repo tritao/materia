@@ -1,10 +1,10 @@
 entry = "ToolpathMotionTests"
 dependencies = [
-  "cadbridge",
-  "machinekit-gantry",
-  "machinekit-motion",
+  "materia-cadbridge",
   "materia-cam",
   "materia-cnc",
+  "materia-machine-gantry",
+  "materia-machine-motion",
   "materia-motion-testing",
   "materia-robot",
   "materia-spatial",

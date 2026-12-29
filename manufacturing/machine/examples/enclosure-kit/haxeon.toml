@@ -1,0 +1,6 @@
+entry = "EnclosureKitPreview"
+sourceRoots = ["."]
+dependencies = ["materia-machine", "materia-machine-enclosure"]
+
+[package]
+name = "materia-machine-enclosure-kit-example"

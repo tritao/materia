@@ -3,9 +3,9 @@ package materia.sim.runtime;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import RobotKitRuntime;
-import cadbridge.AssemblySimulationBridge;
+import materia.cadbridge.AssemblySimulationBridge;
 import materia.sim.blueprint.BlueprintSimulationBridge;
-import machinekit.process.SimulationContactSurfaces;
+import materia.machine.process.SimulationContactSurfaces;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
@@ -129,7 +129,7 @@ class AssemblyRobotBuilder {
 
   /** Canonical connector-to-link frame construction, shared by simulation and
    * model-only kinematic checks. It constructs no runtime or physics world. */
-  public static function mountModelFrame(converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
+  public static function mountModelFrame(converted:materia.cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
       assembly:AssemblyDefinition,
       scale:Float,
       name:String,
@@ -151,9 +151,9 @@ class AssemblyRobotBuilder {
       session:SimulationProjectHost,
       assembly:AssemblyDefinition,
       ?control:SceneArtifactCellController,
-      ?floating:cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
+      ?floating:materia.cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
       ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord):{
-        converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
+        converted:materia.cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
         warnings:Array<String>,
         unowned:Map<String, Bool>,
         sceneParts:Map<String, SceneObjectData>,
@@ -246,7 +246,7 @@ class AssemblyRobotBuilder {
     ?control:SceneArtifactCellController,
     ?restContactGroup:Int64,
     ?virtualNutrunner:Bool,
-    ?floating:cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
+    ?floating:materia.cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
     ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord}):AssemblyRobot {
     final supportsClosures = options.supportsClosures;
     final revision = options.revision;

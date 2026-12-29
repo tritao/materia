@@ -328,7 +328,7 @@ appear only as sources in docs.
 
 ## Reference numbers (assumed until checked against a datasheet or a measurement)
 
-The [spindle drive requirements study](../../../machinekit/examples/spindle-drive-study/README.md) expands
+The [spindle drive requirements study](../../../machine/examples/spindle-drive-study/README.md) expands
 these references into a provisional 1 µm tangential control-error allocation,
 timing/encoder requirements and 3000/8000 rpm calculations. It compares vector
 and servo B drives while retaining HB-D1/HB-D2. The bounds require measurement;
@@ -452,7 +452,7 @@ r 30 mm. HB7 and HB11 must show this.
     runout/NRRO, interpolation, low-speed ripple/cogging, drag, stiffness, inertia,
     torque constants, clamp holding torque and thermal values must be explicitly
     `Assumed` and listed, never inferred from those two positioning figures.
-    Reference [STRAIN_WAVE_RESEARCH.md — Suppliers and prices](../../../machinekit/STRAIN_WAVE_RESEARCH.md#suppliers-and-prices-collected-2026-10-19)
+    Reference [STRAIN_WAVE_RESEARCH.md — Suppliers and prices](../../../machine/STRAIN_WAVE_RESEARCH.md#suppliers-and-prices-collected-2026-10-19)
     for the purchase specification, candidates and prices. Follow HB-D10: no vendor
     names in code identifiers; use a generic seed id plus that document reference.
     Vendor/model strings may appear only in recipe data/descriptions if permitted
@@ -597,7 +597,7 @@ r 30 mm. HB7 and HB11 must show this.
   measure runout, accuracy and speed ripple at 15 rpm on a small bench (first
   piece of the end-of-line bench); enter `Measured` values into the bought form.
   HIWIN remains the reference candidate. See
-  [STRAIN_WAVE_RESEARCH.md](../../../machinekit/STRAIN_WAVE_RESEARCH.md#suppliers-and-prices-collected-2026-10-19)
+  [STRAIN_WAVE_RESEARCH.md](../../../machine/STRAIN_WAVE_RESEARCH.md#suppliers-and-prices-collected-2026-10-19)
   for the purchase specification, suppliers and price assumptions.
 
 - [ ] Deferred lifting design: replace the current lifting insert blocks with recessed,
@@ -1065,7 +1065,7 @@ LD_LIBRARY_PATH="$PWD/build/flexspline-hb3/native:$PWD/haxeon/out/sdk/bin:$PWD/h
 
 ### HB5 machine parts (2026-10-17)
 
-- Added `machinekit.motion.TorqueMotor`, `AngularContactBearing`,
+- Added `materia.machine.motion.TorqueMotor`, `AngularContactBearing`,
   `CrossedRollerBearing`, `RotaryEncoderRing`, plus reusable `PrecisionPart` and
   `PrecisionErrors` support. Motors/encoders use the existing typed `MotorDrive`
   and `EncoderPart` interfaces. Motor curves, winding, inertia, pole count/cogging,

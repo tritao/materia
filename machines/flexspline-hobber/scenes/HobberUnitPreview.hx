@@ -1,4 +1,4 @@
-import machinekit.assembly.AssemblyPreview;
+import materia.machine.assembly.AssemblyPreview;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

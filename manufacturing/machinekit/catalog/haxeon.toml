@@ -1,5 +1,0 @@
-rootPackage = "machinekit"
-dependencies = ["haxeon-schema", "materia-cad", "materia-project"]
-
-[package]
-name = "machinekit-catalog"

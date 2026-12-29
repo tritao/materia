@@ -1,5 +1,0 @@
-entry = "GantryWelderSplitTests"
-dependencies = ["machinekit-core", "materia-component", "materia-project-authoring"]
-
-[package]
-name = "machinekit-gantry-welder-split-tests"

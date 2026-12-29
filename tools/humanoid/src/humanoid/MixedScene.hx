@@ -1,9 +1,9 @@
 package humanoid;
 
 import RobotKitRuntime;
-import machinekit.gantry.Gantry;
-import machinekit.gantry.GantrySpec;
-import machinekit.motionbridge.MachineKitRobotCompiler;
+import materia.machine.gantry.Gantry;
+import materia.machine.gantry.GantrySpec;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
 import materia.project.FileAccess;
 import materia.robot.model.Joint;
 import materia.robot.model.JointType;

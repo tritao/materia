@@ -21,24 +21,24 @@ class HobberEnclosurePreview {
   public static function scene(?savedDocument:String):std.bytes.Bytes {
     final t0 = std.time.Clock.unixTime();
     hobber.HobberComponents.install();
-    machinekit.document.MachineKitRecipes.register();
+    materia.machine.document.MachineKitRecipes.register();
     final recipe = materia.cad.parametric.Document();
     var data:Null<materia.project.SceneArtifact.SceneArtifactData> = null;
     var t1 = 0.0;
     var t2 = 0.0;
     var t3 = 0.0;
     try {
-      final definition = machinekit.document.MachineKitDocuments.define(recipe,
+      final definition = materia.machine.document.MachineKitDocuments.define(recipe,
         hobber.HobberXCarriage.carriageType());
       final instance = recipe.createInstance(LAYOUT_OCCURRENCE, definition);
       instance.restoreProperty("machinekit.occurrence",
         materia.cad.parametric.TypedProperty.text("machinekit.occurrence", LAYOUT_OCCURRENCE));
       final diagnostics:Array<String>= [];
       if (savedDocument != null) {
-        machinekit.document.MachineKitRecipes.reconcileDocument(recipe, savedDocument,
+        materia.machine.document.MachineKitRecipes.reconcileDocument(recipe, savedDocument,
           diagnostics);
       }
-      final inputs = machinekit.component.ComponentValues();
+      final inputs = materia.machine.component.ComponentValues();
       for (input in hobber.HobberSkeleton.layoutInputs()) {
         inputs.setNumber(input.name,
           instance.resolved(input.name));
@@ -72,17 +72,17 @@ class HobberEnclosurePreview {
         printing: built.printing,
         wireCutting: built.wireCutting
       };
-      machinekit.document.MachineKitRecipes.forget(recipe);
+      materia.machine.document.MachineKitRecipes.forget(recipe);
       recipe.close();
     } catch (error:Exception) {
-      machinekit.document.MachineKitRecipes.forget(recipe);
+      materia.machine.document.MachineKitRecipes.forget(recipe);
       recipe.close();
       throw error;
     }
     if (std.process.Environment.variable("HOBBER_PHASES") == "1") {
       println("PHASES build=" + Math.round(t1 - t0) + "s fit=" + Math.round(t2 - t1) + "s export="
         + Math.round(t3 - t2) + "s");
-      for (line in machinekit.cache.Memos.report()) println("MEMO " + line);
+      for (line in materia.machine.cache.Memos.report()) println("MEMO " + line);
       for (line in materia.cad.cache.OpCache.report()) println("OPS " + line);
     }
     return SceneArtifact.encode(data);

@@ -2,11 +2,11 @@ package app;
 
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import machinekit.process.foam.WireCutEnvironment;
-import machinekit.testing.FoamCutterFixture;
-import machinekit.testing.FoamCutterJobsFixture;
-import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.cnc.CncCompiler;
+import materia.machine.process.foam.WireCutEnvironment;
+import materia.machine.testing.FoamCutterFixture;
+import materia.machine.testing.FoamCutterJobsFixture;
+import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.project.scene.ProjectVariants;
 import materia.sim.runtime.ProjectWireCutSource;
 import materia.spatial.Vec3;

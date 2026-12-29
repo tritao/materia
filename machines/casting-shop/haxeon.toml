@@ -1,12 +1,12 @@
 sourceRoots = ["."]
 rootPackage = "castingshop"
 dependencies = [
-  "machinekit-structural",
-  "machinekit-tooling",
   "materia-cad",
   "materia-cam",
   "materia-cnc",
   "materia-fabrication",
+  "materia-machine-structural",
+  "materia-machine-tooling",
   "materia-project",
   "materia-spatial",
   "materia-toolpath",

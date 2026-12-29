@@ -25,7 +25,7 @@ Keep ComponentKit independent of native geometry, MachineKit and the editor. Int
 
 ## Source and resolution
 
-The existing [servo mount](../../manufacturing/machinekit/tests/authoring/servo-mount.hxon) binds a local alias to a versioned recipe, then declares a type and occurrences. The [lug pair](../../app/examples/lug-pair.assembly.hxon) refers to an existing document twice. Preserve both files and their editable owners.
+The existing [servo mount](../../manufacturing/machine/tests/authoring/servo-mount.hxon) binds a local alias to a versioned recipe, then declares a type and occurrences. The [lug pair](../../app/examples/lug-pair.assembly.hxon) refers to an existing document twice. Preserve both files and their editable owners.
 
 1. Resolve the recipe ID from the host's approved set and require its exact generatorVersion. Bind a document-local alias once. Reject ambiguous aliases, unavailable versions and conflicting identities with a diagnostic at the declaration.
 2. Use that same resolution for schema binding, inspection, validation, projection and reopen. An alias, a type ID, an occurrence ID, a geometry cache key and a purchase key serve different purposes. Never substitute one for another.
@@ -34,10 +34,10 @@ The existing [servo mount](../../manufacturing/machinekit/tests/authoring/servo-
 
 ## Binding and retirement order
 
-Use the existing [ComponentRegistry](../../manufacturing/machinekit/haxe/src/machinekit/component/ComponentRegistry.hx) per project. A built-in and an external executable family both supply a MachineKit `ComponentType`. [RecipeContract](../../manufacturing/machinekit/authoring/src/RecipeContract.hx) retains the resolved types for an accepted revision. Project CAD families use the same ComponentKit field and override rules through a document adapter. Keep executable code out of ComponentKit. No new provider interface, capability registry, plugin loader or syntax is needed.
+Use the existing [ComponentRegistry](../../manufacturing/machine/haxe/src/machinekit/component/ComponentRegistry.hx) per project. A built-in and an external executable family both supply a MachineKit `ComponentType`. [RecipeContract](../../manufacturing/machine/authoring/src/RecipeContract.hx) retains the resolved types for an accepted revision. Project CAD families use the same ComponentKit field and override rules through a document adapter. Keep executable code out of ComponentKit. No new provider interface, capability registry, plugin loader or syntax is needed.
 
 1. Pass the selected registry into `RecipeDocument.loadRegistered`. Bind aliases once. Preserve aliases referenced by expressions, the existing contract string and exact integer version pins. Report missing recipes and incompatible versions at the declaration.
-2. In `MachineAssemblyDocuments.recipeDefinition`, use the member’s bound type. In [MachineKitRecipes](../../manufacturing/machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx), let the evaluator supply that type to `component`. Remove both default lookups on this path. Keep the existing identity guard while downstream dispatch can select a different type.
+2. In `MachineAssemblyDocuments.recipeDefinition`, use the member’s bound type. In [MachineKitRecipes](../../manufacturing/machine/haxe/src/machinekit/document/MachineKitRecipes.hx), let the evaluator supply that type to `component`. Remove both default lookups on this path. Keep the existing identity guard while downstream dispatch can select a different type.
 3. Scope CadKit geometry and connector dispatch to the document’s resolved evaluators. Reject conflicting registrations before mutation until dispatch is isolated. Retire permanent project stand-ins and replace global identity guards in contract construction and export with checks against the binding once same-ID isolation passes.
 4. Pass the registry through reconstruction and reopen. Remove `recordBuiltin` and implicit `fallback()` from the codec when all callers supply their selection and encode/decode order cannot change it.
 

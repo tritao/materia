@@ -64,14 +64,14 @@ import std.wire.JsonWire;
     final capHit = @:privateAccess nativekit.scene.PickResult(rawCap);
     check(capHit.capPlane() == 3 && capHit.subelement() < 0 && (capHit.subelement() & 0x40000000) == 0,
       "A cap pick carries its plane and cannot be mistaken for a face or CAD edge");
-    final assembly = machinekit.assembly.MachineAssembly();
-    final block = machinekit.tooling.ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: 10, depth: 10, height: 10},
+    final assembly = materia.machine.assembly.MachineAssembly();
+    final block = materia.machine.tooling.ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: 10, depth: 10, height: 10},
       "steel");
     assembly.addComponent("base", block, AssemblyFrames.identity());
     assembly.addComponent("cover", block, AssemblyFrames.translation(30, 0, 0));
     assembly.addMemberConnector("base", "guide", AssemblyFrames.translation(30, 0, 0));
     assembly.addMate("open", "prismatic", "base", "guide", "cover", "mount");
-    final artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "presentation-test");
+    final artifact = materia.machine.assembly.AssemblyPreview.scene(assembly, "presentation-test");
     final definition = artifact.assemblyDefinition;
     if (definition == null) throw "Missing assembly definition";
     final record = materia.project.presentation.Presentations.assembled(definition);

@@ -1,6 +1,0 @@
-entry = "LeadshineServos"
-sourceRoots = ["."]
-dependencies = ["machinekit", "machinekit-drive"]
-
-[package]
-name = "machinekit-leadshine-servos"

@@ -1,0 +1,5 @@
+rootPackage = "materia.machine"
+dependencies = ["haxeon-expression", "materia-component"]
+
+[package]
+name = "materia-machine-core"

@@ -1,0 +1,16 @@
+rootPackage = "materia.machine.process.cnc"
+dependencies = [
+  "materia-cad",
+  "materia-cam",
+  "materia-cam-commands",
+  "materia-cnc",
+  "materia-jobs",
+  "materia-scene",
+  "materia-spatial",
+  "materia-stock",
+  "materia-stock-cad",
+  "materia-toolpath",
+]
+
+[package]
+name = "materia-machine-process-cnc"

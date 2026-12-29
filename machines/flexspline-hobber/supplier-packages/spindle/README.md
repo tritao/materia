@@ -1,6 +1,6 @@
 # Hob spindle package
 
-Builds the **BT30 hob arbor** drawing package from `machinekit.hobbing.HobSpindle` as
+Builds the **BT30 hob arbor** drawing package from `materia.machine.hobbing.HobSpindle` as
 `FlexsplineHobber` installs it. The cartridge is one bought RobotDigg 2049 option A
 D80 BT30 belt spindle, with rotor/bearings/drawbar included. The separate 1 kW
 servo drives it through the existing 40T/40T HTD5M belt; the B encoder remains on

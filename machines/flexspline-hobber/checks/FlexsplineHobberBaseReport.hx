@@ -238,7 +238,7 @@ class FlexsplineHobberBaseReport {
         vibrationMounts: false
       },
       table: {
-        form: (machine.table is machinekit.assembly.PurchasedRotaryTable) ? "purchased" : "built",
+        form: (machine.table is materia.machine.assembly.PurchasedRotaryTable) ? "purchased" : "built",
         faceDiameterMm: machine.tableSpec.number("faceDiameter"),
         heightMm: machine.tableSpec.number("height"),
         throughBoreMm: machine.tableSpec.number("bore"),

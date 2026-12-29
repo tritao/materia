@@ -1,7 +1,7 @@
 package hobber.session;
 
-import machinekit.process.guard.EnclosureGuardSessionProvider;
-import machinekit.process.guard.GuardedProcess;
+import materia.machine.process.guard.EnclosureGuardSessionProvider;
+import materia.machine.process.guard.GuardedProcess;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionBuild;
 import materia.process.session.SessionBuildContext;

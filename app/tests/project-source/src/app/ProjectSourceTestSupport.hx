@@ -2,11 +2,11 @@ package app;
 
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cadbridge.AssemblySimulationBridge;
-import machinekit.process.MissionCellAdapters.CellCollisionSnapshotCapture;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
+import materia.cadbridge.AssemblySimulationBridge;
+import materia.machine.process.MissionCellAdapters.CellCollisionSnapshotCapture;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionPlayer;
 import materia.project.scene.ProjectSceneId;
@@ -29,7 +29,7 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 class ProjectSourceTestSupport {
   /** The CAD bridge snapshot behind a mission's collision capture. */
   public static function heldSnapshot(capture:materia.process
-    .session.CellCollisionCapture):cadbridge.CellCollisionSnapshot
+    .session.CellCollisionCapture):materia.cadbridge.CellCollisionSnapshot
     return cast(capture, CellCollisionSnapshotCapture).snapshot;
 
   public static function check(value:Bool, message:String):Void {

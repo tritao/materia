@@ -1,6 +1,6 @@
-import machinekit.assembly.PosedParts;
-import machinekit.hobbing.HobSpindle;
-import machinekit.tooling.CastingSectionContours;
+import materia.machine.assembly.PosedParts;
+import materia.machine.hobbing.HobSpindle;
+import materia.machine.tooling.CastingSectionContours;
 import materia.project.FileAccess;
 
 /** Writes the hob spindle package from the model: a STEP file per made part in its own
@@ -81,7 +81,7 @@ class SpindlePackageExport {
     }
     final motor = spindle.motor.rating;
     final data = {
-      source: "materia manufacturing/machinekit/haxe/src/machinekit/hobbing/HobSpindle.hx (HobSpindle, as FlexsplineHobber installs it)",
+      source: "materia manufacturing/machine/haxe/src/machinekit/hobbing/HobSpindle.hx (HobSpindle, as FlexsplineHobber installs it)",
       units: "mm; section x = radial, y = axial from the housing rear datum (tool face at 180) for cartridge parts, from the gauge face for the arbor",
       spindleInterface: spindle.interfaceName(),
       motor: {

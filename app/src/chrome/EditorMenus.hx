@@ -32,7 +32,7 @@ import haxeon.ui.widgets.overlays.Menu;
 import haxeon.ui.widgets.overlays.Menu.MenuItem;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import machinekit.ui.CncWorkbench;
+import materia.machine.ui.CncWorkbench;
 
 /** The editor's menus, popups and dialogs: everything that opens over the workspace. */
 class EditorMenus {

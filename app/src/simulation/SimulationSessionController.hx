@@ -2,8 +2,8 @@ package app.simulation;
 
 import app.EditorApp;
 import app.session.EditorSessionManager;
-import machinekit.ui.CncWorkbench;
 import materia.human.ui.HumanLaunchContributor;
+import materia.machine.ui.CncWorkbench;
 import materia.sim.runtime.SimulationRuntime;
 import materia.sim.ui.LiveControls;
 import materia.sim.ui.MachineControlModel;

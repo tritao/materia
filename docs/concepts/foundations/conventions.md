@@ -52,7 +52,7 @@ StockKit's `RingStock` also use millimetres, to match gear standards. Cartesian
 
 **The conversion happens in one place.** A scene artifact records its length
 unit (`metresPerUnit`). When an assembly is compiled into a robot model
-(`AssemblySimulationBridge.toRobotModel` in `manufacturing/machinekit/cadbridge`), every length
+(`AssemblySimulationBridge.toRobotModel` in `manufacturing/machine/cadbridge`), every length
 is scaled to metres: positions, sliding-joint travel and velocity, overtravel,
 racking tolerance, and coupling ratios. Mass follows as volume × density ×
 scale³. Downstream of that seam, nothing knows the assembly was in millimetres.
@@ -126,7 +126,7 @@ them.
 |---|---|
 | Frames, transforms, units, quaternions | `robotics/robot/ARCHITECTURE.md` (Frames and units) |
 | Length unit of a scene | `SceneArtifact.metresPerUnit` (`materia-project`) |
-| mm → SI conversion | `AssemblySimulationBridge.toRobotModel` (`manufacturing/machinekit/cadbridge`) |
+| mm → SI conversion | `AssemblySimulationBridge.toRobotModel` (`manufacturing/machine/cadbridge`) |
 | Joint axis and placement | `AssemblyModel.mate` / `mateOnAxis` (CadKit), `MachineAssembly.addMate` / `addMateOnAxis` (MachineKit) |
 | World-aligned axis connectors | `AxisBuilder.connect` and `AxisBuilder.slide` (MachineKit) |
 | Couplings | `AssemblyJointCoupling` (materia-project), `JointCoupling` (RobotKit) |

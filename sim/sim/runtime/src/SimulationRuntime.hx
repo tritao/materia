@@ -1,9 +1,9 @@
 package materia.sim.runtime;
 
 import RobotKitRuntime;
-import machinekit.process.AssemblyToolRuntimes;
-import machinekit.process.BeltVisuals;
-import machinekit.process.CableChainVisuals;
+import materia.machine.process.AssemblyToolRuntimes;
+import materia.machine.process.BeltVisuals;
+import materia.machine.process.CableChainVisuals;
 import materia.motion.robot.ProgramPlanner;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.CellSignals;

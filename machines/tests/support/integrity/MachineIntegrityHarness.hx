@@ -7,7 +7,7 @@ import materia.cad.parametric.BlueprintIntegrity;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import materia.cad.parametric.PartComponent;
 import materia.component.ComponentRegistry;
-import machinekit.blueprints.MachineKitBlueprints;
+import materia.machine.blueprints.MachineKitBlueprints;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ComponentLockfile;

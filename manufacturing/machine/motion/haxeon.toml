@@ -1,0 +1,17 @@
+rootPackage = "materia.machine.motionbridge"
+dependencies = [
+  "materia-cad",
+  "materia-cadbridge",
+  "materia-machine",
+  "materia-machine-drive",
+  "materia-machine-gantry",
+  "materia-machine-structural",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-project",
+  "materia-robot-core",
+  "materia-robot-serial",
+]
+
+[package]
+name = "materia-machine-motion"

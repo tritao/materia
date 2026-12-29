@@ -21,7 +21,7 @@ const KITS = {
 	scene: "Retained scene, rendering and picking",
 	project: "Shared data: scene artifacts, assembly records, units",
 	cad: "CAD documents, sketches, shapes and assemblies",
-	machinekit: "Machine components, catalogs, transmissions and assemblies",
+	machine: "Machine components, catalogs, transmissions and assemblies",
 	collision: "Collision worlds and distance queries",
 	gear: "Gear geometry and metrology",
 	bim: "Buildings as CAD documents",

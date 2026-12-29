@@ -2,9 +2,9 @@ import hobber.HobberComponents;
 import hobber.HobberDrives;
 import hobber.HobberMadePart;
 import hobber.HobberZSaddle;
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.assembly.PosedParts;
 
 /** Physical load paths and recipe reconstruction, independent of scene collision exclusions. */
 class HobberDesignChecks {
@@ -39,7 +39,7 @@ class HobberDesignChecks {
         for (angle in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
           final radius = 31.75 / 2 + z * 7 / 48;
           for (side in [-1.0, 1.0]) {
-            final probe = machinekit.component.PartRecordings
+            final probe = materia.machine.component.PartRecordings
               .evaluate(b -> b.placeFrame(b.cylinderZ(0.03, z, z + 0.05, (radius + side * 0.1) * Math.cos(angle),
               (radius + side * 0.1) * Math.sin(angle)), gauge));
             final holderVol = arbSolid.intersectionVolume(probe);
@@ -138,22 +138,22 @@ class HobberDesignChecks {
         }
       }
       for (m in members) {
-        if ((m.component is machinekit.motion.LinearRailBlock)) {
+        if ((m.component is materia.machine.motion.LinearRailBlock)) {
           final blockRest = m.id.removePrefix("block");
           final axis = if (m.id.startsWith("Ymodule/")) "Y" else if (blockRest == "") ""
             else blockRest.slice(blockRest.startIndex(),
             blockRest.indexAfter(blockRest.startIndex()));
           final railId = HobberDrives.railMember(axis, m.id.contains("Left") ? "Left" : "Right");
-          final rail = cast(members.filter(p -> p.id == railId)[0].component, machinekit.motion.LinearRail);
-          final block = cast(m.component, machinekit.motion.LinearRailBlock);
+          final rail = cast(members.filter(p -> p.id == railId)[0].component, materia.machine.motion.LinearRail);
+          final block = cast(m.component, materia.machine.motion.LinearRailBlock);
           count++;
           if (block.drawing
-            != machinekit.motion.LinearRailBlock.SUPPLIER) {
+            != materia.machine.motion.LinearRailBlock.SUPPLIER) {
             throw "hobber must use full supplier carriage geometry";
           }
           count++;
           if (rail.drawing
-            != machinekit.motion.LinearRail.MEASURED) {
+            != materia.machine.motion.LinearRail.MEASURED) {
             throw "rails must use the measured supplier running section";
           }
           final relative = F.compose(F.inverse(requirePose(poses, railId)),
@@ -172,8 +172,8 @@ class HobberDesignChecks {
       // Use the full mechanism lower bound even when this fixture imposes a higher cutting stop.
       final xTravel = machine.travel.filter(t -> t.id == "X")[0];
       final screwPart = cast(members.filter(m -> m.id == "Xscrew")[0].component,
-        machinekit.motion.HzMotionDrawingScrew);
-      final nutPart = cast(members.filter(m -> m.id == "Xnut")[0].component, machinekit.motion.BallNut);
+        materia.machine.motion.HzMotionDrawingScrew);
+      final nutPart = cast(members.filter(m -> m.id == "Xnut")[0].component, materia.machine.motion.BallNut);
       for (x in [hobber.HobberSkeleton.reference().xMin - 5, xTravel.upper + 5]) {
         // Translation vector only; keep the mounted part's existing orientation.
         final delta = F.transformVector(hobber.HobberSkeleton.reference().workFrame(), x - xTravel.initial, 0, 0);
@@ -208,7 +208,7 @@ class HobberDesignChecks {
         }
       }
       // A point contact can pass while a rail seat overhangs a well. Check its full backing volume.
-      final foundations:Array<{kind:String, foundation:machinekit.structural.MineralFoundation}> = [
+      final foundations:Array<{kind:String, foundation:materia.machine.structural.MineralFoundation}> = [
         {kind: "bed", foundation: machine.bed},
         {kind: "column", foundation: machine.column}
       ];
@@ -218,7 +218,8 @@ class HobberDesignChecks {
         final castingPose = requirePose(localPoses, "casting");
         final body = cache.posed(foundation.body, castingPose);
         final pouredIds = foundation.castingMemberIds();
-        final pouredMembers:Array<{part:materia.cad.modeling.Part, box:machinekit.assembly.PosedParts.PartBox}> = [];
+        final pouredMembers:Array<{part:materia.cad.modeling.Part,
+          box:materia.machine.assembly.PosedParts.PartBox}> = [];
         defer {
           for (m in pouredMembers) m.part.close();
           body.close();
@@ -229,12 +230,12 @@ class HobberDesignChecks {
         for (member in foundation.components()) {
           if (pouredIds.contains(member.id)) {
             var comp = member.component;
-            if ((comp is machinekit.structural.MineralCasting)) {
-              comp = machinekit.structural.MineralCasting(comp.values().copy().setToken("buildStage",
+            if ((comp is materia.machine.structural.MineralCasting)) {
+              comp = materia.machine.structural.MineralCasting(comp.values().copy().setToken("buildStage",
                 materia.casting.InsertStages.InsertStage.BeforeCasting));
             }
-            else if ((comp is machinekit.structural.CastInsert)) {
-              comp = machinekit.structural.CastInsert(comp.values().copy().setToken("buildStage",
+            else if ((comp is materia.machine.structural.CastInsert)) {
+              comp = materia.machine.structural.CastInsert(comp.values().copy().setToken("buildStage",
                 materia.casting.InsertStages.InsertStage.BeforeCasting));
             }
             final placed = cache.posed(comp, requirePose(localPoses, member.id));
@@ -266,7 +267,7 @@ class HobberDesignChecks {
         if (item.kind == "bed") {
           final drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
           final dims = drive.part.boxDimensions(drive.id);
-          final slab = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
+          final slab = materia.machine.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
             dims.width / 2, -dims.depth / 2, dims.depth / 2, -50, 0),
             drive.pose));
           final volume = unsupportedVolume(slab);
@@ -281,7 +282,7 @@ class HobberDesignChecks {
         if (item.kind == "column") {
           final drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
           final dims = drive.part.boxDimensions(drive.id);
-          final slab = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
+          final slab = materia.machine.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
             dims.width / 2, -dims.depth / 2, dims.depth / 2, -125, 0),
             drive.pose));
           final volume = unsupportedVolume(slab);
@@ -293,7 +294,8 @@ class HobberDesignChecks {
           if (row.id == "railLeft" || row.id == "railRight") {
             final backing = item.kind == "bed" ? row.pose.z : 10.0;
             final dims = row.part.boxDimensions(row.id);
-            final slab = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
+            final slab =
+              materia.machine.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
               dims.width / 2, -dims.depth / 2, dims.depth / 2, -backing, 0),
               requirePose(localPoses, row.id)));
             final missing = unsupportedVolume(slab);

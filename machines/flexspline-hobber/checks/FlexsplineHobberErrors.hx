@@ -30,7 +30,7 @@ class FlexsplineHobberErrors {
     final tablePart = "table/" + table.errorPart;
     final encoderPart = "table/" + table.encoderPart;
     final outboard = machine.components().filter(m -> m.id
-      == "outboard")[0].component as? machinekit.hobbing.OutboardSupport
+      == "outboard")[0].component as? materia.machine.hobbing.OutboardSupport
       ?? throw Exception("Expected OutboardSupport component for outboard");
     final supportRadial = HobbingErrorSource.hobRadial("outboard", outboard.parameterNumber("radialRunout"));
     final radial = HobbingErrorSource.hobRadial("spindle/arbor", arbor.parameterNumber("radialRunout"));
@@ -150,7 +150,7 @@ class FlexsplineHobberErrors {
       }
       for (member in members) {
         if (member.id == source.part) {
-          final part = machinekit.component.EngineeringMetadata.of(member.component);
+          final part = materia.machine.component.EngineeringMetadata.of(member.component);
           if (part == null) continue;
           basis += '; part errors basis ${part.errorsBasis}; source ${part.source}';
         }

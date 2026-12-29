@@ -1,7 +1,7 @@
 import MotionKitNative;
 import RobotKitRuntime;
 import TrajectoryCore;
-import machinekit.motionbridge.MachineKitRobotCompiler;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
 import materia.motion.Feed;
 import materia.motion.MotionOptions;
 import materia.motion.Pose;
@@ -1378,7 +1378,8 @@ class PlannerTests extends MotionKitTestSupport {
 
   public function testMoveLinearUsesPlannerLimits():Void {
     final blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 80, 80)),
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(80, 80,
+      80)),
       0.2,
       2.0);
     final simulationHarness = SimulationHarness(0.01);
@@ -1773,7 +1774,7 @@ class PlannerTests extends MotionKitTestSupport {
         'helical $plane stays executable with an exact-stop blend fallback');
       blendedRig.harness.dispose();
       final blueprint =
-        MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 200,
+        MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(200, 200,
         200)),
         0.1,
         0.4);

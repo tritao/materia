@@ -1,0 +1,120 @@
+package materia.machine.process.foam;
+
+import materia.cad.modeling.AssemblyState;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.SceneWireCutting;
+import materia.motion.kinematics.WireSetKinematics;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.AssemblyRobot.AssemblyPart;
+import materia.process.session.SimulationAssemblyParts;
+import materia.robot.simulation.Simulation;
+import materia.robot.simulation.SimulationPresentationSnapshot;
+
+private typedef GuideSeat = {
+  final part:AssemblyPart;
+  final connector:AssemblyFrame;
+}
+
+/**
+ * Observe physical CAD guide seats, including motion/deflection between a
+ * drive's encoder and its comb. Board targets do not determine cut geometry.
+ */
+class WireGuideObserver {
+  final seats:Array<Array<GuideSeat>> = [];
+  var lastTime:Float = -1;
+  var previous:Array<Array<Float>> = [];
+  var cached:Array<WireGuideSample> = [];
+
+  public function new(job:SceneWireCutting, geometry:WireSetKinematics,
+      robot:AssemblyRobot, final simulation:Simulation, project:WireCutProjectSource) {
+    final definition = project.projectAssemblyDefinition;
+    final physical = project.projectPhysical;
+    if (definition == null || physical == null) throw "Physical wire guides need their CAD assembly";
+    final placement = AssemblyState(definition, project.projectAssemblyState);
+    final coordinates = [for (axis in job.axes) placement.joint(axis) * physical.metresPerUnit];
+    final parts = SimulationAssemblyParts(simulation, [robot], [], project.wireSessionBuildContext());
+    for (w in 0...job.wires.length) {
+      final wire = job.wires[w];
+      final expected = geometry.wires[w].guides(coordinates);
+      final pair:Array<GuideSeat> = [];
+      final towers = [wire.left, wire.right];
+      final wanted = [expected.left, expected.right];
+      for (side in 0...2) {
+        final mount = towers[side].mount;
+        final id = project.assemblySceneId(mount.occurrence);
+        final authored = placement.worldConnector(mount.occurrence, mount.connector);
+        final point = [
+          authored.x * physical.metresPerUnit,
+          authored.y * physical.metresPerUnit,
+          authored.z * physical.metresPerUnit
+        ];
+        for (axis in 0...3) {
+          if (Math.abs(point[axis] - wanted[side][axis]) > 1e-9)
+            throw 'Wire ${wire.id} guide $id/${mount.connector} disagrees with its declared machine geometry';
+        }
+        pair.push({part: robot.part(id), connector: parts.connectorFrame(id, mount.connector)});
+      }
+      seats.push(pair);
+    }
+  }
+
+  public function reset():Void {
+    lastTime = -1;
+    previous = [];
+    cached = [];
+  }
+
+  public function sample(time:Float):Array<WireGuideSample> {
+    if (!Math.isFinite(time) || time < 0 || time < lastTime)
+      throw "Wire guide observation clock moved backwards or is invalid";
+    if (time == lastTime) return copy(cached);
+    final dt = lastTime < 0 ? 0.0 : time - lastTime;
+    final samples:Array<WireGuideSample> = [];
+    final observed = positions();
+    for (w in 0...seats.length) {
+      final pos = observed[w];
+      final velocity = [for (i in 0...6) dt > 0 ? (pos[i] - previous[w][i]) / dt : 0.0];
+      for (value in pos.concat(velocity)) {
+        if (!Math.isFinite(value)) throw "Physical wire guides have a nonfinite observation";
+      }
+      samples.push({positions: pos, velocities: velocity, time: time, seconds: dt});
+    }
+    previous = [for (item in samples) item.positions.copy()];
+    lastTime = time;
+    cached = samples;
+    return copy(cached);
+  }
+
+  /**
+   * Read one captured physics frame for presentation without advancing
+   * the cutting observer's time/velocity history or querying a live owner.
+   */
+  public function presentation(frame:SimulationPresentationSnapshot):Array<Array<Float>> return positions(frame);
+
+  function positions(?frame:SimulationPresentationSnapshot):Array<Array<Float>> {
+    return [for (pair in seats) {
+      var result:Array<Float> = [];
+      for (seat in pair) {
+        final pose = if (frame == null) AssemblyRobot.partPose(simulation, seat.part) else {
+          final captured = frame.linkPose(seat.part.robotIndex, seat.part.linkIndex);
+          if (captured == null) throw "Wire display frame is missing a physical guide link";
+          AssemblyRobot.compose({position: captured.position, rotation: captured.rotation}, seat.part.offset);
+        };
+        result = result.concat(AssemblyRobot.compose(pose, seat.connector).position);
+      }
+      for (value in result) {
+        if (!Math.isFinite(value)) throw "Physical wire guide frame is nonfinite";
+      }
+      result;
+    }];
+  }
+
+  static function copy(samples:Array<WireGuideSample>):Array<WireGuideSample> return [
+    for (sample in samples) {
+      positions: sample.positions.copy(),
+      velocities: sample.velocities.copy(),
+      time: sample.time,
+      seconds: sample.seconds
+    }
+  ];
+}

@@ -1,14 +1,14 @@
 entry = "MotionKitBootstrapTests"
 sourceRoots = ["src", "clearance-validation/src", "planner/src", "weave/src"]
 dependencies = [
-  "cadbridge",
   "haxeon-platform",
-  "machinekit-drive",
-  "machinekit-gantry",
-  "machinekit-motion",
-  "machinekit-structural",
-  "machinekit-testing",
+  "materia-cadbridge",
   "materia-collision-native",
+  "materia-machine-drive",
+  "materia-machine-gantry",
+  "materia-machine-motion",
+  "materia-machine-structural",
+  "materia-machine-testing",
   "materia-motion-robot",
   "materia-motion-testing",
   "materia-process",

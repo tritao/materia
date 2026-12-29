@@ -1,0 +1,60 @@
+package materia.machine.milling;
+
+import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentRecipeSupport as P;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.MachineComponent;
+import materia.machine.standard.SocketHeadCapScrew;
+import std.thread.Once;
+/** Fabricated plate: four table through holes and four top taps, centred on rectangular patterns. */
+class MillFixtureAdapter extends MachineComponent {
+  static final recipe = Once<ComponentType>();
+  public function new(public final height:Float = 20, public final pneumatic:Bool = false) {
+    if (!Math.isFinite(height) || height < 18) throw "Fixture adapter needs at least 18 mm thickness";
+    super("MILL-FIXTURE-ADAPTER-" + (pneumatic ? "200x190-128" : "180x190-82") + "x" + height,
+      "Tapped workholding table adapter",
+      "steel");
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+  }
+  override public function hasGeometry():Bool return true;
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final w = pneumatic ? 200 : 180;
+    final up = Vector.Z();
+    var hole = 0;
+    final tools:Array<materia.cad.parametric.Feature> = [];
+    final labels:Array<String> = [];
+    for (x in pneumatic ? [-85, 85] : [-70, 70]) {
+      for (y in [-80, 80]) {
+        tools.push(b.cylinderAlong(Vector(x, y, 0), up, 3.3, -1, height + 1));
+        labels.push('bolt ${++hole}');
+      }
+    }
+    // M10 tapped holes 16 deep from the top, marked with their thread.
+    final bolt = SocketHeadCapScrew.metric("M10", 25);
+    var tap = 0;
+    for (x in pneumatic ? [-64, 64] : [-41, 41]) {
+      for (y in pneumatic ? [-64, 64] : [-41, 41]) {
+        tools.push(b.thread(b.cylinderAlong(Vector(x, y, 0), up, bolt.spec.tapDrill / 2, height - 16, height + 0.1),
+          "cyl.side", bolt.thread.mating(),
+          AxisMaximum, 16, 0.1));
+        labels.push('tap ${++tap}');
+      }
+    }
+    return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -95, 95, 0, height), "Plate"), tools, labels),
+      "Bolts and taps");
+  }
+  public static function recipeType():ComponentType {
+    return recipe.get(() -> ComponentType("machinekit.milling.fixture-adapter",
+      [P.length("height", 20), P.choice("pattern", ["82-square", "128-square"], "82-square")],
+      v -> MillFixtureAdapter(v.number("height"), v.token("pattern") == "128-square"))
+      .numbered(v -> v.token("pattern") == "128-square" ? "MILL-FIXTURE-ADAPTER-128" : "MILL-FIXTURE-ADAPTER-82"));
+  }
+  override public function componentType():Null<ComponentType> return recipeType();
+  override public function values():ComponentValues return ComponentValues().setNumber("height",
+    height).setToken("pattern",
+    pneumatic ? "128-square" : "82-square").setToken("material", materialSpec());
+}

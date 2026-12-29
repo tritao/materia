@@ -3,14 +3,15 @@ import hobber.HobberSkeleton;
 
 /** Same native planner, scene and fabrication exporter as the mill kits. */
 class HobberMoldPreview {
-  static function foundation(casting:HobberMoldCasting):machinekit.structural.MineralFoundation return switch casting {
-    case HobberMoldCasting.Plinth:
-      hobber.MineralCastBed(HobberSkeleton.reference());
-    case HobberMoldCasting.Column:
-      hobber.MineralCastColumn(HobberSkeleton.reference());
-    default:
-      throw "Unknown hobber mold casting: " + casting;
-  };
+  static function foundation(casting:HobberMoldCasting):materia.machine
+    .structural.MineralFoundation return switch casting {
+      case HobberMoldCasting.Plinth:
+        hobber.MineralCastBed(HobberSkeleton.reference());
+      case HobberMoldCasting.Column:
+        hobber.MineralCastColumn(HobberSkeleton.reference());
+      default:
+        throw "Unknown hobber mold casting: " + casting;
+    };
 
   public static function plinthScene():std.bytes.Bytes return linkedScene(HobberMoldCasting.Plinth);
   public static function columnScene():std.bytes.Bytes return linkedScene(HobberMoldCasting.Column);
@@ -22,7 +23,7 @@ class HobberMoldPreview {
       sources: project.sources,
       histories: project.histories,
       navigation: [{
-        occurrence: machinekit.tooling.CastingMoldView.REFERENCE_ID,
+        occurrence: materia.machine.tooling.CastingMoldView.REFERENCE_ID,
         label: "Back to Machine",
         variant: "machine",
         target: casting == HobberMoldCasting.Plinth ? "machine/bed/casting" : "machine/column/casting"
@@ -58,8 +59,8 @@ class HobberMoldPreview {
   public static function scene(casting:HobberMoldCasting = HobberMoldCasting.Plinth):std.bytes.Bytes {
     final foundation = foundation(casting);
     final document = HobberMoldSetup.document(foundation, casting);
-    final plan = machinekit.tooling.CastingMoldCad.plan(document, HobberMoldSetup.options(document.input));
-    return machinekit.tooling.CastingMoldExport.artifact(plan);
+    final plan = materia.machine.tooling.CastingMoldCad.plan(document, HobberMoldSetup.options(document.input));
+    return materia.machine.tooling.CastingMoldExport.artifact(plan);
   }
 
   public static function main():Void {
@@ -68,7 +69,7 @@ class HobberMoldPreview {
     final foundation = foundation(casting);
     final document = HobberMoldSetup.document(foundation, casting);
     final cwd = std.fs.Files.workingDirectory().toString();
-    final root = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
+    final root = std.fs.Files.metadata(cwd + "/manufacturing/machine").isOk()
       ? cwd + "/machines/flexspline-hobber" : cwd;
     CastingShopExport.writePackage({
       document: document,

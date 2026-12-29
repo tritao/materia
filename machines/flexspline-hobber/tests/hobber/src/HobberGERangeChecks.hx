@@ -19,12 +19,12 @@ class HobberGERangeChecks {
         FlexsplineHobberCam.job(machine);
         count += HobberDesignChecks.run(machine);
         final guide = cast(machine.components().filter(m -> m.id
-          == "railXLeft")[0].component, machinekit.motion.LinearRail);
+          == "railXLeft")[0].component, materia.machine.motion.LinearRail);
         if (guide.spec.preloadTarget == null) throw "column guide needs stated preload target";
         for (id in ["X", "Y", "Z"]) {
           // The supplier-drawing screw (the HZMotion BK12/BF12 ends) the supported drives are made for.
           final screw = cast(machine.components().filter(m -> m.id
-            == HobberDrives.member(id, "screw"))[0].component, machinekit.motion.HzMotionDrawingScrew);
+            == HobberDrives.member(id, "screw"))[0].component, materia.machine.motion.HzMotionDrawingScrew);
           if (screw.endProfile != "BK12") throw "supported drive screw must have the BK12 end";
           count++;
         }

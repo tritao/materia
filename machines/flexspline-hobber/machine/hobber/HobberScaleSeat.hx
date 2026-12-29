@@ -2,14 +2,14 @@ package hobber;
 
 import materia.cad.modeling.Vector;
 import materia.cad.modeling.Plane;
-import machinekit.component.BoltedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ManufacturingRoute;
-import machinekit.component.RouteHoles;
-import machinekit.structural.GroundStock;
-import machinekit.component.ComponentRecipeSupport as P;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.ManufacturingRoute;
+import materia.machine.component.RouteHoles;
+import materia.machine.structural.GroundStock;
+import materia.machine.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import hobber.HobberScales.HobberScaleAxis;
@@ -114,7 +114,7 @@ class HobberScaleSeat extends HobberMadePart {
     ? HobberScales.x(skeleton) : HobberScales.z(skeleton);
   override public function machinable():Bool return false;
   /** The hole table: the recorded housing holes. */
-  override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return [for (hole in housingHoles())
+  override public function holes():Array<materia.machine.component.ManufacturingRoute.RouteHole> return [for (hole in housingHoles())
     {
       final name = hole.name;
       if (name == null) throw "Scale seat hole has no name";

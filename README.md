@@ -85,8 +85,8 @@ appended immediately. A managed failure adds its error, stack trace, and availab
 editor state. Use `--record=PATH` to choose the file explicitly:
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/materia.project.hxon --record
-./app/run-built.sh --project=./manufacturing/machinekit/examples/materia.project.hxon --record=/tmp/materia-actions.jsonl
+./app/run-built.sh --project=./manufacturing/machine/examples/materia.project.hxon --record
+./app/run-built.sh --project=./manufacturing/machine/examples/materia.project.hxon --record=/tmp/materia-actions.jsonl
 ```
 
 This launches the existing build without checking the native and Haxe build

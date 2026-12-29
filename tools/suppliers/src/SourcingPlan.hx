@@ -1,7 +1,7 @@
 package sourcing;
 
-import machinekit.bomschema.BomV1.Item;
-import machinekit.bomschema.BomV1.Line;
+import materia.machine.bomschema.BomV1.Item;
+import materia.machine.bomschema.BomV1.Line;
 import materia.project.Patterns;
 
 typedef SourcedBomLine = {

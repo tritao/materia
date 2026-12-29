@@ -1,8 +1,8 @@
 entry = "humanoid.Main"
 dependencies = [
   "haxeon-platform",
-  "machinekit-gantry",
-  "machinekit-motion",
+  "materia-machine-gantry",
+  "materia-machine-motion",
   "materia-motion-robot",
   "materia-robot",
   "materia-robot-policy",

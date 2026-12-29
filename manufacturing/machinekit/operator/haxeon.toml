@@ -1,5 +1,0 @@
-rootPackage = "machinekit.operator"
-dependencies = ["materia-project"]
-
-[package]
-name = "machinekit-operator"

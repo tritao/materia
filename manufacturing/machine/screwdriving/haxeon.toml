@@ -1,0 +1,15 @@
+rootPackage = "materia.machine.screwdriving"
+dependencies = [
+  "materia-cad",
+  "materia-machine",
+  "materia-machine-component",
+  "materia-machine-control",
+  "materia-machine-drive",
+  "materia-machine-pneumatic",
+  "materia-machine-robotics",
+  "materia-machine-standard",
+  "materia-project",
+]
+
+[package]
+name = "materia-machine-screwdriving"

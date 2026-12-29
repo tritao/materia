@@ -1,0 +1,16 @@
+entry = "SupplierFastenersChecks"
+sourceRoots = ["."]
+dependencies = [
+  "materia-cad",
+  "materia-machine",
+  "materia-machine-catalog",
+  "materia-machine-document",
+  "materia-machine-drive",
+  "materia-machine-screwdriving",
+  "materia-machine-structural",
+  "materia-project-presentation",
+  "materia-sourcing",
+]
+
+[package]
+name = "materia-machine-supplier-fasteners"

@@ -1,0 +1,7 @@
+entry = "ZeroErrArmPreview"
+sources = ["ZeroErrArmPreview.hx", "StraightArmPreparation.hx", "StraightPlanningWindow.hx"]
+sourceRoots = ["."]
+dependencies = ["materia-cad", "materia-machine", "materia-machine-robotics", "materia-project"]
+
+[package]
+name = "materia-machine-zeroerr-arm-example"

@@ -1,10 +1,10 @@
-import machinekit.tooling.CastingMoldCad;
-import machinekit.tooling.CastingMoldExport;
-import machinekit.tooling.ToolingFabricationExport;
-import machinekit.tooling.ToolingPackageManifest;
 import materia.cam.CamToolingPanels;
 import materia.cnc.CncController;
 import materia.cnc.CncWriter;
+import materia.machine.tooling.CastingMoldCad;
+import materia.machine.tooling.CastingMoldExport;
+import materia.machine.tooling.ToolingFabricationExport;
+import materia.machine.tooling.ToolingPackageManifest;
 import materia.project.FileAccess;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
@@ -16,12 +16,12 @@ import materia.tooling.panel.PanelPlan.PanelOperationKind;
 typedef CastingShopExportSpec = {
   final document:materia.tooling.ToolingDocument;
   final options:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions;
-  final foundation:machinekit.structural.MineralFoundation;
+  final foundation:materia.machine.structural.MineralFoundation;
   final stem:String;
   final processId:String;
   final root:String;
   @:optional final extraChecks:Null<(materia.tooling.casting.CastingMoldPlan,
-    machinekit.tooling.CastingMoldCad.CastingMoldReview) -> Void>;
+    materia.machine.tooling.CastingMoldCad.CastingMoldReview) -> Void>;
   @:optional final sourceReview:Null<(materia.tooling.casting.CastingMoldPlan) -> Array<ToolingValidation>>;
 }
 
@@ -79,12 +79,12 @@ class CastingShopExport {
 
   public static function write(document:materia.tooling.ToolingDocument,
       options:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions,
-      foundation:machinekit.structural.MineralFoundation,
+      foundation:materia.machine.structural.MineralFoundation,
       stem:String,
       processId:String,
       root:String,
       ?extraChecks:(materia.tooling.casting.CastingMoldPlan,
-    machinekit.tooling.CastingMoldCad.CastingMoldReview) -> Void):Void {
+    materia.machine.tooling.CastingMoldCad.CastingMoldReview) -> Void):Void {
     writePackage({
       document: document,
       options: options,
@@ -110,7 +110,7 @@ class CastingShopExport {
     final destination = root + "/build/tooling/" + name;
     final dir = destination + "-stage";
     removeGenerated(dir);
-    machinekit.tooling.ToolingFiles.directory(dir);
+    materia.machine.tooling.ToolingFiles.directory(dir);
     final p = CastingMoldCad.plan(document, options);
     final process = processSpec(p.document.recipe, processId);
     final fabricationSpec = CastingShopRecipe.fabrication();
@@ -118,15 +118,15 @@ class CastingShopExport {
       process,
       fabricationSpec.gravityMps2,
       fabricationSpec,
-      machinekit.tooling.CastingFillAnalysis.fromPlan,
-      machinekit.tooling.CastingWallReview.fromPlan);
+      materia.machine.tooling.CastingFillAnalysis.fromPlan,
+      materia.machine.tooling.CastingWallReview.fromPlan);
     final f = ToolingFabrication.plan(p, fabricationSpec, processReport);
     if (process.recipeFingerprint
       != ToolingCodec.recipeFingerprint(p.document.recipe)) {
       throw "Stale process recipe fingerprint";
     }
     var checks:Array<ToolingValidation> = recordsOnly ? CastingMoldCad.corePanelFit(p) : [];
-    var geometricReview:Null<machinekit.tooling.CastingMoldCad.CastingMoldReview> = null;
+    var geometricReview:Null<materia.machine.tooling.CastingMoldCad.CastingMoldReview> = null;
     if (!recordsOnly) {
       final review = CastingMoldCad.review(p);
       geometricReview = review;
@@ -134,7 +134,7 @@ class CastingShopExport {
       if (review.fingerprint != f.sourceFingerprint) throw "Stale geometric review";
       if (std.process.Environment.arguments().contains("--checks") && extraChecks != null) extraChecks(p, review);
       CastingMoldExport.write(p, dir, review);
-      machinekit.tooling.MoldPlayback.write(p, review, dir);
+      materia.machine.tooling.MoldPlayback.write(p, review, dir);
       checks.push(ToolingLoads.check("fabrication.geometry-and-sequence",
         [p.document.input.id],
         ToolingCheckStatus.Pass,
@@ -149,7 +149,7 @@ class CastingShopExport {
     }
     final panels = ToolingFabricationExport.panels(p, f);
     final settings = CastingShopRecipe.cam(panels);
-    final formerShop = machinekit.tooling.FormerShopExport.build(p);
+    final formerShop = materia.machine.tooling.FormerShopExport.build(p);
     for (former in formerShop.formers) {
       for (board in former.boards) {
         final machining = board.machining;
@@ -343,7 +343,7 @@ class CastingShopExport {
     FileAccess.writeText(dir + "/machining-instructions.md",
       "# Panel machining review\n\nPrograms are LinuxCNC review outputs in mm. Settings originate in metres and m/s. Do not substitute relief cutters without regenerating the plan.\n\nEach program uses G54 with Z0 at the face being machined. XY starts at the raw blank lower left; the finished bounding profile is offset by the declared blank margin. Negative-Z setups reflect X about the finished profile midline: flip about local Y and re-establish the origin. Operation order clears named access pockets first and releases the outside profile last, after other faces. CAM checks supplied stock, fixtures and travel; an empty fixture list does not qualify workholding.\n\nRetain the part for the final contour with a qualified fixture/spoilboard or tabs specified by a revised operation plan. Through cuts include the declared breakthrough allowance into the declared spoilboard. Execute split single-tool programs in the cam-programs.json order, preserving access pockets and outside-last. Final outside cuts use the declared onion skin followed by its separate removal pass, or an evidenced vacuum area/holding-force assessment. G49 single-tool programs require touching off Z with that tool; no length offset applies. Fit-coupon programs and locator-coupon programs use the same settings. Resolve every blocking fabrication-validation.json record before fabrication release.\n" + "\n## Release before assembly\n\nUse release-system.md and release-operations.csv to seal exposed board faces, cure, apply the declared wax/PVA sequence and dry all tooling before fitting source steel. Keep insert/anchor bonding faces uncoated and the listed adjacent contacts masked. Physical chemical coupon evidence remains required.\n\n## Former boards\n\nUse former-board-stock.csv for each single-board or hollow-box part, former-pocket-screws.csv for dry-side jig drilling and closure, and former-manufacturing.json for sealing faces and each board's program order. The per-former assembly files show the removable board construction. Neck and flange sheets register against the wall and use its external closure; hollow-body joints use internal pocket screws.\n"
       + "\nFormer programs retain the declared fixed G54 work datum and spoilboard plane; each header states its actual stock-top Z. Thicker blanks therefore use a different top Z, not a different assumed datum. Machine and seal all listed contact surfaces; pocket-screw heads and access stay inside the dry cavity. Board/grip, jig, workholding and machine qualification remain pending.\n");
-    checks = checks.concat(machinekit.tooling.ToolingProcessExport.write(p,
+    checks = checks.concat(materia.machine.tooling.ToolingProcessExport.write(p,
       process,
       f.spec.gravityMps2,
       dir, {

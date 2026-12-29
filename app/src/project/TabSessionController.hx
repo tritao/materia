@@ -12,7 +12,7 @@ import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.headless.ProjectArtifactLoader;
 import app.session.EditorSessionManager;
 import app.simulation.SimulationSessionController;
-import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
+import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.project.AtomicWrite;
 import materia.project.authoring.ProjectEdit;
 import materia.project.authoring.ProjectModel.DocumentKind;

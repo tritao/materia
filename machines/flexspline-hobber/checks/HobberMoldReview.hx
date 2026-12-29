@@ -1,4 +1,4 @@
-import machinekit.tooling.CastingMoldCad.CastingMoldReview;
+import materia.machine.tooling.CastingMoldCad.CastingMoldReview;
 import materia.tooling.casting.CastingMoldPlan;
 
 /** Phase-8 ownership and manual EPS route checks, using the fresh native review. */
@@ -107,7 +107,7 @@ class HobberMoldReview {
   }
 
   public static function supportRecords(planned:CastingMoldPlan):Void {
-    final coreRecords = machinekit.tooling.ToolingFabricationExport.coreSupportRecords(planned.cores,
+    final coreRecords = materia.machine.tooling.ToolingFabricationExport.coreSupportRecords(planned.cores,
       planned.panels.members.concat(planned.supportPanels));
     if (coreRecords.length != planned.cores.length) throw 'Every EPS unit needs a shop support record';
     for (index in 0...coreRecords.length) {
@@ -156,17 +156,17 @@ class HobberMoldReview {
       }
     }
     final breakup = review.demoldingSteps.filter(step -> step.kind
-      == machinekit.tooling.CastingMoldCad.DemoldingStepKind.BreakoutEPS);
+      == materia.machine.tooling.CastingMoldCad.DemoldingStepKind.BreakoutEPS);
     if (breakup.length != planned.cores.count(core -> core.support.breakoutAfterLift)
       || breakup.any(step -> step.status
       != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending)) {
       throw 'Sacrificial breakup must be an explicit unqualified manual step after lifting';
     }
     supportRecords(planned);
-    final memberIds = [for (member in machinekit.tooling.CastingMoldCad.assembly(planned).components()) member.id];
-    final playback = machinekit.tooling.MoldPlayback.frames(planned, review, memberIds);
+    final memberIds = [for (member in materia.machine.tooling.CastingMoldCad.assembly(planned).components()) member.id];
+    final playback = materia.machine.tooling.MoldPlayback.frames(planned, review, memberIds);
     final bondRelease = playback.filter(frame -> frame.action
-      == machinekit.tooling.MoldPlayback.MoldPlaybackAction.ReleaseCoreBonds);
+      == materia.machine.tooling.MoldPlayback.MoldPlaybackAction.ReleaseCoreBonds);
     if (bondRelease.length != 1
       || bondRelease[0].status != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) {
       throw 'EPS bond release must stay one explicit manual Pending step';
@@ -175,7 +175,7 @@ class HobberMoldReview {
       if (!bondRelease[0].visibleMemberIds.contains(id)) throw 'Releasing an EPS bond must not remove the EPS: ' + id;
     }
     final breakoutFrames = playback.filter(frame -> frame.action
-      == machinekit.tooling.MoldPlayback.MoldPlaybackAction.BreakoutCore);
+      == materia.machine.tooling.MoldPlayback.MoldPlaybackAction.BreakoutCore);
     if (breakoutFrames.length != breakup.length) throw 'Every manual EPS breakup needs its own playback snapshot';
     for (frame in breakoutFrames) {
       for (id in frame.activeMemberIds) {

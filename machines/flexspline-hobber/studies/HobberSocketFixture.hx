@@ -1,12 +1,12 @@
 import materia.cad.modeling.Vector;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.PosedParts;
-import machinekit.component.Bom;
-import machinekit.structural.InsertBodies;
-import machinekit.tooling.SocketFixtureCad;
-import machinekit.tooling.SweptRemoval;
-import machinekit.tooling.ToolingSourceCasting;
+import materia.machine.assembly.AssemblyPreview;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.assembly.PosedParts;
+import materia.machine.component.Bom;
+import materia.machine.structural.InsertBodies;
+import materia.machine.tooling.SocketFixtureCad;
+import materia.machine.tooling.SweptRemoval;
+import materia.machine.tooling.ToolingSourceCasting;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.FileAccess;
 import materia.project.SceneArtifact;
@@ -85,11 +85,11 @@ class HobberSocketFixture {
     }
     final problems = assembly.validate();
     check(problems.length == 0, "Fixture assembly validates: " + problems.join("; "));
-    final releaseChecks = machinekit.tooling.ToolingReleaseExport.writeAssembly(document, assembly, out);
+    final releaseChecks = materia.machine.tooling.ToolingReleaseExport.writeAssembly(document, assembly, out);
     check(!releaseChecks.any(row -> row.status == "fail"),
       "Socket mold release derives complete coverage without coating its steel sockets");
     validation = validation.concat(releaseChecks);
-    check(MachineAssembly.decode(assembly.encode(), machinekit.tooling.ToolingComponents.registry())
+    check(MachineAssembly.decode(assembly.encode(), materia.machine.tooling.ToolingComponents.registry())
       .components().length == parts.length,
       "Fixture assembly recipes roundtrip");
     final removal = SocketFixtureCad.check(plan);
@@ -149,13 +149,14 @@ class HobberSocketFixture {
             "Casting excludes the full exterior and protected blind bore");
           excludedVolume += at.volume();
         }
-        final screw = parts.filter(row -> row.id == site.id)[0].component as? machinekit.standard.SocketHeadCapScrew
+        final screw =
+          parts.filter(row -> row.id == site.id)[0].component as? materia.machine.standard.SocketHeadCapScrew
           ?? throw Exception('Expected SocketHeadCapScrew for ${site.id}');
         final t = plan.document.recipe.panel.measuredThickness;
         // Straight hex-key approach uses the selected screw's full across-corners profile.
         final z0 = cavity.z - 2 * t - 45;
         final z1 = cavity.z - t - site.washerThickness - screw.spec.headHeight - 0.1;
-        final driver = machinekit.component.PartRecordings
+        final driver = materia.machine.component.PartRecordings
           .evaluate(b -> b.placeFrame(b.extrude(b.polygon(materia.cad.modeling.Polygon.regular(6,
           screw.spec.socketSize),
           materia.cad.modeling.Plane.XY().offset(z0)), z1 - z0),
@@ -232,7 +233,7 @@ class HobberSocketFixture {
       "  "));
     FileAccess.writeText(out + "/fixture.assembly.json", assembly.encode());
     for (member in plan.assembly.members) {
-      final drawing = machinekit.tooling.PanelDrawing.drawing(member.panel);
+      final drawing = materia.machine.tooling.PanelDrawing.drawing(member.panel);
       FileAccess.writeText(out + "/" + member.panel.id + ".panel.json", PanelCodec.encode(member.panel));
       FileAccess.writeText(out + "/" + member.panel.id + ".svg", materia.drawing.dxf.Svg.write(drawing));
       FileAccess.writeText(out + "/" + member.panel.id + ".dxf", materia.drawing.dxf.Dxf.write(drawing));
@@ -301,7 +302,7 @@ class HobberSocketFixture {
     check(assembly.encode() == engineering
       && materia.project.CanonicalJson.write(assembly.billOfMaterials().lines()) == bom,
       "Explode evaluation leaves the engineering recipe and exported BOM unchanged");
-    final presentation = machinekit.tooling.ToolingPresentation.socket(plan, scene, removal, retainedScrewVolume);
+    final presentation = materia.machine.tooling.ToolingPresentation.socket(plan, scene, removal, retainedScrewVolume);
     scene = withPresentation(scene, presentation,
       ["REVIEW ONLY: nominal catalogue exterior; fixture accuracy, sealing, wall closure and casting process unqualified."]);
     check(presentation.procedures[0].steps.map(step -> step.id).join("|") == steps.map(step -> step.id).join("|"),

@@ -6,11 +6,11 @@ import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
-import machinekit.catalog.SupplierLibraries;
-import machinekit.extrusion.SupplierHardware;
-import machinekit.ui.ExtrusionBrowser;
-import machinekit.ui.ExtrusionEditing;
 import materia.assembly.AssemblyFrames;
+import materia.machine.catalog.SupplierLibraries;
+import materia.machine.extrusion.SupplierHardware;
+import materia.machine.ui.ExtrusionBrowser;
+import materia.machine.ui.ExtrusionEditing;
 import std.fs.Files;
 
 /** Explicit source-dependent gate; fetch pinned source CAD before running. */
@@ -29,7 +29,7 @@ import std.fs.Files;
     final path = SupplierLibraries.extrusionHardware() + "/" + SupplierHardware.info(id).cacheName + ".stp";
     if (!Files.metadata(path).isOk()) {
       throw "Supplier STEP is missing at " + path
-        + "; run python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download";
+        + "; run python3 manufacturing/machine/tools/extrusion/fetch_supplier_hardware.py --download";
     }
     return path;
   }
@@ -45,7 +45,7 @@ import std.fs.Files;
       final bracketPath = SupplierLibraries.extrusionHardware() + "/"
         + SupplierHardware.info(SupplierHardware.BRACKET).cacheName + ".stp";
       if (!OptionalAssets.requireAbsoluteFile("SupplierHardwareEditorTests", bracketPath,
-        "run python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download")) {
+        "run python3 manufacturing/machine/tools/extrusion/fetch_supplier_hardware.py --download")) {
         return 0;
       }
       models();
@@ -77,9 +77,9 @@ import std.fs.Files;
       "Hardware BOM uses the actual supplier identity");
     final snapshot = model.encode();
     reject(() -> {
-      machinekit.ui.CadExtrusionModel.open(snapshot.replace('S5IBR2020', 'S5IBR2021'));
+      materia.machine.ui.CadExtrusionModel.open(snapshot.replace('S5IBR2020', 'S5IBR2021'));
     });
-    final changed = machinekit.ui.CadExtrusionModel(materia.cad.parametric.DocumentCodec.decode(snapshot));
+    final changed = materia.machine.ui.CadExtrusionModel(materia.cad.parametric.DocumentCodec.decode(snapshot));
     changed.document.add(materia.cad.parametric.features.BlockFeature(1, 1, 1));
     reject(() -> changed.component());
     changed.close();
@@ -120,7 +120,7 @@ import std.fs.Files;
     check(reopened.extrusionPlacement.diagnostics.length == 0, "Reopened supplier mate solves without diagnostics");
     check(reopened.detachExtrusion(child), "Source hardware can detach");
     reopened.dispose();
-    final schedule = machinekit.extrusion.ExtrusionSchedule();
+    final schedule = materia.machine.extrusion.ExtrusionSchedule();
     schedule.add(model.component(), model.supplierProduct());
     check(schedule.bomCsv().contains('"732"') && schedule.bomCsv().contains('"S5IBR2020"'),
       "BOM carries SKU and actual article number");
@@ -159,11 +159,12 @@ import std.fs.Files;
         near(seated.z, 350, "Supplier finish cap follows cut-length edits");
         final hardware = model.supplierHardware();
         if (hardware == null) throw "Missing cap interface";
-        reject(() -> machinekit.extrusion.ExtrusionMount.placement(machinekit.extrusion.ExtrusionMember(profile,
+        reject(() -> materia.machine.extrusion.ExtrusionMount
+          .placement(materia.machine.extrusion.ExtrusionMember(profile,
           4), Present.of(hardware),
           {parent: parent, face: 0, slot: 0, distance: 0, end: 0}));
-        reject(() -> machinekit.extrusion.ExtrusionMount
-          .placement(machinekit.extrusion.ExtrusionMember(id == SupplierHardware.CAP20 ? "MOTEDIS-20x40-I5"
+        reject(() -> materia.machine.extrusion.ExtrusionMount
+          .placement(materia.machine.extrusion.ExtrusionMember(id == SupplierHardware.CAP20 ? "MOTEDIS-20x40-I5"
           : "MOTEDIS-20x20-I5", 100), Present.of(hardware), {
             parent: parent,
             face: 0,

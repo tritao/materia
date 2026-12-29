@@ -14,7 +14,7 @@ robot, skill and tool interfaces. RobotKit does not depend on ProcessKit.
 The package also owns the welding plan runners and process-device interfaces.
 Consumers declare a `processkit` dependency and import these types directly;
 there are no RobotKit or MotionKit re-export aliases. CAD face and BIM wall conversion to
-work surfaces (`cadbridge.process`, `cadbridge.bim`) lives above ProcessKit, in `manufacturing/machinekit/cadbridge`. Mechanical geometry,
+work surfaces (`cadbridge.process`, `cadbridge.bim`) lives above ProcessKit, in `manufacturing/machine/cadbridge`. Mechanical geometry,
 generic manipulation and tool control remain in RobotKit. The low-level runtime
 continues to validate the frozen external sensor frame contract at publication;
 process state, planning and simulated arc behavior belong here.
@@ -135,7 +135,7 @@ shaper selection. It does not claim a confidence interval from that RMS score.
 The result preserves both content hashes, the selected decay interval and the
 fit method.
 
-`cadbridge.BeltResonanceCalibration` combines the measurement with the matching
+`materia.cadbridge.BeltResonanceCalibration` combines the measurement with the matching
 assembly/RobotModel and its acquisition pose (physical RobotKit coordinates in
 SI). It identifies one **common rigidity correction** for an explicit group of
 carriage belts: for the CoreXY printer use `['beltA', 'beltB']`. A partial group,
@@ -147,7 +147,7 @@ cord rigidity is inferred from that measured mode, not a material test.
 ```haxe
 link.readResonance("config", "resonances/x.csv", "resonances/ring_x.csv",
   "x", freeStart, freeEnd, measurement -> {
-    var update = new cadbridge.BeltResonanceCalibration(
+    var update = new materia.cadbridge.BeltResonanceCalibration(
       assembly, robotModel, ["beltA", "beltB"], measurement, acquisitionPose);
     sys.io.File.saveContent("printer-calibration.json", update.encode());
     update.apply();
@@ -172,7 +172,7 @@ reapplication to an already calibrated or changed model. Use
 transmission override.
 
 Build the focused check programs with:
-`./haxeon/scripts/haxeon build --project manufacturing/machinekit/cadbridge/tests/haxeon.toml`
+`./haxeon/scripts/haxeon build --project manufacturing/machine/cadbridge/tests/haxeon.toml`
 (`BeltResonanceTests`, among the other CadBridge tests) and
 `./haxeon/scripts/haxeon build --project robotics/process/tests/moonraker/haxeon.toml`.
 

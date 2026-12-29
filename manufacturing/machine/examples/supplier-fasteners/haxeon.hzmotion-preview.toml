@@ -1,0 +1,15 @@
+entry = "HzMotionPreview"
+sourceRoots = ["."]
+outputDir = "../../../../build/suppliers/hzmotion-preview"
+dependencies = [
+  "materia-machine",
+  "materia-machine-catalog",
+  "materia-machine-document",
+  "materia-machine-drive",
+  "materia-machine-screwdriving",
+  "materia-machine-structural",
+  "materia-project-presentation",
+]
+
+[package]
+name = "materia-machine-hzmotion-preview"

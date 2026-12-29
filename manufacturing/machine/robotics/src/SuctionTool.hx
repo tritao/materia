@@ -1,0 +1,46 @@
+package materia.machine.robotics;
+
+import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
+import materia.machine.pneumatic.PushInFitting;
+import materia.machine.pneumatic.RoutedHose;
+import materia.machine.pneumatic.SuctionCup;
+import materia.machine.pneumatic.VacuumGenerator;
+import materia.machine.pneumatic.VacuumPressureSensor;
+
+/** Catalog suction tool with a physical flange adapter and inline vacuum sensor. */
+class SuctionTool extends EndEffector {
+  public function new(flange:RobotFlange) {
+    super();
+    addComponent("plate", EndEffectorPlate(flange));
+    addComponent("bar", FrameBar(30, 20, 90));
+    addComponent("ejector", VacuumGenerator.model("10.02.01.00563"));
+    addComponent("cup", SuctionCup.model("10.01.01.11401"));
+    addComponent("fitting", PushInFitting("10.08.02.00203"));
+    addComponent("sensor", VacuumPressureSensor(4));
+    addComponent("hose",
+      RoutedHose.stock("10.07.09.00001",
+      [
+        Vector(20, 0, 40),
+        Vector(35, 0, 60),
+        Vector(35, 0, 100),
+        Vector(-30, 0, 100),
+        Vector(0, 0, 90)
+      ]));
+    mount("plate", "robot");
+    addMate("bar-mate", "fixed", "plate", "tool", "bar", "base");
+    addMemberConnector("bar", "ejector-seat", AssemblyFrames.axial(20, 0, 20));
+    addMate("ejector-mate", "fixed", "bar", "ejector-seat", "ejector", "mount");
+    addMemberConnector("bar", "sensor-seat", AssemblyFrames.axial(-25, 0, 20));
+    addMate("sensor-mate", "fixed", "bar", "sensor-seat", "sensor", "mount");
+    addMate("cup-mate", "fixed", "bar", "end", "cup", "mount");
+    addMate("fitting-mate", "fixed", "cup", "mount", "fitting", "mount");
+    addMate("hose-mate", "fixed", "bar", "base", "hose", "mount");
+    connectPorts("ejector-sensor", "ejector", "vacuum", "sensor", "vacuumIn");
+    connectPorts("sensor-hose", "sensor", "vacuumOut", "hose", "input");
+    connectPorts("hose-fitting", "hose", "output", "fitting", "hose");
+    connectPorts("fitting-cup", "fitting", "thread", "cup", "vacuum");
+    exposePort("compressedAir", "ejector", "air");
+    workingFrame("contact", "cup", "contact", true);
+  }
+}

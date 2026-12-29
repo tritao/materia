@@ -2,14 +2,14 @@ package hobber;
 
 import materia.cad.modeling.Vector;
 import materia.cad.modeling.Plane;
-import machinekit.component.BoltedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ManufacturingRoute;
-import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.structural.GroundStock;
-import machinekit.component.ComponentRecipeSupport as P;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.ManufacturingRoute;
+import materia.machine.component.BoltedFace.PinnedFace;
+import materia.machine.structural.GroundStock;
+import materia.machine.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import hobber.HobberDrives.HobberDriveAxis;
@@ -72,14 +72,15 @@ class HobberDriveBar extends HobberMadePart {
   }
   /** The nut block's base end on the carriage, saddle or seat that carries it: two clearance holes for the block's tapped base, `grip` of material, in this part's frame (`origin` is the part frame's origin in the work frame). */
   public static function nutBlockFace(axis:HobberDriveAxis, grip:Float, origin:Array<Float>,
-      ?recess:machinekit.component.BoltedFace.BoltRecess):BoltedFace {
-    final block = HobberDrives.nutBlock(axis, machinekit.motion.BallNut());
-    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get(machinekit.motion.NutBlock.BASE_THREAD);
+      ?recess:materia.machine.component.BoltedFace.BoltRecess):BoltedFace {
+    final block = HobberDrives.nutBlock(axis, materia.machine.motion.BallNut());
+    final screw =
+      materia.machine.standard.SocketHeadCapScrew.catalog().get(materia.machine.motion.NutBlock.BASE_THREAD);
     return BoltedFace.clamped("nut-block", nutBlockFrame(axis, origin), [for (u in block.baseHoleXs()) {
       x: u,
       y: 0.0
     }], screw.clearanceMedium, grip, {
-      size: machinekit.motion.NutBlock.BASE_THREAD,
+      size: materia.machine.motion.NutBlock.BASE_THREAD,
       recess: recess,
       drawn: false
     });
@@ -87,8 +88,8 @@ class HobberDriveBar extends HobberMadePart {
   /** The face frame of the nut block's base end on its carrier (this part's frame; `origin` is the part frame's origin in the work frame). */
   public static function nutBlockFrame(axis:HobberDriveAxis,
       origin:Array<Float>):AssemblyFrame {
-    final block = HobberDrives.nutBlock(axis, machinekit.motion.BallNut());
-    final pose = HobberDrives.nutBlockPose(axis, machinekit.motion.BallNut());
+    final block = HobberDrives.nutBlock(axis, materia.machine.motion.BallNut());
+    final pose = HobberDrives.nutBlockPose(axis, materia.machine.motion.BallNut());
     final at = F.transformPoint(pose, 0, -block.centreHeight, block.thickness / 2);
     final out = F.transformVector(pose, 0, -1, 0);
     final x = F.transformVector(pose, 1, 0, 0);
@@ -104,9 +105,9 @@ class HobberDriveBar extends HobberMadePart {
   }
   /** The dowels of a pinned nut block in its carrier (X deck, Z saddle plate): the block's two, blind `NUT_PIN_DEPTH` deep. */
   public static function nutBlockPins(axis:HobberDriveAxis, origin:Array<Float>):PinnedFace {
-    final block = HobberDrives.nutBlock(axis, machinekit.motion.BallNut());
+    final block = HobberDrives.nutBlock(axis, materia.machine.motion.BallNut());
     return PinnedFace("nut-block-pins", nutBlockFrame(axis, origin), [for (u in block.pinXs()) {x: u, y: 0.0}],
-      machinekit.motion.NutBlock.PIN_DIAMETER, NUT_PIN_DEPTH);
+      materia.machine.motion.NutBlock.PIN_DIAMETER, NUT_PIN_DEPTH);
   }
   /** Depth of the carrier's dowel bores for the nut block, mm: one diameter of engagement plus the relief, with a millimetre over (the carrier is 20 and 13 thick). */
   public static inline final NUT_PIN_DEPTH = 8.0;
@@ -216,7 +217,7 @@ class HobberDriveBar extends HobberMadePart {
   [for (pins in padPins(axis, [support], HobberDrives.barThickness(axis), HobberDrives.barBounds(axis, support)))
     pins.at(recordedDatum("seat"))];
   };
-  override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles();
+  override public function holes():Array<materia.machine.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles();
   };
   override public function manufacturingRoute():Null<ManufacturingRoute> return route(barAxis(skeleton, designId));
 

@@ -1,0 +1,17 @@
+rootPackage = "materia.machine.motion"
+dependencies = [
+  "haxeon-schema",
+  "materia-cad",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-design",
+  "materia-machine-power",
+  "materia-machine-standard",
+  "materia-machine-transmission",
+  "materia-material",
+  "materia-project",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-machine-drive"

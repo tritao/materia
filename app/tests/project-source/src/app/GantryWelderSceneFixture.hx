@@ -1,32 +1,32 @@
 package app;
 
-import machinekit.testing.ArmWeldingToolFixture;
-import machinekit.testing.RobotArmFixture.ArmBlock;
-import machinekit.testing.RobotArmFixture.ArmTable;
-import machinekit.testing.WeldingWorkpieceFixture;
+import materia.machine.testing.ArmWeldingToolFixture;
+import materia.machine.testing.RobotArmFixture.ArmBlock;
+import materia.machine.testing.RobotArmFixture.ArmTable;
+import materia.machine.testing.WeldingWorkpieceFixture;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Vector;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.robot.EndEffectorControls;
-import machinekit.robot.RobotScene;
-import machinekit.welding.GasCylinder;
-import machinekit.welding.WeldMetal;
-import machinekit.welding.WeldingEquipment;
-import machinekit.welding.WeldingEquipment.WeldingEquipmentData;
-import machinekit.welding.WeldingMission;
-import machinekit.welding.WeldingPowerSource;
-import machinekit.welding.Weldment;
-import machinekit.welding.WireFeeder;
-import machinekit.welding.WorkClamp;
+import materia.machine.assembly.AssemblyPreview;
+import materia.machine.robot.EndEffectorControls;
+import materia.machine.robot.RobotScene;
+import materia.machine.welding.GasCylinder;
+import materia.machine.welding.WeldMetal;
+import materia.machine.welding.WeldingEquipment;
+import materia.machine.welding.WeldingEquipment.WeldingEquipmentData;
+import materia.machine.welding.WeldingMission;
+import materia.machine.welding.WeldingPowerSource;
+import materia.machine.welding.Weldment;
+import materia.machine.welding.WireFeeder;
+import materia.machine.welding.WorkClamp;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.scene.PreparedSceneCaches;
 
 /** Self-contained 5-axis XYZ+CA gantry welder fixture built in-process for app/MuJoCo tests. */
-class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
+class GantryWelderSceneFixture extends materia.machine.gantry.Gantry {
   /** Shared table height, mm. */
   public static inline final TABLE_TOP:Float = 800;
   /** The forward torch reach shifts the useful tool workspace ahead of the Y carriage travel. */
@@ -41,7 +41,7 @@ class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
   public static inline final CLAMP_X:Float = -60;
   public static inline final CLAMP_Y:Float = 62;
 
-  public final tool:machinekit.robotics.EndEffector;
+  public final tool:materia.machine.robotics.EndEffector;
   public final feeder = WireFeeder(150, 240, 180);
   public final source = WeldingPowerSource();
   public final cylinder = GasCylinder();
@@ -50,27 +50,28 @@ class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
 
   public function new(?workpiece:WeldingWorkpieceFixture) {
     final screw =
-      machinekit.gantry.GantrySpec.GantryDrive.Screw(machinekit.motion.LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
+      materia.machine.gantry.GantrySpec.GantryDrive.Screw(materia.machine
+      .motion.LeadScrewThread(materia.machine.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
       16,
       10,
       1,
-      machinekit.motion.LeadScrewThread.LeadScrewHand.RightHand,
+      materia.machine.motion.LeadScrewThread.LeadScrewHand.RightHand,
       SCREW_RACE_ROOT_DIAMETER));
-    super(machinekit.gantry.GantrySpec(1200,
+    super(materia.machine.gantry.GantrySpec(1200,
       1000,
       600,
       {
         driveX: screw,
         driveY: screw,
         driveZ: screw,
-        head: machinekit.gantry.GantrySpec.GantryHead.CA,
-        supplyVoltage: machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS,
+        head: materia.machine.gantry.GantrySpec.GantryHead.CA,
+        supplyVoltage: materia.machine.motion.ServoMotor.LOW_VOLTAGE_BUS,
         frontExtension: 200,
         sideExtension: 100,
         frameLift: 500,
         toolReach: 250
       }), "GWL");
-    final head:machinekit.gantry.RotaryHead = this.head ?? throw Exception("Missing head");
+    final head:materia.machine.gantry.RotaryHead = this.head ?? throw Exception("Missing head");
     tool = ArmWeldingToolFixture().build(head.flange);
     work = workpiece ?? WeldingWorkpieceFixture();
     group("Welding tool");
@@ -105,31 +106,33 @@ class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
     addComponent("clamp", clamp);
     addMate("clamp-mate", "fixed", "work/basePlate", "clampSeat", "clamp", "contact");
 
-    connectPorts("gas-hose", "cylinder", "gas", "source", "gas", machinekit.welding.WeldingServiceStock.gasHose(3));
+    connectPorts("gas-hose", "cylinder", "gas", "source", "gas",
+      materia.machine.welding.WeldingServiceStock.gasHose(3));
     connectPorts("weld-cable",
       "source",
       "weldPositive",
       "feeder",
       "power",
-      machinekit.welding.WeldingServiceStock.powerLead(false, 3, 35));
-    connectPorts("feeder-gas", "source", "gasOut", "feeder", "gas", machinekit.welding.WeldingServiceStock.gasHose(3));
+      materia.machine.welding.WeldingServiceStock.powerLead(false, 3, 35));
+    connectPorts("feeder-gas", "source", "gasOut", "feeder", "gas",
+      materia.machine.welding.WeldingServiceStock.gasHose(3));
     connectPorts("feeder-control",
       "source",
       "feederControl",
       "feeder",
       "control",
-      machinekit.welding.WeldingServiceStock.controlLead(3, 12));
+      materia.machine.welding.WeldingServiceStock.controlLead(3, 12));
     connectPorts("work-lead",
       "source",
       "weldNegative",
       "clamp",
       "lead",
-      machinekit.welding.WeldingServiceStock.powerLead(true, 3, 35));
+      materia.machine.welding.WeldingServiceStock.powerLead(true, 3, 35));
     connectPorts("torch-power", "feeder", "torchPower", "tool/torch", "power");
     connectPorts("torch-gas", "feeder", "torchGas", "tool/torch", "gas");
     connectPorts("torch-wire", "feeder", "torchWire", "tool/torch", "wire");
     connectPorts("torch-control", "feeder", "torchControl", "tool/torch", "control");
-    addBomItem(machinekit.welding.WeldingServiceStock.torchPack("GANTRY", 3));
+    addBomItem(materia.machine.welding.WeldingServiceStock.torchPack("GANTRY", 3));
     exposePort("mains", "source", "mains");
     exposePort("control", "source", "control");
   }
@@ -151,7 +154,7 @@ class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
     final work = AssemblyFrames.inverse(state.worldPose(weldment.reference));
     final at = AssemblyFrames.transformPoint(work, tip.x, tip.y, tip.z);
     final wire = AssemblyFrames.transformVector(AssemblyFrames.compose(work, tip), 0, 0, 1);
-    final home:machinekit.welding.WeldingMission.TorchPlace = {
+    final home:materia.machine.welding.WeldingMission.TorchPlace = {
       position: Vector(at.x, at.y, at.z),
       wire: Vector(wire.x, wire.y, wire.z)
     };

@@ -1,0 +1,16 @@
+rootPackage = "materia.machine.hobbing"
+dependencies = [
+  "materia-cad",
+  "materia-gear",
+  "materia-machine",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-drive",
+  "materia-machine-standard",
+  "materia-machine-transmission",
+  "materia-project",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-machine-hobbing"

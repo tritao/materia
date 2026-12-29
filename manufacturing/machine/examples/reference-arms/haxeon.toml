@@ -1,0 +1,14 @@
+entry = "ReferenceArmsPreview"
+sourceRoots = [".", "build/assets"]
+dependencies = [
+  "materia-cadbridge",
+  "materia-collision-native",
+  "materia-machine-control",
+  "materia-machine-pneumatic",
+  "materia-machine-robotics",
+  "materia-motion-robot",
+  "materia-project",
+]
+
+[package]
+name = "materia-machine-reference-arms"

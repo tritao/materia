@@ -1,0 +1,31 @@
+entry = "SheetRouterChecksRunner"
+sourceRoots = ["fem/contour-sampler", "."]
+dependencies = [
+  "materia-cad",
+  "materia-cam",
+  "materia-cnc",
+  "materia-collision-native",
+  "materia-fabrication",
+  "materia-machine",
+  "materia-machine-control",
+  "materia-machine-drive",
+  "materia-machine-gantry",
+  "materia-machine-hmi",
+  "materia-machine-pneumatic",
+  "materia-machine-routing",
+  "materia-machine-structural",
+  "materia-machine-testing",
+  "materia-machine-welding",
+  "materia-material",
+  "materia-motion-robot",
+  "materia-motion-testing",
+  "materia-project",
+  "materia-robot",
+  "materia-stock",
+  "materia-toolpath",
+  "materia-toolpath-motion",
+  "materia-trajectory",
+]
+
+[package]
+name = "materia-machine-sheet-router-checks"

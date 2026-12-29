@@ -1,0 +1,5 @@
+rootPackage = "materia.machine.operator"
+dependencies = ["materia-project"]
+
+[package]
+name = "materia-machine-operator"

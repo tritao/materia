@@ -465,7 +465,7 @@ upper machine assembly; removal over the assembled machine is unverified.
 
 ### Cast-in socket model
 
-`machinekit.structural.CastInFixingSocket` replaces the box-only review
+`materia.machine.structural.CastInFixingSocket` replaces the box-only review
 representation with a cylindrical socket, blind cavity, semantic M6 × 1 thread
 and closed, flattened/waved crimped tail. Its portable component recipe and
 mouth/tail connectors keep it reusable for subsequent assembly integration.

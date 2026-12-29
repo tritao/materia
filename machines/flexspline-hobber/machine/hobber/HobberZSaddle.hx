@@ -1,14 +1,14 @@
 package hobber;
 
-import machinekit.component.BoltedFace;
-import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ManufacturingRoute;
-import machinekit.motion.ErobActuatorPart;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.BoltedFace.PinnedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.ManufacturingRoute;
+import materia.machine.motion.ErobActuatorPart;
 import std.thread.Once;
 
 /** GE-Z-saddle; owns its stock, interfaces and manufacturing route. */
@@ -60,9 +60,9 @@ class HobberZSaddle extends HobberMadePart {
     }];
   }
   /** The Z saddle's eRob output bore (the housing's screws and the pocket are derived or cut from the actuator's mounting cut-out), in the saddle's frame. */
-  public static function erobPilotBore(skeleton:HobberSkeleton):Array<machinekit.component.ManufacturingRoute.RouteHole> {
+  public static function erobPilotBore(skeleton:HobberSkeleton):Array<materia.machine.component.ManufacturingRoute.RouteHole> {
     final web = skeleton.swivelNativeX - ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT;
-    final d = machinekit.motion.ErobActuatorData.OUTPUT_PILOT_DIAMETER
+    final d = materia.machine.motion.ErobActuatorData.OUTPUT_PILOT_DIAMETER
       + ErobActuatorPart.PILOT_BORE_CLEARANCE;
     return [{
       id: "P1",
@@ -138,7 +138,7 @@ class HobberZSaddle extends HobberMadePart {
   override public function pinnedFaces():Array<PinnedFace> return {[nutPins(skeleton)
     .at(recordedDatum("pins:nut-block"))];
   };
-  override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles()
+  override public function holes():Array<materia.machine.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles()
     .concat(erobPilotBore(skeleton));
   };
   override public function manufacturingRoute():Null<ManufacturingRoute> return route();
@@ -173,7 +173,8 @@ class HobberZSaddle extends HobberMadePart {
   override public function fasteningFaces():Array<BoltedFace> {
     final faces:Array<BoltedFace>=
       [for (face in skeleton.zBellowsSaddleReceivers()) face.at(recordedDatum("face:" + face.id))];
-    final block = machinekit.motion.LinearRailBlock.metric("HGH15CA", machinekit.motion.LinearRailBlock.SUPPLIER);
+    final block = materia.machine.motion.LinearRailBlock.metric("HGH15CA",
+      materia.machine.motion.LinearRailBlock.SUPPLIER);
     for (side in [-1, 1]) {
       for (row in [0.0, skeleton.zBlockSpacing]) {
         faces.push(HobberPartGeometry.blockFaceAt(blockId(side, row), recordedDatum(blockId(side, row)), block, 13,
@@ -183,12 +184,12 @@ class HobberZSaddle extends HobberMadePart {
     faces.push(nutFace(skeleton).at(recordedDatum("face:" + nutFace(skeleton).id)));
     // The eRob housing's 16 M4 into its front face, passed through the 5 mm web from the front (x 135): the plane is the housing's front face.
     faces.push(BoltedFace.clamped("erob", recordedDatum("erob"),
-      [for (i in 0...machinekit.motion.ErobActuatorData.FIXED_BOLT_COUNT) {
+      [for (i in 0...materia.machine.motion.ErobActuatorData.FIXED_BOLT_COUNT) {
         final b = ErobActuatorPart.fixedBolt(i);
         {
           x: b.x, y: b.y
         };
-      }], machinekit.standard.SocketHeadCapScrew.catalog().get("M4").clearanceMedium,
+      }], materia.machine.standard.SocketHeadCapScrew.catalog().get("M4").clearanceMedium,
         skeleton.swivelNativeX - ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT, {
           size: "M4",
           drawn: false

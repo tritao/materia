@@ -1,25 +1,25 @@
 package hobber;
 
-import machinekit.hobbing.Bt30SpindleData;
+import materia.machine.hobbing.Bt30SpindleData;
 
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Vector;
-import machinekit.assembly.PosedParts;
-import machinekit.component.BoltedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentParameter;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.EngineeringMetadata;
-import machinekit.component.MachineComponent;
-import machinekit.component.ManufacturingRoute;
-import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.motion.ErobActuatorData;
-import machinekit.motion.ErobActuatorPart;
-import machinekit.motion.ScrewLinearModulePart;
-import machinekit.motion.ScrewLinearModuleSpec;
-import machinekit.structural.GroundStock;
+import materia.machine.assembly.PosedParts;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentParameter;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.EngineeringMetadata;
+import materia.machine.component.MachineComponent;
+import materia.machine.component.ManufacturingRoute;
+import materia.machine.component.ComponentRecipeSupport as P;
+import materia.machine.component.BoltedFace.PinnedFace;
+import materia.machine.motion.ErobActuatorData;
+import materia.machine.motion.ErobActuatorPart;
+import materia.machine.motion.ScrewLinearModulePart;
+import materia.machine.motion.ScrewLinearModuleSpec;
+import materia.machine.structural.GroundStock;
 import materia.assembly.AssemblyFrames as F;
 import std.thread.Once;
 
@@ -68,8 +68,8 @@ class HobberYPart extends MachineComponent {
     final out = body().fasteningFaces().filter(face -> face.id != "host");
     if (role == "base") {
       final at = actuatorPoint(skeleton);
-      final bolt = machinekit.standard.SocketHeadCapScrew.catalog().get("M4");
-      final length = machinekit.standard.SocketHeadCapScrew.standardLengthAtLeast(spec.baseThickness - at.z
+      final bolt = materia.machine.standard.SocketHeadCapScrew.catalog().get("M4");
+      final length = materia.machine.standard.SocketHeadCapScrew.standardLengthAtLeast(spec.baseThickness - at.z
         - bolt.headHeight + 1.25 * bolt.diameter);
       if (length == null) throw "No actuator screw";
       final grip = length - 1.25 * bolt.diameter;

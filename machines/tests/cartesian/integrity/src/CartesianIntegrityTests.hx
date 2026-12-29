@@ -1,7 +1,7 @@
-import machinekit.facets.PneumaticFacet;
-import machinekit.facets.WeldingFacet;
 import machines.testing.integrity.MachineIntegrityHarness;
 import machines.testing.integrity.MachineIntegrityHarness.MachineIntegritySpec;
+import materia.machine.facets.PneumaticFacet;
+import materia.machine.facets.WeldingFacet;
 import std.test.Expect;
 import std.test.TestCase;
 import std.test.TestRun;

@@ -13,14 +13,14 @@ import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import machinekit.ui.CadExtrusionModel;
-import machinekit.ui.ExtrusionBrowser;
-import machinekit.ui.ExtrusionEditing;
-import machinekit.ui.ExtrusionLibraryPanel;
-import machinekit.ui.ExtrusionObjectKind;
-import machinekit.ui.ExtrusionProjectSchedule;
-import machinekit.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.machine.ui.CadExtrusionModel;
+import materia.machine.ui.ExtrusionBrowser;
+import materia.machine.ui.ExtrusionEditing;
+import materia.machine.ui.ExtrusionLibraryPanel;
+import materia.machine.ui.ExtrusionObjectKind;
+import materia.machine.ui.ExtrusionProjectSchedule;
+import materia.machine.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import std.fs.Files;
 
 @:access(app.EditorApp) @:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport)
@@ -71,22 +71,23 @@ class ExtrusionLibraryTests {
   }
 
   static function stockPlans():Void {
-    function line(profile:String, length:Float, quantity:Int):machinekit.extrusion.ExtrusionSchedule.ExtrusionCutLine
+    function line(profile:String, length:Float,
+        quantity:Int):materia.machine.extrusion.ExtrusionSchedule.ExtrusionCutLine
       return {profile: profile, length: length, quantity: quantity, totalLength: length * quantity};
     final input = [line("I5-1x1", 400, 1), line("I5-1x1", 300, 1)];
-    final plan = machinekit.extrusion.ExtrusionStockPlan(input, [1000, 750], 3, 100);
+    final plan = materia.machine.extrusion.ExtrusionStockPlan(input, [1000, 750], 3, 100);
     check(plan.bars.length == 1 && plan.purchases()[0].length == 750,
       "Stock plan selects the better filled available size");
     near(plan.cutLength, 700, "Plan retains finished cut lengths");
     near(plan.kerfLoss, 6, "Each separated piece consumes kerf");
     near(plan.scrapLength, 44, "Short remainder is scrap");
     near(plan.reusableLength, 0, "Scrap is not counted as reusable stock");
-    final exact = machinekit.extrusion.ExtrusionStockPlan([line("A", 1000, 1)], [1000], 3);
+    final exact = materia.machine.extrusion.ExtrusionStockPlan([line("A", 1000, 1)], [1000], 3);
     near(exact.kerfLoss, 0, "An exact full bar needs no separating cut");
     reject(() -> {
-      machinekit.extrusion.ExtrusionStockPlan([line("A", 999, 1)], [1000], 3);
+      materia.machine.extrusion.ExtrusionStockPlan([line("A", 999, 1)], [1000], 3);
     });
-    final reuse = machinekit.extrusion.ExtrusionStockPlan(input, [1000], 3, 100,
+    final reuse = materia.machine.extrusion.ExtrusionStockPlan(input, [1000], 3, 100,
       [{profile: "I5-1x1", length: 403, quantity: 1}, {profile: "B8-1x1", length: 1000, quantity: 1}]);
     check(reuse.bars.length == 2 && reuse.bars[0].reused && !reuse.bars[1].reused,
       "Matching offcut used before purchased stock");
@@ -95,26 +96,26 @@ class ExtrusionLibraryTests {
     check(reuse.csv().contains('"400"') && reuse.csv().contains("offcut"),
       "CSV includes actual cutting sequence and source");
     reject(() -> {
-      machinekit.extrusion.ExtrusionStockPlan(input, [], 3);
+      materia.machine.extrusion.ExtrusionStockPlan(input, [], 3);
     });
     reject(() -> {
-      machinekit.extrusion.ExtrusionStockPlan(input, [Math.NaN], 3);
+      materia.machine.extrusion.ExtrusionStockPlan(input, [Math.NaN], 3);
     });
     reject(() -> {
-      machinekit.extrusion.ExtrusionStockPlan(input, [1000], -1);
+      materia.machine.extrusion.ExtrusionStockPlan(input, [1000], -1);
     });
     reject(() -> {
-      machinekit.extrusion.ExtrusionStockPlan([line("A", 10, 0)], [1000]);
+      materia.machine.extrusion.ExtrusionStockPlan([line("A", 10, 0)], [1000]);
     });
     reject(() -> {
-      machinekit.extrusion.ExtrusionStockPlan([line("A", Math.POSITIVE_INFINITY, 1)], [1000]);
+      materia.machine.extrusion.ExtrusionStockPlan([line("A", Math.POSITIVE_INFINITY, 1)], [1000]);
     });
-    final empty = machinekit.extrusion.ExtrusionStockPlan([], [1000]);
+    final empty = materia.machine.extrusion.ExtrusionStockPlan([], [1000]);
     check(empty.bars.length == 0 && empty.purchases().length == 0, "Empty scene buys no bars");
     // Deterministic varied cases: verify conservation and exact demand, independently of packing strategy.
     for (trial in 0...40) {
       final lines = [for (i in 0...12) line(i % 2 == 0 ? "A" : "B", 80 + ((trial * 37 + i * 83) % 700), 1 + i % 3)];
-      final result = machinekit.extrusion.ExtrusionStockPlan(lines, [1000, 2000], trial % 5, 100,
+      final result = materia.machine.extrusion.ExtrusionStockPlan(lines, [1000, 2000], trial % 5, 100,
         [{profile: "A", length: 800, quantity: 2}]);
       final requested:Map<String, Int> = [];
       final actual:Map<String, Int> = [];
@@ -140,13 +141,13 @@ class ExtrusionLibraryTests {
       }
       for (key in actual.keys()) check(requested.exists(key), "Plan invents no pieces or profile substitutions");
       near(purchased, result.purchasedLength, "Purchasing total agrees with purchased bars");
-      check(result.csv() == machinekit.extrusion.ExtrusionStockPlan(lines, [2000, 1000], trial % 5, 100,
+      check(result.csv() == materia.machine.extrusion.ExtrusionStockPlan(lines, [2000, 1000], trial % 5, 100,
         [{profile: "A", length: 800, quantity: 2}]).csv(),
         "Stock input order does not affect deterministic plan");
     }
     final browser = ExtrusionBrowser();
-    final schedule = machinekit.extrusion.ExtrusionSchedule();
-    schedule.add(machinekit.extrusion.ExtrusionMember("I5-1x1", 400));
+    final schedule = materia.machine.extrusion.ExtrusionSchedule();
+    schedule.add(materia.machine.extrusion.ExtrusionMember("I5-1x1", 400));
     browser.stockLengths = "750, 1000";
     browser.stockOffcuts = "I5-1x1:403:1";
     check(browser.stockPlan(schedule).purchasedLength == 0, "Browser parses matching offcut inventory");
@@ -166,7 +167,7 @@ class ExtrusionLibraryTests {
 
   static function editableFrames():Void {
     Files.createDirectory(TestPaths.of("build/editable-frame-test")).unwrap();
-    final original = machinekit.extrusion.ExtrusionFrameBuilder();
+    final original = materia.machine.extrusion.ExtrusionFrameBuilder();
     final bytes = materia.project.SceneArtifact.encode(original.artifact());
     final source = TestPaths.of("build/editable-frame-test/frame.mtrg");
     Files.write(source, bytes).unwrap();
@@ -177,7 +178,7 @@ class ExtrusionLibraryTests {
       check(settings != null && settings.width == 400 && settings.depth == 300,
         "Frame carries whole-design settings");
       session.scene.setName("project:rail-0-0-0", "Named rail");
-      final mount:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+      final mount:materia.machine.extrusion.ExtrusionMount.ExtrusionSlotMate = {
         parent: "project:post-1-1",
         face: 0,
         slot: 0,
@@ -185,7 +186,7 @@ class ExtrusionLibraryTests {
       };
       ExtrusionEditing.insertExtrusion(session.scene, "nut:I5:M4", 100, mount);
       final child = session.scene.selectedId;
-      final capMount:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+      final capMount:materia.machine.extrusion.ExtrusionMount.ExtrusionSlotMate = {
         parent: "project:post-1-1",
         face: 0,
         slot: 0,
@@ -194,7 +195,7 @@ class ExtrusionLibraryTests {
       };
       ExtrusionEditing.insertExtrusion(session.scene, "cap:I5-1x1", 100, capMount);
       final cap = session.scene.selectedId;
-      final proposed = machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 350);
+      final proposed = materia.machine.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 350);
       check(session.extrusionFrameProblems(proposed).length == 0, "Resize preview validates preserved accessories");
       check(session.resizeExtrusionFrame(proposed), "Frame dimensions change as one project edit");
       settings = session.extrusionFrameSettings();
@@ -233,17 +234,17 @@ class ExtrusionLibraryTests {
         "Reopened attachments resolve to the resized frame");
       restored.dispose();
       final revision = session.document.revision;
-      final tooShort = machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 120);
+      final tooShort = materia.machine.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 120);
       check(session.extrusionFrameProblems(tooShort).length == 1,
         "Preview identifies an accessory stranded by a shorter post");
       reject(() -> {
         session.resizeExtrusionFrame(tooShort);
       });
       check(session.document.revision == revision, "Invalid resize leaves history untouched");
-      final wrongSeries = machinekit.extrusion.ExtrusionFrameBuilder("I6-1x1", 500, 400, 350);
+      final wrongSeries = materia.machine.extrusion.ExtrusionFrameBuilder("I6-1x1", 500, 400, 350);
       check(session.extrusionFrameProblems(wrongSeries).length == 2,
         "Profile change previews incompatible nuts and caps");
-      check(session.extrusionFrameProblems(machinekit.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5", 500,
+      check(session.extrusionFrameProblems(materia.machine.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5", 500,
         400, 350)).length == 0, "Equivalent supplier sections preserve compatible generic nuts and caps");
       session.scene.detachExtrusion(child);
       session.scene.detachExtrusion(cap);
@@ -279,15 +280,15 @@ class ExtrusionLibraryTests {
       if (recipeText == null) throw "Missing fixture recipe";
       final legacy = materia.cad.parametric.DocumentCodec.decode(recipeText);
       for (element in legacy.allElements()) {
-        if (element.property(machinekit.extrusion.ExtrusionFrameSettings.KEY)
+        if (element.property(materia.machine.extrusion.ExtrusionFrameSettings.KEY)
           != null) {
           legacy.removeElement(element.id);
         }
       }
-      final inferred = machinekit.extrusion.ExtrusionFrameSettings.read(legacy, true);
+      final inferred = materia.machine.extrusion.ExtrusionFrameSettings.read(legacy, true);
       check(inferred != null && inferred.width == 400 && inferred.height == 300,
         "Legacy rectangular frames infer their whole-design parameters");
-      machinekit.document.MachineKitRecipes.forget(legacy);
+      materia.machine.document.MachineKitRecipes.forget(legacy);
       legacy.close();
     } catch (failure:Exception) {
       session.dispose();
@@ -341,9 +342,9 @@ class ExtrusionLibraryTests {
   }
 
   static function motedisProducts():Void {
-    reject(() -> machinekit.extrusion.SupplierHardware.verify("motedis:732", "wrong source"));
-    reject(() -> machinekit.extrusion.SupplierHardware.verify("motedis:4225", "wrong source"));
-    final catalog = machinekit.catalog.MotedisCatalog.all();
+    reject(() -> materia.machine.extrusion.SupplierHardware.verify("motedis:732", "wrong source"));
+    reject(() -> materia.machine.extrusion.SupplierHardware.verify("motedis:4225", "wrong source"));
+    final catalog = materia.machine.catalog.MotedisCatalog.all();
     check(catalog.length > 500, "Real product catalog covers hundreds of machinery parts");
     final identities:Map<String, Bool> = [];
     for (entry in catalog) {
@@ -353,14 +354,14 @@ class ExtrusionLibraryTests {
       check(entry.name != "" && entry.productUrl.startsWith("https://www.motedis.com/en/")
         && entry.downloads.length > 0, "Real product retains official source and technical downloads");
     }
-    final product = machinekit.catalog.MotedisCatalog.product("1076");
+    final product = materia.machine.catalog.MotedisCatalog.product("1076");
     check(product.sku == "1076" && product.articleNumber == "20x20 I-Typ Nut 5",
       "Product preserves actual Motedis SKU and article number");
-    check(machinekit.catalog.MotedisCatalog.search("1076").length > 0, "Supplier SKU search");
-    check(machinekit.catalog.MotedisCatalog.search("bearing").length > 0
-      && machinekit.catalog.MotedisCatalog.search("motor").length > 0,
+    check(materia.machine.catalog.MotedisCatalog.search("1076").length > 0, "Supplier SKU search");
+    check(materia.machine.catalog.MotedisCatalog.search("bearing").length > 0
+      && materia.machine.catalog.MotedisCatalog.search("motor").length > 0,
       "Catalog extends to machine dynamics and mechanical parts");
-    check(machinekit.extrusion.SupplierExtrusions.geometryPartId(product) == "profile:MOTEDIS-20x20-I5",
+    check(materia.machine.extrusion.SupplierExtrusions.geometryPartId(product) == "profile:MOTEDIS-20x20-I5",
       "Verified geometry maps to the exact real product");
     final fixture = materia.cad.modeling.Part.box(10, 20, 30);
     Files.createDirectory(TestPaths.of("build/motedis-product-test")).unwrap();
@@ -415,16 +416,16 @@ class ExtrusionLibraryTests {
       final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       final model = reopened.extrusionPlacement.model(id);
       if (model == null) throw "Missing supplier model";
-      final member = cast(model.component(), machinekit.extrusion.ExtrusionMember);
+      final member = cast(model.component(), materia.machine.extrusion.ExtrusionMember);
       check(member.section.spec.designation == "MOTEDIS-20x40-I5", "Save/reopen keeps supplier identity");
       final shape = member.geometry();
       check(Math.abs(shape.volume() / member.length
-        - machinekit.extrusion.SupplierSectionData.info(member.section.spec.designation).area) < 1e-5,
+        - materia.machine.extrusion.SupplierSectionData.info(member.section.spec.designation).area) < 1e-5,
         "Supplier recipe retains its actual section area");
       shape.close();
       reopened.dispose();
       scene.dispose();
-      final frame = machinekit.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5").build();
+      final frame = materia.machine.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5").build();
       check(frame.components().length == 100, "Frame builder accepts the supplier section");
     } catch (failure:Exception) {
       scene.dispose();
@@ -433,8 +434,8 @@ class ExtrusionLibraryTests {
   }
 
   static function scheduleExports():Void {
-    final schedule = machinekit.extrusion.ExtrusionSchedule();
-    for (entry in machinekit.extrusion.ExtrusionFrameBuilder().build().components()) schedule.add(entry.component);
+    final schedule = materia.machine.extrusion.ExtrusionSchedule();
+    for (entry in materia.machine.extrusion.ExtrusionFrameBuilder().build().components()) schedule.add(entry.component);
     check(schedule.memberCount == 12 && schedule.componentCount == 100, "Schedule counts every frame occurrence");
     near(schedule.totalLength, 3680, "Cut total sums actual stock lengths");
     check(schedule.cutList().length == 3 && schedule.bom.lines().length == 7,
@@ -444,7 +445,7 @@ class ExtrusionLibraryTests {
       "Cut CSV contains lengths, quantities and totals");
     check(schedule.bomCsv().endsWith("TOTAL,,100,,,,,\r\n"),
       "BOM CSV includes the total physical part count");
-    final quoted = machinekit.extrusion.ExtrusionSchedule();
+    final quoted = materia.machine.extrusion.ExtrusionSchedule();
     quoted.add(QuotedTestComponent('A,"B', 'Quoted "part", two\nlines', "steel"));
     check(quoted.bomCsv().contains('"A,""B","Quoted ""part"", two\nlines",1,"steel"'),
       "CSV quotes commas, quotes and embedded newlines");
@@ -466,9 +467,9 @@ class ExtrusionLibraryTests {
   }
 
   static function frameBuilder():Void {
-    for (series in machinekit.extrusion.ExtrusionCatalog.seriesIds()) {
-      final g = machinekit.extrusion.ExtrusionCatalog.series(series).grid;
-      final builder = machinekit.extrusion.ExtrusionFrameBuilder(series + "-1x1", 12 * g, 10 * g, 9 * g);
+    for (series in materia.machine.extrusion.ExtrusionCatalog.seriesIds()) {
+      final g = materia.machine.extrusion.ExtrusionCatalog.series(series).grid;
+      final builder = materia.machine.extrusion.ExtrusionFrameBuilder(series + "-1x1", 12 * g, 10 * g, 9 * g);
       final assembly = builder.build();
       final model = materia.cad.modeling.AssemblyModel("mm");
       assembly.addTo(model, "");
@@ -478,11 +479,11 @@ class ExtrusionLibraryTests {
       final minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
       final maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
       for (entry in assembly.components()) {
-        final kind = if (entry.component is machinekit.extrusion.ExtrusionMember) "member"
-          else if (entry.component is machinekit.extrusion.ExtrusionAccessory) entry.component.kind else "screw";
+        final kind = if (entry.component is materia.machine.extrusion.ExtrusionMember) "member"
+          else if (entry.component is materia.machine.extrusion.ExtrusionAccessory) entry.component.kind else "screw";
         counts.set(kind, (counts.exists(kind) ? counts.get(kind) : 0) + 1);
         if (kind != "member") continue;
-        final member = cast(entry.component, machinekit.extrusion.ExtrusionMember);
+        final member = cast(entry.component, materia.machine.extrusion.ExtrusionMember);
         final pose = model.pose(entry.id);
         for (x in [-g / 2, g / 2]) {
           for (y in [-g / 2, g / 2]) {
@@ -520,20 +521,20 @@ class ExtrusionLibraryTests {
           }
         }
       }
-      check(machinekit.assembly.MachineAssembly.decode(assembly.encode(),
-        machinekit.extrusion.ExtrusionComponents.registry()).components().length == 100,
+      check(materia.machine.assembly.MachineAssembly.decode(assembly.encode(),
+        materia.machine.extrusion.ExtrusionComponents.registry()).components().length == 100,
         "Frame assembly is serializable");
     }
     reject(() -> {
-      machinekit.extrusion.ExtrusionFrameBuilder("I5-1x2");
+      materia.machine.extrusion.ExtrusionFrameBuilder("I5-1x2");
     });
     reject(() -> {
-      machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", 20);
+      materia.machine.extrusion.ExtrusionFrameBuilder("I5-1x1", 20);
     });
     reject(() -> {
-      machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", Math.NaN);
+      materia.machine.extrusion.ExtrusionFrameBuilder("I5-1x1", Math.NaN);
     });
-    final builder = machinekit.extrusion.ExtrusionFrameBuilder();
+    final builder = materia.machine.extrusion.ExtrusionFrameBuilder();
     final bytes = materia.project.SceneArtifact.encode(builder.artifact());
     Files.createDirectory(TestPaths.of("build/extrusion-frame-builder-test")).unwrap();
     final path = TestPaths.of("build/extrusion-frame-builder-test/frame.mtrg");
@@ -741,12 +742,12 @@ class ExtrusionLibraryTests {
     if (item == null) throw "Missing child";
     near(item.x, x, "Detaching preserves the world pose");
     check(scene.document.undo() && !scene.canMoveObject(child), "Undo detach reattaches to the current parent pose");
-    final accessory = machinekit.extrusion.ExtrusionAccessory.nut();
+    final accessory = materia.machine.extrusion.ExtrusionAccessory.nut();
     final picked = scene.extrusionPlacement.pick(parent, [0.51, 0.59, 0.12], accessory);
     check(picked.face == 0 && picked.slot == 1, "A surface hit selects the nearest slot");
     near(picked.distance, 120, "A hit measures distance along the stock");
     reject(() -> {
-      scene.extrusionPlacement.frame(machinekit.extrusion.ExtrusionAccessory.nut("B6", "M4"), picked);
+      scene.extrusionPlacement.frame(materia.machine.extrusion.ExtrusionAccessory.nut("B6", "M4"), picked);
     });
     picked.distance = 0;
     reject(() -> {
@@ -767,21 +768,21 @@ class ExtrusionLibraryTests {
   }
 
   static function generatedSlotMates():Void {
-    final assembly = machinekit.assembly.MachineAssembly();
-    final member = machinekit.extrusion.ExtrusionMember("I5-1x1", 200);
+    final assembly = materia.machine.assembly.MachineAssembly();
+    final member = materia.machine.extrusion.ExtrusionMember("I5-1x1", 200);
     final pose:AssemblyFrame = AssemblyFrame(100, 200, 300, 0, 0,
       Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     assembly.addComponent("profile", member, pose);
-    final artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "generated-slot-parent");
+    final artifact = materia.machine.assembly.AssemblyPreview.scene(assembly, "generated-slot-parent");
     final document = materia.cad.parametric.Document();
     final type = member.type;
     if (type == null) throw "Missing member recipe type";
-    final definition = machinekit.document.MachineKitDocuments.define(document, type, member.values());
+    final definition = materia.machine.document.MachineKitDocuments.define(document, type, member.values());
     final instance = document.createInstance("profile", definition);
     instance.restoreProperty("machinekit.occurrence", materia.cad.parametric.TypedProperty.text("machinekit.occurrence",
       "profile"));
     artifact.recipeDocument = materia.cad.parametric.DocumentCodec.encode(document);
-    machinekit.document.MachineKitRecipes.forget(document);
+    materia.machine.document.MachineKitRecipes.forget(document);
     document.close();
     final bytes = materia.project.SceneArtifact.encode(artifact);
     Files.createDirectory(TestPaths.of("build/extrusion-placement-test")).unwrap();
@@ -793,7 +794,7 @@ class ExtrusionLibraryTests {
     session.openGeneratedProject(generated, source);
     final target = session.scene.extrusionPlacement.target("project:profile");
     near(target.pose.x, 100, "Generated target uses its CAD origin, not the centred preview origin");
-    final spec:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+    final spec:materia.machine.extrusion.ExtrusionMount.ExtrusionSlotMate = {
       parent: "project:profile",
       face: 0,
       slot: 0,
@@ -1088,6 +1089,6 @@ class ExtrusionLibraryTests {
   }
 }
 
-private class QuotedTestComponent extends machinekit.component.MachineComponent {
+private class QuotedTestComponent extends materia.machine.component.MachineComponent {
   public function new(partNumber:String, description:String, material:String) super(partNumber, description, material);
 }

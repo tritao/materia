@@ -1,0 +1,19 @@
+rootPackage = "materia.machine.pressbrake"
+dependencies = [
+  "haxeon-schema",
+  "materia-cad",
+  "materia-cad-sheetmetal",
+  "materia-collision",
+  "materia-collision-native",
+  "materia-drawing",
+  "materia-machine",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-fluid",
+  "materia-material",
+  "materia-project",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-machine-pressbrake"

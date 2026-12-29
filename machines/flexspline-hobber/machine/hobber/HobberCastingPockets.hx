@@ -1,8 +1,8 @@
 package hobber;
 
-import machinekit.structural.CastingFeaturePatterns;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns;
+import materia.machine.structural.CastingFeaturePatterns;
 
 private typedef PocketSpan = {
   final x0:Float;
@@ -80,7 +80,7 @@ class HobberCastingPockets {
     final zCapTop = DRIVE_CAP_TOP;
     final zSocketSole = height - SOCKET_BOSS_DEPTH;
     // Retain the full wall below the recessed tray seats, not only below the top.
-    final zRoof = height - wall - machinekit.enclosure.TraySeat.DEPTH;
+    final zRoof = height - wall - materia.machine.enclosure.TraySeat.DEPTH;
     final zWellFloor = MineralCastBed.TABLE_WELL_FLOOR_HEIGHT;
     return [
       pocket("pocket-centreWebRight-leftCap-capTop", {

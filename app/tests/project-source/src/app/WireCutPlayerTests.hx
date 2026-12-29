@@ -3,17 +3,17 @@ package app;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.process.foam.WireCutEnvironment;
-import machinekit.process.foam.WireCutProgramPlayer;
-import machinekit.process.foam.WireCutSessionProvider;
-import machinekit.process.foam.WireGuideObserver;
-import machinekit.testing.FoamCutterFixture;
-import machinekit.testing.FoamCutterHeatingFixture;
-import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Part;
+import materia.machine.assembly.AssemblyPreview;
+import materia.machine.process.foam.WireCutEnvironment;
+import materia.machine.process.foam.WireCutProgramPlayer;
+import materia.machine.process.foam.WireCutSessionProvider;
+import materia.machine.process.foam.WireGuideObserver;
+import materia.machine.testing.FoamCutterFixture;
+import materia.machine.testing.FoamCutterHeatingFixture;
+import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.motion.robot.WireAxisKinematics;
 import materia.process.foam.WireCutJob;
 import materia.process.foam.WireFoamThermalModel;
@@ -49,15 +49,15 @@ class WireCutPlayerTests {
     final data = AssemblyPreview.scene(cutter, "wire-player");
     final definition = data.assemblyDefinition;
     if (definition == null) throw "Cutter has no assembly";
-    final physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(data);
-    final previewModel = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical,
+    final physical = materia.cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(data);
+    final previewModel = materia.cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical,
       data.assemblyState).model;
-    final motors = Map<String, machinekit.motion.NemaStepper>();
+    final motors = Map<String, materia.machine.motion.NemaStepper>();
     for (row in cutter.components()) {
-      if ((row.component is machinekit.motion.NemaStepper))
-        motors.set(row.id, cast(row.component, machinekit.motion.NemaStepper));
+      if ((row.component is materia.machine.motion.NemaStepper))
+        motors.set(row.id, cast(row.component, materia.machine.motion.NemaStepper));
     }
-    cadbridge.StepperJerkAssumptions.apply(definition, previewModel, motors, {
+    materia.cadbridge.StepperJerkAssumptions.apply(definition, previewModel, motors, {
       axes: ["x", "y", "u", "v"],
       volts: FoamCutterFixture.SUPPLY_VOLTS,
       voltageFraction: 0.1,

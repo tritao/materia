@@ -1,5 +1,0 @@
-rootPackage = "machinekit"
-dependencies = ["haxeon-expression", "materia-component"]
-
-[package]
-name = "machinekit-core"

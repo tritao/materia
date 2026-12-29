@@ -1,6 +1,6 @@
 import hobber.HobberElectricalPanel;
 import hobber.HobberSkeleton;
-import machinekit.assembly.PosedParts;
+import materia.machine.assembly.PosedParts;
 
 /** Geometric rack support and mounting checks; generic device mounting holes remain unspecified. */
 class HobberElectricalChecks {

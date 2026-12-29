@@ -10,12 +10,12 @@ Phase 1 of the [shared component roadmap](ROADMAP.md). This records current beha
 
 | Question | Studio window | MotorPlate |
 | --- | --- | --- |
-| What defines the inputs? | The `windowType` block in [building.schema.hxon](../arch/schemas/building.schema.hxon) and its matching instance fields | [MotorPlate.recipeType()](../machinekit/haxe/src/machinekit/assembly/MotorPlate.hx) and [ComponentType.parameters()](../machinekit/haxe/src/machinekit/component/ComponentType.hx) |
+| What defines the inputs? | The `windowType` block in [building.schema.hxon](../arch/schemas/building.schema.hxon) and its matching instance fields | [MotorPlate.recipeType()](../machine/haxe/src/machinekit/assembly/MotorPlate.hx) and [ComponentType.parameters()](../machine/haxe/src/machinekit/component/ComponentType.hx) |
 | What is the shared configuration? | A named HXON block, Studio `#e3` | A CadKit definition created from recipe `machinekit.assembly.motor-plate`. Many definitions can use that recipe. |
 | Where does a local value live? | An authored field on a window block such as East `#d4` | An entry in the [InstanceElement](../../cad/src/parametric/InstanceElement.hx) override map |
 | How do we read it? | Inspect the field and its expression, then resolve the model path. A missing field on a typed instance can depend on a type field that itself uses a schema default. | Inspect `overrideNames()`, the definition input and its `editedByUser` marker. Read `resolvedValue()` for the effective CAD value. A recipe's defaults can differ from this definition's defaults. |
 | How do we edit it? | [OpeningTypes.configure](../arch/src/OpeningTypes.hx) validates a candidate plan. Reset removes the local field. Formula edits belong in HXON. | [Definition.setUserEditedDefault](../../cad/src/parametric/Definition.hx) changes a definition. Instance setters and `removeOverride` change a single occurrence. The generator's recipe defaults stay fixed. |
-| How is it saved? | Save the HXON source and load it with [Plan.load](../arch/src/Plan.hx). Keep formulas, omitted fields and IDs. | [DocumentCodec](../../cad/src/parametric/DocumentCodec.hx) stores the definition, inputs and occurrences. [MachineKitRecipes.decode](../machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) registers evaluators and reopens the CAD document. |
+| How is it saved? | Save the HXON source and load it with [Plan.load](../arch/src/Plan.hx). Keep formulas, omitted fields and IDs. | [DocumentCodec](../../cad/src/parametric/DocumentCodec.hx) stores the definition, inputs and occurrences. [MachineKitRecipes.decode](../machine/haxe/src/machinekit/document/MachineKitRecipes.hx) registers evaluators and reopens the CAD document. |
 | What identifies the result? | HXON IDs identify types and windows. A geometry key may also depend on wall depth. | Recipe ID selects a generator, definition ID shares configuration, occurrence ID selects a placement, and the recipe's BOM key groups parts. |
 
 ### Studio window
@@ -53,7 +53,7 @@ The instance owns `type`, `along`, `hinge`, `openingMode`, `openPercent`, `steel
 
 ### MotorPlate
 
-The fixture uses the default catalog stepper. The [recipe](../machinekit/haxe/src/machinekit/assembly/MotorPlate.hx) declares seven inputs. The settled type adds editable material. [MachineKitDocuments.define](../machinekit/haxe/src/machinekit/document/MachineKitDocuments.hx) also adds CAD detail and any tool-specific inputs. Keep their purposes distinct.
+The fixture uses the default catalog stepper. The [recipe](../machine/haxe/src/machinekit/assembly/MotorPlate.hx) declares seven inputs. The settled type adds editable material. [MachineKitDocuments.define](../machine/haxe/src/machinekit/document/MachineKitDocuments.hx) also adds CAD detail and any tool-specific inputs. Keep their purposes distinct.
 
 | Field | Recipe default | Kind and interpretation |
 | --- | --- | --- |
@@ -67,11 +67,11 @@ The fixture uses the default catalog stepper. The [recipe](../machinekit/haxe/sr
 | `material` | aluminium 6061 | Editable material choice derived from the default part. Other recipes may lock material. |
 | `detail` | preview (CAD default) | CAD display choice of preview or envelope. Exclude from the recipe input list. |
 
-[ComponentParameter](../machinekit/haxe/src/machinekit/component/ComponentParameter.hx) validates individual values. [ComponentRecipeSupport.resolve](../machinekit/haxe/src/machinekit/component/ComponentRecipeSupport.hx) fills omitted inputs. Its result has no record of which defaults the caller explicitly supplied. For a saved CAD instance, get that evidence from CadKit. A standalone resolved recipe can only report the effective values.
+[ComponentParameter](../machine/haxe/src/machinekit/component/ComponentParameter.hx) validates individual values. [ComponentRecipeSupport.resolve](../machine/haxe/src/machinekit/component/ComponentRecipeSupport.hx) fills omitted inputs. Its result has no record of which defaults the caller explicitly supplied. For a saved CAD instance, get that evidence from CadKit. A standalone resolved recipe can only report the effective values.
 
 **Validation gap.** The declared minimum for a length is zero. MotorPlate requires positive thickness. A rail spacing of 30 mm passes individual resolution but construction rejects it when the profile is None. A shared control can show the declared minimum. The generator must still validate the complete combination.
 
-The plate records a box with a pilot bore and mounting holes. The motor connector stays at local Z = 0. Bolt connectors sit at Z = thickness. [MachineKitRecipes](../machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) evaluates the body and connectors from resolved inputs. [MachineKitDocuments.bom](../machinekit/haxe/src/machinekit/document/MachineKitDocuments.hx) groups the reconstructed components. An assembly has an additional [machine codec](../machinekit/haxe/src/machinekit/assembly/MachineAssemblyCodec.hx) for member recipes and relationships. The fixture covers the CAD document path. Assembly mates and project regeneration remain Phase 4 work.
+The plate records a box with a pilot bore and mounting holes. The motor connector stays at local Z = 0. Bolt connectors sit at Z = thickness. [MachineKitRecipes](../machine/haxe/src/machinekit/document/MachineKitRecipes.hx) evaluates the body and connectors from resolved inputs. [MachineKitDocuments.bom](../machine/haxe/src/machinekit/document/MachineKitDocuments.hx) groups the reconstructed components. An assembly has an additional [machine codec](../machine/haxe/src/machinekit/assembly/MachineAssemblyCodec.hx) for member recipes and relationships. The fixture covers the CAD document path. Assembly mates and project regeneration remain Phase 4 work.
 
 ### Values that look alike in a control
 
@@ -79,8 +79,8 @@ The plate records a box with a pilot bore and mounting holes. The motor connecto
 | --- | --- |
 | Missing field versus local value equal to its default | Field or override presence. Both systems preserve this distinction across a shared edit. |
 | Formula versus literal | HXON expression kind, displayed result and edit restriction. Do not replace a formula with the displayed number. |
-| Optional unset versus zero | [ComponentValues.get](../machinekit/haxe/src/machinekit/component/ComponentValues.hx) distinguishes `Unset` and `Number(0)`. The convenience method `optionalNumber()` returns null for both. Preserve the raw value. |
-| Choice versus catalog designation | MotorPlate uses a choice even though its labels come from catalogs. A true `CatalogDesignation` carries a [CatalogIndex](../machinekit/haxe/src/machinekit/catalog/CatalogIndex.hx) with provenance. The CAD bridge presents both as tokens. Consult the recipe before offering catalog metadata. |
+| Optional unset versus zero | [ComponentValues.get](../machine/haxe/src/machinekit/component/ComponentValues.hx) distinguishes `Unset` and `Number(0)`. The convenience method `optionalNumber()` returns null for both. Preserve the raw value. |
+| Choice versus catalog designation | MotorPlate uses a choice even though its labels come from catalogs. A true `CatalogDesignation` carries a [CatalogIndex](../machine/haxe/src/machinekit/catalog/CatalogIndex.hx) with provenance. The CAD bridge presents both as tokens. Consult the recipe before offering catalog metadata. |
 | Stored zero versus derived geometry | Window frame depth zero requests automatic sizing. A plate with no profile requires zero rail spacing. Keep the authored value separate from the computed result. |
 | Material reference versus material specification | ArchKit resolves project or catalog references. MachineKit supplies material choices or derives a locked material. Let each host resolve and validate them. |
 
@@ -95,7 +95,7 @@ haxeon/scripts/haxeon run --project machinekit/tests/authoring
 ```
 
 - [Studio tests](../arch/tests/src/StudioAuthoringTests.hx) pin East at 1800 mm, change the type to 1600 mm, update divisions and finish, reopen, then reset East. They check pane counts and layout keys, formula preservation, invalid counts and an impossible setback/depth combination. These are model checks and do not tessellate a window.
-- [MotorPlate fixture](../machinekit/tests/authoring/src/MotorPlateAuthoring.hx) creates two plates, pins one at 6 mm and sets the definition to 8 mm. It verifies solid volume, datums, recipe metadata, BOM grouping, user-edited defaults, reopen, reset and undo. Separate checks exercise optional and catalog inputs absent from the plate.
+- [MotorPlate fixture](../machine/tests/authoring/src/MotorPlateAuthoring.hx) creates two plates, pins one at 6 mm and sets the definition to 8 mm. It verifies solid volume, datums, recipe metadata, BOM grouping, user-edited defaults, reopen, reset and undo. Separate checks exercise optional and catalog inputs absent from the plate.
 
 ## Original experiment proposal
 

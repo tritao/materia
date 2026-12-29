@@ -1,5 +1,0 @@
-rootPackage = "machinekit.actuator"
-dependencies = []
-
-[package]
-name = "machinekit-actuator"

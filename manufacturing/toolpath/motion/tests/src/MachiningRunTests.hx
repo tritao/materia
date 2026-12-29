@@ -1,6 +1,6 @@
-import machinekit.motionbridge.MachineKitRobotCompiler;
 import materia.cam.CamContour;
 import materia.cam.CamJob;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
 import materia.motion.event.EventValue;
 import materia.motion.program.MotionOp;
 import materia.motion.program.MotionProgram;
@@ -30,7 +30,7 @@ import std.Int64;
 class MachiningRunTests {
   public static function run():Void {
     var blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 200,
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(200, 200,
       200)),
       0.02,
       0.08);
@@ -283,7 +283,7 @@ class MachiningRunTests {
    **/
   static function pocketTicks(override:Float):Int {
     var blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 200,
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(200, 200,
       200)),
       0.02,
       0.08);

@@ -1,0 +1,15 @@
+rootPackage = "materia.machine.extrusion"
+dependencies = [
+  "haxeon-schema",
+  "materia-cad",
+  "materia-machine",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-document",
+  "materia-machine-standard",
+  "materia-machine-structural",
+  "materia-project",
+]
+
+[package]
+name = "materia-machine-extrusion"

@@ -1,13 +1,13 @@
-import machinekit.assembly.PosedParts;
-import machinekit.assembly.PosedParts.PartBox;
-import machinekit.enclosure.EnclosureLayout;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.machine.assembly.PosedParts;
+import materia.machine.assembly.PosedParts.PartBox;
+import materia.machine.enclosure.EnclosureLayout;
 
 /** Swept machine and loading envelopes used to fit the unchanged enclosure. */
 class HobberEnclosureFit {
   /** Bounds come from the declared extrusion profiles, without constructing casting solids. */
-  public static function castingBox(body:machinekit.structural.MineralCasting, pose:AssemblyFrame):PartBox {
+  public static function castingBox(body:materia.machine.structural.MineralCasting, pose:AssemblyFrame):PartBox {
     final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (prism in body.castingEnvelope()) {
@@ -92,7 +92,7 @@ class HobberEnclosureFit {
             for (m in members) {
               if (!external(m.id)) {
                 final pose = state.worldPose(m.id);
-                var box = (m.component is machinekit.structural.MineralCasting)
+                var box = (m.component is materia.machine.structural.MineralCasting)
                   ? castingBox(m.component, pose)
                   : cache.box(m.component, pose);
                 final r = rotor(m.id);
@@ -128,7 +128,7 @@ class HobberEnclosureFit {
       origin.y + 15,
       origin.z + 80 + machine.skeleton.frontLift);
     // Tray overlaps the casting perimeter by the rebate width.
-    final a = machinekit.enclosure.TraySeat.WIDTH;
+    final a = materia.machine.enclosure.TraySeat.WIDTH;
     final opening = PartBox(plinth.minX + a, plinth.minY + a, plinth.minZ,
       plinth.maxX - a, plinth.maxY - a, plinth.maxZ);
     final floor = plinth.maxZ;

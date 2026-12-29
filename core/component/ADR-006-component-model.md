@@ -6,10 +6,10 @@
 
 The consolidation gave every component family one path for declaration and editing. This record settles where that path ends: whether recipes stay a permanent concept, and which language defines what.
 
-Two halves of a common model already exist. [ComponentContract](src/ComponentContract.hx) and [TypeFamily](src/TypeFamily.hx) serve both [openings](../../aec/arch/src/OpeningTypes.hx) and mechanical recipes. A CadKit [Definition](../../cad/src/parametric/Definition.hx) already evaluates code, a feature graph or an assembly member. Only a MachineKit [ComponentType](../../manufacturing/machinekit/haxe/src/machinekit/component/ComponentType.hx) joins the two, and it also carries material, part number and purchasing policy. The cost shows in four places:
+Two halves of a common model already exist. [ComponentContract](src/ComponentContract.hx) and [TypeFamily](src/TypeFamily.hx) serve both [openings](../../aec/arch/src/OpeningTypes.hx) and mechanical recipes. A CadKit [Definition](../../cad/src/parametric/Definition.hx) already evaluates code, a feature graph or an assembly member. Only a MachineKit [ComponentType](../../manufacturing/machine/haxe/src/machinekit/component/ComponentType.hx) joins the two, and it also carries material, part number and purchasing policy. The cost shows in four places:
 
-- [ProjectPartFamily](../../manufacturing/machinekit/authoring/src/ProjectPartFamily.hx) must wrap a CAD part in a private `ComponentType` and `MachineComponent`. The part needs a material and receives a part number, exposes literal lengths only, takes its connectors from the host, and reaches CadKit as a finished solid without its features.
-- A [supplier STEP part](../../manufacturing/machinekit/haxe/src/machinekit/component/SupplierCadComponent.hx) is code-only. [MachineAssemblyCodec](../../manufacturing/machinekit/haxe/src/machinekit/assembly/MachineAssemblyCodec.hx) reports an error for code-only members because they have no rebuild recipe.
+- [ProjectPartFamily](../../manufacturing/machine/authoring/src/ProjectPartFamily.hx) must wrap a CAD part in a private `ComponentType` and `MachineComponent`. The part needs a material and receives a part number, exposes literal lengths only, takes its connectors from the host, and reaches CadKit as a finished solid without its features.
+- A [supplier STEP part](../../manufacturing/machine/haxe/src/machinekit/component/SupplierCadComponent.hx) is code-only. [MachineAssemblyCodec](../../manufacturing/machine/haxe/src/machinekit/assembly/MachineAssemblyCodec.hx) reports an error for code-only members because they have no rebuild recipe.
 - A recipe creates a single part. HXON has no way to place a coded assembly such as a gantry.
 - Types are declared twice. Eight hand-written schemas (2,206 lines) describe HXON, five packages generate Haxeon from schemas, and recipes declare their parameters again in code.
 
@@ -85,8 +85,8 @@ A coded machine becomes one occurrence in an HXON assembly, with the user's addi
 
 | Design | Direction |
 | --- | --- |
-| [XYZ stage](../../manufacturing/machinekit/examples/xyz-stage/XyzStage.hx) | HXON. It is one gantry with chosen settings. |
-| [Gantry welder](../../manufacturing/machinekit/examples/gantry-welder/GantryWelder.hx) | Split. The gantry stays code. Table, fixtures, services and hoses move to HXON. |
+| [XYZ stage](../../manufacturing/machine/examples/xyz-stage/XyzStage.hx) | HXON. It is one gantry with chosen settings. |
+| [Gantry welder](../../manufacturing/machine/examples/gantry-welder/GantryWelder.hx) | Split. The gantry stays code. Table, fixtures, services and hoses move to HXON. |
 | Flexspline hobber | Haxeon. Its [layout](../../machines/flexspline-hobber/machine/hobber/HobberSkeleton.hx) is calculated, and HXON would keep only the results. |
 
 ### Ownership

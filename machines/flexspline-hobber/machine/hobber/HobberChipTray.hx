@@ -1,12 +1,12 @@
 package hobber;
 
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentParameter;
-import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentParameter;
+import materia.machine.component.ComponentRecipeSupport as P;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
 import std.thread.Once;
 
 /**

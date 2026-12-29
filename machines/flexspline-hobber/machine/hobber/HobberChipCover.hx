@@ -6,21 +6,21 @@ import materia.cad.parametric.Feature;
 import materia.cad.parametric.recording.DocumentBuilder;
 import materia.cad.sheetmetal.SheetEdgeFeature.SheetSelectedEdge;
 using materia.cad.sheetmetal.SheetDocumentBuilder;
-import machinekit.assembly.PosedParts;
-import machinekit.component.BoltedFace;
-import machinekit.component.BoltedFace.BoltHole;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentParameter;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.EngineeringMetadata;
-import machinekit.component.MachineComponent;
-import machinekit.component.ManufacturingRoute;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.sheetmetal.SheetEdgeFlangeFeature;
 import materia.cad.sheetmetal.SheetFeature;
 import materia.cad.sheetmetal.SheetMaterial;
+import materia.machine.assembly.PosedParts;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.BoltedFace.BoltHole;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentParameter;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.EngineeringMetadata;
+import materia.machine.component.MachineComponent;
+import materia.machine.component.ManufacturingRoute;
 import materia.material.MaterialLibrary;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
@@ -49,7 +49,7 @@ class HobberChipCover extends MachineComponent {
   ];
 
   static final recipe = Once<ComponentType>();
-  public static function parameters():Array<ComponentParameter> return [machinekit.component.ComponentRecipeSupport
+  public static function parameters():Array<ComponentParameter> return [materia.machine.component.ComponentRecipeSupport
     .choice("role", MADE, "XleftFront")];
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.chip-cover", parameters(),
@@ -61,7 +61,7 @@ class HobberChipCover extends MachineComponent {
   /** The layout this cover is made for. */
   public final skeleton:HobberSkeleton;
   public function new(skeleton:HobberSkeleton, ?overrides:ComponentValues) {
-    final v = machinekit.component.ComponentRecipeSupport.resolve(parameters(), overrides);
+    final v = materia.machine.component.ComponentRecipeSupport.resolve(parameters(), overrides);
     final r = v.token("role");
     super("HOBBER-GUARD-" + r.toUpperCase(), "Chip shield: " + r, "steel", false, v);
     role = r;
@@ -224,10 +224,10 @@ class HobberChipCover extends MachineComponent {
       id: "tool-port" + side,
       kind: "bore",
       thread: null,
-      diameter: machinekit.standard.PanelHolePlug.HOLE,
-      nominal: machinekit.standard.PanelHolePlug.HOLE,
+      diameter: materia.machine.standard.PanelHolePlug.HOLE,
+      nominal: materia.machine.standard.PanelHolePlug.HOLE,
       fit: null,
-      depth: machinekit.standard.PanelHolePlug.PANEL,
+      depth: materia.machine.standard.PanelHolePlug.PANEL,
       position: [footX(skeleton, front), side * footY(skeleton), z],
       direction: [0.0, 0, -1]
     }];
@@ -242,11 +242,11 @@ class HobberChipCover extends MachineComponent {
     return ['Chip shields: X end overlaps ${frontOverlap} / ${rearOverlap} mm over travel plus 5 mm overtravel; side flat overlap 6 mm (projected edge 10 mm). '
       + 'Z rail bellows are checked separately; offset-screw ingress remains unqualified. No channel drain declared: no fall or bore is modelled.'];
   }
-  public static function nutBounds(skeleton:HobberSkeleton):machinekit.assembly.PosedParts.PartBox {
+  public static function nutBounds(skeleton:HobberSkeleton):materia.machine.assembly.PosedParts.PartBox {
     final drive = HobberDrives.x(skeleton);
-    final block = HobberDrives.nutBlock(drive, machinekit.motion.BallNut());
+    final block = HobberDrives.nutBlock(drive, materia.machine.motion.BallNut());
     final cache = PosedParts();
-    final b = cache.box(block, HobberDrives.nutBlockPose(drive, machinekit.motion.BallNut()));
+    final b = cache.box(block, HobberDrives.nutBlockPose(drive, materia.machine.motion.BallNut()));
     cache.close();
     return b;
   }
@@ -323,7 +323,7 @@ class HobberChipCover extends MachineComponent {
       sheet(b, [[start, -65], [REAR_END, -65], [REAR_END, 65], [start, 65]], top, false).base;
     }
     final ports = b.label(b.circlesSketch([for (y in [-footY(skeleton), footY(skeleton)]) Vector(footX(skeleton,
-      front), y)], machinekit.standard.PanelHolePlug.HOLE / 2,
+      front), y)], materia.machine.standard.PanelHolePlug.HOLE / 2,
       topPlane(top)), "Port circles");
     return b.label(b.sheetCut(body, ports, 1), "Tool ports");
   }

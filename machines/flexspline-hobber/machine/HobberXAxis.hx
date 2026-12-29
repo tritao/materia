@@ -7,12 +7,12 @@ import hobber.HobberScaleSeat;
 import hobber.HobberScales;
 import hobber.HobberSkeleton;
 import hobber.HobberXCarriage;
-import machinekit.assembly.AxisBuilder;
-import machinekit.component.ComponentValues;
-import machinekit.design.DesignRequirement;
-import machinekit.motion.LinearRailBlock;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.assembly.AxisBuilder;
+import materia.machine.component.ComponentValues;
+import materia.machine.design.DesignRequirement;
+import materia.machine.motion.LinearRailBlock;
 
 class HobberXAxis extends HobberUnit {
 
@@ -82,7 +82,7 @@ class HobberXAxis extends HobberUnit {
       else fixedPart(r.id, part, pose, r.parent, seat);
     }
     for (p in HobberChipCover.plugs(layout)) {
-      fixedPart(p.id, machinekit.standard.PanelHolePlug(),
+      fixedPart(p.id, materia.machine.standard.PanelHolePlug(),
         layout.alignedAt(-p.y, p.x, layout.workDatumZ + p.z), p.parent,
         F.alongY(-p.y, p.x, layout.workDatumZ + p.z, 0, 0, -1));
     }

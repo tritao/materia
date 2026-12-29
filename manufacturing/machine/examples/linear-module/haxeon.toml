@@ -1,0 +1,7 @@
+entry = "LinearModulePreview"
+sources = ["LinearModulePreview.hx"]
+sourceRoots = ["."]
+dependencies = ["flexspline-hobber-parts", "materia-machine", "materia-machine-drive"]
+
+[package]
+name = "materia-machine-linear-module-example"

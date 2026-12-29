@@ -1,0 +1,5 @@
+entry = "Mk2OverlayIntegrityTests"
+dependencies = ["materia-cad", "materia-component", "materia-machine", "materia-machine-core", "materia-project", "materia-project-authoring"]
+
+[package]
+name = "materia-machine-mk2-overlay-integrity-tests"

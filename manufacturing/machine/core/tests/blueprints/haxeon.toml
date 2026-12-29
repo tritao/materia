@@ -1,0 +1,5 @@
+entry = "ServoBlueprintTests"
+dependencies = ["materia-component", "materia-machine-core", "materia-project-authoring"]
+
+[package]
+name = "materia-machine-blueprint-tests"

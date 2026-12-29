@@ -1,0 +1,23 @@
+rootPackage = "materia.machine.process.foam"
+dependencies = [
+  "materia-cad",
+  "materia-cnc",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process-foam",
+  "materia-process-session",
+  "materia-project",
+  "materia-project-scene",
+  "materia-robot-core",
+  "materia-robot-serial",
+  "materia-robot-sim",
+  "materia-scene",
+  "materia-sim",
+  "materia-spatial",
+  "materia-stock",
+  "materia-toolpath",
+  "materia-toolpath-motion",
+]
+
+[package]
+name = "materia-machine-process-foam"

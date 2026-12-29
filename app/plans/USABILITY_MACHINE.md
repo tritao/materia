@@ -504,7 +504,7 @@ For `app/tests/usability/src/usability/UsabilitySuite.hx`, one journey each, run
    fixture beside `app/tests/fixtures/project-variants`.
 
 "Today" is a prediction from the code, not a test result. Steps marked **(new)** need the
-named fix. Example paths are under `manufacturing/machinekit/examples/`.
+named fix. Example paths are under `manufacturing/machine/examples/`.
 
 ### M1. `machineAxisTravel`
 

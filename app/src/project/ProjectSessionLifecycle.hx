@@ -10,7 +10,7 @@ import materia.bim.ui.BimDocumentOpeners;
 import materia.cad.ui.HxonPartProject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
-import machinekit.ui.ExtrusionFrameEditing;
+import materia.machine.ui.ExtrusionFrameEditing;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;

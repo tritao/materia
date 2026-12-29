@@ -5,18 +5,18 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import machinekit.ui.CncWorkbench;
-import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
+import materia.machine.ui.CncWorkbench;
+import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.toolpath.motion.CncSessionProvider;
 import tests.HeadlessEditorProfile.Target;
 
 /** Three small Cartesian slides run a finite program without CAD, stock or a project generator. */
 @:access(app.EditorApp)
 @:access(app.project.ProjectDocumentSession)
-@:access(machinekit.ui.CncPanel)
+@:access(materia.machine.ui.CncPanel)
 @:access(tests.HeadlessEditorProfile) class CncRetention {
   static function install(editor:EditorApp):Void {
     final model = AssemblyModel("m");

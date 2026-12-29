@@ -1,0 +1,42 @@
+package materia.machine.milling;
+
+import materia.machine.assembly.MachineAssembly;
+
+/** BT30 cartridge driven by a timing belt from a servo beside it (`MillSpindleHead`). */
+class MillBeltSpindle implements MillSpindlePackage {
+  /** Compact VMC head block: clamps the cartridge and carries the motor carrier feet. */
+  public static inline final HEAD_HEIGHT:Float = 170;
+  public static inline final MAXIMUM_RPM:Float = 8000;
+  public final drive:Null<MillSpindleDrivePart>;
+
+  /** `drive` defaults to the installed Leadshine selection for the layout's head height. */
+  public function new(public final motorAdjustment:Float = 0, ?drive:MillSpindleDrivePart) {
+    this.drive = drive;
+  }
+
+  public function seat():Float return Bt30Cartridge.SEAT;
+
+  public function diameter():Float return Bt30Cartridge.DIAMETER;
+
+  public function headHeight():Float return HEAD_HEIGHT;
+
+  public function maximumRpm():Float return MAXIMUM_RPM;
+
+  /** Belt, pulley, guard, tension screw and fasteners come off; the motor lifts off its carrier. */
+  public function motorRemoval():Array<String>
+    return [
+      "motor",
+      "motorShaft",
+      "motorPulley",
+      "belt",
+      "beltGuard",
+      "tensionScrew",
+      "motorBolt*",
+      "guardBolt*",
+      "motorNut*"
+    ];
+
+  public function assembly(l:MillZAxisLayout):MachineAssembly return MillSpindleHead(l,
+    motorAdjustment,
+    drive ?? MillSpindleDrivePart.installed(l.headHeight));
+}

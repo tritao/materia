@@ -1,7 +1,7 @@
-import machinekit.blueprints.MachineKitBlueprints;
 import materia.component.Blueprint;
 import materia.component.ComponentDescriptor;
 import materia.component.ComponentRegistry;
+import materia.machine.blueprints.MachineKitBlueprints;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.PurePartComponent;
 import materia.sim.assembly.AssemblyArticulationCompiler;

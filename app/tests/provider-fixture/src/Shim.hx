@@ -1,15 +1,15 @@
 package supplier;
 
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.Dimension;
-import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.Part;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.recording.DocumentBuilder;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentRecipeSupport;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.Dimension;
+import materia.machine.component.MachineComponent;
 
 /** An external family compiled without the editor or its authoring adapter. */
 class Shim extends MachineComponent {

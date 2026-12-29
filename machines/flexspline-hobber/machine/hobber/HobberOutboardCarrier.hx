@@ -1,12 +1,12 @@
 package hobber;
 
-import machinekit.component.BoltedFace;
-import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ManufacturingRoute;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.BoltedFace.PinnedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.ManufacturingRoute;
 import std.thread.Once;
 
 /**
@@ -28,7 +28,7 @@ class HobberOutboardCarrier extends HobberMadePart {
     z: 0.0
   },
     {x: 1, y: 0, z: 0}, {x: 0, y: 1, z: 0});
-  public static function outboardHousingHoles():Array<machinekit.component.BoltedFace.BoltHole> return [
+  public static function outboardHousingHoles():Array<materia.machine.component.BoltedFace.BoltHole> return [
     for (y in [-8.0, 8.0]) for (z in [-22.0, 22.0]) {x: y, y: z}
   ];
   public static function outboardHousingPins():PinnedFace return PinnedFace.atPoints("housing-pins",
@@ -76,7 +76,7 @@ class HobberOutboardCarrier extends HobberMadePart {
     outboardHousingPins().at(recordedDatum("housing"))
   ];
   };
-  override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles();
+  override public function holes():Array<materia.machine.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles();
   };
   override public function manufacturingRoute():Null<ManufacturingRoute> return route();
 

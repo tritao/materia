@@ -1,0 +1,24 @@
+rootPackage = "materia.machine.process.pressbrake"
+dependencies = [
+  "materia-cad",
+  "materia-cad-sheetmetal",
+  "materia-machine-pressbrake",
+  "materia-machine-process-session",
+  "materia-material",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-process-pressbrake",
+  "materia-process-session",
+  "materia-project",
+  "materia-project-scene",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-sim",
+  "materia-scene",
+  "materia-sim",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-machine-process-pressbrake"

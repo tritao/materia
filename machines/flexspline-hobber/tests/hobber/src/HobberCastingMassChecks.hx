@@ -1,6 +1,6 @@
-import machinekit.structural.CastingVolumeAgreement;
-import machinekit.structural.MineralCasting;
 import materia.casting.InsertStages.InsertStage;
+import materia.machine.structural.CastingVolumeAgreement;
+import materia.machine.structural.MineralCasting;
 
 /**
  * The hobber base and column take the analytic casting volume (no B-rep) for their mass, as cast and (with post-cure

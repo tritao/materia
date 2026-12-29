@@ -1,7 +1,0 @@
-entry = "BoxMoldPreview"
-sourceRoots = ["."]
-outputDir = "build/runner"
-dependencies = ["machinekit", "machinekit-structural", "machinekit-tooling", "materia-drawing"]
-
-[package]
-name = "machinekit-box-mold-example"

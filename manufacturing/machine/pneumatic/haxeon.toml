@@ -1,0 +1,12 @@
+rootPackage = "materia.machine.pneumatic"
+dependencies = [
+  "materia-cad",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-fluid",
+  "materia-machine-power",
+  "materia-project",
+]
+
+[package]
+name = "materia-machine-pneumatic"

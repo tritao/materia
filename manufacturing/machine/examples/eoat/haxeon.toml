@@ -1,0 +1,7 @@
+entry = "eoat.EndEffectorExampleChecks"
+sourceRoots = ["."]
+rootPackage = "eoat"
+dependencies = ["materia-cad", "materia-machine", "materia-machine-pneumatic", "materia-machine-robotics", "materia-project"]
+
+[package]
+name = "materia-machine-eoat-example"

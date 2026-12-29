@@ -6,12 +6,12 @@ import app.ProjectSourceTestSupport.rotateVector;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cadbridge.AssemblySimulationBridge;
 import haxeon.ui.Path;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
+import materia.cadbridge.AssemblySimulationBridge;
 import materia.motion.robot.JointMotionPolicy;
 import materia.process.session.AssemblyRobot;
 import materia.robot.execution.ExecutionPlanSubmission;
@@ -307,7 +307,7 @@ class CoreProjectSourceTests {
     final manifest =
       std.fs.Files.canonical(root + "/cad/examples/modeling/materia.project.hxon").unwrap().toString();
     final machineManifest =
-      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/materia.project.hxon").unwrap().toString();
+      std.fs.Files.canonical(root + "/manufacturing/machine/examples/materia.project.hxon").unwrap().toString();
     final requirement = MateriaProjectRunner.executionRequirement(machineManifest);
     check(requirement.kind == "requires-project-code"
       && requirement.projectPath == std.fs.Files.canonical(machineManifest).unwrap().toString()

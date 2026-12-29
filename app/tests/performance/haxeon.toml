@@ -8,7 +8,7 @@ app = "workspace"
 app-core-testing = "workspace"
 app-tests = { path = ".." }
 materia-human-ui = "workspace"
-machinekit-ui = "workspace"
+materia-machine-ui = "workspace"
 "materia-project-presentation" = "workspace"
 materia-sim-runtime = "workspace"
 materia-sim-ui = "workspace"

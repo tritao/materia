@@ -1,12 +1,12 @@
 package hobber;
 
-import machinekit.component.BoltedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ManufacturingRoute;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.ManufacturingRoute;
 import std.thread.Once;
 
 /**
@@ -90,7 +90,7 @@ class HobberZScaleArm extends HobberMadePart {
     return arm;
   }
   override public function machinable():Bool return true;
-  override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles();
+  override public function holes():Array<materia.machine.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles();
   };
   override public function manufacturingRoute():Null<ManufacturingRoute> return route(skeleton);
 

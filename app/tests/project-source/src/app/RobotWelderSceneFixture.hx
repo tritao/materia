@@ -2,8 +2,8 @@ package app;
 
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
-import machinekit.testing.MobileWelderPreviewFixture;
-import machinekit.testing.RobotWelderPreviewFixture;
+import materia.machine.testing.MobileWelderPreviewFixture;
+import materia.machine.testing.RobotWelderPreviewFixture;
 import materia.project.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 

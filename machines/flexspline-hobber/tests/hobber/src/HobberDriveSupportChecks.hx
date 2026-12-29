@@ -4,7 +4,7 @@ import materia.casting.BoxAlgebra;
 import materia.casting.CastingCavities;
 /** Exact support volumes, independently of assembly mates or collision exclusions. */
 class HobberDriveSupportChecks {
-  static function box(b:Array<Float>):Part return machinekit.component.PartRecordings
+  static function box(b:Array<Float>):Part return materia.machine.component.PartRecordings
     .evaluate(doc -> doc.boxBetween(b[0], b[3], b[1], b[4], b[2], b[5]));
   public static function ribProbes(body:Part):Array<{label:String, missingMm3:Float}> {
     final l = HobberSkeleton.reference().xNominal(), c = l.bedCentre, start = l.deckStart - c, end = l.motorFace - c;
@@ -70,13 +70,13 @@ class HobberDriveSupportChecks {
     final values = source.values().copy().setToken("features",
       materia.casting.CastingPatterns.encode(boxFeatures)).setToken("embeddedAnchors",
       "[]");
-    final intermediateSource = machinekit.structural.MineralCasting(values);
+    final intermediateSource = materia.machine.structural.MineralCasting(values);
     final intermediate = intermediateSource.geometry();
     final cells = intermediateSource.materialBoxes();
     final nonbox = cavities.filter(cavity -> !CastingCavities.supportsBoxes(cavity));
     final row = machine.bed.insertLocations().filter(p -> p.id == "driveSeat")[0];
     final size = row.part.boxDimensions(row.id);
-    final backing = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-size.width / 2,
+    final backing = materia.machine.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-size.width / 2,
       size.width / 2, -size.depth / 2, size.depth / 2, -50, 0),
       row.pose));
     final missing = backing.subtract(composite);
@@ -138,8 +138,8 @@ class HobberDriveSupportChecks {
     {
       defer toolScope.close();
       final tools:Array<Part> = [];
-      for (cavity in nonbox) tools.push(toolScope.own(machinekit.structural.CastingCavityCad.part(cavity)));
-      for (anchor in machinekit.structural.InsertAnchorGeometry.embeddedParts(source.embeddedAnchors()))
+      for (cavity in nonbox) tools.push(toolScope.own(materia.machine.structural.CastingCavityCad.part(cavity)));
+      for (anchor in materia.machine.structural.InsertAnchorGeometry.embeddedParts(source.embeddedAnchors()))
         tools.push(toolScope.own(anchor));
       reconstructed = intermediate.subtractAll(tools);
     }
@@ -156,7 +156,7 @@ class HobberDriveSupportChecks {
     }
     n++;
     if (nonbox.length != 12 || source.collisionHullQualification.status
-      != machinekit.structural.CastingCollisionQualification.CastingCollisionStatus.Unsupported) {
+      != materia.machine.structural.CastingCollisionQualification.CastingCollisionStatus.Unsupported) {
       throw "Final box-only hull must identify the twelve source socket recesses";
     }
     var unsupported = "";

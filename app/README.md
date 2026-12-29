@@ -1495,7 +1495,7 @@ Check report aggregation and failure handling without a display with
 
 Use `--project=/absolute/path/to/materia.project.hxon` on the runner to repeat
 the same orbit on another machine (for example `bench-mill/materia.bench.project.hxon`
-or `machine-tending/materia.project.hxon` under `manufacturing/machinekit/examples`). Prime each
+or `machine-tending/materia.project.hxon` under `manufacturing/machine/examples`). Prime each
 project's cache before comparing warm opens. The summary also includes median/p95
 GPU time and draw/triangle work per pass. Native scene captures write a sibling
 `scene-timeline.jsonl.inventory.tsv` with the latest node names, geometry/material

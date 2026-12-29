@@ -7,7 +7,7 @@ import MillFramePreview;
 import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import app.scene.EditorSceneTree;
-import machinekit.assembly.MachineAssembly;
+import materia.machine.assembly.MachineAssembly;
 import materia.project.scene.SceneObjectData;
 
 /** Real generated membership through the editor, without tessellating machine geometry. */
@@ -39,7 +39,7 @@ class MachineGroupTreeTests {
     final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     final definition = model.definition(name.toLowerCase().split(" ").join("-"));
-    machinekit.assembly.AssemblyPreview.preserveOwnership(definition, machine.definition());
+    materia.machine.assembly.AssemblyPreview.preserveOwnership(definition, machine.definition());
     final scene = EditorScene(records(machine));
     final tree = EditorSceneTree(scene, definition);
     defer scene.dispose();
@@ -102,7 +102,7 @@ class MachineGroupTreeTests {
     verify(reference, "Legacy mill", "X axis", "railXFront", "table");
     final layout = MillFramePreview.layout(reference);
     final z = MillFramePreview.zLayout(reference, layout);
-    final xy = machinekit.milling.MillXYStageLayout(layout, z.spindleY, BenchMill.RAIL);
+    final xy = materia.machine.milling.MillXYStageLayout(layout, z.spindleY, BenchMill.RAIL);
     final frame = BenchMillFrame.create(layout, z, xy);
     verify(MillFramePreview.concept(reference, frame), "Framed mill", "XY stage/xyStage/X axis", "xyStage/railXFront",
       "xyStage/table");

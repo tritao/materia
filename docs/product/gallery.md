@@ -175,14 +175,14 @@ Concepts: [The kinematic forest](../concepts/motion/kinematic-forest.md),
 URDF and selectable as model jobs, plus a comparison of a ZeroErr-based arm
 with the UR5e and FR5 on floor, wall and ceiling mounts. The descriptions are
 downloaded by a preparation script first (see the
-[example README](../../manufacturing/machinekit/examples/reference-arms/README.md)).
+[example README](../../manufacturing/machine/examples/reference-arms/README.md)).
 
 Concepts: [The kinematic forest](../concepts/motion/kinematic-forest.md),
 [Conventions](../concepts/foundations/conventions.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/reference-arms/materia.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/reference-arms/comparison.project.hxon
+./app/run-built.sh --project=./manufacturing/machine/examples/reference-arms/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machine/examples/reference-arms/comparison.project.hxon
 ```
 
 ### Robot arm on a linear track
@@ -393,7 +393,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Assemblies and mates](../concepts/modelling/assemblies-and-mates.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machine/examples/materia.project.hxon
 ```
 
 ### CAD modelling
@@ -417,7 +417,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Transmissions](../concepts/modelling/transmissions.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/leadshine-servos/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machine/examples/leadshine-servos/materia.project.hxon
 ```
 
 ### DH Robotics PGC-140-50 gripper
@@ -425,12 +425,12 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 Supplier STEP geometry of an electric parallel gripper, split into housing,
 moving jaws and a routed cable, plus custom finger and dual-tool variants.
 The supplier CAD is downloaded by a preparation script first and is not
-redistributed (see the [example README](../../manufacturing/machinekit/examples/dh-gripper/README.md)).
+redistributed (see the [example README](../../manufacturing/machine/examples/dh-gripper/README.md)).
 
 Concepts: [Machine components](../concepts/modelling/machine-components.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/dh-gripper/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machine/examples/dh-gripper/materia.project.hxon
 ```
 
 ### Enclosure kit
@@ -443,7 +443,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Diagnostics](../concepts/foundations/diagnostics.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/enclosure-kit/materia.project.hxon
+./app/run-built.sh --project=./manufacturing/machine/examples/enclosure-kit/materia.project.hxon
 ```
 
 ### HZMotion mounts and a Y-drive study
@@ -454,7 +454,7 @@ axis stack with a Leadshine servo.
 Concepts: [Machine components](../concepts/modelling/machine-components.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/supplier-fasteners/materia.hzmotion.project.hxon
+./app/run-built.sh --project=./manufacturing/machine/examples/supplier-fasteners/materia.hzmotion.project.hxon
 ```
 
 ## Other
@@ -472,9 +472,9 @@ These open from the editor's Start page only; they have no project manifest.
 
 ## Studies without an editor project
 
-Some folders in `manufacturing/machinekit/examples/` are design studies and checks rather
+Some folders in `manufacturing/machine/examples/` are design studies and checks rather
 than machines to open. Most run headless with
-`./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/NAME/haxeon.toml`
+`./haxeon/scripts/haxeon run --project=manufacturing/machine/examples/NAME/haxeon.toml`
 and write their outputs (STEP, drawings, reports, `.mtrg` scenes) to the
 folder's `build/` directory. Their READMEs have the details:
 
@@ -492,7 +492,7 @@ are planned; their folders hold only design plans so far.
 
 <!--
 Sources: app/src/editor/ExampleCatalog.hx (Start page entries), the
-materia.project.hxon manifests and READMEs under manufacturing/machinekit/examples/ and
+materia.project.hxon manifests and READMEs under manufacturing/machine/examples/ and
 cad/examples/modeling/, docs/tutorials/gantry-picker.md.
 Every manifest path above was checked to exist on 2026-10-21.
 -->

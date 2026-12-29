@@ -1,5 +1,0 @@
-rootPackage = "machinekit.routing"
-dependencies = ["machinekit-component", "machinekit-pneumatic", "materia-cad", "materia-project"]
-
-[package]
-name = "machinekit-routing"

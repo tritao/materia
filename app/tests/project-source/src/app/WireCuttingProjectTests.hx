@@ -5,8 +5,8 @@ import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cadbridge.AssemblySimulationBridge;
-import machinekit.testing.FoamCutterJobsFixture;
+import materia.cadbridge.AssemblySimulationBridge;
+import materia.machine.testing.FoamCutterJobsFixture;
 import materia.robot.world.RobotWorld;
 import std.Comparison;
 

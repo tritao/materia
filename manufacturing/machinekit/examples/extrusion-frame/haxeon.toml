@@ -1,6 +1,0 @@
-entry = "ExtrusionFramePreview"
-sourceRoots = ["."]
-dependencies = ["machinekit", "machinekit-document", "machinekit-extrusion", "materia-cad", "materia-project"]
-
-[package]
-name = "machinekit-extrusion-frame-example"

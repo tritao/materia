@@ -72,7 +72,7 @@ and the full fabrication/CAM package remain subsequent stages.
 - `ToolingReview.inspect` reviews valid input contracts and reports outstanding
   geometry, process, load and stock checks. It does not claim fabrication readiness.
 
-MachineKit's `machinekit.tooling.FoundationToolingAdapter.snapshot(foundation,
+MachineKit's `materia.machine.tooling.FoundationToolingAdapter.snapshot(foundation,
 id, revision)` converts existing `MineralFoundation` definitions through their
 public APIs. It copies neutral features and authoritative interface hole records,
 typed insert material/role/finish, tolerance and local frames without retaining
@@ -136,7 +136,7 @@ checks. It assumes loose closure hardware has been removed before panel removal;
 it does not simulate thread release or rotating clamps. Panel and nominal plain
 pin recipes are registered in the default MachineKit registry.
 
-The [generic joinery example](../machinekit/examples/panel-tooling/README.md)
+The [generic joinery example](../machine/examples/panel-tooling/README.md)
 generates the coupon, exact drawings and assembled/exploded preview scenes.
 
 
@@ -166,7 +166,7 @@ represent it but does not qualify it: the consuming mold must supply a matching
 MachineKit checks contact coverage, source reconstruction and
 continuous swept blocking graphs. ManufacturingKit emits no CAD or drawing text.
 
-See [box-mold example](../machinekit/examples/box-mold/README.md). The initial
+See [box-mold example](../machine/examples/box-mold/README.md). The initial
 supported template has one rectangular envelope, one bed-accessible or fill-accessible EPS pocket
 and one bed-facing insert with a declared source thread and resolved hole limits.
 The fixture screw passes through clearance-only bed/datum holes into that steel
@@ -225,7 +225,7 @@ intersections; all accepted removal pairs still use boundary-face swept solids
 and boolean intersections. Installation and demolding use separate geometric
 blocking graphs, including the loaded and released bridge groups.
 
-See [mill base tooling](../machinekit/examples/bench-mill/TOOLING_README.md) for
+See [mill base tooling](../machine/examples/bench-mill/TOOLING_README.md) for
 commands, generated artifacts, scope and unresolved physical checks. This phase
 emits review geometry and drawings, not CAM or fabrication approval.
 
@@ -299,14 +299,14 @@ allowable capacities and distribution evidence. Evidence references do not turn
 an undeclared compaction method into a pass. Existing unresolved source requests
 and qualification records remain blocking.
 
-`machinekit.tooling.ToolingFabricationExport` uses existing CadKit drawing
+`materia.machine.tooling.ToolingFabricationExport` uses existing CadKit drawing
 writers for coupon and sheet-layout SVG/DXF. It emits panel/operation, EPS,
 embedded-insert, former/fixture and hardware CSV, plus a physical trial template.
 Hardware lengths and the aggregated BOM come from the same standard components
 as the CAD assembly; a planned grip is not reported as a bolt purchase length.
 `ToolingPackageManifest` hashes every artifact, verifies file hashes and the
 package fingerprint, and normalizes only generated STEP header timestamps.
-See the [mill fabrication entry point](../machinekit/examples/bench-mill/TOOLING_README.md).
+See the [mill fabrication entry point](../machine/examples/bench-mill/TOOLING_README.md).
 CamKit owns `CamToolingPanels`; neither this library nor MachineKit gains a CAM
 dependency. Coupon fabrication and physical evidence collection require a shop.
 

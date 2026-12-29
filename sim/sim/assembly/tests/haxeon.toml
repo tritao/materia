@@ -1,7 +1,7 @@
 entry = "AssemblySimBridgeTests"
 dependencies = [
-  "machinekit-core",
   "materia-component",
+  "materia-machine-core",
   "materia-project-authoring",
   "materia-scene",
   "materia-sim",

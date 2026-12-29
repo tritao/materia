@@ -49,17 +49,6 @@ aec-web = { path = "aec/web" }
 app = { path = "app" }
 app-core-testing = { path = "app/core/tests/support" }
 flexspline-hobber = { path = "machines/flexspline-hobber" }
-machinekit-bench-mill-testing = { path = "manufacturing/machinekit/tests/bench-mill" }
-machinekit-box-mold-example = { path = "manufacturing/machinekit/examples/box-mold" }
-machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
-machinekit-enclosure-kit-example = { path = "manufacturing/machinekit/examples/enclosure-kit" }
-machinekit-eoat-example = { path = "manufacturing/machinekit/examples/eoat" }
-machinekit-extrusion-frame-example = { path = "manufacturing/machinekit/examples/extrusion-frame" }
-machinekit-machine-tending-testing = { path = "manufacturing/machinekit/tests/machine-tending" }
-machinekit-motor-shaft-example = { path = "manufacturing/machinekit/examples" }
-machinekit-press-brake-testing = { path = "manufacturing/machinekit/tests/press-brake" }
-machinekit-sheet-router-testing = { path = "manufacturing/machinekit/tests/sheet-router" }
-machinekit-testing = { path = "manufacturing/machinekit/tests/support" }
 machines-tests-configurator = { path = "machines/tests/support/configurator" }
 machines-tests-integrity = { path = "machines/tests/support/integrity" }
 machines-web = { path = "machines/web" }
@@ -67,6 +56,17 @@ materia-bim-examples = { path = "aec/bim/examples" }
 materia-bim-ifc = { path = "aec/bim/ifc" }
 materia-fabrication-testing = { path = "manufacturing/fabrication/tests/support" }
 materia-gear-tests = { path = "manufacturing/gear/tests" }
+materia-machine-bench-mill-testing = { path = "manufacturing/machine/tests/bench-mill" }
+materia-machine-box-mold-example = { path = "manufacturing/machine/examples/box-mold" }
+materia-machine-dh-gripper-example = { path = "manufacturing/machine/examples/dh-gripper" }
+materia-machine-enclosure-kit-example = { path = "manufacturing/machine/examples/enclosure-kit" }
+materia-machine-eoat-example = { path = "manufacturing/machine/examples/eoat" }
+materia-machine-extrusion-frame-example = { path = "manufacturing/machine/examples/extrusion-frame" }
+materia-machine-machine-tending-testing = { path = "manufacturing/machine/tests/machine-tending" }
+materia-machine-motor-shaft-example = { path = "manufacturing/machine/examples" }
+materia-machine-press-brake-testing = { path = "manufacturing/machine/tests/press-brake" }
+materia-machine-sheet-router-testing = { path = "manufacturing/machine/tests/sheet-router" }
+materia-machine-testing = { path = "manufacturing/machine/tests/support" }
 materia-mcp = { path = "tools/mcp" }
 materia-motion-testing = { path = "robotics/motion/tests/support" }
 materia-process-testing = { path = "robotics/process/tests/support" }
@@ -93,21 +93,21 @@ layers = [
   # L3: Solid CAD kernel, native collision, runtime cores, GUI core primitives, headless AEC peers & L2 command packages
   ["aec/*", "app-core", "materia-collision-native", "materia-cad", "materia-fabrication", "materia-jobs", "materia-robot-core", "materia-human", "materia-sim-assembly", "materia-project-commands", "materia-cnc-commands", "materia-stock-commands", "materia-sim-commands"],
   # L4: CAD-backed & runtime-backed domain extensions
-  ["robotics/robot/*", "materia-arch-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal", "codes-pt", "materia-drawing-ui", "materia-framing-authoring", "materia-framing-geometry", "materia-bim", "materia-cam", "materia-stock-cad", "machinekit-actuator", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
+  ["robotics/robot/*", "materia-arch-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal", "codes-pt", "materia-drawing-ui", "materia-framing-authoring", "materia-framing-geometry", "materia-bim", "materia-cam", "materia-stock-cad", "materia-machine-actuator", "materia-machine-catalog", "materia-machine-core", "materia-machine-operator", "materia-machine-panels"],
   # L5: Domain delivery, autonomy, sourcing, pure app persistence & MachineKit component/drive/subsystem base
-  ["app-persistence", "materia-bim-geometry", "materia-cad-sheetmetal-commands", "materia-cam-commands", "materia-component-commands", "materia-building", "materia-robot-autonomy", "materia-robot-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
+  ["app-persistence", "materia-bim-geometry", "materia-cad-sheetmetal-commands", "materia-cam-commands", "materia-component-commands", "materia-building", "materia-robot-autonomy", "materia-robot-recording", "materia-sourcing", "materia-machine-component", "materia-machine-pendant-native", "materia-machine-standard", "materia-machine-fluid", "materia-machine-power", "materia-machine-transmission", "materia-machine-design", "materia-machine-drive", "materia-machine-control", "materia-machine-foam", "materia-machine-hydraulic", "materia-machine-pneumatic", "materia-machine-printing", "materia-machine-routing", "materia-machine-vision"],
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
-  ["materia-bim-ifc", "materia-cad-ui", "materia-building-commands", "materia-robot-sim", "materia-sim-blueprint", "materia-motion-robot", "materia-automation", "machinekit", "machinekit-structural"],
+  ["materia-bim-ifc", "materia-cad-ui", "materia-building-commands", "materia-robot-sim", "materia-sim-blueprint", "materia-motion-robot", "materia-automation", "materia-machine", "materia-machine-structural"],
   # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
-  ["manufacturing/machinekit/*", "materia-extensions", "materia-bim-ui", "materia-sim-blueprint-ui", "materia-robot", "materia-robot-inference", "materia-process", "materia-process-foam", "materia-process-modbus", "materia-process-pressbrake", "materia-process-screwdriving", "materia-human-facility"],
+  ["manufacturing/machine/*", "materia-extensions", "materia-bim-ui", "materia-sim-blueprint-ui", "materia-robot", "materia-robot-inference", "materia-process", "materia-process-foam", "materia-process-modbus", "materia-process-pressbrake", "materia-process-screwdriving", "materia-human-facility"],
   # L8: Session, CAD & framing UI bridges
-  ["materia-process-session", "cadbridge", "cadbridge-process", "machinekit-motion", "materia-framing-ui"],
+  ["materia-process-session", "materia-cadbridge", "materia-cadbridge-process", "materia-machine-motion", "materia-framing-ui"],
   # L9: Cell/motion/human simulation integration
-  ["materia-human-sim", "materia-toolpath-motion", "cadbridge-bim", "machinekit-process", "machinekit-process-assembly", "machinekit-process-cnc", "machinekit-process-foam", "machinekit-process-pressbrake", "machinekit-process-screwdriving", "machinekit-process-session", "materia-sim-runtime"],
+  ["materia-human-sim", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-assembly", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-screwdriving", "materia-machine-process-session", "materia-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
-  ["machines/**", "app-headless", "flexspline-hobber-session", "materia-human-ui", "machinekit-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
+  ["machines/**", "app-headless", "flexspline-hobber-session", "materia-human-ui", "materia-machine-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
   # L11: Shared test & scenario harnesses
-  ["app-core-testing", "materia-gear-tests", "machinekit-bench-mill-testing", "machinekit-machine-tending-testing", "machinekit-press-brake-testing", "machinekit-sheet-router-testing", "machinekit-testing", "machines-tests-configurator", "machines-tests-integrity", "materia-fabrication-testing", "materia-motion-testing", "materia-process-testing", "materia-robot-scenarios", "materia-robot-testing"],
+  ["app-core-testing", "materia-gear-tests", "materia-machine-bench-mill-testing", "materia-machine-machine-tending-testing", "materia-machine-press-brake-testing", "materia-machine-sheet-router-testing", "materia-machine-testing", "machines-tests-configurator", "machines-tests-integrity", "materia-fabrication-testing", "materia-motion-testing", "materia-process-testing", "materia-robot-scenarios", "materia-robot-testing"],
 ]
 applicationOnly = ["materia-robot"]
 
@@ -130,12 +130,12 @@ app = [
   "materia-human",
   "materia-human-facility",
   "materia-human-sim",
-  "machinekit",
-  "machinekit-catalog",
-  "machinekit-document",
-  "machinekit-extrusion",
-  "machinekit-pendant-native",
-  "machinekit-process*",
+  "materia-machine",
+  "materia-machine-catalog",
+  "materia-machine-document",
+  "materia-machine-extrusion",
+  "materia-machine-pendant-native",
+  "materia-machine-process*",
   "materia-cad-scene",
   "materia-extensions",
   "materia-jobs",
@@ -153,7 +153,8 @@ app = [
 ]
 # Core and app-core libraries must never depend on upper-layer domain packages (replaces check-core-boundaries.py).
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"materia-cad*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"materia-cad" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"materia-cad-*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "core/*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-collision-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 materia-drawing-ui = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
@@ -170,12 +171,12 @@ app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"
 app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-headless = [
   "aec/**",
-  "cadbridge*",
+  "materia-cadbridge*",
   "materia-cam",
   "haxeon-animation",
   "haxeon-mcp",
   "machines/**",
-  "manufacturing/machinekit/**",
+  "manufacturing/machine/**",
   "sim/anim",
   "sim/human/**",
   "materia-sim-assembly",
@@ -199,7 +200,8 @@ materia-robot-policy = ["materia-sim*", "materia-vision*"]
 [layering.forbid-transitive]
 # Core, app-core & app-persistence must never transitively pull upper-layer domains.
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"materia-cad*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"materia-cad" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+"materia-cad-*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "core/*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-collision-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 materia-drawing-ui = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
@@ -216,12 +218,12 @@ app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"
 app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-headless = [
   "aec/**",
-  "cadbridge*",
+  "materia-cadbridge*",
   "materia-cam",
   "haxeon-animation",
   "haxeon-mcp",
   "machines/**",
-  "manufacturing/machinekit/**",
+  "manufacturing/machine/**",
   "sim/anim",
   "sim/human/**",
   "materia-sim-assembly",
@@ -301,7 +303,7 @@ shared-mutable-static = [
   "machines/flexspline-hobber/fem/**",
   "machines/flexspline-hobber/supplier-packages/**",
   "machines/flexspline-hobber/tools/**",
-  "manufacturing/machinekit/scripts/**",
+  "manufacturing/machine/scripts/**",
   "sim/anim/viewer/**",
 ]
 
@@ -432,8 +434,8 @@ name = "humanoid"
 tags = ["mujoco"]
 
 [[projects]]
-path = "manufacturing/machinekit/tests/haxeon.toml"
-name = "machinekit"
+path = "manufacturing/machine/tests/haxeon.toml"
+name = "materia-machine"
 tags = ["cadkit"]
 shards = 4
 
@@ -454,12 +456,12 @@ tags = ["cadkit"]
 shards = 4
 
 [[projects]]
-path = "manufacturing/machinekit/tests/cabinet-assembly/haxeon.toml"
-name = "machinekit-cabinet-assembly-checks"
+path = "manufacturing/machine/tests/cabinet-assembly/haxeon.toml"
+name = "materia-machine-cabinet-assembly-checks"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/machinekit/tests/printing-gate/haxeon.toml"
+path = "manufacturing/machine/tests/printing-gate/haxeon.toml"
 name = "printing-gate"
 tags = ["cadkit"]
 
@@ -542,8 +544,8 @@ tags = ["peer"]
 cache = false
 
 [[projects]]
-path = "manufacturing/machinekit/cadbridge/tests/haxeon.toml"
-name = "cadbridge"
+path = "manufacturing/machine/cadbridge/tests/haxeon.toml"
+name = "materia-cadbridge"
 tags = ["cadkit"]
 
 [[projects]]
@@ -567,7 +569,7 @@ name = "materia-toolpath-motion"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/machinekit/tests/gearing/haxeon.toml"
+path = "manufacturing/machine/tests/gearing/haxeon.toml"
 name = "hobber-gearing"
 tags = ["native"]
 
@@ -602,8 +604,8 @@ name = "materia-robot-mujoco"
 tags = ["mujoco"]
 
 [[projects]]
-path = "manufacturing/machinekit/cadbridge/tests/mujoco/haxeon.toml"
-name = "cadbridge-mujoco"
+path = "manufacturing/machine/cadbridge/tests/mujoco/haxeon.toml"
+name = "materia-cadbridge-mujoco"
 tags = ["mujoco", "cadkit"]
 
 [[projects]]
@@ -669,23 +671,23 @@ tags = ["cadkit"]
 shards = 4
 
 [[projects]]
-path = "manufacturing/machinekit/pendant_virtual/tests/haxeon.toml"
-name = "machinekit-pendant_virtual"
+path = "manufacturing/machine/pendant_virtual/tests/haxeon.toml"
+name = "materia-machine-pendant_virtual"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/machinekit/tests/core/haxeon.toml"
-name = "machinekit-core"
+path = "manufacturing/machine/tests/core/haxeon.toml"
+name = "materia-machine-core"
 tags = ["cadkit"]
 shards = 4
 
 [[projects]]
-path = "manufacturing/machinekit/tests/enclosure/haxeon.toml"
-name = "machinekit-enclosure"
+path = "manufacturing/machine/tests/enclosure/haxeon.toml"
+name = "materia-machine-enclosure"
 
 [[projects]]
-path = "manufacturing/machinekit/tests/actuator/haxeon.toml"
-name = "machinekit-actuator"
+path = "manufacturing/machine/tests/actuator/haxeon.toml"
+name = "materia-machine-actuator"
 
 [[projects]]
 path = "core/component/tests/gate/haxeon.toml"
@@ -693,26 +695,26 @@ name = "materia-component-prototype-gate"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/machinekit/core/tests/blueprints/haxeon.toml"
-name = "machinekit-blueprints"
+path = "manufacturing/machine/core/tests/blueprints/haxeon.toml"
+name = "materia-machine-blueprints"
 
 [[projects]]
-path = "manufacturing/machinekit/core/tests/welder/haxeon.toml"
-name = "machinekit-gantry-welder-split"
+path = "manufacturing/machine/core/tests/welder/haxeon.toml"
+name = "materia-machine-gantry-welder-split"
 
 [[projects]]
-path = "manufacturing/machinekit/document/tests/adapter/haxeon.toml"
-name = "machinekit-recipe-adapter"
+path = "manufacturing/machine/document/tests/adapter/haxeon.toml"
+name = "materia-machine-recipe-adapter"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/machinekit/tests/mk2-overlay-integrity/haxeon.toml"
-name = "machinekit-mk2-overlay-integrity"
+path = "manufacturing/machine/tests/mk2-overlay-integrity/haxeon.toml"
+name = "materia-machine-mk2-overlay-integrity"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/machinekit/core/tests/mechanisms/haxeon.toml"
-name = "machinekit-mechanisms-tests"
+path = "manufacturing/machine/core/tests/mechanisms/haxeon.toml"
+name = "materia-machine-mechanisms-tests"
 
 [[projects]]
 path = "machines/tests/cartesian/haxeon.toml"

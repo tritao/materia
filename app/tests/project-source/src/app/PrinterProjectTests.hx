@@ -6,7 +6,7 @@ import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cadbridge.AssemblySimulationBridge;
+import materia.cadbridge.AssemblySimulationBridge;
 import materia.cad.modeling.AssemblyState;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
@@ -14,10 +14,10 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
-import machinekit.printing.KlipperConfig;
-import machinekit.testing.CoreXyPrinterPreviewFixture;
-import machinekit.ui.PrinterMirror;
-import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
+import materia.machine.printing.KlipperConfig;
+import materia.machine.testing.CoreXyPrinterPreviewFixture;
+import materia.machine.ui.PrinterMirror;
+import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import materia.process.moonraker.MoonrakerStatus;
 import materia.process.moonraker.PrinterLink;
@@ -1371,10 +1371,10 @@ class PrinterProjectTests {
     check(link.active(), "and the printer can be tried again");
     link.disconnect();
 
-    check(machinekit.ui.MachiningCommands
+    check(materia.machine.ui.MachiningCommands
       .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n")
       == "hotend up to 210 C, bed up to 65.5 C",
-      machinekit.ui.MachiningCommands
+      materia.machine.ui.MachiningCommands
       .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n"));
     fake.stop();
     runtime.dispose();
@@ -1525,7 +1525,7 @@ class PrinterProjectTests {
     fonts.add(tests.TestPaths.font());
     final theme = Theme.dark();
     final ui = UiContext(null, fonts, theme);
-    final printPanel = machinekit.ui.CncPanel();
+    final printPanel = materia.machine.ui.CncPanel();
     printPanel.update(simulation);
     final shown = ui.submit(printPanel.build(simulation, theme.tokens), LayoutFrame(480.0, 720.0));
     final speedControl = UiQuery.find(shown, "Speed override", AccessibilityRole.Slider);
@@ -1576,7 +1576,7 @@ class PrinterProjectTests {
   public static function checkCoreXyPlotter(root:String):Void {
     _ = root;
     final generated =
-      ProjectArtifactLoader(PreparedSceneCaches.current()).load(machinekit.testing.CoreXyPlotterFixture.plotter());
+      ProjectArtifactLoader(PreparedSceneCaches.current()).load(materia.machine.testing.CoreXyPlotterFixture.plotter());
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final definition = session.projectAssemblyDefinition;
@@ -1607,7 +1607,7 @@ class PrinterProjectTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "the plotter builds in the shared simulation: " + simulation.error);
-    final player = machinekit.process.program.MachineProgramSessionProvider.player(simulation);
+    final player = materia.machine.process.program.MachineProgramSessionProvider.player(simulation);
     if (player == null) throw "the generated plotter has no app program player";
     check(generated.machineMotion != null
       && generated.machineMotion.virtualDevice == true && generated.machineMotion.belts.length == 2,

@@ -75,13 +75,13 @@ if [[ -n "${LD_LIBRARY_PATH:-}" ]]; then
 else
   export LD_LIBRARY_PATH="$cadkit_ld"
 fi
-run "$haxeon" run --project "$repo_dir/manufacturing/machinekit/cadbridge/tests/haxeon.toml"
+run "$haxeon" run --project "$repo_dir/manufacturing/machine/cadbridge/tests/haxeon.toml"
 
 if ensure_mujoco; then
   say "MuJoCo wall-finishing scenario"
   run "$haxeon" run --project "$robotkit_dir/tests/mujoco/haxeon.toml"
   say "MuJoCo end-effector proximity"
-  run "$haxeon" run --project "$repo_dir/manufacturing/machinekit/cadbridge/tests/mujoco/haxeon.toml"
+  run "$haxeon" run --project "$repo_dir/manufacturing/machine/cadbridge/tests/mujoco/haxeon.toml"
 else
   printf '\n== MuJoCo wall-finishing scenario ==\n'
   printf 'SKIP: sim/sim/vendor/mujoco is unavailable.\n'

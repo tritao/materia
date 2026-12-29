@@ -1,17 +1,17 @@
 package hobber;
 
-import machinekit.hobbing.HobSpindle;
+import materia.machine.hobbing.HobSpindle;
 
-import machinekit.component.BoltedFace;
-import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ManufacturingRoute;
-import machinekit.component.RouteHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.Vector;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.BoltedFace.PinnedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.ManufacturingRoute;
+import materia.machine.component.RouteHoles;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 
@@ -97,7 +97,7 @@ class HobberMotorCradle extends HobberMadePart {
   /** Work z (seat frame) of the rest block's top: under the servo body's underside at the bottom of its slot travel by `CRADLE_REST_CLEAR`. */
   public static function cradleRestTop():Float {
     var flange = cradleMotor().mounting();
-    if (flange == null) flange = machinekit.motion.ServoMotor.assumedMounting(cradleMotor().rating.designation);
+    if (flange == null) flange = materia.machine.motion.ServoMotor.assumedMounting(cradleMotor().rating.designation);
     return HobSpindle.motorHeight() - flange.face / 2 - HobSpindle.TENSION_TRAVEL - CRADLE_REST_CLEAR;
   }
   /** The rest block's footprint and top, mm (seat frame): the FE couples its top to the servo group through the shim pack. */
@@ -219,7 +219,7 @@ class HobberMotorCradle extends HobberMadePart {
       jackY: cradleFaceY(skeleton) - 4.0
     };
   }
-  public static function cradleMotor():machinekit.motion.ServoMotor return machinekit.motion.LeadshineServo
+  public static function cradleMotor():materia.machine.motion.ServoMotor return materia.machine.motion.LeadshineServo
     .driven(HobSpindle.MOTOR);
   /**
    * The cradle's holes in the work frame lowered by the seat height (`inSeat` false), or the seat block's matching tapped holes (true): the
@@ -227,14 +227,14 @@ class HobberMotorCradle extends HobberMadePart {
    * shaft's through bore, all three vertical slots (listed as their two round ends), and the jack screw's tapped M8 in the lug.
    */
   public static function cradleHoles(skeleton:HobberSkeleton,
-      inSeat:Bool):Array<machinekit.component.ManufacturingRoute.RouteHole> {
-    final list:Array<machinekit.component.ManufacturingRoute.RouteHole> = [];
-    final m8 = machinekit.standard.SocketHeadCapScrew.catalog().get("M8").tapDrill;
+      inSeat:Bool):Array<materia.machine.component.ManufacturingRoute.RouteHole> {
+    final list:Array<materia.machine.component.ManufacturingRoute.RouteHole> = [];
+    final m8 = materia.machine.standard.SocketHeadCapScrew.catalog().get("M8").tapDrill;
     // The floor's four M8 (clearance, the rear row's counterbore, the seat's thread) are derived (`fasteningFaces`).
     if (inSeat) return list;
     final motor = cradleMotor();
     var flange = motor.mounting();
-    if (flange == null) flange = machinekit.motion.ServoMotor.assumedMounting(motor.rating.designation);
+    if (flange == null) flange = materia.machine.motion.ServoMotor.assumedMounting(motor.rating.designation);
     final c = HobSpindle.motorHeight();
     final t = HobSpindle.TENSION_TRAVEL;
     var k = 0;
@@ -327,9 +327,9 @@ class HobberMotorCradle extends HobberMadePart {
     z: 0
   },
     {x: 1, y: 0, z: 0});
-  static function servoFlange():machinekit.motion.MotorFlange {
+  static function servoFlange():materia.machine.motion.MotorFlange {
     final flange = cradleMotor().mounting();
-    return flange ?? machinekit.motion.ServoMotor.assumedMounting(cradleMotor().rating.designation);
+    return flange ?? materia.machine.motion.ServoMotor.assumedMounting(cradleMotor().rating.designation);
   }
 
   /** The layout this cradle is made for. */
@@ -408,7 +408,7 @@ class HobberMotorCradle extends HobberMadePart {
     cradleFloorTop(CRADLE_PIN_Y) - HobberSpindleSeat.SEAT_HALF, {through: true})
     .at(recordedDatum("floor-pins"))];
   };
-  override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles()
+  override public function holes():Array<materia.machine.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles()
     .concat(cradleHoles(skeleton, false));
   };
   override public function manufacturingRoute():Null<ManufacturingRoute> return route();
@@ -433,7 +433,7 @@ class HobberMotorCradle extends HobberMadePart {
       faces.push(BoltedFace.clamped(rear ? "floorRear" : "floorFront",
         recordedDatum(rear ? "floor-rear" : "floor-front"),
         [for (b in cradleFloorBolts()) if (b.y == row) {x: b.x, y: 0.0}],
-        machinekit.standard.SocketHeadCapScrew.catalog().get("M8").clearanceMedium,
+        materia.machine.standard.SocketHeadCapScrew.catalog().get("M8").clearanceMedium,
         rear ? floor - CRADLE_BORE_DEPTH : floor, {
           size: "M8",
           recess: rear ? {diameter: CRADLE_BORE, depth: CRADLE_BORE_DEPTH} : null,
@@ -444,7 +444,7 @@ class HobberMotorCradle extends HobberMadePart {
     // and nut on its rear face: a through plate, so the screws, washers and nuts derive while the slots stay the part's own.
     final motor = cradleMotor();
     var flange = motor.mounting();
-    if (flange == null) flange = machinekit.motion.ServoMotor.assumedMounting(motor.rating.designation);
+    if (flange == null) flange = materia.machine.motion.ServoMotor.assumedMounting(motor.rating.designation);
     faces.push(BoltedFace.through("motor", recordedDatum("motor"), [for (h in flange.holes) {x: h.x, y: -h.y}],
       flange.holeDiameter, CRADLE_WALL,
       "M" + (flange.holeDiameter - 0.5).toInt()).withSlots(CRADLE_SLOT, HobSpindle.TENSION_TRAVEL, "y"));

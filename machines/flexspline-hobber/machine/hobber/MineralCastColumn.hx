@@ -1,7 +1,7 @@
 package hobber;
 
 /** Hobber layout on the shared typed foundation model. */
-class MineralCastColumn extends machinekit.structural.MineralFoundation {
+class MineralCastColumn extends materia.machine.structural.MineralFoundation {
 
   public static inline final COLUMN_SOLE_THICKNESS = 20.0;
 
@@ -25,11 +25,11 @@ class MineralCastColumn extends machinekit.structural.MineralFoundation {
     // its physical sides so the scene does not bury twenty parts in one folder.
     for (row in insertLocations()) {
       if (row.purpose == "lifting-mount") {
-        final anchors = machinekit.structural.InsertAnchorGeometry.components(row.part.insertSpec());
+        final anchors = materia.machine.structural.InsertAnchorGeometry.components(row.part.insertSpec());
         if (anchors.length > 15) {
           for (anchor in anchors) {
             assignGroup(row.id + "-" + anchor.role,
-              machinekit.structural.MineralFoundation.purposeGroup(row.purpose) + "/" + row.id + "/"
+              materia.machine.structural.MineralFoundation.purposeGroup(row.purpose) + "/" + row.id + "/"
               + (anchor.pose.x < 0 ? "Left anchors" : "Right anchors"));
           }
         }

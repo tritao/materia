@@ -1,7 +1,0 @@
-entry = "eoat.EndEffectorExampleChecks"
-sourceRoots = ["."]
-rootPackage = "eoat"
-dependencies = ["machinekit", "machinekit-pneumatic", "machinekit-robotics", "materia-cad", "materia-project"]
-
-[package]
-name = "machinekit-eoat-example"

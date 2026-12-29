@@ -76,13 +76,13 @@ behavior require evidence before fabrication approval.
 
 Baseline at the start of implementation; the progress list above records changes.
 
-- `machinekit.structural.MineralCasting` owns the casting envelope and box voids;
+- `materia.machine.structural.MineralCasting` owns the casting envelope and box voids;
   its recipe also supports chamfered corners and a widened, tapered foot.
 - `CastingFeatures.CastingBox` has stable feature IDs, dimensions and rigid poses.
   Features describe design cuts; they contain no draft or removal semantics.
 - `MineralFoundation` adds insert recesses to those voids and exposes
   `insertLocations()`. Insert recesses must be classified separately from cores.
-- `machinekit.milling.MillFrame` builds separate base and column foundations,
+- `materia.machine.milling.MillFrame` builds separate base and column foundations,
   underside pockets, service openings, rail/bearing inserts and foot details.
 - `MillFrameLayout`, `MillXYStageLayout` and `MillZAxisLayout` supply datums.
   Derive mold dimensions from the instantiated foundations, not README numbers
@@ -261,13 +261,13 @@ packages are regenerated.
 - `machinekit.structural` (`MineralCasting`, `MineralFoundation`, `CastInsert`)
   stores these records as recipe parameters and realizes them as CAD. It defines
   no second feature type.
-- `machinekit.design.DesignInterfaces` stays the hole and datum model for steel
+- `materia.machine.design.DesignInterfaces` stays the hole and datum model for steel
   inserts; it uses CadKit thread specifications, so it remains in MachineKit.
 - `FoundationToolingAdapter` becomes a copy: neutral records, plus hole interfaces
   converted to neutral hole records, fingerprinted. It infers nothing.
 - One exact disjoint-box algebra lives in `materia.casting`. It replaces both
   ManufacturingKit's `BoxVolumes` (fill analysis) and the hobber's
-  `machinekit.structural.CastingCells` (collision hulls, section stiffness), so
+  `materia.machine.structural.CastingCells` (collision hulls, section stiffness), so
   collision, stiffness screening and fill analysis share one implementation.
 
 This is the single casting tooling plan. The hobber's
@@ -1102,7 +1102,7 @@ head pressure, and the source changes the draft needs. Report both kits
 side by side. This adds no new core type and no library code beyond the recipe
 rule and fixtures. The user picks the production recipe from the results.
 
-Comparison status: [the EPS baseline and missing drafted route](../machinekit/examples/bench-mill/CORE_STRATEGY_COMPARISON.md)
+Comparison status: [the EPS baseline and missing drafted route](../machine/examples/bench-mill/CORE_STRATEGY_COMPARISON.md)
 are recorded. Closed by user decision (2026-10-23): pockets that open to a body
 face and are deeper than one board, including the four foot-access pockets, use
 sacrificial EPS like the lightening pockets. Rigid formers stay for features

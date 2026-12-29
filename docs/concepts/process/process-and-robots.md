@@ -130,7 +130,7 @@ moving an external axis. The planner never imports ProcessKit.
 | Work geometry | `processkit.work`: `WorkSurface`, `SourceKind`, `CoverageMap`, `DeviationMap`, `HeightMap`, `EarthworkRegion`, `RasterToolpathGenerator`, `DigCyclePlanner` |
 | Process paths | `processkit.path`: `Toolpath`, `ToolpathPoint`; `materia.process.motion.ToolpathPosePath` lowers them to a MotionKit `PosePath` with events |
 | Placement and reach | `processkit.manipulation`: `WorkPatchPlanner`, `WorkPatch`, `ReachabilityChecker` |
-| CAD and BIM to surfaces | `cadbridge.process` (`manufacturing/machinekit/cadbridge/process`): `FaceBridge`; `cadbridge.bim` (`manufacturing/machinekit/cadbridge/bim`): `WallBridge` |
+| CAD and BIM to surfaces | `cadbridge.process` (`manufacturing/machine/cadbridge/process`): `FaceBridge`; `cadbridge.bim` (`manufacturing/machine/cadbridge/bim`): `WallBridge` |
 | Registration | `processkit.perception`: `SurfaceRegistration`, `ContactRegistration`, `SimulatedSurfaceScanner` |
 | Skills | `processkit.skill`; plan runners behind interfaces (`SurfacePlanRunner`, `ToolpathPlanRunner`, `WeldRunner`) implemented in `processkit.motion` and `WeldingPlanRunner` |
 | Process runs | `ProcessRun`, `ProcessRecipe`, `ProcessEngagement`, `ProcessRunState`, `ProcessPathSlice` |
@@ -138,10 +138,10 @@ moving an external axis. The planner never imports ProcessKit.
 | Screwdriving | `processkit.screwdriving`: `ScrewdrivingRunner`, `TighteningProgram`, `DiscreteScrewdriver`, `ScrewdriverDeviceOwner`, Open Protocol client |
 | The generic side | `materia.robot.skill.Skill`, `ResumableSkill`; `materia.robot.tool.Tool`, `ToolChannels`, `ChannelToolAdapter`; `materia.robot.execution.ProcessChannelDeclaration`, `ProcessTimedEvent`, `FiredProcessEvent` |
 | Planner preferences | `motionkit.robot`: `ToolFreedom`, `JointPathPreferences`, `JointPathPlanner` |
-| Machine-specific process code | `manufacturing/machinekit/process` (`machinekit-process`): screwdriving missions, weld contact selection, press-brake sheet |
+| Machine-specific process code | `manufacturing/machine/process` (`machinekit-process`): screwdriving missions, weld contact selection, press-brake sheet |
 | Kit README | [ProcessKit](../../../robotics/process/README.md) |
 
-Examples: `manufacturing/machinekit/examples/robot-welder` (a fixed welding cell),
+Examples: `manufacturing/machine/examples/robot-welder` (a fixed welding cell),
 `robot-screwdriver` and `machine-tending`. The wall-finishing
 and excavator cases run in RobotKit's test suites.
 
@@ -190,7 +190,7 @@ resonance import for printers.
   `robotics/robot/core/haxe/robotkit/tool/`; `WeldChannels` and `WeldContract` are in
   `robotics/process/haxe/processkit/tool/`.
 - **RobotKit's tests depend on ProcessKit** (`robotics/robot/tests/haxeon.toml:23`),
-  and so do `manufacturing/machinekit/cadbridge/tests`. The package rule holds; the test rule
+  and so do `manufacturing/machine/cadbridge/tests`. The package rule holds; the test rule
   in R7e does not yet.
 - **Stale RobotKit wording after R3.** `WeldRunner.hx:8` says "RobotKit names
   the work", `WelderProcessDevice.hx:16` says "RobotKit's `SimulatedWelder`"
@@ -198,12 +198,12 @@ resonance import for printers.
   says "RobotKit authoring points", and `robotics/robot/ARCHITECTURE.md:1005,1137,1198`
   still describes `robotkit.process` and `runtime.SimulatedWelder`.
 - **The README names a class ProcessKit does not have.**
-  `robotics/process/README.md:93` presents `cadbridge.BeltResonanceCalibration`; it
-  is in `manufacturing/machinekit/cadbridge/haxe/cadbridge/`.
+  `robotics/process/README.md:93` presents `materia.cadbridge.BeltResonanceCalibration`; it
+  is in `manufacturing/machine/cadbridge/haxe/cadbridge/`.
 - **Two toolpaths and two weld seams.** `materia.process.path.Toolpath` and
   toolpathkit's `ToolpathProgram` are both "toolpaths", and
   `manufacturing/toolpath/motion` depends on ProcessKit for `ProcessPathSlice`.
-  `machinekit.welding.WeldSeam` is a seam of a weldment;
+  `materia.machine.welding.WeldSeam` is a seam of a weldment;
   `materia.process.skill.WeldSeam` is the skill that welds one.
 - **ProcessKit's scope is wider than its README's first line.** The Moonraker
   client, Klipper resonance import, press-brake interface and enclosure guard

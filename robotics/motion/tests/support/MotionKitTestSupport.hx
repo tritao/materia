@@ -1,8 +1,8 @@
 package materia.motion.testing;
 
 import RobotKitRuntime;
-import machinekit.motionbridge.MachineKitRobotCompiler;
-import machinekit.structural.LinearAxis;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
+import materia.machine.structural.LinearAxis;
 import materia.motion.AxisTarget;
 import materia.motion.MotionOptions;
 import materia.motion.axis.MotionAxisBlueprint;
@@ -186,7 +186,7 @@ class MotionKitTestSupport {
     var compiled = gantryBlueprint_;
     if (compiled == null) {
       compiled =
-        MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 60,
+        MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(200, 60,
         40)),
         0.1,
         0.4);

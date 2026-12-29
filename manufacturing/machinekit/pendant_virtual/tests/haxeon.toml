@@ -1,5 +1,0 @@
-entry = "VirtualPendantTests"
-dependencies = ["machinekit-hmi", "machinekit-operator", "machinekit-pendant", "machinekit-pendant-native"]
-
-[package]
-name = "machinekit-pendant-native-tests"

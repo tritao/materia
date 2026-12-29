@@ -1,17 +1,17 @@
 import hobber.HobberChipTray;
 import hobber.HobberSkeleton;
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.PrecisionRotaryAxis;
-import machinekit.component.ComponentValues;
-import machinekit.design.DesignRequirement;
-import machinekit.hobbing.ExpandingMandrel;
-import machinekit.hobbing.FlexsplineCupBlank;
-import machinekit.hobbing.MandrelSleeve;
-import machinekit.motion.RotaryAxisSpec;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.gear.GearSpec;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.assembly.PrecisionRotaryAxis;
+import materia.machine.component.ComponentValues;
+import materia.machine.design.DesignRequirement;
+import materia.machine.hobbing.ExpandingMandrel;
+import materia.machine.hobbing.FlexsplineCupBlank;
+import materia.machine.hobbing.MandrelSleeve;
+import materia.machine.motion.RotaryAxisSpec;
 
 class HobberTableWork extends HobberUnit {
   public final table:MachineAssembly;
@@ -21,7 +21,7 @@ class HobberTableWork extends HobberUnit {
   public function new(skeleton:HobberSkeleton, spec:GearSpec, ?rotaryAxis:PrecisionRotaryAxis) {
     super("tableWork", skeleton);
     final installed:PrecisionRotaryAxis = rotaryAxis
-      ?? machinekit.assembly.PurchasedRotaryTable();
+      ?? materia.machine.assembly.PurchasedRotaryTable();
     table = installed.assembly();
     tableSpec = installed.specification();
     final diameter = 2 * (spec.rootRadius() - 0.6);
@@ -53,7 +53,7 @@ class HobberTableWork extends HobberUnit {
     var tableParent = "bed/tablePlate";
     if (tableBase > seat) {
       externalPart("tableAdapter",
-        machinekit.motion.PurchasedRotaryPart(ComponentValues().setToken("variant",
+        materia.machine.motion.PurchasedRotaryPart(ComponentValues().setToken("variant",
         "adapter").setNumber("adapterHeight",
         tableBase - seat).setNumber("adapterOutside",
         tableSpec.number("housingDiameter"))),

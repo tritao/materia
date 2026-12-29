@@ -1,5 +1,5 @@
 import materia.cad.modeling.AssemblyState;
-import machinekit.enclosure.SlidingDoor;
+import materia.machine.enclosure.SlidingDoor;
 import materia.process.guard.EnclosureGuard;
 import materia.process.guard.EnclosureGuard.GuardInput;
 import materia.process.guard.EnclosureGuard.GuardOutput;

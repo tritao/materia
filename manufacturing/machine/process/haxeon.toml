@@ -1,0 +1,26 @@
+rootPackage = "materia.machine.process"
+dependencies = [
+  "materia-cad",
+  "materia-cadbridge",
+  "materia-kinematics",
+  "materia-machine-component",
+  "materia-machine-drive",
+  "materia-machine-power",
+  "materia-machine-transmission",
+  "materia-machine-welding",
+  "materia-material",
+  "materia-motion",
+  "materia-process",
+  "materia-process-session",
+  "materia-project",
+  "materia-project-scene",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-sim",
+  "materia-scene",
+  "materia-sim",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-machine-process"

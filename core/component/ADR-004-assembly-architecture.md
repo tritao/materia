@@ -29,12 +29,12 @@ Flattening a hierarchy or expanding a pattern must never create a second editabl
 
 ## Migration and retirement
 
-Start with [RecipeDocument](../../manufacturing/machinekit/authoring/src/RecipeDocument.hx), [RecipeAssembly](../../manufacturing/machinekit/authoring/src/RecipeAssembly.hx) and [AssemblyView](../../manufacturing/machinekit/authoring/src/AssemblyView.hx). Trace one linked-only assembly and one mixed machine. Move an operation behind a smaller dependency boundary when that lets a real consumer drop a dependency. Keep the public editing entry point where useful and delete its superseded implementation.
+Start with [RecipeDocument](../../manufacturing/machine/authoring/src/RecipeDocument.hx), [RecipeAssembly](../../manufacturing/machine/authoring/src/RecipeAssembly.hx) and [AssemblyView](../../manufacturing/machine/authoring/src/AssemblyView.hx). Trace one linked-only assembly and one mixed machine. Move an operation behind a smaller dependency boundary when that lets a real consumer drop a dependency. Keep the public editing entry point where useful and delete its superseded implementation.
 
 The target is a linked-only assembly that can be authored without MachineKit and a published mechanism that can move without regenerating solids. Verify these separately. A new AssemblyKit package, universal solver and forced conversion of generated projects are outside this decision.
 
 For each extraction, record the old and new owner, the caller that benefits, the path removed and the regression fixture. Any temporary adapter needs a named removal condition. If no duplication or dependency disappears, defer the extraction.
 
-[MotorMountEdit](../../manufacturing/machinekit/authoring/src/MotorMountEdit.hx) now owns motor seat queries and fastener placement. The active editor projection holds the helper so that undo history only retains the source revisions. RecipeAssembly constructs a MachineAssembly for generated members and supplies the published definition and optional engagement lookup to AssemblyView. Linked-only documents skip the mechanical graph.
+[MotorMountEdit](../../manufacturing/machine/authoring/src/MotorMountEdit.hx) now owns motor seat queries and fastener placement. The active editor projection holds the helper so that undo history only retains the source revisions. RecipeAssembly constructs a MachineAssembly for generated members and supplies the published definition and optional engagement lookup to AssemblyView. Linked-only documents skip the mechanical graph.
 
 The authoring package still imports MachineKit. The linked-only editor fixture runs with an empty registry. CadKit subgraphs bypass mechanical recipe lookup, including during BOM collection. Consider a separate package only when a second consumer needs these assembly operations and cannot take the MachineKit dependency.

@@ -1,6 +1,6 @@
-import machinekit.assembly.MachineAssembly;
-import machinekit.enclosure.GeneratedEnclosure;
-import machinekit.panels.EnclosureRules;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.enclosure.GeneratedEnclosure;
+import materia.machine.panels.EnclosureRules;
 
 typedef HobberInstalledCell = {
   assembly:MachineAssembly, shell:GeneratedEnclosure, machine:FlexsplineHobber, report:Any
@@ -18,7 +18,7 @@ class HobberCell {
   public static function build(machine:FlexsplineHobber):HobberInstalledCell {
     final fit = HobberEnclosureFit.fit(machine);
     final shell = GeneratedEnclosure(fit.layout, {
-      halfWidth: hobber.HobberChipCover.OUTER_HALF_WIDTH + machinekit.enclosure.TraySeat.SEAM,
+      halfWidth: hobber.HobberChipCover.OUTER_HALF_WIDTH + materia.machine.enclosure.TraySeat.SEAM,
       rearY: hobber.HobberChipCover.REAR_END
     });
     final assembly = MachineAssembly();
@@ -32,7 +32,7 @@ class HobberCell {
     }
     final uses:Array<PanelUse> = [];
     for (m in shell.components()) {
-      final panel = m.component as? machinekit.enclosure.EnclosurePanel;
+      final panel = m.component as? materia.machine.enclosure.EnclosurePanel;
       if (panel == null) continue;
       final zones:Array<EnclosureZone> = if (m.id == "door/leaf" || m.id == "door/leftLeaf") [Window,
         Impact, Splash] else if (m.id.startsWith("tray")) [Chute] else [Splash];
@@ -88,7 +88,7 @@ class HobberCell {
           detail: "Geometric mounting envelopes; bracket bores, bolts, adjustment and insert retention remain unsized"
         },
         tray: {
-          construction: machinekit.enclosure.TraySeat.CONSTRUCTION,
+          construction: materia.machine.enclosure.TraySeat.CONSTRUCTION,
           pieces: 6,
           thicknessMm: 13,
           ledgeDepthMm: 4,

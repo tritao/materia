@@ -1,0 +1,362 @@
+package materia.machine.structural;
+
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
+import materia.machine.catalog.Catalog;
+import materia.machine.catalog.CatalogMetadata.Conformance;
+import materia.machine.catalog.CatalogMetadata.DimensionKind;
+import materia.machine.component.Dimension;
+import materia.machine.component.PartRecordings;
+import materia.machine.structural.FrameAssembly.SectionBounds;
+import materia.machine.structural.FrameAssembly.StructuralProfile;
+import std.collections.ReadonlyArray;
+import std.thread.Once;
+
+/** Catalog dimensions for a vendor extrusion profile. Slot dimensions are in the cross-section;
+ * the profile is extruded along local +Z from z=0 to z=`length`.
+ */
+typedef TSlotProfileSpec = {
+  final designation:String;
+  final family:String;
+  final width:Float;
+  final height:Float;
+  final slotWidth:Float;
+  final slotDepth:Float;
+  final throatDepth:Float;
+  final tWidth:Float;
+  final headDepth:Float;
+  final boreDiameter:Float;
+  /** Optional explicit slot offsets on +X,+Y,-X,-Y; positive follows the rotated face tangent. */
+  @:optional final slots:ReadonlyArray<ReadonlyArray<Float>>;
+  @:optional final bores:ReadonlyArray<{
+    final x:Float;
+    final y:Float;
+  }>;
+  @:optional final systemId:String;
+  @:optional final gridPitch:Float;
+}
+
+/** T-slot aluminium extrusion profile. The numeric constructor remains a generic proportional
+ * approximation; `forProfile()` selects a catalog-backed profile with vendor dimensions.
+ */
+class TSlotExtrusion implements FrameAssembly.RecordedProfile {
+  static final table = Once<Catalog<TSlotProfileSpec>>();
+
+  public final designation:String;
+  public final description:String;
+  public final size:Float;
+  public final height:Float;
+  public final slotWidth:Float;
+  public final slotDepth:Float;
+  public final throatDepth:Float;
+  public final tWidth:Float;
+  public final headDepth:Float;
+  public final boreDiameter:Float;
+  public final family:Null<String>;
+  /** Shared dimensional system; does not assert cross-vendor hardware qualification. */
+  public final systemId:Null<String>;
+  public final sectionVariantId:Null<String>;
+  final sectionVariant:Null<StructuralProfile>;
+  final faceSlots:Array<Array<Float>>;
+  final borePositions:Array<{x:Float, y:Float}>;
+  final cellPitch:Null<Float>;
+
+  public function new(size:Float, ?profile:TSlotProfileSpec, ?sectionVariant:StructuralProfile) {
+    if (!(size > 0) || !Math.isFinite(size)) throw "T-slot extrusion needs a positive size";
+    this.sectionVariant = sectionVariant;
+    sectionVariantId = sectionVariant?.profileDesignation();
+    systemId = profile?.systemId;
+    cellPitch = profile?.gridPitch;
+    faceSlots = profile != null && profile.slots != null ? [for (slots in profile.slots) slots.copy()] : [
+      [0],
+      [0],
+      [0],
+      [0]
+    ];
+    borePositions = profile != null && profile.bores != null ? [for (p in profile.bores) {
+      x: p.x, y: p.y
+    }] : [{
+      x: 0,
+      y: 0
+    }];
+    if (profile != null) {
+      if (!(profile.width > 0) || !(profile.height > 0) || !(profile.slotWidth > 0) || !(profile.slotDepth > 0)
+        || !(profile.throatDepth > 0) || !(profile.tWidth > profile.slotWidth) || !(profile.headDepth > 0)
+        || !(profile.boreDiameter > 0)) {
+        throw 'Invalid T-slot profile "${profile.designation}"';
+      }
+      this.size = profile.width;
+      height = profile.height;
+      slotWidth = profile.slotWidth;
+      slotDepth = profile.slotDepth;
+      throatDepth = profile.throatDepth;
+      tWidth = profile.tWidth;
+      headDepth = profile.headDepth;
+      boreDiameter = profile.boreDiameter;
+      family = profile.family;
+      designation = profile.designation + (sectionVariantId == null ? "" : "-SECTION-" + sectionVariantId);
+      description =
+        '${profile.family} aluminium extrusion ${Dimension.format(profile.width)}x${Dimension.format(profile.height)}';
+    } else {
+      this.size = size;
+      height = size;
+      slotWidth = 0.3 * size;
+      throatDepth = 0.15 * size;
+      tWidth = 0.35 * size;
+      headDepth = 0.1 * size;
+      slotDepth = throatDepth + headDepth;
+      boreDiameter = 0.15 * size;
+      family = null;
+      final sizeText = Dimension.format(size);
+      designation = 'GENERIC-TSLOT-${sizeText}x$sizeText' + (sectionVariantId
+        == null ? "" : "-SECTION-" + sectionVariantId);
+      description = 'Generic T-slot extrusion ${sizeText}x$sizeText';
+    }
+    if (faceSlots.length != 4) throw "T-slot layout requires four face lists";
+    for (face in 0...4) {
+      final span = face % 2 == 0 ? height : this.size;
+      for (offset in faceSlots[face]) {
+        if (!Math.isFinite(offset)
+          || Math.abs(offset) + tWidth / 2 >= span / 2) {
+          throw "Slot does not fit on the profile face";
+        }
+      }
+    }
+    for (p in borePositions) {
+      if (!Math.isFinite(p.x) || !Math.isFinite(p.y) || Math.abs(p.x) + boreDiameter / 2
+        >= this.size / 2 || Math.abs(p.y) + boreDiameter / 2 >= height / 2) {
+        throw "Bore does not fit inside the profile";
+      }
+    }
+    if (sectionVariant != null) {
+      final bounds = sectionVariant.sectionBounds();
+      if (Math.abs(bounds.minX + this.size / 2) > 0.02
+        || Math.abs(bounds.maxX - this.size / 2) > 0.02 || Math.abs(bounds.minY + height / 2) > 0.02
+        || Math.abs(bounds.maxY - height / 2) > 0.02) {
+        throw "Section variant bounds differ from the profile family";
+      }
+    }
+  }
+
+  /** Supplier-neutral slot-8 layout candidates. Preview slot/bore dimensions are approximate;
+   * use a measured section variant when internal shape matters. Existing catalog rows are unchanged.
+   */
+  public static function forSystem(system:String,
+      width:Float, height:Float, ?section:StructuralProfile):TSlotExtrusion {
+    final pitch = switch system {
+      case "TSLOT-30-SLOT8":
+        30.0;
+      case "TSLOT-40-SLOT8":
+        40.0;
+      default:
+        throw 'Unknown T-slot system "$system"';
+    };
+    final xs = centres(width, pitch);
+    final ys = centres(height, pitch);
+    return TSlotExtrusion(width,
+      {
+        designation: '$system-${Dimension.format(width)}x${Dimension.format(height)}',
+        family: system,
+        width: width,
+        height: height,
+        slotWidth: 8,
+        slotDepth: pitch == 30 ? 8 : 10,
+        throatDepth: 2,
+        headDepth: pitch == 30 ? 6 : 8,
+        tWidth: pitch == 30 ? 16.5 : 20,
+        boreDiameter: pitch == 30 ? 6.8 : 8.5,
+        systemId: system,
+        gridPitch: pitch,
+        slots: [ys, xs, ys, xs],
+        bores: [for (x in xs) for (y in ys) {x: x, y: y}]
+      },
+      section);
+  }
+
+  static function centres(span:Float, pitch:Float):Array<Float> {
+    final count = Math.round(span / pitch);
+    if (!Math.isFinite(span) || span <= 0 || count < 1 || count > 128 || Math.abs(span - count * pitch)
+      > 1e-8) {
+      throw "Profile dimension must be a positive multiple of the system pitch";
+    }
+    return [for (i in 0...count) -span / 2 + pitch / 2 + i * pitch];
+  }
+
+  public function slotPositions(face:Int):Array<Float> {
+    if (face < 0 || face > 3) throw "Slot face must be between zero and three";
+    return faceSlots[face].copy();
+  }
+  public function boreCentres():Array<{x:Float, y:Float}> return [for (p in borePositions) {
+    x: p.x, y: p.y
+  }];
+  /** Portable detailed sections use a self-contained geometry recipe, never a local supplier path. */
+  public function drawingSection():Null<DrawingExtrusionProfile> return sectionVariant as? DrawingExtrusionProfile;
+
+  /** MISUMI HFS5 profile catalog, with nominal cross-section dimensions in millimetres. */
+  public static function catalog():Catalog<TSlotProfileSpec> {
+    return table.get(() -> Catalog("T-slot profile",
+      spec -> spec.designation,
+      [for (row in TSlotProfileCatalog.builtIn().profile) row.definition()],
+      _ -> ({
+        source: "https://sg.misumi-ec.com/pdf/fa/2013/p1839.pdf",
+        standard: null,
+        standardEdition: null,
+        dimensionKind: Nominal,
+        conformance: NominalEnvelope,
+        verifiedFields: ["width", "height", "slotWidth", "slotDepth", "tWidth", "boreDiameter"]
+      })));
+  }
+
+  /** Construct a catalog-backed profile by designation, for example `HFS5-2040`. */
+  public static function forProfile(designation:String):TSlotExtrusion return TSlotExtrusion(catalog()
+    .get(designation).width,
+    catalog().get(designation));
+
+  /**
+   * The slots open the outer walls, so only the solid core inside them carries torque: a rectangle `slotDepth` in from
+   * each face (Saint-Venant's series) less its bore. Assumed and conservative; extrusion makers do not publish it
+   * consistently.
+   */
+  public function torsionConstant():Float {
+    final variant = sectionVariant;
+    if (variant != null) return variant.torsionConstant();
+    final a = Math.max(size, height) - 2 * slotDepth;
+    final b = Math.min(size, height) - 2 * slotDepth;
+    return a * b * b * b * (1.0 / 3 - 0.21 * b / a * (1 - b * b * b * b / (12 * a * a * a * a)))
+      - Math.PI / 32 * Math.pow(boreDiameter, 4);
+  }
+
+  /**
+   * A generic `width` x `height` profile, one slot a face in the proportions of the square generic one (sized by the
+   * smaller side). Its core is solid where a real extrusion's is mostly hollow, so it is stiffer than one: a frame that
+   * fails with it fails with a real one, and one that passes needs the maker's section data to be sure.
+   */
+  public static function generic(width:Float, height:Float):TSlotExtrusion {
+    if (!(width > 0) || !(height > 0)) throw "A T-slot extrusion needs a positive width and height";
+    final side = Math.min(width, height);
+    final text = '${Dimension.format(width)}x${Dimension.format(height)}';
+    return TSlotExtrusion(width, {
+      designation: 'GENERIC-TSLOT-$text',
+      family: "Generic T-slot",
+      width: width,
+      height: height,
+      slotWidth: 0.3 * side,
+      slotDepth: 0.25 * side,
+      throatDepth: 0.15 * side,
+      tWidth: 0.35 * side,
+      headDepth: 0.1 * side,
+      boreDiameter: 0.15 * side
+    });
+  }
+
+  public function profileDesignation():String return designation;
+
+  public function profileDescription():String return description;
+
+  public function sectionBounds():SectionBounds return {
+    minX: -size / 2,
+    maxX: size / 2,
+    minY: -height / 2,
+    maxY: height / 2
+  };
+
+  /** The body of `geometry(length)`, recorded in `b`: the nominal section, or its section variant when that records. */
+  public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      length:Float):materia.cad.parametric.Feature {
+    if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
+    final variant = sectionVariant;
+    if (variant != null) {
+      if (!(variant is FrameAssembly.RecordedProfile))
+        throw 'T-slot section "${variant.profileDesignation()}" cannot be recorded';
+      return variant.record(b, length);
+    }
+    return recordNominal(b, length);
+  }
+
+  function recordNominal(b:materia.cad.parametric.recording.DocumentBuilder,
+      length:Float):materia.cad.parametric.Feature {
+    if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
+    final half = size / 2;
+    final halfHeight = height / 2;
+    final body = b.label(b.boxBetween(-half, half, -halfHeight, halfHeight, 0, length), "Extrusion");
+    final tools:Array<materia.cad.parametric.Feature> = [];
+    final labels:Array<String> = [];
+    for (k => p in borePositions) {
+      tools.push(b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1, p.x, p.y));
+      labels.push('Bore ${k + 1}');
+    }
+    final start = materia.cad.modeling.Plane(Vector(0, 0, -0.1), Vector.X(), Vector.Z());
+    for (face in 0...4) {
+      for (k => offset in faceSlots[face]) {
+        // Slot k of face f (faces rotate from +X): `slot2.1` is the second slot of the +Y face.
+        tools.push(b.extrude(b.polygon(slotPoints(face, offset), start), length + 0.2));
+        labels.push('Slot $face.${k + 1}');
+      }
+    }
+    return tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Slotted extrusion");
+  }
+
+  public function geometry(length:Float):Part {
+    if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
+    if (sectionVariant != null) return sectionVariant.geometry(length);
+    return nominalGeometry(length);
+  }
+
+  /** Simplified shared layout; source section variants retain their own cavities and curved details. */
+  public function nominalGeometry(length:Float):Part return PartRecordings.evaluate(b -> recordNominal(b, length));
+
+  /** Depth actually removed by geometry(), including its corner-web allowance. Hardware fit
+   * must use this value rather than the nominal catalog slotDepth. Faces rotate from +X. */
+  public function modeledSlotDepth(face:Int = 0):Float {
+    if (face < 0 || face > 3) throw "Slot face must be between zero and three";
+    if (sectionVariant != null) throw "Drawing section slot depth requires measured interface data";
+    return nominalSlotDepth(face);
+  }
+
+  function nominalSlotDepth(face:Int):Float {
+    if (family == null) return slotDepth;
+    final faceHalf = if (cellPitch != null) cellPitch / 2 else (if (face % 2 == 0) height else size) / 2;
+    final total = Math.min(slotDepth, faceHalf - tWidth / 2 - 0.5);
+    return Math.max(0.1, total - headDepth) + headDepth;
+  }
+
+  /** T-slot notch tool for one face, rotated 90 degrees `face` times from the +X face. */
+  function slotPoints(face:Int, offset:Float = 0):Array<Vector> {
+    final half = size / 2;
+    final halfHeight = height / 2;
+    final faceHalf = face % 2 == 0 ? halfHeight : half;
+    final outer = (face % 2 == 0 ? half : halfHeight) + 1;
+    // The catalog records the nominal 6 mm slot depth. The preview keeps a small corner web
+    // so the four simplified straight slot tools do not split the profile into loose solids.
+    final effectiveHeadDepth = headDepth;
+    var effectiveThroatDepth = throatDepth;
+    if (family != null) {
+      final totalDepth = nominalSlotDepth(face);
+      effectiveThroatDepth = Math.max(0.1, totalDepth - effectiveHeadDepth);
+    }
+    final points = [
+      Vector(outer, -slotWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth, -slotWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth, -tWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth - effectiveHeadDepth, -tWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth - effectiveHeadDepth, tWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth, tWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth, slotWidth / 2),
+      Vector(outer, slotWidth / 2),
+    ];
+    if (tWidth > 2 * faceHalf) throw 'T-slot profile slot is wider than face ${Dimension.format(faceHalf * 2)}';
+    return [for (p in points) rotate90(Vector(p.x, p.y + offset), face)];
+  }
+
+  static function rotate90(p:Vector, times:Int):Vector {
+    var x = p.x;
+    var y = p.y;
+    for (_ in 0...times) {
+      final nx = -y;
+      final ny = x;
+      x = nx;
+      y = ny;
+    }
+    return Vector(x, y);
+  }
+}

@@ -34,10 +34,10 @@ kits=(
 # Host crates only: the pendant firmware and the Nucleo board crate build for an embedded target
 # (.cargo/config.toml) and have no host tests.
 crates=(
-  manufacturing/machinekit/cabinet_node
-  manufacturing/machinekit/operator_link
-  manufacturing/machinekit/pendant_core
-  manufacturing/machinekit/pendant_virtual
+  manufacturing/machine/cabinet_node
+  manufacturing/machine/operator_link
+  manufacturing/machine/pendant_core
+  manufacturing/machine/pendant_virtual
   robotics/robot/device_protocol
   robotics/robot/device_virtual
 )

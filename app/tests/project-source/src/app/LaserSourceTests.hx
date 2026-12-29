@@ -7,8 +7,8 @@ import haxeon.gpu.Renderer;
 import haxeon.gpu.SurfaceOptions;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.window.WindowOptions;
-import machinekit.process.perception.LaserProfileSessionProvider;
-import machinekit.process.perception.SimulatedLaserProfiles;
+import materia.machine.process.perception.LaserProfileSessionProvider;
+import materia.machine.process.perception.SimulatedLaserProfiles;
 import materia.process.perception.LaserSeamTracker.LaserProfileCapture;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionPlayer;
@@ -67,7 +67,7 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.TrackedWeldingRunner)
 @:access(materia.process.perception.LaserSeamTracker)
-@:access(machinekit.process.perception.SimulatedLaserProfiles)
+@:access(materia.machine.process.perception.SimulatedLaserProfiles)
 @:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.sensor.render.SceneLaserSource)
 class LaserSourceTests {
@@ -168,7 +168,7 @@ class LaserSourceTests {
     } else if (welding) {
       RobotWelderSceneFixture.loadMobileTracked();
     } else {
-      manifest = Files.canonical(root + "/manufacturing/machinekit/tests/station-views/materia.optical.project.hxon")
+      manifest = Files.canonical(root + "/manufacturing/machine/tests/station-views/materia.optical.project.hxon")
         .unwrap().toString();
       MateriaProjectRunner.loadProject(manifest);
     };

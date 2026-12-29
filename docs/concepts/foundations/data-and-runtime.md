@@ -102,7 +102,7 @@ string and never interprets it.
 | Flattening | `AssemblyDefinitionFlattener.flatten`, `flattenView`, `flattenState` |
 | Units and materials | `LengthUnit`, `MaterialLibrary`, `MaterialDef`, `Appearance` |
 | Running a project, loading its artifact | `MateriaProjectRunner`, `ProjectArtifactLoader` (`app-headless`), `PreparedProjectCache` (`materia.project.scene`) |
-| Compiled models | `materia.cad.modeling.CompiledAssembly`; `cadbridge.AssemblySimulationBridge.toRobotModel`; `materia.robot.model.RobotModel`; `RobotRuntimeCompiler.compile` → `RobotRuntimeBlueprint` |
+| Compiled models | `materia.cad.modeling.CompiledAssembly`; `materia.cadbridge.AssemblySimulationBridge.toRobotModel`; `materia.robot.model.RobotModel`; `RobotRuntimeCompiler.compile` → `RobotRuntimeBlueprint` |
 | Robot model format | `RobotModelCodec` (`robotkit`), version `RobotModel.CURRENT_VERSION` |
 | Manufacturing records | `manufacturing/fabrication/` (depends only on ProjectKit): `SheetProjectCodec`, `ToolingCodec`, `BoxMoldCodec` |
 

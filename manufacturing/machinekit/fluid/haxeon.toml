@@ -1,5 +1,0 @@
-rootPackage = "machinekit.fluid"
-dependencies = ["machinekit-component", "materia-cad", "materia-project"]
-
-[package]
-name = "machinekit-fluid"

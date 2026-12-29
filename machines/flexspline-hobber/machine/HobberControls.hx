@@ -1,6 +1,6 @@
 import hobber.HobberDrives;
-import machinekit.design.DesignRequirement;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.machine.design.DesignRequirement;
 
 class HobberControls {
   public static function install(machine:FlexsplineHobber):Void {

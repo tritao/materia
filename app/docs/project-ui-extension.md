@@ -37,4 +37,4 @@ Response:
 
 `actionAfter` inserts the button row before the row at that zero-based index; omitting it places buttons last. Colours are RGB values from 0 to 1 and use scene object IDs. A `selectScene` ID lets an action clear or change the viewport selection. The host discards the extension instance when the document changes or the editor closes. `--project-action=ID` sends an initial action, useful for scripted captures.
 
-The [picking-station example](../../manufacturing/machinekit/examples/picking-station/README.md) is an implementation of this protocol.
+The [picking-station example](../../manufacturing/machine/examples/picking-station/README.md) is an implementation of this protocol.

@@ -1,0 +1,20 @@
+rootPackage = "materia.machine.structural"
+dependencies = [
+  "haxeon-schema",
+  "materia-cad",
+  "materia-drawing",
+  "materia-fabrication",
+  "materia-machine",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-design",
+  "materia-machine-drive",
+  "materia-machine-standard",
+  "materia-machine-transmission",
+  "materia-material",
+  "materia-project",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-machine-structural"

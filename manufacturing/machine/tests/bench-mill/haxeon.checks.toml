@@ -1,0 +1,30 @@
+entry = "BenchMillChecksRunner"
+sourceRoots = ["."]
+dependencies = [
+  "casting-shop",
+  "materia-cad",
+  "materia-cam",
+  "materia-cnc",
+  "materia-fabrication",
+  "materia-machine",
+  "materia-machine-control",
+  "materia-machine-cover",
+  "materia-machine-design",
+  "materia-machine-document",
+  "materia-machine-drive",
+  "materia-machine-enclosure",
+  "materia-machine-milling",
+  "materia-machine-pneumatic",
+  "materia-machine-structural",
+  "materia-machine-testing",
+  "materia-machine-tooling",
+  "materia-material",
+  "materia-project",
+  "materia-robot-autonomy",
+  "materia-stock",
+  "materia-toolpath",
+  "materia-toolpath-motion",
+]
+
+[package]
+name = "materia-machine-bench-mill-checks"

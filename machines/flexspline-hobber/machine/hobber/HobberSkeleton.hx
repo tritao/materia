@@ -1,33 +1,10 @@
 package hobber;
 
-import machinekit.cover.WayCoverMount.MountStock;
-import machinekit.cover.WayCoverCatalog;
-import machinekit.cover.WayCoverMount;
-import machinekit.cover.WayCoverPlan;
+import materia.machine.cover.WayCoverMount.MountStock;
+import materia.machine.cover.WayCoverCatalog;
+import materia.machine.cover.WayCoverMount;
+import materia.machine.cover.WayCoverPlan;
 
-import machinekit.assembly.AxisBuilder;
-import machinekit.assembly.PosedParts;
-import machinekit.component.BoltedFace;
-import machinekit.component.ComponentParameter;
-import machinekit.component.ComponentParameterType;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentValue;
-import machinekit.component.ComponentValues;
-import machinekit.component.PartRecordings;
-import machinekit.motion.BallNut;
-import machinekit.motion.BallScrew;
-import machinekit.motion.ErobActuatorData as E;
-import machinekit.motion.LinearRail;
-import machinekit.motion.LinearRailSystem;
-import machinekit.motion.NutBlock;
-import machinekit.motion.ScrewLinearModuleSpec;
-import machinekit.motion.ScrewSupportUnit;
-import machinekit.motion.ServoMotor;
-import machinekit.motion.SupportedScrewDrive;
-import machinekit.structural.CastInsert;
-import machinekit.structural.CastingFeaturePatterns as Patterns;
-import machinekit.structural.InsertHoles;
-import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.Part;
@@ -35,6 +12,29 @@ import materia.cad.modeling.Vector;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns as C;
 import materia.casting.InsertSpec;
+import materia.machine.assembly.AxisBuilder;
+import materia.machine.assembly.PosedParts;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.ComponentParameter;
+import materia.machine.component.ComponentParameterType;
+import materia.machine.component.ComponentRecipeSupport;
+import materia.machine.component.ComponentValue;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.PartRecordings;
+import materia.machine.motion.BallNut;
+import materia.machine.motion.BallScrew;
+import materia.machine.motion.ErobActuatorData as E;
+import materia.machine.motion.LinearRail;
+import materia.machine.motion.LinearRailSystem;
+import materia.machine.motion.NutBlock;
+import materia.machine.motion.ScrewLinearModuleSpec;
+import materia.machine.motion.ScrewSupportUnit;
+import materia.machine.motion.ServoMotor;
+import materia.machine.motion.SupportedScrewDrive;
+import materia.machine.structural.CastInsert;
+import materia.machine.structural.CastingFeaturePatterns as Patterns;
+import materia.machine.structural.InsertHoles;
+import materia.machine.structural.MineralFoundation.CastInsertPlacement;
 import std.thread.Once;
 
 private typedef BoxInsertSpec = {
@@ -219,8 +219,8 @@ class HobberSkeleton {
     zShaftTop = 730.0;
     zShaftLength = 420.0;
     zNutStation = zShaftTop - (nativeHobCentreZ + zNutOffsetZ);
-    zFixedBearingZ = zShaftTop - machinekit.motion.HzMotionDrawingScrew.BK12_SUPPORT_CENTRE;
-    zFloatingBearingZ = zShaftTop - zShaftLength + machinekit.motion.HzMotionDrawingScrew.BF12_SUPPORT_CENTRE;
+    zFixedBearingZ = zShaftTop - materia.machine.motion.HzMotionDrawingScrew.BK12_SUPPORT_CENTRE;
+    zFloatingBearingZ = zShaftTop - zShaftLength + materia.machine.motion.HzMotionDrawingScrew.BF12_SUPPORT_CENTRE;
     zCouplingLength = 40.0;
     zSeatFaceNativeX = 241.0;
     zSeatColumnNativeY = 25.0;
@@ -308,9 +308,9 @@ class HobberSkeleton {
   public final nativeZScaleHoleX:Float;
   public final xScaleHeadStation:Float;
   public final zScaleHeadOffset:Float;
-  final xAxisCache = Once<machinekit.motion.SupportedScrewDrive.ScrewDriveAxis>();
+  final xAxisCache = Once<materia.machine.motion.SupportedScrewDrive.ScrewDriveAxis>();
 
-  public function xDriveAxis():machinekit.motion.SupportedScrewDrive.ScrewDriveAxis return xAxisCache.get(() -> {
+  public function xDriveAxis():materia.machine.motion.SupportedScrewDrive.ScrewDriveAxis return xAxisCache.get(() -> {
     final source = xNominal();
     return {
       start: [source.screwStart, 0.0, heights().xCarriageBottomZ - workDatumZ - xNutBlockHeight],
@@ -336,12 +336,12 @@ class HobberSkeleton {
    * derived from the casting, rail centres, M8 edge/pitch, the resin cover to
    * the recess and the running gap. */
   public function columnSolePads():Array<ColumnSolePad> {
-    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get("M8");
+    final screw = materia.machine.standard.SocketHeadCapScrew.catalog().get("M8");
     if (screw == null) throw "Column sole screw unavailable";
     final outer = (foundationDimensions("column")[0] - MineralCastColumn.COLUMN_SOLE_THICKNESS) / 2;
     final depth = foundationDimensions("column")[1] - MineralCastColumn.COLUMN_SOLE_THICKNESS;
-    final pitch = machinekit.assembly.JointFasteners.SPACING_DIAMETERS * screw.diameter;
-    final edge = machinekit.assembly.JointFasteners.EDGE_DIAMETERS * screw.diameter + 0.5;
+    final pitch = materia.machine.assembly.JointFasteners.SPACING_DIAMETERS * screw.diameter;
+    final edge = materia.machine.assembly.JointFasteners.EDGE_DIAMETERS * screw.diameter + 0.5;
     // Leave two screw diameters beyond the service-hole edge allowance
     // for the separately demand-sized cast-anchor pattern (layout allowance,
     // not a supplier limit). Exact source selection verifies its capacity.
@@ -412,7 +412,7 @@ class HobberSkeleton {
    * as service threads. Offset only when a source service bore owns the centre.
    * Tooling consumes these records; it does not create the steel thread. */
   public function fixtureHoles(thickness:Float, ?existing:String, offsetX:Float = 0):String {
-    final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
+    final choice = InsertHoles.metricThread(materia.machine.standard.FastenerThreads
       .coarse(MineralCastBed.FIXTURE_THREAD_MM).mating());
     final holes = existing == null ? [] : InsertHoles.records(existing);
     final f = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
@@ -456,11 +456,11 @@ class HobberSkeleton {
     return out;
   }
 
-  public function trayLedges(depth:Float = machinekit.enclosure.TraySeat.DEPTH):Array<CastingFeature> {
+  public function trayLedges(depth:Float = materia.machine.enclosure.TraySeat.DEPTH):Array<CastingFeature> {
     final d = foundationDimensions("bed");
     final w = d[0];
     final l = d[1];
-    final a = machinekit.enclosure.TraySeat.WIDTH;
+    final a = materia.machine.enclosure.TraySeat.WIDTH;
     return [
       Patterns.box("tray-front-ledge",
         InterfaceRecess,
@@ -506,7 +506,7 @@ class HobberSkeleton {
     ];
   }
 
-  public function traySocket():CastInsert return machinekit.structural.FixingSockets.pfeiferStudy({
+  public function traySocket():CastInsert return materia.machine.structural.FixingSockets.pfeiferStudy({
     outsideDiameter: MineralCastBed.TRAY_SOCKET_OUTSIDE_DIAMETER,
     reliefDiameter: MineralCastBed.TRAY_SOCKET_RELIEF_DIAMETER,
     tailWidth: MineralCastBed.TRAY_SOCKET_TAIL_WIDTH,
@@ -524,7 +524,7 @@ class HobberSkeleton {
       purpose: InsertRole.TrayClampMount,
       part: traySocket(),
       openings: faces(["body.z-max"]),
-      pose: F.translation(x, y, d[2] - machinekit.structural.FixingSockets.LENGTH),
+      pose: F.translation(x, y, d[2] - materia.machine.structural.FixingSockets.LENGTH),
       clampHeight: height
     });
     for (side in [-1, 1]) {
@@ -536,7 +536,7 @@ class HobberSkeleton {
     for (side in [-1, 1]) {
       for (sign in [-1, 1]) {
         add(side * (d[0] / 2 - MineralCastBed.TRAY_SOCKET_END_INSET),
-          sign * (HobberChipCover.OUTER_HALF_WIDTH + machinekit.enclosure.TrayClamp.WIDTH / 2 + 70));
+          sign * (HobberChipCover.OUTER_HALF_WIDTH + materia.machine.enclosure.TrayClamp.WIDTH / 2 + 70));
       }
     }
     return out;
@@ -922,7 +922,7 @@ class HobberSkeleton {
     // The bought mount puts the motor face 34 mm from the screw start; the bed keeps the length it was cast for.
     final face = start + SupportedScrewDrive.m60dBk12().faceToStart();
     final rear = start + motor.shaftLength + motor.bodyLength;
-    final floating = start - length + machinekit.motion.HzMotionDrawingScrew.BF12_SUPPORT_CENTRE;
+    final floating = start - length + materia.machine.motion.HzMotionDrawingScrew.BF12_SUPPORT_CENTRE;
     final bedRear = up10(Math.max(retract + columnRear + overtravel + 35,
       Math.max(railStart + railLength + 25, rear + 20)));
     return {
@@ -930,7 +930,7 @@ class HobberSkeleton {
       railLength: railLength,
       screwStart: start,
       screwLength: length,
-      nutStation: start - (nutBlockFront + machinekit.structural.GroundStock.atLeast("flat bar",
+      nutStation: start - (nutBlockFront + materia.machine.structural.GroundStock.atLeast("flat bar",
         NutBlock.MIN_THICKNESS) - nut.bodyLength),
       motorFace: face,
       motorRear: rear,
@@ -1383,7 +1383,7 @@ class HobberSkeleton {
   public function railFingerprint(placed:HobberPlacedRail):String {
     final rail = placed.rail;
     return materia.tooling.ToolingCodec.digest({
-      definition: machinekit.assembly.MachineAssembly.definitionKey(placed.memberId, rail),
+      definition: materia.machine.assembly.MachineAssembly.definitionKey(placed.memberId, rail),
       specification: rail.spec,
       length: rail.length,
       mountingHole: rail.mountingHole(),
@@ -1392,7 +1392,7 @@ class HobberSkeleton {
   }
 
   public final zBellowsRow = "BELLOWS-PU-LOW-8x10";
-  function zBellowsGuide():machinekit.motion.LinearRailProfile.LinearRailProfileSpec {
+  function zBellowsGuide():materia.machine.motion.LinearRailProfile.LinearRailProfileSpec {
     final g = LinearRailSystem.catalog().get("HGH15CA");
     if (g == null) throw "Missing Z zBellowsGuide";
     return g;
@@ -1499,7 +1499,7 @@ class HobberSkeleton {
         z1: 20.0
       });
     }
-    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get("M3");
+    final screw = materia.machine.standard.SocketHeadCapScrew.catalog().get("M3");
     final x = railHalf + 1.5 * screw.diameter;
     final cuts:Array<WayCoverMount.MountCut>= [{
       x0: -railHalf - ScrewLinearModuleSpec.GAP,
@@ -1530,7 +1530,7 @@ class HobberSkeleton {
   /** Only the end plate is relieved. The M4 legs behind it retain their
    * full width and edge distances. The side cuts end at their shoulder. */
   function zBellowsTrimEnds(cuts:Array<WayCoverMount.MountCut>, half:Float, height:Float):Void {
-    final d = machinekit.standard.SocketHeadCapScrew.catalog().get("M3").diameter;
+    final d = materia.machine.standard.SocketHeadCapScrew.catalog().get("M3").diameter;
     for (side in [-1, 1]) {
       cuts.push({
         x0: side < 0 ? -half - 1 : half - ScrewLinearModuleSpec.GAP,

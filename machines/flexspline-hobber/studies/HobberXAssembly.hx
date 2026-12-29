@@ -129,7 +129,7 @@ class HobberXAssembly {
   }
   /** Installed scale-head screws must be reachable with guards removed,
    * including the stationary bed (which moves relative to the head). */
-  static function headAccess(machine:FlexsplineHobber, cache:machinekit.assembly.PosedParts):Int {
+  static function headAccess(machine:FlexsplineHobber, cache:materia.machine.assembly.PosedParts):Int {
     final derived = machine.derivedFasteners();
     if (derived == null) throw "Missing X head joints";
     final poses = machine.solvedPoses();
@@ -148,19 +148,19 @@ class HobberXAssembly {
             for (hole in joint.hostHoles) {
               // ASSUMED low-profile AF3 key: circumscribed D3.5, 6 mm exposed
               // stub and a 90 mm handle along the scale, clear of the inner rib.
-              final stub = machinekit.component.PartRecordings
+              final stub = materia.machine.component.PartRecordings
                 .evaluate(b -> b.placeFrame(b.cylinderZ(1.75, volume.to - 6, volume.to, hole.x, hole.y), frame));
               final elbow = materia.assembly.AssemblyFrames.transformPoint(frame, hole.x, hole.y, volume.to - 6);
-              final handle = machinekit.component.PartRecordings
+              final handle = materia.machine.component.PartRecordings
                 .evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(elbow.x, elbow.y, elbow.z),
                 materia.cad.modeling.Vector.Y(), 1.75, 0, 90));
               for (tool in [stub, handle]) {
-                final box = machinekit.assembly.PosedParts.boxOf(tool);
+                final box = materia.machine.assembly.PosedParts.boxOf(tool);
                 for (other in members) {
                   if (!guards.contains(other.id)) {
                     final pose = poses.get(other.id);
                     if (pose == null) throw "Missing pose for " + other.id;
-                    if (machinekit.assembly.PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
+                    if (materia.machine.assembly.PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
                     final part = cache.posed(other.component, pose);
                     final overlap = part.intersectionVolume(tool);
                     part.close();
@@ -186,7 +186,7 @@ class HobberXAssembly {
   }
   /** Ordinary nuts remain reachable from the open channel end: no invisible
    * captive nut or unmodelled retention hardware is credited. */
-  static function bayNutAccess(machine:FlexsplineHobber, cache:machinekit.assembly.PosedParts):Int {
+  static function bayNutAccess(machine:FlexsplineHobber, cache:materia.machine.assembly.PosedParts):Int {
     final derived = machine.derivedFasteners();
     if (derived == null) throw "Missing bay lid joints";
     final poses = machine.solvedPoses();
@@ -212,7 +212,7 @@ class HobberXAssembly {
               final outward = point.y < 0 ? -1 : 1;
               final handleY = point.y + outward * 7;
               function envelope(minX:Float, maxX:Float, y0:Float, y1:Float):materia.cad.modeling.Part {
-                return machinekit.component.PartRecordings
+                return materia.machine.component.PartRecordings
                   .evaluate(b -> b.placeFrame(b.boxBetween(minX, maxX, y0, y1, point.z - 1, point.z + 1),
                   HobberSkeleton.reference().workFrame()));
               }
@@ -223,11 +223,11 @@ class HobberXAssembly {
                 envelope(point.x + 10, x1, handleY - 2.5, handleY + 2.5)
               ];
               for (tool in tools) {
-                final box = machinekit.assembly.PosedParts.boxOf(tool);
+                final box = materia.machine.assembly.PosedParts.boxOf(tool);
                 for (other in members) {
                   final pose = poses.get(other.id);
                   if (pose == null) throw "Missing pose for " + other.id;
-                  if (machinekit.assembly.PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
+                  if (materia.machine.assembly.PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
                   final part = cache.posed(other.component, pose);
                   final overlap = part.intersectionVolume(tool);
                   part.close();
@@ -257,11 +257,12 @@ class HobberXAssembly {
                       for (index => at in other.hostHoles) {
                         if (other.id == joint.id && index == targetIndex) continue;
                         final hwBox =
-                          machinekit.assembly.PosedParts.carried(machinekit.assembly.PosedParts.PartBox(at.x - r,
+                          materia.machine.assembly.PosedParts
+                          .carried(materia.machine.assembly.PosedParts.PartBox(at.x - r,
                           at.y - r, lo, at.x + r, at.y + r, hi),
                           otherFrame);
-                        if (machinekit.assembly.PosedParts.apart(box, hwBox, 0)) continue;
-                        final hardware = machinekit.component.PartRecordings
+                        if (materia.machine.assembly.PosedParts.apart(box, hwBox, 0)) continue;
+                        final hardware = materia.machine.component.PartRecordings
                           .evaluate(b -> b.placeFrame(b.cylinderZ(r, physical.from, physical.to, at.x, at.y),
                           otherFrame));
                         final overlap = tool.intersectionVolume(hardware);
@@ -288,7 +289,7 @@ class HobberXAssembly {
   }
   /** Long AF2.5 leg through the actual roof ports with only their plugs off.
    * Front/rear tool access uses the same opposite-end X parking as the manual. */
-  static function guardFootAccess(machine:FlexsplineHobber, cache:machinekit.assembly.PosedParts):Int {
+  static function guardFootAccess(machine:FlexsplineHobber, cache:materia.machine.assembly.PosedParts):Int {
     final derived = machine.derivedFasteners();
     if (derived == null) throw "Missing guard joints";
     final members = machine.components();
@@ -312,14 +313,14 @@ class HobberXAssembly {
           for (index => point in joint.hostHoles) {
             for (head in joint.volumes) {
               if (head.name == "head") {
-                final tool = machinekit.component.PartRecordings
+                final tool = materia.machine.component.PartRecordings
                   .evaluate(b -> b.placeFrame(b.cylinderZ(1.75, head.from - 100, head.from, point.x, point.y), frame));
-                final toolBox = machinekit.assembly.PosedParts.boxOf(tool);
+                final toolBox = materia.machine.assembly.PosedParts.boxOf(tool);
                 for (other in members) {
                   if (other.component.hasGeometry() && !plugs.contains(other.id)) {
                     final pose = poses.get(other.id);
                     if (pose == null) throw "Missing guard tool obstacle";
-                    if (machinekit.assembly.PosedParts.apart(toolBox, cache.box(other.component, pose))) continue;
+                    if (materia.machine.assembly.PosedParts.apart(toolBox, cache.box(other.component, pose))) continue;
                     final body = cache.posed(other.component, pose);
                     final volume = tool.intersectionVolume(body);
                     body.close();
@@ -347,11 +348,12 @@ class HobberXAssembly {
                       for (k => p in other.hostHoles) {
                         if (other.id != joint.id || k != index) {
                           final hwBox =
-                            machinekit.assembly.PosedParts.carried(machinekit.assembly.PosedParts.PartBox(p.x - r,
+                            materia.machine.assembly.PosedParts
+                            .carried(materia.machine.assembly.PosedParts.PartBox(p.x - r,
                             p.y - r, lo, p.x + r, p.y + r, hi),
                             world);
-                          if (machinekit.assembly.PosedParts.apart(toolBox, hwBox)) continue;
-                          final body = machinekit.component.PartRecordings
+                          if (materia.machine.assembly.PosedParts.apart(toolBox, hwBox)) continue;
+                          final body = materia.machine.component.PartRecordings
                             .evaluate(b -> b.placeFrame(b.cylinderZ(r, v.from, v.to, p.x, p.y), world));
                           final volume = tool.intersectionVolume(body);
                           body.close();
@@ -410,7 +412,7 @@ class HobberXAssembly {
     final shear = crash.movingKg * (9.80665 + 0.5) + HobberJointLoads.CUTTING_FORCE;
     final derived = machine.derivedFasteners();
     if (derived == null) throw "Rib slip needs derived screws";
-    final cache = machinekit.assembly.PosedParts();
+    final cache = materia.machine.assembly.PosedParts();
     var count = 0;
     for (i => entry in ribs) {
       final section = sections[i + 1];
@@ -422,9 +424,9 @@ class HobberXAssembly {
           id: joint.id,
           size: joint.size,
           propertyClass: joint.propertyClass,
-          points: [for (p in joint.worldHoles) machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
+          points: [for (p in joint.worldHoles) materia.machine.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
         }];
-      final checks = machinekit.assembly.JointSlip.check({
+      final checks = materia.machine.assembly.JointSlip.check({
         label: "Rib friction-only " + entry.id,
         between: [entry.id, "Xbridge"],
         shear: {peak: force, momentary: force + crash.limit.thrust + HobberJointLoads.CUTTING_FORCE},
@@ -432,7 +434,7 @@ class HobberXAssembly {
       }, screws, []);
       if (checks.length != 1) throw "Missing rib friction check: " + entry.id;
       for (result in checks) {
-        println(machinekit.assembly.JointSlip.describe(result));
+        println(materia.machine.assembly.JointSlip.describe(result));
         final momentary = result.momentaryFactor;
         if (!result.passes || result.peakFactor < 3 || momentary == null || momentary < 3) {
           cache.close();
@@ -492,7 +494,7 @@ class HobberXAssembly {
       }
     }
     println('X assembly: $count precision joints have alignment methods; ${declarations.length} steps name tools and measurement. Short matched ground bars; A6 release remains open.');
-    final cache = machinekit.assembly.PosedParts();
+    final cache = materia.machine.assembly.PosedParts();
     defer cache.close();
     return count + headAccess(machine, cache) + bayNutAccess(machine, cache) + guardFootAccess(machine, cache)
       + ribSlip(machine);

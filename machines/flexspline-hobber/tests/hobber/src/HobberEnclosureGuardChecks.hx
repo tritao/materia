@@ -1,5 +1,5 @@
-import machinekit.enclosure.SlidingDoor;
 import materia.cad.modeling.AssemblyModel;
+import materia.machine.enclosure.SlidingDoor;
 import materia.process.guard.EnclosureGuard.GuardFault;
 import materia.process.guard.EnclosureGuard.GuardInput;
 import materia.process.guard.EnclosureGuard.GuardOutput;
@@ -11,7 +11,7 @@ class HobberEnclosureGuardChecks {
     checks++;
     if (!ok) throw why;
   }
-  public static function run(assembly:machinekit.assembly.MachineAssembly, stroke:Float):std.json.JsonValue {
+  public static function run(assembly:materia.machine.assembly.MachineAssembly, stroke:Float):std.json.JsonValue {
     final model = AssemblyModel("mm");
     assembly.addTo(model, "");
     final state = model.initialState();
@@ -125,7 +125,8 @@ class HobberEnclosureGuardChecks {
       require(sensor.joint == HobberEnclosureControl.JOINT && sensor.kind == "joint_switch",
         "Door feedback binds to the actual sliding joint");
     }
-    final roundtrip = machinekit.assembly.MachineAssembly.decode(assembly.encode(), hobber.HobberComponents.registry());
+    final roundtrip = materia.machine.assembly.MachineAssembly.decode(assembly.encode(),
+      hobber.HobberComponents.registry());
     final reopened = AssemblyModel("mm");
     roundtrip.addTo(reopened, "");
     final reopenedSensors = reopened.definition("reopened").sensors;

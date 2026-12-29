@@ -1,11 +1,11 @@
-import machinekit.assembly.AssemblyPreview;
-import machinekit.component.PartRecordings;
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.recording.DocumentBuilder;
+import materia.machine.assembly.AssemblyPreview;
+import materia.machine.component.PartRecordings;
 import materia.project.FileAccess;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
@@ -126,11 +126,11 @@ class HobberTrayProposalPreview {
     closedCommon.close();
     closedProbe.close();
     socketGeometry.close();
-    final recipeAssembly = machinekit.assembly.MachineAssembly();
+    final recipeAssembly = materia.machine.assembly.MachineAssembly();
     recipeAssembly.group("Floor tray");
     recipeAssembly.addComponent("socket", socket);
-    final recreated = machinekit.assembly.MachineAssembly.decode(recipeAssembly.encode());
-    final recreatedSocket = recreated.components()[0].component as? machinekit.structural.CastInsert
+    final recreated = materia.machine.assembly.MachineAssembly.decode(recipeAssembly.encode());
+    final recreatedSocket = recreated.components()[0].component as? materia.machine.structural.CastInsert
       ?? throw Exception("Expected CastInsert for recreated socket");
     if (recreatedSocket.insertSpec().holes[0].threadDepth != 6
       || recreatedSocket.insertSpec().holes[0].depth != 25) {
@@ -140,7 +140,7 @@ class HobberTrayProposalPreview {
       final pt = points[i];
       add("anchor-socket-" + i,
         "PROPOSAL: M6 x 40 socket, blind bore and crimped tail; OD/tail nominal",
-        move(socket.geometry(), pt[0], pt[1], seat - machinekit.structural.FixingSockets.LENGTH),
+        move(socket.geometry(), pt[0], pt[1], seat - materia.machine.structural.FixingSockets.LENGTH),
         [0.67, 0.70, 0.74]);
       add("compression-sleeve-" + i,
         "PROPOSAL: removable compression sleeve OD10 ID6.6 x 8 mm; lifted with sheet",

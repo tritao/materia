@@ -1,15 +1,15 @@
 package hobber;
 
-import machinekit.component.ComponentValues;
-import machinekit.structural.CastInsert;
-import machinekit.structural.FoundationSizing;
-import machinekit.structural.InsertHoles;
-import machinekit.structural.MineralFoundation;
-import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertAnchorage.InsertAnchorSelection;
 import materia.casting.InsertSpec.InsertRole;
+import materia.machine.component.ComponentValues;
+import materia.machine.structural.CastInsert;
+import materia.machine.structural.FoundationSizing;
+import materia.machine.structural.InsertHoles;
+import materia.machine.structural.MineralFoundation;
+import materia.machine.structural.MineralFoundation.CastInsertPlacement;
 
 typedef HobberSizedFoundation = {
   var body:ComponentValues;
@@ -28,7 +28,7 @@ class HobberFoundationSizing {
   static inline final COLUMN_LIFT_PROPOSED_Y_MM = 60;
 
   @:processWide("bounded thread-safe process-wide memo cache")
-  static final resolvedCache = machinekit.cache.Memo<HobberSizedFoundation>("hobber-foundation-sizing", 16,
+  static final resolvedCache = materia.machine.cache.Memo<HobberSizedFoundation>("hobber-foundation-sizing", 16,
     value -> {
       body: value.body.copy(),
       placements: value.placements.copy(),
@@ -84,7 +84,7 @@ class HobberFoundationSizing {
           liftingPoints: points
         };
       } catch (error:Exception) {
-        if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        if ((error is materia.machine.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
         failures.push(size + " mm: " + '$error');
       }
     }
@@ -92,7 +92,7 @@ class HobberFoundationSizing {
   }
 
   static function blank(width:Float, depth:Float):CastInsert {
-    final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(LIFT_THREAD_MM).mating());
+    final choice = InsertHoles.metricThread(materia.machine.standard.FastenerThreads.coarse(LIFT_THREAD_MM).mating());
     return CastInsert(CastInsert.precastHoles(CastInsert.boxValues(width, depth, LIFT_THICKNESS_MM),
       InsertHoles.tappedBlind(choice, LIFT_THICKNESS_MM)).setToken("role",
       LiftingMount).setToken("label",
@@ -109,8 +109,8 @@ class HobberFoundationSizing {
       rule:materia.casting.InsertAnchorage.InsertAnchorPatternRule):Array<CastInsertPlacement> {
     final d = skeleton.foundationDimensions("column");
     final cover = MineralCastBed.SOURCE_STEEL_COVER_MM;
-    final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(LIFT_THREAD_MM).mating());
-    final policy = machinekit.design.ThreadedHolePolicy.resolve(choice.thread, C45Bright);
+    final choice = InsertHoles.metricThread(materia.machine.standard.FastenerThreads.coarse(LIFT_THREAD_MM).mating());
+    final policy = materia.machine.design.ThreadedHolePolicy.resolve(choice.thread, C45Bright);
     final x0 = MineralCastColumn.COLUMN_HEAD_WIDTH / 2 + cover;
     final x1 = d[0] / 2 - cover;
     final fixed = FoundationSizing.anchors(rows.filter(row -> row.part.parameterToken("role") != LiftingMount),
@@ -128,11 +128,11 @@ class HobberFoundationSizing {
       topY = Math.min(topY, box.y - cover);
       // The adjacent rail's rear flange heads also bound the land. Use
       // their placed solids, only where they overlap the lifting plate height.
-      final posed = machinekit.assembly.PosedParts();
+      final posed = materia.machine.assembly.PosedParts();
       defer posed.close();
-      for (hardware in machinekit.structural.InsertAnchorGeometry.components(rail.part.insertSpec())) {
+      for (hardware in materia.machine.structural.InsertAnchorGeometry.components(rail.part.insertSpec())) {
         final solid = posed.posed(hardware.part, F.compose(rail.pose, hardware.pose));
-        final b = machinekit.assembly.PosedParts.boxOf(solid);
+        final b = materia.machine.assembly.PosedParts.boxOf(solid);
         solid.close();
         if (b.maxZ > d[2] - LIFT_THICKNESS_MM && b.minZ < d[2]) topY = Math.min(topY, b.minY - cover);
       }
@@ -183,16 +183,16 @@ class HobberFoundationSizing {
         openings: [materia.casting.CastingPatterns.face("body.z-max")]
       });
     }
-    final resin = machinekit.structural.MineralCasting(body).geometry();
-    var steel:Null<machinekit.structural.SourceSteel> = null;
+    final resin = materia.machine.structural.MineralCasting(body).geometry();
+    var steel:Null<materia.machine.structural.SourceSteel> = null;
     defer {
       steel?.close();
       resin.close();
     }
-    steel = machinekit.structural.SourceSteel(fixed);
+    steel = materia.machine.structural.SourceSteel(fixed);
     for (candidate in result.filter(row -> row.part.parameterToken("role")
       == LiftingMount)) {
-      machinekit.structural.InsertAnchorGeometry.checkSourceClearance(candidate,
+      materia.machine.structural.InsertAnchorGeometry.checkSourceClearance(candidate,
         steel,
         resin,
         d,
@@ -205,8 +205,8 @@ class HobberFoundationSizing {
       body:ComponentValues,
       rows:Array<CastInsertPlacement>,
       rule:materia.casting.InsertAnchorage.InsertAnchorPatternRule):Array<CastInsertPlacement> {
-    final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(LIFT_THREAD_MM).mating());
-    final policy = machinekit.design.ThreadedHolePolicy.resolve(choice.thread, C45Bright);
+    final choice = InsertHoles.metricThread(materia.machine.standard.FastenerThreads.coarse(LIFT_THREAD_MM).mating());
+    final policy = materia.machine.design.ThreadedHolePolicy.resolve(choice.thread, C45Bright);
     final minimumWidth = Math.ceil(choice.thread.majorDiameter + 2 * policy.minWall);
     final existing = rows.filter(row -> row.part.parameterToken("role") == LiftingMount);
     final result = rows.filter(row -> row.part.parameterToken("role") != LiftingMount);
@@ -269,10 +269,10 @@ class HobberFoundationSizing {
     final liftingShareN = mass.mass * rule.gravityMps2 / Math.min(rule.liftingLoadPaths, LIFT_POINT_COUNT);
     function carries(id:String, part:CastInsert):Bool {
       try {
-        machinekit.structural.InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, liftingShareN);
+        materia.machine.structural.InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, liftingShareN);
         return true;
       } catch (error:Exception) {
-        if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        if ((error is materia.machine.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
         return false;
       }
     }
@@ -291,15 +291,15 @@ class HobberFoundationSizing {
           + stock.width + " x " + stock.depth + " mm carries " + liftingShareN + " N";
       }
     }
-    final casting = machinekit.structural.MineralCasting(body);
+    final casting = materia.machine.structural.MineralCasting(body);
     final resin = casting.geometry();
     final resinKey = casting.geometryKey();
-    var neighbours:Null<machinekit.structural.SourceSteel> = null;
+    var neighbours:Null<materia.machine.structural.SourceSteel> = null;
     defer {
       neighbours?.close();
       resin.close();
     }
-    neighbours = machinekit.structural.SourceSteel(FoundationSizing.anchors(result, rule, body));
+    neighbours = materia.machine.structural.SourceSteel(FoundationSizing.anchors(result, rule, body));
     for (site in sites) {
       var chosen:Null<CastInsertPlacement> = null;
       var chosenHardware:Null<CastInsertPlacement> = null;
@@ -322,12 +322,12 @@ class HobberFoundationSizing {
             continue;
           }
           try {
-            machinekit.structural.InsertAnchorGeometry.checkSourceClearance(candidate,
+            materia.machine.structural.InsertAnchorGeometry.checkSourceClearance(candidate,
               neighbours,
               resin,
               d,
               MineralCastBed.SOURCE_STEEL_COVER_MM);
-            final anchored = machinekit.structural.InsertAnchorGeometry.derive(candidate.id,
+            final anchored = materia.machine.structural.InsertAnchorGeometry.derive(candidate.id,
               candidate.part,
               rule,
               Casting(resin, pose, resinKey),
@@ -342,7 +342,7 @@ class HobberFoundationSizing {
             };
             break;
           } catch (error:Exception) {
-            if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect))
+            if ((error is materia.machine.structural.InsertAnchorGeometry.InsertAnchorScreenDefect))
               throw error;
             failures.push(width + " x " + stock.depth + " mm, turn " + turn + ": " + '$error');
           }

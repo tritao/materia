@@ -1,0 +1,20 @@
+rootPackage = "materia.machine.process"
+dependencies = [
+  "materia-kinematics",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-process-session",
+  "materia-project",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-sim",
+  "materia-scene",
+  "materia-sensor-laser",
+  "materia-sensor-render",
+  "materia-sim",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-machine-process-session"

@@ -1,18 +1,18 @@
 package hobber;
 
-import machinekit.hobbing.Bt30SpindleData;
+import materia.machine.hobbing.Bt30SpindleData;
 
-import machinekit.component.BoltedFace;
-import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ManufacturingRoute;
-import machinekit.component.RouteHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.BoltedFace.PinnedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.ManufacturingRoute;
+import materia.machine.component.RouteHoles;
 import std.thread.Once;
 
 /**
@@ -79,9 +79,9 @@ class HobberSpindleSeat extends HobberMadePart {
   public static inline final SEAT_TONGUE_Y1 = 251.0;
   public static inline final SEAT_TONGUE_Z0 = 44.0;
   /** The seat's hand-drilled holes in its own frame (and the matching ones in the Y saddle): 2 dowels, 3 clamp screws M6 across the slit. */
-  public static function seatHoles(inSaddle:Bool):Array<machinekit.component.ManufacturingRoute.RouteHole> {
-    final m6 = machinekit.standard.SocketHeadCapScrew.catalog().get("M6").tapDrill;
-    final list:Array<machinekit.component.ManufacturingRoute.RouteHole> = [];
+  public static function seatHoles(inSaddle:Bool):Array<materia.machine.component.ManufacturingRoute.RouteHole> {
+    final m6 = materia.machine.standard.SocketHeadCapScrew.catalog().get("M6").tapDrill;
+    final list:Array<materia.machine.component.ManufacturingRoute.RouteHole> = [];
     var n = 0;
     // The four M8 into the seat's back face are derived (`fasteningFaces`: the Y saddle's plate clamps, the seat takes the thread); the dowels are derived too (`pinnedFaces`).
     if (!inSaddle) {
@@ -115,7 +115,10 @@ class HobberSpindleSeat extends HobberMadePart {
     return list;
   }
   /** The four M8 that hold the seat to the Y saddle: y along the cartridge, z across it; 1.5 diameters from the seat's edges (z -50 and 58). */
-  public static function seatBolts():Array<machinekit.component.BoltedFace.BoltHole> return [for (y in [95.0, 115.0])
+  public static function seatBolts():Array<materia.machine.component.BoltedFace.BoltHole> return [for (y in [
+    95.0,
+    115.0
+  ])
     for (z in [
       -38.0,
       46.0
@@ -188,7 +191,7 @@ class HobberSpindleSeat extends HobberMadePart {
       12.0).at(recordedDatum("top-pins"))
   ];
   };
-  override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles()
+  override public function holes():Array<materia.machine.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles()
     .concat(seatHoles(false)).concat(HobberMotorCradle.cradleHoles(skeleton, true));
   };
   override public function manufacturingRoute():Null<ManufacturingRoute> return route();

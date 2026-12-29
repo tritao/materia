@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 MANIFEST=Path(__file__).with_name('sfs-reference.json')
-TARGET=ROOT/'manufacturing/machinekit/drive/src/SfsFamilyData.hx'
+TARGET=ROOT/'manufacturing/machine/drive/src/SfsFamilyData.hx'
 KGF=9.80665
 def rows():
     data=json.loads(MANIFEST.read_text())

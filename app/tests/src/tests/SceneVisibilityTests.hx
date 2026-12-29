@@ -142,7 +142,7 @@ import materia.project.scene.SceneObjectData;
       "changing motion topology does not reparent authored occurrences");
     final exported = definition();
     for (occurrence in exported.occurrences) occurrence.includePath = null;
-    machinekit.assembly.AssemblyPreview.preserveOwnership(exported, authored);
+    materia.machine.assembly.AssemblyPreview.preserveOwnership(exported, authored);
     final restored = EditorSceneTree(scene, exported);
     check(restored.objectPath("project:tool").join("|") == path.join("|"),
       "custom scene exports retain authored ownership");
@@ -654,17 +654,17 @@ import materia.project.scene.SceneObjectData;
     std.fs.Files.createDirectory(folder).unwrap();
     final artifact = folder + "/source.mtrg";
     final file = folder + "/saved.materia.json";
-    final assembly = machinekit.assembly.MachineAssembly();
+    final assembly = materia.machine.assembly.MachineAssembly();
     for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) {
       assembly.addComponent(id,
-        machinekit.milling.MillPanel(100, 100, 100));
+        materia.machine.milling.MillPanel(100, 100, 100));
     }
     assembly.addMate("cover-fixed", "fixed", "base", "mount", "cover", "mount");
     assembly.addMate("bracket-fixed", "fixed", "base", "mount", "bracket", "mount");
     assembly.addMate("slide-moving", "prismatic", "base", "mount", "slide", "mount");
     assembly.addMate("tool-fixed", "fixed", "slide", "mount", "tool", "mount");
     std.fs.Files.write(artifact,
-      materia.project.SceneArtifact.encode(machinekit.assembly.AssemblyPreview.scene(assembly, "visibility-test")))
+      materia.project.SceneArtifact.encode(materia.machine.assembly.AssemblyPreview.scene(assembly, "visibility-test")))
       .unwrap();
     final session = ProjectDocumentSession();
     final reopened = ProjectDocumentSession();

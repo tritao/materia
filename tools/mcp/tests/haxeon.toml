@@ -1,7 +1,6 @@
 rootPackage = "materia.mcp.tests"
 dependencies = [
   "haxeon-mcp",
-  "machinekit-catalog",
   "materia-arch",
   "materia-cad",
   "materia-cad-commands",
@@ -10,6 +9,7 @@ dependencies = [
   "materia-component",
   "materia-component-extensions",
   "materia-jobs",
+  "materia-machine-catalog",
   "materia-mcp",
   "materia-project",
   "materia-sim-commands",

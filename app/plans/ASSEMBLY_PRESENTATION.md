@@ -209,7 +209,7 @@ simulation activation discard the preview. Undo/redo and save/reopen preserve th
 replacement without changing the generated record or engineering state. Native
 coverage includes these authoring invariants and the complete viewport-coordinate
 regression suite. Reviewed captures show the
-[offset handle](../../machinekit/examples/dh-gripper/images/presentation-offset-handle.png)
+[offset handle](../../machine/examples/dh-gripper/images/presentation-offset-handle.png)
 and the [failed withdrawal](../../machines/flexspline-hobber/images/socket-fixture-failed.png).
 
 ### AP4 — Procedures
@@ -262,7 +262,7 @@ Pure presentation coverage passes 54 checks, including rigid-group failure and
 reversal. Movement reports store each checked member's evidence without repeating
 the whole blocker graph in every motion.
 
-`machinekit.tooling.ToolingPresentation` builds a `Disassembly` (demoulding)
+`materia.machine.tooling.ToolingPresentation` builds a `Disassembly` (demoulding)
 procedure and an `Assembly` procedure (via `reverse`) from the planner's existing
 roles, `dependsOn`, `removalOrder` and withdrawal directions. Steps that
 `SweptRemoval` verified get `Checked{checker:"swept-removal", status, fingerprint}`.

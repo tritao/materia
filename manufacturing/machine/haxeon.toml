@@ -1,0 +1,22 @@
+rootPackage = "materia.machine.assembly"
+dependencies = [
+  "materia-cad",
+  "materia-component",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-core",
+  "materia-machine-design",
+  "materia-machine-drive",
+  "materia-machine-fluid",
+  "materia-machine-power",
+  "materia-machine-standard",
+  "materia-machine-transmission",
+  "materia-material",
+  "materia-project",
+  "materia-project-authoring",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-machine"
+friends = ["materia-machine-tests", "materia-machine-core-tests", "flexspline-hobber-tests"]

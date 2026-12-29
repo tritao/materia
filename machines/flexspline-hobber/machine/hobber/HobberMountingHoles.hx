@@ -1,12 +1,12 @@
 package hobber;
 
-import machinekit.structural.CastInsert;
-import machinekit.structural.InsertHoles;
-import machinekit.structural.InsertMountPattern;
-import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertManufacturing.InsertHoleRoute;
+import materia.machine.structural.CastInsert;
+import materia.machine.structural.InsertHoles;
+import materia.machine.structural.InsertMountPattern;
+import materia.machine.structural.MineralFoundation.CastInsertPlacement;
 
 /** Purchased-part connectors own mounting-hole positions. A separate source
  * fixture thread lies between those stations, preserving the undecided service
@@ -116,7 +116,7 @@ class HobberMountingHoles {
         thread;
       case _: throw "Bellows source must follow a clamped face";
     };
-    final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
+    final choice = InsertHoles.metricThread(materia.machine.standard.FastenerThreads
       .coarse(threadNominalMm(size))
       .mating());
     var n = 0;
@@ -171,7 +171,7 @@ class HobberMountingHoles {
         thread;
       case _: throw "Sole source needs its clamped joint face";
     };
-    final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
+    final choice = InsertHoles.metricThread(materia.machine.standard.FastenerThreads
       .coarse(threadNominalMm(size))
       .mating());
     final part = row.part;
@@ -222,7 +222,7 @@ class HobberMountingHoles {
     final inverse = F.inverse(F.compose(skeleton.foundationDatum(kind), row.pose));
     final thickness = part.boxDimensions(row.id).height;
     for (support in ["fixed", "floating"]) {
-      final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
+      final choice = InsertHoles.metricThread(materia.machine.standard.FastenerThreads
         .coarse(threadNominalMm(HobberPadBolts.thread(d, support))).mating());
       var n = 0;
       for (point in HobberPadBolts.points(d, support)) {
@@ -252,7 +252,7 @@ class HobberMountingHoles {
     }
     if (kind == "bed") {
       for (face in HobberChipCover.insertReceivers(skeleton)) {
-        final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(3).mating());
+        final choice = InsertHoles.metricThread(materia.machine.standard.FastenerThreads.coarse(3).mating());
         final q = F.transformPoint(F.compose(inverse, face.frame), 0, 0, 0);
         final h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
         spec.holes.push({

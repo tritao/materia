@@ -1,18 +1,18 @@
 package app;
 
-import machinekit.testing.RobotArmFixture;
-import machinekit.testing.RobotArmFixture.ArmBlock;
-import machinekit.testing.RobotArmFixture.ArmTable;
+import materia.machine.testing.RobotArmFixture;
+import materia.machine.testing.RobotArmFixture.ArmBlock;
+import materia.machine.testing.RobotArmFixture.ArmTable;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.gantry.Gantry;
-import machinekit.gantry.GantryParts.GantryBoredBracket;
-import machinekit.gantry.GantrySpec;
-import machinekit.gantry.GantrySpec.GantryDrive;
-import machinekit.robot.RobotScene;
+import materia.machine.assembly.AssemblyPreview;
+import materia.machine.gantry.Gantry;
+import materia.machine.gantry.GantryParts.GantryBoredBracket;
+import materia.machine.gantry.GantrySpec;
+import materia.machine.gantry.GantrySpec.GantryDrive;
+import materia.machine.robot.RobotScene;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
@@ -44,16 +44,16 @@ private class OverheadArmSceneFixture extends Gantry {
         dualY: false,
         railProfile: "HGH15CA",
         motorFrame: 34,
-        supplyVoltage: machinekit.power.DcVoltage(48),
+        supplyVoltage: materia.machine.power.DcVoltage(48),
         frontExtension: 800,
         sideExtension: 200,
         frameLift: 1400,
         toolReach: 650
       }), "OHA");
-    arm = RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach900, true);
+    arm = RobotArmFixture(false, null, materia.machine.robotics.IndustrialArmClass.Reach900, true);
     ready = [for (joint in arm.specs) joint.initial];
     workY = flangeZero.y - 550;
-    final flange = cast(component("flange"), machinekit.robotics.RobotFlange);
+    final flange = cast(component("flange"), materia.machine.robotics.RobotFlange);
     group("Robot");
     attach("armAdapter",
       GantryBoredBracket("OHA-ARM-ADAPTER",

@@ -19,7 +19,7 @@ import materia.component.commands.ExtensionCatalog;
 import materia.component.extensions.ExtensionCapability;
 import materia.component.extensions.ExtensionManifest;
 import materia.framing.authoring.FramingAuthoring;
-import machinekit.blueprints.MachineKitBlueprints;
+import materia.machine.blueprints.MachineKitBlueprints;
 import materia.jobs.JobDocumentCatalog;
 import materia.sim.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
 import std.document.ImportResolver;

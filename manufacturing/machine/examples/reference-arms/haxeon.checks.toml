@@ -1,0 +1,24 @@
+entry = "ReferenceArmsChecksRunner"
+sourceRoots = [".", "build/assets"]
+dependencies = [
+  "materia-cad",
+  "materia-cadbridge",
+  "materia-cam",
+  "materia-cnc",
+  "materia-collision-native",
+  "materia-fabrication",
+  "materia-machine",
+  "materia-machine-bench-mill-testing",
+  "materia-machine-control",
+  "materia-machine-machine-tending-testing",
+  "materia-machine-pneumatic",
+  "materia-machine-robotics",
+  "materia-machine-testing",
+  "materia-motion-robot",
+  "materia-project",
+  "materia-robot-autonomy",
+  "materia-toolpath",
+]
+
+[package]
+name = "materia-machine-reference-arms-checks"

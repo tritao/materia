@@ -1,10 +1,10 @@
 import DirectModelingMcpTests.ok;
-import machinekit.catalog.MetricThreadCatalog;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.component.ComponentRegistry;
 import materia.component.commands.BlueprintFastenerPopulator;
 import materia.component.commands.BlueprintFastenerPopulator.BlueprintFastenerOptions;
 import materia.component.commands.BlueprintFastenerPopulator.BlueprintFastenerPlan;
+import materia.machine.catalog.MetricThreadCatalog;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ComponentProjectDiscovery;
 import std.fs.Files;

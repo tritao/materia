@@ -1,7 +1,7 @@
 entry = "tests.Main"
 sourceRoots = ["tests/src", "src"]
 outputDir = "tests/build"
-dependencies = ["machinekit-gantry", "machinekit-motion", "materia-robot", "materia-robot-policy"]
+dependencies = ["materia-machine-gantry", "materia-machine-motion", "materia-robot", "materia-robot-policy"]
 
 [package]
 name = "humanoid-tests"

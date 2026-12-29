@@ -13,7 +13,7 @@ from vallder import DEFAULT_OUTPUT, now, write_json
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MACHINEKIT = ROOT / "manufacturing/machinekit"
+MACHINEKIT = ROOT / "manufacturing/machine"
 
 
 def _family_exists(family):

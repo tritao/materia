@@ -1,0 +1,14 @@
+rootPackage = "materia.machine.document"
+dependencies = [
+  "haxeon-expression",
+  "materia-cad",
+  "materia-component",
+  "materia-machine",
+  "materia-machine-component",
+  "materia-machine-robotics",
+  "materia-machine-structural",
+  "materia-project",
+]
+
+[package]
+name = "materia-machine-document"

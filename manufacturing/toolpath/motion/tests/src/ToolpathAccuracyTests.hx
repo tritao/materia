@@ -1,4 +1,4 @@
-import machinekit.motionbridge.MachineKitRobotCompiler;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
 import std.Int64;
 import std.text.StringBuilder;
 
@@ -11,7 +11,7 @@ import std.text.StringBuilder;
 class ToolpathAccuracyTests {
   public static function run():Int {
     final blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 200,
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(200, 200,
       200)),
       0.05,
       0.5);

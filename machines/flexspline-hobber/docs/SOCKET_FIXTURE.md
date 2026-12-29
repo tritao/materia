@@ -26,7 +26,7 @@ would bottom out. Supplier OD/crimp geometry is still nominal as described in
 `materia.tooling.casting.SocketFixturePlanner` supplies an explicit blind-socket
 contract, panel operations, sealing records and qualification states. It does
 not reinterpret sockets as the old `CastingToolingInsert` through-bored boxes.
-`machinekit.tooling.SocketFixtureCad` adapts that data to CAD using `PanelKit`,
+`materia.machine.tooling.SocketFixtureCad` adapts that data to CAD using `PanelKit`,
 `ToolingPanel`, `ToolingPin` and `ToolingHardwareCad`. `SocketCoupon` subtracts
 the actual full socket exterior from the casting, including the space occupied
 by the protected blind cavity; no rectangular pocket surrounds the tail.

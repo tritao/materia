@@ -114,7 +114,7 @@ fi
 compiler=$("$haxeon_dir/scripts/haxeon" dev tool-path compiler.driver.CompilerMain)
 # The pendant's firmware core is Rust with no wasm32 build yet; Main registers its drivers only off wasm.
 python3 "$materia_dir/tools/web/guest-arguments.py" "$app_dir/haxeon.toml" \
-	--generated="$build_dir/generated" --omit=machinekit-pendant-native > "$build_dir/guest-arguments.txt"
+	--generated="$build_dir/generated" --omit=materia-machine-pendant-native > "$build_dir/guest-arguments.txt"
 guest_arguments=()
 while IFS= read -r argument; do
   [[ "$argument" == "$app_dir/src/PreparationWorkerMain.hx" ]] || guest_arguments+=("$argument")

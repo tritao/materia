@@ -15,7 +15,7 @@ import scipy.sparse.linalg as spl
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GMSH_SITES = [
     os.environ.get("GMSH_SITE", ""),
-    str(REPO_ROOT / "manufacturing/machinekit/tests/bench-mill/build/fem/venv/lib/python3.12/site-packages"),
+    str(REPO_ROOT / "manufacturing/machine/tests/bench-mill/build/fem/venv/lib/python3.12/site-packages"),
 ]
 
 

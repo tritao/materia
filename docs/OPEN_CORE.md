@@ -82,7 +82,7 @@ product*.
 | What | License | Why |
 |---|---|---|
 | Code in this repository and in Haxeon | **Apache-2.0** | Permissive, so it gets adopted; includes a patent grant, which matters in industrial and robotics work |
-| Machine designs in this repository | **Apache-2.0** (same as the code) | Here a design *is* source code (`manufacturing/machinekit/examples/*`) plus generated outputs; one license per directory avoids split licensing |
+| Machine designs in this repository | **Apache-2.0** (same as the code) | Here a design *is* source code (`manufacturing/machine/examples/*`) plus generated outputs; one license per directory avoids split licensing |
 | Standalone hardware releases (if any are published outside the repo) | **CERN-OHL-W-2.0** or **CERN-OHL-P-2.0** | The standard open-hardware licenses, written for manufactured products |
 | Documentation (`docs/`) | **CC-BY-4.0** | The usual license for prose and figures |
 | Commercial products | Proprietary | Separate repositories (section 3) |

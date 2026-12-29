@@ -6966,7 +6966,7 @@
      "name": "ArmSwivel",
      "kind": "class",
      "file": "robotics/robot/autonomy/src/manipulation/ArmSwivel.hx",
-     "doc": "Where a redundant arm's swivel (elbow) angle is measured: a shoulder, an\nelbow and a wrist point, each fixed on a link. The swivel is how far the\nelbow is turned about the shoulder-wrist line, from the plane holding that\nline and `reference` (a direction in the arm's base frame, base Z by\ndefault), positive by the right-hand rule about shoulder -> wrist. On a\n7-axis arm it is the one motion left once the tool pose is fixed, so it\nnames the arm's configuration (see kinematicskit `SwivelTask`).",
+     "doc": "Where a redundant arm's swivel (elbow) angle is measured: a shoulder, an\nelbow and a wrist point, each fixed on a link. The swivel is how far the\nelbow is turned about the shoulder-wrist line, from the plane holding that\nline and `reference` (a direction in the arm's base frame, base Z by\ndefault), positive by the right-hand rule about shoulder -> wrist. On a\n7-axis arm it is the one motion left once the tool pose is fixed, so it\nnames the arm's configuration (see materia-kinematics `SwivelTask`).",
      "fields": [
       {
        "name": "reference",
@@ -7105,7 +7105,7 @@
      "name": "ClearanceWorld",
      "kind": "interface",
      "file": "robotics/robot/autonomy/src/manipulation/ClearanceWorld.hx",
-     "doc": "What process planning asks of a clearance world (COLLISION.md CL-D12):\nmargin violations with per-body inflation, the closest pair, sampled\nstraight joint sweeps, and the motion bounds of its bodies, for an arm at\njoint values. `materia.robot.collision.CollisionClearance` implements it on a\ncollisionkit world.\n\nMargins: a pair must keep `margin` (or a smaller `wanted`); with\n`contact`, a tool body need keep only `contactMargin` from fixed bodies.\n`displacements` (one per body) widen a pair's required distance by both\nbodies' bound, as the continuous proof needs.",
+     "doc": "What process planning asks of a clearance world (COLLISION.md CL-D12):\nmargin violations with per-body inflation, the closest pair, sampled\nstraight joint sweeps, and the motion bounds of its bodies, for an arm at\njoint values. `materia.robot.collision.CollisionClearance` implements it on a\nmateria-collision world.\n\nMargins: a pair must keep `margin` (or a smaller `wanted`); with\n`contact`, a tool body need keep only `contactMargin` from fixed bodies.\n`displacements` (one per body) widen a pair's required distance by both\nbodies' bound, as the continuous proof needs.",
      "fields": [
       {
        "name": "group",
@@ -8150,7 +8150,7 @@
        "signature": ":IkMethod",
        "static": true,
        "final": true,
-       "doc": "Hard tasks (the tool target, an exact swivel) as equalities, soft ones\n(a posture, a swivel preference) as well as they allow: kinematicskit's\n`PrioritizedSolver`. Chosen whenever a posture is preferred."
+       "doc": "Hard tasks (the tool target, an exact swivel) as equalities, soft ones\n(a posture, a swivel preference) as well as they allow: materia-kinematics's\n`PrioritizedSolver`. Chosen whenever a posture is preferred."
       }
      ]
     },

@@ -125,14 +125,14 @@ axis ends up where a real one would.
 
 | Piece | Where |
 |---|---|
-| Transmission kinds and sense | `machinekit.assembly.Transmission`, `Sense` |
+| Transmission kinds and sense | `materia.machine.assembly.Transmission`, `Sense` |
 | Adding drives | `MachineAssembly.addTransmission`, `addMotor`, `addEncoder`, `addBeltPath`, `supportScrew` |
 | Ratio, efficiency, stiffness, backlash, drag | `TransmissionResolver`, `TransmissionRelation`, `ValueBasis` |
 | Motor and driver models | `NemaStepper`, `LeadshineServo`, `ServoMotor`, `MotorDriver`, `MotorDrive` |
 | Drive kinds in the robot model | `ActuatorDrive`: `StepperDrive`, `ServoDrive`; `TorqueSpeedCurve` |
 | Derived limits | `RobotModel.coupledLimits`, `SteadyLoads` |
 | Plan check and slip | `PlanCheck`, `PlanSlip`, `StepperSlip` |
-| Decisions | `manufacturing/machinekit/TRANSMISSION_PLAN.md` (X0–X10) |
+| Decisions | `manufacturing/machine/TRANSMISSION_PLAN.md` (X0–X10) |
 
 Encoders sit on a joint too, and the joint decides what they see: on the
 motor's own joint an encoder sees lost steps; on a joint beyond the

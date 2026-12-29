@@ -4,10 +4,10 @@ import app.headless.GeneratedAssemblyScene;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene.EditorSceneObject;
-import machinekit.document.MachineKitRecipes;
 import materia.cad.parametric.DocumentCodec;
 import materia.cad.parametric.ElementId;
 import materia.cad.parametric.InstanceElement;
+import materia.machine.document.MachineKitRecipes;
 import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonField;
@@ -327,7 +327,7 @@ class MachineKitRecipeProjectTests {
   }
 
   public static function main():Int {
-    final manifest = tests.TestPaths.of("manufacturing/machinekit/examples/materia.project.hxon");
+    final manifest = tests.TestPaths.of("manufacturing/machine/examples/materia.project.hxon");
     final generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.recipeDocument != null, "generated preview carries a recipe document");
     reconciliationRegressions(Present.of(generated.recipeDocument));

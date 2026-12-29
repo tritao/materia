@@ -815,7 +815,7 @@
      "extends": [
       "Disposable"
      ],
-     "doc": "Collision objects attached to bodies the caller registers and poses\n(COLLISION.md CL-D1, CL-D2). The world knows bodies, not models: one\nworld holds a whole cell (several robots and mechanisms, each the\ncaller's own model, and the environment). Body -1 is the world itself.\nBodies are numbered from 0 in the order they are added; object ids are\nnever reused.\n\nOnly `Checked` pairs are queried (`CollisionPairStatus` says why others\nare not). A checked pair whose shapes cannot be compared makes queries\nthrow: a check is never silently skipped.\n\n`materia.collision.native.NativeCollisionWorld` (collisionkit-native, on coal)\nimplements it. Without a backend nothing does: callers report collision\nas unchecked, never as passed.",
+     "doc": "Collision objects attached to bodies the caller registers and poses\n(COLLISION.md CL-D1, CL-D2). The world knows bodies, not models: one\nworld holds a whole cell (several robots and mechanisms, each the\ncaller's own model, and the environment). Body -1 is the world itself.\nBodies are numbered from 0 in the order they are added; object ids are\nnever reused.\n\nOnly `Checked` pairs are queried (`CollisionPairStatus` says why others\nare not). A checked pair whose shapes cannot be compared makes queries\nthrow: a check is never silently skipped.\n\n`materia.collision.native.NativeCollisionWorld` (materia-collision-native, on coal)\nimplements it. Without a backend nothing does: callers report collision\nas unchecked, never as passed.",
      "fields": [
       {
        "name": "addBody",
@@ -1457,7 +1457,7 @@
       "RelativeMotionCollisionWorld",
       "Disposable"
      ],
-     "doc": "A `CollisionWorld` on coal, through collisionkit's C ABI (`ck_*`, see\n`collisionkit.h`). Owns the native handle; call `dispose` when done.",
+     "doc": "A `CollisionWorld` on coal, through materia-collision's C ABI (`ck_*`, see\n`collisionkit.h`). Owns the native handle; call `dispose` when done.",
      "fields": [
       {
        "name": "new",
@@ -1624,7 +1624,7 @@
      "implements": [
       "ConvexDecomposer"
      ],
-     "doc": "V-HACD 4 through collisionkit's C ABI (`ck_decompose`), with the enclosure measured natively (CL-D11).",
+     "doc": "V-HACD 4 through materia-collision's C ABI (`ck_decompose`), with the enclosure measured natively (CL-D11).",
      "fields": [
       {
        "name": "resolution",

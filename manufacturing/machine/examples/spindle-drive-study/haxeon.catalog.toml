@@ -1,0 +1,6 @@
+entry = "ExportLocalMotors"
+sourceRoots = ["."]
+dependencies = ["materia-machine", "materia-machine-drive", "materia-machine-milling"]
+
+[package]
+name = "materia-machine-local-spindle-catalog"

@@ -5,12 +5,12 @@ import materia.cad.modeling.Location;
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
-import machinekit.assembly.PosedParts;
-import machinekit.component.MachineComponent;
-import machinekit.component.ManufacturingRoute;
-import machinekit.component.ManufacturingRoute.RouteHole;
-import machinekit.motion.BallNut;
-import machinekit.motion.NutBlock;
+import materia.machine.assembly.PosedParts;
+import materia.machine.component.MachineComponent;
+import materia.machine.component.ManufacturingRoute;
+import materia.machine.component.ManufacturingRoute.RouteHole;
+import materia.machine.motion.BallNut;
+import materia.machine.motion.NutBlock;
 
 /** Writes the machined and ground-stock parts of FlexsplineHobber for a machine shop or a ground-stock vendor: one STEP per part in
     its own frame (longest side along X, shortest along Z, minimum corner at the origin, holes cut), and machined-package.json with
@@ -26,7 +26,7 @@ class MachinedPackageExport {
   }
 
   static function cylinderAlong(position:Array<Float>, direction:Array<Float>, radius:Float, from:Float,
-      to:Float):Part return machinekit.component.PartRecordings
+      to:Float):Part return materia.machine.component.PartRecordings
     .evaluate(b -> b.cylinderAlong(Vector(position[0], position[1], position[2]),
     Vector(direction[0], direction[1], direction[2]),
     radius,
@@ -55,7 +55,7 @@ class MachinedPackageExport {
       }
     }
     final dir = Vector(d[0], d[1], d[2]);
-    return machinekit.component.PartRecordings.evaluate(b -> {
+    return materia.machine.component.PartRecordings.evaluate(b -> {
       final parts:Array<materia.cad.parametric.Feature> = [b.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2])];
       for (s in [-1.0, 1.0]) {
         parts.push(b.cylinderAlong(Vector(p[0] + s * half * a[0], p[1] + s * half * a[1], p[2] + s * half * a[2]),
@@ -272,11 +272,11 @@ class MachinedPackageExport {
       if (part is HobberMadePart) holes = part.holes();
       else if (part is NutBlock) holes = part.holes();
       else if (part is hobber.HobberChipCover) holes = holes.concat(part.toolHoles());
-      else if ((part is machinekit.motion.ScrewLinearModulePart)) {
+      else if ((part is materia.machine.motion.ScrewLinearModulePart)) {
         final modulePart = part;
         final s = modulePart.spec;
         if (modulePart.role == "nutCarrier") {
-          final diameter = BallNut().screwDiameter + 2 * (machinekit.motion.ScrewLinearModuleSpec.GAP + 0.2);
+          final diameter = BallNut().screwDiameter + 2 * (materia.machine.motion.ScrewLinearModuleSpec.GAP + 0.2);
           holes.push({
             id: "screw-clearance",
             kind: "bore",
@@ -324,7 +324,7 @@ class MachinedPackageExport {
     final data = {
       machine: "FlexsplineHobber",
       generated: "machined-package export",
-      barWidths: machinekit.structural.GroundStock.barWidths(),
+      barWidths: materia.machine.structural.GroundStock.barWidths(),
       limits: {maxSetups: ManufacturingRoute.MAX_SETUPS, maxExtent: ManufacturingRoute.MAX_EXTENT},
       parts: parts
     };

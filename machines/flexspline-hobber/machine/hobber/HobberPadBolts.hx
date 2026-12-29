@@ -1,9 +1,9 @@
 package hobber;
 
 import hobber.HobberDrives.HobberDriveAxis;
-import machinekit.component.BoltedFace;
-import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.component.BoltedFace;
+import materia.machine.standard.SocketHeadCapScrew;
 
 /** Short ground bars clamp to the cast inserts before fitting their supports.
  * Flush recessed heads lie below the support foot: deliberately covered for
@@ -26,7 +26,7 @@ class HobberPadBolts {
       y: a[1],
       z: a[2]
     });
-    final points:Array<machinekit.component.BoltedFace.BoltHole>= [];
+    final points:Array<materia.machine.component.BoltedFace.BoltHole>= [];
     if (support == "fixed") {
       final rows:Array<Float>= [];
       for (h in HobberDrives.seatRouteHoles(d, support)) {

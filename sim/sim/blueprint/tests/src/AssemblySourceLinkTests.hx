@@ -1,5 +1,5 @@
 import haxeon.ui.hxon.HxonCodeState;
-import machinekit.blueprints.ServoBlueprint;
+import materia.machine.blueprints.ServoBlueprint;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import std.schema.HxonSourceLinks;
 

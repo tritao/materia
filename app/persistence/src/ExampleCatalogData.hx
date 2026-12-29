@@ -67,7 +67,7 @@ class ExampleCatalogData {
       description: ["Slot profiles, brackets and nuts", "with editable component recipes"],
       tag: "Editable project",
       category: ExampleCategory.CadAndDesign,
-      kind: Project("manufacturing/machinekit/examples/extrusion-frame/materia.project.hxon")
+      kind: Project("manufacturing/machine/examples/extrusion-frame/materia.project.hxon")
     },
     {
       id: "motor-shaft-bearings",
@@ -75,7 +75,7 @@ class ExampleCatalogData {
       description: ["Standard parts assembled", "from MachineKit generators"],
       tag: "Editable project",
       category: ExampleCategory.CadAndDesign,
-      kind: Project("manufacturing/machinekit/examples/materia.project.hxon")
+      kind: Project("manufacturing/machine/examples/materia.project.hxon")
     },
     {
       id: "reference-arms",
@@ -83,7 +83,7 @@ class ExampleCatalogData {
       description: ["22 official robot descriptions", "with selectable model jobs"],
       tag: "Local assets · run preparation first",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/reference-arms/materia.project.hxon")
+      kind: Project("manufacturing/machine/examples/reference-arms/materia.project.hxon")
     },
     {
       id: "arm-comparison",
@@ -91,7 +91,7 @@ class ExampleCatalogData {
       description: ["Our arm alongside UR5e and FR5", "with a common tool and task"],
       tag: "Floor, wall and ceiling views",
       category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/reference-arms/comparison.project.hxon")
+      kind: Project("manufacturing/machine/examples/reference-arms/comparison.project.hxon")
     },
     {
       id: "flexspline-hobber",

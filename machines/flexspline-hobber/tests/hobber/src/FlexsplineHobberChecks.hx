@@ -1,11 +1,11 @@
-import machinekit.assembly.PosedParts;
-import machinekit.hobbing.ExpandingMandrel;
-import machinekit.hobbing.MandrelRadialSupport;
-import machinekit.structural.FoundationIntegrity;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.AssemblyModel;
 import materia.gear.GearSpec;
 import materia.gear.Involute;
+import materia.machine.assembly.PosedParts;
+import materia.machine.hobbing.ExpandingMandrel;
+import materia.machine.hobbing.MandrelRadialSupport;
+import materia.machine.structural.FoundationIntegrity;
 import materia.stock.hobbing.HobbingAxes;
 
 private typedef SupportSensitivityInput = {
@@ -49,7 +49,7 @@ class FlexsplineHobberChecks {
         ], density: 7850.0
       }]
     };
-    return cadbridge.AssemblySimulationBridge.toRobotModel(model.definition("hobber"), physical).model;
+    return materia.cadbridge.AssemblySimulationBridge.toRobotModel(model.definition("hobber"), physical).model;
   }
   /** Physical inventory is invariant under the RF1–RF7 restructuring; geometry
    * fingerprints and poses deliberately permit floating-point round-off. */
@@ -85,8 +85,8 @@ class FlexsplineHobberChecks {
     checkRefactorInventory(machine);
     machine.validate();
     for (role in materia.casting.InsertSpec.InsertRoles.tokens())
-      check(machinekit.structural.MineralFoundation.purposeGroup(role) != "", "foundation purpose group " + role);
-    final foundations:Array<machinekit.structural.MineralFoundation> = [machine.bed, machine.column];
+      check(materia.machine.structural.MineralFoundation.purposeGroup(role) != "", "foundation purpose group " + role);
+    final foundations:Array<materia.machine.structural.MineralFoundation> = [machine.bed, machine.column];
     for (foundation in foundations) {
       check(!FoundationIntegrity.checkGroups(foundation).hasErrors(), "foundation members all declare a purpose");
       final groups = foundation.functionalGroups();
@@ -96,7 +96,7 @@ class FlexsplineHobberChecks {
         // Anchors stay under their insert purpose; large patterns may use physical-side subfolders.
         final anchored =
           [for (member in foundation.components()) if (member.id.startsWith(insert.id + "-bolt")) member].length > 0;
-        final expected = machinekit.structural.MineralFoundation.purposeGroup(insert.purpose)
+        final expected = materia.machine.structural.MineralFoundation.purposeGroup(insert.purpose)
           + (anchored ? "/" + insert.id : "");
         check(groups.get(insert.id) == expected, "insert belongs to its declared purpose " + insert.id);
         for (member in foundation.components()) {
@@ -110,11 +110,11 @@ class FlexsplineHobberChecks {
       }
       check(anchorCount > 0, "foundation grouping test exercises actual anchor hardware");
       for (insert in foundation.postCureLocations()) {
-        check(groups.get(insert.id) == machinekit.structural.MineralFoundation.purposeGroup(insert.purpose),
+        check(groups.get(insert.id) == materia.machine.structural.MineralFoundation.purposeGroup(insert.purpose),
           "post-cure insert belongs to its installation purpose " + insert.id);
       }
     }
-    final groupingProbe = machinekit.structural.MineralFoundation(machinekit.component.ComponentValues(), []);
+    final groupingProbe = materia.machine.structural.MineralFoundation(materia.machine.component.ComponentValues(), []);
     groupingProbe.addComponent("unassignedProbe", groupingProbe.body);
     check(FoundationIntegrity.checkGroups(groupingProbe).hasErrors(),
       "ungrouped appended foundation member is rejected");
@@ -423,7 +423,7 @@ class FlexsplineHobberChecks {
     state.forwardKinematics();
     final pose = F.compose(F.inverse(state.worldPose("mandrel")), state.worldPose("blank"));
     final blank = cast(machine.components().filter(m -> m.id
-      == "blank")[0].component, machinekit.hobbing.FlexsplineCupBlank);
+      == "blank")[0].component, materia.machine.hobbing.FlexsplineCupBlank);
     // The authored cup tooth band and mandrel share +Z and the table axis.
     check(Math.abs(pose.x) + Math.abs(pose.y) < 1e-8, "rim and mandrel axes coincide");
     return MandrelRadialSupport(machine.mandrel, machine.spec.faceWidth, pose.z, blank.parameterNumber("bore") / 2);
@@ -633,9 +633,9 @@ class FlexsplineHobberChecks {
       "measured reference spindle loads retain 20 percent reserve");
     check(number("tableTorqueBoundNm") <= cTorque, "measured reference table torque bound retains 20 percent reserve");
     final members = machine.components();
-    final motor = cast(members.filter(m -> m.id == "Xmotor")[0].component, machinekit.motion.ServoMotor);
-    final screw = cast(members.filter(m -> m.id == "Xscrew")[0].component, machinekit.motion.LeadScrew);
-    final nut = cast(members.filter(m -> m.id == "Xnut")[0].component, machinekit.motion.BallNut);
+    final motor = cast(members.filter(m -> m.id == "Xmotor")[0].component, materia.machine.motion.ServoMotor);
+    final screw = cast(members.filter(m -> m.id == "Xscrew")[0].component, materia.machine.motion.LeadScrew);
+    final nut = cast(members.filter(m -> m.id == "Xnut")[0].component, materia.machine.motion.BallNut);
     final xForce = motor.rating.ratedTorque * 2 * Math.PI / (screw.thread.lead * 0.001) * nut.efficiency() * reserve;
     check(number("radialN") <= xForce, "measured reference radial load retains X continuous thrust reserve");
     println("REFERENCE_RATINGS " + materia.project.CanonicalJson.write({

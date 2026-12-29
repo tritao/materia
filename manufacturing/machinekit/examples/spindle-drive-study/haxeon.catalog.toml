@@ -1,6 +1,0 @@
-entry = "ExportLocalMotors"
-sourceRoots = ["."]
-dependencies = ["machinekit", "machinekit-drive", "machinekit-milling"]
-
-[package]
-name = "machinekit-local-spindle-catalog"

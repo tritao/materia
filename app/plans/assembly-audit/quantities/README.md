@@ -8,12 +8,12 @@
 
 | Quantity | Source | Counts | Unit |
 | --- | --- | --- | --- |
-| Occurrences | [AssemblyView.partQuantity](../../../../manufacturing/machinekit/authoring/src/AssemblyView.hx), HEAD only | Active linked leaves by part document | piece |
-| Purchases | [BomDocument.procurementView](../../../../manufacturing/machinekit/haxe/src/machinekit/assembly/BomDocument.hx), same in both | Make and Buy lines with their use paths | piece, m, m2, kg, l |
+| Occurrences | [AssemblyView.partQuantity](../../../../manufacturing/machine/authoring/src/AssemblyView.hx), HEAD only | Active linked leaves by part document | piece |
+| Purchases | [BomDocument.procurementView](../../../../manufacturing/machine/haxe/src/machinekit/assembly/BomDocument.hx), same in both | Make and Buy lines with their use paths | piece, m, m2, kg, l |
 | BIM layers | [QuantitySchedule](../../../../aec/bim/core/src/QuantitySchedule.hx) | Every layer of every element | m, m², m³, kg |
 | Framing | [SteelFraming.cutList](../../../../aec/framing/src/SteelFraming.hx), M3 `ManufacturingAudit` | Members after design | mm, kg |
 | Cabinets | [BaseCabinets.parts](../../../../aec/cabinetry/src/BaseCabinets.hx) | Six blanks per cabinet | mm |
-| Stock | [ExtrusionStockPlan](../../../../manufacturing/machinekit/haxe/src/machinekit/extrusion/ExtrusionStockPlan.hx), [WallBoardLayout](../../../../aec/framing/src/WallBoardLayout.hx), M3 `ProductionPlan` | Bars and sheets to order | mm |
+| Stock | [ExtrusionStockPlan](../../../../manufacturing/machine/haxe/src/machinekit/extrusion/ExtrusionStockPlan.hx), [WallBoardLayout](../../../../aec/framing/src/WallBoardLayout.hx), M3 `ProductionPlan` | Bars and sheets to order | mm |
 | Cost | [HousingCost](../../../../aec/arch/src/HousingCost.hx), [SourcingPlan](../../../../tools/suppliers/haxe/src/sourcing/SourcingPlan.hx) | Rates times measures, offers times BOM lines | EUR, minor units |
 
 `BomDocument` already has the right shape. It keeps the full tree, marks pieces included in another purchase and derives the order from the tree. Extend that idea to AEC.
@@ -41,7 +41,7 @@ The stud appears in four files and is bought once. All 817 members reconcile acr
 | Alternatives added together | `housing-envelope-cuts.csv` holds two complete board plans. M3 quote lots 1A to 1D all contain the wall steel | Total one option at a time |
 | Group totals repeated on rows | Summing `kit_kg` by row gives 19,960 kg | Sum part rows only |
 | Lots hiding detail | PT39 covers cabinets that also have 24 blanks on three sheets. PT05 covers 1,874 listed fixings | The lot owns the purchase and the schedule explains it |
-| Extrusions listed twice | [ExtrusionSchedule](../../../../manufacturing/machinekit/haxe/src/machinekit/extrusion/ExtrusionSchedule.hx) lists each member as a BOM piece and `ExtrusionStockPlan.purchases` buys bars for the same members | Bars replace member lines in an order |
+| Extrusions listed twice | [ExtrusionSchedule](../../../../manufacturing/machine/haxe/src/machinekit/extrusion/ExtrusionSchedule.hx) lists each member as a BOM piece and `ExtrusionStockPlan.purchases` buys bars for the same members | Bars replace member lines in an order |
 
 ### Defects to fix
 
@@ -57,7 +57,7 @@ The stud appears in four files and is bought once. All 817 members reconcile acr
 - **Repeats** each count once. A pattern's `count` includes its seed.
 - **Suppressed slots** contribute nothing and keep their number, so `f1/2` never becomes another part.
 - **Containers** contribute nothing while their leaves are supplied separately. If an assembly is bought whole, the container is the purchase and its leaves are `IncludedIn` that occurrence.
-- **Owner scope** needs care before hardware can nest. `BomDocument` requires the owner in the same assembly node. [Bom.lines](../../../../manufacturing/machinekit/haxe/src/machinekit/component/Bom.hx), used by [RecipeProject](../../../src/RecipeProject.hx), accepts an owner anywhere.
+- **Owner scope** needs care before hardware can nest. `BomDocument` requires the owner in the same assembly node. [Bom.lines](../../../../manufacturing/machine/haxe/src/machinekit/component/Bom.hx), used by [RecipeProject](../../../src/RecipeProject.hx), accepts an owner anywhere.
 
 ## Proposed contract
 

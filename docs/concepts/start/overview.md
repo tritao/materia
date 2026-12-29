@@ -92,7 +92,7 @@ sit on the other side of a published interface, never a private hook. See
 | UI and scene | SceneKit | Retained scene, rendering, picking, selection | [`core/scene/`](../../../core/scene/README.md) |
 | Shared data | ProjectKit | Scene artifacts, assembly records, units | [`core/project/`](../../../core/project/README.md) |
 | Modelling | CadKit | Headless CAD over Open CASCADE, parametric documents, assemblies | [`cad/`](../../../cad/README.md) |
-| Modelling | MachineKit | Machine components, catalogs, transmissions, BOM, examples | [`manufacturing/machinekit/`](../../../manufacturing/machinekit/README.md) |
+| Modelling | MachineKit | Machine components, catalogs, transmissions, BOM, examples | [`manufacturing/machine/`](../../../manufacturing/machine/README.md) |
 | Modelling | CollisionKit | Collision world and distance queries over coal | [`core/collision/`](../../../core/collision/README.md) |
 | Modelling | GearKit | Gear geometry, tooth profiles, inspection | `manufacturing/gear/` |
 | Modelling | BimKit | Buildings as typed CadKit documents, IFC export | [`aec/bim/`](../../../aec/bim/README.md) |

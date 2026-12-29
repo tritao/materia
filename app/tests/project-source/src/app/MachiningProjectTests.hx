@@ -10,7 +10,6 @@ import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cadbridge.AssemblySimulationBridge;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -18,10 +17,11 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
-import machinekit.testing.CncRouterPreviewFixture;
-import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
+import materia.cadbridge.AssemblySimulationBridge;
+import materia.machine.testing.CncRouterPreviewFixture;
+import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import materia.process.session.AssemblyRobot;
 import materia.project.RobotMotionTrack;
@@ -855,7 +855,7 @@ class MachiningProjectTests {
     final viseJoint = fixture.addJoint(Joint("vise jaw", JointType.Prismatic, base, viseLink, viseJointId));
     viseJoint.axis = [1.0, 0.0, 0.0];
     // The preset blank stops the jaw before the cylinder's full empty stroke.
-    final gripTravel = machinekit.milling.PneumaticVise().grippedPosition * 0.001;
+    final gripTravel = materia.machine.milling.PneumaticVise().grippedPosition * 0.001;
     viseJoint.limits = viseDrive.extendSign > 0.0 ? JointLimits(0.0,
       gripTravel) : JointLimits(-gripTravel, 0.0);
     viseJoint.limits.overtravel = viseCompliance;
@@ -1478,7 +1478,7 @@ class MachiningProjectTests {
     fonts.add(tests.TestPaths.font());
     final theme = Theme.dark();
     final ui = UiContext(null, fonts, theme);
-    final panel = machinekit.ui.CncPanel();
+    final panel = materia.machine.ui.CncPanel();
     final frame = LayoutFrame(480.0, 720.0);
     // As the editor does each frame: the panel samples the simulation, then a build reads what it sampled.
     function submit():RenderNode {

@@ -1,5 +1,5 @@
-import machinekit.motionbridge.MachineKitRobotCompiler;
-import machinekit.structural.LinearAxis;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
+import materia.machine.structural.LinearAxis;
 import materia.motion.kinematics.AffineJointMap;
 import materia.motion.kinematics.IkTolerance;
 import materia.motion.kinematics.KinematicsSolver;

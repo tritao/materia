@@ -1,6 +1,6 @@
 import hobber.HobberDrives;
-import machinekit.design.DesignRequirement;
-import machinekit.hobbing.HobSpindle;
+import materia.machine.design.DesignRequirement;
+import materia.machine.hobbing.HobSpindle;
 import materia.presentation.AssemblyPresentation;
 
 /**

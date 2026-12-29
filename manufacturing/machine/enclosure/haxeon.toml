@@ -1,0 +1,15 @@
+rootPackage = "materia.machine.enclosure"
+dependencies = [
+  "materia-cad",
+  "materia-machine",
+  "materia-machine-component",
+  "materia-machine-drive",
+  "materia-machine-panels",
+  "materia-machine-standard",
+  "materia-machine-structural",
+  "materia-material",
+  "materia-project",
+]
+
+[package]
+name = "materia-machine-enclosure"

@@ -1,6 +1,6 @@
 import RobotKitRuntime;
-import machinekit.motionbridge.MachineKitRobotCompiler;
-import machinekit.structural.LinearAxis;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
+import materia.machine.structural.LinearAxis;
 import materia.motion.AxisTarget;
 import materia.motion.MotionOptions;
 import materia.motion.event.ChannelKind;
@@ -368,7 +368,8 @@ class SessionTests extends MotionKitTestSupport {
     queuedSimulationHarness.dispose();
 
     final squareBlueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 80, 80)),
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(80, 80,
+      80)),
       0.08,
       0.2);
     final squareSimulationHarness = SimulationHarness(0.01);
@@ -482,7 +483,7 @@ class SessionTests extends MotionKitTestSupport {
     var worstAcceleration = 0.0;
     var worstTick = -1;
     final blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 150,
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(200, 150,
       100)),
       0.1,
       limit);

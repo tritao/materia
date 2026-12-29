@@ -1,9 +1,9 @@
 import hobber.HobberSkeleton;
-import machinekit.assembly.MachineAssembly;
-import machinekit.enclosure.GeneratedEnclosure;
-import machinekit.enclosure.TrayClamp;
-import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.assembly.MachineAssembly;
+import materia.machine.enclosure.GeneratedEnclosure;
+import materia.machine.enclosure.TrayClamp;
+import materia.machine.standard.SocketHeadCapScrew;
 
 /** Separate clamp/bolt occurrences, anchored to local steel inserts rather than through the laminate. */
 class HobberTrayMounts {
@@ -32,7 +32,7 @@ class HobberTrayMounts {
         (if (out.x < 0) "-X side" else "+X side") else if (out.y < 0) "-Y side" else "+Y side")
         else if ((row.pose.x < 0) == (tableX < 0)) "Table end" else "Column end";
       assembly.group(HobberCell.shellGroup("Floor tray/Clamps/" + edge));
-      final height = row.clampHeight ?? machinekit.enclosure.TraySeat.TOP;
+      final height = row.clampHeight ?? materia.machine.enclosure.TraySeat.TOP;
       final id = "enclosureTrayClamp" + i;
       final bolt = "enclosureTrayBolt" + i;
       final clamp = TrayClamp(height);

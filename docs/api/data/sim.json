@@ -2,1918 +2,7 @@
  "kit": "sim",
  "packages": [
   {
-   "name": "nativekit.sim",
-   "types": [
-    {
-     "name": "Body",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/Body.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Owns one body handle. The body remains bound to its scene node.",
-     "fields": [
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nksim_body"
-      },
-      {
-       "name": "state",
-       "kind": "method",
-       "signature": "():BodyState"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool"
-      }
-     ]
-    },
-    {
-     "name": "BodyState",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/BodyState.hx",
-     "doc": "Immutable copy of one simulated body's state.",
-     "fields": [
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":nksim_body",
-       "final": true
-      },
-      {
-       "name": "node",
-       "kind": "var",
-       "signature": ":nkscene_node_id",
-       "final": true
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":Transform3",
-       "final": true
-      },
-      {
-       "name": "linearVelocityX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "linearVelocityY",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "linearVelocityZ",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "angularVelocityX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "angularVelocityY",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "angularVelocityZ",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "sleeping",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "Joint",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/Joint.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Owns one simulation joint handle.",
-     "fields": [
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nksim_joint"
-      },
-      {
-       "name": "state",
-       "kind": "method",
-       "signature": "():JointState"
-      },
-      {
-       "name": "setState",
-       "kind": "method",
-       "signature": "(position:Float, velocity:Float = 0.0):Void",
-       "doc": "Places a one-DOF joint at `position` (SI: rad or m) and `velocity` (SI: rad/s or m/s), moving downstream bodies."
-      },
-      {
-       "name": "setTargetPosition",
-       "kind": "method",
-       "signature": "(target:Float, maxForce:Float = 0.0):Void",
-       "doc": "Stages a position command for the next world step."
-      },
-      {
-       "name": "setTargetVelocity",
-       "kind": "method",
-       "signature": "(target:Float, maxForce:Float = 0.0):Void",
-       "doc": "Stages a velocity command for the next world step."
-      },
-      {
-       "name": "setTargetEffort",
-       "kind": "method",
-       "signature": "(target:Float, maxForce:Float = 0.0):Void",
-       "doc": "Stages an effort command for the next world step."
-      },
-      {
-       "name": "configureBrake",
-       "kind": "method",
-       "signature": "(holdingEffort:Float, releaseDelay:Float, applicationDelay:Float):Void",
-       "doc": "Configures passive spring-applied friction and physical contact delays, in SI units."
-      },
-      {
-       "name": "setBrakeRelease",
-       "kind": "method",
-       "signature": "(energized:Bool):Void",
-       "doc": "Writes the digital release coil; physical contact changes after its configured delay."
-      },
-      {
-       "name": "brakeReleased",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Reads the physical released contact, independently of the coil command."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool"
-      }
-     ]
-    },
-    {
-     "name": "JointState",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/JointState.hx",
-     "doc": "Immutable copy of one simulated joint's state.",
-     "fields": [
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":nksim_joint",
-       "final": true
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "velocity",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "effort",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "brakeConfigured",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "brakeReleased",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "JointTargetMode",
-     "kind": "abstract",
-     "file": "sim/sim/sim_core/bindings/src/JointTargetMode.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Position",
-       "kind": "var",
-       "signature": ":JointTargetMode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Velocity",
-       "kind": "var",
-       "signature": ":JointTargetMode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Effort",
-       "kind": "var",
-       "signature": ":JointTargetMode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Flow",
-       "kind": "var",
-       "signature": ":JointTargetMode",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "JointType",
-     "kind": "abstract",
-     "file": "sim/sim/sim_core/bindings/src/JointType.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Fixed",
-       "kind": "var",
-       "signature": ":JointType",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Revolute",
-       "kind": "var",
-       "signature": ":JointType",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Prismatic",
-       "kind": "var",
-       "signature": ":JointType",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "KinematicSession",
-     "kind": "class",
-     "params": [
-      "T"
-     ],
-     "file": "sim/sim/sim_core/bindings/src/KinematicSession.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Geometry/scrub session over an authoritative timed-state source. No physics\nworld, device, integration substeps or contact observations are constructed.\nThe source owns its model and trajectory; a failed sample leaves the clock\nunchanged. The owner decides which sample times its geometry needs.",
-     "fields": [
-      {
-       "name": "fidelity",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "final": true
-      },
-      {
-       "name": "modelLayers",
-       "kind": "var",
-       "signature": ":SimulationModelLayers",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(sample:(std.Int64) -> T)"
-      },
-      {
-       "name": "acceptance",
-       "kind": "method",
-       "signature": "(name:String, minimum:SimulationFidelity):SimulationCheck",
-       "doc": "Declare the minimum semantics before evaluating an acceptance property."
-      },
-      {
-       "name": "simulationTimeNs",
-       "kind": "method",
-       "signature": "():std.Int64"
-      },
-      {
-       "name": "simulationTime",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "seek",
-       "kind": "method",
-       "signature": "(time:std.Int64):T"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
-     "name": "MotionType",
-     "kind": "abstract",
-     "file": "sim/sim/sim_core/bindings/src/MotionType.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Static",
-       "kind": "var",
-       "signature": ":MotionType",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Kinematic",
-       "kind": "var",
-       "signature": ":MotionType",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Dynamic",
-       "kind": "var",
-       "signature": ":MotionType",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "MujocoSimWorld",
-     "kind": "class",
-     "file": "sim/sim/sim_mujoco/bindings/src/MujocoSimWorld.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Creates the engine-neutral simulation façade with the MuJoCo backend.",
-     "fields": [
-      {
-       "name": "velocityResponseRate",
-       "kind": "method",
-       "signature": "():Float",
-       "static": true,
-       "doc": "Unloaded velocity-mode response rate; force limits and contacts may reduce tracking."
-      },
-      {
-       "name": "configureIntegration",
-       "kind": "method",
-       "signature": "(substeps:Int, integrator:Int):Void"
-      },
-      {
-       "name": "create",
-       "kind": "method",
-       "signature": "(scene:Scene, ?options:SimWorldOptions):MujocoSimWorld",
-       "static": true
-      },
-      {
-       "name": "asSimWorld",
-       "kind": "method",
-       "signature": "():SimWorld"
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nksim_world"
-      },
-      {
-       "name": "beginTopologyUpdate",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "endTopologyUpdate",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "createShapeBox",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Shape"
-      },
-      {
-       "name": "createShapeSphere",
-       "kind": "method",
-       "signature": "(radius:Float):Shape"
-      },
-      {
-       "name": "createShapeCapsule",
-       "kind": "method",
-       "signature": "(radius:Float, height:Float):Shape"
-      },
-      {
-       "name": "createShapePlane",
-       "kind": "method",
-       "signature": "(normalX:Float, normalY:Float, normalZ:Float, offset:Float):Shape"
-      },
-      {
-       "name": "createBody",
-       "kind": "method",
-       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body"
-      },
-      {
-       "name": "createBodyWithOptions",
-       "kind": "method",
-       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape, ?options:SimBodyOptions):Body"
-      },
-      {
-       "name": "createJoint",
-       "kind": "method",
-       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3):Joint",
-       "doc": "Local rest frames must meet at the same world pivot; axis is body A's +Z."
-      },
-      {
-       "name": "createJointWithOptions",
-       "kind": "method",
-       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3, ?options:SimJointOptions):Joint"
-      },
-      {
-       "name": "step",
-       "kind": "method",
-       "signature": "():StepResult"
-      },
-      {
-       "name": "snapshot",
-       "kind": "method",
-       "signature": "():SimSnapshot"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool"
-      }
-     ]
-    },
-    {
-     "name": "SceneChanges",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SceneChanges.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "The single scene transaction committed by one simulation step.",
-     "fields": [
-      {
-       "name": "revision",
-       "kind": "method",
-       "signature": "():std.Int64"
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nkscene_change_set"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool"
-      }
-     ]
-    },
-    {
-     "name": "Shape",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/Shape.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Owns one simulation collision shape resource.",
-     "fields": [
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nksim_shape"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool"
-      }
-     ]
-    },
-    {
-     "name": "ShapeType",
-     "kind": "abstract",
-     "file": "sim/sim/sim_core/bindings/src/ShapeType.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Box",
-       "kind": "var",
-       "signature": ":ShapeType",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Sphere",
-       "kind": "var",
-       "signature": ":ShapeType",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Capsule",
-       "kind": "var",
-       "signature": ":ShapeType",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Plane",
-       "kind": "var",
-       "signature": ":ShapeType",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Convex",
-       "kind": "var",
-       "signature": ":ShapeType",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Compound",
-       "kind": "var",
-       "signature": ":ShapeType",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Cylinder",
-       "kind": "var",
-       "signature": ":ShapeType",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "SimActor",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimActor.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "A group of kinematic parts a session moves along a timed trajectory. They\npush dynamic bodies in their way and nothing pushes them back.",
-     "fields": [
-      {
-       "name": "handle",
-       "kind": "var",
-       "signature": ":nksim_actor",
-       "final": true
-      },
-      {
-       "name": "partCount",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "pushKeyframe",
-       "kind": "method",
-       "signature": "(time:Float, poses:Array<Transform3>):Void",
-       "doc": "Every part's pose at simulation time `time`. Ticks interpolate between\nkeyframes and hold the last one; a keyframe at or before an existing\none replaces it and every later one."
-      },
-      {
-       "name": "partBody",
-       "kind": "method",
-       "signature": "(index:Int):nksim_body",
-       "doc": "The session body for a capsule or other actor part."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Removes the actor while stopped."
-      }
-     ]
-    },
-    {
-     "name": "SimBodyOptions",
-     "kind": "typedef",
-     "file": "sim/sim/sim_core/bindings/src/SimBodyOptions.hx",
-     "fields": [
-      {
-       "name": "collisionLayer",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "collisionMask",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "inertial",
-       "kind": "var",
-       "signature": ":SimInertialProperties",
-       "optional": true
-      },
-      {
-       "name": "restContactGroup",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      }
-     ],
-     "doc": "Optional collision filtering and inertial overrides for `SimWorld.createBodyWithOptions`."
-    },
-    {
-     "name": "SimContact",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimContact.hx",
-     "doc": "One measured world contact, including object/object and robot/object pairs. SI units.",
-     "fields": [
-      {
-       "name": "bodyA",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "bodyB",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "distance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "active",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "wrenchValid",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "force",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true,
-       "doc": "World-axis contact force acting on bodyA; negate it for bodyB (newtons)."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(bodyA:Int, bodyB:Int, distance:Float, active:Bool, wrenchValid:Bool, force:Array<Float>)",
-       "doc": "One measured world contact, including object/object and robot/object pairs. SI units."
-      }
-     ]
-    },
-    {
-     "name": "SimContactFilter",
-     "kind": "abstract",
-     "file": "sim/sim/sim_core/bindings/src/SimContactFilter.hx",
-     "underlying": "Int",
-     "doc": "Selects how a shape participates in simulation contacts.",
-     "fields": [
-      {
-       "name": "Layers",
-       "kind": "var",
-       "signature": ":SimContactFilter",
-       "static": true,
-       "final": true,
-       "doc": "Contacts follow the body's collision layer and mask."
-      },
-      {
-       "name": "PairsOnly",
-       "kind": "var",
-       "signature": ":SimContactFilter",
-       "static": true,
-       "final": true,
-       "doc": "Contacts occur only through explicitly declared body pairs."
-      },
-      {
-       "name": "PairsAndEnvironment",
-       "kind": "var",
-       "signature": ":SimContactFilter",
-       "static": true,
-       "final": true,
-       "doc": "Contacts use explicit pairs and include every environment body."
-      }
-     ]
-    },
-    {
-     "name": "SimContactSurface",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimContactSurface.hx",
-     "doc": "Contact response for an environment shape. Lengths are seconds and friction is dimensionless.",
-     "fields": [
-      {
-       "name": "friction",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "frictionDimensions",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "contactTimeConstant",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "contactDampingRatio",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "contactFilter",
-       "kind": "var",
-       "signature": ":SimContactFilter",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?friction:Array<Float>, frictionDimensions:Int = 0, contactTimeConstant:Float = 0.0, contactDampingRatio:Float = 0.0, contactFilter:SimContactFilter = SimContactFilter.Layers)"
-      },
-      {
-       "name": "writeNative",
-       "kind": "method",
-       "signature": "(target:nksim_surface):Void"
-      }
-     ]
-    },
-    {
-     "name": "SimFixedJoint",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimFixedJoint.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "A removable rigid connection between two objects, owned by their session.",
-     "fields": [
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Remove the connection while stopped, before removing either object."
-      }
-     ]
-    },
-    {
-     "name": "SimFrame",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimFrame.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Immutable view of a session's bodies and clock after one tick.",
-     "fields": [
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nksim_frame"
-      },
-      {
-       "name": "stepIndex",
-       "kind": "method",
-       "signature": "():std.Int64"
-      },
-      {
-       "name": "simulationTime",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "objectPose",
-       "kind": "method",
-       "signature": "(object:SimObject):Transform3"
-      },
-      {
-       "name": "actorPose",
-       "kind": "method",
-       "signature": "(actor:SimActor, part:Int):Transform3"
-      },
-      {
-       "name": "bodyState",
-       "kind": "method",
-       "signature": "(body:nksim_body):BodyState"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
-     "name": "SimInertialProperties",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimInertialProperties.hx",
-     "doc": "Local centre in metres and centroidal row-major inertia in kg m².",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(centerOfMass:Array<Float>, inertiaTensor:Array<Float>)"
-      }
-     ]
-    },
-    {
-     "name": "SimJointOptions",
-     "kind": "typedef",
-     "file": "sim/sim/sim_core/bindings/src/SimJointOptions.hx",
-     "fields": [
-      {
-       "name": "armature",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "axisA",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "damping",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "frictionLoss",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "lowerLimit",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "maxForce",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "upperLimit",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ],
-     "doc": "Optional axis, limits, and drive parameters for `SimWorld.createJointWithOptions`."
-    },
-    {
-     "name": "SimObject",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimObject.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "One environment body owned by a session.",
-     "fields": [
-      {
-       "name": "initialConfiguration",
-       "kind": "var",
-       "signature": ":SimObjectConfiguration",
-       "final": true
-      },
-      {
-       "name": "motion",
-       "kind": "var",
-       "signature": "(default, null):MotionType"
-      },
-      {
-       "name": "shape",
-       "kind": "var",
-       "signature": "(default, null):SimShape",
-       "doc": "The collision shape the object was created with."
-      },
-      {
-       "name": "handle",
-       "kind": "var",
-       "signature": ":nksim_object",
-       "final": true
-      },
-      {
-       "name": "reconfigure",
-       "kind": "method",
-       "signature": "(motion:MotionType, shape:SimShape, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):Void",
-       "doc": "Replaces geometry and inertia while stopped, retaining native identity,\npose/twist, joints and reset pose. The description persists across reset."
-      },
-      {
-       "name": "drive",
-       "kind": "method",
-       "signature": "(pose:Transform3):Void",
-       "doc": "Moves a kinematic object for the next tick, while stopped or running."
-      },
-      {
-       "name": "teleport",
-       "kind": "method",
-       "signature": "(pose:Transform3):Void",
-       "doc": "Moves the object at rest while stopped; the pose becomes its reset pose."
-      },
-      {
-       "name": "pushForNextTick",
-       "kind": "method",
-       "signature": "(force:Array<Float>, torque:Array<Float>):Void",
-       "doc": "Push this object for the next tick only; see `SimSession.pushObject`."
-      },
-      {
-       "name": "setPoseForNextTick",
-       "kind": "method",
-       "signature": "(pose:Transform3):Void",
-       "doc": "Places a free dynamic object on the next physics tick and clears its velocity."
-      },
-      {
-       "name": "overlapsVolume",
-       "kind": "method",
-       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
-       "doc": "Whether this free dynamic body intersects an oriented volume."
-      },
-      {
-       "name": "overlapsVolumeIncludingCarried",
-       "kind": "method",
-       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
-       "doc": "Whether this dynamic body intersects an oriented volume even while carried."
-      },
-      {
-       "name": "setMass",
-       "kind": "method",
-       "signature": "(mass:Float):Void",
-       "doc": "Changes this dynamic body's inertial mass without teleporting it."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Removes the object while stopped."
-      }
-     ]
-    },
-    {
-     "name": "SimObjectConfiguration",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimObjectConfiguration.hx",
-     "doc": "Creation-time physical description, independent of later geometry changes.\nApplying it restores properties, while native pose/twist and reset poses\nremain owned by the object. Contact arrays are copied on capture.",
-     "fields": [
-      {
-       "name": "motion",
-       "kind": "var",
-       "signature": ":MotionType",
-       "final": true
-      },
-      {
-       "name": "shape",
-       "kind": "var",
-       "signature": ":SimShape",
-       "final": true
-      },
-      {
-       "name": "mass",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "restContactGroup",
-       "kind": "var",
-       "signature": ":Null<std.Int64>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(motion:MotionType, shape:SimShape, mass:Float, restContactGroup:Null<std.Int64>, surface:Null<SimContactSurface>, inertial:Null<SimInertialProperties>)"
-      },
-      {
-       "name": "restore",
-       "kind": "method",
-       "signature": "(object:SimObject):Void"
-      },
-      {
-       "name": "freeBody",
-       "kind": "method",
-       "signature": "(shape:SimShape, mass:Float, inertial:SimInertialProperties):SimObjectConfiguration",
-       "doc": "Remaining material is a free body. Retain contact response but remove\nthe assembly rest group that would otherwise filter out its supports."
-      },
-      {
-       "name": "create",
-       "kind": "method",
-       "signature": "(session:SimSession, pose:Transform3):SimObject"
-      }
-     ]
-    },
-    {
-     "name": "SimPoseNative",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimPoseNative.hx",
-     "doc": "Converts between `materia.spatial.Transform3` and the native `nksim_pose` FFI struct.",
-     "fields": [
-      {
-       "name": "toNative",
-       "kind": "method",
-       "signature": "(pose:Transform3):nksim_pose",
-       "static": true
-      },
-      {
-       "name": "writeNative",
-       "kind": "method",
-       "signature": "(pose:Transform3, value:nksim_pose):nksim_pose",
-       "static": true,
-       "doc": "Writes the pose into an existing native value, so a caller that sends poses every tick can reuse one."
-      },
-      {
-       "name": "fromNative",
-       "kind": "method",
-       "signature": "(value:nksim_pose):Transform3",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SimSession",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimSession.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "One shared simulated space around a borrowed world and scene: the fixed\nclock, stepping, realtime ticking, and the objects and actors every\nparticipant shares. Dispose it before the world and scene.",
-     "fields": [
-      {
-       "name": "fidelity",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "final": true,
-       "doc": "Concrete execution category, including Test for diagnostic dynamics."
-      },
-      {
-       "name": "modelLayers",
-       "kind": "var",
-       "signature": ":SimulationModelLayers",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(scene:Scene, world:nksim_world)"
-      },
-      {
-       "name": "acceptance",
-       "kind": "method",
-       "signature": "(name:String, minimum:SimulationFidelity):SimulationCheck",
-       "doc": "Declare the minimum semantics before evaluating an acceptance property."
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nksim_session"
-      },
-      {
-       "name": "step",
-       "kind": "method",
-       "signature": "(?ownerTimeNs:std.Int64):Float",
-       "doc": "Advances exactly one fixed tick and returns the new simulation time."
-      },
-      {
-       "name": "dueTicks",
-       "kind": "method",
-       "signature": "(elapsedNs:std.Int64, maxTicks:Int):Int",
-       "doc": "Owner-paced realtime: adds `elapsedNs` of wall time and returns how many\nfixed ticks are due, at most `maxTicks` (the excess is dropped, so a slow\nowner slows simulation time). Run each with `stepPaced`, acting on the\nsession between them."
-      },
-      {
-       "name": "stepPaced",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Like `step`, but participants see a realtime tick on the native monotonic clock."
-      },
-      {
-       "name": "addStepObserver",
-       "kind": "method",
-       "signature": "(callback:() -> Void):Int",
-       "doc": "Runs after each successful explicit step, once the shared contacts are available."
-      },
-      {
-       "name": "removeStepObserver",
-       "kind": "method",
-       "signature": "(id:Int):Void"
-      },
-      {
-       "name": "start",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "stop",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "addResetObserver",
-       "kind": "method",
-       "signature": "(callback:() -> Void):Int",
-       "doc": "Runs after a successful reset. Clock owners invalidate the preceding observation epoch."
-      },
-      {
-       "name": "removeResetObserver",
-       "kind": "method",
-       "signature": "(id:Int):Void"
-      },
-      {
-       "name": "isRunning",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "isSealed",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "stepIndex",
-       "kind": "method",
-       "signature": "():std.Int64"
-      },
-      {
-       "name": "simulationTime",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "fixedTimestep",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "beginTopologyUpdate",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Batch topology changes after stop(), preserving the shared clock and other participants."
-      },
-      {
-       "name": "endTopologyUpdate",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Ends the batch even when compiling it fails, which leaves the world as it was before the batch."
-      },
-      {
-       "name": "isUpdatingTopology",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether a batch begun here is open, so what it added is not compiled yet."
-      },
-      {
-       "name": "createObject",
-       "kind": "method",
-       "signature": "(motion:MotionType, shape:SimShape, pose:Transform3, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):SimObject"
-      },
-      {
-       "name": "reconfigureObject",
-       "kind": "method",
-       "signature": "(object:SimObject, motion:MotionType, shape:SimShape, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):Void",
-       "doc": "In-place native reconfiguration; other readers retain the same object,\nbody and node handles. Requires a stopped session outside topology edits."
-      },
-      {
-       "name": "createFixedJoint",
-       "kind": "method",
-       "signature": "(parent:SimObject, child:SimObject):SimFixedJoint",
-       "doc": "Rigidly connect objects using their creation frames; the parent retains its motion."
-      },
-      {
-       "name": "createMeasuredFixedJoint",
-       "kind": "method",
-       "signature": "(parent:SimObject, child:SimObject):SimFixedJoint",
-       "doc": "Fasten at the current measured pose while stopped, retaining physical mass and motion.\nThe session removes this runtime connection on reset."
-      },
-      {
-       "name": "excludeContactPair",
-       "kind": "method",
-       "signature": "(first:nksim_body, second:nksim_body):Void",
-       "doc": "Excludes contacts before the first tick, or during an explicit unhosted topology update."
-      },
-      {
-       "name": "excludeObjectContactPair",
-       "kind": "method",
-       "signature": "(body:nksim_body, object:SimObject):Void",
-       "doc": "Excludes a robot body from a session-owned object without exposing the object's body handle."
-      },
-      {
-       "name": "holdObject",
-       "kind": "method",
-       "signature": "(object:SimObject, carrier:nksim_body, ?offset:Transform3):Void",
-       "doc": "Drive a dynamic object from a carrier body's frame on every tick."
-      },
-      {
-       "name": "releaseObject",
-       "kind": "method",
-       "signature": "(object:SimObject):Void"
-      },
-      {
-       "name": "objectPose",
-       "kind": "method",
-       "signature": "(object:SimObject):Transform3",
-       "doc": "Read this object's measured world pose, including while stopped."
-      },
-      {
-       "name": "bodyPose",
-       "kind": "method",
-       "signature": "(body:nksim_body):Transform3",
-       "doc": "Read a carrier's measured world pose from this shared world."
-      },
-      {
-       "name": "holdObjectFromObject",
-       "kind": "method",
-       "signature": "(object:SimObject, carrier:SimObject, offset:Transform3):Void",
-       "doc": "Hold one session object from another's measured frame without exposing a body handle."
-      },
-      {
-       "name": "holdObjectOnObject",
-       "kind": "method",
-       "signature": "(object:SimObject, carrier:SimObject, offset:Transform3):Void",
-       "doc": "Retains a dynamic part relative to an explicitly identified environment object."
-      },
-      {
-       "name": "objectBody",
-       "kind": "method",
-       "signature": "(object:SimObject):nksim_body",
-       "doc": "The physics body of this session's explicitly identified environment object."
-      },
-      {
-       "name": "setObjectVelocity",
-       "kind": "method",
-       "signature": "(object:SimObject, linear:Array<Float>, angular:Array<Float>):Void",
-       "doc": "Initialises a free body's twist between ticks without changing its pose\nor reset frame. Velocities refer to the body origin, in world axes."
-      },
-      {
-       "name": "pushObject",
-       "kind": "method",
-       "signature": "(object:SimObject, force:Array<Float>, torque:Array<Float>):Void",
-       "doc": "Push a dynamic object for the next tick only: a world-frame force and torque at its centre of\nmass, in newtons and newton-metres, on top of contacts and gravity. Repeat each tick to hold a load."
-      },
-      {
-       "name": "objectCarrier",
-       "kind": "method",
-       "signature": "(object:SimObject):nksim_body",
-       "doc": "Zero means the object is free."
-      },
-      {
-       "name": "createActor",
-       "kind": "method",
-       "signature": "(shapes:Array<SimShape>, poses:Array<Transform3>):SimActor",
-       "doc": "Adds a group of kinematic parts, each starting at its pose."
-      },
-      {
-       "name": "raycast",
-       "kind": "method",
-       "signature": "(origin:Transform3, dirX:Float, dirY:Float, dirZ:Float, maxDistance:Float):Float",
-       "doc": "Distance along a unit direction to the nearest object or actor, up to maxDistance."
-      },
-      {
-       "name": "capture",
-       "kind": "method",
-       "signature": "():SimFrame",
-       "doc": "Captures a consistent view of every body after the latest tick."
-      },
-      {
-       "name": "contacts",
-       "kind": "method",
-       "signature": "():Array<SimContact>",
-       "doc": "Capture all world contacts, including workpiece/fixture pairs outside a robot's links."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool"
-      }
-     ]
-    },
-    {
-     "name": "SimShape",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimShape.hx",
-     "doc": "A collision shape for session objects; actors currently use primitives.",
-     "fields": [
-      {
-       "name": "type",
-       "kind": "var",
-       "signature": ":ShapeType",
-       "final": true
-      },
-      {
-       "name": "box",
-       "kind": "method",
-       "signature": "(halfX:Float, halfY:Float, halfZ:Float):SimShape",
-       "static": true
-      },
-      {
-       "name": "sphere",
-       "kind": "method",
-       "signature": "(radius:Float):SimShape",
-       "static": true
-      },
-      {
-       "name": "cylinder",
-       "kind": "method",
-       "signature": "(radius:Float, height:Float):SimShape",
-       "static": true,
-       "doc": "A solid cylinder along local +Z, of full height `height`."
-      },
-      {
-       "name": "plane",
-       "kind": "method",
-       "signature": "():SimShape",
-       "static": true,
-       "doc": "An infinite plane through the object's origin facing its local +Z, such\nas a ground plane; only static objects may be planes."
-      },
-      {
-       "name": "capsule",
-       "kind": "method",
-       "signature": "(radius:Float, length:Float):SimShape",
-       "static": true,
-       "doc": "A capsule along local +Z; length is between its hemisphere centres."
-      },
-      {
-       "name": "convex",
-       "kind": "method",
-       "signature": "(vertices:Array<Float>):SimShape",
-       "static": true,
-       "doc": "Hull coordinates are XYZ triples in metres, in the object's local frame."
-      },
-      {
-       "name": "convexVertices",
-       "kind": "method",
-       "signature": "():ReadonlyArray<Float>"
-      },
-      {
-       "name": "compoundConvex",
-       "kind": "method",
-       "signature": "(pieces:Array<Array<Float>>):SimShape",
-       "static": true,
-       "doc": "One body made of separate hulls; holes and concave gaps remain empty."
-      },
-      {
-       "name": "convexPieceCounts",
-       "kind": "method",
-       "signature": "():ReadonlyArray<Int>"
-      },
-      {
-       "name": "boundingRadius",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Radius of the smallest sphere about the shape's origin that encloses it (infinite for a plane)."
-      },
-      {
-       "name": "boundingHalfExtents",
-       "kind": "method",
-       "signature": "():Null<{x:Float, y:Float, z:Float}>",
-       "doc": "Half extents of a local box enclosing this finite primitive; null for an infinite plane."
-      },
-      {
-       "name": "toNative",
-       "kind": "method",
-       "signature": "():nksim_shape_desc"
-      }
-     ]
-    },
-    {
-     "name": "SimSnapshot",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimSnapshot.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Immutable simulation state captured after a fixed tick.",
-     "fields": [
-      {
-       "name": "bodyCount",
-       "kind": "method",
-       "signature": "():Int"
-      },
-      {
-       "name": "bodyAt",
-       "kind": "method",
-       "signature": "(index:Int):BodyState"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool"
-      }
-     ]
-    },
-    {
-     "name": "SimWorld",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimWorld.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Thin typed Haxeon façade over an explicitly stepped simulation world.",
-     "fields": [
-      {
-       "name": "configureIntegration",
-       "kind": "method",
-       "signature": "(substeps:Int, integrator:Int):Void",
-       "doc": "Sets drive integration requirements before stepping."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(scene:Scene, ?options:SimWorldOptions, ?nativeOwner:Ownednksim_world)"
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nksim_world"
-      },
-      {
-       "name": "createShapeBox",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Shape"
-      },
-      {
-       "name": "createShapeSphere",
-       "kind": "method",
-       "signature": "(radius:Float):Shape"
-      },
-      {
-       "name": "createShapeCapsule",
-       "kind": "method",
-       "signature": "(radius:Float, height:Float):Shape"
-      },
-      {
-       "name": "createShapePlane",
-       "kind": "method",
-       "signature": "(normalX:Float, normalY:Float, normalZ:Float, offset:Float):Shape",
-       "doc": "Creates a plane in the shape's local frame."
-      },
-      {
-       "name": "beginTopologyUpdate",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Stages body and joint additions before the first world step."
-      },
-      {
-       "name": "endTopologyUpdate",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Commits a staged topology update with one backend rebuild."
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Restores body state and the fixed-step clock to their initial values."
-      },
-      {
-       "name": "createBody",
-       "kind": "method",
-       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body"
-      },
-      {
-       "name": "createBodyWithOptions",
-       "kind": "method",
-       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape, ?options:SimBodyOptions):Body"
-      },
-      {
-       "name": "createJoint",
-       "kind": "method",
-       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3):Joint",
-       "doc": "Joint frames in the two bodies' local rest coordinates must describe\nthe same world pivot. The hinge/slide axis is body A's local +Z."
-      },
-      {
-       "name": "createJointWithOptions",
-       "kind": "method",
-       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3, ?options:SimJointOptions):Joint",
-       "doc": "Creates a joint with explicit local frames, axis in body A's frame, SI limits, and drive parameters."
-      },
-      {
-       "name": "coupleJoint",
-       "kind": "method",
-       "signature": "(leader:Joint, follower:Joint, ratio:Float, offset:Float = 0.0, stiffness:Float = 0.0, dampingRatio:Float = 0.0):Void",
-       "doc": "Couples `follower` linearly to `leader` in SI joint coordinates:\n`follower = Σ (ratio_i * leader_i + offset_i)`."
-      },
-      {
-       "name": "step",
-       "kind": "method",
-       "signature": "():StepResult"
-      },
-      {
-       "name": "snapshot",
-       "kind": "method",
-       "signature": "():SimSnapshot"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool"
-      }
-     ]
-    },
-    {
-     "name": "SimWorldOptions",
-     "kind": "typedef",
-     "file": "sim/sim/sim_core/bindings/src/SimWorldOptions.hx",
-     "fields": [
-      {
-       "name": "arenaMemoryBytes",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "fidelity",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "optional": true
-      },
-      {
-       "name": "frictionCone",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "frictionImpedanceRatio",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "gravity",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "integrator",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "lineSearchIterations",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "noslipIterations",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "physicsSubsteps",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "solverIterations",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "solverTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "timestep",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ],
-     "doc": "How a simulation world steps; unset fields keep the defaults."
-    },
-    {
-     "name": "SimulationAcceptance",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimulationAcceptance.hx",
-     "doc": "Harness boundary for a declared acceptance case. `Model` means model/data only:\nconstructing a simulation is then an error. Mixed cases may explicitly retain\nTest comparisons, but those observations never satisfy engineering minima.",
-     "fields": [
-      {
-       "name": "bindCurrentScope",
-       "kind": "method",
-       "signature": "(body:() -> Void):() -> Void",
-       "static": true,
-       "doc": "Capture the caller's boundary, restoring the worker's prior context even on failure.\nThe caller must await its work before completing the acceptance case."
-      },
-      {
-       "name": "observe",
-       "kind": "method",
-       "signature": "(actual:SimulationFidelity):Void",
-       "static": true
-      },
-      {
-       "name": "run",
-       "kind": "method",
-       "signature": "(name:String, requirement:SimulationRequirement, body:() -> Void):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SimulationCheck",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimulationCheck.hx",
-     "doc": "One acceptance assertion bound to the concrete session that produced its\nevidence. Test is diagnostic and cannot satisfy an engineering requirement.\nNumeric enum values are deliberately not compared as an accuracy ordering.",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "minimum",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "final": true
-      },
-      {
-       "name": "actual",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, minimum:SimulationFidelity, actual:SimulationFidelity)"
-      },
-      {
-       "name": "supports",
-       "kind": "method",
-       "signature": "(actual:SimulationFidelity, minimum:SimulationFidelity):Bool",
-       "static": true
-      },
-      {
-       "name": "label",
-       "kind": "method",
-       "signature": "(level:SimulationFidelity):String",
-       "static": true
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(condition:Bool, detail:String):Void"
-      },
-      {
-       "name": "result",
-       "kind": "method",
-       "signature": "():{actual:String, minimum:String, name:String}"
-      }
-     ]
-    },
-    {
-     "name": "SimulationFidelity",
-     "kind": "abstract",
-     "file": "sim/sim/sim_core/bindings/src/SimulationFidelity.hx",
-     "underlying": "Int",
-     "doc": "Simulation semantics, independent of the numerical backend. A level that\nthe backend has not implemented is rejected when the world is constructed.",
-     "fields": [
-      {
-       "name": "Physical",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "static": true,
-       "final": true,
-       "doc": "Dynamics and contacts with the model's authored drive effects."
-      },
-      {
-       "name": "Ideal",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "static": true,
-       "final": true,
-       "doc": "Rigid dynamics and contacts with ideal position sources and transmissions."
-      },
-      {
-       "name": "Kinematic",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "static": true,
-       "final": true,
-       "doc": "Exact timed-plan replay through KinematicSession, not the deterministic test backend."
-      },
-      {
-       "name": "Test",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "static": true,
-       "final": true,
-       "doc": "Diagnostic simplified dynamics, never an engineering fidelity guarantee.\nLevels are categories, not an ordered accuracy scale."
-      }
-     ]
-    },
-    {
-     "name": "SimulationModelLayers",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/SimulationModelLayers.hx",
-     "doc": "Immutable layer selection read from the session's world. Backend capabilities\nstill govern individual observations; a layer is not a sensor capability.",
-     "fields": [
-      {
-       "name": "dynamics",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "contacts",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "driveEffects",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "testDynamics",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Diagnostic dynamics, projected joints and collision proxies."
-      }
-     ]
-    },
-    {
-     "name": "SimulationRequirement",
-     "kind": "enum",
-     "file": "sim/sim/sim_core/bindings/src/SimulationRequirement.hx",
-     "doc": "Every acceptance case names its evidence contract. Model is an explicit\nsimulation-free check, never an absent or unclassified fidelity value.",
-     "fields": [
-      {
-       "name": "Model",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "AtLeast",
-       "kind": "case",
-       "signature": "(minimum:SimulationFidelity, diagnosticComparison:Bool)"
-      }
-     ]
-    },
-    {
-     "name": "StepResult",
-     "kind": "class",
-     "file": "sim/sim/sim_core/bindings/src/StepResult.hx",
-     "doc": "Result of one deterministic fixed-timestep simulation tick.",
-     "fields": [
-      {
-       "name": "stepIndex",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "simulationTime",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "physicsSubsteps",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "sceneChanges",
-       "kind": "var",
-       "signature": ":SceneChanges",
-       "final": true
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "simkit.assembly",
+   "name": "materia.sim.assembly",
    "types": [
     {
      "name": "AssemblyArticulationCompiler",
@@ -3188,7 +1277,7 @@
    ]
   },
   {
-   "name": "simkit.blueprint",
+   "name": "materia.sim.blueprint",
    "types": [
     {
      "name": "BlueprintGeometryCache",
@@ -3498,7 +1587,7 @@
    ]
   },
   {
-   "name": "simkit.blueprint.ui",
+   "name": "materia.sim.blueprint.ui",
    "types": [
     {
      "name": "AddBomItemOptions",
@@ -3833,6 +1922,13 @@
        "final": true
       },
       {
+       "name": "POPULATE_FASTENERS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "SWEEP_MOTION",
        "kind": "var",
        "signature": ":String",
@@ -3880,6 +1976,13 @@
        "signature": "(host:WorkbenchHost, blueprint:BlueprintAssemblySession, commit:Bool):Void",
        "static": true,
        "doc": "Commit or drop the in-context edit, reporting a refused commit."
+      },
+      {
+       "name": "populateFasteners",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, blueprint:BlueprintAssemblySession):Null<BlueprintFastenerPlan>",
+       "static": true,
+       "doc": "Add the screws and nuts for the assembly's aligned holes as one undo step, and log what was added."
       },
       {
        "name": "sweepMotion",
@@ -13559,7 +11662,7 @@
    ]
   },
   {
-   "name": "simkit.runtime",
+   "name": "materia.sim.runtime",
    "types": [
     {
      "name": "AssemblyRobotBuilder",
@@ -14284,7 +12387,7 @@
      "implements": [
       "Disposable"
      ],
-     "doc": "Headless scene collision world (COLLISION.md CL-D14, CL8a): a scene's collision-enabled objects,\nand an open project's assembly occurrences with their collision pieces, in one collisionkit world.\nThe world is rebuilt only when what collides changes (objects, shapes, the collision flag, the\nassembly); a moved object or a jogged joint only re-poses its body. `query` answers the pairs\ncloser than the near distance at the scene's current poses, once per scene revision.\n\nWithin an assembly, the rules are CL-D3's: occurrences of one rigid body never collide, nor do\nthe bodies on either side of a moving joint, and the assembly is an articulation whose reference\nis its as-designed state (default joint values), so parts that touch by design are allowed.\nEvery other object is a movable box (CAD parts by their collision bounds), so laying two objects\ninto each other shows.",
+     "doc": "Headless scene collision world (COLLISION.md CL-D14, CL8a): a scene's collision-enabled objects,\nand an open project's assembly occurrences with their collision pieces, in one materia-collision world.\nThe world is rebuilt only when what collides changes (objects, shapes, the collision flag, the\nassembly); a moved object or a jogged joint only re-poses its body. `query` answers the pairs\ncloser than the near distance at the scene's current poses, once per scene revision.\n\nWithin an assembly, the rules are CL-D3's: occurrences of one rigid body never collide, nor do\nthe bodies on either side of a moving joint, and the assembly is an articulation whose reference\nis its as-designed state (default joint values), so parts that touch by design are allowed.\nEvery other object is a movable box (CAD parts by their collision bounds), so laying two objects\ninto each other shows.",
      "fields": [
       {
        "name": "EDITING_CONTACT",
@@ -15357,7 +13460,7 @@
    ]
   },
   {
-   "name": "simkit.ui",
+   "name": "materia.sim.ui",
    "types": [
     {
      "name": "FidelityPanel",
@@ -16004,7 +14107,7 @@
      "name": "MachineProcessReport",
      "kind": "interface",
      "file": "sim/sim/ui/src/SimulationControlSurface.hx",
-     "doc": "Optional machine-specific process report (e.g. gear hobbing inspection) that plugs into `CncPanel`\nwithout coupling `machinekit-ui` to concrete machine packages.",
+     "doc": "Optional machine-specific process report (e.g. gear hobbing inspection) that plugs into `CncPanel`\nwithout coupling `materia-machine-ui` to concrete machine packages.",
      "fields": [
       {
        "name": "update",
@@ -16027,7 +14130,7 @@
      "implements": [
       "Observable"
      ],
-     "doc": "Runtime mission execution and progress. Project variants are managed separately.\n\n`cncJob` finds the machining job attached to a document; `machinekit-ui` supplies it, as it builds on `materia-sim-ui`.",
+     "doc": "Runtime mission execution and progress. Project variants are managed separately.\n\n`cncJob` finds the machining job attached to a document; `materia-machine-ui` supplies it, as it builds on `materia-sim-ui`.",
      "fields": [
       {
        "name": "new",
@@ -17556,6 +15659,1917 @@
        "kind": "method",
        "signature": "(registry:WorkbenchRegistry):Array<SessionProvider>",
        "static": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nativekit.sim",
+   "types": [
+    {
+     "name": "Body",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/Body.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns one body handle. The body remains bound to its scene node.",
+     "fields": [
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():nksim_body"
+      },
+      {
+       "name": "state",
+       "kind": "method",
+       "signature": "():BodyState"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "BodyState",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/BodyState.hx",
+     "doc": "Immutable copy of one simulated body's state.",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":nksim_body",
+       "final": true
+      },
+      {
+       "name": "node",
+       "kind": "var",
+       "signature": ":nkscene_node_id",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "linearVelocityX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "linearVelocityY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "linearVelocityZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angularVelocityX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angularVelocityY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angularVelocityZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sleeping",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "Joint",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/Joint.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns one simulation joint handle.",
+     "fields": [
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():nksim_joint"
+      },
+      {
+       "name": "state",
+       "kind": "method",
+       "signature": "():JointState"
+      },
+      {
+       "name": "setState",
+       "kind": "method",
+       "signature": "(position:Float, velocity:Float = 0.0):Void",
+       "doc": "Places a one-DOF joint at `position` (SI: rad or m) and `velocity` (SI: rad/s or m/s), moving downstream bodies."
+      },
+      {
+       "name": "setTargetPosition",
+       "kind": "method",
+       "signature": "(target:Float, maxForce:Float = 0.0):Void",
+       "doc": "Stages a position command for the next world step."
+      },
+      {
+       "name": "setTargetVelocity",
+       "kind": "method",
+       "signature": "(target:Float, maxForce:Float = 0.0):Void",
+       "doc": "Stages a velocity command for the next world step."
+      },
+      {
+       "name": "setTargetEffort",
+       "kind": "method",
+       "signature": "(target:Float, maxForce:Float = 0.0):Void",
+       "doc": "Stages an effort command for the next world step."
+      },
+      {
+       "name": "configureBrake",
+       "kind": "method",
+       "signature": "(holdingEffort:Float, releaseDelay:Float, applicationDelay:Float):Void",
+       "doc": "Configures passive spring-applied friction and physical contact delays, in SI units."
+      },
+      {
+       "name": "setBrakeRelease",
+       "kind": "method",
+       "signature": "(energized:Bool):Void",
+       "doc": "Writes the digital release coil; physical contact changes after its configured delay."
+      },
+      {
+       "name": "brakeReleased",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Reads the physical released contact, independently of the coil command."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "JointState",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/JointState.hx",
+     "doc": "Immutable copy of one simulated joint's state.",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":nksim_joint",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "effort",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "brakeConfigured",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "brakeReleased",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "JointTargetMode",
+     "kind": "abstract",
+     "file": "sim/sim/sim_core/bindings/src/JointTargetMode.hx",
+     "underlying": "Int",
+     "fields": [
+      {
+       "name": "Position",
+       "kind": "var",
+       "signature": ":JointTargetMode",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Velocity",
+       "kind": "var",
+       "signature": ":JointTargetMode",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Effort",
+       "kind": "var",
+       "signature": ":JointTargetMode",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Flow",
+       "kind": "var",
+       "signature": ":JointTargetMode",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "JointType",
+     "kind": "abstract",
+     "file": "sim/sim/sim_core/bindings/src/JointType.hx",
+     "underlying": "Int",
+     "fields": [
+      {
+       "name": "Fixed",
+       "kind": "var",
+       "signature": ":JointType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Revolute",
+       "kind": "var",
+       "signature": ":JointType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Prismatic",
+       "kind": "var",
+       "signature": ":JointType",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "KinematicSession",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "sim/sim/sim_core/bindings/src/KinematicSession.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Geometry/scrub session over an authoritative timed-state source. No physics\nworld, device, integration substeps or contact observations are constructed.\nThe source owns its model and trajectory; a failed sample leaves the clock\nunchanged. The owner decides which sample times its geometry needs.",
+     "fields": [
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "modelLayers",
+       "kind": "var",
+       "signature": ":SimulationModelLayers",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sample:(std.Int64) -> T)"
+      },
+      {
+       "name": "acceptance",
+       "kind": "method",
+       "signature": "(name:String, minimum:SimulationFidelity):SimulationCheck",
+       "doc": "Declare the minimum semantics before evaluating an acceptance property."
+      },
+      {
+       "name": "simulationTimeNs",
+       "kind": "method",
+       "signature": "():std.Int64"
+      },
+      {
+       "name": "simulationTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "seek",
+       "kind": "method",
+       "signature": "(time:std.Int64):T"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "MotionType",
+     "kind": "abstract",
+     "file": "sim/sim/sim_core/bindings/src/MotionType.hx",
+     "underlying": "Int",
+     "fields": [
+      {
+       "name": "Static",
+       "kind": "var",
+       "signature": ":MotionType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Kinematic",
+       "kind": "var",
+       "signature": ":MotionType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Dynamic",
+       "kind": "var",
+       "signature": ":MotionType",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "MujocoSimWorld",
+     "kind": "class",
+     "file": "sim/sim/sim_mujoco/bindings/src/MujocoSimWorld.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Creates the engine-neutral simulation façade with the MuJoCo backend.",
+     "fields": [
+      {
+       "name": "velocityResponseRate",
+       "kind": "method",
+       "signature": "():Float",
+       "static": true,
+       "doc": "Unloaded velocity-mode response rate; force limits and contacts may reduce tracking."
+      },
+      {
+       "name": "configureIntegration",
+       "kind": "method",
+       "signature": "(substeps:Int, integrator:Int):Void"
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(scene:Scene, ?options:SimWorldOptions):MujocoSimWorld",
+       "static": true
+      },
+      {
+       "name": "asSimWorld",
+       "kind": "method",
+       "signature": "():SimWorld"
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():nksim_world"
+      },
+      {
+       "name": "beginTopologyUpdate",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "endTopologyUpdate",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "createShapeBox",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Shape"
+      },
+      {
+       "name": "createShapeSphere",
+       "kind": "method",
+       "signature": "(radius:Float):Shape"
+      },
+      {
+       "name": "createShapeCapsule",
+       "kind": "method",
+       "signature": "(radius:Float, height:Float):Shape"
+      },
+      {
+       "name": "createShapePlane",
+       "kind": "method",
+       "signature": "(normalX:Float, normalY:Float, normalZ:Float, offset:Float):Shape"
+      },
+      {
+       "name": "createBody",
+       "kind": "method",
+       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body"
+      },
+      {
+       "name": "createBodyWithOptions",
+       "kind": "method",
+       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape, ?options:SimBodyOptions):Body"
+      },
+      {
+       "name": "createJoint",
+       "kind": "method",
+       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3):Joint",
+       "doc": "Local rest frames must meet at the same world pivot; axis is body A's +Z."
+      },
+      {
+       "name": "createJointWithOptions",
+       "kind": "method",
+       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3, ?options:SimJointOptions):Joint"
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "():StepResult"
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():SimSnapshot"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "SceneChanges",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SceneChanges.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "The single scene transaction committed by one simulation step.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "method",
+       "signature": "():std.Int64"
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():nkscene_change_set"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "Shape",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/Shape.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns one simulation collision shape resource.",
+     "fields": [
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():nksim_shape"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "ShapeType",
+     "kind": "abstract",
+     "file": "sim/sim/sim_core/bindings/src/ShapeType.hx",
+     "underlying": "Int",
+     "fields": [
+      {
+       "name": "Box",
+       "kind": "var",
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Sphere",
+       "kind": "var",
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Capsule",
+       "kind": "var",
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Plane",
+       "kind": "var",
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Convex",
+       "kind": "var",
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Compound",
+       "kind": "var",
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Cylinder",
+       "kind": "var",
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "SimActor",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimActor.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "A group of kinematic parts a session moves along a timed trajectory. They\npush dynamic bodies in their way and nothing pushes them back.",
+     "fields": [
+      {
+       "name": "handle",
+       "kind": "var",
+       "signature": ":nksim_actor",
+       "final": true
+      },
+      {
+       "name": "partCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "pushKeyframe",
+       "kind": "method",
+       "signature": "(time:Float, poses:Array<Transform3>):Void",
+       "doc": "Every part's pose at simulation time `time`. Ticks interpolate between\nkeyframes and hold the last one; a keyframe at or before an existing\none replaces it and every later one."
+      },
+      {
+       "name": "partBody",
+       "kind": "method",
+       "signature": "(index:Int):nksim_body",
+       "doc": "The session body for a capsule or other actor part."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Removes the actor while stopped."
+      }
+     ]
+    },
+    {
+     "name": "SimBodyOptions",
+     "kind": "typedef",
+     "file": "sim/sim/sim_core/bindings/src/SimBodyOptions.hx",
+     "fields": [
+      {
+       "name": "collisionLayer",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "collisionMask",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "inertial",
+       "kind": "var",
+       "signature": ":SimInertialProperties",
+       "optional": true
+      },
+      {
+       "name": "restContactGroup",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional collision filtering and inertial overrides for `SimWorld.createBodyWithOptions`."
+    },
+    {
+     "name": "SimContact",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimContact.hx",
+     "doc": "One measured world contact, including object/object and robot/object pairs. SI units.",
+     "fields": [
+      {
+       "name": "bodyA",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "bodyB",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "wrenchValid",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "force",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "World-axis contact force acting on bodyA; negate it for bodyB (newtons)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bodyA:Int, bodyB:Int, distance:Float, active:Bool, wrenchValid:Bool, force:Array<Float>)",
+       "doc": "One measured world contact, including object/object and robot/object pairs. SI units."
+      }
+     ]
+    },
+    {
+     "name": "SimContactFilter",
+     "kind": "abstract",
+     "file": "sim/sim/sim_core/bindings/src/SimContactFilter.hx",
+     "underlying": "Int",
+     "doc": "Selects how a shape participates in simulation contacts.",
+     "fields": [
+      {
+       "name": "Layers",
+       "kind": "var",
+       "signature": ":SimContactFilter",
+       "static": true,
+       "final": true,
+       "doc": "Contacts follow the body's collision layer and mask."
+      },
+      {
+       "name": "PairsOnly",
+       "kind": "var",
+       "signature": ":SimContactFilter",
+       "static": true,
+       "final": true,
+       "doc": "Contacts occur only through explicitly declared body pairs."
+      },
+      {
+       "name": "PairsAndEnvironment",
+       "kind": "var",
+       "signature": ":SimContactFilter",
+       "static": true,
+       "final": true,
+       "doc": "Contacts use explicit pairs and include every environment body."
+      }
+     ]
+    },
+    {
+     "name": "SimContactSurface",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimContactSurface.hx",
+     "doc": "Contact response for an environment shape. Lengths are seconds and friction is dimensionless.",
+     "fields": [
+      {
+       "name": "friction",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "frictionDimensions",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "contactTimeConstant",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "contactDampingRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "contactFilter",
+       "kind": "var",
+       "signature": ":SimContactFilter",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?friction:Array<Float>, frictionDimensions:Int = 0, contactTimeConstant:Float = 0.0, contactDampingRatio:Float = 0.0, contactFilter:SimContactFilter = SimContactFilter.Layers)"
+      },
+      {
+       "name": "writeNative",
+       "kind": "method",
+       "signature": "(target:nksim_surface):Void"
+      }
+     ]
+    },
+    {
+     "name": "SimFixedJoint",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimFixedJoint.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "A removable rigid connection between two objects, owned by their session.",
+     "fields": [
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Remove the connection while stopped, before removing either object."
+      }
+     ]
+    },
+    {
+     "name": "SimFrame",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimFrame.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Immutable view of a session's bodies and clock after one tick.",
+     "fields": [
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():nksim_frame"
+      },
+      {
+       "name": "stepIndex",
+       "kind": "method",
+       "signature": "():std.Int64"
+      },
+      {
+       "name": "simulationTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "objectPose",
+       "kind": "method",
+       "signature": "(object:SimObject):Transform3"
+      },
+      {
+       "name": "actorPose",
+       "kind": "method",
+       "signature": "(actor:SimActor, part:Int):Transform3"
+      },
+      {
+       "name": "bodyState",
+       "kind": "method",
+       "signature": "(body:nksim_body):BodyState"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "SimInertialProperties",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimInertialProperties.hx",
+     "doc": "Local centre in metres and centroidal row-major inertia in kg m².",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(centerOfMass:Array<Float>, inertiaTensor:Array<Float>)"
+      }
+     ]
+    },
+    {
+     "name": "SimJointOptions",
+     "kind": "typedef",
+     "file": "sim/sim/sim_core/bindings/src/SimJointOptions.hx",
+     "fields": [
+      {
+       "name": "armature",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "axisA",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "frictionLoss",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "lowerLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxForce",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "upperLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional axis, limits, and drive parameters for `SimWorld.createJointWithOptions`."
+    },
+    {
+     "name": "SimObject",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimObject.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "One environment body owned by a session.",
+     "fields": [
+      {
+       "name": "initialConfiguration",
+       "kind": "var",
+       "signature": ":SimObjectConfiguration",
+       "final": true
+      },
+      {
+       "name": "motion",
+       "kind": "var",
+       "signature": "(default, null):MotionType"
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": "(default, null):SimShape",
+       "doc": "The collision shape the object was created with."
+      },
+      {
+       "name": "handle",
+       "kind": "var",
+       "signature": ":nksim_object",
+       "final": true
+      },
+      {
+       "name": "reconfigure",
+       "kind": "method",
+       "signature": "(motion:MotionType, shape:SimShape, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):Void",
+       "doc": "Replaces geometry and inertia while stopped, retaining native identity,\npose/twist, joints and reset pose. The description persists across reset."
+      },
+      {
+       "name": "drive",
+       "kind": "method",
+       "signature": "(pose:Transform3):Void",
+       "doc": "Moves a kinematic object for the next tick, while stopped or running."
+      },
+      {
+       "name": "teleport",
+       "kind": "method",
+       "signature": "(pose:Transform3):Void",
+       "doc": "Moves the object at rest while stopped; the pose becomes its reset pose."
+      },
+      {
+       "name": "pushForNextTick",
+       "kind": "method",
+       "signature": "(force:Array<Float>, torque:Array<Float>):Void",
+       "doc": "Push this object for the next tick only; see `SimSession.pushObject`."
+      },
+      {
+       "name": "setPoseForNextTick",
+       "kind": "method",
+       "signature": "(pose:Transform3):Void",
+       "doc": "Places a free dynamic object on the next physics tick and clears its velocity."
+      },
+      {
+       "name": "overlapsVolume",
+       "kind": "method",
+       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
+       "doc": "Whether this free dynamic body intersects an oriented volume."
+      },
+      {
+       "name": "overlapsVolumeIncludingCarried",
+       "kind": "method",
+       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
+       "doc": "Whether this dynamic body intersects an oriented volume even while carried."
+      },
+      {
+       "name": "setMass",
+       "kind": "method",
+       "signature": "(mass:Float):Void",
+       "doc": "Changes this dynamic body's inertial mass without teleporting it."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Removes the object while stopped."
+      }
+     ]
+    },
+    {
+     "name": "SimObjectConfiguration",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimObjectConfiguration.hx",
+     "doc": "Creation-time physical description, independent of later geometry changes.\nApplying it restores properties, while native pose/twist and reset poses\nremain owned by the object. Contact arrays are copied on capture.",
+     "fields": [
+      {
+       "name": "motion",
+       "kind": "var",
+       "signature": ":MotionType",
+       "final": true
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":SimShape",
+       "final": true
+      },
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "restContactGroup",
+       "kind": "var",
+       "signature": ":Null<std.Int64>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(motion:MotionType, shape:SimShape, mass:Float, restContactGroup:Null<std.Int64>, surface:Null<SimContactSurface>, inertial:Null<SimInertialProperties>)"
+      },
+      {
+       "name": "restore",
+       "kind": "method",
+       "signature": "(object:SimObject):Void"
+      },
+      {
+       "name": "freeBody",
+       "kind": "method",
+       "signature": "(shape:SimShape, mass:Float, inertial:SimInertialProperties):SimObjectConfiguration",
+       "doc": "Remaining material is a free body. Retain contact response but remove\nthe assembly rest group that would otherwise filter out its supports."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(session:SimSession, pose:Transform3):SimObject"
+      }
+     ]
+    },
+    {
+     "name": "SimPoseNative",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimPoseNative.hx",
+     "doc": "Converts between `materia.spatial.Transform3` and the native `nksim_pose` FFI struct.",
+     "fields": [
+      {
+       "name": "toNative",
+       "kind": "method",
+       "signature": "(pose:Transform3):nksim_pose",
+       "static": true
+      },
+      {
+       "name": "writeNative",
+       "kind": "method",
+       "signature": "(pose:Transform3, value:nksim_pose):nksim_pose",
+       "static": true,
+       "doc": "Writes the pose into an existing native value, so a caller that sends poses every tick can reuse one."
+      },
+      {
+       "name": "fromNative",
+       "kind": "method",
+       "signature": "(value:nksim_pose):Transform3",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SimSession",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimSession.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "One shared simulated space around a borrowed world and scene: the fixed\nclock, stepping, realtime ticking, and the objects and actors every\nparticipant shares. Dispose it before the world and scene.",
+     "fields": [
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true,
+       "doc": "Concrete execution category, including Test for diagnostic dynamics."
+      },
+      {
+       "name": "modelLayers",
+       "kind": "var",
+       "signature": ":SimulationModelLayers",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:Scene, world:nksim_world)"
+      },
+      {
+       "name": "acceptance",
+       "kind": "method",
+       "signature": "(name:String, minimum:SimulationFidelity):SimulationCheck",
+       "doc": "Declare the minimum semantics before evaluating an acceptance property."
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():nksim_session"
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(?ownerTimeNs:std.Int64):Float",
+       "doc": "Advances exactly one fixed tick and returns the new simulation time."
+      },
+      {
+       "name": "dueTicks",
+       "kind": "method",
+       "signature": "(elapsedNs:std.Int64, maxTicks:Int):Int",
+       "doc": "Owner-paced realtime: adds `elapsedNs` of wall time and returns how many\nfixed ticks are due, at most `maxTicks` (the excess is dropped, so a slow\nowner slows simulation time). Run each with `stepPaced`, acting on the\nsession between them."
+      },
+      {
+       "name": "stepPaced",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Like `step`, but participants see a realtime tick on the native monotonic clock."
+      },
+      {
+       "name": "addStepObserver",
+       "kind": "method",
+       "signature": "(callback:() -> Void):Int",
+       "doc": "Runs after each successful explicit step, once the shared contacts are available."
+      },
+      {
+       "name": "removeStepObserver",
+       "kind": "method",
+       "signature": "(id:Int):Void"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "addResetObserver",
+       "kind": "method",
+       "signature": "(callback:() -> Void):Int",
+       "doc": "Runs after a successful reset. Clock owners invalidate the preceding observation epoch."
+      },
+      {
+       "name": "removeResetObserver",
+       "kind": "method",
+       "signature": "(id:Int):Void"
+      },
+      {
+       "name": "isRunning",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isSealed",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "stepIndex",
+       "kind": "method",
+       "signature": "():std.Int64"
+      },
+      {
+       "name": "simulationTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "fixedTimestep",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "beginTopologyUpdate",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Batch topology changes after stop(), preserving the shared clock and other participants."
+      },
+      {
+       "name": "endTopologyUpdate",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Ends the batch even when compiling it fails, which leaves the world as it was before the batch."
+      },
+      {
+       "name": "isUpdatingTopology",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a batch begun here is open, so what it added is not compiled yet."
+      },
+      {
+       "name": "createObject",
+       "kind": "method",
+       "signature": "(motion:MotionType, shape:SimShape, pose:Transform3, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):SimObject"
+      },
+      {
+       "name": "reconfigureObject",
+       "kind": "method",
+       "signature": "(object:SimObject, motion:MotionType, shape:SimShape, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):Void",
+       "doc": "In-place native reconfiguration; other readers retain the same object,\nbody and node handles. Requires a stopped session outside topology edits."
+      },
+      {
+       "name": "createFixedJoint",
+       "kind": "method",
+       "signature": "(parent:SimObject, child:SimObject):SimFixedJoint",
+       "doc": "Rigidly connect objects using their creation frames; the parent retains its motion."
+      },
+      {
+       "name": "createMeasuredFixedJoint",
+       "kind": "method",
+       "signature": "(parent:SimObject, child:SimObject):SimFixedJoint",
+       "doc": "Fasten at the current measured pose while stopped, retaining physical mass and motion.\nThe session removes this runtime connection on reset."
+      },
+      {
+       "name": "excludeContactPair",
+       "kind": "method",
+       "signature": "(first:nksim_body, second:nksim_body):Void",
+       "doc": "Excludes contacts before the first tick, or during an explicit unhosted topology update."
+      },
+      {
+       "name": "excludeObjectContactPair",
+       "kind": "method",
+       "signature": "(body:nksim_body, object:SimObject):Void",
+       "doc": "Excludes a robot body from a session-owned object without exposing the object's body handle."
+      },
+      {
+       "name": "holdObject",
+       "kind": "method",
+       "signature": "(object:SimObject, carrier:nksim_body, ?offset:Transform3):Void",
+       "doc": "Drive a dynamic object from a carrier body's frame on every tick."
+      },
+      {
+       "name": "releaseObject",
+       "kind": "method",
+       "signature": "(object:SimObject):Void"
+      },
+      {
+       "name": "objectPose",
+       "kind": "method",
+       "signature": "(object:SimObject):Transform3",
+       "doc": "Read this object's measured world pose, including while stopped."
+      },
+      {
+       "name": "bodyPose",
+       "kind": "method",
+       "signature": "(body:nksim_body):Transform3",
+       "doc": "Read a carrier's measured world pose from this shared world."
+      },
+      {
+       "name": "holdObjectFromObject",
+       "kind": "method",
+       "signature": "(object:SimObject, carrier:SimObject, offset:Transform3):Void",
+       "doc": "Hold one session object from another's measured frame without exposing a body handle."
+      },
+      {
+       "name": "holdObjectOnObject",
+       "kind": "method",
+       "signature": "(object:SimObject, carrier:SimObject, offset:Transform3):Void",
+       "doc": "Retains a dynamic part relative to an explicitly identified environment object."
+      },
+      {
+       "name": "objectBody",
+       "kind": "method",
+       "signature": "(object:SimObject):nksim_body",
+       "doc": "The physics body of this session's explicitly identified environment object."
+      },
+      {
+       "name": "setObjectVelocity",
+       "kind": "method",
+       "signature": "(object:SimObject, linear:Array<Float>, angular:Array<Float>):Void",
+       "doc": "Initialises a free body's twist between ticks without changing its pose\nor reset frame. Velocities refer to the body origin, in world axes."
+      },
+      {
+       "name": "pushObject",
+       "kind": "method",
+       "signature": "(object:SimObject, force:Array<Float>, torque:Array<Float>):Void",
+       "doc": "Push a dynamic object for the next tick only: a world-frame force and torque at its centre of\nmass, in newtons and newton-metres, on top of contacts and gravity. Repeat each tick to hold a load."
+      },
+      {
+       "name": "objectCarrier",
+       "kind": "method",
+       "signature": "(object:SimObject):nksim_body",
+       "doc": "Zero means the object is free."
+      },
+      {
+       "name": "createActor",
+       "kind": "method",
+       "signature": "(shapes:Array<SimShape>, poses:Array<Transform3>):SimActor",
+       "doc": "Adds a group of kinematic parts, each starting at its pose."
+      },
+      {
+       "name": "raycast",
+       "kind": "method",
+       "signature": "(origin:Transform3, dirX:Float, dirY:Float, dirZ:Float, maxDistance:Float):Float",
+       "doc": "Distance along a unit direction to the nearest object or actor, up to maxDistance."
+      },
+      {
+       "name": "capture",
+       "kind": "method",
+       "signature": "():SimFrame",
+       "doc": "Captures a consistent view of every body after the latest tick."
+      },
+      {
+       "name": "contacts",
+       "kind": "method",
+       "signature": "():Array<SimContact>",
+       "doc": "Capture all world contacts, including workpiece/fixture pairs outside a robot's links."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "SimShape",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimShape.hx",
+     "doc": "A collision shape for session objects; actors currently use primitives.",
+     "fields": [
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":ShapeType",
+       "final": true
+      },
+      {
+       "name": "box",
+       "kind": "method",
+       "signature": "(halfX:Float, halfY:Float, halfZ:Float):SimShape",
+       "static": true
+      },
+      {
+       "name": "sphere",
+       "kind": "method",
+       "signature": "(radius:Float):SimShape",
+       "static": true
+      },
+      {
+       "name": "cylinder",
+       "kind": "method",
+       "signature": "(radius:Float, height:Float):SimShape",
+       "static": true,
+       "doc": "A solid cylinder along local +Z, of full height `height`."
+      },
+      {
+       "name": "plane",
+       "kind": "method",
+       "signature": "():SimShape",
+       "static": true,
+       "doc": "An infinite plane through the object's origin facing its local +Z, such\nas a ground plane; only static objects may be planes."
+      },
+      {
+       "name": "capsule",
+       "kind": "method",
+       "signature": "(radius:Float, length:Float):SimShape",
+       "static": true,
+       "doc": "A capsule along local +Z; length is between its hemisphere centres."
+      },
+      {
+       "name": "convex",
+       "kind": "method",
+       "signature": "(vertices:Array<Float>):SimShape",
+       "static": true,
+       "doc": "Hull coordinates are XYZ triples in metres, in the object's local frame."
+      },
+      {
+       "name": "convexVertices",
+       "kind": "method",
+       "signature": "():ReadonlyArray<Float>"
+      },
+      {
+       "name": "compoundConvex",
+       "kind": "method",
+       "signature": "(pieces:Array<Array<Float>>):SimShape",
+       "static": true,
+       "doc": "One body made of separate hulls; holes and concave gaps remain empty."
+      },
+      {
+       "name": "convexPieceCounts",
+       "kind": "method",
+       "signature": "():ReadonlyArray<Int>"
+      },
+      {
+       "name": "boundingRadius",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Radius of the smallest sphere about the shape's origin that encloses it (infinite for a plane)."
+      },
+      {
+       "name": "boundingHalfExtents",
+       "kind": "method",
+       "signature": "():Null<{x:Float, y:Float, z:Float}>",
+       "doc": "Half extents of a local box enclosing this finite primitive; null for an infinite plane."
+      },
+      {
+       "name": "toNative",
+       "kind": "method",
+       "signature": "():nksim_shape_desc"
+      }
+     ]
+    },
+    {
+     "name": "SimSnapshot",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimSnapshot.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Immutable simulation state captured after a fixed tick.",
+     "fields": [
+      {
+       "name": "bodyCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "bodyAt",
+       "kind": "method",
+       "signature": "(index:Int):BodyState"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "SimWorld",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimWorld.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Thin typed Haxeon façade over an explicitly stepped simulation world.",
+     "fields": [
+      {
+       "name": "configureIntegration",
+       "kind": "method",
+       "signature": "(substeps:Int, integrator:Int):Void",
+       "doc": "Sets drive integration requirements before stepping."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:Scene, ?options:SimWorldOptions, ?nativeOwner:Ownednksim_world)"
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():nksim_world"
+      },
+      {
+       "name": "createShapeBox",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Shape"
+      },
+      {
+       "name": "createShapeSphere",
+       "kind": "method",
+       "signature": "(radius:Float):Shape"
+      },
+      {
+       "name": "createShapeCapsule",
+       "kind": "method",
+       "signature": "(radius:Float, height:Float):Shape"
+      },
+      {
+       "name": "createShapePlane",
+       "kind": "method",
+       "signature": "(normalX:Float, normalY:Float, normalZ:Float, offset:Float):Shape",
+       "doc": "Creates a plane in the shape's local frame."
+      },
+      {
+       "name": "beginTopologyUpdate",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stages body and joint additions before the first world step."
+      },
+      {
+       "name": "endTopologyUpdate",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Commits a staged topology update with one backend rebuild."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Restores body state and the fixed-step clock to their initial values."
+      },
+      {
+       "name": "createBody",
+       "kind": "method",
+       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body"
+      },
+      {
+       "name": "createBodyWithOptions",
+       "kind": "method",
+       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape, ?options:SimBodyOptions):Body"
+      },
+      {
+       "name": "createJoint",
+       "kind": "method",
+       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3):Joint",
+       "doc": "Joint frames in the two bodies' local rest coordinates must describe\nthe same world pivot. The hinge/slide axis is body A's local +Z."
+      },
+      {
+       "name": "createJointWithOptions",
+       "kind": "method",
+       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3, ?options:SimJointOptions):Joint",
+       "doc": "Creates a joint with explicit local frames, axis in body A's frame, SI limits, and drive parameters."
+      },
+      {
+       "name": "coupleJoint",
+       "kind": "method",
+       "signature": "(leader:Joint, follower:Joint, ratio:Float, offset:Float = 0.0, stiffness:Float = 0.0, dampingRatio:Float = 0.0):Void",
+       "doc": "Couples `follower` linearly to `leader` in SI joint coordinates:\n`follower = Σ (ratio_i * leader_i + offset_i)`."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "():StepResult"
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():SimSnapshot"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "SimWorldOptions",
+     "kind": "typedef",
+     "file": "sim/sim/sim_core/bindings/src/SimWorldOptions.hx",
+     "fields": [
+      {
+       "name": "arenaMemoryBytes",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "optional": true
+      },
+      {
+       "name": "frictionCone",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "frictionImpedanceRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "gravity",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "integrator",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "lineSearchIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "noslipIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "physicsSubsteps",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "solverIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "solverTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "How a simulation world steps; unset fields keep the defaults."
+    },
+    {
+     "name": "SimulationAcceptance",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimulationAcceptance.hx",
+     "doc": "Harness boundary for a declared acceptance case. `Model` means model/data only:\nconstructing a simulation is then an error. Mixed cases may explicitly retain\nTest comparisons, but those observations never satisfy engineering minima.",
+     "fields": [
+      {
+       "name": "bindCurrentScope",
+       "kind": "method",
+       "signature": "(body:() -> Void):() -> Void",
+       "static": true,
+       "doc": "Capture the caller's boundary, restoring the worker's prior context even on failure.\nThe caller must await its work before completing the acceptance case."
+      },
+      {
+       "name": "observe",
+       "kind": "method",
+       "signature": "(actual:SimulationFidelity):Void",
+       "static": true
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(name:String, requirement:SimulationRequirement, body:() -> Void):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SimulationCheck",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimulationCheck.hx",
+     "doc": "One acceptance assertion bound to the concrete session that produced its\nevidence. Test is diagnostic and cannot satisfy an engineering requirement.\nNumeric enum values are deliberately not compared as an accuracy ordering.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "actual",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, minimum:SimulationFidelity, actual:SimulationFidelity)"
+      },
+      {
+       "name": "supports",
+       "kind": "method",
+       "signature": "(actual:SimulationFidelity, minimum:SimulationFidelity):Bool",
+       "static": true
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(level:SimulationFidelity):String",
+       "static": true
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(condition:Bool, detail:String):Void"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():{actual:String, minimum:String, name:String}"
+      }
+     ]
+    },
+    {
+     "name": "SimulationFidelity",
+     "kind": "abstract",
+     "file": "sim/sim/sim_core/bindings/src/SimulationFidelity.hx",
+     "underlying": "Int",
+     "doc": "Simulation semantics, independent of the numerical backend. A level that\nthe backend has not implemented is rejected when the world is constructed.",
+     "fields": [
+      {
+       "name": "Physical",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "static": true,
+       "final": true,
+       "doc": "Dynamics and contacts with the model's authored drive effects."
+      },
+      {
+       "name": "Ideal",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "static": true,
+       "final": true,
+       "doc": "Rigid dynamics and contacts with ideal position sources and transmissions."
+      },
+      {
+       "name": "Kinematic",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "static": true,
+       "final": true,
+       "doc": "Exact timed-plan replay through KinematicSession, not the deterministic test backend."
+      },
+      {
+       "name": "Test",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "static": true,
+       "final": true,
+       "doc": "Diagnostic simplified dynamics, never an engineering fidelity guarantee.\nLevels are categories, not an ordered accuracy scale."
+      }
+     ]
+    },
+    {
+     "name": "SimulationModelLayers",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/SimulationModelLayers.hx",
+     "doc": "Immutable layer selection read from the session's world. Backend capabilities\nstill govern individual observations; a layer is not a sensor capability.",
+     "fields": [
+      {
+       "name": "dynamics",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "contacts",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "driveEffects",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "testDynamics",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Diagnostic dynamics, projected joints and collision proxies."
+      }
+     ]
+    },
+    {
+     "name": "SimulationRequirement",
+     "kind": "enum",
+     "file": "sim/sim/sim_core/bindings/src/SimulationRequirement.hx",
+     "doc": "Every acceptance case names its evidence contract. Model is an explicit\nsimulation-free check, never an absent or unclassified fidelity value.",
+     "fields": [
+      {
+       "name": "Model",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "AtLeast",
+       "kind": "case",
+       "signature": "(minimum:SimulationFidelity, diagnosticComparison:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "StepResult",
+     "kind": "class",
+     "file": "sim/sim/sim_core/bindings/src/StepResult.hx",
+     "doc": "Result of one deterministic fixed-timestep simulation tick.",
+     "fields": [
+      {
+       "name": "stepIndex",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "simulationTime",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "physicsSubsteps",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sceneChanges",
+       "kind": "var",
+       "signature": ":SceneChanges",
+       "final": true
       }
      ]
     }

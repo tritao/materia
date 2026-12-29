@@ -1,7 +1,7 @@
-import machinekit.facets.PneumaticFacet;
-import machinekit.facets.WeldingFacet;
 import machines.testing.configurator.MachineConfiguratorHarness;
 import machines.testing.configurator.MachineConfiguratorHarness.MachineConfiguratorSpec;
+import materia.machine.facets.PneumaticFacet;
+import materia.machine.facets.WeldingFacet;
 import std.expression.Value;
 import std.test.Expect;
 import std.test.TestCase;

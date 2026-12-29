@@ -1,5 +1,5 @@
 import materia.component.ComponentRegistry;
-import machinekit.blueprints.MachineKitBlueprints;
+import materia.machine.blueprints.MachineKitBlueprints;
 import materia.sim.assembly.AssemblyArticulationCompiler;
 import materia.sim.assembly.AssemblyMjcf;
 import materia.sim.assembly.AssemblyPoseMath;

@@ -1,0 +1,7 @@
+entry = "DhGripperPreview"
+sources = ["DhGripperPreview.hx", "DhGripperJaws.hx", "DhGripperPresentation.hx", "DhCustomFingers.hx", "ManufacturingVariantChecks.hx", "DhDualToolPreview.hx", "DhExpertToolPreview.hx", "DhExpertRouteAudit.hx"]
+sourceRoots = ["."]
+dependencies = ["materia-cad", "materia-machine", "materia-machine-robotics", "materia-project", "materia-project-presentation"]
+
+[package]
+name = "materia-machine-dh-gripper-example"

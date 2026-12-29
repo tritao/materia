@@ -1,0 +1,5 @@
+entry = "MechanismBlueprintsTests"
+dependencies = ["materia-component", "materia-machine-core"]
+
+[package]
+name = "materia-machine-mechanisms-tests"

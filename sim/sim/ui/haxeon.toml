@@ -2,10 +2,10 @@ rootPackage = "materia.sim.ui"
 dependencies = [
   "app-core",
   "haxeon-ui",
-  "machinekit-process-session",
   "materia-component-extensions",
   "materia-human-sim",
   "materia-kinematics",
+  "materia-machine-process-session",
   "materia-process-session",
   "materia-project",
   "materia-project-scene",

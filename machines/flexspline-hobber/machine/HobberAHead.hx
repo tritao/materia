@@ -1,9 +1,9 @@
 import hobber.HobberSkeleton;
-import machinekit.assembly.ErobActuator;
-import machinekit.component.ComponentValues;
-import machinekit.design.DesignRequirement;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames as F;
+import materia.machine.assembly.ErobActuator;
+import materia.machine.component.ComponentValues;
+import materia.machine.design.DesignRequirement;
 
 class HobberAHead extends HobberUnit {
   public final swivel:ErobActuator;

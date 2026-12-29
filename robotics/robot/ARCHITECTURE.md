@@ -1063,7 +1063,7 @@ gravity check with configurable joint sampling, so acceleration loads and
 unsampled motion between points need separate analysis.
 
 Suction capacity is checked separately from runtime vacuum actuation.
-`cadbridge.SuctionCapacityBridge.toGrip` converts one connected MachineKit
+`materia.cadbridge.SuctionCapacityBridge.toGrip` converts one connected MachineKit
 `SuctionCup` to a flange-frame `SuctionGrip`. The cup needs an effective sealed
 area; the caller supplies a minimum vacuum guaranteed at that cup, friction
 coefficient for the actual cup and workpiece surface, and safety factor. A
@@ -1163,7 +1163,7 @@ or seat is when the skill starts, in the map frame, and the robot's place comes
 from localization. The skill reads the outcome on the vacuum sensor, as a real
 cell does, or trusts the program when the tool has no sensor.
 
-`cadbridge.EndEffectorVacuumFeedback` is a deterministic simulation producer
+`materia.cadbridge.EndEffectorVacuumFeedback` is a deterministic simulation producer
 for one suction cup with a dedicated collision piece. After each physics step,
 it reads that piece's contact distances and feeds the selected tool's pressure
 sensor adapter. `EndEffectorRuntimeBridge.addVacuumSensorToBlueprint` authors its
@@ -1180,7 +1180,7 @@ merged into another collision piece need a richer model and are rejected.
 The test uses distance rather than the contact's `active` force flag because
 MuJoCo cannot apply force between a fixed obstacle and a kinematic flange.
 
-`cadbridge.EndEffectorRuntimeBridge` builds a `ToolRuntime` from a selected
+`materia.cadbridge.EndEffectorRuntimeBridge` builds a `ToolRuntime` from a selected
 `EndEffectorSet` configuration and working frame. Each explicit control binding
 names a digital output channel and its actuator inlet in the coupled assembly;
 the bridge checks the inlet's role, service kind, and upstream supply before
@@ -1299,7 +1299,7 @@ the BIM bridges are `machinekit/cadbridge/bim` (package `cadbridge.bim`), so the
 generic CAD bridge depends on neither ProcessKit nor BimKit.
 RobotKit's core model and runtime remain independent of CAD/BIM.
 
-`cadbridge.process.FaceBridge.toWorkSurface(face, id, frameId, ?provenance,
+`materia.cadbridge.process.FaceBridge.toWorkSurface(face, id, frameId, ?provenance,
 ?surfaceFrameId, ?scale)` converts any CadKit planar `Face` into a design
 `WorkSurface`: it walks each wire's edge endpoints to preserve the authored
 connected loop, normalizes the resulting loop to counter-clockwise, and picks
@@ -1318,7 +1318,7 @@ rotation's columns `(basisU, basisV, normal)` make the surface's local +Z
 exactly the face's outward normal. `scale` converts the shape's own linear
 units into meters; CadKit itself is unit-agnostic.
 
-`cadbridge.bim.WallBridge.wallToWorkSurface(bim, wallId, id, frameId,
+`materia.cadbridge.bim.WallBridge.wallToWorkSurface(bim, wallId, id, frameId,
 ?sideNormal)` finds a `BimSchema.Wall` element's side face (the planar face
 whose normal is closest to `sideNormal`, default `+Y`) on its *cut* shape —
 `materia.bim.BimDocument.rebuildWall` already boolean-cuts a wall's body with
@@ -1328,7 +1328,7 @@ Provenance references the wall's BIM element id (`SourceKind.Design`).
 BimKit's own convention is millimeter dimensions (`materia.bim.BimSchema`
 quantities), so `WallBridge` calls `FaceBridge` with `scale = 0.001`.
 
-`cadbridge.bim.BimFrameBridge.registerHierarchy(bim, tree)` walks a BIM
+`materia.cadbridge.bim.BimFrameBridge.registerHierarchy(bim, tree)` walks a BIM
 document's spatial aggregation edges (`BimSchema.Aggregates`: project ->
 site -> building -> storey) and adds one `FrameTree3` edge per relationship,
 named `"bim:" + elementId.value`. Project/site/building objects are generic

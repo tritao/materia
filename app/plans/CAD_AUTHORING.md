@@ -20,7 +20,7 @@ must still refer to the intended geometry.
 - Materia translates gestures into commands. A timeline action, a viewport
   action and an inspector action should reach the same edit session.
 - MachineKit supplies component definitions and domain knowledge. Exercise
-  common operations with its [feature parts](../../machinekit/FEATURE_PARTS_PLAN.md).
+  common operations with its [feature parts](../../machine/FEATURE_PARTS_PLAN.md).
 
 ## 1. Edit a part in context
 

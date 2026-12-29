@@ -1,5 +1,0 @@
-rootPackage = "machinekit.foam"
-dependencies = ["machinekit-catalog", "machinekit-component", "materia-cad", "materia-project"]
-
-[package]
-name = "machinekit-foam"

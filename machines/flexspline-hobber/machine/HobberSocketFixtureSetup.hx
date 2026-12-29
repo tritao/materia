@@ -1,8 +1,8 @@
 import hobber.HobberSkeleton;
-import machinekit.component.ComponentValues;
-import machinekit.structural.MineralFoundation;
-import machinekit.structural.MineralFoundation.CastInsertPlacement;
-import machinekit.tooling.FoundationToolingAdapter;
+import materia.machine.component.ComponentValues;
+import materia.machine.structural.MineralFoundation;
+import materia.machine.structural.MineralFoundation.CastInsertPlacement;
+import materia.machine.tooling.FoundationToolingAdapter;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingPatterns;
 import materia.tooling.ToolingDocument;
@@ -167,8 +167,8 @@ class HobberSocketFixtureSetup {
       screwStock: [{
         thread: thread,
         lengths: lengths,
-        threadedLength: machinekit.standard.SocketHeadCapScrew.catalog().get(thread.designation).threadLength,
-        washerThickness: machinekit.standard.FlatWasher.metric(thread.designation).thickness,
+        threadedLength: materia.machine.standard.SocketHeadCapScrew.catalog().get(thread.designation).threadLength,
+        washerThickness: materia.machine.standard.FlatWasher.metric(thread.designation).thickness,
         driverDiameter: 14,
         driverToolDiameter: 6
       }]

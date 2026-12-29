@@ -3,18 +3,18 @@ import hobber.HobberMotorCradle;
 import hobber.HobberOutboardCarrier;
 import hobber.HobberSkeleton;
 import hobber.HobberSpindleSeat;
-import machinekit.component.ComponentValues;
-import machinekit.design.DesignRequirement;
-import machinekit.hobbing.Hob;
-import machinekit.hobbing.HobSpindle;
-import machinekit.hobbing.OutboardBearingPart;
-import machinekit.hobbing.OutboardSupport;
-import machinekit.motion.SpindleBearing;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames as F;
 import materia.gear.ConjugateRack;
 import materia.gear.GearSpec;
 import materia.gear.HobDesign;
+import materia.machine.component.ComponentValues;
+import materia.machine.design.DesignRequirement;
+import materia.machine.hobbing.Hob;
+import materia.machine.hobbing.HobSpindle;
+import materia.machine.hobbing.OutboardBearingPart;
+import materia.machine.hobbing.OutboardSupport;
+import materia.machine.motion.SpindleBearing;
 
 class HobberBSpindle extends HobberUnit {
   public final spindle:HobSpindle;
@@ -67,7 +67,7 @@ class HobberBSpindle extends HobberUnit {
     }
     fixedPart("outboardInnerSpacer", OutboardBearingPart(ComponentValues().setToken("role", "innerSpacer")),
       supportPose, "spindle/arbor");
-    fixedPart("outboardLocknut", machinekit.standard.FinePitchNut(),
+    fixedPart("outboardLocknut", materia.machine.standard.FinePitchNut(),
       F.compose(supportPose, F.translation(0, 0, OutboardSupport.PAIR_TO + OutboardSupport.SPACER_LENGTH)),
       "spindle/arbor");
     group("Ungrouped");

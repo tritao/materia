@@ -4,12 +4,12 @@ dependencies = [
   "haxeon-document",
   "haxeon-expression",
   "haxeon-schema",
-  "machinekit-core",
   "materia-cad-ir",
   "materia-component",
   "materia-component-extensions",
   "materia-drawing",
   "materia-jobs",
+  "materia-machine-core",
   "materia-project-authoring",
 ]
 

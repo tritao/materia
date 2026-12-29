@@ -177,4 +177,4 @@ Who owns what:
 - **Shallow values.** `TrajectoryState` holds plain arrays in `final` fields
   (`robotics/motion/haxe/motionkit/trajectory/TrajectoryState.hx:5-8`), and
   `RobotRuntimeBlueprint`'s arrays are edited after compilation in tests
-  (`manufacturing/machinekit/examples/machine-tending/TendingElectricGripperPhysicsChecks.hx:33`).
+  (`manufacturing/machine/examples/machine-tending/TendingElectricGripperPhysicsChecks.hx:33`).

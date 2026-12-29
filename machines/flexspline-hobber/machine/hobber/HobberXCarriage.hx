@@ -2,13 +2,13 @@ package hobber;
 
 import materia.cad.modeling.Vector;
 import materia.cad.modeling.Plane;
-import machinekit.component.BoltedFace;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ManufacturingRoute;
-import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.structural.GroundStock;
+import materia.machine.component.BoltedFace;
+import materia.machine.component.ComponentDetail;
+import materia.machine.component.ComponentType;
+import materia.machine.component.ComponentValues;
+import materia.machine.component.ManufacturingRoute;
+import materia.machine.component.BoltedFace.PinnedFace;
+import materia.machine.structural.GroundStock;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.thread.Once;
@@ -68,8 +68,8 @@ class HobberXCarriage extends HobberMadePart {
   public static inline final X_BLOCK_SOLE = 10.0;
   public static function xGuideOriginZ(skeleton:HobberSkeleton):Float return skeleton.heights().xGuideOriginZ
     - skeleton.workDatumZ;
-  public static function xGuideSpec():machinekit.motion.LinearRailProfile.LinearRailProfileSpec {
-    final spec = machinekit.motion.LinearRailSystem.catalog().get("HGH25CA");
+  public static function xGuideSpec():materia.machine.motion.LinearRailProfile.LinearRailProfileSpec {
+    final spec = materia.machine.motion.LinearRailSystem.catalog().get("HGH25CA");
     if (spec == null) throw "X guide specification unavailable";
     return spec;
   }
@@ -80,9 +80,9 @@ class HobberXCarriage extends HobberMadePart {
   /** Half the carriage width for `skeleton`: out from the outermost guide-block bolt by its edge/head wall requirement, in
    * 10 mm full-width stock increments. */
   public static function xCarriageHalfWidth(skeleton:HobberSkeleton):Float {
-    final block = machinekit.motion.LinearRailBlock.metric("HGH25CA");
-    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get(block.spec.blockMountThread);
-    final edge = machinekit.assembly.JointFasteners.requiredEdgeRadius(screw.diameter, screw.headDiameter + 2);
+    final block = materia.machine.motion.LinearRailBlock.metric("HGH25CA");
+    final screw = materia.machine.standard.SocketHeadCapScrew.catalog().get(block.spec.blockMountThread);
+    final edge = materia.machine.assembly.JointFasteners.requiredEdgeRadius(screw.diameter, screw.headDiameter + 2);
     return Math.ceil((skeleton.bedRailCentre + block.spec.blockHoleSpacingAcross / 2 + edge) / 5) * 5;
   }
   public function new(skeleton:HobberSkeleton) {
@@ -169,7 +169,7 @@ class HobberXCarriage extends HobberMadePart {
   /** Every dowel set at its recorded datum. */
   override public function pinnedFaces():Array<PinnedFace> return [for (pins in matingPins())
     pins.at(recordedDatum("pins:" + pins.id))];
-  override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles();
+  override public function holes():Array<materia.machine.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles();
   };
   override public function manufacturingRoute():Null<ManufacturingRoute> return route(skeleton);
 
@@ -192,7 +192,8 @@ class HobberXCarriage extends HobberMadePart {
    */
   override public function fasteningFaces():Array<BoltedFace> {
     final own:Array<BoltedFace> = [];
-    final block = machinekit.motion.LinearRailBlock.metric("HGH25CA", machinekit.motion.LinearRailBlock.SUPPLIER);
+    final block = materia.machine.motion.LinearRailBlock.metric("HGH25CA",
+      materia.machine.motion.LinearRailBlock.SUPPLIER);
     for (side in [-1, 1]) {
       for (row in [skeleton.xBlockFront, skeleton.xBlockRear]) {
         own.push(HobberPartGeometry.blockFaceAt(blockId(side, row), recordedDatum(blockId(side, row)), block, 20,

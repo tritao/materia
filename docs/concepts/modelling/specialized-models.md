@@ -177,9 +177,9 @@ walks into and is never pushed back.
 
 ## Open questions
 
-- **Two involute implementations.** `machinekit.transmission.SpurGear`
+- **Two involute implementations.** `materia.machine.transmission.SpurGear`
   samples its own involute flank and drops to the root on a radial step
-  (`manufacturing/machinekit/haxe/src/machinekit/transmission/SpurGear.hx:22`), while
+  (`manufacturing/machine/haxe/src/machinekit/transmission/SpurGear.hx:22`), while
   GearKit's `ToothProfile` has the analytic flank and trochoidal fillet. A
   transmission gear and a hobbed gear of the same spec do not share geometry.
 - **The HumanKit README predates the move to Haxeon.** It lists only the

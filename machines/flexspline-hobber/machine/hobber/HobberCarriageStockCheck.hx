@@ -1,6 +1,6 @@
 package hobber;
 
-import machinekit.structural.GroundStock;
+import materia.machine.structural.GroundStock;
 
 /** X carriage mounting acceptance. Stock data is assumed, not a supplier quote.
  * HIWIN HG25 ZA S1 is 85 um per 500 mm rail spacing; apply the stricter

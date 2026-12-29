@@ -9,7 +9,7 @@
 | Concept | Where | Meaning of order |
 | --- | --- | --- |
 | Part features | H [DocumentHxd](../../../../cad/src/parametric/DocumentHxon.hx) `timeline`, `moveTargets`, `toggleSource` | Partly semantic. References pull inputs forward. The last solid is the default output. |
-| Recipe assembly | H [RecipeAssembly](../../../../manufacturing/machinekit/authoring/src/RecipeAssembly.hx) `build`, [AxisDriver](../../../../manufacturing/machinekit/authoring/src/AxisDriver.hx) `ordered` | None found for poses. Blocks are read by kind, then drivers are sorted by dependency. |
+| Recipe assembly | H [RecipeAssembly](../../../../manufacturing/machine/authoring/src/RecipeAssembly.hx) `build`, [AxisDriver](../../../../manufacturing/machine/authoring/src/AxisDriver.hx) `ordered` | None found for poses. Blocks are read by kind, then drivers are sorted by dependency. |
 | Structural assembly | H [AssemblyMateSolver](../../../../cad/src/modeling/AssemblyMateSolver.hx) `setup` | Semantic by accident. With nothing grounded, the first root holds still. |
 | Undo | H [ProjectEditCoordinator](../../../../app/src/ProjectEditCoordinator.hx), [RecipeProject](../../../../app/src/RecipeProject.hx) `apply` | Chronological source snapshots. Never saved. |
 | Document variants | U `core/project/authoring/src/DocumentVariant.hx` | File order inside one variant. Unrelated overlays must agree. |
@@ -89,7 +89,7 @@ An ArchKit "assembly" is a layered build-up, so shared UI must avoid that word w
 
 ## First implementation
 
-1. Add a read-only `AssemblyRelations` class beside [AssemblyView](../../../../manufacturing/machinekit/authoring/src/AssemblyView.hx). Derive rows, consumers and transitive effects from the accepted `RecipeDocument`. Reuse `DirectedPlacement`.
+1. Add a read-only `AssemblyRelations` class beside [AssemblyView](../../../../manufacturing/machine/authoring/src/AssemblyView.hx). Derive rows, consumers and transitive effects from the accepted `RecipeDocument`. Reuse `DirectedPlacement`.
 2. Show it through `RecipeDomain`, with selection and highlighting. Make no source changes.
 3. Turn the probe into a regression test. Add fixed mates, nested links and BOM quantities to the shuffle.
 4. Add specific undo labels.

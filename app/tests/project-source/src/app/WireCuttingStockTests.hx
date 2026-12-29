@@ -1,10 +1,10 @@
 package app;
 
-import machinekit.process.foam.WireCuttingStock;
-import machinekit.process.foam.WireCuttingStock.WireStockPose;
-import machinekit.process.foam.WireGuideSample;
-import machinekit.testing.FoamCutterFixture;
-import machinekit.testing.FoamCutterHeatingFixture;
+import materia.machine.process.foam.WireCuttingStock;
+import materia.machine.process.foam.WireCuttingStock.WireStockPose;
+import materia.machine.process.foam.WireGuideSample;
+import materia.machine.testing.FoamCutterFixture;
+import materia.machine.testing.FoamCutterHeatingFixture;
 import materia.process.foam.StockSource;
 import materia.process.foam.WireCutJob;
 import materia.process.foam.WireFoamThermalModel;

@@ -1,8 +1,8 @@
 package materia.sim.runtime;
 
-import machinekit.process.preview.KinematicPreview;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
+import materia.machine.process.preview.KinematicPreview;
 import materia.process.session.AssemblyRobot;
 import materia.robot.device.DeviceBinding;
 import materia.robot.runtime.RobotRuntimeCompiler;

@@ -359,7 +359,7 @@ remain unqualified. See [FOOT_MOUNTS_REPORT.json](../checks/evidence/FOOT_MOUNTS
 
 The default C table is a bought 200 mm-face, 210 mm-height, 40 mm-bore DD
 unit seeded from the Demat RTV210-050-class purchase data in
-[STRAIN_WAVE_RESEARCH.md](../../../machinekit/STRAIN_WAVE_RESEARCH.md#suppliers-and-prices-collected-2026-10-19).
+[STRAIN_WAVE_RESEARCH.md](../../../machine/STRAIN_WAVE_RESEARCH.md#suppliers-and-prices-collected-2026-10-19).
 Its 52 kg catalogue mass is split into 44 kg fixed and 8 kg rotating envelopes
 for simulation only; the split and 0.04 kg·m² rotor inertia are assumed. The
 rotor is included in the single purchased-unit BOM line. Its internal bearing

@@ -1,5 +1,0 @@
-rootPackage = "machinekit.welding"
-dependencies = ["machinekit", "machinekit-component", "machinekit-structural", "materia-cad", "materia-project"]
-
-[package]
-name = "machinekit-welding"

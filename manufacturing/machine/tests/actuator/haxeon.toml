@@ -1,0 +1,5 @@
+entry = "ActuatorTests"
+dependencies = ["materia-machine-actuator"]
+
+[package]
+name = "materia-machine-actuator-tests"

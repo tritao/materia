@@ -121,7 +121,7 @@ class SceneViewCommands {
 
     }, Shortcut(UiKey.Escape), () -> (app.perspectiveViewport != null
       && app.perspectiveViewport.dragging())
-      || app.extensions.get(machinekit.ui.ExtrusionBrowser.HOST_KEY)?.picking == true
+      || app.extensions.get(materia.machine.ui.ExtrusionBrowser.HOST_KEY)?.picking == true
       || app.scene.hasActiveSketchEdit()));
   }
 

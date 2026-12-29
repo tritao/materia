@@ -36,7 +36,7 @@ private typedef RolledProcurementLine = {
  * `machinekit.bom` entries and JSON documents.
  *
  * Shared by Layer-5 `materia.component.commands.BlueprintAssemblyExport` (desktop app, headless CLI,
- * and MCP) and Layer-6 `machinekit.assembly.BlueprintBom` so every exporter emits byte-for-byte
+ * and MCP) and Layer-6 `materia.machine.assembly.BlueprintBom` so every exporter emits byte-for-byte
  * identical schema-v1 `machinekit.bom` JSON without pulling Layer-6 `machinekit` into lower layers.
  */
 class BlueprintBomDocument {
@@ -55,7 +55,7 @@ class BlueprintBomDocument {
     };
   }
 
-  /** Canonical `machinekit.bom-revision` SHA-256 fingerprint (matches `machinekit.component.BomRevision`). */
+  /** Canonical `machinekit.bom-revision` SHA-256 fingerprint (matches `materia.machine.component.BomRevision`). */
   public static function revisionFingerprint(key:String, generatorVersion:Int = 1):String {
     if (key == null || key == "" || generatorVersion < 1) {
       throw "Revision requires an exact key and positive generator version";
@@ -116,7 +116,7 @@ class BlueprintBomDocument {
 
   /**
    * Build the complete schema-v1 `machinekit.bom` `JsonValue` (including rolled-up `procurement`
-   * lines) matching `machinekit.assembly.BomDocument` field-for-field.
+   * lines) matching `materia.machine.assembly.BomDocument` field-for-field.
    */
   public static function toJsonDocument(machineId:String, evaluated:EvaluatedAssembly, sourceCommit:String,
       generatedAt:String):Result<{

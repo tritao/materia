@@ -16,8 +16,8 @@ class LaunchPathsTests {
     try {
       std.process.Environment.setVariable(LaunchPaths.variable, "/work/repo");
       same(LaunchPaths.invokedFrom(), "/work/repo", "the start directory comes from HAXEON_INVOKED_FROM");
-      same(LaunchPaths.resolve("manufacturing/machinekit/examples/hobber/materia.project.hxon"),
-        "/work/repo/manufacturing/machinekit/examples/hobber/materia.project.hxon",
+      same(LaunchPaths.resolve("manufacturing/machine/examples/hobber/materia.project.hxon"),
+        "/work/repo/manufacturing/machine/examples/hobber/materia.project.hxon",
         "a relative path is taken from the start directory");
       same(LaunchPaths.resolve("./a/../b/project.json"), "/work/repo/b/project.json", "dots are folded");
       same(LaunchPaths.resolve("/abs/project.json"), "/abs/project.json", "an absolute path is left alone");

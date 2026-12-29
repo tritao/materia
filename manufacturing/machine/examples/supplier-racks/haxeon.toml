@@ -1,0 +1,7 @@
+entry = "GearRackChecks"
+sourceRoots = ["."]
+outputDir = "../../../../build/sheet-router-work/rack-proposal-build"
+dependencies = ["materia-machine", "materia-project"]
+
+[package]
+name = "gear-rack-checks"

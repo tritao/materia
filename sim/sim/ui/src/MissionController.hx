@@ -31,7 +31,7 @@ typedef MissionViewState = {
 /**
  * Runtime mission execution and progress. Project variants are managed separately.
  *
- * `cncJob` finds the machining job attached to a document; `machinekit-ui` supplies it, as it builds on `materia-sim-ui`.
+ * `cncJob` finds the machining job attached to a document; `materia-machine-ui` supplies it, as it builds on `materia-sim-ui`.
  */
 class MissionController implements Observable {
   /** The robot controller whose program the views follow; null follows the first. */

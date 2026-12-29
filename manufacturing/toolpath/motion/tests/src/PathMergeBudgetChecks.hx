@@ -1,4 +1,4 @@
-import machinekit.motionbridge.MachineKitRobotCompiler;
+import materia.machine.motionbridge.MachineKitRobotCompiler;
 import materia.motion.path.GeometricPath;
 import materia.motion.path.LineSegment;
 import materia.motion.path.PathPoint;
@@ -20,7 +20,7 @@ class PathMergeBudgetChecks {
   }
   public static function fixture():ToolpathMotionBinding {
     final blueprint =
-      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 200,
+      MachineKitRobotCompiler.compileGantry(materia.machine.gantry.Gantry(materia.machine.gantry.GantrySpec(200, 200,
       200)),
       0.1,
       0.4);

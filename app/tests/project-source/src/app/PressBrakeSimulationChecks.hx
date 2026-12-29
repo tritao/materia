@@ -4,16 +4,16 @@ import PressBrake;
 import RobotKitRuntime;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import machinekit.pressbrake.planning.BendOrientation;
-import machinekit.pressbrake.planning.PressGeometry;
-import machinekit.pressbrake.planning.PressSheetPose;
-import machinekit.process.pressbrake.PressBrakeControllerPlayer;
-import machinekit.process.pressbrake.PressBrakeSessionProvider;
-import machinekit.process.pressbrake.PressCarrier;
-import machinekit.process.pressbrake.SimulatedSheet;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.sheetmetal.SheetDemoParts;
 import materia.cad.sheetmetal.process.ProcessBendRule;
+import materia.machine.pressbrake.planning.BendOrientation;
+import materia.machine.pressbrake.planning.PressGeometry;
+import materia.machine.pressbrake.planning.PressSheetPose;
+import materia.machine.process.pressbrake.PressBrakeControllerPlayer;
+import materia.machine.process.pressbrake.PressBrakeSessionProvider;
+import materia.machine.process.pressbrake.PressCarrier;
+import materia.machine.process.pressbrake.SimulatedSheet;
 import materia.process.pressbrake.PressBrakeAlarm;
 import materia.process.pressbrake.PressBrakeChannels;
 import materia.process.pressbrake.PressBrakeDevice;
@@ -28,8 +28,8 @@ import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 import std.time.Clock;
 
-@:access(machinekit.process.pressbrake.PressBrakeControllerPlayer)
-@:access(machinekit.process.pressbrake.AssemblyPressBrakeMachine)
+@:access(materia.machine.process.pressbrake.PressBrakeControllerPlayer)
+@:access(materia.machine.process.pressbrake.AssemblyPressBrakeMachine)
 @:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 class PressBrakeSimulationChecks {
   static function check(value:Bool, message:String):Void {

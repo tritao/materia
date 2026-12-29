@@ -1,0 +1,15 @@
+entry = "PrintingBenchmark"
+dependencies = [
+  "materia-cad",
+  "materia-cadbridge",
+  "materia-cam",
+  "materia-cnc",
+  "materia-machine-testing",
+  "materia-motion-robot",
+  "materia-project",
+  "materia-robot",
+  "materia-toolpath-motion",
+]
+
+[package]
+name = "printing-benchmark"

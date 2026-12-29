@@ -182,7 +182,7 @@ import app.scene.GeneratedMeshes;
 
   static function ballRace():Void {
     for (length in [105.0, 237.0, 600.0]) {
-      final screw = machinekit.motion.BallScrew(length);
+      final screw = materia.machine.motion.BallScrew(length);
       final part = screw.geometry();
       final envelope = screw.geometry(Envelope);
       final outside = part.subtract(envelope);
@@ -209,7 +209,7 @@ import app.scene.GeneratedMeshes;
         check(z >= 0.05 - 1e-7 && z <= (length - 25) / 1000 + 1e-7, "overlay excludes both journals");
       }
       part.close();
-      final exported = machinekit.assembly.AssemblyPreview.part("screw",
+      final exported = materia.machine.assembly.AssemblyPreview.part("screw",
         "Ball screw", screw.geometry(), screw.materialId);
       final saved = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode({
         lengthUnit: "mm",
@@ -263,7 +263,7 @@ import app.scene.GeneratedMeshes;
   }
 
   static function ballHardware():Void {
-    final nut = machinekit.motion.BallNut();
+    final nut = materia.machine.motion.BallNut();
     final body = nut.geometry();
     final envelope = nut.geometry(Envelope);
     final outside = body.subtract(envelope);
@@ -292,18 +292,18 @@ import app.scene.GeneratedMeshes;
     bore.close();
     body.close();
     envelope.close();
-    final screw = machinekit.motion.BallScrew(237);
+    final screw = materia.machine.motion.BallScrew(237);
     final shaft = screw.geometry();
     final hardware = screw.retainer();
     final local = hardware.geometry();
     final placed = local.translated(Vector(0,
       0,
-      machinekit.motion.BallScrewRetainer.STATION));
+      materia.machine.motion.BallScrewRetainer.STATION));
     local.close();
     var overlap = shaft.intersect(placed);
     near(overlap.volume(), 0, "retaining hardware clears shaft");
     overlap.close();
-    final support = machinekit.motion.ScrewSupportUnit.bk12().geometry();
+    final support = materia.machine.motion.ScrewSupportUnit.bk12().geometry();
     final bearing = support.translated(Vector(0,
       0,
       37.5));
@@ -314,7 +314,7 @@ import app.scene.GeneratedMeshes;
     near(screw.connector("retainer").frame.z + hardware.connector("bearingFace").frame.z,
       25,
       "retainer bears at fixed support face");
-    final pulley = machinekit.transmission.TimingPulley(HTD5M, 20, 12, 15).geometry();
+    final pulley = materia.machine.transmission.TimingPulley(HTD5M, 20, 12, 15).geometry();
     final mountedPulley = pulley.translated(Vector(0, 0, 5));
     pulley.close();
     overlap = mountedPulley.intersect(placed);

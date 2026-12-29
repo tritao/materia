@@ -1,15 +1,15 @@
 package hobber;
 
-import machinekit.component.ComponentKind;
-import machinekit.component.ComponentRegistry;
-import machinekit.component.MachineKitComponents;
+import materia.machine.component.ComponentKind;
+import materia.machine.component.ComponentRegistry;
+import materia.machine.component.MachineKitComponents;
 
 /** Application recipes keep their stable catalogue IDs while living with the machine. */
 class HobberComponents {
   public static function register(registry:ComponentRegistry):Void {
-    machinekit.cover.CoverComponents.register(registry);
-    machinekit.enclosure.EnclosureComponents.register(registry);
-    machinekit.hobbing.HobbingComponents.register(registry);
+    materia.machine.cover.CoverComponents.register(registry);
+    materia.machine.enclosure.EnclosureComponents.register(registry);
+    materia.machine.hobbing.HobbingComponents.register(registry);
     for (recipe in [
       HobberXCarriage.carriageType(),
       HobberDriveBar.barType(),

@@ -1,0 +1,12 @@
+rootPackage = "materia.machine"
+dependencies = [
+  "materia-cad",
+  "materia-cad-sheetmetal",
+  "materia-machine-catalog",
+  "materia-machine-panels",
+  "materia-material",
+  "materia-project",
+]
+
+[package]
+name = "materia-machine-component"
