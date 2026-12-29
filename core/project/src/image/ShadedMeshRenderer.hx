@@ -30,6 +30,7 @@ typedef ShadedRenderOptions = {
   final ?sectionOffsetMm:Float;
   final ?showEdges:Bool;
   final ?showAxes:Bool;
+  final ?showLabels:Bool;
   final ?background:String;
   final ?backend:String;
   final ?perspective:Bool;
@@ -70,6 +71,7 @@ typedef ShadedRenderPlan = {
   final dark:Bool;
   final showEdges:Bool;
   final showAxes:Bool;
+  final showLabels:Bool;
   final perspective:Bool;
   final showGrid:Bool;
   final cols:Int;
@@ -304,6 +306,7 @@ class ShadedMeshRenderer {
     final height = clampInt(options?.height ?? 720, 120, 4096);
     final showEdges = options?.showEdges ?? true;
     final showAxes = options?.showAxes ?? true;
+    final showLabels = options?.showLabels ?? true;
     final dark = (options?.background ?? "light").trim().toLowerCase() == "dark";
     final perspective = options?.perspective ?? false;
     final showGrid = options?.showGrid ?? false;
@@ -363,6 +366,7 @@ class ShadedMeshRenderer {
       dark: dark,
       showEdges: showEdges,
       showAxes: showAxes,
+      showLabels: showLabels,
       perspective: perspective,
       showGrid: showGrid,
       cols: grid.cols,
@@ -443,7 +447,7 @@ class ShadedMeshRenderer {
       final cam = CameraBasis(panel.label, panel.ux, panel.uy, panel.uz, panel.vx, panel.vy, panel.vz,
         panel.wx, panel.wy, panel.wz);
       final rect = PanelRect(panel.x, panel.y, panel.w, panel.h, plan.cx, plan.cy, plan.cz, 1.0);
-      drawPanelDecorations(canvas, rect, cam, secPlane, plan.showAxes);
+      drawPanelDecorations(canvas, rect, cam, secPlane, plan.showAxes, plan.showLabels);
     }
 
     drawGridDividers(canvas, plan.cols, plan.rows, plan.cellW, plan.cellH);
@@ -458,6 +462,7 @@ class ShadedMeshRenderer {
     final height = clampInt(options?.height ?? 720, 120, 4096);
     final showEdges = options?.showEdges ?? true;
     final showAxes = options?.showAxes ?? true;
+    final showLabels = options?.showLabels ?? true;
     final dark = (options?.background ?? "light").trim().toLowerCase() == "dark";
 
     final cameras = try resolveCameras(options);
@@ -502,7 +507,7 @@ class ShadedMeshRenderer {
           drawItemEdges(canvas, panel, cam, item, section, edgeColor);
         }
       }
-      drawPanelDecorations(canvas, panel, cam, section, showAxes);
+      drawPanelDecorations(canvas, panel, cam, section, showAxes, showLabels);
     }
 
     drawGridDividers(canvas, grid.cols, grid.rows, cellW, cellH);
@@ -1020,10 +1025,12 @@ class ShadedMeshRenderer {
   }
 
   static function drawPanelDecorations(canvas:RenderCanvas, panel:PanelRect, cam:CameraBasis,
-      section:Null<SectionPlane>, showAxes:Bool):Void {
-    final label = section == null ? cam.label : '${cam.label} ${section.tag}';
-    final textColor = canvas.dark ? RgbColor(220, 228, 238) : RgbColor(44, 54, 68);
-    drawText(canvas, panel.x + 10, panel.y + 8, label, textColor);
+      section:Null<SectionPlane>, showAxes:Bool, showLabels:Bool = true):Void {
+    if (showLabels) {
+      final label = section == null ? cam.label : '${cam.label} ${section.tag}';
+      final textColor = canvas.dark ? RgbColor(220, 228, 238) : RgbColor(44, 54, 68);
+      drawText(canvas, panel.x + 10, panel.y + 8, label, textColor);
+    }
 
     if (!showAxes || panel.w < 80 || panel.h < 80) return;
     final ox = panel.x + 24.0;

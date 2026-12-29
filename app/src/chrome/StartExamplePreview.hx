@@ -72,7 +72,8 @@ class StartExamplePreview {
   static function savedPicture(entry:ExampleEntry, thumbnails:DocumentThumbnails):Null<Image> {
     if (entry.variantId != null) return null;
     return switch entry.kind {
-      case Project(path) | DocumentProject(path) | DesignFile(path): thumbnails.load(RepositoryFiles.resolve(path));
+      case Project(path) | DocumentProject(path) | DesignFile(path):
+        thumbnails.load(RepositoryFiles.resolve(path), false);
       default: null;
     };
   }

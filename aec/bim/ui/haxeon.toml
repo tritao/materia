@@ -14,6 +14,7 @@ dependencies = [
   "materia-bim-geometry",
   "materia-bim-ifc",
   "materia-building",
+  "materia-building-commands",
   "materia-cabinetry",
   "materia-cad",
   "materia-cad-scene",

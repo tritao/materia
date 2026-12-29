@@ -227,6 +227,27 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     click(editor, frame, "Cancel");
     check(editor.startLoading == null && editor.startJob == null,
       "queued load can be cancelled before a worker starts");
+
+    // Headless thumbnail generation produces valid PNGs for unopened documents without a viewport.
+    final thumbDir = directory + "/headless-thumbs";
+    final headlessThumbs = app.chrome.DocumentThumbnails(directory + "/workspace.json", thumbDir);
+    headlessThumbs.registerMeshProvider(materia.bim.ui.BimThumbnailProvider.meshItemsForPath);
+    final housePath = "aec/arch/examples/house.hxon";
+    check(headlessThumbs.generateAndSave(housePath), "headless thumbnailer renders unopened building .hxon");
+    final houseThumbFile = headlessThumbs.fileFor(housePath);
+    check(houseThumbFile != null && std.fs.Files.metadata(houseThumbFile).isOk(),
+      "headless building thumbnail PNG exists on disk");
+    if (houseThumbFile != null) {
+      final png = std.fs.Files.read(houseThumbFile).unwrap();
+      check(png.length > 64 && png.get(0) == 0x89 && png.get(1) == 0x50 && png.get(2) == 0x4E && png.get(3) == 0x47,
+        "headless building thumbnail has PNG signature");
+      final w = (png.get(16) << 24) | (png.get(17) << 16) | (png.get(18) << 8) | png.get(19);
+      final h = (png.get(20) << 24) | (png.get(21) << 16) | (png.get(22) << 8) | png.get(23);
+      check(w == app.chrome.DocumentThumbnails.WIDTH && h == app.chrome.DocumentThumbnails.HEIGHT,
+        'headless thumbnail has expected dimensions (${w}x${h})');
+    }
+    headlessThumbs.close();
+
     editor.dispose();
     fonts.dispose();
   }

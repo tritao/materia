@@ -20,6 +20,22 @@ import std.bytes.Bytes;
  * `SiteDocument`s into `Array<ShadedMeshItem>` for headless GPU/CPU shaded PNG rendering.
  */
 class AecSceneRender {
+  /** Load a building `.hxon` or multi-building `Site` `.hxon` from `path` into shaded mesh items. */
+  public static function itemsForPath(path:String, includeFraming:Bool = false,
+      includeServices:Bool = false):Result<Array<ShadedMeshItem>, String> {
+    return if (AecDocumentLoader.isSiteInput(path, null)) {
+      switch AecDocumentLoader.site(path, null, null) {
+        case Ok(doc): Ok(siteToShadedItems(doc, includeFraming, includeServices));
+        case Err(err): Err(err.message);
+      }
+    } else {
+      switch AecDocumentLoader.plan(path, null, null) {
+        case Ok(plan): Ok(planToShadedItems(plan, includeFraming, includeServices));
+        case Err(err): Err(err.message);
+      }
+    };
+  }
+
   public static function planToShadedItems(plan:Plan, includeFraming:Bool = true,
       includeServices:Bool = true):Array<ShadedMeshItem> {
     final pipeRes = FramingPipeline.run(plan);

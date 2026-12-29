@@ -1,5 +1,6 @@
 package app.chrome;
 
+import app.chrome.HeadlessDocumentThumbnailer.ThumbnailMeshProvider;
 import app.viewport.EditorPerspectiveViewport;
 import app.viewport.ViewportBackground;
 import haxeon.image.ImageTypes.PixelFormat;
@@ -36,12 +37,33 @@ class DocumentThumbnails implements Observable {
   @:unobservable final files:Map<String, String> = Map();
   /** Replaced pictures a view may still draw, until the view that asks for the new one replaces it. */
   @:unobservable final replaced:Map<String, Image> = Map();
+  /** Whether `load()` queues missing thumbnails for background headless PBR generation (native only). */
+  @:unobservable public var autoGenerate:Bool = true;
+  /** Paths already queued or attempted for headless generation in this session. */
+  @:unobservable final attempted:Map<String, Bool> = Map();
+  /** Background mesh extractor + headless GPU thumbnail renderer for unopened documents. */
+  @:unobservable final thumbnailer:HeadlessDocumentThumbnailer = HeadlessDocumentThumbnailer();
   /** Changes with each saved picture, so a view that loaded one builds again. */
   var revision:Int = 0;
 
   /** `directory` overrides the cache directory; `workspacePath` places the pictures when the system names none. */
   public function new(workspacePath:String, ?directory:String) {
     this.directory = directory ?? defaultDirectory(workspacePath);
+  }
+
+  /** Register a domain-specific mesh provider (e.g. `.assembly.hxon`, building `.hxon`, `.site.hxon`). */
+  public function registerMeshProvider(provider:ThumbnailMeshProvider):Void {
+    thumbnailer.registerProvider(provider);
+  }
+
+  /** Register a wake callback invoked when background mesh extraction finishes so the UI tick polls promptly. */
+  public function setWakeCallback(callback:Null<() -> Void>):Void {
+    thumbnailer.setWakeCallback(callback);
+  }
+
+  /** Stop background thumbnail generation cleanly on shutdown. */
+  public function close():Void {
+    thumbnailer.close();
   }
 
   static function defaultDirectory(workspacePath:String):Null<String> {
@@ -96,8 +118,48 @@ class DocumentThumbnails implements Observable {
     return true;
   }
 
+  /**
+   * Synchronously generates and saves a headless PBR thumbnail for the unopened document at `path`
+   * using `HeadlessSceneRenderer` (with automatic CPU fallback). Returns whether a PNG was written.
+   */
+  public function generateAndSave(path:String):Bool {
+    final root = directory;
+    final file = fileFor(path);
+    if (root == null || file == null) return false;
+    final items = thumbnailer.extractNow(path);
+    if (items == null || items.length == 0) return false;
+    final png = thumbnailer.renderPng(items, WIDTH, HEIGHT);
+    if (png == null) return false;
+    return writeThumbnailBytes(root, file, png);
+  }
+
+  /**
+   * Renders up to `maxPerTick` completed background mesh bundles on the UI thread into cached PNGs,
+   * returning how many thumbnails were written (each increments `revision` so Start page cards refresh).
+   */
+  public function poll(maxPerTick:Int = 1):Int {
+    final root = directory;
+    if (root == null) return 0;
+    var written = 0;
+    for (ready in thumbnailer.takeReady(maxPerTick)) {
+      final png = try thumbnailer.renderPng(ready.items, WIDTH, HEIGHT) catch (_:Exception) null;
+      if (png != null && writeThumbnailBytes(root, ready.file, png)) written++;
+    }
+    return written;
+  }
+
+  function writeThumbnailBytes(root:String, file:String, encoded:Bytes):Bool {
+    FileAccess.createDirectory(root);
+    FileAccess.writeAtomic(file, encoded);
+    final old = images.get(file);
+    if (old != null) replaced.set(file, old);
+    images.remove(file);
+    revision++;
+    return true;
+  }
+
   /** The picture of the document at `path`; null without one, or without a renderer to hold it. */
-  public function load(path:String):Null<Image> {
+  public function load(path:String, generateIfMissing:Bool = true):Null<Image> {
     // Read for its dependency: the calling view builds again after the next capture.
     final _ = revision;
     final file = fileFor(path);
@@ -108,6 +170,9 @@ class DocumentThumbnails implements Observable {
       try image = Image.loadFile(file, ImageFilter.Linear) catch (_:Exception) {
         // Unreadable or corrupt cached thumbnail falls back to no image.
       }
+    } else if (generateIfMissing && autoGenerate && !attempted.exists(file)) {
+      attempted.set(file, true);
+      thumbnailer.enqueue(path, file);
     }
     images.set(file, image);
     final old = replaced.get(file);

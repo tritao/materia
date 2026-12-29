@@ -418,6 +418,12 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
       ? EditorSessionManager.defaultWorkspacePath() : workspaceFile;
     preferencesValue = AppPreferences.besideWorkspace(workspacePath, plugins.createSettingsRegistry());
     thumbnails = app.chrome.DocumentThumbnails(workspacePath);
+    thumbnails.registerMeshProvider(materia.sim.blueprint.ui.AssemblyThumbnailProvider.meshItemsForPath);
+    thumbnails.registerMeshProvider(materia.bim.ui.BimThumbnailProvider.meshItemsForPath);
+    thumbnails.setWakeCallback(() -> {
+      final events = hostContext?.events;
+      if (events != null) events.post(() -> {});
+    });
     sceneCard.attach(preferencesValue.store);
     appearance = EditorAppearance(theme ?? EditorSessionManager.savedThemeFor(preferencesValue));
     if (fonts != null) HxonCodeFont.load(fonts);
@@ -595,6 +601,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     projectUiExtension?.dispose();
     final saveError = workspaceSaves.close();
     if (saveError != null) log("Workspace save failed: " + saveError);
+    thumbnails.close();
     simulation.dispose();
     simulation.closeWorld();
     files?.dispose();

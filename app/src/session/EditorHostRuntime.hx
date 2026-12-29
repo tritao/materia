@@ -61,6 +61,7 @@ internal class EditorHostRuntime {
     SimulationSessionController.pollStop(app);
     SimulationSessionController.pollBuild(app);
     app.projectVariants.tick();
+    if (app.thumbnails.poll() > 0) app.invalidateView();
     final part = app.scene.cad.part;
     final draft = part?.featureDraft;
     if (part != null && draft != null && draft.pending) {
