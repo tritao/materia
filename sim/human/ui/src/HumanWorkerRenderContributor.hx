@@ -1,6 +1,6 @@
 package materia.human.ui;
 
-import materia.human.ui.HumanWorkerKind.WorkerSceneSurfaces;
+import app.core.ui.SceneEditSurface;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
 import app.core.ui.SceneSurface;
@@ -26,12 +26,12 @@ class HumanWorkerRenderContributor implements SceneRenderContributor {
     return scene.extensions.get(WorkerVisualStore.SCENE_KEY)?.visuals?.exists(id) == true;
 
   public function syncRender(host:SceneRenderHost):Void {
-    final workerScene = WorkerSceneSurfaces.of(host);
+    final workerScene = host as? SceneEditSurface;
     if (workerScene == null) return;
     final entries:Array<{id:String, asset:String}> = [];
     for (item in host.sceneItems()) {
       if (item.kind != HumanWorkerKind.KIND) continue;
-      final worker = workerScene.workerData(item.id);
+      final worker = HumanWorkerKind.workerData(workerScene, item.id);
       if (worker != null) entries.push({id: item.id, asset: worker.asset});
     }
     final existingStore = host.extensions.get(WorkerVisualStore.SCENE_KEY);

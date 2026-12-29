@@ -224,7 +224,7 @@ class SheetWorkflowPanel {
   public static final DOC_KEY = ExtensionKey<SheetWorkflowSession>("materia.machine.sheet-workflow",
     raw -> raw as? SheetWorkflowSession);
 
-  static function sessionOf(app:WorkbenchHost):SheetWorkflowSession
+  @:borrowed static function sessionOf(app:WorkbenchHost):SheetWorkflowSession
     return app.documentSession.extensions.getOrCreate(DOC_KEY, () -> SheetWorkflowSession());
 
   /** The dock panel: the document's cutting plan, or how to make one. */

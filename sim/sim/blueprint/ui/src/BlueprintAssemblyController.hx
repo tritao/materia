@@ -1,5 +1,7 @@
 package materia.sim.blueprint.ui;
 
+import materia.project.scene.SceneObjectData;
+import app.core.ui.SceneEditSurface;
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.cad.modeling.AssemblyState;
@@ -16,7 +18,6 @@ import materia.sim.assembly.AssemblySimModel;
 import materia.sim.blueprint.BlueprintSimulationBridge;
 import materia.sim.blueprint.BlueprintSimulationBridge.BlueprintGeometryCache;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHost;
-import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneTarget;
 import std.Disposable;
 import std.fs.Path;
 
@@ -113,7 +114,7 @@ class BlueprintAssemblyController {
       bpSession.onChanged = () -> syncBlueprintScene(host, bpSession, target);
       bpSession.onIntegrityOverlayChanged = () -> {
         if (host.session.extensions.get(BlueprintAssemblySession.DOC_KEY) == bpSession && !bpSession.closed) {
-          BlueprintScene.applySessionHighlights(target.sceneSurface, bpSession);
+          BlueprintScene.applySessionHighlights(target, bpSession);
         }
       };
     } catch (error:Exception) {
@@ -131,7 +132,7 @@ class BlueprintAssemblyController {
   }
 
   public static function syncBlueprintScene(host:BlueprintOpenHost, bpSession:BlueprintAssemblySession,
-      target:BlueprintSceneTarget):Void {
+      target:SceneEditSurface):Void {
     if (host.session.extensions.get(BlueprintAssemblySession.DOC_KEY) != bpSession || bpSession.closed) return;
     final resources = host.session.extensions.get(BlueprintSessionResources.DOC_KEY);
     if (resources == null) return;
@@ -144,14 +145,14 @@ class BlueprintAssemblyController {
       && bpSession.parameterPreviewRevision == resources.syncedParameterPreviewRevision
       && tryApplyJointPreviewTransforms(host, bpSession, target)) {
       geomCache?.recordPoseOnlySync();
-      BlueprintScene.applySessionHighlights(target.sceneSurface, bpSession);
+      BlueprintScene.applySessionHighlights(target, bpSession);
       return;
     }
 
     final livePreview = bpSession.fastPreviewActive;
     final prepared = BlueprintSimulationBridge.prepare(bpSession, ++resources.sceneRevision, geomCache,
       livePreview);
-    target.copyVisibilityOnto(prepared.records);
+    copyVisibility(target, prepared.records);
     target.replaceGeneratedGeometry(prepared.records, prepared.meshes);
     resources.syncedRevision = bpSession.revision;
     resources.syncedParameterPreviewRevision = bpSession.parameterPreviewRevision;
@@ -159,7 +160,18 @@ class BlueprintAssemblyController {
       resources.simModel = prepared.simModel;
       applyAssembly(host, prepared);
     }
-    BlueprintScene.applySessionHighlights(target.sceneSurface, bpSession);
+    BlueprintScene.applySessionHighlights(target, bpSession);
+  }
+
+  /** Keeps what the user hid in `scene` hidden in the records that replace it. */
+  static function copyVisibility(scene:SceneEditSurface, records:Array<SceneObjectData>):Void {
+    for (record in records) {
+      final previous = scene.sceneObject(record.id);
+      if (previous != null) {
+        record.visible = previous.visible;
+        record.hiddenBy = previous.hiddenBy.copy();
+      }
+    }
   }
 
   /** Gives the host the kinematic assembly of a prepared scene, or none when the blueprint has no such assembly. */
@@ -176,7 +188,7 @@ class BlueprintAssemblyController {
   }
 
   static function tryApplyJointPreviewTransforms(host:BlueprintOpenHost, bpSession:BlueprintAssemblySession,
-      target:BlueprintSceneTarget):Bool {
+      target:SceneEditSurface):Bool {
     final assembly = bpSession.assembly;
     final centers = host.assemblyLocalCenters();
     if (assembly == null || centers == null || assembly.resolved.length == 0) return false;
@@ -186,7 +198,7 @@ class BlueprintAssemblyController {
       if (bpSession.compiled(occ.id) == null) continue;
       final sceneId = BlueprintScene.objectId(occ.id);
       final center = centers.get(occ.id);
-      if (center == null || center.length != 3 || !target.hasObject(sceneId)) return false;
+      if (center == null || center.length != 3 || target.sceneObject(sceneId) == null) return false;
       final frame = BlueprintCompiler.poseToFrame(occ.pose);
       final world = AssemblyFrames.transformPoint(frame, center[0], center[1], center[2]);
       transforms.push({
@@ -198,7 +210,7 @@ class BlueprintAssemblyController {
       });
     }
     if (transforms.length == 0) return false;
-    target.setOccurrenceTransforms(transforms);
+    target.setAssemblyOccurrenceTransforms(transforms);
     return true;
   }
 

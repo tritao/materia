@@ -5,8 +5,6 @@ import materia.cad.ui.CadEditSurface;
 import materia.cad.ui.CadEditSurface.CadEditSurfaces;
 import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
-import materia.human.ui.HumanWorkerKind.WorkerSceneSurface;
-import materia.human.ui.HumanWorkerKind.WorkerSceneSurfaces;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
@@ -30,7 +28,6 @@ import std.Observable;
 typedef SceneExtrusionAdapter = materia.machine.ui.EditorExtrusionScene;
 
 typedef SceneStockAdapter = materia.machine.ui.EditorStockScene;
-typedef SceneWorkerAdapter = materia.human.ui.EditorWorkerScene;
 
 /** Puts the surfaces that workbenches and render contributors look up into `scene.extensions`. */
 class SceneSurfaceSlots {
@@ -39,7 +36,6 @@ class SceneSurfaceSlots {
     scene.extensions.set<CadEditSurface>(CadEditSurfaces.KEY, scene.cad);
     scene.extensions.set<ExtrusionSceneSurface>(ExtrusionSceneSurfaces.KEY, scene.extrusion);
     scene.extensions.set<StockSimulationSceneSurface>(StockSceneSurfaces.KEY, scene.stock);
-    scene.extensions.set<WorkerSceneSurface>(WorkerSceneSurfaces.KEY, scene.workers);
   }
 }
 

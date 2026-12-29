@@ -4,6 +4,7 @@ import app.EditorApp;
 import app.Present;
 import materia.human.sim.HumanWorkerSignals;
 import materia.human.sim.WorkforceSessionProvider;
+import materia.human.ui.HumanWorkerKind;
 import materia.sim.ui.SensorConfiguration;
 
 /** Runs the saved worker document in the application's shared SimKit session. */
@@ -152,7 +153,11 @@ class WorkerDemoTests {
     final bad = [for (item in editor.scene.records()) if (item.id == "worker-demo") item][0];
     final original = bad.worker;
     if (original == null) throw "Worker data missing";
-    editor.scene.workers.setWorkerData("worker-demo", {asset: original.asset, job: "{broken", zones: original.zones});
+    HumanWorkerKind.setWorkerData(editor.scene, "worker-demo", {
+      asset: original.asset,
+      job: "{broken",
+      zones: original.zones
+    });
     for (_ in 0...2) {
       if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session),
         editor.scene, editor.session.surfaces.simulation)) {
@@ -167,7 +172,7 @@ class WorkerDemoTests {
       snapshot.dispose();
       if (after != nodeCount) throw 'Rebuild leaked character nodes: $nodeCount -> $after';
     }
-    editor.scene.workers.setWorkerData("worker-demo", {
+    HumanWorkerKind.setWorkerData(editor.scene, "worker-demo", {
       asset: original.asset,
       job: original.job,
       zones: ["missing-zone"]
@@ -208,7 +213,7 @@ class WorkerDemoTests {
       || cleanedWorker.zones.contains("missing-zone")) {
       throw "Dangling zone remained selected";
     }
-    try editor.scene.workers.setWorkerData("worker-demo",
+    try HumanWorkerKind.setWorkerData(editor.scene, "worker-demo",
       {asset: "sim/anim/assets/props/wrench.glb", job: original.job, zones: original.zones}) catch (error:Exception)
       throw 'Bad asset edit failed: $error';
     final failedPreview = scene.snapshot();

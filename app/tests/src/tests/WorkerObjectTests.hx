@@ -6,6 +6,8 @@ import app.scene.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import materia.human.ui.HumanWorkerKind;
+import materia.human.ui.HumanWorkerRenderContributor;
 import materia.project.scene.WorkerObjectData;
 
 /** Document worker creation, inspection, persistence and undo. */
@@ -37,12 +39,12 @@ class WorkerObjectTests {
       final createdWorker = created.worker;
       check(created.kind == "human-worker", "worker has the new scene object kind");
       check(created.z == 0.0 && created.depth > 1.5, "worker stands at floor origin with measured height");
-      check(app.scene.workers.hasWorkerVisual(workerId), "worker has an idle character preview");
+      check(HumanWorkerRenderContributor.hasVisual(app.scene, workerId), "worker has an idle character preview");
       check(app.scene.document.undo(), "adding a worker can be undone with its character shown");
-      check(app.scene.object(workerId) == null && !app.scene.workers.hasWorkerVisual(workerId),
+      check(app.scene.object(workerId) == null && !HumanWorkerRenderContributor.hasVisual(app.scene, workerId),
         "undoing the add takes the worker and its character away");
       check(app.scene.document.redo() && app.scene.object(workerId) != null
-        && app.scene.workers.hasWorkerVisual(workerId),
+        && HumanWorkerRenderContributor.hasVisual(app.scene, workerId),
         "redo brings the worker and its character back");
       for (field in app.scene.properties()) {
         if (field.label == "Collision" || field.label == "Mass"
@@ -52,7 +54,7 @@ class WorkerObjectTests {
       }
       final job = '{"version":1,"loop":false,"steps":[{"action":"wait","seconds":1.0},{"action":"pick","object":"'
         + targetId + '"}]}';
-      app.scene.workers.setWorkerData(workerId, {asset: createdWorker.asset, job: job, zones: [targetId]});
+      HumanWorkerKind.setWorkerData(app.scene, workerId, {asset: createdWorker.asset, job: job, zones: [targetId]});
       final seconds = property(app.scene, "Seconds");
       switch PropertyBinding(seconds, app.scene.context()).apply(PropertyValue.Float(2.0)) {
         case Rejected(message):
@@ -64,7 +66,7 @@ class WorkerObjectTests {
       check(worker(app.scene, workerId).job.contains('"seconds":2'), "step edit updates worker job");
       check(app.scene.document.undo() && worker(app.scene, workerId).job.contains('"seconds":1'),
         "undo restores the prior step");
-      app.scene.workers.setWorkerData(workerId,
+      HumanWorkerKind.setWorkerData(app.scene, workerId,
         {
           asset: createdWorker.asset,
           job: '{"version":1,"loop":false,"steps":[{"action":"pick","object":"'
@@ -84,7 +86,7 @@ class WorkerObjectTests {
         "hand edit updates pick and place together");
       check(app.scene.document.undo() && worker(app.scene, workerId).job.contains('"hand":"right"'),
         "undo restores both paired hands");
-      app.scene.workers.setWorkerData(workerId,
+      HumanWorkerKind.setWorkerData(app.scene, workerId,
         {
           asset: createdWorker.asset,
           job: '{"version":1,"loop":false,"steps":[{"action":"pick","object":"'
@@ -130,9 +132,10 @@ class WorkerObjectTests {
       final loadedWorker = loaded.worker;
       check(loadedWorker.zones[0] == targetId && loadedWorker.job.contains('"action":"pick"'),
         "worker survives document round trip");
-      check(reopened.workers.hasWorkerVisual(workerId), "reopened worker has an idle character preview");
+      check(HumanWorkerRenderContributor.hasVisual(reopened, workerId),
+        "reopened worker has an idle character preview");
       reopened.dispose();
-      app.scene.workers.setWorkerData(workerId, {asset: createdWorker.asset, job: "broken", zones: []});
+      HumanWorkerKind.setWorkerData(app.scene, workerId, {asset: createdWorker.asset, job: "broken", zones: []});
       final malformed = EditorScene(SceneCodec.decode(SceneCodec.encode(app.scene)));
       malformed.select(workerId);
       var foundError = false;

@@ -1,6 +1,7 @@
 package app.workbench;
 
-import materia.sim.blueprint.ui.EditorBlueprintHostService;
+import materia.sim.blueprint.ui.BlueprintHostService.BlueprintHostServices;
+import materia.sim.blueprint.ui.BlueprintHostService;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import app.EditorApp;
 import app.chrome.ProjectBrowserPanel;
@@ -55,7 +56,8 @@ class EditorHostServices {
     slots.set(HostServices.CATALOG, app.catalogBrowser);
     final documents = DocumentServices(app);
     slots.set<CadHostService>(CadHostServices.HOST, documents);
-    EditorBlueprintHostService.register(app, EditorBlueprintHostService(() -> app.session.surfaces.assemblies.blueprint,
+    slots.set<BlueprintHostService>(BlueprintHostServices.HOST,
+      BlueprintHostService(() -> app.session.surfaces.assemblies.blueprint,
       () -> app.session.surfaces.assemblies.blueprint, () -> app.session.surfaces.assemblies.variants,
       {isBlocked: () -> app.documents.blocked() || app.simState.kinematicPreview != null,
       isSimulationActive: () -> app.simulation.isActive(),

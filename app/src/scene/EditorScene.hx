@@ -4,7 +4,6 @@ import app.workbench.SceneCadAdapter;
 import app.workbench.SceneAdapters.SceneSurfaceSlots;
 import app.workbench.SceneAdapters.SceneExtrusionAdapter;
 import app.workbench.SceneAdapters.SceneStockAdapter;
-import app.workbench.SceneAdapters.SceneWorkerAdapter;
 import app.workbench.SceneAdapters.SceneSimulationAdapter;
 import materia.project.scene.WorkerObjectData;
 import app.core.editor.ObjectKindRegistry;
@@ -211,10 +210,6 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     get return stockValue ?? throw "The scene's stock surface is not built yet";
   }
   var stockValue:Null<SceneStockAdapter> = null;
-  public var workers:SceneWorkerAdapter {
-    get return workersValue ?? throw "The scene's workers surface is not built yet";
-  }
-  var workersValue:Null<SceneWorkerAdapter> = null;
   public var simulated:SceneSimulationAdapter {
     get return simulatedValue ?? throw "The scene's simulated surface is not built yet";
   }
@@ -243,7 +238,6 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     cadValue = SceneCadAdapter(this);
     extrusionValue = SceneExtrusionAdapter(this);
     stockValue = SceneStockAdapter(this);
-    workersValue = SceneWorkerAdapter(this);
     simulatedValue = SceneSimulationAdapter(this);
     SceneSurfaceSlots.register(this);
     EditorSceneRenderBridge.initialize(this, data);

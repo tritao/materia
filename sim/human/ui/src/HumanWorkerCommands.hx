@@ -1,19 +1,21 @@
 package materia.human.ui;
 
+import app.core.ui.SceneEditSurface;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
-import materia.human.ui.HumanWorkerKind.WorkerSceneSurface;
-import materia.human.ui.HumanWorkerKind.WorkerSceneSurfaces;
 
 /** Worker authoring commands registered by the simulation workbench. */
 class HumanWorkerCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
-    if (WorkerSceneSurfaces.of(host.sceneSurface) == null) return;
+    if ((host.sceneSurface as? SceneEditSurface) == null) return;
     // Asked again each time: a new document replaces the scene and keeps the commands.
-    function workerScene():Null<WorkerSceneSurface> return WorkerSceneSurfaces.of(host.sceneSurface);
+    function workerScene():Null<SceneEditSurface> return host.sceneSurface as? SceneEditSurface;
     commands.register(Command("scene.create-worker", "Add worker", () -> {
-      host.runSceneEdit("Could not add worker", () -> workerScene()?.createWorker() == true);
+      host.runSceneEdit("Could not add worker", () -> {
+        final scene = workerScene();
+        return scene != null && HumanWorkerKind.createWorker(scene);
+      });
     }, null, () -> host.canEditObjects() && workerScene()?.canCreate() == true));
     for (command in [
       "scene.worker-add-step",

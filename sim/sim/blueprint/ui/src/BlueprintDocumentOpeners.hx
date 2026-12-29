@@ -4,7 +4,7 @@ import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
 import app.core.project.HxonDocumentOpener;
-import app.core.ui.SceneSurface;
+import app.core.ui.SceneEditSurface;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.component.commands.ExtensionCatalog;
@@ -19,23 +19,6 @@ import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.scene.SceneObjectData;
 import std.document.Document;
 import std.fs.Files;
-
-/** Live scene target returned when installing a compiled blueprint assembly onto a `BlueprintOpenHost`. */
-interface BlueprintSceneTarget {
-  public var sceneSurface:SceneSurface {
-    get;
-  }
-  public function hasObject(id:String):Bool;
-  public function copyVisibilityOnto(records:Array<SceneObjectData>):Void;
-  public function replaceGeneratedGeometry(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void;
-  public function setOccurrenceTransforms(transforms:Array<{
-    id:String,
-    x:Float,
-    y:Float,
-    z:Float,
-    rotation:Array<Float>
-  }>):Void;
-}
 
 /** Parameters passed when installing a prepared blueprint assembly scene onto a `BlueprintOpenHost`. */
 typedef BlueprintSceneInstall = {
@@ -62,7 +45,7 @@ interface BlueprintOpenHost {
   public function attachOverlay(filePath:String, kind:String, ?source:String):AttachedDocumentRecord;
   /** An empty document for `installBlueprintScene`. */
   public function createBlueprintDocument():EditorDocument;
-  public function installBlueprintScene(install:BlueprintSceneInstall):BlueprintSceneTarget;
+  public function installBlueprintScene(install:BlueprintSceneInstall):SceneEditSurface;
   public function applyBlueprintAssembly(definition:Null<AssemblyDefinition>,
       state:Null<AssemblyState>,
       centers:Null<Map<String, Array<Float>>>,
