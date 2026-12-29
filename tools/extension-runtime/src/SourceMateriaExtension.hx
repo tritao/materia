@@ -2,6 +2,7 @@ package materia.extensions.runtime;
 
 import haxeon.plugins.LivePluginReloader;
 import haxeon.plugins.LivePluginReloader.LiveReloadOptions;
+import haxeon.plugins.PluginHostRouter;
 import haxeon.plugins.PluginManifest;
 import haxeon.plugins.SourcePlugin;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
@@ -9,6 +10,7 @@ import materia.component.commands.ExtensionCatalog.ExtensionCommandDomain;
 import materia.component.commands.ExtensionCatalog.ExtensionSessionAccess;
 import materia.component.commands.ExtensionCatalog.MateriaExtension;
 import materia.component.extensions.ExtensionManifest;
+import materia.extensions.runtime.SourceExtensionHost.SourceExtensionInstanceHost;
 import std.Disposable;
 import std.Exception;
 import std.collections.ReadonlyArray;
@@ -36,8 +38,9 @@ struct SourceExtensionCommandSpec {
 /**
  * A runtime-compiled, live-reloading `.hx` implementation of `MateriaExtension` backed by `haxeon-plugins`.
  *
- * Accepts either a declarative `PluginManifest` (`plugin.json`) or a standalone `.hx` file (`fromFile`).
- * Supports synchronous `refresh()` as well as debounced background hot-reload via `update(now)`.
+ * Accepts a declarative `PluginManifest` (`plugin.toml`, `[plugin]` in `haxeon.toml`, or standalone `.hx` via `fromFile`).
+ * Routes all host callbacks strictly through a per-instance `PluginHostRouter` token (no global ambient state) and
+ * optionally exposes built-in `McpSession` commands via `setHostServices(...)`.
  */
 class SourceMateriaExtension implements MateriaExtension implements Disposable {
   /** Declarative plugin manifest describing this extension's sources and metadata. */
@@ -45,12 +48,13 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
 
   final plugin:SourcePlugin;
   final reloader:LivePluginReloader;
+  final instanceHost:SourceExtensionInstanceHost;
+  final hostToken:String;
   final extensionIdValue:String;
   final extensionManifest:ExtensionManifest;
   final domainName:String;
   final commandSpecs:Array<SourceExtensionCommandSpec>;
   final logEntries:Array<String> = [];
-  var sessionAccess:Null<ExtensionSessionAccess> = null;
   var disposed:Bool = false;
 
   /** Compiles and loads the extension described by `manifest`. */
@@ -60,31 +64,40 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
       ?reloadOptions:LiveReloadOptions) {
     pluginManifest = manifest;
     SourceExtensionHost.acquire();
+    final host = SourceExtensionInstanceHost(manifest.id, logEntries);
+    final token = SourceExtensionHost.register(host);
     var loaded:Null<SourcePlugin> = null;
     try {
       loaded = SourcePlugin.fromManifest(manifest,
-        [{path: SourceExtensionHost.SDK_PATH, content: SourceExtensionHost.SDK_SOURCE}], null, stdlibPath, livePatching,
-        true);
+        [{path: SourceExtensionHost.SDK_PATH, content: SourceExtensionHost.generateSdkSource()}], null, stdlibPath,
+        livePatching, true, token);
     } catch (error:Exception) {
+      SourceExtensionHost.unregister(token);
       SourceExtensionHost.release();
       throw error;
     }
     plugin = loaded;
     reloader = LivePluginReloader(loaded, reloadOptions ?? {threadName: "materia.ext.build"});
-    final resolvedId = callOptionalString(loaded, manifest.id, logEntries, "extensionId") ?? manifest.id;
+    final resolvedId = callOptionalString(loaded, "extensionId") ?? manifest.id;
     extensionIdValue = resolvedId;
-    final version = callOptionalString(loaded, resolvedId, logEntries, "extensionVersion") ?? manifest.version;
-    final displayName = callOptionalString(loaded, resolvedId, logEntries, "extensionDisplayName")
-      ?? manifest.displayName;
-    final dependsOn = resolveDependencies(manifest.dependsOn,
-      callOptionalString(loaded, resolvedId, logEntries, "extensionDependsOn"));
+    if (resolvedId != manifest.id) {
+      final rebound = SourceExtensionInstanceHost(resolvedId, logEntries);
+      PluginHostRouter.updateToken(token, (m, p) -> rebound.dispatch(m, p));
+      instanceHost = rebound;
+    } else {
+      instanceHost = host;
+    }
+    hostToken = token;
+    final version = callOptionalString(loaded, "extensionVersion") ?? manifest.version;
+    final displayName = callOptionalString(loaded, "extensionDisplayName") ?? manifest.displayName;
+    final dependsOn = resolveDependencies(manifest.dependsOn, callOptionalString(loaded, "extensionDependsOn"));
     extensionManifest = ExtensionManifest(resolvedId, version, displayName, dependsOn);
-    final rawDomain = callOptionalString(loaded, resolvedId, logEntries, "commandDomain");
+    final rawDomain = callOptionalString(loaded, "commandDomain");
     domainName = rawDomain != null && !rawDomain.trim().isEmpty() ? rawDomain.trim() : resolvedId;
-    commandSpecs = parseCommands(callOptionalString(loaded, resolvedId, logEntries, "commands"));
+    commandSpecs = parseCommands(callOptionalString(loaded, "commands"));
   }
 
-  /** Convenience factory for a single standalone `.hx` extension file without a `plugin.json`. */
+  /** Convenience factory for a single standalone `.hx` extension file without a `plugin.toml`. */
   public static function fromFile(sourcePath:Path,
       ?stdlibPath:String,
       livePatching:Bool = true):SourceMateriaExtension {
@@ -107,15 +120,19 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
   }
 
   public function sessionCommandDomains(access:ExtensionSessionAccess):Array<ExtensionCommandDomain> {
-    sessionAccess = access;
+    instanceHost.session = access;
     return [];
+  }
+
+  /** Exposes built-in host `ServiceMethodInfo` entries (e.g. `McpSession` commands) to `ExtensionHost.callService(...)`. */
+  public function setHostServices(methods:ReadonlyArray<ServiceMethodInfo>):Void {
+    instanceHost.hostServices = methods;
   }
 
   /** Polls file timestamps and drives debounced background hot-reload at monotonic time `now` (in seconds). */
   public function update(now:Float):Bool {
     if (disposed) return false;
-    return SourceExtensionHost.withContext(extensionIdValue, "{}", logEntries, sessionAccess,
-      () -> reloader.update(now));
+    return reloader.update(now);
   }
 
   /** Requests an asynchronous background recompile of this extension. */
@@ -127,7 +144,7 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
   /** Synchronously re-reads source files and live-patches or reloads the extension in place. */
   public function refresh():Result<RefreshOutcome, String> {
     if (disposed) return Err("SourceMateriaExtension has been disposed");
-    return SourceExtensionHost.withContext(extensionIdValue, "{}", logEntries, sessionAccess, () -> plugin.refresh());
+    return plugin.refresh();
   }
 
   /** Invokes exported command `commandName` directly with JSON arguments `input`. */
@@ -147,11 +164,13 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
   /** Messages logged by this extension via `materia.ExtensionHost.log(...)`. */
   public function logs():ReadonlyArray<String> return logEntries;
 
-  /** Disposes the reloader and loaded plugin module and releases the host bridge owner. */
+  /** Disposes the reloader and loaded plugin module, retiring its router token and releasing the bridge owner. */
   public function dispose():Void {
     if (disposed) return;
     disposed = true;
-    sessionAccess = null;
+    instanceHost.session = null;
+    instanceHost.hostServices = [];
+    SourceExtensionHost.unregister(hostToken);
     reloader.dispose();
     plugin.dispose();
     SourceExtensionHost.release();
@@ -178,10 +197,11 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
 
   function invokeSpec(spec:SourceExtensionCommandSpec, input:JsonValue):Result<JsonValue, DispatchError> {
     if (disposed) return Err(HandlerError("Extension has been disposed"));
-    final encoded = Json.print(input);
+    final prevInput = instanceHost.currentInputJson;
+    instanceHost.currentInputJson = Json.print(input);
+    defer instanceHost.currentInputJson = prevInput;
     try {
-      final raw = SourceExtensionHost.withContext(extensionIdValue, encoded, logEntries, sessionAccess,
-        () -> plugin.callString(spec.handler) ?? "");
+      final raw = plugin.callString(spec.handler) ?? "";
       if (raw.startsWith("error:")) {
         return Err(HandlerError(raw.removePrefix("error:")));
       }
@@ -194,12 +214,9 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
     }
   }
 
-  static function callOptionalString(loaded:SourcePlugin,
-      extId:String,
-      logs:Array<String>,
-      name:String):Null<String> {
+  static function callOptionalString(loaded:SourcePlugin, name:String):Null<String> {
     if (loaded.findFunctionId(name) == null) return null;
-    return SourceExtensionHost.withContext(extId, "{}", logs, null, () -> loaded.callString(name));
+    return loaded.callString(name);
   }
 
   static function resolveDependencies(manifestDeps:ReadonlyArray<String>, exportedRaw:Null<String>):Array<String> {

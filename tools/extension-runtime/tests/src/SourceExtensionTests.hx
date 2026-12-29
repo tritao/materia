@@ -1,5 +1,3 @@
-package materia.extensions.runtime.tests;
-
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
 import materia.component.commands.ExtensionCatalog;
 import materia.extensions.runtime.SourceExtensionLoader;
@@ -8,39 +6,73 @@ import std.fs.Files;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
+import std.rpc.ServiceDispatch;
 import std.test.Expect;
 
-@:test function loadManifestOrderedExtensionsHotPatchAndStatefulReload():Void {
+@:service
+interface MockSessionCommands {
+  /** Simulates a built-in Materia MCP command callable by extensions via `ExtensionHost.callService`. */
+  @:readOnly
+  function hostPing(label:String):Result<String, String>;
+}
+
+private class MockSessionCommandsImpl implements MockSessionCommands {
+  public function new() {}
+
+  public function hostPing(label:String):Result<String, String> return Ok('pong:$label');
+}
+
+@:test function loadTomlManifestExtensionsTokenIsolationHostServicesAndReload():Void {
   final dir = Files.workingDirectory().join("tools/extension-runtime/tests/build/tmp-ext");
   _ = Files.removeTree(dir);
   _ = Files.createDirectory(dir);
 
-  // Manifest-backed extension A depends on manifest-backed extension B.
+  // Manifest-backed extension A (`plugin.toml`) depends on extension B (`haxeon.toml` with `[plugin]`).
   final dirA = dir.join("a-dependent");
   final dirB = dir.join("b-base");
   _ = Files.createDirectory(dirA);
   _ = Files.createDirectory(dirB);
-  _ = Files.writeText(dirA.join("plugin.json"),
-    '{"id":"user.dependent","version":"1.0.0","apiVersion":1,"displayName":"Dependent Ext","source":"DepExt.hx","dependsOn":["user.demo"]}');
-  _ = Files.writeText(dirA.join("DepExt.hx"), "function main():Void {}\n");
+  _ = Files.writeText(dirA.join("plugin.toml"), [
+    'id = "user.dependent"',
+    'version = "1.0.0"',
+    'apiVersion = 1',
+    'displayName = "Dependent Ext"',
+    'source = "DepExt.hx"',
+    'dependsOn = ["user.demo"]',
+  ].join("\n"));
+  _ = Files.writeText(dirA.join("DepExt.hx"), [
+    "import materia.ExtensionHost;",
+    'function commandDomain():String return "dep";',
+    'function commands():String return \'[{"name":"dep.whoami","handler":"whoami"}]\';',
+    'function whoami():String return \'{"id":"\' + ExtensionHost.extensionId() + \'"}\';',
+    "function main():Void {}",
+  ].join("\n"));
 
-  _ = Files.writeText(dirB.join("plugin.json"),
-    '{"id":"user.demo","version":"1.2.0","apiVersion":1,"displayName":"Demo Extension","source":"DemoExtension.hx"}');
+  _ = Files.writeText(dirB.join("haxeon.toml"), [
+    "[package]",
+    'name = "user.demo"',
+    'version = "1.2.0"',
+    "[plugin]",
+    "apiVersion = 1",
+    'displayName = "Demo Extension"',
+    'source = "DemoExtension.hx"',
+  ].join("\n"));
   final sourcePath = dirB.join("DemoExtension.hx");
   final v1 = [
     "import materia.ExtensionHost;",
     "class ExtState {",
     "  public static var counter:Int = 0;",
     "}",
-    "function commandDomain():String return \"demo\";",
-    "function commands():String return '[{\"name\":\"demo.bump\",\"doc\":\"Increment counter\",\"handler\":\"bump\"}]';",
+    'function commandDomain():String return "demo";',
+    'function commands():String return \'[{"name":"demo.bump","doc":"Increment counter","handler":"bump"}]\';',
     "function stateVersion():Int return 1;",
-    "function saveState():String return \"\" + ExtState.counter;",
+    'function saveState():String return "" + ExtState.counter;',
     "function restoreState(s:String):Void { ExtState.counter = switch Int.parse(s) { case Ok(v): v; case Err(_): 0; }; }",
     "function bump():String {",
     "  ExtState.counter += 1;",
-    "  ExtensionHost.log(\"bumped:\" + ExtState.counter);",
-    "  return '{\"count\":' + ExtState.counter + ',\"id\":\"' + ExtensionHost.extensionId() + '\"}';",
+    '  _ = ExtensionHost.log("bumped:" + ExtState.counter);',
+    '  final hostReply = ExtensionHost.callService("hostPing", \'{"label":"cad"}\');',
+    '  return \'{"count":\' + ExtState.counter + \',"id":"\' + ExtensionHost.extensionId() + \'","host":\' + hostReply + \'}\';',
     "}",
     "function main():Void {}",
   ].join("\n");
@@ -60,15 +92,18 @@ import std.test.Expect;
   Expect.equal(loaded[0].id(), "user.demo");
   Expect.equal(loaded[1].id(), "user.dependent");
   final ext:SourceMateriaExtension = loaded[0];
+  final depExt:SourceMateriaExtension = loaded[1];
   Expect.equal(ext.manifest().version, "1.2.0");
   Expect.equal(ext.manifest().displayName, "Demo Extension");
+
+  // Attach host ServiceMethodInfo entries (same mechanism McpSession uses).
+  ext.setHostServices(ServiceDispatch.of<MockSessionCommands>(MockSessionCommandsImpl()));
 
   final catalog = SourceExtensionLoader.registerInto(ExtensionCatalog.empty(), loaded);
   Expect.equal(catalog.has("user.demo"), true);
   Expect.equal(catalog.has("user.dependent"), true);
   final domains = catalog.commandDomains();
-  Expect.equal(domains.length, 1);
-  Expect.equal(domains[0].name, "demo");
+  Expect.equal(domains.length, 2);
   final methods = domains[0].build();
   Expect.equal(methods.length, 1);
   Expect.equal(methods[0].name, "demo.bump");
@@ -79,12 +114,21 @@ import std.test.Expect;
       final obj = val.asObject();
       Expect.equal(obj?.int("count") ?? -1, 1);
       Expect.equal(obj?.string("id") ?? "", "user.demo");
+      Expect.equal(obj?.string("host") ?? "", "pong:cad");
     case Err(err):
       Expect.fail('invokeJson failed: ${err.describe()}');
   }
   Expect.equal(ext.logs().length, 1);
 
-  // Live-patch function body without losing counter state (1 -> 11).
+  // Second extension has its own isolated bound token and identity (zero global ambient state).
+  switch depExt.invokeCommand("dep.whoami", emptyInput) {
+    case Ok(val):
+      Expect.equal(val.asObject()?.string("id") ?? "", "user.dependent");
+    case Err(err):
+      Expect.fail('dep.whoami failed: ${err.describe()}');
+  }
+
+  // Live-patch function body without losing counter state (1 -> 11) or bound token.
   final v2 = v1.replace("ExtState.counter += 1;", "ExtState.counter += 10;");
   _ = Files.writeText(sourcePath, v2);
   switch ext.refresh() {
@@ -95,11 +139,12 @@ import std.test.Expect;
   switch methods[0].invokeJson(emptyInput) {
     case Ok(val):
       Expect.equal(val.asObject()?.int("count") ?? -1, 11);
+      Expect.equal(val.asObject()?.string("host") ?? "", "pong:cad");
     case Err(err):
       Expect.fail('patched invokeJson failed: ${err.describe()}');
   }
 
-  // Structural edit (new static field) -> full stateful reload preserves counter (11 -> 21).
+  // Structural edit (new static field) -> full reload re-binds token AND preserves counter (11 -> 21).
   final v3 = v2.replace("public static var counter:Int = 0;",
     "public static var counter:Int = 0;\n  public static var extra:Int = 42;");
   _ = Files.writeText(sourcePath, v3);
@@ -112,6 +157,7 @@ import std.test.Expect;
   switch methods[0].invokeJson(emptyInput) {
     case Ok(val):
       Expect.equal(val.asObject()?.int("count") ?? -1, 21);
+      Expect.equal(val.asObject()?.string("host") ?? "", "pong:cad");
     case Err(err):
       Expect.fail('reloaded invokeJson failed: ${err.describe()}');
   }

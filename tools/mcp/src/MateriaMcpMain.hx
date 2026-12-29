@@ -144,6 +144,10 @@ function run():Result<Void, String> {
     : MateriaExtensions.createBuiltin();
   final session = McpSession(project?.document, null, plan?.plan, plan?.variant, openedPart, catalog);
   defer session.dispose();
+  if (loadedExtensions.length > 0) {
+    final builtinMethods = session.serviceMethods([for (d in McpSession.ALL_DOMAINS) d]);
+    for (ext in loadedExtensions) ext.setHostServices(builtinMethods);
+  }
   Stdio.setBinary();
   return serve(session.protocol(domains), Stdio.stdin(), Stdio.stdout()).mapErr(error -> '$error');
 }

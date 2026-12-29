@@ -129,9 +129,10 @@ class McpSession implements std.Disposable {
   ];
 
   /**
-   * A protocol over the commands of the requested domains (or every registered domain when `domains` is null/empty).
+   * All registered `ServiceMethodInfo` entries across the requested domains (or every built-in domain when `domains` is
+   * omitted), useful for exposing session commands to runtime extensions via `SourceMateriaExtension.setHostServices`.
    */
-  public function protocol(?domains:Array<String>):McpProtocol {
+  public function serviceMethods(?domains:Array<String>):Array<ServiceMethodInfo> {
     final filter = Map<String, Bool>();
     final useFilter = domains != null && domains.length > 0;
     if (domains != null) {
@@ -140,12 +141,21 @@ class McpSession implements std.Disposable {
         if (name != "") filter.set(name, true);
       }
     }
-    final registry = CommandRegistry();
+    final methods:Array<ServiceMethodInfo> = [];
     for (contributor in domainContributors) {
       if (!useFilter || filter.exists(contributor.name)) {
-        registry.register(contributor.build());
+        for (method in contributor.build()) methods.push(method);
       }
     }
+    return methods;
+  }
+
+  /**
+   * A protocol over the commands of the requested domains (or every registered domain when `domains` is null/empty).
+   */
+  public function protocol(?domains:Array<String>):McpProtocol {
+    final registry = CommandRegistry();
+    registry.register(serviceMethods(domains));
     return McpProtocol(registry, "0.1.0", "materia");
   }
 
