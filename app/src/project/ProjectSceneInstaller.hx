@@ -166,7 +166,8 @@ class ProjectSceneInstaller {
     final opened = ProjectMaterializer.open(absolute, root, project, materials, {
       snapshot: snapshot,
       recipes: session.surfaces.recipeReconciler(),
-      validation: session.artifactValidation()
+      validation: session.artifactValidation(),
+      objectValidators: session.sceneObjectValidators()
     });
     final generated = opened.content.generated;
     final stateRecord = opened.content.assemblyState;
@@ -251,7 +252,7 @@ class ProjectSceneInstaller {
       encodedRecipe:Null<String>,
       saved:ProjectSaveData):Void {
     final next = ProjectMaterializer.regenerate(reference, encodedRecipe, saved, session.authoredPresentation,
-      session.customMaterials, session.artifactValidation());
+      session.customMaterials, session.artifactValidation(), session.sceneObjectValidators());
     final generated = next.generated;
     // Refuse a rebuild that does not fit before the scene changes.
     final nextState = generated.assemblyDefinition == null

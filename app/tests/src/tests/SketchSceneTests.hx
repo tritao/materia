@@ -412,7 +412,9 @@ class SketchSceneTests {
     near(center.x, 1.973, "CAD world x");
     near(center.y, 1.004, "CAD world y");
     check(scene.cad.applySelectedSketchEdit(), "apply placed draft");
-    final loaded = EditorScene(app.persistence.SceneCodec.decode(app.persistence.SceneCodec.encode(scene)));
+    final loaded = EditorScene(app.persistence.SceneCodec.decode(app.persistence.SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()),
+      BuiltinSceneValidators.all()));
     defer loaded.dispose();
     final feature =
       cast(loaded.cad.cadSession(id).document.featureAt(0), materia.cad.parametric.features.ConstrainedSketchFeature);

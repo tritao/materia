@@ -8,7 +8,9 @@ import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ProjectSceneRecord;
 import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
 import app.persistence.SceneCodec;
+import app.persistence.SceneObjectValidators;
 import app.persistence.ScenePaths;
+import materia.cad.scene.CadSceneObjectValidators;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -22,6 +24,7 @@ import materia.material.MaterialLibrary;
 import materia.project.presentation.PresentationEdits;
 import materia.project.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.scene.SceneObjectData;
+import materia.project.scene.SceneObjectValidator;
 import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonObject;
@@ -43,7 +46,9 @@ typedef ProjectOpenOptions = {
   /** How the artifact's extension records are checked. */
   validation:SceneArtifactValidation,
   ?snapshot:ProjectManifestSnapshot,
-  ?recipes:SavedRecipeReconciler
+  ?recipes:SavedRecipeReconciler,
+  /** Scene object validators used to decode authored objects and validate generated overrides. */
+  ?objectValidators:ReadonlyArray<SceneObjectValidator>
 }
 
 /** A saved project with its source generated and its edits applied, ready to show, export or inspect. */
@@ -78,6 +83,10 @@ class ProjectMaterializer {
     "visual.metallic",
     "visual.roughness"
   ];
+
+  /** Default validators for headless project materialization (core rectangle + CAD object kinds). */
+  public static function defaultObjectValidators():Array<SceneObjectValidator>
+    return SceneObjectValidators.withExtra(CadSceneObjectValidators.all());
 
   /** Generates and materializes the `project` that the scene document `root`, saved at `absolute`, refers to. */
   public static function open(absolute:String, root:JsonObject, project:ProjectSceneRecord,
@@ -135,8 +144,9 @@ class ProjectMaterializer {
       generated = MateriaProjectRunner.evaluateAssemblyState(generated,
         stateRecord);
     }
-    final objects = materializeProject(generated.objects, project, SceneCodec.decodeRoot(root), diagnostics,
-      materials);
+    final validators = options.objectValidators ?? defaultObjectValidators();
+    final objects = materializeProject(generated.objects, project, SceneCodec.decodeRoot(root, validators),
+      diagnostics, materials, validators);
     return {
       reference: reference,
       content: {
@@ -154,7 +164,8 @@ class ProjectMaterializer {
   /** Regenerates the project at `reference` with an edited recipe and applies the edits already made in the scene. */
   public static function regenerate(reference:String, encodedRecipe:Null<String>, saved:ProjectSaveData,
       authoredPresentation:Null<AuthoredPresentation>, materials:Array<MaterialDef>,
-      validation:SceneArtifactValidation):MaterializedProject {
+      validation:SceneArtifactValidation,
+      ?objectValidators:ReadonlyArray<SceneObjectValidator>):MaterializedProject {
     var generated = MateriaProjectRunner.loadProject(reference, validation, encodedRecipe);
     var stateRecord = generated.assemblyState;
     if (saved.record.assemblyState != null && generated.assemblyDefinition != null)
@@ -163,7 +174,8 @@ class ProjectMaterializer {
       generated = MateriaProjectRunner.evaluateAssemblyState(generated, stateRecord);
     final presentation = mergedPresentation(generated, authoredPresentation);
     final diagnostics:Array<String> = [];
-    final objects = materializeProject(generated.objects, saved.record, saved.authored, diagnostics, materials);
+    final objects = materializeProject(generated.objects, saved.record, saved.authored, diagnostics, materials,
+      objectValidators);
     final dependentJoints = saved.record.assemblyDependentJoints;
     if (generated.assemblyDefinition != null && dependentJoints != null)
       AssemblyDependencies.validate(generated.assemblyDefinition, dependentJoints);
@@ -186,7 +198,8 @@ class ProjectMaterializer {
       project:ProjectSceneRecord,
       authored:Array<SceneObjectData>,
       diagnostics:Array<String>,
-      materials:Array<MaterialDef>):Array<SceneObjectData> {
+      materials:Array<MaterialDef>,
+      ?objectValidators:ReadonlyArray<SceneObjectValidator>):Array<SceneObjectData> {
     final sources = Map<String, SceneObjectData>();
     for (item in baseline) sources.set(item.id, item);
     final removed = Map<String, Bool>();
@@ -214,7 +227,7 @@ class ProjectMaterializer {
       if (!removed.exists(item.id)) {
         if (ids.exists(item.id)) throw 'Duplicate project part ID: ${item.id}';
         ids.set(item.id, true);
-        data.push(applyDeltas(item, item.id, overrides.get(item.id), diagnostics, materials));
+        data.push(applyDeltas(item, item.id, overrides.get(item.id), diagnostics, materials, objectValidators));
       }
     }
     for (instance in project.instances) {
@@ -225,7 +238,7 @@ class ProjectMaterializer {
       }
       if (ids.exists(instance.id)) throw 'Duplicate project object ID: ${instance.id}';
       ids.set(instance.id, true);
-      data.push(applyDeltas(source, instance.id, instance.overrides, diagnostics, materials));
+      data.push(applyDeltas(source, instance.id, instance.overrides, diagnostics, materials, objectValidators));
     }
     for (item in authored) {
       if (item.type == "cad-preview") throw "Project-owned previews must reference a generated part";
@@ -323,7 +336,9 @@ class ProjectMaterializer {
       id:String,
       edits:Null<Array<ProjectFieldOverride>>,
       diagnostics:Array<String>,
-      materials:Array<MaterialDef>):SceneObjectData {
+      materials:Array<MaterialDef>,
+      ?objectValidators:ReadonlyArray<SceneObjectValidator>):SceneObjectData {
+    final validators = objectValidators ?? defaultObjectValidators();
     var value = withoutMesh(source);
     value.id = id;
     if (edits != null) {
@@ -336,26 +351,26 @@ class ProjectMaterializer {
         final previous = withoutMesh(value);
         try {
           applyEditableOverride(value, edit.property, edit.value);
-          decodeProjectObject(value, materials);
+          decodeProjectObject(value, materials, validators);
         } catch (_:Exception) {
           value = previous;
           diagnostics.push("override:" + id + ":" + edit.property);
         }
       }
     }
-    return decodeProjectObject(value, materials, source.meshSnapshot);
+    return decodeProjectObject(value, materials, validators, source.meshSnapshot);
   }
 
   static function decodeProjectObject(value:SceneObjectData, materials:Array<MaterialDef>,
-      ?snapshot:String):SceneObjectData {
+      validators:ReadonlyArray<SceneObjectValidator>, ?snapshot:String):SceneObjectData {
     final candidate = withoutMesh(value);
     candidate.meshSnapshot = "_";
     final result = SceneCodec.decode(Json.print(CanonicalJson.toJsonValue({
       format: SceneCodec.FORMAT,
       version: SceneCodec.VERSION,
       materials: JsonText.parse(JsonWire.encode(MaterialLibrary.all().concat(materials)), "the material library"),
-      objects: [SceneCodec.encodeObject(candidate, materials)]
-    })))[0];
+      objects: [SceneCodec.encodeObject(candidate, materials, validators)]
+    })), validators)[0];
     result.meshSnapshot = snapshot;
     return result;
   }

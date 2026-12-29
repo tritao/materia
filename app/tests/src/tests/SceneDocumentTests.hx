@@ -455,6 +455,20 @@ class SceneDocumentTests {
       "Duplicate scene object validator for type: rectangle",
       "duplicate validator kind rejected");
 
+    final builtin = BuiltinSceneValidators.all();
+
+    // Default persistence validators know only the core rectangle primitive.
+    check(SceneObjectValidators.defaults().length == 1
+      && SceneObjectValidators.defaults()[0].kinds.length == 1
+      && SceneObjectValidators.defaults()[0].kinds[0] == SceneObjectValidators.RECTANGLE_KIND,
+      "default persistence validators contain only rectangle");
+    for (verticalKind in ["cad-part", "cad-preview", "cad-extrusion-library", "stock-simulation", "human-worker"]) {
+      final verticalRecord = makeRecord("only-vertical-" + verticalKind, verticalKind);
+      final encodedVertical = SceneCodec.encode({recordsForSave: () -> [verticalRecord]}, null, null, builtin);
+      rejectsWith(() -> SceneCodec.decode(encodedVertical), "Unsupported scene object type: " + verticalKind,
+        'default persistence validators reject $verticalKind without extension registration');
+    }
+
     // Built-in human-worker validator normalizes z, physics flags, and pure yaw rotation, and rejects foreign worker data.
     final workerRecord = makeRecord("worker-norm", "human-worker");
     workerRecord.z = 3.2;
@@ -473,15 +487,15 @@ class SceneDocumentTests {
       job: '{"version":1,"loop":false,"steps":[]}',
       zones: ["zone-a"]
     });
-    final encodedWorker = SceneCodec.encode({recordsForSave: () -> [workerRecord]});
+    final encodedWorker = SceneCodec.encode({recordsForSave: () -> [workerRecord]}, null, null, builtin);
     final encodedWorkerRoot = Json.parse(encodedWorker).unwrap().asObject();
     final encodedWorkerObjs = encodedWorkerRoot?.array("objects");
     final encodedWorkerObj = encodedWorkerObjs == null ? null : encodedWorkerObjs[0].asObject();
     check(encodedWorkerObj != null && !encodedWorkerObj.has("worker")
-      && encodedWorkerObj.field("extensions")?.asObject()?.field(SceneObjectValidators.HUMAN_WORKER_EXTENSION_KEY)
+      && encodedWorkerObj.field("extensions")?.asObject()?.field(WorkerObjectDataCodec.EXTENSION_KEY)
       != null,
       "human-worker encodes under extensions[materia.human.worker] without top-level worker field");
-    final decodedWorker = SceneCodec.decode(encodedWorker);
+    final decodedWorker = SceneCodec.decode(encodedWorker, builtin);
     final restoredWorker = decodedWorker[0];
     final restoredRot = restoredWorker.rotation;
     final restoredWorkerData = WorkerObjectDataCodec.read(restoredWorker);
@@ -500,17 +514,18 @@ class SceneDocumentTests {
     ]))));
     final legacyWorkerRoot = [for (f in encodedWorkerRoot) if (f.name != "objects") f];
     legacyWorkerRoot.push(JsonField("objects", JsonValue.List([JsonValue.Object(JsonObject.of(legacyWorkerFields))])));
-    final legacyWorkerDecoded = SceneCodec.decode(Json.print(JsonValue.Object(JsonObject.of(legacyWorkerRoot))));
+    final legacyWorkerDecoded = SceneCodec.decode(Json.print(JsonValue.Object(JsonObject.of(legacyWorkerRoot))),
+      builtin);
     final legacyWorkerData = WorkerObjectDataCodec.read(legacyWorkerDecoded[0]);
     check(legacyWorkerData != null && legacyWorkerData.zones.length == 1
       && legacyWorkerData.zones[0] == "zone-legacy"
-      && legacyWorkerDecoded[0].extension(SceneObjectValidators.HUMAN_WORKER_EXTENSION_KEY) != null,
+      && legacyWorkerDecoded[0].extension(WorkerObjectDataCodec.EXTENSION_KEY) != null,
       "legacy top-level worker JSON maps into extensions[materia.human.worker]");
-    final reencodedLegacy = SceneCodec.encode({recordsForSave: () -> legacyWorkerDecoded});
+    final reencodedLegacy = SceneCodec.encode({recordsForSave: () -> legacyWorkerDecoded}, null, null, builtin);
     final reencodedLegacyObjs = Json.parse(reencodedLegacy).unwrap().asObject()?.array("objects");
     final reencodedLegacyObj = reencodedLegacyObjs == null ? null : reencodedLegacyObjs[0].asObject();
     check(reencodedLegacyObj != null && !reencodedLegacyObj.has("worker")
-      && reencodedLegacyObj.field("extensions")?.asObject()?.field(SceneObjectValidators.HUMAN_WORKER_EXTENSION_KEY)
+      && reencodedLegacyObj.field("extensions")?.asObject()?.field(WorkerObjectDataCodec.EXTENSION_KEY)
       != null,
       "re-encoding migrated worker writes extensions[materia.human.worker] only");
 
@@ -529,41 +544,46 @@ class SceneDocumentTests {
     ]))));
     final rootWithBadWorker = [for (f in rectRoot) if (f.name != "objects") f];
     rootWithBadWorker.push(JsonField("objects", JsonValue.List([JsonValue.Object(JsonObject.of(withWorkerFields))])));
-    rejectsWith(() -> SceneCodec.decode(Json.print(JsonValue.Object(JsonObject.of(rootWithBadWorker)))),
+    rejectsWith(() -> SceneCodec.decode(Json.print(JsonValue.Object(JsonObject.of(rootWithBadWorker))), builtin),
       "Worker data belongs only to human-worker objects",
       "worker field rejected on non-worker object");
     final rectWithWorkerExt = makeRecord("rect-with-worker-ext", "rectangle");
     WorkerObjectDataCodec.write(rectWithWorkerExt, {asset: "a.glb", job: "{}", zones: []});
-    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [rectWithWorkerExt]})),
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [rectWithWorkerExt]}), builtin),
       "Worker data belongs only to human-worker objects",
       "worker extension rejected on non-worker object");
     final emptyWorker = makeRecord("worker-missing-ext", "human-worker");
-    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [emptyWorker]})),
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [emptyWorker]}, null, null, builtin),
+      builtin),
       "Missing scene field: worker",
       "human-worker without worker extension rejected");
 
     // Built-in cad-preview, cad-extrusion-library, and cad-* sketchDraft validators.
     final preview = makeRecord("preview-1", "cad-preview");
     preview.meshSnapshot = "mesh-bytes";
-    check(SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [preview]}))[0].meshSnapshot == "mesh-bytes",
+    check(SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [preview]}, null, null, builtin),
+      builtin)[0].meshSnapshot == "mesh-bytes",
       "cad-preview round-trips with bounded meshSnapshot");
     final badPreview = makeRecord("preview-empty", "cad-preview");
-    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [badPreview]})),
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [badPreview]}, null, null, builtin),
+      builtin),
       "CAD preview object requires a bounded mesh snapshot",
       "cad-preview without meshSnapshot rejected");
     final rectWithMesh = makeRecord("rect-mesh", "rectangle");
     rectWithMesh.meshSnapshot = "mesh-bytes";
-    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [rectWithMesh]})),
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [rectWithMesh]}), builtin),
       "Mesh snapshots are only valid on CAD preview objects",
       "meshSnapshot on rectangle rejected");
 
     final libNoGraph = makeRecord("lib-no-graph", "cad-extrusion-library");
-    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [libNoGraph]})),
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [libNoGraph]}, null, null, builtin),
+      builtin),
       "Library part requires a recipe graph",
       "cad-extrusion-library without cadGraph rejected");
     final libWithGraph = makeRecord("lib-ok", "cad-extrusion-library");
     libWithGraph.cadGraph = "{}";
-    check(SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [libWithGraph]}))[0].cadGraph == "{}",
+    check(SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [libWithGraph]}, null, null, builtin),
+      builtin)[0].cadGraph == "{}",
       "cad-extrusion-library with cadGraph decodes");
 
     final sketch = ConstrainedSketch(Plane(Vector(0.0, 0.0, 0.0), Vector(1.0, 0.0, 0.0), Vector(0.0, 0.0, 1.0)),
@@ -572,21 +592,24 @@ class SceneDocumentTests {
     final editDraft = SketchDraftCodec.encode(sketch, 0);
     final cadPart = makeRecord("part-1", "cad-part");
     cadPart.sketchDraft = newDraft;
-    check(SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [cadPart]}))[0].sketchDraft == newDraft,
+    check(SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [cadPart]}, null, null, builtin),
+      builtin)[0].sketchDraft == newDraft,
       "cad-part accepts new sketchDraft");
     final cadPlateBad = makeRecord("plate-bad", "cad-plate");
     cadPlateBad.sketchDraft = newDraft;
-    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [cadPlateBad]})),
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [cadPlateBad]}, null, null, builtin),
+      builtin),
       "new sketch drafts require a generic CAD part",
       "cad-plate rejects new sketchDraft with negative featureIndex");
     final rectDraft = makeRecord("rect-draft", "rectangle");
     rectDraft.sketchDraft = editDraft;
-    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [rectDraft]})),
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [rectDraft]}), builtin),
       "Invalid sketch draft owner",
       "rectangle rejects sketchDraft");
     final cadPartTwo = makeRecord("part-2", "cad-part");
     cadPartTwo.sketchDraft = editDraft;
-    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [cadPart, cadPartTwo]})),
+    rejectsWith(() -> SceneCodec.decode(SceneCodec.encode({recordsForSave: () -> [cadPart, cadPartTwo]}, null, null,
+      builtin), builtin),
       "Scene documents can contain only one active sketch draft",
       "multiple active sketch drafts in one document rejected");
   }

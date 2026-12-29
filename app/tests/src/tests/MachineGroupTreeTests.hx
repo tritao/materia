@@ -26,7 +26,8 @@ class MachineGroupTreeTests {
     }];
   static function isolatedRoundTrip(scene:EditorScene, definition:materia.assembly.AssemblyDefinition,
       members:Array<String>, label:String):Void {
-    final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     defer saved.dispose();
     EditorSceneTree(saved, definition);
     for (item in saved.items()) {
@@ -50,7 +51,8 @@ class MachineGroupTreeTests {
     tree.toggleVisibility(key);
     expect(!scene.isVisible("project:" + fixed) && !scene.info("project:" + moving).visible(),
       name + " group hide reaches viewport visibility");
-    final restored = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final restored = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     {
       defer restored.dispose();
       final restoredTree = EditorSceneTree(restored, definition);

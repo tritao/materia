@@ -73,7 +73,8 @@ class CadSceneSmoke {
       if (Math.abs(undone.parameters().holeDiameter - 0.012) > 0.000000001) throw "CAD undo did not restore the graph";
       undone.close();
       if (!editor.document.redo()) throw "CAD parameter edit was not redoable";
-      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(editor)));
+      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(editor, null, null,
+        BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       var restoredPlate:Null<EditorSceneObject> = null;
       for (item in reopened.items()) {
         if (item.kind == "cad-plate") restoredPlate = item;
@@ -114,7 +115,8 @@ class CadSceneSmoke {
         0.0) != "scene") {
         throw "Redo did not restore the face operation";
       }
-      final withHole = EditorScene(SceneCodec.decode(SceneCodec.encode(editor)));
+      final withHole = EditorScene(SceneCodec.decode(SceneCodec.encode(editor, null, null,
+        BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       if (withHole.pick(0.025, 0.0) != "scene") throw "Added face hole did not survive reopen";
       withHole.dispose();
       editor.setDimensions(plateId, 0.09, 0.05, 0.006);

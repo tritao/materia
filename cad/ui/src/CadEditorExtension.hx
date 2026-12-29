@@ -8,6 +8,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
+import materia.cad.scene.CadSceneObjectValidators;
 import materia.cad.ui.ModelessFaceSketchController.ModelessFaceSketchInput;
 import materia.cad.ui.PartMaterialDropper.PartMaterialDropperInput;
 import materia.cad.ui.PartProtractorTool.PartProtractorInput;
@@ -31,19 +32,22 @@ class CadEditorExtension implements EditorExtension {
   public function manifest():EditorExtensionManifest return EditorExtensionManifest("materia.cad.ui",
     displayName: "CAD");
 
-  public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("cad",
-    contributed -> CadWorkbench.create(contributed))
-    .withExtensibleWorkbench("sketch", contributed -> SketchWorkbench.create(contributed))
-    .withRenderContributor(() -> CadRenderContributor())
-    .withDocumentLifecycle(() -> CadDocumentLifecycle())
-    .withLaunchContributor(SketchLaunchContributor())
-    .withSettingsContributor(defineSettings)
-    .withViewportInputHandler(() -> SectionPlaneInput())
-    .withViewportInputHandler(() -> SketchViewportInputHandler())
-    .withViewportInputHandler(() -> ModelessFaceSketchInput())
-    .withViewportInputHandler(() -> PartTapeMeasureInput())
-    .withViewportInputHandler(() -> PartProtractorInput())
-    .withViewportInputHandler(() -> PartMaterialDropperInput());
+  public function contribute(bundle:EditorPluginBundle):EditorPluginBundle {
+    var result = bundle.withExtensibleWorkbench("cad", contributed -> CadWorkbench.create(contributed))
+      .withExtensibleWorkbench("sketch", contributed -> SketchWorkbench.create(contributed))
+      .withRenderContributor(() -> CadRenderContributor())
+      .withDocumentLifecycle(() -> CadDocumentLifecycle())
+      .withLaunchContributor(SketchLaunchContributor())
+      .withSettingsContributor(defineSettings)
+      .withViewportInputHandler(() -> SectionPlaneInput())
+      .withViewportInputHandler(() -> SketchViewportInputHandler())
+      .withViewportInputHandler(() -> ModelessFaceSketchInput())
+      .withViewportInputHandler(() -> PartTapeMeasureInput())
+      .withViewportInputHandler(() -> PartProtractorInput())
+      .withViewportInputHandler(() -> PartMaterialDropperInput());
+    for (validator in CadSceneObjectValidators.all()) result = result.withObjectValidator(validator);
+    return result;
+  }
 
   public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return [CadThumbnailProvider.meshItemsForPath];
 }

@@ -111,7 +111,8 @@ import std.fs.Files;
     near(seated.x, 210, "Source bracket follows parent translation");
     near(seated.z, 150, "Source bracket follows slot station edits");
     reject(() -> scene.extrusion.setExtrusionLength(parent, 150));
-    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     check(reopened.extrusion.extrusionPlacement.isMounted(child), "Save/reopen restores the source mate");
     final restored = reopened.extrusion.extrusionPlacement.model(child);
     if (restored == null) throw "Missing restored model";
@@ -182,7 +183,8 @@ import std.fs.Files;
         near(seated.z, 150, "Supplier nut retains its source screw axis while moving along a slot");
       }
       check(scene.document.undo() && scene.document.redo(), "Source nut/cap edits share scene history");
-      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+        BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       check(reopened.extrusion.extrusionPlacement.isMounted(child)
         && reopened.extrusion.extrusionPlacement.diagnostics.length == 0,
         "Nut/cap mate persists and solves on reopen");

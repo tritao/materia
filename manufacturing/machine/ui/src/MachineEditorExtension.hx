@@ -37,6 +37,7 @@ class MachineEditorExtension implements EditorExtension {
     .withWorkbenchContribution("assembly", extrusions)
     .withRenderContributor(() -> StockSimulationRenderContributor())
     .withRenderContributor(() -> ExtrusionRenderContributor())
+    .withObjectValidator(StockSimulationKind.validator())
     .withSettingsContributor(MachiningCommands.defineSettings);
 
   public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return [jobThumbnailItems];

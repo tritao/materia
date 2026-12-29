@@ -386,7 +386,8 @@ class ExtrusionLibraryTests {
     check([for (p in session.scene.properties()) if (p.label == "Motedis SKU"
       || p.label == "CAD correspondence") p].length == 2,
       "Inspector exposes supplier identity and unverified STEP correspondence");
-    final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene)));
+    final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     final model = cast(saved.cad.cadSession(id).model, materia.cad.ui.CadImportedModel);
     final retained = CadExtrusionModel.readSupplierProduct(model);
     check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
@@ -424,7 +425,8 @@ class ExtrusionLibraryTests {
         "Supplier Inspector exposes provenance and verification limits");
       scene.extrusion.setExtrusionLength(id, 250);
       near(length(scene, id), 250, "Supplier cut length stays editable");
-      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+        BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       final model = reopened.extrusion.extrusionPlacement.model(id);
       if (model == null) throw "Missing supplier model";
       final member = cast(model.component(), materia.machine.extrusion.ExtrusionMember);
@@ -608,8 +610,8 @@ class ExtrusionLibraryTests {
       + scene.cad.cadSession(second).model.sceneDimensions().depth);
     reject(() -> scene.extrusion.setExtrusionLength(second, Math.NaN));
     check(length(scene, second) == 250, "Failed edit preserves geometry");
-    final encoded = SceneCodec.encode(scene);
-    final reopened = EditorScene(SceneCodec.decode(encoded));
+    final encoded = SceneCodec.encode(scene, null, null, BuiltinSceneValidators.all());
+    final reopened = EditorScene(SceneCodec.decode(encoded, BuiltinSceneValidators.all()));
     check(length(reopened, first) == 125 && length(reopened, second) == 250,
       "Save and reopen retain independent recipes");
     reopened.dispose();
@@ -659,7 +661,8 @@ class ExtrusionLibraryTests {
     finishCap = scene.object(child);
     if (finishCap == null) throw "Missing undone finish cap";
     near(finishCap.z, 0.2, "Undo length moves cap back");
-    final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     check(saved.extrusion.extrusionPlacement.mate(child)?.end == 1,
       "Save/reopen preserves selected end");
     saved.dispose();
@@ -733,8 +736,8 @@ class ExtrusionLibraryTests {
     mount = scene.extrusion.extrusionPlacement.mate(child);
     check(undone && mount != null && mount.distance == 100, "Slot position supports undo");
     check(scene.document.redo(), "Slot position supports redo");
-    final saved = SceneCodec.encode(scene);
-    final reopened = EditorScene(SceneCodec.decode(saved));
+    final saved = SceneCodec.encode(scene, null, null, BuiltinSceneValidators.all());
+    final reopened = EditorScene(SceneCodec.decode(saved, BuiltinSceneValidators.all()));
     check(reopened.extrusion.extrusionPlacement.isMounted(child), "Save/reopen retains slot-mate metadata");
     reopened.setPositionXY(parent, 0.4, 0.5);
     final followed = reopened.object(child);

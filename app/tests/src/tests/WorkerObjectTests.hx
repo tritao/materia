@@ -127,8 +127,8 @@ class WorkerObjectTests {
       check(rotation != null && Math.abs(rotation[2] - Math.sin(Math.PI / 4)) < 0.001 && turned.z == 0.0,
         "yaw edit rotates around Z and keeps worker on the floor");
       check(app.scene.document.undo(), "yaw edit can be undone");
-      final encoded = SceneCodec.encode(app.scene);
-      final reopened = EditorScene(SceneCodec.decode(encoded));
+      final encoded = SceneCodec.encode(app.scene, null, null, BuiltinSceneValidators.all());
+      final reopened = EditorScene(SceneCodec.decode(encoded, BuiltinSceneValidators.all()));
       final loaded = reopened.object(workerId);
       final loadedWorker = loaded == null ? null : WorkerObjectDataCodec.fromExtensions(loaded.extensions);
       if (loaded == null || loadedWorker == null) throw "reopened worker is missing";
@@ -138,7 +138,8 @@ class WorkerObjectTests {
         "reopened worker has an idle character preview");
       reopened.dispose();
       HumanWorkerKind.setWorkerData(app.scene, workerId, {asset: createdWorker.asset, job: "broken", zones: []});
-      final malformed = EditorScene(SceneCodec.decode(SceneCodec.encode(app.scene)));
+      final malformed = EditorScene(SceneCodec.decode(SceneCodec.encode(app.scene, null, null,
+        BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       malformed.select(workerId);
       var foundError = false;
       for (descriptor in malformed.properties()) {

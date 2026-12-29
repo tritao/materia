@@ -506,7 +506,8 @@ import app.scene.GeneratedMeshes;
     near(plate.width, 0.08, "CadKit millimetres convert to scene metres");
     check(scene.pick(0.0, 0.0) == "scene", "mesh picking passes through the CAD hole");
     check(scene.pick(0.03, 0.0) == plate.id, "mesh picking selects CAD material around the hole");
-    final restored = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final restored = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     final restoredPlate:app.scene.EditorScene.EditorSceneObject = Present.of(restored.object(plate.id));
     check(restoredPlate != null && restoredPlate.kind == "cad-plate", "CAD object kind survives scene encoding");
     check(restored.pick(0.0, 0.0) == "scene" && restored.pick(0.03, 0.0) == plate.id,
@@ -580,7 +581,8 @@ import app.scene.GeneratedMeshes;
       "simulation presentation preserves design X");
     check(scene.document.isDirty == dirty && scene.document.history.undoCount == 0,
       "simulation presentation creates no dirty state or undo entry");
-    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     near(reopened.info("tower").worldTransform().element(12),
       design.element(12),
       "save and reopen preserve the design pose instead of the simulation pose");

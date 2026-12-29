@@ -79,7 +79,8 @@ class CadTimelineEditorTests {
       check(scene.cad.cadFeatureNameAt("plate", base) == "Plate · Face plate", "The marked row is not rolled back");
       check(scene.document.history.undoCount == undoCount, "Rolling back adds no undo step");
 
-      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+        BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       {
         defer reopened.dispose();
         check(reopened.cad.cadSession("plate").document.rollbackIndex == -1

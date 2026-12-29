@@ -14,6 +14,9 @@ import materia.scene.Geometry;
 import materia.scene.Material;
 import materia.scene.NodeId;
 import materia.project.scene.SceneObjectData;
+import materia.project.scene.SceneObjectValidator;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Supplies additional inspector properties for stock simulations whose source matches a registered URI prefix. */
 typedef StockSourcePropertyProvider = (SceneEditSurface, String, String,
@@ -219,6 +222,49 @@ class StockSimulationKind implements ObjectKindProvider {
 
   public static function sourceOf(extensions:Null<Map<String, String>>):Null<String>
     return extensions?.get(SOURCE_EXTENSION_KEY);
+
+  /** Persistence validator for `stock-simulation`, including legacy `"job_path"` migration into `SOURCE_EXTENSION_KEY`. */
+  public static function validator():SceneObjectValidator return {kinds: [KIND],
+    decode: (raw, record, _context) -> {
+      final legacyJobPath = optionalText(raw, "job_path");
+      if (legacyJobPath != null) {
+        if (legacyJobPath.trim() == "" || containsNul(legacyJobPath)) {
+          throw "Invalid stock simulation job path";
+        }
+        if (record.extension(SOURCE_EXTENSION_KEY) == null) {
+          record.setExtension(SOURCE_EXTENSION_KEY, legacyJobPath);
+        }
+      }
+      final stockSource = record.extension(SOURCE_EXTENSION_KEY);
+      if (stockSource != null && stockSource.trim() == "") {
+        throw "Invalid stock simulation source";
+      }
+    },
+      rejectForeign: (raw, record, _context) -> {
+    final legacyJobPath = optionalText(raw, "job_path");
+    if (legacyJobPath != null) {
+      throw "Invalid stock simulation job path";
+    }
+    if (record.extension(SOURCE_EXTENSION_KEY) != null) {
+      throw "Invalid stock simulation source";
+    }
+  }
+  };
+
+  static function optionalText(value:JsonObject, name:String):Null<String> {
+    final raw = value.field(name);
+    if (raw == null || raw.match(JsonValue.Null)) return null;
+    final result = raw.asText();
+    if (result == null) throw 'Scene field must be text: $name';
+    return result;
+  }
+
+  static function containsNul(value:String):Bool {
+    for (code in value.codePoints()) {
+      if (code == 0) return true;
+    }
+    return false;
+  }
 
   /** Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session. */
   public static function createStockSimulation(scene:SceneEditSurface, ?source:String,

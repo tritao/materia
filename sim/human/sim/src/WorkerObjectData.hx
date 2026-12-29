@@ -1,6 +1,7 @@
 package materia.human.sim;
 
 import materia.project.scene.SceneObjectData;
+import materia.project.scene.SceneObjectValidator;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -15,8 +16,43 @@ typedef WorkerObjectData = {
 
 /** Codec and `SceneObjectData.extensions` helpers for `WorkerObjectData`. */
 class WorkerObjectDataCodec {
+  /** Scene object type string for authored human worker objects. */
+  public static inline final KIND:String = "human-worker";
   /** `SceneObjectData` extension key storing serialized `WorkerObjectData` JSON. */
   public static inline final EXTENSION_KEY:String = "materia.human.worker";
+
+  /**
+   * Persistence validator for `human-worker`: migrates legacy `"worker"` JSON into
+   * `extensions["materia.human.worker"]`, validates payload via `decodeObject`, normalizes
+   * floor/yaw/physics constraints, and rejects worker data attached to foreign object kinds.
+   */
+  public static function validator():SceneObjectValidator return {kinds: [KIND],
+    decode: (raw, record, _context) -> {
+      final legacyField = raw.field("worker");
+      if (legacyField != null && !legacyField.match(JsonValue.Null)) {
+        final legacyObj = legacyField.asObject();
+        if (legacyObj == null) throw "Worker data must be an object";
+        final encodedLegacy = encode(decodeObject(legacyObj));
+        if (record.extension(EXTENSION_KEY) == null) {
+          record.setExtension(EXTENSION_KEY, encodedLegacy);
+        }
+      }
+      final workerExt = record.extension(EXTENSION_KEY);
+      if (workerExt == null) throw "Missing scene field: worker";
+      decode(workerExt);
+      record.z = 0.0;
+      record.collisionEnabled = false;
+      record.dynamicBody = false;
+      record.rotation = yawRotation(record.rotation);
+    },
+      rejectForeign: (raw, record, _context) -> {
+    final workerField = raw.field("worker");
+    if ((workerField != null && !workerField.match(JsonValue.Null))
+      || record.extension(EXTENSION_KEY) != null) {
+      throw "Worker data belongs only to human-worker objects";
+    }
+  }
+  };
 
   /** Encode `data` as deterministic JSON for `SceneObjectData.extensions`. */
   public static function encode(data:WorkerObjectData):String {
@@ -35,6 +71,11 @@ class WorkerObjectDataCodec {
     };
     final source = parsed.asObject();
     if (source == null) throw "Worker data must be an object";
+    return decodeObject(source);
+  }
+
+  /** Validate and extract `WorkerObjectData` from a parsed JSON object. */
+  public static function decodeObject(source:JsonObject):WorkerObjectData {
     final asset = stringField(source, "asset");
     final job = stringField(source, "job");
     final zonesRaw = field(source, "zones").asList();
@@ -46,6 +87,13 @@ class WorkerObjectDataCodec {
       zones.push(zone);
     }
     return {asset: asset, job: job, zones: zones};
+  }
+
+  static function yawRotation(rotation:Null<Array<Float>>):Null<Array<Float>> {
+    if (rotation == null) return null;
+    final yaw = Math.atan2(2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
+      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
+    return [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
   }
 
   /** Read and decode worker data from an extension map, or `null` when absent. */

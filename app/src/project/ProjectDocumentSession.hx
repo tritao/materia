@@ -585,8 +585,9 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     ProjectDeltas.addDeltas(result, id, item, source, includePose);
 
   static function applyDeltas(source:SceneObjectData, id:String, edits:Null<Array<ProjectFieldOverride>>,
-      diagnostics:Array<String>, materials:Array<MaterialDef>):SceneObjectData
-    return ProjectMaterializer.applyDeltas(source, id, edits, diagnostics, materials);
+      diagnostics:Array<String>, materials:Array<MaterialDef>,
+      ?objectValidators:ReadonlyArray<SceneObjectValidator>):SceneObjectData
+    return ProjectMaterializer.applyDeltas(source, id, edits, diagnostics, materials, objectValidators);
 
   internal static function checkedPath(value:String):String return ScenePaths.checked(value);
 

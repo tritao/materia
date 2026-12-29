@@ -82,8 +82,8 @@ class SketcherWave2Tests {
     check(scene.cad.applySelectedSketchEdit(), "Apply sketch with slot, polygon, and ellipse to .part.hxon");
 
     // Round-trip encode/decode through SceneCodec
-    final encoded = SceneCodec.encode(scene);
-    final loaded = EditorScene(SceneCodec.decode(encoded));
+    final encoded = SceneCodec.encode(scene, null, null, BuiltinSceneValidators.all());
+    final loaded = EditorScene(SceneCodec.decode(encoded, BuiltinSceneValidators.all()));
     defer loaded.dispose();
     final loadedFeature = loaded.cad.cadSession(partId).document.featureAt(0) as? ConstrainedSketchFeature
       ?? throw "Expected ConstrainedSketchFeature after reload";

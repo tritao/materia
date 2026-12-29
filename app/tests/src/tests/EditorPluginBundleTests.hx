@@ -357,6 +357,13 @@ class EditorPluginBundleTests {
     final objectKinds = bundle.createObjectKinds(workbenches);
     check(objectKinds.find("rectangle") != null && objectKinds.find("cad-part") != null
       && objectKinds.find("human-worker") != null, "Default bundle missing built-in object kinds");
+    final validatedKinds:Array<String> = [];
+    for (validator in bundle.objectValidators()) {
+      for (kind in validator.kinds) validatedKinds.push(kind);
+    }
+    check(validatedKinds.join(",")
+      == "cad-plate,cad-bracket,cad-step,cad-part,cad-preview,cad-extrusion-library,stock-simulation,human-worker",
+      'Unexpected default object validator kinds: ${validatedKinds.join(",")}');
     final settings = bundle.createSettingsRegistry();
     check(settings.get(MachiningCommands.PRINTER_ENDPOINT) != null
       && settings.get(MachiningCommands.PRINTER_CONFIG) != null,

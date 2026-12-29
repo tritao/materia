@@ -2,7 +2,6 @@ rootPackage = "app.persistence"
 dependencies = [
   "haxeon-document",
   "materia-cad",
-  "materia-cad-scene",
   "materia-material",
   "materia-project",
   "materia-project-authoring",

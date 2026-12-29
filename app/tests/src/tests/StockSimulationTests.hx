@@ -107,7 +107,8 @@ class StockSimulationTests {
       check(simulation.colorBy == "deviation", "colouring switches to deviation");
       apply(scene, "Colour by", PropertyValue.Enum("operation"));
 
-      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+        BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       {
         defer reopened.dispose();
         final loaded = reopened.object(id);
@@ -156,7 +157,7 @@ class StockSimulationTests {
     stock.setExtension("z.custom", "last");
     stock.setExtension(StockSimulationKind.SOURCE_EXTENSION_KEY, "millwork://sheet/1");
     stock.setExtension("a.custom", "first");
-    final encoded = SceneCodec.encode({recordsForSave: () -> [stock]});
+    final encoded = SceneCodec.encode({recordsForSave: () -> [stock]}, null, null, BuiltinSceneValidators.all());
     check(!encoded.contains('"job_path"'), "new scene encoding writes extensions instead of legacy job_path");
     final parsed = Json.parse(encoded).unwrap().asObject() ?? throw "Expected JSON object";
     final objList = parsed.array("objects") ?? throw "Expected objects array";
@@ -166,7 +167,7 @@ class StockSimulationTests {
     check(keys.length == 3 && keys[0] == "a.custom" && keys[1] == StockSimulationKind.SOURCE_EXTENSION_KEY
       && keys[2] == "z.custom", 'extensions serialize with deterministic sorted keys: $keys');
 
-    final decoded = SceneCodec.decode(encoded);
+    final decoded = SceneCodec.decode(encoded, BuiltinSceneValidators.all());
     check(decoded.length == 1, "decoded one stock object");
     check(decoded[0].extension("a.custom") == "first"
       && decoded[0].extension(StockSimulationKind.SOURCE_EXTENSION_KEY) == "millwork://sheet/1"
@@ -186,7 +187,8 @@ class StockSimulationTests {
     }
     final legacyFields = [for (f in obj0) if (f.name != "extensions") f];
     legacyFields.push(JsonField("job_path", JsonValue.Text("legacy/mount-plate.job.hxon")));
-    final legacyDecoded = SceneCodec.decode(replaceObject(parsed, JsonObject.of(legacyFields)));
+    final legacyDecoded = SceneCodec.decode(replaceObject(parsed, JsonObject.of(legacyFields)),
+      BuiltinSceneValidators.all());
     check(legacyDecoded[0].extension(StockSimulationKind.SOURCE_EXTENSION_KEY) == "legacy/mount-plate.job.hxon",
       "legacy job_path maps into extensions[materia.stock.source]");
 
@@ -197,17 +199,19 @@ class StockSimulationTests {
       fields.push(JsonField("extensions", JsonValue.Object(ext)));
       return replaceObject(parsed, JsonObject.of(fields));
     }
-    rejects(() -> SceneCodec.decode(withExt(JsonObject.of([JsonField("", JsonValue.Text("x"))]))),
+    rejects(() -> SceneCodec.decode(withExt(JsonObject.of([JsonField("", JsonValue.Text("x"))])),
+      BuiltinSceneValidators.all()),
       "empty extension key rejected");
     rejects(() -> SceneCodec.decode(withExt(JsonObject.of([JsonField("badkey", JsonValue.Text("x"))]))
-      .replace('"badkey"', '"bad\\u0000key"')), "NUL in extension key rejected");
+      .replace('"badkey"', '"bad\\u0000key"'), BuiltinSceneValidators.all()), "NUL in extension key rejected");
     rejects(() -> SceneCodec.decode(withExt(JsonObject.of([JsonField("k", JsonValue.Text("badval"))]))
-      .replace('"badval"', '"bad\\u0000val"')), "NUL in extension value rejected");
-    rejects(() -> SceneCodec.decode(withExt(JsonObject.of([JsonField("k", JsonValue.Number(42))]))),
+      .replace('"badval"', '"bad\\u0000val"'), BuiltinSceneValidators.all()), "NUL in extension value rejected");
+    rejects(() -> SceneCodec.decode(withExt(JsonObject.of([JsonField("k", JsonValue.Number(42))])),
+      BuiltinSceneValidators.all()),
       "non-text extension value rejected");
     rejects(() -> SceneCodec.decode(withExt(JsonObject.of([
       JsonField(StockSimulationKind.SOURCE_EXTENSION_KEY, JsonValue.Text("millwork://sheet/1"))
-    ]), "rectangle")), "stock source extension on non-stock object rejected");
+    ]), "rectangle"), BuiltinSceneValidators.all()), "stock source extension on non-stock object rejected");
   }
 
   static function testCabinetryUriHelpers():Void {
@@ -349,11 +353,11 @@ class StockSimulationTests {
       && text(scene, "Millwork sheet") == "2", "redo restores Sheet 2");
 
     // Save/Reload round-trip: even when decoded onto a fresh scene with the resolver registered, it rebuilds Sheet 2!
-    final savedText = SceneCodec.encode(scene);
+    final savedText = SceneCodec.encode(scene, null, null, BuiltinSceneValidators.all());
     final reloaded = EditorScene([]);
     defer reloaded.dispose();
     installMillworkResolver(reloaded);
-    reloaded.replaceObjects(SceneCodec.decode(savedText), id);
+    reloaded.replaceObjects(SceneCodec.decode(savedText, BuiltinSceneValidators.all()), id);
     final reloadedSession = StockSimulationRenderContributor.sessionFor(reloaded, id);
     check(reloadedSession.customProgram && Math.abs(reloadedSession.width - 1.6) < 1e-6
       && StockSimulationKind.sourceOf(reloaded.object(id)?.extensions) == "millwork://sheet/2",

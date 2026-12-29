@@ -228,8 +228,8 @@ import materia.project.scene.SceneObjectData;
     tree.isolateSelected();
     check(scene.isVisible("project:slide") && scene.isVisible("project:tool") && !scene.isVisible("project:base"),
       "set isolate follows full membership");
-    final encoded = SceneCodec.encode(scene);
-    final restored = EditorScene(SceneCodec.decode(encoded));
+    final encoded = SceneCodec.encode(scene, null, null, BuiltinSceneValidators.all());
+    final restored = EditorScene(SceneCodec.decode(encoded, BuiltinSceneValidators.all()));
     {
       defer restored.dispose();
       final reloaded = EditorSceneTree(restored, authored);
@@ -255,7 +255,8 @@ import materia.project.scene.SceneObjectData;
       tree.selectKey(target);
       tree.isolateSelected();
       check(scene.isVisible(member), "isolate reveals the selected branch through its hidden ancestor");
-      final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+      final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+        BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       defer saved.dispose();
       EditorSceneTree(saved, authored);
       check(saved.isVisible(member), "saved isolation keeps its revealed ancestor visible");
@@ -701,7 +702,8 @@ import materia.project.scene.SceneObjectData;
     }
     check(found, "generated project persists inherited visibility overrides");
     // The regular scene codec also validates every generated mask's type and duplicate ids.
-    final malformed = std.json.Json.parse(SceneCodec.encode(session.scene)).unwrap().asObject();
+    final malformed = std.json.Json.parse(SceneCodec.encode(session.scene, null, null,
+      BuiltinSceneValidators.all())).unwrap().asObject();
     final objects = malformed?.array("objects");
     final firstObj = objects == null || objects.length == 0 ? null : objects[0].asObject();
     if (malformed == null || objects == null || firstObj == null) throw "expected encoded scene objects";
@@ -713,7 +715,8 @@ import materia.project.scene.SceneObjectData;
     final rootFields = [for (f in malformed)
       f.name == "objects" ? std.json.JsonField("objects", std.json.JsonValue.List(nextObjects)) : f];
     var rejected = false;
-    try SceneCodec.decode(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(rootFields))))
+    try SceneCodec.decode(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(rootFields))),
+      BuiltinSceneValidators.all())
     catch (_:Exception) rejected = true;
     check(rejected, "duplicate persisted visibility masks rejected");
   }

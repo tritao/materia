@@ -160,7 +160,8 @@ class CadPlateWorkflowTests {
       "new CAD part starts with no features or selected output");
     check(session.geometry().vertexCount() == 0, "empty CAD part publishes an empty render resource");
 
-    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     defer reopened.dispose();
     final restoredId = reopened.selectedId;
     check(object(reopened, restoredId).kind == "cad-part" && reopened.cad.cadSession(restoredId).document.featureCount()
@@ -218,7 +219,8 @@ class CadPlateWorkflowTests {
     check(scene.cad.cadSession(id).collisionBounds == null && !scene.cad.hasCollisionBody(id),
       "a part showing only a sketch profile has no collision body");
 
-    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     {
       defer reopened.dispose();
       final restored = cast(reopened.cad.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
@@ -228,7 +230,8 @@ class CadPlateWorkflowTests {
       "an applied sketch can reopen as a separate transient draft");
     check(edit(scene, "Dimension width", 32).isApplied(),
       "an existing sketch dimension can be edited in the draft");
-    final pendingEditReload = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final pendingEditReload = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     {
       defer pendingEditReload.dispose();
       final persistedFeature = cast(pendingEditReload.cad.cadSession(id).document.featureAt(0),
@@ -400,7 +403,8 @@ class CadPlateWorkflowTests {
       0.001,
       "editing extrusion depth recomputes the solid");
 
-    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     {
       defer reopened.dispose();
       check(reopened.cad.cadSession(id).document.featureCount() == 2,
@@ -481,7 +485,8 @@ class CadPlateWorkflowTests {
         "redo recomputes the face-supported pocket");
 
       step = "save and reopen";
-      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+        BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       defer reopened.dispose();
       final document = reopened.cad.cadSession(id).document;
       check(document.featureCount() == 4, "base, face sketch, and pocket survive save and reopen");
@@ -582,7 +587,8 @@ class CadPlateWorkflowTests {
         "project redo reapplies the selected support identity");
 
       step = "save and reopen the repaired face reference";
-      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+        BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       defer reopened.dispose();
       final restored = cast(reopened.cad.cadSession(id).document.featureAt(3), ConstrainedSketchFeature);
       final restoredReference:TopologyReference = Present.of(restored.supportFaceReference);
@@ -901,7 +907,8 @@ class CadPlateWorkflowTests {
     final resizedVolume = scene.cad.cadSession(id).document.result().volume();
     check(resizedVolume > editedVolume, "the vertical-edge query follows the resized extrusion");
 
-    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
+      BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     defer reopened.dispose();
     final document = reopened.cad.cadSession(id).document;
     check(document.featureCount() == 3, "sketch, extrusion, and fillet survive save and reopen");

@@ -5,6 +5,7 @@ import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution;
+import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.human.sim.WorkforceSessionProvider;
 import materia.process.session.SessionRuntimeGeometry;
 import materia.sim.ui.SessionProviderCapability;
@@ -45,5 +46,6 @@ class HumanEditorExtension implements EditorExtension {
       }
     }))
       .withRenderContributor(() -> HumanWorkerRenderContributor())
-      .withLaunchContributor(HumanLaunchContributor());
+      .withLaunchContributor(HumanLaunchContributor())
+      .withObjectValidator(WorkerObjectDataCodec.validator());
 }
