@@ -11,6 +11,8 @@ import materia.component.ComponentRegistry;
 import materia.component.ComponentDescriptor.ComponentSourceKind;
 import materia.component.extensions.ExtensionCapability;
 import materia.assembly.AssemblyFrames;
+import materia.image.ShadedMeshPrimitives;
+import materia.image.ShadedMeshPrimitives.ShadedSegment3;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
@@ -473,120 +475,18 @@ class BlueprintAssemblyExport {
   /** Build dashed 3D guide-line prisms connecting exploded occurrences back to their assembled origins. */
   static function buildExplosionTrailItem(trails:Array<ExplosionTrailSegment>,
       radius:Float):Null<ShadedMeshItem> {
-    final segs:Array<{ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float}> = [];
     final dashLen = Math.max(4.0, radius * 10.0);
-    final gapLen = dashLen * 0.65;
-    final stride = dashLen + gapLen;
-    for (t in trails) {
-      final dx = t.toX - t.fromX;
-      final dy = t.toY - t.fromY;
-      final dz = t.toZ - t.fromZ;
-      final len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (len < 1e-3) continue;
-      final ux = dx / len;
-      final uy = dy / len;
-      final uz = dz / len;
-      var s = 0.0;
-      while (s < len) {
-        final sEnd = Math.min(len, s + dashLen);
-        if (sEnd - s > 0.2) {
-          segs.push({
-            ax: t.fromX + ux * s,
-            ay: t.fromY + uy * s,
-            az: t.fromZ + uz * s,
-            bx: t.fromX + ux * sEnd,
-            by: t.fromY + uy * sEnd,
-            bz: t.fromZ + uz * sEnd
-          });
-        }
-        s += stride;
-      }
-    }
-    if (segs.length == 0) return null;
-    final vertCount = segs.length * 8;
-    final idxCount = segs.length * 24;
-    final verts = std.bytes.Bytes.alloc(vertCount * 24);
-    final norms = std.bytes.Bytes.alloc(vertCount * 24);
-    final idxs = std.bytes.Bytes.alloc(idxCount * 4);
-    var vCursor = 0;
-    var iCursor = 0;
-    for (seg in segs) {
-      final dx = seg.bx - seg.ax;
-      final dy = seg.by - seg.ay;
-      final dz = seg.bz - seg.az;
-      final len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      final ux = dx / len;
-      final uy = dy / len;
-      final uz = dz / len;
-      final rx = Math.abs(uz) < 0.9 ? 0.0 : 1.0;
-      final ry = 0.0;
-      final rz = Math.abs(uz) < 0.9 ? 1.0 : 0.0;
-      var px = uy * rz - uz * ry;
-      var py = uz * rx - ux * rz;
-      var pz = ux * ry - uy * rx;
-      final pLen = Math.sqrt(px * px + py * py + pz * pz);
-      px /= pLen;
-      py /= pLen;
-      pz /= pLen;
-      final qx = uy * pz - uz * py;
-      final qy = uz * px - ux * pz;
-      final qz = ux * py - uy * px;
-      final dirs = [
-        [px, py, pz],
-        [qx, qy, qz],
-        [-px, -py, -pz],
-        [-qx, -qy, -qz]
-      ];
-      final base = vCursor;
-      for (k in 0...4) {
-        final nx = dirs[k][0];
-        final ny = dirs[k][1];
-        final nz = dirs[k][2];
-        final offA = (base + k) * 24;
-        verts.setDouble(offA, seg.ax + nx * radius);
-        verts.setDouble(offA + 8, seg.ay + ny * radius);
-        verts.setDouble(offA + 16, seg.az + nz * radius);
-        norms.setDouble(offA, nx);
-        norms.setDouble(offA + 8, ny);
-        norms.setDouble(offA + 16, nz);
-        final offB = (base + 4 + k) * 24;
-        verts.setDouble(offB, seg.bx + nx * radius);
-        verts.setDouble(offB + 8, seg.by + ny * radius);
-        verts.setDouble(offB + 16, seg.bz + nz * radius);
-        norms.setDouble(offB, nx);
-        norms.setDouble(offB + 8, ny);
-        norms.setDouble(offB + 16, nz);
-      }
-      vCursor += 8;
-      for (k in 0...4) {
-        final next = (k + 1) % 4;
-        final a0 = base + k;
-        final a1 = base + next;
-        final b0 = base + 4 + k;
-        final b1 = base + 4 + next;
-        idxs.setInt32(iCursor * 4, a0);
-        idxs.setInt32((iCursor + 1) * 4, b0);
-        idxs.setInt32((iCursor + 2) * 4, b1);
-        idxs.setInt32((iCursor + 3) * 4, a0);
-        idxs.setInt32((iCursor + 4) * 4, b1);
-        idxs.setInt32((iCursor + 5) * 4, a1);
-        iCursor += 6;
-      }
-    }
-    return {
-      label: "explosion-trails",
-      vertices: verts,
-      normals: norms,
-      indices: idxs,
-      edgeSegments: null,
-      vertexCount: vertCount,
-      indexCount: idxCount,
-      r: 0.22,
-      g: 0.30,
-      b: 0.42,
-      metallic: 0.0,
-      roughness: 0.9
-    };
+    final rawSegs:Array<ShadedSegment3> = [for (t in trails) {
+      ax: t.fromX,
+      ay: t.fromY,
+      az: t.fromZ,
+      bx: t.toX,
+      by: t.toY,
+      bz: t.toZ
+    }];
+    final dashed = ShadedMeshPrimitives.dashedSegments(rawSegs, dashLen, dashLen * 0.65);
+    return ShadedMeshPrimitives.tubeSegments("explosion-trails", dashed, radius,
+      {r: 0.22, g: 0.30, b: 0.42, metallic: 0.0, roughness: 0.9});
   }
 
   /** Export deterministic schema-v1 `machinekit.bom` JSON via shared `BlueprintBomDocument`. */
