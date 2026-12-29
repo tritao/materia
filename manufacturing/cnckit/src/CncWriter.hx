@@ -167,10 +167,9 @@ class CncWriter {
           lines.push("M0");
         case End(_):
           lines.push("M2");
-        case PositionJoint(joint, position, _) if (joint == controller.rotaryJoint):
-          lines.push('G0 A${number(position * 180 / Math.PI)}');
-        case PositionJoint(_,
-          _, _), WaitSignal(_, _, _, _), FeedPerRevolution(_, _, _, _), ElectronicGear(_, _, _), ReleaseGear(_,
+        case PositionJoint(joint, position, span):
+          lines.push('G0 ${rotaryWord(joint, controller, span.line)}${number(position * 180 / Math.PI)}');
+        case WaitSignal(_, _, _, _), FeedPerRevolution(_, _, _, _), ElectronicGear(_, _, _), ReleaseGear(_,
           _):
           throw "Controller has no electronic gearbox export binding";
         case Spindle(direction, rpm, _):
@@ -199,6 +198,19 @@ class CncWriter {
       index++;
     }
     return lines.join("\n") + "\n";
+  }
+
+  /**
+    The G-code word that positions `joint`: a joint named `A`, `B` or `C` uses that word. The controller's bound
+    rotary joint uses the last part of its name when that is `A`, `B` or `C`, and `A` otherwise.
+   **/
+  static function rotaryWord(joint:String, controller:CncController, line:Int):String {
+    if (joint == "A" || joint == "B" || joint == "C") return joint;
+    if (joint != controller.rotaryJoint)
+      throw 'CNC export line $line: unknown rotary axis "$joint"; name it A, B or C, or bind it with setRotaryAxis';
+    final parts = joint.split("/");
+    final name = parts[parts.length - 1];
+    return name == "B" || name == "C" ? name : "A";
   }
 
   public static function xyz(point:Vec3):String return 'X${millimetres(point.x)} Y${millimetres(point.y)} Z${millimetres(point.z)}';

@@ -1,6 +1,8 @@
 import CncTestCompiler.CncTestCompileResult;
 import cnckit.CncDiagnostic.CncSeverity;
 import cnckit.CncDialect;
+import cnckit.CncPost;
+import cnckit.CncPost.CncPostDialect;
 import cnckit.CncWriter;
 import motionkit.path.ArcSegment;
 import motionkit.path.CircularSegment;
@@ -54,6 +56,49 @@ class CncKitTests {
     return false;
   }
 
+  static function rotaryProgram(joint:String):ToolpathProgram {
+    final at = Provenance.cam(0);
+    return ToolpathProgram([ToolpathOp.PositionJoint(joint, Math.PI / 2, at), ToolpathOp.End(at)],
+      toolpathkit.tool.ToolLibrary(), [Setup("1", Vec3(0.0, 0.0, 0.0))]);
+  }
+
+  static function rotaryAxisWords():Void {
+    final controller = cnckit.CncController();
+    for (axis in ["A", "B", "C"]) {
+      check(CncWriter.write(rotaryProgram(axis), controller).contains('G0 ${axis}90\n'), '$axis indexes as $axis');
+    }
+    controller.setRotaryAxis("trunnion/C");
+    check(CncWriter.write(rotaryProgram("trunnion/C"), controller).contains("G0 C90\n"), "a bound C joint");
+    controller.setRotaryAxis("table");
+    check(CncWriter.write(rotaryProgram("table"), controller).contains("G0 A90\n"), "an unnamed bound joint is A");
+    var error = "";
+    try CncWriter.write(rotaryProgram("V"), controller) catch (caught:Exception) error = '$caught';
+    check(error.contains('unknown rotary axis "V"'), 'unknown axis is named: $error');
+  }
+
+  static function postDialects():Void {
+    final program = rotaryProgram("B");
+    check(CncPost.write(program, LinuxCnc).contains("G0 B90"), "LinuxCNC post");
+    final grbl = CncPost.write(program, Grbl);
+    check(grbl.contains("G0 B90") && !grbl.contains("G64"), "GRBL post");
+    final at = Provenance.cam(0);
+    final turning = ToolpathProgram([ToolpathOp.Move(toolpathkit.path.MoveKind.Rapid,
+      PathGeometry.Line(Vec3(0.02, 0.0, 0.0), Vec3(0.01, 0.0, 0.001)), 0.0, 0.0, at)],
+      toolpathkit.tool.ToolLibrary(), [Setup("1", Vec3(0.0, 0.0, 0.0))]);
+    check(CncPost.write(turning, Lathe(true)).contains("G7\n")
+      && CncPost.write(turning, Lathe(true)).contains("G0 X20 Z1"), "lathe post in diameter mode");
+    check(CncPost.write(turning, Lathe(false)).contains("G0 X10 Z1"), "lathe post in radius mode");
+    check(switch CncPost.parseDialect(null) {
+      case Ok(LinuxCnc): true;
+      default: false;
+    }, "the default dialect");
+    check(switch CncPost.parseDialect("LinuxCNC", true) {
+      case Ok(Lathe(true)): true;
+      default: false;
+    }, "a turning program takes the lathe post");
+    check(CncPost.parseDialect("grbl", true).isErr() && CncPost.parseDialect("fanuc").isErr(), "refused dialects");
+  }
+
   /** 3+1 indexing: A positions the configured rotary joint on its own, modal in G90/G91, and round-trips. */
   static function rotaryIndexing():Void {
     final controller = cnckit.CncController();
@@ -102,6 +147,8 @@ class CncKitTests {
     RobotInterfaceTests.run();
     if (CncStartAdmissionTests.main() != 0) throw "CNC start admission tests failed";
     rotaryIndexing();
+    rotaryAxisWords();
+    postDialects();
     final machine = CncTestRig("work", "x", "y", "z", 0.2);
     machine.controller.setWorkOffset(54, 0.1, 0.2, 0.0);
     machine.controller.setToolLength(2, 0.012);

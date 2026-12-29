@@ -7,6 +7,8 @@ import componentkit.extensions.MachiningJobExtension;
 import componentkit.extensions.MachiningJobExtension.MachiningJobAttachment;
 import std.Result;
 import std.fs.Files;
+import toolpathkit.tool.CutterProfile;
+import toolpathkit.tool.CutterZone;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.ToolpathOp;
 
@@ -21,6 +23,7 @@ class CamJobCompilerTests {
     assertions = 0;
     catalog();
     withoutLeaks("part job", partJob);
+    withoutLeaks("cutter profiles", cutterProfiles);
     withoutLeaks("fixture collision", fixtureCollision);
     withoutLeaks("part errors", partErrors);
     withoutLeaks("legacy job", legacyJob);
@@ -119,6 +122,74 @@ class CamJobCompilerTests {
     check(compiled.totalCycleTimeSeconds > 0 && compiled.peakForceN > 0 && compiled.peakPowerW > 0,
       "estimates are non-zero");
     check(compiled.setup.stock != null && compiled.setup.stock.fixtures.length == 1, "fixtures reach the setup");
+  }
+
+  /** The highest point and widest radius of one zone of a tool's shape, and where the zone starts; millimetres. */
+  static function zone(profile:CutterProfile, wanted:CutterZone):{bottom:Float, top:Float, radius:Float} {
+    var bottom = Math.POSITIVE_INFINITY;
+    var top = 0.0;
+    var radius = 0.0;
+    for (segment in profile.segments) {
+      if (CutterProfile.zoneOf(segment) != wanted) continue;
+      final start = CutterProfile.startOf(segment);
+      final end = CutterProfile.endOf(segment);
+      bottom = Math.min(bottom, start.z * 1000);
+      top = Math.max(top, end.z * 1000);
+      radius = Math.max(radius, end.r * 1000);
+    }
+    return {bottom: bottom, top: top, radius: radius};
+  }
+
+  static function checkZone(profile:CutterProfile, wanted:CutterZone, bottom:Float, top:Float, radius:Float,
+      label:String):Void {
+    final got = zone(profile, wanted);
+    check(Math.abs(got.bottom - bottom) < 1e-6 && Math.abs(got.top - top) < 1e-6
+      && Math.abs(got.radius - radius) < 1e-6,
+      '$label: expected $bottom..$top r$radius, got ${got.bottom}..${got.top} r${got.radius}');
+  }
+
+  /** The recess plate with 8 mm flutes on its mill and an outline shallow enough for them. */
+  static function shortFlutes(typeLine:String):MachiningJobAttachment {
+    return load('$FIXTURES/recess-plate.job.hxon', source -> source.replace('catalog = "endmill-6mm-3fl-carbide"',
+      'catalog = "endmill-6mm-3fl-carbide" flute_length = 8mm $typeLine')
+      .replace('side = "outside"', 'side = "outside" depth = 6mm'));
+  }
+
+  static function compiledTool(typeLine:String):CutterProfile {
+    final compiled = require(CamJobCompiler.compile(shortFlutes(typeLine)), "compile");
+    return compiled.program.tools.tool(1).cutter ?? throw "CamJobCompilerTests: the mill has no shape";
+  }
+
+  static function cutterProfiles():Void {
+    // The outline cuts 12 mm deep, past 8 mm flutes.
+    final deep = load('$FIXTURES/recess-plate.job.hxon', source -> source.replace('catalog = "endmill-6mm-3fl-carbide"',
+      'catalog = "endmill-6mm-3fl-carbide" flute_length = 8mm'));
+    switch CamJobCompiler.compile(deep) {
+      case Ok(_):
+        check(false, "a cut past the flutes is rejected");
+      case Err(message):
+        check(message.contains("exceeds flute length"), 'the reach is named: $message');
+    }
+    final compiled = require(CamJobCompiler.compile(shortFlutes("")), "compile");
+    final mill = compiled.program.tools.tool(1).cutter ?? throw "CamJobCompilerTests: the mill has no shape";
+    checkZone(mill, Cutting, 0, 8, 3, "flat flutes");
+    checkZone(mill, Shank, 8, 23, 3, "flat shank");
+    checkZone(mill, Holder, 23, 63, 12, "flat holder");
+    // In the 12 mm stock the shank of these flutes starts where a deeper cut would still be in material.
+    check(zone(mill, Shank).bottom < 12, "short flutes bring the shank within the stock depth");
+
+    final drill = compiled.program.tools.tool(2).cutter ?? throw "CamJobCompilerTests: the drill has no shape";
+    final tip = 2.75 / Math.tan(59 * Math.PI / 180);
+    check(Math.abs(CutterProfile.endOf(drill.segments[0]).z * 1000 - tip) < 1e-6, "drill has a 118 degree point");
+    check(zone(drill, Shank).radius == zone(drill, Cutting).radius && zone(drill, Holder).radius == 12,
+      "drill has a shank and holder");
+
+    final ball = compiledTool('tool_type = "ball"');
+    check(ball.segments[0].match(Arc(_, _, _, _, _, _, _)), "ball nose has a round tip");
+    checkZone(ball, Cutting, 0, 8, 3, "ball flutes");
+    final chamfer = compiledTool('tool_type = "chamfer"');
+    check(Math.abs(CutterProfile.endOf(chamfer.segments[0]).z * 1000 - 3) < 1e-6, "chamfer has a 90 degree tip");
+    checkZone(chamfer, Holder, 23, 63, 12, "chamfer holder");
   }
 
   static function fixtureCollision():Void {
