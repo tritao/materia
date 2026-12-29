@@ -20,20 +20,16 @@ class EditorMachineDocument implements MachineDocumentSurface {
     get return document.generation;
   }
   public var missions:Null<Array<SceneArtifactMission>> {
-    get return document.missions;
+    get return MachineArtifactState.of(document).missions;
   }
   public var machineMotion:Null<SceneArtifactMachineMotion> {
-    get return document.machineMotion;
+    get return MachineArtifactState.of(document).machineMotion;
   }
   public var robotSensors:Array<SceneArtifactRobotSensor> {
-    get return document.robotSensors;
+    get return MachineArtifactState.of(document).robotSensors;
   }
   public var controllers:Array<SceneArtifactCellController> {
-    get return document.controllers;
-  }
-  public var hobbingScenario:Null<String> {
-    get return document.hobbingScenario;
-    set(value) return document.hobbingScenario = value;
+    get return MachineArtifactState.of(document).controllers;
   }
   public var projectAssemblyDefinition:Null<AssemblyDefinition> {
     get return document.projectAssemblyDefinition;

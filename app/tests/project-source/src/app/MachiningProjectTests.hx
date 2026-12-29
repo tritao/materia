@@ -205,7 +205,7 @@ class MachiningProjectTests {
       return nodes.length == 0 ? editor.scene.info("project:machine/blank").bounds()
         : Present.of(editor.scene.renderSnapshot().findNode(nodes[0])).bounds();
     }
-    hobber.ui.HobbingScenarioControl.select(editor.simulation, editor.session.surfaces.machine,
+    hobber.ui.HobbingScenarioControl.select(editor.simulation, editor.session.surfaces.machine, editor.session,
       loading ? "loading" : "cutting");
     final original = cupBounds();
     editor.commands.execute("sim.play");

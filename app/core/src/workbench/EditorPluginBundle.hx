@@ -4,6 +4,7 @@ import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
 import app.core.editor.viewport.ViewportInputHandler;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
+import app.core.project.DocumentSessionSurface;
 import app.core.project.FileDocumentOpener;
 import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.project.HxonDocumentOpener;
@@ -13,8 +14,10 @@ import app.core.ui.LaunchContributor;
 import app.core.ui.LaunchContributor.LaunchContributors;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneRenderContributors;
+import app.core.ui.SceneSurface;
 import app.core.workbench.DocumentLifecycleContributor;
 import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleContributors;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import haxeon.ui.settings.SettingsRegistry;
@@ -51,6 +54,9 @@ private struct BundleData {
   public final settingsContributors:Array<(SettingsRegistry) -> Void> = [];
   public final lifecycleFactories:Array<() -> DocumentLifecycleContributor> = [];
   public final objectValidators:Array<SceneObjectValidator> = [];
+  public final hostInitHooks:Array<(WorkbenchHost) -> Void> = [];
+  public final sessionInitHooks:Array<(DocumentSessionSurface) -> Void> = [];
+  public final sceneInitHooks:Array<(SceneSurface) -> Void> = [];
 }
 
 /**
@@ -83,7 +89,11 @@ class EditorPluginBundle {
     var bundle = this;
     for (extension in ordered) {
       final composed = bundle.data.extensions.concat([extension.manifest()]);
-      bundle = extension.contribute(EditorPluginBundle(bundle.data.with(extensions: composed)));
+      final next = EditorPluginBundle(bundle.data.with(extensions: composed))
+        .withHostInit(host -> extension.onHostInit(host))
+        .withSessionInit(session -> extension.onSessionInit(session))
+        .withSceneInit(scene -> extension.onSceneInit(scene));
+      bundle = extension.contribute(next);
     }
     return bundle;
   }
@@ -184,6 +194,33 @@ class EditorPluginBundle {
   public function withObjectValidator(validator:SceneObjectValidator):EditorPluginBundle {
     if (validator.kinds.length == 0) throw Exception("Scene object validator must declare at least one kind");
     return EditorPluginBundle(data.with(objectValidators: data.objectValidators.concat([validator])));
+  }
+
+  /** Return a copy with a host initialization hook appended. */
+  public function withHostInit(escaping hook:(WorkbenchHost) -> Void):EditorPluginBundle
+    return EditorPluginBundle(data.with(hostInitHooks: data.hostInitHooks.concat([hook])));
+
+  /** Return a copy with a session initialization hook appended. */
+  public function withSessionInit(escaping hook:(DocumentSessionSurface) -> Void):EditorPluginBundle
+    return EditorPluginBundle(data.with(sessionInitHooks: data.sessionInitHooks.concat([hook])));
+
+  /** Return a copy with a scene initialization hook appended. */
+  public function withSceneInit(escaping hook:(SceneSurface) -> Void):EditorPluginBundle
+    return EditorPluginBundle(data.with(sceneInitHooks: data.sceneInitHooks.concat([hook])));
+
+  /** Invoke all registered host initialization hooks in composition order. */
+  public function notifyHostInit(host:WorkbenchHost):Void {
+    for (hook in data.hostInitHooks) hook(host);
+  }
+
+  /** Invoke all registered session initialization hooks in composition order. */
+  public function notifySessionInit(session:DocumentSessionSurface):Void {
+    for (hook in data.sessionInitHooks) hook(session);
+  }
+
+  /** Invoke all registered scene initialization hooks in composition order. */
+  public function notifySceneInit(scene:SceneSurface):Void {
+    for (hook in data.sceneInitHooks) hook(scene);
   }
 
   /** Persisted scene object validators contributed by this bundle, in registration order. */

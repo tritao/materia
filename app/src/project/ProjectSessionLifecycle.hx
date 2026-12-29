@@ -196,6 +196,7 @@ internal class ProjectSessionLifecycle {
     session.extensions.clear();
     session.resetDocumentFields(replacement);
     session.surfaces.register(nextSensors);
+    session.plugins.notifySceneInit(next);
     previous.cad.part?.close();
     previous.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();

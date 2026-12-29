@@ -6,6 +6,7 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.SceneArtifact.SceneArtifactMission;
+import materia.sim.ui.MachineArtifactState;
 import materia.sim.ui.MissionPanel;
 import materia.sim.ui.SensorConfiguration;
 import tests.HeadlessEditorProfile.Target;
@@ -45,8 +46,9 @@ import tests.HeadlessEditorProfile.Target;
       metresPerUnit: 1,
       physical: physical
     });
-    editor.session.missions = [work("alpha")];
-    editor.session.controllers = [
+    final artifacts = MachineArtifactState.of(editor.session);
+    artifacts.missions = [work("alpha")];
+    artifacts.controllers = [
       {
         id: "alpha",
         kind: "robot",
@@ -137,7 +139,7 @@ import tests.HeadlessEditorProfile.Target;
     step("mission-empty", 0);
     if (text("This project has no mission.") == null) throw "Missing empty mission message";
     for (cycle in 0...cycles) {
-      editor.session.missions = [work("alpha"), work("beta")];
+      MachineArtifactState.of(editor.session).missions = [work("alpha"), work("beta")];
       step("mission-authored", cycle);
       final before = text("MISSION");
       step("mission-unchanged", cycle);
@@ -207,7 +209,7 @@ import tests.HeadlessEditorProfile.Target;
       step("mission-reset", cycle);
       if (HeadlessEditorProfile.showsText(editor, "Mission complete")) throw "Reset mission kept completion status";
       editor.simulation.clear();
-      editor.session.missions = [work("alpha", true)];
+      MachineArtifactState.of(editor.session).missions = [work("alpha", true)];
       if (!editor.simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
         editor.session.surfaces.simulation)) {
         throw "Mission failure fixture did not prepare: " + editor.simulation.error;
@@ -225,7 +227,7 @@ import tests.HeadlessEditorProfile.Target;
       step("mission-failure-reset", cycle);
       if (HeadlessEditorProfile.showsText(editor, "Mission failed")) throw "Reset mission kept its failure status";
       editor.simulation.clear();
-      editor.session.missions = null;
+      MachineArtifactState.of(editor.session).missions = null;
       step("mission-cleared", cycle);
       if (text("This project has no mission.") == null) throw "Cleared mission kept old content";
     }

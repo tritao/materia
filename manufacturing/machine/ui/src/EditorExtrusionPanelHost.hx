@@ -45,6 +45,6 @@ class EditorExtrusionPanelHost extends ForwardingWorkbenchHost implements Extrus
   public function extrusionRecipeDocument():Null<Document> return extrusionFrameSession.recipeDocument;
   public function openGeneratedFrameArtifact(bytes:Bytes, path:String):Void tabs.openGeneratedArtifact(bytes, path);
   public function beginExtrusionPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void
-    tabs.beginPointPick(onPick, onCancel);
+    tabs.beginPointPick(onPick, onCancel, "Pick a profile mounting surface (Esc cancels)");
   public function cancelExtrusionPick():Void tabs.cancelPointPick();
 }

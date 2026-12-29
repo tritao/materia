@@ -182,7 +182,10 @@ class LaserSourceTests {
     final mission:MissionPlayer = Present.of(MissionSessionProvider.player(simulation));
     final host:SimulatedLaserProfiles = LaserProfileSessionProvider.host(simulation)
       ?? throw "Tracked mobile cell did not attach its rendered source";
-    final sensors = [for (sensor in session.robotSensors) if (sensor.kind == "laser") sensor];
+    final sensors = [
+      for (sensor in materia.sim.ui.MachineArtifactState.existing(session)?.robotSensors ?? [])
+        if (sensor.kind == "laser") sensor
+    ];
     if (sensors.length != 1) throw "Tracked cell did not export one laser source";
     final id = sensors[0].id;
     final original = host.sources.get(id);

@@ -62,11 +62,12 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import materia.machine.ui.ExtrusionBrowser;
+import hobber.ui.HobbingScenarioState;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.runtime.SimulationRuntime;
+import materia.sim.ui.MachineArtifactState;
 import materia.sim.ui.MachineControlModel;
 import materia.sim.ui.SimulationWorkbench;
 import std.collections.ReadonlyArray;
@@ -233,6 +234,7 @@ class EditorSessionManager {
     app.workspace.listen(() -> queueWorkspaceSave(app));
     installCommands(app);
     app.setShortcutBindings(ShortcutBindings(app.commands, app.preferences.store));
+    app.plugins.notifyHostInit(app);
   }
 
   public static function syncDomainLayout(app:EditorApp):Void {
@@ -273,11 +275,8 @@ class EditorSessionManager {
 
   /** Abandons the pointer gesture in progress. An open sketch stays open: only Cancel sketch or Discard drops it. */
   public static function cancelActiveDrag(app:EditorApp):Void {
-    var viewport = app.perspectiveViewport;
-    if (viewport != null && app.extensions.get(ExtrusionBrowser.HOST_KEY)?.picking == true)
-      viewport.cancelExtrusionPick();
     SimulationWorkbench.existingMachineControlPanel(app)?.cancelGesture();
-    viewport = app.perspectiveViewport;
+    final viewport = app.perspectiveViewport;
     if (viewport != null && viewport.dragging()) {
       final pointer = viewport.cancelDrag();
       if (pointer != null) app.ui.pointerCancel(pointer.id, pointer.x, pointer.y);
@@ -604,20 +603,23 @@ class EditorSessionManager {
     if (next != EditorMode.Simulate) app.closeGeometryPreview("Simulate mode was left");
     app.modeSnapshots.set(app.mode.id, layoutSnapshot(app));
     app.setMode(next);
+    final artifactState = MachineArtifactState.existing(app.session);
+    final hasMissions = artifactState?.missions != null;
+    final hasHobbing = HobbingScenarioState.existing(app.session)?.scenario != null;
     // The mode's default layout backs "Reset workspace" while it is active.
     app.workspace.setDefaultLayout(EditorWorkspaceLayout.layoutForWorkspace(app.workspace,
       next.layout(EditorWorkspaceLayout.placementsOf(app.workspace),
-      SimulateLayoutOptions(app.session.missions == null ? ["mission"] : [],
+      SimulateLayoutOptions(hasMissions ? [] : ["mission"],
       MachineControlModel.axes(app.session.surfaces.machine).length > 0 ? "machine-control" : null))));
     final saved = app.modeSnapshots.get(next.id);
     if (saved != null) app.workspace.restorePersisted(saved);
     if (next != EditorMode.Simulate) app.workspace.close("inspection-camera");
-    else if (app.inspectionCameraRequested || (saved == null && app.session.hobbingScenario != null))
+    else if (app.inspectionCameraRequested || (saved == null && hasHobbing))
       openInspectionCamera(app);
     if (next == EditorMode.Simulate && saved == null
       && MachineControlModel.axes(app.session.surfaces.machine).length > 0) {
       app.workspace.activate("machine-control");
-    } else if (next == EditorMode.Simulate && app.session.missions != null) {
+    } else if (next == EditorMode.Simulate && hasMissions) {
       if (!app.workspace.isOpen("mission")) app.workspace.open("mission", "sensors");
       app.workspace.activate("mission");
     }

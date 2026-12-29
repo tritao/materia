@@ -345,7 +345,7 @@ class EditorPluginBundleTests {
       "Default bundle missing built-in launch contributors");
     final handlerIds = [for (handler in bundle.createViewportInputHandlers().all()) handler.id()];
     check(handlerIds.join(",")
-      == "app.viewport-xray,materia.cad.section-plane,materia.cad.tape-measure,materia.cad.protractor,"
+      == "app.viewport-xray,app.modal-point-pick,materia.cad.section-plane,materia.cad.tape-measure,materia.cad.protractor,"
       + "materia.cad.material-dropper,materia.cad.modeless-face-sketch,materia.cad.sketch,materia.sim.blueprint.handles",
       'Unexpected default input handler order: ${handlerIds.join(",")}');
     final openerIds = [for (opener in bundle.hxonOpeners()) opener.id()];

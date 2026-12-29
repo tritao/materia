@@ -134,9 +134,9 @@ private class TabServices implements DocumentTabsHostService {
     return app.tabs.openTabs.any(tab -> (tab.session.surfaces.machine:Any) == surface);
   public function documentEditLock():Null<String> return EditorHostRuntime.extrusionDocumentLock(app);
   public function pendingDocumentReason():Null<String> return EditorHostRuntime.extrusionPendingReason(app);
-  public function beginPointPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void
-    app.perspectiveViewport?.beginExtrusionPick(onPick, onCancel);
-  public function cancelPointPick():Void app.perspectiveViewport?.cancelExtrusionPick();
+  public function beginPointPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void, ?prompt:String):Void
+    app.perspectiveViewport?.beginPointPick(prompt ?? "Pick a surface point (Esc cancels)", onPick, onCancel);
+  public function cancelPointPick():Void app.perspectiveViewport?.cancelPointPick();
   public function eventPump():Null<EventPump> return app.hostContext?.events;
 }
 

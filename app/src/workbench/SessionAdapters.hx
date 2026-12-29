@@ -44,6 +44,8 @@ import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributorMembers
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import hobber.ui.HobbingScenarioState;
+import materia.sim.ui.MachineArtifactState;
 import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import std.Observable;
 
@@ -250,19 +252,19 @@ class SessionSimulationAdapter extends SessionContributorMembers implements Simu
     get return session.mobileBase;
   }
   public var missions:Null<Array<SceneArtifactMission>> {
-    get return session.missions;
+    get return MachineArtifactState.existing(session)?.missions;
   }
   public var robotTools:Array<SceneArtifactRobotTool> {
     get return session.robotTools;
   }
   public var robotSensors:Array<SceneArtifactRobotSensor> {
-    get return session.robotSensors;
+    get return MachineArtifactState.existing(session)?.robotSensors ?? [];
   }
   public var machineMotion:Null<SceneArtifactMachineMotion> {
-    get return session.machineMotion;
+    get return MachineArtifactState.existing(session)?.machineMotion;
   }
   public var controllers:Array<SceneArtifactCellController> {
-    get return session.controllers;
+    get return MachineArtifactState.existing(session)?.controllers ?? [];
   }
   public var artifactExtensions:Array<SceneArtifactExtension> {
     get return session.artifactExtensions;
@@ -271,8 +273,11 @@ class SessionSimulationAdapter extends SessionContributorMembers implements Simu
     get return session.signals;
   }
   public var hobbingScenario:Null<String> {
-    get return session.hobbingScenario;
-    set(value) return session.hobbingScenario = value;
+    get return HobbingScenarioState.existing(session)?.scenario;
+    set(value) {
+      HobbingScenarioState.of(session).scenario = value;
+      return value;
+    }
   }
 
   public function simulationScene():SimulationSceneHost return session.scene.simulated;

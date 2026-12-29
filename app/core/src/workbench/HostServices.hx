@@ -56,7 +56,7 @@ interface DocumentTabsHostService {
   public function documentEditLock():Null<String>;
   /** Why an edit has to wait, or null. */
   public function pendingDocumentReason():Null<String>;
-  public function beginPointPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void;
+  public function beginPointPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void, ?prompt:String):Void;
   public function cancelPointPick():Void;
   /** Event pump that device links report on, or null when running headless. */
   public function eventPump():Null<EventPump>;

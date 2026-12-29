@@ -1,5 +1,8 @@
 package app.core.workbench;
 
+import app.core.project.DocumentSessionSurface;
+import app.core.ui.SceneSurface;
+import app.core.workbench.Workbench.WorkbenchHost;
 import materia.component.extensions.ExtensionManifest;
 
 /** `ExtensionManifest` for UI kits and the app shell, which then need not depend on `materia.component.extensions`. */
@@ -15,4 +18,13 @@ interface EditorExtension {
 
   /** `bundle` with this extension's contributions. Called once, after every extension in `dependsOn`. */
   function contribute(bundle:EditorPluginBundle):EditorPluginBundle;
+
+  /** Optional hook called once after an editor host finishes initializing its services and workspace. */
+  function onHostInit(_host:WorkbenchHost):Void {}
+
+  /** Optional hook called once after a new `DocumentSessionSurface` is created. */
+  function onSessionInit(_session:DocumentSessionSurface):Void {}
+
+  /** Optional hook called whenever a fresh `SceneSurface` is installed on a session. */
+  function onSceneInit(_scene:SceneSurface):Void {}
 }

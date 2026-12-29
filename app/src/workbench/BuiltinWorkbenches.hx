@@ -2,6 +2,7 @@ package app.workbench;
 
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
+import app.core.editor.viewport.ModalPointPickInput;
 import app.core.editor.viewport.ViewportXrayInput;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench;
@@ -27,19 +28,22 @@ class BuiltinWorkbenches {
    * these extensions, which is also the order simulations start their session providers in: machines before missions.
    */
   public static function defaultBundle():EditorPluginBundle {
-    return EditorPluginBundle.empty().withViewportInputHandler(() -> ViewportXrayInput()).withExtensions([
-      CadEditorExtension(),
-      AssemblyEditorExtension(),
-      MachineEditorExtension(),
-      SimulationEditorExtension(),
-      BimEditorExtension(),
-      FramingEditorExtension(),
-      EnclosureGuardEditorExtension(),
-      HobberEditorExtension(),
-      HumanEditorExtension(),
-      InspectionCameraExtension(),
-      CabinetryCncExtension()
-    ]);
+    return EditorPluginBundle.empty()
+      .withViewportInputHandler(() -> ViewportXrayInput())
+      .withViewportInputHandler(() -> ModalPointPickInput())
+      .withExtensions([
+        CadEditorExtension(),
+        AssemblyEditorExtension(),
+        MachineEditorExtension(),
+        SimulationEditorExtension(),
+        BimEditorExtension(),
+        FramingEditorExtension(),
+        EnclosureGuardEditorExtension(),
+        HobberEditorExtension(),
+        HumanEditorExtension(),
+        InspectionCameraExtension(),
+        CabinetryCncExtension()
+      ]);
   }
 
   /** Registers the default workbenches in the order of `defaultBundle`. */

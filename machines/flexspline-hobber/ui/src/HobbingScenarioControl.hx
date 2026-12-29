@@ -1,12 +1,14 @@
 package hobber.ui;
 
+import app.core.project.DocumentSessionSurface;
 import hobber.session.HobbingSessionProvider;
 import materia.sim.ui.SimulationControlSurface;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 
 /** Switches the hobber's scenario: a fresh runtime and stock, without editing the machine document. */
 class HobbingScenarioControl {
-  public static function select(simulation:SimulationControlSurface, project:MachineDocumentSurface, id:String):Void {
+  public static function select(simulation:SimulationControlSurface, project:MachineDocumentSurface,
+      session:DocumentSessionSurface, id:String):Void {
     if ((switch id {
       case "idle" | "cutting" | "loading": false;
       default: true;
@@ -16,9 +18,10 @@ class HobbingScenarioControl {
     if (simulation.isRunning()) throw "Pause before changing the scenario";
     final config = project.machineMotion?.hobbing;
     if (config == null || config.scenario == null) throw "This scene does not define hobbing scenarios";
-    if (project.hobbingScenario == id) return;
+    final state = HobbingScenarioState.of(session);
+    if (state.scenario == id) return;
     if (simulation.isActive()) simulation.reset();
-    project.hobbingScenario = id;
+    state.scenario = id;
     final player = HobbingSessionProvider.player(simulation);
     player?.selectScenario(id);
   }

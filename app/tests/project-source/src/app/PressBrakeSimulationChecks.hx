@@ -138,7 +138,7 @@ class PressBrakeSimulationChecks {
       jerkAxes++;
     }
     check(jerkAxes == 3, "Depth, X and R all carry a sourced jerk ceiling");
-    final authoredMotion = session.machineMotion;
+    final authoredMotion = materia.sim.ui.MachineArtifactState.existing(session)?.machineMotion;
     final authoredPress = authoredMotion?.pressBrake;
     if (authoredPress == null) throw "Press cell lost its press program";
     var gaugeX = -1;
@@ -280,7 +280,7 @@ class PressBrakeSimulationChecks {
       && pressSignal(atBottomSnapshot, "press/fingerRight-contact") == 0,
       "physical withdrawal releases both registration switches");
     final bottom = player.outputs;
-    final motion = session.machineMotion;
+    final motion = materia.sim.ui.MachineArtifactState.existing(session)?.machineMotion;
     if (bottom == null || motion == null) throw "Controlled press lost its bottom image or authored motion";
     final pressMotion = motion.pressBrake;
     if (pressMotion == null) throw "Controlled press lost its authored loaded depth";

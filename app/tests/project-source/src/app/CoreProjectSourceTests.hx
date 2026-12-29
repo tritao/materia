@@ -207,7 +207,8 @@ class CoreProjectSourceTests {
     check(!editor.openingProject(), "the launch project finishes building");
     check(editor.session.projectReference != null && editor.scene.items().length > 0,
       "tick() opens the launch project once its build ends");
-    check(editor.session.missions != null, "the launch project brings its mission");
+    check(materia.sim.ui.MachineArtifactState.existing(editor.session)?.missions != null,
+      "the launch project brings its mission");
     editor.dispose();
     final missing = EditorApp(null, workspace + "-2.json");
     missing.openProjectInBackground(std.fs.Files.canonical(root).unwrap().toString()

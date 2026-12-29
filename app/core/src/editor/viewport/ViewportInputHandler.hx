@@ -7,6 +7,14 @@ import app.core.workbench.ExtensionSlots.ExtensionMap;
 import haxeon.ui.core.UiEvent;
 import std.collections.ReadonlyArray;
 
+/** Result of a ray cast from viewport-local pixel coordinates onto the scene surface. */
+typedef ViewportPickHit = {
+  final id:String;
+  final x:Float;
+  final y:Float;
+  final z:Float;
+}
+
 /**
  * Narrow domain-free viewport host surface exposed by `EditorPerspectiveViewport` to
  * `ViewportInputHandler`s without coupling `app-core` to upper-layer UI kits.
@@ -33,6 +41,8 @@ interface ViewportInputHost {
   public function clearHandlerCapture():Void;
   public function requestFrame():Void;
   public function markInteractionDirty():Void;
+  /** Casts a ray through viewport-local `(localX, localY)` onto the unposed scene, or `null` when unsupported. */
+  public function pickSurfacePoint(_localX:Float, _localY:Float):Null<ViewportPickHit> return null;
 }
 
 /**

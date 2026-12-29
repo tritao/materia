@@ -1,6 +1,7 @@
 package app.viewport;
 
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHost;
+import app.core.editor.viewport.ViewportInputHandler.ViewportPickHit;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneSurface;
 import app.core.ui.ViewportParameters;
@@ -66,5 +67,14 @@ class PerspectiveViewportInputHost implements ViewportInputHost {
   public function markInteractionDirty():Void {
     viewport.sketchDragRevision++;
     viewport.matePickRevision++;
+  }
+
+  public function pickSurfacePoint(localX:Float, localY:Float):Null<ViewportPickHit> {
+    viewport.fitCameraClipRange();
+    final ray = viewport.camera.screenRay(localX, localY, Math.max(1.0, viewport.viewportWidth),
+      Math.max(1.0, viewport.viewportHeight));
+    final view = viewport.pickView(null);
+    final hit = viewport.scene.pickHitRayWithView(view, ray);
+    return {id: hit.id, x: hit.x, y: hit.y, z: hit.z};
   }
 }

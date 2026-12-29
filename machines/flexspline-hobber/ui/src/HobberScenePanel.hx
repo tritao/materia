@@ -38,10 +38,11 @@ class HobberScenePanel {
     final tokens = host.themeTokens();
     final roomy = width >= STATE_IN_BAR;
     final status = player?.scenarioLabel();
-    final selector = HobberScenarioSelector.build(tokens, session.hobbingScenario ?? defaultScenario,
+    final scenarioState = HobbingScenarioState.of(host.documentSession);
+    final selector = HobberScenarioSelector.build(tokens, scenarioState.scenario ?? defaultScenario,
       !running && !blocked, id -> {
-        if (id == session.hobbingScenario) return;
-        HobbingScenarioControl.select(simulation, session, id);
+        if (id == scenarioState.scenario) return;
+        HobbingScenarioControl.select(simulation, session, host.documentSession, id);
         host.invalidateView();
       }, roomy ? width : Math.min(width, SELECTOR_ALONE), status, notice);
     if (roomy || (notice == null && status == null)) return selector;

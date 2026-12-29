@@ -2,10 +2,6 @@ package app.core.project;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
-import materia.project.SceneArtifact.SceneArtifactCellController;
-import materia.project.SceneArtifact.SceneArtifactMachineMotion;
-import materia.project.SceneArtifact.SceneArtifactMission;
-import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 
 /** An interactive change of one assembly joint, committed or cancelled as a whole. */
 interface JointEditHandle {
@@ -15,7 +11,8 @@ interface JointEditHandle {
 }
 
 /**
- * The assembly and machine data of an open document, and the edits of its joints.
+ * The assembly data of an open document, and the edits of its joints.
+ * Domain-specific machine, robotics, and process state lives in `session.extensions`.
  * Implemented directly by `app.project.ProjectDocumentSession` without adapter wrappers.
  */
 interface AssemblyDocumentSurface extends DocumentSessionSurface {
@@ -25,11 +22,6 @@ interface AssemblyDocumentSurface extends DocumentSessionSurface {
   public var activeVariantId:Null<String> {
     get;
   }
-  public private(set) var missions:Null<Array<SceneArtifactMission>>;
-  public private(set) var machineMotion:Null<SceneArtifactMachineMotion>;
-  public private(set) var robotSensors:Array<SceneArtifactRobotSensor>;
-  public private(set) var controllers:Array<SceneArtifactCellController>;
-  public var hobbingScenario:Null<String>;
   public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
   public private(set) var projectAssemblyState:Null<AssemblyStateRecord>;
   public var liveAssemblyState:Null<AssemblyStateRecord> {

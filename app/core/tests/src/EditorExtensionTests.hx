@@ -1,7 +1,9 @@
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
+import app.core.project.DocumentSessionSurface;
 import app.core.ui.CatalogBrowser;
 import app.core.ui.CatalogBrowser.CatalogSource;
+import app.core.ui.SceneSurface;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
@@ -9,20 +11,29 @@ import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution;
 import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchContribution.WorkbenchPanel;
 import app.core.workbench.WorkbenchDescriptor;
+import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
+import app.core.workbench.WorkbenchRegistry;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
+import haxeon.ui.editing.EditorDocument;
+import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
+import materia.project.scene.SceneObjectData;
+import materia.scene.GeometryData;
 import std.collections.ReadonlyArray;
+import std.document.DocumentVariant;
 
 /** Dependency order and immutability of composed `EditorExtension`s, and contributions to workbenches of others. */
 class EditorExtensionTests {
@@ -35,6 +46,7 @@ class EditorExtensionTests {
     contributionTargets(check);
     placements(check);
     freshness(check);
+    lifecycleHooks(check);
   }
 
   /** The message `action` throws, or empty when it does not. */
@@ -265,6 +277,33 @@ class EditorExtensionTests {
     check(made == 2 && first.length == 2 && first[1] != second[1], "Two editors share a contributed panel");
   }
 
+  static function lifecycleHooks(check:(Bool, String) -> Void):Void {
+    final log:Array<String> = [];
+    final host = StubWorkbenchHost();
+    final session = StubSession();
+    final scene = StubScene();
+    final base = EditorPluginBundle.empty();
+    final bundle = base.withExtensions([
+      LifecycleExtension("leaf", ["root"], log),
+      LifecycleExtension("root", [], log)
+    ])
+      .withHostInit(_ -> log.push("direct.host"))
+      .withSessionInit(_ -> log.push("direct.session"))
+      .withSceneInit(_ -> log.push("direct.scene"));
+
+    base.notifyHostInit(host);
+    base.notifySessionInit(session);
+    base.notifySceneInit(scene);
+    check(log.length == 0, "Adding lifecycle hooks did not mutate base bundle");
+
+    bundle.notifyHostInit(host);
+    bundle.notifySessionInit(session);
+    bundle.notifySceneInit(scene);
+    check(log.join(",")
+      == "root.host,leaf.host,direct.host,root.session,leaf.session,direct.session,root.scene,leaf.scene,direct.scene",
+      'Lifecycle hooks run in dependency order: ${log.join(",")}');
+  }
+
   static function hostBench(added:WorkbenchContributions, ?log:Array<String>):Workbench
     return DeclaredWorkbench(WorkbenchDescriptor("host", "Host", Cad, "", true, ["host.run"]),
       (commands, _) -> commands.register(Command("host.run", "Host", () -> {})), {contributed: added,
@@ -323,4 +362,67 @@ private class StubSource implements CatalogSource {
   public function id():String return name;
   public function title():String return name;
   public function build(_context:BuildContext):View return Text(name);
+}
+
+private class LifecycleExtension implements EditorExtension {
+  public function new(final id:String, final dependsOn:ReadonlyArray<String>, final log:Array<String>) {}
+  public function manifest():EditorExtensionManifest return EditorExtensionManifest(id, dependsOn:);
+  public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle;
+  public function onHostInit(_host:WorkbenchHost):Void log.push(id + ".host");
+  public function onSessionInit(_session:DocumentSessionSurface):Void log.push(id + ".session");
+  public function onSceneInit(_scene:SceneSurface):Void log.push(id + ".scene");
+}
+
+private class StubSession implements DocumentSessionSurface {
+  public final extensions = ExtensionMap();
+  public final plugins = EditorPluginBundle.empty();
+  public final objectKinds = ObjectKindRegistry();
+  public var sceneSurface:SceneSurface {
+    get throw Exception("No scene");
+  }
+  public var documentOwner:Null<WorkbenchDocumentOwner> {
+    get return null;
+  }
+  public private(set) var document:EditorDocument = EditorDocument("lifecycle");
+  public private(set) var path:Null<String> = null;
+  public private(set) var projectReference:Null<String> = null;
+  public private(set) var generation:Int = 0;
+  public private(set) var variant:Null<DocumentVariant> = null;
+  public private(set) var externalChangeNotice:Null<String> = null;
+
+  public function new() {}
+  public function label():String return "lifecycle";
+  public function workbenches():WorkbenchRegistry throw Exception("No workbenches");
+  public function variantProblem(_source:String):Null<String> return null;
+  public function dismissExternalChangeNotice():Void {}
+  public function pollFileWatch():Bool return false;
+  public function reloadFromDisk():Bool return false;
+  public function save(?_file:String):Void {}
+}
+
+private class StubScene implements SceneSurface {
+  public final extensions = ExtensionMap();
+  public final objectKinds = ObjectKindRegistry();
+  public var selectedId:String {
+    get return "";
+  }
+  public var highlightedObjects:Null<Array<String>> {
+    get return null;
+  }
+  public var diagnosticHighlights:Null<Map<String, String>> {
+    get return null;
+  }
+
+  public function new() {}
+  public function select(_id:String):Bool return false;
+  public function treeSelectionKey():String return "";
+  public function isVisible(_id:String):Bool return false;
+  public function sceneObject(_id:String):Null<app.core.ui.SceneSurface.SceneItemView> return null;
+  public function sceneItems():Array<app.core.ui.SceneSurface.SceneItemView> return [];
+  public function records():Array<SceneObjectData> return [];
+  public function highlightObjects(_ids:Null<Array<String>>):Void {}
+  public function setDiagnosticHighlights(_highlights:Null<Map<String, String>>):Void {}
+  public function replaceGeneratedGeometry(_data:Array<SceneObjectData>, _geometry:Map<String, GeometryData>):Void {}
+  public function commonProperties(_id:String, _prefix:String,
+      kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> return kindProperties;
 }

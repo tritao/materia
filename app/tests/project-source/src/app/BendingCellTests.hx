@@ -204,7 +204,7 @@ class BendingCellTests {
             : 'top=${input.atTop}, decompressed=${input.decompressed}, gauge=${input.axesInPosition}, depth=${input.depthStopInPosition}, step=${input.programStep}/${input.configuredStep}, fingers=${input.fingerLeft}/${input.fingerRight}, holding=${input.holding}';
           final hosted = press.assemblyRobot();
           final positions = hosted.robot.snapshot().positions;
-          final motion = project.machineMotion;
+          final motion = materia.sim.ui.MachineArtifactState.existing(project)?.machineMotion;
           final configured = motion?.pressBrake;
           if (configured != null) {
             for (sensor in hosted.blueprint.sensors) {

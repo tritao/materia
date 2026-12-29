@@ -276,7 +276,8 @@ class MobileBaseProjectTests {
     halfWidth /= 2;
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    check(session.robotSensors.length == 1 && session.robotSensors[0].kind == "lidar",
+    final sensors = materia.sim.ui.MachineArtifactState.existing(session)?.robotSensors ?? [];
+    check(sensors.length == 1 && sensors[0].kind == "lidar",
       "the mobile base cell mounts one lidar on the robot");
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);

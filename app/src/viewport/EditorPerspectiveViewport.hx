@@ -4,6 +4,7 @@ import app.scene.EditorScene;
 
 import app.scene.EditorSceneTree;
 
+import app.core.editor.viewport.ModalPointPickInput.ModalPointPickTool;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
 import app.core.ui.PerspectiveCamera;
@@ -269,9 +270,6 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   internal var assemblyDragPlane:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0, 1.0];
   internal var assemblyDragRevision:Int = 0;
   internal var matePickRevision:Int = 0;
-  internal var extrusionPick:Null<(String, Array<Float>) -> Bool> = null;
-  internal var extrusionPickCancelled:Null<() -> Void> = null;
-  internal var pointPickPrompt:String = "Pick a profile mounting surface (Esc cancels)";
   @:unobservable internal var lastPartClick:Null<{
     step:materia.cad.parametric.DocumentHxon.HxonTimelineStep,
     face:Int,
@@ -544,20 +542,23 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
 
   /** Generic single-point surface pick mode usable by any workbench tool (e.g. extrusion mounting). */
   public function beginPointPick(prompt:String, escaping pick:(String, Array<Float>) -> Bool,
-      escaping cancelled:() -> Void):Void
-    ViewportInputController.beginPointPick(this, prompt, pick, cancelled);
+      escaping cancelled:() -> Void):Void {
+    cancelPointPick();
+    clearModalInput();
+    ModalPointPickTool.of(scene).begin(prompt, pick, cancelled);
+    matePickRevision++;
+    host.requestFrame();
+  }
 
-  public function cancelPointPick():Void ViewportInputController.cancelPointPick(this);
-
-  public function beginExtrusionPick(escaping pick:(String, Array<Float>) -> Bool,
-      escaping cancelled:() -> Void):Void
-    beginPointPick("Pick a profile mounting surface (Esc cancels)", pick, cancelled);
-
-  public function cancelExtrusionPick():Void cancelPointPick();
+  public function cancelPointPick():Void {
+    if (ModalPointPickTool.existing(scene)?.cancel() == true) {
+      matePickRevision++;
+      host.requestFrame();
+    }
+  }
 
   /** What the active modal pick tool asks for, or what it did; null when none is active. */
-  public function matePickMessage():Null<String> return extrusionPick != null
-    ? pointPickPrompt : inputHandlers.statusMessage(inputHost);
+  public function matePickMessage():Null<String> return inputHandlers.statusMessage(inputHost);
 
   /** While a jointed part is dragged, why it is or is not following the cursor; null otherwise. */
   public function assemblyDragMessage():Null<String> return assemblyDrag?.message();
@@ -639,7 +640,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   function displayTransform(item:EditorSceneObject):Transform return cameraController.displayTransform(this, item);
 
   public function dispose():Void {
-    cancelExtrusionPick();
+    cancelPointPick();
     inputHandlers.disposeAll(inputHost);
     extensions.clear();
     orientationCube.dispose();

@@ -74,10 +74,6 @@ interface MachineDocumentSurface {
   public var controllers:Array<SceneArtifactCellController> {
     get;
   }
-  public var hobbingScenario:Null<String> {
-    get;
-    set;
-  }
   public var projectAssemblyDefinition:Null<AssemblyDefinition> {
     get;
   }

@@ -49,18 +49,16 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.presentation.AssemblyPresentation.Procedure;
+import hobber.ui.HobbingScenarioState;
 import materia.project.LiveDisplay.LiveJog;
 import materia.project.RobotMotionTrack;
-import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
-import materia.project.SceneArtifact.SceneArtifactMachineMotion;
-import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
-import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactExtension;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.SceneSourceMap.SceneNavigation;
+import materia.sim.ui.MachineArtifactState;
 import materia.material.MaterialDef;
 import materia.scene.GeometryData;
 import materia.project.presentation.PresentationEdits.AuthoredPresentation;
@@ -152,15 +150,8 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public private(set) var robotMotions:Array<RobotMotionTrack> = [];
   /** The project's assembly is a wheeled robot that drives on the floor in the simulation. */
   public private(set) var mobileBase:Null<SceneArtifactMobileBase> = null;
-  /** One program per robot controller, or null when the project ships none. */
-  public private(set) var missions:Null<Array<SceneArtifactMission>> = null;
   /** The tools the project's robot works with, simulated on their links. */
   public private(set) var robotTools:Array<SceneArtifactRobotTool> = [];
-  /** The sensors on the project's robot, simulated where their parts mount them. */
-  public private(set) var robotSensors:Array<SceneArtifactRobotSensor> = [];
-  public var hobbingScenario:Null<String> = null;
-  public private(set) var machineMotion:Null<SceneArtifactMachineMotion> = null;
-  public private(set) var controllers:Array<SceneArtifactCellController> = [];
   public private(set) var artifactExtensions:Array<SceneArtifactExtension> = [];
   public private(set) var signals:Array<SceneArtifactCellSignal> = [];
   internal var assemblyRuntime:Null<AssemblyState> = null;
@@ -221,14 +212,27 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     projectPhysical = data.physical;
     robotMotions = data.motions == null ? [] : data.motions.copy();
     mobileBase = data.mobile;
-    missions = data.work?.copy();
     robotTools = data.tools == null ? [] : data.tools.copy();
-    robotSensors = data.sensors == null ? [] : data.sensors.copy();
-    machineMotion = data.machine;
-    hobbingScenario = data.machine?.hobbing?.scenario;
-    controllers = data.cellControllers == null ? [] : data.cellControllers.copy();
     signals = data.cellSignals == null ? [] : data.cellSignals.copy();
     artifactExtensions = data.artifactExtensions == null ? [] : data.artifactExtensions.copy();
+    final hasArtifacts = data.work != null || (data.sensors != null && data.sensors.length > 0)
+      || data.machine != null || (data.cellControllers != null && data.cellControllers.length > 0);
+    if (hasArtifacts) {
+      final artifacts = MachineArtifactState.of(this);
+      artifacts.missions = data.work?.copy();
+      artifacts.robotSensors = data.sensors == null ? [] : data.sensors.copy();
+      artifacts.machineMotion = data.machine;
+      artifacts.controllers = data.cellControllers == null ? [] : data.cellControllers.copy();
+    } else {
+      MachineArtifactState.existing(this)?.reset();
+    }
+    final scenario = data.machine?.hobbing?.scenario;
+    if (scenario != null) {
+      HobbingScenarioState.of(this).scenario = scenario;
+    } else {
+      final existingHobber = HobbingScenarioState.existing(this);
+      if (existingHobber != null) existingHobber.scenario = null;
+    }
   }
 
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
@@ -251,6 +255,8 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins, objectKinds:);
     surfaces = SessionSurfaces(this);
     surfaces.register(surfaces.createDocumentState(document));
+    this.plugins.notifySessionInit(this);
+    this.plugins.notifySceneInit(scene);
   }
 
   /** Source name before applying the document's explicit label override. */

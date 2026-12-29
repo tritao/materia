@@ -34,28 +34,6 @@ class ViewportInputController {
 
   public static function clearFlyKeys(vp:EditorPerspectiveViewport):Void ViewportNavigationController.clearFlyKeys(vp);
 
-  public static function beginPointPick(vp:EditorPerspectiveViewport, prompt:String,
-      escaping pick:(String, Array<Float>) -> Bool, escaping cancelled:() -> Void):Void {
-    cancelPointPick(vp);
-    vp.clearModalInput();
-    vp.pointPickPrompt = prompt;
-    vp.extrusionPick = pick;
-    vp.extrusionPickCancelled = cancelled;
-    vp.matePickRevision++;
-    vp.host.requestFrame();
-  }
-
-  public static function cancelPointPick(vp:EditorPerspectiveViewport):Void {
-    final cancelled = vp.extrusionPickCancelled;
-    vp.extrusionPick = null;
-    vp.extrusionPickCancelled = null;
-    if (cancelled != null) {
-      cancelled();
-      vp.matePickRevision++;
-      vp.host.requestFrame();
-    }
-  }
-
   static function finishParameter(vp:EditorPerspectiveViewport, commit:Bool):Void {
     if (vp.parameters != null) vp.parameters.finish(commit && vp.editingEnabled());
     vp.parameterRevision++;
@@ -88,10 +66,6 @@ class ViewportInputController {
     if (vp.navigationMode == EditorPerspectiveViewport.PARAMETER_DRAG) {
       finishParameter(vp, false);
       return ViewportNavigationController.releaseNavigation(vp);
-    }
-    if (vp.extrusionPick != null) {
-      cancelPointPick(vp);
-      return null;
     }
     if (vp.offsetOriginal != null) {
       vp.finishPresentationOffsetEdit(false);
@@ -234,7 +208,7 @@ class ViewportInputController {
 
   /** Whether a right click may open the context menu: not while a sketch or a modal pick owns the viewport. */
   static function contextMenuAvailable(vp:EditorPerspectiveViewport):Bool return !vp.readOnly
-    && vp.extrusionPick == null && vp.offsetOriginal == null
+    && vp.offsetOriginal == null
     && !vp.inputHandlers.blocksContextMenu(vp.inputHost);
 
   /** Only completed clicks on the same displayed face can open a feature draft. */
@@ -382,7 +356,6 @@ class ViewportInputController {
     if (tryBeginParameterDrag(vp, event)) return;
     if (tryBeginOffsetDrag(vp, event)) return;
     updateHover(vp, event.localX, event.localY);
-    if (tryHandleModalPick(vp, event)) return;
     if (vp.inputHandlers.dispatchPointerDown(vp.inputHost, event)) return;
     vp.navigationPointer = event.pointerId;
     vp.navigationMode = 7; // Selection without camera movement.
@@ -458,23 +431,6 @@ class ViewportInputController {
     event.preventDefault();
     event.stopPropagation();
     return true;
-  }
-
-  static function tryHandleModalPick(vp:EditorPerspectiveViewport, event:UiEvent):Bool {
-    final slotPick = vp.extrusionPick;
-    if (event.button == 0 && slotPick != null && vp.editingEnabled()) {
-      vp.fitCameraClipRange();
-      final ray = vp.camera.screenRay(event.localX, event.localY, Math.max(1.0, vp.viewportWidth),
-        Math.max(1.0, vp.viewportHeight));
-      final view = vp.pickView(null);
-      final hit = vp.scene.pickHitRayWithView(view, ray);
-      if (slotPick(hit.id, [hit.x, hit.y, hit.z])) cancelPointPick(vp);
-      vp.host.requestFrame();
-      event.preventDefault();
-      event.stopPropagation();
-      return true;
-    }
-    return false;
   }
 
   static function handlePointerMove(vp:EditorPerspectiveViewport, event:UiEvent):Void {
@@ -613,12 +569,6 @@ class ViewportInputController {
   }
 
   static function handleKeyDown(vp:EditorPerspectiveViewport, event:UiEvent):Void {
-    if (event.key == UiKey.Escape && vp.extrusionPick != null) {
-      cancelPointPick(vp);
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
     if (ViewportNavigationController.handleNavigationKeyDown(vp, event)) return;
     if (vp.inputHandlers.dispatchKeyDown(vp.inputHost, event)) return;
     if (event.key == UiKey.Escape && vp.assemblyDrag != null) {

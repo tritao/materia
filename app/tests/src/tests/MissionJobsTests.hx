@@ -145,9 +145,10 @@ import materia.sim.ui.SensorConfiguration;
     final first = ProjectSourceLoader.load(manifest, SkipExtensions, null, null, "single-seam");
     editor.session.openGeneratedProject(first, manifest);
     editor.documentChanged();
-    check(editor.session.projectVariant == "single-seam" && editor.session.missions != null, "real seam job installs");
+    final firstMissions = materia.sim.ui.MachineArtifactState.existing(editor.session)?.missions;
+    check(editor.session.projectVariant == "single-seam" && firstMissions != null, "real seam job installs");
     final original = editor.session.document;
-    final originalMission = CanonicalJson.write(Present.of(editor.session.missions)[0]);
+    final originalMission = CanonicalJson.write(Present.of(firstMissions)[0]);
     editor.projectVariants.select("multipass");
     check(editor.session.document == original, "real job retains current document during preparation");
     final deadline = std.time.Clock.unixTime() + 240.0;
@@ -157,16 +158,18 @@ import materia.sim.ui.SensorConfiguration;
     }
     check(!editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null,
       "real job replacement succeeds: " + editor.projectVariants.snapshot().error);
+    final replacedMissions = materia.sim.ui.MachineArtifactState.existing(editor.session)?.missions;
     check(editor.session.projectVariant == "multipass"
       && editor.session.document != original
-      && CanonicalJson.write(Present.of(editor.session.missions)[0]) != originalMission,
+      && CanonicalJson.write(Present.of(replacedMissions)[0]) != originalMission,
       "replacement installs selected process and mission");
     final file = directory + "/real-job.materia";
     editor.session.save(file);
     editor.session.newDocument();
     editor.session.open(file);
     editor.documentChanged();
-    check(editor.session.projectVariant == "multipass" && editor.session.missions != null,
+    check(editor.session.projectVariant == "multipass"
+      && materia.sim.ui.MachineArtifactState.existing(editor.session)?.missions != null,
       "reopening saved document regenerates the selected job");
     editor.dispose();
     std.fs.Files.delete(file).unwrap();
