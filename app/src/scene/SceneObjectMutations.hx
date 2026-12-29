@@ -52,7 +52,7 @@ class SceneObjectMutations {
       if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
       geometryData = s.previewGeometry(meshSnapshot);
     } else {
-      geometryData = SceneRuntimeGeometry.plainGeometry(s, id, kind, width, height, depth, data.jobPath);
+      geometryData = SceneRuntimeGeometry.plainGeometry(s, id, kind, width, height, depth, data.extensions);
     }
     EditorSceneRenderBridge.profileLoadEnd(s, "geometryData", phaseStarted);
     try {
@@ -129,7 +129,7 @@ class SceneObjectMutations {
         if (geometryIndex == null) {
           geometryIndex = geometryData.length;
           geometryData.push(SceneRuntimeGeometry.plainGeometry(s, item.id, item.type, item.width, item.height,
-            item.depth, item.jobPath));
+            item.depth, item.extensions));
           if (key != null) boxGeometryIndexes.set(key, geometryIndex);
         }
       }

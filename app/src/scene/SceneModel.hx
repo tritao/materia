@@ -139,7 +139,7 @@ class SceneModel {
       meshSnapshot = source.meshSnapshot,
       rotation = source.rotation,
       worker = source.worker,
-      jobPath = source.jobPath
+      extensions = SceneObjectData.copyExtensions(source.extensions)
     });
     return changeObjects(owner, "Duplicate object", data, id);
   }
@@ -290,7 +290,7 @@ class SceneModel {
       materialId = item.materialId,
       hiddenBy = item.hiddenBy,
       worker = item.worker,
-      jobPath = item.jobPath
+      extensions = SceneObjectData.copyExtensions(item.extensions)
     });
   }
 
@@ -321,7 +321,7 @@ class SceneModel {
         meshSnapshot = item.meshSnapshot,
         rotation = item.rotation,
         worker = item.worker,
-        jobPath = item.jobPath
+        extensions = SceneObjectData.copyExtensions(item.extensions)
       });
     }
     return result;
@@ -421,7 +421,7 @@ class SceneModel {
       meshSnapshot = item.meshSnapshot,
       rotation = item.rotation,
       worker = item.worker,
-      jobPath = item.jobPath
+      extensions = SceneObjectData.copyExtensions(item.extensions)
     };
   }
 
@@ -439,9 +439,17 @@ class SceneModel {
     final worker = record.worker;
     return 384 + estimatedStringBytes(record.id) + estimatedStringBytes(record.label)
       + estimatedStringBytes(record.type) + estimatedStringBytes(record.cadGraph)
-      + estimatedStringBytes(record.sketchDraft) + estimatedStringBytes(record.jobPath)
+      + estimatedStringBytes(record.sketchDraft) + estimatedExtensionBytes(record.extensions)
       + estimatedMaskBytes(record.hiddenBy) + (worker == null ? 0 : estimatedStringBytes(worker.asset)
       + estimatedStringBytes(worker.job) + worker.zones.length * 32);
+  }
+
+  static function estimatedExtensionBytes(extensions:Null<Map<String, String>>):Int {
+    var bytes = 0;
+    if (extensions != null) {
+      for (key => value in extensions) bytes += 32 + estimatedStringBytes(key) + estimatedStringBytes(value);
+    }
+    return bytes;
   }
 
   static function estimatedMaskBytes(masks:Null<Array<String>>):Int {

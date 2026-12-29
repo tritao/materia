@@ -29,8 +29,64 @@ class SceneObjectData {
   public var meshSnapshot:Null<String> = null;
   public var sketchDraft:Null<String> = null;
   public var worker:Null<WorkerObjectData> = null;
-  /** The `.job.hxon` a stock simulation cuts; null for other objects and the built-in demo. */
-  public var jobPath:Null<String> = null;
+  /** Domain-owned string metadata keyed by namespaced ID (e.g. `"materia.stock.source"`). */
+  public var extensions:Null<Map<String, String>> = null;
 
   public function new() {}
+
+  /** Returns the string value stored under `key`, or `null` when absent. */
+  public function extension(key:String):Null<String> return extensions?.get(key);
+
+  /** Stores `value` under `key`, or removes `key` (clearing the map when empty) when `value` is `null`. */
+  public function setExtension(key:String, value:Null<String>):Void {
+    if (value == null) {
+      final current = extensions;
+      if (current == null) return;
+      current.remove(key);
+      var hasAny = false;
+      for (_ in current.keys()) {
+        hasAny = true;
+        break;
+      }
+      if (!hasAny) extensions = null;
+      return;
+    }
+    final target = extensions ?? {
+      final created = Map<String, String>();
+      extensions = created;
+      created;
+    };
+    target.set(key, value);
+  }
+
+  /** Returns a shallow copy of `source`, normalizing an empty map to `null`. */
+  public static function copyExtensions(source:Null<Map<String, String>>):Null<Map<String, String>> {
+    if (source == null) return null;
+    var copy:Null<Map<String, String>> = null;
+    for (key => value in source) {
+      final target = copy ?? {
+        final created = Map<String, String>();
+        copy = created;
+        created;
+      };
+      target.set(key, value);
+    }
+    return copy;
+  }
+
+  /** Value equality for nullable extension maps, treating `null` and an empty map as equal. */
+  public static function sameExtensions(a:Null<Map<String, String>>, b:Null<Map<String, String>>):Bool {
+    var countA = 0;
+    if (a != null) {
+      for (key => value in a) {
+        countA++;
+        if (b == null || b.get(key) != value) return false;
+      }
+    }
+    var countB = 0;
+    if (b != null) {
+      for (_ in b.keys()) countB++;
+    }
+    return countA == countB;
+  }
 }

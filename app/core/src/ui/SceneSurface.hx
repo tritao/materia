@@ -30,8 +30,8 @@ interface SceneItemView {
   public var blue:Float;
   public var visible:Bool;
   public var hiddenBy:Array<String>;
-  /** The `.job.hxon` a stock simulation cuts; null otherwise. */
-  public var jobPath:Null<String>;
+  /** Domain-owned string metadata carried by this scene item; null when absent. */
+  public var extensions:Null<Map<String, String>>;
 }
 
 /**

@@ -13,7 +13,7 @@ import materia.project.scene.SceneObjectData;
 
 /** Read-only item view over the geometry a part last published. */
 class StubItem implements SceneItemView {
-  public var jobPath:Null<String> = null;
+  public var extensions:Null<Map<String, String>> = null;
   public final id:String;
   public var label:String = "";
   public var kind:String = "";

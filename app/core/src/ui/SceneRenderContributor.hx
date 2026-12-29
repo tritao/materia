@@ -28,7 +28,7 @@ typedef SceneGeometrySpec = {
   final width:Float;
   final height:Float;
   final depth:Float;
-  final ?jobPath:String;
+  final ?extensions:Map<String, String>;
 }
 
 /**

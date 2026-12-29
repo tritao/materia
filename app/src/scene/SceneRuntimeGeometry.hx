@@ -12,9 +12,9 @@ import materia.scene.TransformUpdate;
 /** Shows derived geometry in place of authored objects: contributor-supplied geometry and runtime meshes of machines and previews. */
 class SceneRuntimeGeometry {
   public static function plainGeometry(owner:EditorScene, id:String, kind:String, width:Float,
-      height:Float, depth:Float, ?jobPath:String):GeometryData
+      height:Float, depth:Float, ?extensions:Map<String, String>):GeometryData
     return owner.renderContributors.prepareGeometry(owner, {
-      jobPath: jobPath,
+      extensions: extensions,
       id: id,
       kind: kind,
       width: width,

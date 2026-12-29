@@ -3,8 +3,10 @@ package materia.machine.ui;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneGeometrySpec;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
+import haxeon.ui.properties.PropertyDescriptor;
 import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.ui.StockSimulationKind.StockSimulationOverlay;
+import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.machine.ui.StockSimulationKind.StockSimulationStore;
 import materia.project.FileAccess;
 import materia.scene.ChangeSet;
@@ -26,15 +28,22 @@ class StockSimulationRenderContributor implements SceneRenderContributor {
   public function id():String return ID;
 
   @:borrowed static function sessionForDimensions(host:SceneRenderHost, id:String, width:Float, height:Float,
-      depth:Float, jobPath:Null<String>):StockSimulationSession {
-    return storeOf(host).getOrCreate(id, width, height, depth, jobPath, loadJob);
+      depth:Float, source:Null<String>):StockSimulationSession {
+    return storeOf(host).getOrCreate(id, width, height, depth, source, loadJob);
   }
 
   @:borrowed public static function sessionFor(host:SceneRenderHost, id:String):StockSimulationSession {
     final item = host.sceneObject(id);
     if (item == null) throw Exception("Unknown scene object: " + id);
     if (item.kind != StockSimulationKind.KIND) throw Exception('Scene object "$id" is not a stock simulation');
-    return sessionForDimensions(host, id, item.width, item.height, item.depth, item.jobPath);
+    return sessionForDimensions(host, id, item.width, item.height, item.depth,
+      StockSimulationKind.sourceOf(item.extensions));
+  }
+
+  @:borrowed public static function sourceProperties(scene:StockSimulationSceneSurface, id:String, source:String,
+      prefix:String):Array<PropertyDescriptor> {
+    final store = scene.extensions.get(StockSimulationStore.SCENE_KEY);
+    return store == null ? [] : store.sourceProperties(scene, id, source, prefix);
   }
 
   @:borrowed static function storeOf(host:SceneRenderHost):StockSimulationStore
@@ -42,6 +51,10 @@ class StockSimulationRenderContributor implements SceneRenderContributor {
 
   /** The simulation of the job file at `path`; null, with a warning, when it is missing or does not compile. */
   static function loadJob(path:String):Null<StockSimulationSession> {
+    if (path.contains("://")) {
+      println('Warning: stock simulation shows the demo instead of $path: no source resolver registered');
+      return null;
+    }
     var reason:String;
     try {
       // Throws, naming the file, when it is missing.
@@ -59,7 +72,7 @@ class StockSimulationRenderContributor implements SceneRenderContributor {
 
   /** Shows `session`, which the scene takes over, as stock-simulation object `id`. */
   public static function attach(host:SceneRenderHost, id:String, session:StockSimulationSession):Void {
-    storeOf(host).attach(id, session, host.sceneObject(id)?.jobPath);
+    storeOf(host).attach(id, session, StockSimulationKind.sourceOf(host.sceneObject(id)?.extensions));
     refresh(host, id, session);
     showOverlay(host, id, session);
   }
@@ -151,7 +164,8 @@ class StockSimulationRenderContributor implements SceneRenderContributor {
 
   public function prepareGeometry(host:SceneRenderHost, spec:SceneGeometrySpec):Null<GeometryData> {
     if (spec.kind != StockSimulationKind.KIND) return null;
-    return sessionForDimensions(host, spec.id, spec.width, spec.height, spec.depth, spec.jobPath).geometry();
+    return sessionForDimensions(host, spec.id, spec.width, spec.height, spec.depth,
+      StockSimulationKind.sourceOf(spec.extensions)).geometry();
   }
 
   public function syncRender(host:SceneRenderHost):Void {
@@ -189,7 +203,7 @@ class StockSimulationRenderContributor implements SceneRenderContributor {
   }
 
   public function onSceneCleared(host:SceneRenderHost):Void {
-    host.extensions.get(StockSimulationStore.SCENE_KEY)?.dispose();
+    host.extensions.get(StockSimulationStore.SCENE_KEY)?.clearSessions();
   }
 
   public function dispose(host:SceneRenderHost):Void {

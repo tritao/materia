@@ -7,6 +7,9 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyValue;
 import materia.arch.Plan;
 import materia.bim.ui.ArchitectureSession;
 import materia.building.BuildingMillwork;
@@ -36,8 +39,24 @@ struct CabinetryCncSheetCheck {
  */
 class CabinetryCncExtension implements EditorExtension {
   public static inline final COMMAND_PREVIEW = "aec.preview-millwork-cnc";
+  public static inline final MILLWORK_URI_PREFIX = "millwork://sheet/";
+  static inline final MILLWORK_SCHEME = "millwork://";
 
   public function new() {}
+
+  /** Durable source URI for 1-based nested millwork `sheetIndex` (e.g. `"millwork://sheet/1"`). */
+  public static function sheetUri(sheetIndex:Int):String return MILLWORK_URI_PREFIX + sheetIndex;
+
+  /** Parses the 1-based sheet index from a `"millwork://sheet/<n>"` URI, or returns `null`. */
+  public static function parseSheetIndex(uri:String):Null<Int> {
+    if (!uri.startsWith(MILLWORK_URI_PREFIX)) return null;
+    final tail = uri.removePrefix(MILLWORK_URI_PREFIX);
+    final parsed:Null<Int> = switch Int.parse(tail) {
+      case Ok(value): value;
+      case Err(_): null;
+    };
+    return parsed != null && parsed >= 1 && '$parsed' == tail ? parsed : null;
+  }
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("materia.cabinetry-cnc", displayName: "Cabinetry CNC preview",
@@ -45,9 +64,24 @@ class CabinetryCncExtension implements EditorExtension {
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
     return bundle.withWorkbenchContribution("bim", () -> WorkbenchContribution(commandIds: [COMMAND_PREVIEW],
-      registerCommands:));
+      registerCommands:, onDocumentChanged: attachToHost));
+
+  /** Registers the `"millwork://"` source resolver and live sheet-switcher inspector property on `scene`. */
+  public static function attachToScene(scene:StockSimulationSceneSurface, escaping planProvider:() -> Null<Plan>):Void {
+    final store = scene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
+    store.registerSourceResolver(MILLWORK_SCHEME, uri -> resolveMillworkUri(planProvider(), uri));
+    store.registerSourcePropertyProvider(MILLWORK_SCHEME,
+      (stockScene, id, source, prefix) -> millworkProperties(stockScene, id, source, prefix, planProvider));
+  }
+
+  static function attachToHost(host:WorkbenchHost):Void {
+    final scene = StockSceneSurfaces.of(host.sceneSurface);
+    if (scene != null)
+      attachToScene(scene, () -> host.documentSession.extensions.get(ArchitectureSession.DOC_KEY)?.plan);
+  }
 
   static function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
+    attachToHost(host);
     function architecture():Null<ArchitectureSession>
       return host.documentSession.extensions.get(ArchitectureSession.DOC_KEY);
     function stockScene():Null<StockSimulationSceneSurface>
@@ -57,6 +91,7 @@ class CabinetryCncExtension implements EditorExtension {
       final arch = architecture();
       final scene = stockScene();
       if (arch == null || scene == null) return;
+      attachToHost(host);
       final preview = switch buildPreviewAndVerifyAll(arch.plan) {
         case Ok(value): value;
         case Err(reason):
@@ -64,18 +99,19 @@ class CabinetryCncExtension implements EditorExtension {
           return;
       };
       final sheet = preview.previewCheck.sheet;
+      final uri = sheetUri(sheet.sheetIndex);
       final size = {
         width: preview.session.width,
         height: preview.session.height,
         depth: preview.session.depth
       };
-      final label = 'Millwork Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm)';
+      final label = sheetLabel(sheet);
       final store = scene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
-      store.offerStandalone(preview.session);
-      defer store.withdrawStandalone();
+      store.offer(uri, preview.session);
+      defer store.withdraw(uri);
       var created = false;
       host.runSceneEdit("Could not open 3D cabinetry CNC preview", () -> {
-        created = scene.createStockSimulation(null, size, label);
+        created = scene.createStockSimulation(uri, size, label);
         return created;
       });
       if (created) {
@@ -84,6 +120,85 @@ class CabinetryCncExtension implements EditorExtension {
       }
     }, null, () -> !host.isDocumentBlocked() && architecture() != null && host.canEditObjects()
       && stockScene()?.canCreate() == true));
+  }
+
+  static function sheetLabel(sheet:NestedSheet):String
+    return 'Millwork Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm)';
+
+  static function findSheet(plan:Plan, sheetNumber:Int):Null<NestedSheet> {
+    final nesting = BuildingMillwork.analyze(plan).nesting;
+    if (nesting == null || nesting.sheets.length == 0) return null;
+    for (sheet in nesting.sheets) {
+      if (sheet.sheetIndex == sheetNumber) return sheet;
+    }
+    return sheetNumber >= 1 && sheetNumber <= nesting.sheets.length ? nesting.sheets[sheetNumber - 1] : null;
+  }
+
+  static function resolveMillworkUri(plan:Null<Plan>, uri:String):Null<StockSimulationSession> {
+    final sheetNumber = parseSheetIndex(uri);
+    if (sheetNumber == null || plan == null) return null;
+    final sheet = findSheet(plan, sheetNumber);
+    if (sheet == null) return null;
+    return switch verifySheet(sheet) {
+      case Ok(built): built.session;
+      case Err(reason):
+        println('Warning: could not rebuild $uri: $reason');
+        null;
+    };
+  }
+
+  static function millworkProperties(stockScene:StockSimulationSceneSurface, id:String, source:String,
+      prefix:String, escaping planProvider:() -> Null<Plan>):Array<PropertyDescriptor> {
+    final currentSheet = parseSheetIndex(source);
+    final plan = planProvider();
+    if (currentSheet == null || plan == null) return [];
+    final nesting = BuildingMillwork.analyze(plan).nesting;
+    if (nesting == null || nesting.sheets.length == 0) return [];
+    final sheetCount = nesting.sheets.length;
+    final opts = PropertyDescriptorOptions {
+      category = "Simulation",
+      recordHistory = false,
+      minimum = 1,
+      maximum = sheetCount,
+      step = 1
+    };
+    opts.validator = (_, value) -> switch value {
+      case PropertyValue.Int(n) if (n >= 1 && n <= sheetCount): null;
+      default: 'Millwork sheet must be between 1 and $sheetCount';
+    };
+    return [PropertyDescriptor(prefix + "millwork-sheet", "Millwork sheet",
+      haxeon.ui.properties.PropertyValue.PropertyType.Int, () -> {
+        final liveSource = StockSimulationKind.sourceOf(stockScene.sceneObject(id)?.extensions);
+        final liveSheet = liveSource == null ? null : parseSheetIndex(liveSource);
+        return PropertyValue.Int(liveSheet ?? currentSheet);
+      }, (_, value) -> switch value {
+      case PropertyValue.Int(nextSheet):
+        switchToSheet(stockScene, id, planProvider(), nextSheet);
+      default:
+        throw 'Millwork sheet must be between 1 and $sheetCount';
+    }, opts)];
+  }
+
+  static function switchToSheet(stockScene:StockSimulationSceneSurface, id:String, plan:Null<Plan>,
+      sheetNumber:Int):Void {
+    if (plan == null) throw "No active building plan for millwork sheet";
+    final sheet = findSheet(plan, sheetNumber);
+    if (sheet == null) throw 'Millwork sheet $sheetNumber is not available';
+    final built = switch verifySheet(sheet) {
+      case Ok(value): value;
+      case Err(reason): throw 'Could not build millwork sheet $sheetNumber: $reason';
+    };
+    final uri = sheetUri(sheet.sheetIndex);
+    final size = {
+      width: built.session.width,
+      height: built.session.height,
+      depth: built.session.depth
+    };
+    final label = sheetLabel(sheet);
+    final store = stockScene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
+    store.offer(uri, built.session);
+    defer store.withdraw(uri);
+    _ = stockScene.setStockSimulationSource(id, uri, size, label);
   }
 
   /**

@@ -46,6 +46,7 @@ class SceneCodec {
   public static inline final FORMAT:String = "materia.scene";
   public static inline final VERSION:Int = 2;
   static inline final STOCK_SIMULATION_KIND:String = "stock-simulation";
+  static inline final STOCK_SOURCE_EXTENSION_KEY:String = "materia.stock.source";
   static inline final EXTRUSION_LIBRARY_KIND:String = "cad-extrusion-library";
 
   public static function encode(scene:SceneRecordSource,
@@ -116,8 +117,20 @@ class SceneCodec {
         JsonField("zones", JsonValue.List([for (zone in worker.zones) JsonValue.Text(zone)]))
       ]))));
     }
-    final jobPath = object.jobPath;
-    if (jobPath != null) fields.push(JsonField("job_path", JsonValue.Text(jobPath)));
+    final extensions = object.extensions;
+    if (extensions != null) {
+      final keys = [for (key in extensions.keys()) key];
+      if (keys.length > 0) {
+        std.Comparison.sort(keys);
+        final extFields:Array<JsonField> = [];
+        for (key in keys) {
+          final extValue = extensions.get(key);
+          if (extValue != null) extFields.push(JsonField(key, JsonValue.Text(extValue)));
+        }
+        if (extFields.length > 0)
+          fields.push(JsonField("extensions", JsonValue.Object(JsonObject.of(extFields))));
+      }
+    }
     fields.push(JsonField("materialId", JsonValue.Text(id)));
     final visualFields:Array<JsonField> = [];
     final color = material.visual.baseColor;
@@ -499,9 +512,21 @@ class SceneCodec {
       final cadGraph = optionalText(value, "cadGraph");
       final meshSnapshot = optionalText(value, "meshSnapshot");
       final sketchDraft = optionalText(value, "sketchDraft");
-      final jobPath = optionalText(value, "job_path");
-      if (jobPath != null && (kind != STOCK_SIMULATION_KIND || jobPath.trim() == "" || containsNul(jobPath)))
-        throw "Invalid stock simulation job path";
+      var extensions = optionalExtensions(value);
+      final legacyJobPath = optionalText(value, "job_path");
+      if (legacyJobPath != null) {
+        if (kind != STOCK_SIMULATION_KIND || legacyJobPath.trim() == "" || containsNul(legacyJobPath))
+          throw "Invalid stock simulation job path";
+        final target = extensions ?? {
+          final created = Map<String, String>();
+          extensions = created;
+          created;
+        };
+        if (!target.exists(STOCK_SOURCE_EXTENSION_KEY)) target.set(STOCK_SOURCE_EXTENSION_KEY, legacyJobPath);
+      }
+      final stockSource = extensions?.get(STOCK_SOURCE_EXTENSION_KEY);
+      if (stockSource != null && (kind != STOCK_SIMULATION_KIND || stockSource.trim() == ""))
+        throw "Invalid stock simulation source";
       var worker:Null<WorkerObjectData> = null;
       if (kind == "human-worker") {
         final source = field(value, "worker").asObject();
@@ -567,7 +592,7 @@ class SceneCodec {
         meshSnapshot,
         sketchDraft,
         worker,
-        jobPath
+        extensions
       });
     }
     return result;
@@ -633,6 +658,31 @@ class SceneCodec {
     if (raw == null || raw.match(JsonValue.Null)) return null;
     final result = raw.asText();
     if (result == null) throw 'Scene field must be text: $name';
+    return result;
+  }
+
+  static function optionalExtensions(value:JsonObject):Null<Map<String, String>> {
+    final rawField = value.field("extensions");
+    if (rawField == null || rawField.match(JsonValue.Null)) return null;
+    final obj = rawField.asObject();
+    if (obj == null) throw "Scene object extensions must be an object";
+    if (obj.length > 256) throw "Scene object has too many extensions";
+    var result:Null<Map<String, String>> = null;
+    for (entry in obj) {
+      final key = entry.name;
+      if (key.trim() == "" || containsNul(key))
+        throw "Scene object extension key cannot be empty or contain NUL";
+      final extValue = entry.value.asText();
+      if (extValue == null) throw 'Scene object extension "$key" must be text';
+      if (containsNul(extValue)) throw 'Scene object extension "$key" cannot contain NUL';
+      if (extValue.byteLength() > 1000000) throw 'Scene object extension "$key" is too large';
+      final target = result ?? {
+        final created = Map<String, String>();
+        result = created;
+        created;
+      };
+      target.set(key, extValue);
+    }
     return result;
   }
 

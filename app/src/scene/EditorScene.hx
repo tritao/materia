@@ -554,7 +554,7 @@ class EditorSceneObject implements SceneItemView implements Observable {
   public var cadGraph:Null<String>;
   public var meshSnapshot:Null<String>;
   public var worker:Null<WorkerObjectData>;
-  public var jobPath:Null<String>;
+  public var extensions:Null<Map<String, String>>;
   public var rotation:Null<Array<Float>>;
   public var hiddenBy:Array<String>;
 
@@ -582,7 +582,7 @@ class EditorSceneObject implements SceneItemView implements Observable {
     materialId = data.materialId;
     hiddenBy = app.scene.SceneVisibility.masks(data.hiddenBy);
     worker = data.worker;
-    jobPath = data.jobPath;
+    extensions = SceneObjectData.copyExtensions(data.extensions);
   }
 }
 

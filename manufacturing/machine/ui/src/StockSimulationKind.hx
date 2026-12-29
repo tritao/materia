@@ -21,31 +21,70 @@ import materia.project.scene.SceneObjectData;
 interface StockSimulationSceneSurface extends SceneRenderHost {
   /** Whether the scene takes another object. */
   public function canCreate():Bool;
-  /** Adds a stock simulation, of the `.job.hxon` at `jobPath` or of the built-in demo (or offered standalone session). */
-  public function createStockSimulation(?jobPath:String,
+  /** Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session. */
+  public function createStockSimulation(?source:String,
+      ?size:{width:Float, height:Float, depth:Float}, ?label:String):Bool;
+  /** Updates the source URI (and optionally dimensions and label) of an existing stock simulation object in one undoable edit. */
+  public function setStockSimulationSource(id:String, source:Null<String>,
       ?size:{width:Float, height:Float, depth:Float}, ?label:String):Bool;
   public function setStockSimulationPosition(id:String, position:Int):Void;
   public function setStockSimulationColouring(id:String, mode:String):Void;
 }
+
+/** Supplies additional inspector properties for stock simulations whose source matches a registered URI prefix. */
+typedef StockSourcePropertyProvider = (StockSimulationSceneSurface, String, String,
+  String) -> Array<PropertyDescriptor>;
 
 /** Scene-scoped registry of live stock simulations, disposed automatically with `scene.extensions`. */
 class StockSimulationStore implements std.Disposable {
   public static final SCENE_KEY = ExtensionKey<StockSimulationStore>("materia.machine.stock-simulations",
     raw -> raw as? StockSimulationStore);
 
+  static inline final MIN_DEMO_WIDTH = 0.015;
+  static inline final MAX_DEMO_WIDTH = 0.5;
+  static inline final MIN_DEMO_HEIGHT = 0.015;
+  static inline final MAX_DEMO_HEIGHT = 0.5;
+  static inline final MIN_DEMO_DEPTH = 0.005;
+  static inline final MAX_DEMO_DEPTH = 0.2;
+
   public final sessions:Map<String, StockSimulationSession> = Map();
   /** The overlay nodes' resources by object, for the sessions shown. */
   public final overlays:Map<String, StockSimulationOverlay> = Map();
-  /** The job path each session was made for; absent for the demo of an object without one. */
+  /** The source URI or job path each session was made for; absent for the demo of an object without one. */
   final sources:Map<String, String> = Map();
-  /** Sessions already loaded from a job, by its path, waiting for their object to be made. */
+  /** Sessions already built for a source URI or job path, waiting for their object to be made or updated. */
   final offered:Map<String, StockSimulationSession> = Map();
-  /** One standalone custom-program session (e.g. nested cabinetry sheet) waiting for its object to be made. */
+  /** One standalone custom-program session waiting for its object to be made. */
   var offeredStandalone:Null<StockSimulationSession> = null;
+  /** Pluggable source resolvers keyed by URI prefix (e.g. `"millwork://"`). */
+  final sourceResolvers:Map<String, (String) -> Null<StockSimulationSession>> = Map();
+  /** Pluggable inspector property providers keyed by source URI prefix. */
+  final sourcePropertyProviders:Map<String, StockSourcePropertyProvider> = Map();
 
   public function new() {}
 
-  public function dispose():Void {
+  /** Registers a resolver for source URIs starting with `prefix` (e.g. `"millwork://"`), tried before file loading. */
+  public function registerSourceResolver(prefix:String, escaping resolve:(String) -> Null<StockSimulationSession>):Void
+    sourceResolvers.set(prefix, resolve);
+
+  /** Registers extra inspector properties for stock simulation objects whose source starts with `prefix`. */
+  public function registerSourcePropertyProvider(prefix:String, escaping provider:StockSourcePropertyProvider):Void
+    sourcePropertyProviders.set(prefix, provider);
+
+  /** Extra inspector properties supplied by any provider matching `source`. */
+  public function sourceProperties(scene:StockSimulationSceneSurface, id:String, source:String,
+      prefix:String):Array<PropertyDescriptor> {
+    final result:Array<PropertyDescriptor> = [];
+    for (uriPrefix => provider in sourcePropertyProviders) {
+      if (source.startsWith(uriPrefix)) {
+        for (descriptor in provider(scene, id, source, prefix)) result.push(descriptor);
+      }
+    }
+    return result;
+  }
+
+  /** Disposes active sessions and overlays while retaining registered source resolvers for subsequent undo/redo. */
+  public function clearSessions():Void {
     for (overlay in overlays) overlay.dispose();
     overlays.clear();
     for (session in sessions) session.dispose();
@@ -57,24 +96,30 @@ class StockSimulationStore implements std.Disposable {
     sources.clear();
   }
 
+  public function dispose():Void {
+    clearSessions();
+    sourceResolvers.clear();
+    sourcePropertyProviders.clear();
+  }
+
   /** Makes `session` object `id`'s simulation and takes it over; a job's stays whatever the object's size. */
-  public function attach(id:String, session:StockSimulationSession, ?jobPath:String):Void {
+  public function attach(id:String, session:StockSimulationSession, ?source:String):Void {
     final previous = sessions.get(id);
     if (previous != session) previous?.dispose();
     sessions.set(id, session);
-    remember(id, jobPath);
+    remember(id, source);
   }
 
-  /** Takes `session` over until an object asks for `jobPath`, so the job is not compiled twice. */
-  public function offer(jobPath:String, session:StockSimulationSession):Void {
-    offered.get(jobPath)?.dispose();
-    offered.set(jobPath, session);
+  /** Takes `session` over until an object asks for `source`, so the program is not compiled twice. */
+  public function offer(source:String, session:StockSimulationSession):Void {
+    offered.get(source)?.dispose();
+    offered.set(source, session);
   }
 
   /** Disposes the offered session no object took. */
-  public function withdraw(jobPath:String):Void {
-    offered.get(jobPath)?.dispose();
-    offered.remove(jobPath);
+  public function withdraw(source:String):Void {
+    offered.get(source)?.dispose();
+    offered.remove(source);
   }
 
   /** Takes `session` over until the next standalone stock-simulation object is created. */
@@ -90,31 +135,52 @@ class StockSimulationStore implements std.Disposable {
   }
 
   /**
-    Object `id`'s simulation. With a `jobPath`, `load` reads it; when it gives
-    none, the object shows an offered standalone session or the demo until its path or size changes.
+    Object `id`'s simulation. With a `source`, checks offered sessions, registered URI prefix resolvers, then `load`.
+    When none produces a session, falls back to the built-in demo clamped to its valid block bounds so oversized
+    unresolved objects never throw during scene reconciliation.
    **/
-  @:borrowed public function getOrCreate(id:String, width:Float, height:Float, depth:Float, ?jobPath:String,
+  @:borrowed public function getOrCreate(id:String, width:Float, height:Float, depth:Float, ?source:String,
       ?load:(String) -> Null<StockSimulationSession>):StockSimulationSession {
+    final clampedW = demoWidth(width);
+    final clampedH = demoHeight(height);
+    final clampedD = demoDepth(depth);
     final existing = sessions.get(id);
-    if (existing != null && sources.get(id) == jobPath && (existing.job != null || existing.customProgram
-      || (existing.width == width && existing.height == height && existing.depth == depth))) {
+    if (existing != null && sources.get(id) == source && (existing.job != null || existing.customProgram
+      || (existing.width == clampedW && existing.height == clampedH && existing.depth == clampedD))) {
       return existing;
     }
     var created:Null<StockSimulationSession> = null;
-    if (jobPath != null) {
-      created = offered.get(jobPath);
-      offered.remove(jobPath);
-      if (created == null && load != null) created = load(jobPath);
+    if (source != null) {
+      created = offered.get(source);
+      offered.remove(source);
+      if (created == null) {
+        var matchedResolver = false;
+        for (uriPrefix => resolver in sourceResolvers) {
+          if (source.startsWith(uriPrefix)) {
+            matchedResolver = true;
+            created = resolver(source);
+            break;
+          }
+        }
+        if (created == null && !matchedResolver && load != null) created = load(source);
+      }
     } else if (offeredStandalone != null) {
       created = offeredStandalone;
       offeredStandalone = null;
     }
-    final session = created ?? StockSimulationSession(width, height, depth);
+    final session = created ?? StockSimulationSession(clampedW, clampedH, clampedD);
     existing?.dispose();
     sessions.set(id, session);
-    remember(id, jobPath);
+    remember(id, source);
     return session;
   }
+
+  static function clampDemo(value:Float, min:Float, max:Float, fallback:Float):Float
+    return Math.isFinite(value) ? value.clamp(min, max) : fallback;
+
+  static function demoWidth(width:Float):Float return clampDemo(width, MIN_DEMO_WIDTH, MAX_DEMO_WIDTH, 0.06);
+  static function demoHeight(height:Float):Float return clampDemo(height, MIN_DEMO_HEIGHT, MAX_DEMO_HEIGHT, 0.04);
+  static function demoDepth(depth:Float):Float return clampDemo(depth, MIN_DEMO_DEPTH, MAX_DEMO_DEPTH, 0.02);
 
   public function remove(id:String):Void {
     overlays.get(id)?.dispose();
@@ -130,9 +196,9 @@ class StockSimulationStore implements std.Disposable {
     }
   }
 
-  function remember(id:String, jobPath:Null<String>):Void {
-    if (jobPath == null) sources.remove(id);
-    else sources.set(id, jobPath);
+  function remember(id:String, source:Null<String>):Void {
+    if (source == null) sources.remove(id);
+    else sources.set(id, source);
   }
 }
 
@@ -164,6 +230,11 @@ class StockSimulationOverlay implements std.Disposable {
  **/
 class StockSimulationKind implements ObjectKindProvider {
   public static inline final KIND = StockSimulationSession.KIND;
+  /** SceneObjectData extension key storing a `.job.hxon` path or pluggable source URI (e.g. `"millwork://sheet/1"`). */
+  public static inline final SOURCE_EXTENSION_KEY = "materia.stock.source";
+
+  public static function sourceOf(extensions:Null<Map<String, String>>):Null<String>
+    return extensions?.get(SOURCE_EXTENSION_KEY);
 
   public function new() {}
 
@@ -205,6 +276,11 @@ class StockSimulationKind implements ObjectKindProvider {
     if (stockScene == null) return scene.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
     final session = StockSimulationRenderContributor.sessionFor(stockScene, id);
+    final source = sourceOf(stockScene.sceneObject(id)?.extensions);
+    if (source != null) {
+      for (descriptor in StockSimulationRenderContributor.sourceProperties(stockScene, id, source, prefix))
+        result.push(descriptor);
+    }
 
     final timeline = options(false);
     timeline.minimum = 0;

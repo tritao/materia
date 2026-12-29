@@ -242,8 +242,10 @@ class StockSimulationSession implements std.Disposable {
     final moves = CutMoves.fromProgram(compiled.program, Vec3(width / 2, height / 2, -depth / 2));
     // Rays at cell centres, so none lies exactly on the program's millimetre-round walls,
     // where cut stock and the finished part's mesh could disagree about which side it is on.
+    final faces = width * height + height * depth + depth * width;
+    final resolvedSpacing = Math.max(SPACING, Math.sqrt(faces / 400000.0));
     final lattice = StockLattice.covering(-width / 2, -height / 2, -depth / 2, width / 2, height / 2, depth / 2,
-      SPACING);
+      resolvedSpacing);
     final part = finishedPart(width, height, depth, program);
     defer part.close();
     final target = materia.stock.cad.CadStock.fromMesh(lattice, part.shape.tessellate(1e-6, 0.1));
