@@ -4,6 +4,12 @@ import app.core.workbench.ExtensionSlots.ExtensionMap;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.EventPumpScheduler;
 import materia.arch.Plan;
+import materia.cabinetry.CabinetUnits;
+import materia.cabinetry.CabinetUnits.BaseCabinetSpec;
+import materia.cabinetry.PanelCnc;
+import materia.cabinetry.PanelCnc.RouterProfile;
+import materia.cabinetry.PanelNesting;
+import materia.cabinetry.PanelNesting.SheetBoardSpec;
 import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.ui.CabinetryCncExtension;
 import materia.machine.ui.CabinetryCncExtension.CabinetryCncJobState;
@@ -102,6 +108,7 @@ class CabinetryCncAsyncTests {
     testInvalidationDoesNotClobberNewerJob(kitchen);
     testErrorResetAndSyncFallback(kitchen, empty);
     testExtensionMapClearDisposesInFlightSession(kitchen);
+    testShopFloor3dStockVerificationPassesWithDadosDrillsAndHingeCups(kitchen);
   }
 
   static function pollUntil(events:EventPump, done:() -> Bool, label:String):Void {
@@ -342,5 +349,73 @@ class CabinetryCncAsyncTests {
     check(scheduler.drain() == 1, "delivers completion after ExtensionMap.clear()");
     check(completed == 0 && staleDisposed == 1,
       "ExtensionMap.clear() causes in-flight StockSimulationSession to dispose cleanly");
+  }
+
+  static function testShopFloor3dStockVerificationPassesWithDadosDrillsAndHingeCups(kitchen:Plan):Void {
+    // 1. Multi-sheet kitchen.hxon with full shop-floor profile (T2 5 mm pins, T3 35 mm hinge cups, T1 dados).
+    final result = CabinetryCncExtension.buildPreviewAndVerifyAll(kitchen, 0,
+      RouterProfile.shopFloor("linuxcnc"), 0.004);
+    final preview = switch result {
+      case Ok(v): v;
+      case Err(reason): throw Exception('Shop-floor 3D verification failed: $reason');
+    };
+    defer preview.session.dispose();
+    var totalDados = 0;
+    var totalDrills = 0;
+    var totalHinges = 0;
+    for (sheetCheck in preview.checks) {
+      totalDados += sheetCheck.program.summary.dadoCount;
+      totalDrills += sheetCheck.program.summary.drillCount;
+      totalHinges += sheetCheck.program.summary.hingeBoreCount;
+      check(sheetCheck.verification.rapidContacts == 0,
+        'Sheet ${sheetCheck.sheet.sheetIndex} had ${sheetCheck.verification.rapidContacts} rapid contacts');
+      check(sheetCheck.verification.collisions == 0,
+        'Sheet ${sheetCheck.sheet.sheetIndex} had ${sheetCheck.verification.collisions} collisions');
+    }
+    check(totalDados > 0, "Expected milled back dados across kitchen sheets");
+    check(totalDrills > 0, "Expected System-32 shelf-pin drills across kitchen sheets");
+    check(totalHinges > 0, "Expected 35 mm hinge-cup bores across kitchen sheets");
+    check(preview.summary.contains("dados") && preview.summary.contains("drills")
+      && preview.summary.contains("hinge cups"),
+      'Expected shop-floor counts in verification summary: ${preview.summary}');
+
+    // 2. CNC-kerf (8 mm >= 6 mm bit) carcass + door sheets must pass full 3D gouge & collision verification.
+    final cab = switch CabinetUnits.baseCabinet(BaseCabinetSpec("shop1", widthMm: 600.0, depthMm: 560.0,
+      heightMm: 720.0, shelfCount: 1, doorCount: 1)) {
+        case Ok(u): u;
+        case Err(reason): throw Exception(reason);
+      };
+    final board = SheetBoardSpec(lengthMm: 2440.0, widthMm: 1220.0, thicknessMm: 18.0, kerfMm: 8.0, trimMarginMm: 10.0);
+    final nesting = switch PanelNesting.nest(cab.panels, board) {
+      case Ok(n): n;
+      case Err(reason): throw Exception(reason);
+    };
+    final shopProfile = RouterProfile.shopFloor("linuxcnc");
+    var verifiedDados = 0;
+    var verifiedDrills = 0;
+    var verifiedHinges = 0;
+    for (sheet in nesting.sheets) {
+      final prog = PanelCnc.generateSheet(sheet, shopProfile);
+      final targetMesh = PanelCnc.targetPanelMesh(sheet, shopProfile);
+      final session = switch StockSimulationSession.fromToolpathProgram(prog.program, 0.002, {
+        positions: targetMesh.positions,
+        indices: targetMesh.indices
+      }) {
+        case Ok(s): s;
+        case Err(reason): throw Exception('Sheet ${sheet.sheetIndex} simulation failed: $reason');
+      };
+      defer session.dispose();
+      final v = session.verify();
+      check(v.rapidContacts == 0, 'CNC sheet ${sheet.sheetIndex} rapidContacts=${v.rapidContacts}');
+      check(v.collisions == 0, 'CNC sheet ${sheet.sheetIndex} collisions=${v.collisions}');
+      check(v.passed, 'CNC sheet ${sheet.sheetIndex} (${sheet.material}) failed 3D verify: '
+        + 'gouge=${v.deepestGougeMm} mm, dados=${prog.summary.dadoCount}, drills=${prog.summary.drillCount}, '
+        + 'hinges=${prog.summary.hingeBoreCount}');
+      verifiedDados += prog.summary.dadoCount;
+      verifiedDrills += prog.summary.drillCount;
+      verifiedHinges += prog.summary.hingeBoreCount;
+    }
+    check(verifiedDados > 0 && verifiedDrills > 0 && verifiedHinges > 0,
+      'Expected dados/drills/hinges on 3D-verified sheets (got $verifiedDados/$verifiedDrills/$verifiedHinges)');
   }
 }

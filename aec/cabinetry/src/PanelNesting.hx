@@ -5,6 +5,8 @@ import materia.cabinetry.CabinetUnits.EdgeBanding;
 import materia.cabinetry.CabinetUnits.EdgeBandingSummary;
 import materia.cabinetry.CabinetUnits.GrainDirection;
 import materia.cabinetry.CabinetUnits.PanelCutout;
+import materia.cabinetry.CabinetUnits.PanelDado;
+import materia.cabinetry.CabinetUnits.PanelDrill;
 import materia.cabinetry.CabinetUnits.PanelPiece;
 import materia.drawing.dxf.Drawing2D;
 import materia.drawing.dxf.DrawingEntity;
@@ -59,6 +61,10 @@ struct PlacedPanel {
   public final banding:EdgeBanding;
   /** Internal rectangular cutouts already transformed into placed-panel `(x, y, width, height)` coordinates (mm). */
   public final cutouts:ReadonlyArray<PanelCutout> = [];
+  /** Vertical drills/bores already transformed into placed-panel `(x, y)` coordinates (mm). */
+  public final drills:ReadonlyArray<PanelDrill> = [];
+  /** Blind rectangular dados already transformed into placed-panel `(x, y, width, height)` coordinates (mm). */
+  public final dados:ReadonlyArray<PanelDado> = [];
 
   public function areaM2():Float return width * height / 1e6;
 }
@@ -252,11 +258,24 @@ class PanelNesting {
       + ' | ${Numbers.fixed(sheet.utilizationPercent, 1)}%');
     entities.push(Label(DrawingLayer.Text, Vec2(sheet.trimMarginMm, sheet.boardWidthMm + 25.0), 30.0, header));
 
-    // Cut rectangles on OUTLINE layer and centered part ID + dimension labels on TEXT layer.
+    // Cut rectangles on OUTLINE, dados on DADO, drills on DRILL, and part labels on TEXT.
+    final dadoLayer = DrawingLayer.Process("DADO");
+    final drillLayer = DrawingLayer.Process("DRILL");
     for (p in sheet.placements) {
       appendRect(entities, DrawingLayer.Outline, p.x, p.y, p.width, p.height);
       for (c in p.cutouts) {
         appendRect(entities, DrawingLayer.Outline, p.x + c.xMm, p.y + c.yMm, c.lengthMm, c.widthMm);
+      }
+      for (d in p.dados) {
+        if (d.lengthMm > EPS && d.widthMm > EPS) {
+          appendRect(entities, dadoLayer, p.x + d.xMm, p.y + d.yMm, d.lengthMm, d.widthMm);
+        }
+      }
+      for (b in p.drills) {
+        if (b.diameterMm > EPS) {
+          entities.push(Curve(drillLayer, Segment.arc(Vec2(p.x + b.xMm, p.y + b.yMm), b.diameterMm * 0.5, 0.0,
+            2.0 * Math.PI)));
+        }
       }
       final rotTag = p.rotated ? " [R]" : "";
       final text = sanitizeAscii('${p.panelId} ${formatDim(p.width)}x${formatDim(p.height)}$rotTag');
@@ -377,9 +396,21 @@ class PanelNesting {
       PanelCutout(c.id, c.kind, CabinetModel.round3(c.xMm), CabinetModel.round3(c.yMm),
         CabinetModel.round3(c.lengthMm), CabinetModel.round3(c.widthMm));
     }];
+    final placedDrills:Array<PanelDrill> = [for (b in panel.drills) if (fit.rotated) {
+      PanelDrill(b.id, b.kind, CabinetModel.round3(b.yMm), CabinetModel.round3(b.xMm), b.diameterMm, b.depthMm);
+    } else {
+      PanelDrill(b.id, b.kind, CabinetModel.round3(b.xMm), CabinetModel.round3(b.yMm), b.diameterMm, b.depthMm);
+    }];
+    final placedDados:Array<PanelDado> = [for (d in panel.dados) if (fit.rotated) {
+      PanelDado(d.id, d.kind, CabinetModel.round3(d.yMm), CabinetModel.round3(d.xMm),
+        CabinetModel.round3(d.widthMm), CabinetModel.round3(d.lengthMm), d.depthMm);
+    } else {
+      PanelDado(d.id, d.kind, CabinetModel.round3(d.xMm), CabinetModel.round3(d.yMm),
+        CabinetModel.round3(d.lengthMm), CabinetModel.round3(d.widthMm), d.depthMm);
+    }];
     sheet.placements.push(PlacedPanel(panel.id, panel.unitId, panel.label, CabinetModel.round3(rect.x),
       CabinetModel.round3(rect.y), CabinetModel.round3(fit.w), CabinetModel.round3(fit.h), fit.rotated,
-      panel.thicknessMm, panel.banding, placedCutouts));
+      panel.thicknessMm, panel.banding, placedCutouts, placedDrills, placedDados));
 
     // Guillotine split with saw kerf guarantee: both child rectangles stay disjoint and kerf-separated.
     final remW = rect.w - fit.w - kerfMm;

@@ -456,7 +456,8 @@ class AecWebViewerTests {
     final cncSummary = mwGrblFiles.find(f -> getString(asObject(f), "name") == "cnc/cnc-summary.csv");
     Expect.that(cncSummary != null, "Expected cnc/cnc-summary.csv in GRBL millwork export");
     final cncSummaryText = getString(asObject(cncSummary ?? Null), "content");
-    Expect.that(cncSummaryText.startsWith("sheet_index,filename,material,thickness_mm,dialect,panel_count,cutout_count,pass_count,"));
+    Expect.that(cncSummaryText.startsWith("sheet_index,filename,material,thickness_mm,dialect,panel_count,cutout_count,dado_count,drill_count,"
+      + "hinge_bore_count,pass_count,"));
     Expect.that(cncSummaryText.contains(",grbl,"));
     final firstNc = mwGrblFiles.find(f -> getString(asObject(f), "name").endsWith(".nc"));
     Expect.that(firstNc != null, "Expected at least one .nc G-code file");

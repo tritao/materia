@@ -4,7 +4,10 @@ import materia.cabinetry.CabinetUnits.CountertopCutoutSpec;
 import materia.cabinetry.CabinetUnits.CountertopSpec;
 import materia.cabinetry.CabinetUnits.EdgeBanding;
 import materia.cabinetry.CabinetUnits.GrainDirection;
+import materia.cabinetry.CabinetUnits.MillworkKind;
 import materia.cabinetry.CabinetUnits.PanelCutout;
+import materia.cabinetry.CabinetUnits.PanelDado;
+import materia.cabinetry.CabinetUnits.PanelDrill;
 import materia.cabinetry.CabinetUnits.PanelPiece;
 import materia.cabinetry.PanelCnc;
 import materia.cabinetry.PanelCnc.RouterProfile;
@@ -13,11 +16,12 @@ import materia.cabinetry.PanelNesting.NestedSheet;
 import materia.cabinetry.PanelNesting.PlacedPanel;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
 import materia.cnc.CncPost.CncPostDialect;
-import std.test.Expect;
+import materia.drawing.dxf.DxfReader;
 import materia.toolpath.geometry.PathGeometry;
 import materia.toolpath.path.MoveKind;
 import materia.toolpath.path.SpindleDirection;
 import materia.toolpath.path.ToolpathOp;
+import std.test.Expect;
 
 private struct PanelSheetOptions {
   public final x:Float;
@@ -392,4 +396,171 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
   final expectedMm3 = (1800.0 * 600.0 - 500.0 * 400.0) * 28.0;
   Expect.that(Math.abs(volMm3 - expectedMm3) < 1.0,
     'Expected exact solid volume $expectedMm3 mm^3, got $volMm3 mm^3');
+}
+
+function signedMeshVolumeMm3(positions:Array<Float>, indices:Array<Int>):Float {
+  var signedVol6 = 0.0;
+  var i = 0;
+  while (i < indices.length) {
+    final i0 = indices[i] * 3;
+    final i1 = indices[i + 1] * 3;
+    final i2 = indices[i + 2] * 3;
+    final ax = positions[i0];
+    final ay = positions[i0 + 1];
+    final az = positions[i0 + 2];
+    final bx = positions[i1];
+    final by = positions[i1 + 1];
+    final bz = positions[i1 + 2];
+    final cx = positions[i2];
+    final cy = positions[i2 + 1];
+    final cz = positions[i2 + 2];
+    signedVol6 += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
+    i += 3;
+  }
+  return (signedVol6 / 6.0) * 1e9;
+}
+
+@:test function shopFloorMultiToolGeneratesShelfPinsHingeCupsAndDadosWithDxfRoundTrip():Void {
+  final baseCab = CabinetUnits.baseCabinet(BaseCabinetSpec("b1", widthMm: 600.0, depthMm: 560.0, heightMm: 720.0,
+    shelfCount: 1, doorCount: 1)).unwrap();
+  final drawerCab = CabinetUnits.baseCabinet(BaseCabinetSpec("d1", kind: MillworkKind.DrawerBase, widthMm: 600.0,
+    depthMm: 560.0, heightMm: 720.0, drawerCount: 3)).unwrap();
+
+  // Verify CabinetUnits attaches explicit drills & dados on gables, decks, drawer sides, and doors.
+  final leftGable = baseCab.panels.find(p -> p.id == "b1/left") ?? throw Exception("Missing b1/left");
+  Expect.equal(leftGable.dados.length, 1);
+  Expect.equal(leftGable.dados[0].kind, "back_dado");
+  Expect.equal(leftGable.dados[0].widthMm, 8.0);
+  Expect.equal(leftGable.dados[0].depthMm, 8.0);
+  Expect.that(leftGable.drills.length >= 20, "Expected System-32 shelf-pin drills on gable");
+  // Rear shelf-pin column must stay strictly clear of the recessed back-panel dado.
+  final dadoMinY = leftGable.dados[0].yMm;
+  for (pin in leftGable.drills) {
+    Expect.equal(pin.kind, "shelf_pin");
+    Expect.that(pin.yMm < dadoMinY - 10.0, 'Shelf pin y=${pin.yMm} must clear back dado y=$dadoMinY');
+  }
+
+  final door = baseCab.panels.find(p -> p.id == "b1/door_1") ?? throw Exception("Missing b1/door_1");
+  Expect.equal(door.drills.length, 2);
+  for (h in door.drills) {
+    Expect.equal(h.kind, "hinge_cup");
+    Expect.equal(h.diameterMm, 35.0);
+    Expect.equal(h.depthMm, 12.5);
+  }
+
+  final drawerSide = drawerCab.panels.find(p -> p.id == "d1/drawer_1_left")
+    ?? throw Exception("Missing d1/drawer_1_left");
+  Expect.equal(drawerSide.dados.length, 1);
+  Expect.equal(drawerSide.dados[0].kind, "drawer_bottom_dado");
+
+  final allPanels = baseCab.panels.concat(drawerCab.panels);
+  final nesting = PanelNesting.nest(allPanels, SheetBoardSpec.euroStandard()).unwrap();
+
+  // DXF & SVG emit DRILL (CIRCLE) and DADO layers and round-trip cleanly through DxfReader.
+  final carcassSheet = nesting.sheets.find(s -> s.material == "melamine-white" && s.thicknessMm == 18.0)
+    ?? throw Exception("Missing 18mm carcass sheet");
+  final carcassDxf = PanelNesting.toDxf(carcassSheet);
+  Expect.that(carcassDxf.contains("DADO"), "Expected DADO layer in carcass DXF");
+  Expect.that(carcassDxf.contains("DRILL"), "Expected DRILL layer in carcass DXF");
+  Expect.that(carcassDxf.contains("CIRCLE"), "Expected CIRCLE entities for drill bores in carcass DXF");
+  Expect.that(DxfReader.tryRead(carcassDxf).isOk(), "Carcass DXF with DADO and DRILL circles must round-trip");
+  Expect.that(PanelNesting.toSvg(carcassSheet).contains("<circle"), "Carcass SVG should emit <circle> bores");
+
+  final frontSheet = nesting.sheets.find(s -> s.material == "front-slab")
+    ?? throw Exception("Missing front-slab sheet");
+  final frontDxf = PanelNesting.toDxf(frontSheet);
+  Expect.that(frontDxf.contains("DRILL") && frontDxf.contains("CIRCLE"),
+    "Expected DRILL circles for 35 mm hinge cups in front DXF");
+  Expect.that(DxfReader.tryRead(frontDxf).isOk(), "Front DXF with 35 mm hinge circles must round-trip");
+
+  // Full shopFloor CNC profile across LinuxCNC, GRBL, and Fanuc.
+  for (dialect in ["linuxcnc", "grbl", "fanuc"]) {
+    final progs = PanelCnc.generateAll(nesting, RouterProfile.shopFloor(dialect));
+    final cProg = progs.find(p -> p.summary.material == "melamine-white" && p.summary.thicknessMm == 18.0)
+      ?? throw Exception("Missing carcass CNC program");
+    Expect.that(cProg.summary.dadoCount >= 4, 'Expected carcass back dados (got ${cProg.summary.dadoCount})');
+    Expect.that(cProg.summary.drillCount >= 20, 'Expected System-32 drills (got ${cProg.summary.drillCount})');
+    Expect.equal(cProg.summary.hingeBoreCount, 0);
+
+    var t2Idx = -1;
+    var t1Idx = -1;
+    var firstDadoIdx = -1;
+    var lastDadoIdx = -1;
+    var firstProfileIdx = -1;
+    for (i in 0...cProg.program.ops.length) {
+      switch cProg.program.ops[i] {
+        case ToolpathOp.ToolChange(2, _): if (t2Idx < 0) t2Idx = i;
+        case ToolpathOp.ToolChange(1, _): if (t1Idx < 0) t1Idx = i;
+        case ToolpathOp.Move(MoveKind.Cut, _, _, _, prov):
+          final ref = prov.featureRef ?? "";
+          if (ref.startsWith("dado:")) {
+            if (firstDadoIdx < 0) firstDadoIdx = i;
+            lastDadoIdx = i;
+          } else if (ref.startsWith("profile:") && firstProfileIdx < 0) {
+            firstProfileIdx = i;
+          }
+        case _:
+      }
+    }
+    Expect.that(t2Idx >= 0 && t1Idx > t2Idx, '[$dialect] T2 drilling must precede T1 router');
+    Expect.that(firstDadoIdx > t1Idx && lastDadoIdx >= firstDadoIdx, '[$dialect] Dados must run under T1');
+    Expect.that(firstProfileIdx > lastDadoIdx, '[$dialect] Blind dados must finish before outer profile release');
+
+    // Front sheet: T3 (35 mm hinge cups with pecks) before T1 perimeter profiling.
+    final fProg = progs.find(p -> p.summary.material == "front-slab")
+      ?? throw Exception("Missing front CNC program");
+    Expect.equal(fProg.summary.hingeBoreCount, 2);
+    Expect.equal(fProg.summary.drillCount, 0);
+    var t3Idx = -1;
+    var fT1Idx = -1;
+    var hingePlunges = 0;
+    for (i in 0...fProg.program.ops.length) {
+      switch fProg.program.ops[i] {
+        case ToolpathOp.ToolChange(3, _): if (t3Idx < 0) t3Idx = i;
+        case ToolpathOp.ToolChange(1, _): if (fT1Idx < 0) fT1Idx = i;
+        case ToolpathOp.Move(MoveKind.Plunge, _, _, _, prov):
+          if ((prov.featureRef ?? "").startsWith("hinge:")) hingePlunges++;
+        case _:
+      }
+    }
+    Expect.that(t3Idx >= 0 && fT1Idx > t3Idx, '[$dialect] T3 hinge boring must precede T1 profiling');
+    // 12.5 mm depth / 6.5 mm max peck = 2 pecks per hinge cup = 4 plunges for 2 hinges.
+    Expect.equal(hingePlunges, 4);
+  }
+}
+
+@:test function rotatedPanelTransformsDrillsAndDadosAndTargetMeshMatchesExactVolume():Void {
+  // Force 90-degree rotation via grainLocked=true + AlongWidth.
+  final piece = PanelPiece("p1/gable", "p1", "Rotated gable", "melamine", 700.0, 500.0, 18.0,
+    GrainDirection.AlongWidth, EdgeBanding.frontEdge(), [], [
+      PanelDrill("p1/hinge_1", "hinge_cup", 120.0, 22.5, 35.0, 12.5),
+      PanelDrill("p1/pin_1", "shelf_pin", 200.0, 37.0, 5.0, 12.0)
+    ], [
+      PanelDado("p1/back_dado", "back_dado", 0.0, 480.0, 700.0, 8.0, 8.0)
+    ]);
+  final nesting = PanelNesting.nest([piece], SheetBoardSpec.euroStandard(18.0, true)).unwrap();
+  final sheet = nesting.sheets[0];
+  final placed = sheet.placements[0];
+  Expect.that(placed.rotated, "Expected AlongWidth panel to nest rotated 90 deg");
+  Expect.equal(placed.width, 500.0);
+  Expect.equal(placed.height, 700.0);
+  Expect.equal(placed.drills[0].xMm, 22.5);
+  Expect.equal(placed.drills[0].yMm, 120.0);
+  Expect.equal(placed.dados[0].xMm, 480.0);
+  Expect.equal(placed.dados[0].yMm, 0.0);
+  Expect.equal(placed.dados[0].lengthMm, 8.0);
+  Expect.equal(placed.dados[0].widthMm, 700.0);
+
+  // Target mesh volume for shopFloor profile must equal panel - dado - 24-gon hinge cup - 24-gon shelf pin.
+  final profile = RouterProfile.shopFloor("linuxcnc");
+  final mesh = PanelCnc.targetPanelMesh(sheet, profile);
+  final volMm3 = signedMeshVolumeMm3(mesh.positions, mesh.indices);
+  final grossMm3 = 700.0 * 500.0 * 18.0;
+  final dadoMm3 = 700.0 * 8.0 * 8.0;
+  final hingeCircleMm3 = Math.PI * 17.5 * 17.5 * 12.5;
+  final pinCircleMm3 = Math.PI * 2.5 * 2.5 * 12.0;
+  final expectedMm3 = grossMm3 - dadoMm3 - hingeCircleMm3 - pinCircleMm3;
+  // 24-segment polygon collar approximates exact circle within ~1.2% of bore volume (< 200 mm^3 on 6.3M mm^3).
+  Expect.that(Math.abs(volMm3 - expectedMm3) < 350.0,
+    'Expected shopFloor mesh volume ~$expectedMm3 mm^3, got $volMm3 mm^3');
 }

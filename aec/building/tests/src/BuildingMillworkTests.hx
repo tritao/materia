@@ -369,11 +369,12 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   final summaryFile = grblFiles.find(f -> f.name == "cnc/cnc-summary.csv")
     ?? throw Exception("Missing cnc/cnc-summary.csv");
   Expect.that(summaryFile.content
-    .startsWith("sheet_index,filename,material,thickness_mm,dialect,panel_count,cutout_count,pass_count,"));
+    .startsWith("sheet_index,filename,material,thickness_mm,dialect,panel_count,cutout_count,dado_count,drill_count,"
+    + "hinge_bore_count,pass_count,"));
   Expect.that(summaryFile.content.contains(",grbl,"));
   final summaryLines = summaryFile.content.trim().split("\n");
   Expect.equal(summaryLines.length, 1 + sheets);
-  Expect.equal(summaryLines[1].split(",").length, 12);
+  Expect.equal(summaryLines[1].split(",").length, 15);
   final grblNcFiles = [for (f in grblFiles) if (f.name.startsWith("cnc/") && f.name.endsWith(".nc")) f];
   Expect.equal(grblNcFiles.length, sheets);
   for (nc in grblNcFiles) {
@@ -381,6 +382,21 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
     Expect.that(nc.content.contains("M0 (load tool T1)"));
     Expect.that(!nc.content.contains("T1 M6"));
   }
+
+  // Shop-floor CNC profile enables T2 shelf-pin drills, T3 35 mm hinge cups, and T1 back dados.
+  final shopPrograms = BuildingMillwork.sheetCncPrograms(report,
+    materia.cabinetry.PanelCnc.RouterProfile.shopFloor("linuxcnc"));
+  var totalDados = 0;
+  var totalDrills = 0;
+  var totalHinges = 0;
+  for (p in shopPrograms) {
+    totalDados += p.summary.dadoCount;
+    totalDrills += p.summary.drillCount;
+    totalHinges += p.summary.hingeBoreCount;
+  }
+  Expect.that(totalDados > 0, "Expected carcass back-panel dados in shop-floor CNC programs");
+  Expect.that(totalDrills > 0, "Expected System-32 shelf-pin drills in shop-floor CNC programs");
+  Expect.that(totalHinges > 0, "Expected 35 mm hinge-cup bores in shop-floor CNC programs");
 
   // LinuxCNC and Fanuc exports emit dialect-specific G-code cleanly.
   final linuxNc = BuildingMillwork.exportFiles(report, "linuxcnc")

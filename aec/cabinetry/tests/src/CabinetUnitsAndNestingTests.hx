@@ -201,9 +201,19 @@ function buildSampleKitchenUnits():Array<MillworkUnit> {
     final dxfText = PanelNesting.toDxf(sheet);
     final parsed = DxfReader.tryRead(dxfText).unwrap();
     Expect.equal(parsed.warnings.length, 0);
-    // 4 curves for board REFERENCE + 4 curves for trim ETCH + 4 curves per placed panel on OUTLINE.
-    Expect.equal(parsed.curves.length, 8 + sheet.placements.length * 4);
-    Expect.equal(parsed.curves.count(c -> c.layer == "OUTLINE"), sheet.placements.length * 4);
+    // 4 curves for board REFERENCE + 4 for trim ETCH + 4 per panel/cutout on OUTLINE + 4 per dado on DADO + 1 circle per drill on DRILL.
+    var cutoutCount = 0;
+    var dadoCount = 0;
+    var drillCount = 0;
+    for (p in sheet.placements) {
+      cutoutCount += p.cutouts.length;
+      dadoCount += p.dados.length;
+      drillCount += p.drills.length;
+    }
+    Expect.equal(parsed.curves.length, 8 + (sheet.placements.length + cutoutCount + dadoCount) * 4 + drillCount);
+    Expect.equal(parsed.curves.count(c -> c.layer == "OUTLINE"), (sheet.placements.length + cutoutCount) * 4);
+    Expect.equal(parsed.curves.count(c -> c.layer == "DADO"), dadoCount * 4);
+    Expect.equal(parsed.curves.count(c -> c.layer == "DRILL"), drillCount);
     Expect.equal(parsed.curves.count(c -> c.layer == "REFERENCE"), 4);
     Expect.equal(parsed.labels.length, sheet.placements.length + 1); // header + 1 label per panel
 

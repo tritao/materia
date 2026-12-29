@@ -486,16 +486,20 @@ class CabinetryCncExtension implements EditorExtension {
     session:StockSimulationSession
   }, String> {
     final prog = PanelCnc.generateSheet(sheet, profile);
-    final targetMesh = PanelCnc.targetPanelMesh(sheet);
+    final targetMesh = PanelCnc.targetPanelMesh(sheet, profile);
     final session = try StockSimulationSession.fromToolpathProgram(prog.program, spacing, {
       positions: targetMesh.positions,
       indices: targetMesh.indices
     });
     final verification = session.verify();
     final status = verification.passed ? "PASS" : "CHECK";
+    final s = prog.summary;
+    final features = '${s.panelCount} panels, ${s.cutoutCount} cutouts'
+      + (s.dadoCount > 0 ? ', ${s.dadoCount} dados' : "")
+      + (s.drillCount > 0 ? ', ${s.drillCount} drills' : "")
+      + (s.hingeBoreCount > 0 ? ', ${s.hingeBoreCount} hinge cups' : "");
     final summary = 'Millwork CNC Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm): '
-      + '${prog.summary.panelCount} panels, ${prog.summary.cutoutCount} cutouts, '
-      + '${verification.moveCount} moves, ${verification.rapidContacts} rapid contacts, '
+      + '$features, ${verification.moveCount} moves, ${verification.rapidContacts} rapid contacts, '
       + '${verification.collisions} collisions, ${Numbers.fixed(verification.deepestGougeMm, 3)} mm max gouge — $status';
     return Ok({
       check: CabinetryCncSheetCheck(sheet, prog, verification, summary),
@@ -509,6 +513,9 @@ class CabinetryCncExtension implements EditorExtension {
     var passedCount = 0;
     var totalPanels = 0;
     var totalCutouts = 0;
+    var totalDados = 0;
+    var totalDrills = 0;
+    var totalHinges = 0;
     var totalMoves = 0;
     var totalRapidContacts = 0;
     var totalCollisions = 0;
@@ -517,15 +524,22 @@ class CabinetryCncExtension implements EditorExtension {
       if (check.verification.passed) passedCount++;
       totalPanels += check.program.summary.panelCount;
       totalCutouts += check.program.summary.cutoutCount;
+      totalDados += check.program.summary.dadoCount;
+      totalDrills += check.program.summary.drillCount;
+      totalHinges += check.program.summary.hingeBoreCount;
       totalMoves += check.verification.moveCount;
       totalRapidContacts += check.verification.rapidContacts;
       totalCollisions += check.verification.collisions;
       if (check.verification.deepestGougeMm > maxGougeMm) maxGougeMm = check.verification.deepestGougeMm;
     }
     final status = passedCount == checks.length ? "PASS" : "CHECK";
+    final features = '$totalPanels panels, $totalCutouts cutouts'
+      + (totalDados > 0 ? ', $totalDados dados' : "")
+      + (totalDrills > 0 ? ', $totalDrills drills' : "")
+      + (totalHinges > 0 ? ', $totalHinges hinge cups' : "");
     final lines:Array<String> = [
       'Millwork CNC (${checks.length} sheets, previewing Sheet ${previewCheck.sheet.sheetIndex}): '
-        + '$passedCount/${checks.length} passed, $totalPanels panels, $totalCutouts cutouts, '
+        + '$passedCount/${checks.length} passed, $features, '
         + '$totalMoves moves, $totalRapidContacts rapid contacts, $totalCollisions collisions, '
         + '${Numbers.fixed(maxGougeMm, 3)} mm max gouge — $status'
     ];

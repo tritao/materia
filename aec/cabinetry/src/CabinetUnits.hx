@@ -74,7 +74,39 @@ struct PanelCutout implements Equatable {
   public final widthMm:Float;
 }
 
-/** One CNC-ready millwork panel blank with orientation, grain direction, 4-edge banding, and optional cutouts. */
+/** Vertical blind or through drill/bore feature (e.g. 5 mm System-32 shelf pin or 35 mm hinge cup) in panel-local mm. */
+struct PanelDrill implements Equatable {
+  public final id:String;
+  /** Feature category: `"shelf_pin"`, `"hinge_cup"`, `"confirmat"`, `"dowel"`, etc. */
+  public final kind:String;
+  /** Bore centre along the panel's `lengthMm` axis from the blank origin (mm). */
+  public final xMm:Float;
+  /** Bore centre along the panel's `widthMm` axis from the blank origin (mm). */
+  public final yMm:Float;
+  /** Nominal bore diameter in mm (e.g. 5.0 mm shelf pin, 35.0 mm hinge cup). */
+  public final diameterMm:Float;
+  /** Bore depth below the machined top face in mm (e.g. 12.0 mm shelf pin, 12.5 mm hinge cup). */
+  public final depthMm:Float;
+}
+
+/** Straight blind rectangular groove / dado (e.g. recessed back-panel or drawer-bottom dado) in panel-local mm. */
+struct PanelDado implements Equatable {
+  public final id:String;
+  /** Feature category: `"back_dado"`, `"drawer_bottom_dado"`, etc. */
+  public final kind:String;
+  /** Distance along the panel's `lengthMm` axis from the blank origin to the dado corner (mm). */
+  public final xMm:Float;
+  /** Distance along the panel's `widthMm` axis from the blank origin to the dado corner (mm). */
+  public final yMm:Float;
+  /** Dado extent along the panel's `lengthMm` axis (mm). */
+  public final lengthMm:Float;
+  /** Dado extent along the panel's `widthMm` axis (mm). */
+  public final widthMm:Float;
+  /** Groove depth below the machined top face in mm (e.g. 8.0 mm back dado in an 18 mm gable). */
+  public final depthMm:Float;
+}
+
+/** One CNC-ready millwork panel blank with orientation, grain direction, 4-edge banding, and machining features. */
 struct PanelPiece implements Equatable {
   public final id:String;
   public final unitId:String;
@@ -86,6 +118,8 @@ struct PanelPiece implements Equatable {
   public final grain:GrainDirection;
   public final banding:EdgeBanding;
   public final cutouts:ReadonlyArray<PanelCutout> = [];
+  public final drills:ReadonlyArray<PanelDrill> = [];
+  public final dados:ReadonlyArray<PanelDado> = [];
 
   /** Gross blank surface area in square metres. */
   public function areaM2():Float return lengthMm * widthMm / 1e6;
@@ -287,6 +321,15 @@ class CabinetUnits {
   public static inline final DRAWER_BOX_DEPTH_CLEARANCE_MM = 60.0;
   public static inline final DRAWER_REVEAL_MM = 3.0;
   public static inline final MIN_DOOR_ZONE_HEIGHT_MM = 180.0;
+  public static inline final SYSTEM32_PITCH_MM = 32.0;
+  public static inline final SYSTEM32_EDGE_SETBACK_MM = 37.0;
+  public static inline final SYSTEM32_END_MARGIN_MM = 128.0;
+  public static inline final SHELF_PIN_DIAMETER_MM = 5.0;
+  public static inline final SHELF_PIN_DEPTH_MM = 12.0;
+  public static inline final BACK_DADO_SETBACK_MM = 12.0;
+  public static inline final BACK_DADO_DEPTH_MM = 8.0;
+  public static inline final DRAWER_DADO_SETBACK_MM = 12.0;
+  public static inline final DRAWER_DADO_DEPTH_MM = 6.0;
 
   /** Build a floor-standing base, sink-base, hob-base, or drawer-base millwork unit. */
   public static function baseCabinet(spec:BaseCabinetSpec):Result<MillworkUnit, String> {
@@ -305,13 +348,35 @@ class CabinetUnits {
     final bores:Array<HingeCupBore> = [];
     final doorHeights:Array<Float> = [];
     final carcassEdge = EdgeBanding.frontEdge(CARCASS_TAPE_MM);
+    final drawers = if (spec.kind == DrawerBase) {
+      spec.drawerCount > 0 ? spec.drawerCount : 3;
+    } else {
+      spec.drawerCount;
+    };
+    final shelves = if (drawers > 0 || spec.kind == SinkBase) {
+      0;
+    } else {
+      spec.shelfCount < 0 ? 0 : spec.shelfCount;
+    };
+    final hasBack = spec.kind != SinkBase;
 
-    panels.push(PanelPiece('${spec.id}/left', spec.id, "Left gable", spec.carcassMaterial, spec.heightMm,
-      spec.depthMm, t, spec.grain, carcassEdge));
-    panels.push(PanelPiece('${spec.id}/right', spec.id, "Right gable", spec.carcassMaterial, spec.heightMm,
-      spec.depthMm, t, spec.grain, carcassEdge));
-    panels.push(PanelPiece('${spec.id}/bottom', spec.id, "Bottom deck", spec.carcassMaterial, insideW, spec.depthMm,
-      t, spec.grain, carcassEdge));
+    final leftId = '${spec.id}/left';
+    final rightId = '${spec.id}/right';
+    final leftDados = hasBack ? backDadoFor(leftId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm) : [];
+    final rightDados = hasBack ? backDadoFor(rightId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm) : [];
+    final leftDrills = shelves > 0
+      ? shelfPinDrillsFor(leftId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm, leftDados.length > 0) : [];
+    final rightDrills = shelves > 0
+      ? shelfPinDrillsFor(rightId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm, rightDados.length > 0) : [];
+
+    panels.push(PanelPiece(leftId, spec.id, "Left gable", spec.carcassMaterial, spec.heightMm,
+      spec.depthMm, t, spec.grain, carcassEdge, [], leftDrills, leftDados));
+    panels.push(PanelPiece(rightId, spec.id, "Right gable", spec.carcassMaterial, spec.heightMm,
+      spec.depthMm, t, spec.grain, carcassEdge, [], rightDrills, rightDados));
+    final bottomId = '${spec.id}/bottom';
+    final bottomDados = hasBack ? backDadoFor(bottomId, insideW, spec.depthMm, t, spec.backThicknessMm) : [];
+    panels.push(PanelPiece(bottomId, spec.id, "Bottom deck", spec.carcassMaterial, insideW, spec.depthMm,
+      t, spec.grain, carcassEdge, [], [], bottomDados));
 
     if (spec.kind == SinkBase || spec.kind == HobBase) {
       final railDepth = CabinetModel.round3(Math.min(CabinetModel.STRETCHER_DEPTH_MM, spec.depthMm * 0.25));
@@ -320,11 +385,13 @@ class CabinetUnits {
       panels.push(PanelPiece('${spec.id}/top_back_rail', spec.id, "Top back stretcher", spec.carcassMaterial,
         insideW, railDepth, t, spec.grain, carcassEdge));
     } else {
-      panels.push(PanelPiece('${spec.id}/top', spec.id, "Top deck", spec.carcassMaterial, insideW, spec.depthMm, t,
-        spec.grain, carcassEdge));
+      final topId = '${spec.id}/top';
+      final topDados = hasBack ? backDadoFor(topId, insideW, spec.depthMm, t, spec.backThicknessMm) : [];
+      panels.push(PanelPiece(topId, spec.id, "Top deck", spec.carcassMaterial, insideW, spec.depthMm, t,
+        spec.grain, carcassEdge, [], [], topDados));
     }
 
-    if (spec.kind != SinkBase) {
+    if (hasBack) {
       panels.push(PanelPiece('${spec.id}/back', spec.id, "Back panel", spec.backMaterial, insideW, spec.heightMm,
         spec.backThicknessMm, None, EdgeBanding.none()));
     } else {
@@ -339,16 +406,6 @@ class CabinetUnits {
         spec.plinthHeightMm, t, spec.grain, carcassEdge));
     }
 
-    final drawers = if (spec.kind == DrawerBase) {
-      spec.drawerCount > 0 ? spec.drawerCount : 3;
-    } else {
-      spec.drawerCount;
-    };
-    final shelves = if (drawers > 0 || spec.kind == SinkBase) {
-      0;
-    } else {
-      spec.shelfCount < 0 ? 0 : spec.shelfCount;
-    };
     final shelfDepth = CabinetModel.round3(Math.max(100.0,
       spec.depthMm - spec.backThicknessMm - CabinetModel.SHELF_SETBACK_MM));
     for (i in 0...shelves) {
@@ -383,6 +440,8 @@ class CabinetUnits {
     final panels:Array<PanelPiece> = [];
     final bores:Array<HingeCupBore> = [];
     final doorHeights:Array<Float> = [];
+    final hasBack = kind != SinkBase;
+    final backT = plan.spec.backThicknessMm;
     for (p in plan.panels) {
       final isBack = p.material == "back";
       final isFront = p.material.startsWith("front-");
@@ -391,11 +450,21 @@ class CabinetUnits {
         else EdgeBanding.frontEdge(CARCASS_TAPE_MM);
       final grain = isBack ? None : AlongLength;
       final panelId = '$id/${p.key}';
-      panels.push(PanelPiece(panelId, id, p.label, p.material, p.cutLength, p.cutWidth, p.thickness, grain, banding));
+      var panelDrills:Array<PanelDrill> = [];
+      var panelDados:Array<PanelDado> = [];
       if (isFront) {
         doorHeights.push(p.cutLength);
-        appendHingeBores(bores, panelId, p.cutLength);
+        panelDrills = appendHingeBores(bores, panelId, p.cutLength, p.cutWidth, p.thickness);
+      } else if (p.key == "left" || p.key == "right") {
+        if (hasBack) panelDados = backDadoFor(panelId, p.cutLength, p.cutWidth, p.thickness, backT);
+        if (plan.shelfCount > 0) {
+          panelDrills = shelfPinDrillsFor(panelId, p.cutLength, p.cutWidth, p.thickness, backT, panelDados.length > 0);
+        }
+      } else if (hasBack && (p.key == "bottom" || p.key == "top")) {
+        panelDados = backDadoFor(panelId, p.cutLength, p.cutWidth, p.thickness, backT);
       }
+      panels.push(PanelPiece(panelId, id, p.label, p.material, p.cutLength, p.cutWidth, p.thickness, grain, banding,
+        [], panelDrills, panelDados));
     }
     final plinthLegs = plan.isWall ? 0 : 4;
     final wallBrackets = plan.isWall ? 2 : 0;
@@ -420,15 +489,27 @@ class CabinetUnits {
     final carcassEdge = EdgeBanding.frontEdge(CARCASS_TAPE_MM);
     final bottomExposedEdge = EdgeBanding(front: true, bottom: true, tapeThicknessMm: CARCASS_TAPE_MM);
 
+    final shelves = spec.shelfCount < 0 ? 0 : spec.shelfCount;
+    final leftId = '${spec.id}/left';
+    final rightId = '${spec.id}/right';
+    final leftDados = backDadoFor(leftId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm);
+    final rightDados = backDadoFor(rightId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm);
+    final leftDrills = shelves > 0
+      ? shelfPinDrillsFor(leftId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm, leftDados.length > 0) : [];
+    final rightDrills = shelves > 0
+      ? shelfPinDrillsFor(rightId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm, rightDados.length > 0) : [];
+
     // Gables: front edge + exposed underside edge banded on wall cabinets.
-    panels.push(PanelPiece('${spec.id}/left', spec.id, "Left gable", spec.carcassMaterial, spec.heightMm,
-      spec.depthMm, t, spec.grain, bottomExposedEdge));
-    panels.push(PanelPiece('${spec.id}/right', spec.id, "Right gable", spec.carcassMaterial, spec.heightMm,
-      spec.depthMm, t, spec.grain, bottomExposedEdge));
-    panels.push(PanelPiece('${spec.id}/top', spec.id, "Top deck", spec.carcassMaterial, insideW, spec.depthMm, t,
-      spec.grain, carcassEdge));
-    panels.push(PanelPiece('${spec.id}/bottom', spec.id, "Bottom deck", spec.carcassMaterial, insideW, spec.depthMm,
-      t, spec.grain, carcassEdge));
+    panels.push(PanelPiece(leftId, spec.id, "Left gable", spec.carcassMaterial, spec.heightMm,
+      spec.depthMm, t, spec.grain, bottomExposedEdge, [], leftDrills, leftDados));
+    panels.push(PanelPiece(rightId, spec.id, "Right gable", spec.carcassMaterial, spec.heightMm,
+      spec.depthMm, t, spec.grain, bottomExposedEdge, [], rightDrills, rightDados));
+    final topId = '${spec.id}/top';
+    final bottomId = '${spec.id}/bottom';
+    panels.push(PanelPiece(topId, spec.id, "Top deck", spec.carcassMaterial, insideW, spec.depthMm, t,
+      spec.grain, carcassEdge, [], [], backDadoFor(topId, insideW, spec.depthMm, t, spec.backThicknessMm)));
+    panels.push(PanelPiece(bottomId, spec.id, "Bottom deck", spec.carcassMaterial, insideW, spec.depthMm,
+      t, spec.grain, carcassEdge, [], [], backDadoFor(bottomId, insideW, spec.depthMm, t, spec.backThicknessMm)));
     panels.push(PanelPiece('${spec.id}/back', spec.id, "Back panel", spec.backMaterial, insideW, spec.heightMm,
       spec.backThicknessMm, None, EdgeBanding.none()));
 
@@ -438,7 +519,6 @@ class CabinetUnits {
         insideW, railH, t, spec.grain, EdgeBanding.none()));
     }
 
-    final shelves = spec.shelfCount < 0 ? 0 : spec.shelfCount;
     final shelfDepth = CabinetModel.round3(Math.max(100.0,
       spec.depthMm - spec.backThicknessMm - CabinetModel.SHELF_SETBACK_MM));
     for (i in 0...shelves) {
@@ -492,17 +572,30 @@ class CabinetUnits {
     final carcassEdge = EdgeBanding.frontEdge(CARCASS_TAPE_MM);
     final isAppliance = sortedNiches.length > 0;
     final maxVentGap = isAppliance ? maxVentilationGap(sortedNiches) : 0.0;
+    final adjShelves = spec.adjustableShelfCount < 0 ? 0 : spec.adjustableShelfCount;
+    final leftId = '${spec.id}/left';
+    final rightId = '${spec.id}/right';
+    final leftDados = !isAppliance ? backDadoFor(leftId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm) : [];
+    final rightDados = !isAppliance ? backDadoFor(rightId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm) : [];
+    final leftDrills = adjShelves > 0
+      ? shelfPinDrillsFor(leftId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm, leftDados.length > 0) : [];
+    final rightDrills = adjShelves > 0
+      ? shelfPinDrillsFor(rightId, spec.heightMm, spec.depthMm, t, spec.backThicknessMm, rightDados.length > 0) : [];
 
-    panels.push(PanelPiece('${spec.id}/left', spec.id, "Left gable", spec.carcassMaterial, spec.heightMm,
-      spec.depthMm, t, spec.grain, carcassEdge));
-    panels.push(PanelPiece('${spec.id}/right', spec.id, "Right gable", spec.carcassMaterial, spec.heightMm,
-      spec.depthMm, t, spec.grain, carcassEdge));
+    panels.push(PanelPiece(leftId, spec.id, "Left gable", spec.carcassMaterial, spec.heightMm,
+      spec.depthMm, t, spec.grain, carcassEdge, [], leftDrills, leftDados));
+    panels.push(PanelPiece(rightId, spec.id, "Right gable", spec.carcassMaterial, spec.heightMm,
+      spec.depthMm, t, spec.grain, carcassEdge, [], rightDrills, rightDados));
 
     final deckDepth = isAppliance ? CabinetModel.round3(spec.depthMm - maxVentGap) : spec.depthMm;
-    panels.push(PanelPiece('${spec.id}/bottom', spec.id, "Bottom deck", spec.carcassMaterial, insideW, deckDepth, t,
-      spec.grain, carcassEdge));
-    panels.push(PanelPiece('${spec.id}/top', spec.id, "Top deck", spec.carcassMaterial, insideW, deckDepth, t,
-      spec.grain, carcassEdge));
+    final bottomId = '${spec.id}/bottom';
+    final topId = '${spec.id}/top';
+    panels.push(PanelPiece(bottomId, spec.id, "Bottom deck", spec.carcassMaterial, insideW, deckDepth, t,
+      spec.grain, carcassEdge, [], [],
+      !isAppliance ? backDadoFor(bottomId, insideW, deckDepth, t, spec.backThicknessMm) : []));
+    panels.push(PanelPiece(topId, spec.id, "Top deck", spec.carcassMaterial, insideW, deckDepth, t,
+      spec.grain, carcassEdge, [], [],
+      !isAppliance ? backDadoFor(topId, insideW, deckDepth, t, spec.backThicknessMm) : []));
 
     if (spec.plinthHeightMm > 0.0) {
       panels.push(PanelPiece('${spec.id}/plinth', spec.id, "Plinth kickplate", spec.carcassMaterial, spec.widthMm,
@@ -510,13 +603,11 @@ class CabinetUnits {
     }
 
     final leafCount = spec.doorCountPerZone > 0 ? spec.doorCountPerZone : CabinetModel.doorCountFor(spec.widthMm);
-    var adjShelves = 0;
 
     if (!isAppliance) {
       // Pantry tower: full rear back, adjustable shelves, full-height door(s).
       panels.push(PanelPiece('${spec.id}/back', spec.id, "Back panel", spec.backMaterial, insideW, spec.heightMm,
         spec.backThicknessMm, None, EdgeBanding.none()));
-      adjShelves = spec.adjustableShelfCount < 0 ? 0 : spec.adjustableShelfCount;
       final shelfDepth = CabinetModel.round3(Math.max(100.0,
         spec.depthMm - spec.backThicknessMm - CabinetModel.SHELF_SETBACK_MM));
       for (i in 0...adjShelves) {
@@ -562,7 +653,6 @@ class CabinetUnits {
           upperZoneH, leafCount, spec.frontMaterial, spec.grain));
       }
 
-      adjShelves = spec.adjustableShelfCount < 0 ? 0 : spec.adjustableShelfCount;
       final shelfDepth = CabinetModel.round3(Math.max(100.0,
         spec.depthMm - maxVentGap - CabinetModel.SHELF_SETBACK_MM));
       for (i in 0...adjShelves) {
@@ -680,14 +770,20 @@ class CabinetUnits {
 
     for (i in 0...drawerCount) {
       final idx = i + 1;
+      final leftId = '${spec.id}/drawer_${idx}_left';
+      final rightId = '${spec.id}/drawer_${idx}_right';
+      final backId = '${spec.id}/drawer_${idx}_back';
       panels.push(PanelPiece('${spec.id}/drawer_front_$idx', spec.id, 'Drawer front $idx', spec.frontMaterial,
         frontW, frontH, CabinetModel.DOOR_THICKNESS_MM, spec.grain, frontBanding));
-      panels.push(PanelPiece('${spec.id}/drawer_${idx}_left', spec.id, 'Drawer $idx left side', spec.carcassMaterial,
-        boxD, boxH, boxT, None, boxBanding));
-      panels.push(PanelPiece('${spec.id}/drawer_${idx}_right', spec.id, 'Drawer $idx right side',
-        spec.carcassMaterial, boxD, boxH, boxT, None, boxBanding));
-      panels.push(PanelPiece('${spec.id}/drawer_${idx}_back', spec.id, 'Drawer $idx back', spec.carcassMaterial,
-        boxW, boxH, boxT, None, boxBanding));
+      panels.push(PanelPiece(leftId, spec.id, 'Drawer $idx left side', spec.carcassMaterial,
+        boxD, boxH, boxT, None, boxBanding, [], [],
+        drawerBottomDadoFor(leftId, boxD, boxH, boxT, spec.backThicknessMm)));
+      panels.push(PanelPiece(rightId, spec.id, 'Drawer $idx right side',
+        spec.carcassMaterial, boxD, boxH, boxT, None, boxBanding, [], [],
+        drawerBottomDadoFor(rightId, boxD, boxH, boxT, spec.backThicknessMm)));
+      panels.push(PanelPiece(backId, spec.id, 'Drawer $idx back', spec.carcassMaterial,
+        boxW, boxH, boxT, None, boxBanding, [], [],
+        drawerBottomDadoFor(backId, boxW, boxH, boxT, spec.backThicknessMm)));
       panels.push(PanelPiece('${spec.id}/drawer_${idx}_bottom', spec.id, 'Drawer $idx bottom', spec.backMaterial,
         boxW, boxD, spec.backThicknessMm, None, EdgeBanding.none()));
     }
@@ -705,21 +801,76 @@ class CabinetUnits {
       final idx = i + 1;
       final panelId = '${zone.unitId}/${zone.prefix}_$idx';
       final label = leaves == 1 ? zone.labelPrefix : '${zone.labelPrefix} $idx';
+      final hingeDrills = appendHingeBores(bores, panelId, doorH, leafW, CabinetModel.DOOR_THICKNESS_MM);
       panels.push(PanelPiece(panelId, zone.unitId, label, zone.frontMaterial, doorH, leafW,
-        CabinetModel.DOOR_THICKNESS_MM, zone.grain, frontBanding));
+        CabinetModel.DOOR_THICKNESS_MM, zone.grain, frontBanding, [], hingeDrills));
       doorHeights.push(doorH);
-      appendHingeBores(bores, panelId, doorH);
     }
   }
 
-  static function appendHingeBores(bores:Array<HingeCupBore>, panelId:String, doorHeightMm:Float):Void {
+  static function appendHingeBores(bores:Array<HingeCupBore>, panelId:String, doorHeightMm:Float,
+      doorWidthMm:Float, doorThicknessMm:Float):Array<PanelDrill> {
     final count = CabinetHardware.hingesForDoorHeight(doorHeightMm);
     final endOffset = Math.min(HINGE_END_OFFSET_MM, doorHeightMm * 0.2);
     final usableSpan = Math.max(0.0, doorHeightMm - 2.0 * endOffset);
+    final drills:Array<PanelDrill> = [];
+    final depthMm = CabinetModel.round3(Math.min(12.5, Math.max(1.0, doorThicknessMm - 2.5)));
+    final yMm = CabinetModel.round3(Math.min(HINGE_EDGE_OFFSET_MM, doorWidthMm * 0.5));
     for (i in 0...count) {
-      final yPos = count == 1 ? doorHeightMm * 0.5 : endOffset + usableSpan * i / (count - 1);
-      bores.push(HingeCupBore(panelId, HINGE_EDGE_OFFSET_MM, CabinetModel.round3(yPos)));
+      final xPos = CabinetModel.round3(count == 1 ? doorHeightMm * 0.5 : endOffset + usableSpan * i / (count - 1));
+      bores.push(HingeCupBore(panelId, HINGE_EDGE_OFFSET_MM, xPos));
+      if (doorWidthMm >= 45.0 && doorHeightMm >= 60.0) {
+        drills.push(PanelDrill('$panelId/hinge_${i + 1}', "hinge_cup", xPos, yMm, 35.0, depthMm));
+      }
     }
+    return drills;
+  }
+
+  static function backDadoFor(panelId:String, spanMm:Float, depthMm:Float, panelThicknessMm:Float,
+      backThicknessMm:Float):Array<PanelDado> {
+    if (panelThicknessMm < 12.0 || backThicknessMm <= 0.0 || spanMm <= 0.0) return [];
+    final yMm = CabinetModel.round3(depthMm - BACK_DADO_SETBACK_MM - backThicknessMm);
+    if (yMm < 20.0) return [];
+    final dadoDepth = CabinetModel.round3(Math.min(BACK_DADO_DEPTH_MM, panelThicknessMm * 0.45));
+    return [PanelDado('$panelId/back_dado', "back_dado", 0.0, yMm, CabinetModel.round3(spanMm),
+      CabinetModel.round3(backThicknessMm), dadoDepth)];
+  }
+
+  static function drawerBottomDadoFor(panelId:String, lengthMm:Float, heightMm:Float, panelThicknessMm:Float,
+      bottomThicknessMm:Float):Array<PanelDado> {
+    if (panelThicknessMm < 10.0 || bottomThicknessMm <= 0.0 || lengthMm <= 0.0) return [];
+    if (heightMm < DRAWER_DADO_SETBACK_MM + bottomThicknessMm + 16.0) return [];
+    final dadoDepth = CabinetModel.round3(Math.min(DRAWER_DADO_DEPTH_MM, panelThicknessMm * 0.4));
+    return [PanelDado('$panelId/bottom_dado', "drawer_bottom_dado", 0.0, DRAWER_DADO_SETBACK_MM,
+      CabinetModel.round3(lengthMm), CabinetModel.round3(bottomThicknessMm), dadoDepth)];
+  }
+
+  static function shelfPinDrillsFor(panelId:String, heightMm:Float, depthMm:Float, panelThicknessMm:Float,
+      backThicknessMm:Float, hasBackDado:Bool):Array<PanelDrill> {
+    if (panelThicknessMm < 14.0 || heightMm < 256.0 || depthMm < 150.0) return [];
+    final endMargin = heightMm >= 2.0 * SYSTEM32_END_MARGIN_MM + SYSTEM32_PITCH_MM
+      ? SYSTEM32_END_MARGIN_MM : 64.0;
+    final usableHeight = heightMm - 2.0 * endMargin;
+    if (usableHeight < SYSTEM32_PITCH_MM) return [];
+    final holeSteps = Math.floor(usableHeight / SYSTEM32_PITCH_MM);
+    final frontCol = SYSTEM32_EDGE_SETBACK_MM;
+    final rearBase = hasBackDado ? depthMm - BACK_DADO_SETBACK_MM - backThicknessMm : depthMm;
+    final rearCol = CabinetModel.round3(rearBase - SYSTEM32_EDGE_SETBACK_MM);
+    if (frontCol <= 10.0 || rearCol <= frontCol + 40.0 || rearCol >= depthMm - 10.0) return [];
+
+    final boreDepth = CabinetModel.round3(Math.min(SHELF_PIN_DEPTH_MM, Math.max(1.0, panelThicknessMm - 3.0)));
+    final drills:Array<PanelDrill> = [];
+    final cols = [frontCol, rearCol];
+    for (cIdx in 0...cols.length) {
+      final col = cols[cIdx];
+      final colTag = cIdx == 0 ? "front" : "rear";
+      for (step in 0...(holeSteps + 1)) {
+        final alongH = CabinetModel.round3(endMargin + step * SYSTEM32_PITCH_MM);
+        drills.push(PanelDrill('$panelId/pin_${colTag}_${step + 1}', "shelf_pin", alongH, col,
+          SHELF_PIN_DIAMETER_MM, boreDepth));
+      }
+    }
+    return drills;
   }
 }
 
