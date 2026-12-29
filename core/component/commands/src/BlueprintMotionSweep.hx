@@ -18,7 +18,7 @@ import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.spatial.Vec3;
 
 /** One swept joint and the travel it is sampled over. */
-private struct SweepJoint {
+internal struct SweepJoint {
   public final key:String;
   public final mate:AssemblyMate;
   public final prismatic:Bool;
@@ -27,7 +27,7 @@ private struct SweepJoint {
 }
 
 /** An axis-aligned box in millimetres. */
-private struct SweepBox {
+internal struct SweepBox {
   public final minX:Float;
   public final minY:Float;
   public final minZ:Float;
@@ -61,7 +61,7 @@ private struct SweepBox {
 }
 
 /** What is measured once per occurrence. The compiled solid is borrowed. */
-private struct SweepBody {
+internal struct SweepBody {
   public final id:String;
   public final compiled:CompiledBlueprint;
   public final localBounds:SweepBox;
@@ -79,7 +79,7 @@ private final class ClashRecord {
 }
 
 /** A driven joint as one of its drivers feels it. */
-private struct Reflection {
+internal struct Reflection {
   public final mate:AssemblyMate;
   /** The occurrences the driven joint itself carries. */
   public final moved:Array<String>;
@@ -89,13 +89,24 @@ private struct Reflection {
 }
 
 /** One joint's load at one pose: the part that is there at rest, and the mass or inertia to accelerate. */
-private struct PoseLoad {
+internal struct PoseLoad {
   public final still:Float;
   public final inertia:Float;
+  /** Signed force or torque along the joint axis that holds the moved parts against gravity. */
+  public final hold:Float;
+  /** Sliding friction, which opposes motion. */
+  public final friction:Float;
+}
+
+/** A kinematic mate that has its own actuator, with every name a request may call it by. */
+internal struct DriverMate {
+  public final key:String;
+  public final mate:AssemblyMate;
+  public final names:Array<String>;
 }
 
 /** The largest loads of one joint so far. */
-private final class LoadRecord {
+internal final class LoadRecord {
   public var staticLoad:Float = 0.0;
   public var peakLoad:Float = -1.0;
   public var worstQ:Array<Float> = [];
@@ -108,7 +119,7 @@ private final class LoadRecord {
       public final ownMassKg:Float, public final reflections:Array<Reflection>) {}
 }
 
-private typedef SweepSettings = {
+internal typedef SweepSettings = {
   final linearAccel:Float;
   final angularAccel:Float;
   final friction:Float;
@@ -137,11 +148,7 @@ final class BlueprintMotionSweep {
   public static function run(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledByOcc:Map<String, CompiledBlueprint>, request:BlueprintSweepMotionRequest,
       ?path:String):Result<BlueprintSweepMotionResult, String> {
-    var solved = assembly;
-    if (solved.pendingTopologyMates.length > 0) {
-      final ports = BlueprintAssemblyExport.collectBodyPorts(solved, id -> compiledByOcc.get(id));
-      solved = try solved.resolveWithPortFrames(ports);
-    }
+    final solved = try solveTopology(assembly, compiledByOcc);
     final warnings:Array<String> = [];
     final joints = try sweptJoints(solved, request, warnings);
     final bodies = try measure(solved, registry, compiledByOcc);
@@ -156,28 +163,7 @@ final class BlueprintMotionSweep {
     }
     final samples = schedule(joints, request, warnings);
 
-    final homeQ = [for (joint in joints) joint.mate.home];
-    final homePoses = try posesAt(solved, registry, joints, homeQ);
-    final reflections = reflectCouplings(solved, joints, bodies, warnings);
-    final loads:Array<LoadRecord> = [];
-    for (i in 0...joints.length) {
-      final nudged = homeQ.copy();
-      nudged[i] += 1.0;
-      var moved = movedOccurrences(homePoses, try posesAt(solved, registry, joints, nudged), solved);
-      var own = moved;
-      // A nudge also moves what the driven joints carry, which the driver's own axis must not be charged with.
-      if (reflections[i].length > 0) {
-        own = carried(solved, joints[i].mate);
-        final all = Map<String, Bool>();
-        for (id in own) all.set(id, true);
-        for (reflection in reflections[i]) {
-          for (id in reflection.moved) all.set(id, true);
-        }
-        moved = [for (occ in solved.resolved) if (all.exists(occ.id)) occ.id];
-      }
-      if (moved.length == 0) warnings.push('Joint "${joints[i].key}" moves nothing');
-      loads.push(LoadRecord(moved, massOf(moved, bodies), own, massOf(own, bodies), reflections[i]));
-    }
+    final loads = try loadRecords(solved, registry, joints, bodies, warnings);
 
     final allowed = allowedVolumes(solved);
     final ids = [for (occ in solved.resolved) occ.id];
@@ -256,12 +242,17 @@ final class BlueprintMotionSweep {
       actuatorLoads, warnings));
   }
 
-  /** The kinematic mates that have their own actuator, with their travel. */
-  static function sweptJoints(assembly:EvaluatedAssembly, request:BlueprintSweepMotionRequest,
-      warnings:Array<String>):Result<Array<SweepJoint>, String> {
-    final ranges = request.jointRanges ?? [];
-    final used = Map<String, Bool>();
-    final joints:Array<SweepJoint> = [];
+  /** `assembly` with the mates that wait for compiled port frames solved. */
+  internal static function solveTopology(assembly:EvaluatedAssembly,
+      compiledByOcc:Map<String, CompiledBlueprint>):Result<EvaluatedAssembly, String> {
+    if (assembly.pendingTopologyMates.length == 0) return Ok(assembly);
+    final ports = BlueprintAssemblyExport.collectBodyPorts(assembly, id -> compiledByOcc.get(id));
+    return assembly.resolveWithPortFrames(ports);
+  }
+
+  /** The kinematic mates that no coupling drives, in authored order. */
+  internal static function driverMates(assembly:EvaluatedAssembly):Array<DriverMate> {
+    final out:Array<DriverMate> = [];
     for (mate in assembly.mates) {
       if (!mate.isKinematic()) continue;
       final target = mate.to.splitOnce(".")?.before?.trim() ?? "";
@@ -270,6 +261,50 @@ final class BlueprintMotionSweep {
       final names = [key, target, mate.label];
       // A driven joint follows its drivers, which carry its load; see `reflectCouplings`.
       if (assembly.couples.any(c -> names.contains(c.driven))) continue;
+      out.push(DriverMate(key, mate, names));
+    }
+    return out;
+  }
+
+  /** What each joint moves and works through couplings, found by nudging it from home. */
+  internal static function loadRecords(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      joints:Array<SweepJoint>, bodies:Map<String, SweepBody>,
+      warnings:Array<String>):Result<Array<LoadRecord>, String> {
+    final homeQ = [for (joint in joints) joint.mate.home];
+    final homePoses = try posesAt(assembly, registry, joints, homeQ);
+    final reflections = reflectCouplings(assembly, joints, bodies, warnings);
+    final loads:Array<LoadRecord> = [];
+    for (i in 0...joints.length) {
+      final nudged = homeQ.copy();
+      nudged[i] += 1.0;
+      var moved = movedOccurrences(homePoses, try posesAt(assembly, registry, joints, nudged), assembly);
+      var own = moved;
+      // A nudge also moves what the driven joints carry, which the driver's own axis must not be charged with.
+      if (reflections[i].length > 0) {
+        own = carried(assembly, joints[i].mate);
+        final all = Map<String, Bool>();
+        for (id in own) all.set(id, true);
+        for (reflection in reflections[i]) {
+          for (id in reflection.moved) all.set(id, true);
+        }
+        moved = [for (occ in assembly.resolved) if (all.exists(occ.id)) occ.id];
+      }
+      if (moved.length == 0) warnings.push('Joint "${joints[i].key}" moves nothing');
+      loads.push(LoadRecord(moved, massOf(moved, bodies), own, massOf(own, bodies), reflections[i]));
+    }
+    return Ok(loads);
+  }
+
+  /** The kinematic mates that have their own actuator, with their travel. */
+  static function sweptJoints(assembly:EvaluatedAssembly, request:BlueprintSweepMotionRequest,
+      warnings:Array<String>):Result<Array<SweepJoint>, String> {
+    final ranges = request.jointRanges ?? [];
+    final used = Map<String, Bool>();
+    final joints:Array<SweepJoint> = [];
+    for (driver in driverMates(assembly)) {
+      final mate = driver.mate;
+      final key = driver.key;
+      final names = driver.names;
       final kind = mate.kind.trim().toLowerCase();
       final prismatic = kind == "prismatic";
       final reach = switch kind {
@@ -346,7 +381,7 @@ final class BlueprintMotionSweep {
     return out;
   }
 
-  static function measure(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+  internal static function measure(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledByOcc:Map<String, CompiledBlueprint>):Result<Map<String, SweepBody>, String> {
     final exact = Map<String, BodyMassProps>();
     for (occ in assembly.resolved) {
@@ -374,7 +409,7 @@ final class BlueprintMotionSweep {
   }
 
   /** For each swept joint, the driven joints it works through `assembly.couples`, directly or through a chain. */
-  static function reflectCouplings(assembly:EvaluatedAssembly, joints:Array<SweepJoint>,
+  internal static function reflectCouplings(assembly:EvaluatedAssembly, joints:Array<SweepJoint>,
       bodies:Map<String, SweepBody>, warnings:Array<String>):Array<Array<Reflection>> {
     final mates = Map<String, AssemblyMate>();
     for (mate in assembly.mates) {
@@ -440,7 +475,7 @@ final class BlueprintMotionSweep {
   }
 
   /** The key a coupling knows a mate by. */
-  static function jointKey(mate:AssemblyMate):String {
+  internal static function jointKey(mate:AssemblyMate):String {
     final id = mate.id?.trim() ?? "";
     if (id != "") return id;
     final target = mate.to.splitOnce(".")?.before?.trim() ?? "";
@@ -485,16 +520,16 @@ final class BlueprintMotionSweep {
     return total;
   }
 
-  static function overrides(joints:Array<SweepJoint>, q:Array<Float>):Map<String, Float> {
+  internal static function overrides(joints:Array<SweepJoint>, q:Array<Float>):Map<String, Float> {
     final out = Map<String, Float>();
     for (i in 0...joints.length) out.set(joints[i].key, q[i]);
     return out;
   }
 
-  static function coordinates(joints:Array<SweepJoint>, q:Array<Float>):Array<BlueprintJointCoordinate>
+  internal static function coordinates(joints:Array<SweepJoint>, q:Array<Float>):Array<BlueprintJointCoordinate>
     return [for (i in 0...q.length) BlueprintJointCoordinate(joints[i].key, q[i].roundTo(6))];
 
-  static function posesAt(assembly:EvaluatedAssembly, registry:ComponentRegistry, joints:Array<SweepJoint>,
+  internal static function posesAt(assembly:EvaluatedAssembly, registry:ComponentRegistry, joints:Array<SweepJoint>,
       q:Array<Float>):Result<Map<String, BlueprintPose>, String> {
     final posed = try assembly.withJointValues(overrides(joints, q), registry);
     final out = Map<String, BlueprintPose>();
@@ -514,7 +549,7 @@ final class BlueprintMotionSweep {
   }
 
   /** Volume two mated occurrences may share, by the same rules as `BlueprintIntegrity`. */
-  static function allowedVolumes(assembly:EvaluatedAssembly):Map<String, Float> {
+  internal static function allowedVolumes(assembly:EvaluatedAssembly):Map<String, Float> {
     final out = Map<String, Float>();
     for (mate in assembly.mates) {
       final a = mate.from.splitOnce(".")?.before?.trim();
@@ -535,7 +570,8 @@ final class BlueprintMotionSweep {
    * The pairs that interfere at one pose. Boxes are compared first; the exact common volume is computed only for
    * overlapping boxes, and once per relative placement of a pair (`sharedVolumes`).
    */
-  static function interference(ids:Array<String>, bodies:Map<String, SweepBody>, poses:Map<String, BlueprintPose>,
+  internal static function interference(ids:Array<String>, bodies:Map<String, SweepBody>,
+      poses:Map<String, BlueprintPose>,
       boxes:Map<String, SweepBox>, allowed:Map<String, Float>,
       sharedVolumes:Map<String, Float>):Array<{
         a:String,
@@ -642,20 +678,22 @@ final class BlueprintMotionSweep {
   }
 
   /** The load `mate` sees from the occurrences it moves: N and kg when prismatic, N*m and kg*m^2 otherwise. */
-  static function poseLoad(mate:AssemblyMate, moved:Array<String>, massKg:Float, poses:Map<String, BlueprintPose>,
+  internal static function poseLoad(mate:AssemblyMate, moved:Array<String>, massKg:Float,
+      poses:Map<String, BlueprintPose>,
       bodies:Map<String, SweepBody>, settings:SweepSettings):PoseLoad {
     final frame = jointFrame(mate, poses, bodies);
-    if (frame == null) return PoseLoad(0.0, 0.0);
+    if (frame == null) return PoseLoad(0.0, 0.0, 0.0, 0.0);
     final direction = frame.transformVector(mate.axisX, mate.axisY, mate.axisZ);
     final raw = Vec3(direction.x, direction.y, direction.z);
-    if (raw.length() <= 1e-9) return PoseLoad(0.0, 0.0);
+    if (raw.length() <= 1e-9) return PoseLoad(0.0, 0.0, 0.0, 0.0);
     final axis = raw.normalized();
     final gravity = Vec3(0.0, 0.0, -GRAVITY_MS2);
 
     if (mate.kind.trim().toLowerCase() == "prismatic") {
       final along = gravity.dot(axis);
       final across = gravity.sub(axis.scale(along)).length();
-      return PoseLoad(massKg * (Math.abs(along) + settings.friction * across), massKg);
+      return PoseLoad(massKg * (Math.abs(along) + settings.friction * across), massKg, -massKg * along,
+        massKg * settings.friction * across);
     }
     final pivot = Vec3(frame.ox, frame.oy, frame.oz);
     var torque = 0.0;
@@ -682,6 +720,6 @@ final class BlueprintMotionSweep {
       }
       inertia += mass * perpendicular * perpendicular;
     }
-    return PoseLoad(Math.abs(torque), inertia);
+    return PoseLoad(Math.abs(torque), inertia, -torque, 0.0);
   }
 }

@@ -555,6 +555,131 @@ import std.rpc.ServiceDispatch;
   public final warnings:Array<String>;
 }
 
+/** One stop of a `blueprint.simulate_cycle` cycle. */
+@:wire struct BlueprintCycleWaypoint {
+  public final label:Null<String> = null;
+  /** Targets in mm or degrees; an omitted joint holds its previous value (home at the first waypoint). */
+  public final joints:Array<BlueprintJointCoordinate>;
+  /** Pause after arriving, such as for a gripper (default 0). */
+  @:min(0) public final dwellSeconds:Null<Float> = null;
+  /** Scales the speed and acceleration limits of the move to this waypoint, in (0, 1] (default 1). */
+  public final speedScale:Null<Float> = null;
+}
+
+/** Motion limits and load ratings of one joint. */
+@:wire struct BlueprintJointMotionLimit {
+  /** The mate `#id`, target occurrence or label. */
+  @:minLength(1) public final joint:String;
+  /** mm/s (default 500) or deg/s (default 180). */
+  public final maxVelocity:Null<Float> = null;
+  /** mm/s^2 (default 2000) or deg/s^2 (default 720). */
+  public final maxAccel:Null<Float> = null;
+  /** Continuous (RMS) force in N or torque in N*m. */
+  @:min(0) public final ratedLoad:Null<Float> = null;
+  /** Peak force in N or torque in N*m. */
+  @:min(0) public final peakLoad:Null<Float> = null;
+}
+
+/** Parameters for `blueprint.simulate_cycle`. Provide either `path` or `source`. */
+@:wire struct BlueprintSimulateCycleRequest {
+  @:minLength(1) public final path:Null<String> = null;
+  @:minLength(1) public final source:Null<String> = null;
+  /** Where `source` would live, so that sibling parts and sub-assemblies resolve. */
+  @:minLength(1) public final sourcePath:Null<String> = null;
+  @:minLength(1) public final variant:Null<String> = null;
+  public final params:Null<Array<BlueprintParamOverride>> = null;
+  /** At least two stops, visited in order. */
+  @:minItems(2) public final waypoints:Array<BlueprintCycleWaypoint>;
+  public final jointLimits:Null<Array<BlueprintJointMotionLimit>> = null;
+  /** Default 0.15. */
+  @:min(0) public final frictionCoeff:Null<Float> = null;
+  /** Time between samples, clamped to 0.01..0.5 (default 0.05). */
+  public final sampleIntervalSeconds:Null<Float> = null;
+  /** Coarsens the interval so that no more poses are sampled (default 200). */
+  @:min(2) @:max(4096) public final maxSamples:Null<Int> = null;
+  /** Default true. */
+  public final checkClashes:Null<Bool> = null;
+}
+
+/** One point-to-point move of a cycle. */
+@:wire struct BlueprintCycleSegment {
+  public final index:Int;
+  public final fromLabel:Null<String>;
+  public final toLabel:Null<String>;
+  /** Motion time, without the dwell. */
+  public final durationSeconds:Float;
+  /** Pause after arriving. */
+  public final dwellSeconds:Float;
+  /** The joint that sets the duration; null when nothing moves. */
+  public final limitingJoint:Null<String>;
+}
+
+/** Two occurrences that interfere somewhere along the trajectory. */
+@:wire struct BlueprintTrajectoryClash {
+  public final a:String;
+  public final b:String;
+  public final firstClashTimeSeconds:Float;
+  /** The segment of the first colliding sample. */
+  public final segmentIndex:Int;
+  public final worstClashQ:Array<BlueprintJointCoordinate>;
+  public final maxOverlapVolumeMm3:Float;
+  public final clashSampleCount:Int;
+}
+
+/** A joint coordinate outside the joint's declared travel. */
+@:wire struct BlueprintLimitViolation {
+  public final joint:String;
+  /** The waypoint, or for a coupled joint the waypoint being approached. */
+  public final waypointIndex:Int;
+  public final value:Float;
+  public final min:Null<Float>;
+  public final max:Null<Float>;
+}
+
+/** Duty-cycle loading of one joint's actuator over the whole cycle, dwells included. */
+@:wire struct BlueprintActuatorCycleMetrics {
+  public final jointId:String;
+  public final kind:String;
+  public final movedMassKg:Float;
+  public final rmsLoad:Float;
+  public final peakLoad:Float;
+  /** Joint speed when the peak load occurs, in `speedUnit`. */
+  public final speedAtPeakLoad:Float;
+  public final peakPowerW:Float;
+  public final averagePowerW:Float;
+  /** `N` or `N*m`. */
+  public final loadUnit:String;
+  /** `mm/s` or `deg/s`. */
+  public final speedUnit:String;
+  public final ratedLoad:Null<Float>;
+  public final peakLoadLimit:Null<Float>;
+  public final thermalOverload:Bool;
+  public final peakOverload:Bool;
+}
+
+/** Result of `blueprint.simulate_cycle`. */
+@:wire struct BlueprintSimulateCycleResult {
+  public final kind:String;
+  public final path:Null<String>;
+  /** True with no clash, travel violation or overload. */
+  public final ok:Bool;
+  public final assemblyName:String;
+  public final totalCycleTimeSeconds:Float;
+  public final motionTimeSeconds:Float;
+  public final dwellTimeSeconds:Float;
+  public final cyclesPerHour:Float;
+  /** The joint that sets the duration of the largest share of the motion time. */
+  public final bottleneckJoint:Null<String>;
+  public final bottleneckSharePercent:Float;
+  public final sampleCount:Int;
+  public final segments:Array<BlueprintCycleSegment>;
+  public final sweptEnvelope:Null<BlueprintBounds>;
+  public final trajectoryClashes:Array<BlueprintTrajectoryClash>;
+  public final limitViolations:Array<BlueprintLimitViolation>;
+  public final actuatorMetrics:Array<BlueprintActuatorCycleMetrics>;
+  public final warnings:Array<String>;
+}
+
 /** Parameters for `blueprint.populate_fasteners`. Provide either `path` or `source`. */
 @:wire struct BlueprintPopulateFastenersRequest {
   @:minLength(1) public final path:Null<String> = null;
@@ -601,7 +726,7 @@ import std.rpc.ServiceDispatch;
   public final outputPath:Null<String>;
 }
 
-/** Headless ADR-006 `ComponentAssembly` (`.assembly.hxon`) check, inspect, edit, export and motion sweep commands. */
+/** Headless ADR-006 `ComponentAssembly` (`.assembly.hxon`) check, inspect, edit, export, motion sweep and cycle simulation commands. */
 interface BlueprintCommandService {
   /**
    * Evaluate an ADR-006 `.assembly.hxon` machine, verify its sibling `.lock.hxon` lockfile if present,
@@ -649,6 +774,14 @@ interface BlueprintCommandService {
   @:readOnly
   @:name("blueprint.sweep_motion")
   public function sweepMotion(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError>;
+
+  /**
+   * Run an ADR-006 `.assembly.hxon` machine through timed waypoints with synchronized trapezoidal moves: cycle
+   * time, interference along the trajectory, and the RMS and peak load and power of each actuator.
+   */
+  @:readOnly
+  @:name("blueprint.simulate_cycle")
+  public function simulateCycle(request:BlueprintSimulateCycleRequest):Result<BlueprintSimulateCycleResult, CommandError>;
 }
 
 function blueprintCommands(handler:BlueprintCommandService):Array<ServiceMethodInfo>
