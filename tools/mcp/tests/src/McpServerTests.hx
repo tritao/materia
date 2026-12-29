@@ -2467,16 +2467,24 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   final asmCliBytes = assertPngFile(asmCliPng, 320, 240);
   Expect.equal(cliAsmOut.field("byteSize")?.asInteger()?.toInt() ?? 0, asmCliBytes);
 
-  // 4. MCP `blueprint.export` `format: "render_png"` with section cut and dark backdrop.
+  // 4. MCP `blueprint.export` `format: "render_png"` with section cut, dark backdrop, and explicit GPU backend.
   final asmMcpPng = '$dir/xyz-stage.mcp.png';
   final mcpAsm = call(server, "blueprint.export",
     '{"path":${jsonText(xyzPath)},"format":"render_png","outputPath":${jsonText(asmMcpPng)},'
-    + '"width":280,"height":210,"sectionAxis":"y","background":"dark"}');
+    + '"width":280,"height":210,"sectionAxis":"y","background":"dark","backend":"gpu"}');
   Expect.equal(mcpAsm.field("format")?.asText() ?? "", "render_png");
   Expect.that((mcpAsm.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 0);
   Expect.that((mcpAsm.field("bodyCount")?.asInteger()?.toInt() ?? 0) > 1);
   final asmMcpBytes = assertPngFile(asmMcpPng, 280, 210);
   Expect.equal(mcpAsm.field("byteSize")?.asInteger()?.toInt() ?? 0, asmMcpBytes);
+
+  // 4b. Explicit CPU fallback backend also produces a valid compressed PNG.
+  final asmCpuPng = '$dir/xyz-stage.cpu.png';
+  final cpuAsm = call(server, "blueprint.export",
+    '{"path":${jsonText(xyzPath)},"format":"render_png","outputPath":${jsonText(asmCpuPng)},'
+    + '"width":240,"height":180,"backend":"cpu"}');
+  final asmCpuBytes = assertPngFile(asmCpuPng, 240, 180);
+  Expect.equal(cpuAsm.field("byteSize")?.asInteger()?.toInt() ?? 0, asmCpuBytes);
 
   // 5. Zero OCCT handle leaks across all part & assembly shaded PNG renders.
   final afterCounts = CadKit.resourceCountsGetChecked();

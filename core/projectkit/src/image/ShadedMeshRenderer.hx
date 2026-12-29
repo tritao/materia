@@ -31,6 +31,66 @@ typedef ShadedRenderOptions = {
   final ?showEdges:Bool;
   final ?showAxes:Bool;
   final ?background:String;
+  final ?backend:String;
+}
+
+/** Optional accelerated render backend (e.g. headless GPU `SceneRenderer.captureRgba8`). */
+interface ShadedMeshRenderBackend {
+  function renderPng(items:Array<ShadedMeshItem>,
+      ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>;
+}
+
+/** One resolved camera panel inside a multi-view shaded render layout. */
+typedef ShadedPanelPlan = {
+  final x:Int;
+  final y:Int;
+  final w:Int;
+  final h:Int;
+  final label:String;
+  final ux:Float;
+  final uy:Float;
+  final uz:Float;
+  final vx:Float;
+  final vy:Float;
+  final vz:Float;
+  final wx:Float;
+  final wy:Float;
+  final wz:Float;
+  final halfU:Float;
+  final halfV:Float;
+  final halfW:Float;
+}
+
+/** Resolved scene bounds, cameras, section plane, and layout shared by CPU and GPU backends. */
+typedef ShadedRenderPlan = {
+  final width:Int;
+  final height:Int;
+  final dark:Bool;
+  final showEdges:Bool;
+  final showAxes:Bool;
+  final cols:Int;
+  final rows:Int;
+  final cellW:Int;
+  final cellH:Int;
+  final minX:Float;
+  final minY:Float;
+  final minZ:Float;
+  final maxX:Float;
+  final maxY:Float;
+  final maxZ:Float;
+  final cx:Float;
+  final cy:Float;
+  final cz:Float;
+  final section:Null<{
+    axis:Int,
+    offset:Float,
+    keepGreater:Bool,
+    tag:String
+  }>;
+  final panels:Array<ShadedPanelPlan>;
+  final views:Array<String>;
+  final triangleCount:Int;
+  final bodyCount:Int;
 }
 
 /** Rendered PNG image and summary metadata returned by `ShadedMeshRenderer.renderPng`. */
@@ -181,6 +241,188 @@ class ShadedMeshRenderer {
       out.push(token);
     }
     return out.length == 0 ? Err("View list must not be empty") : Ok(out);
+  }
+
+  /**
+   * Dispatch a shaded PNG render according to `options.backend` (`"auto"` tries `gpuBackend` and
+   * falls back to pure-Haxe CPU rasterization; `"gpu"` requires `gpuBackend`; `"cpu"` forces CPU).
+   */
+  public static function renderWithBackend(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions,
+      ?gpuBackend:ShadedMeshRenderBackend):Result<ShadedRenderResult, String> {
+    final mode = (options?.backend ?? "auto").trim().toLowerCase();
+    return switch mode {
+      case "cpu":
+        renderPng(items, options);
+      case "gpu":
+        if (gpuBackend == null) Err("GPU render backend is not registered in this host");
+        else gpuBackend.renderPng(items, options);
+      case "" | "auto":
+        if (gpuBackend != null) {
+          switch gpuBackend.renderPng(items, options) {
+            case Ok(res): Ok(res);
+            case Err(_): renderPng(items, options);
+          }
+        } else {
+          renderPng(items, options);
+        }
+      default:
+        Err('Invalid render backend "$mode" (expected auto, gpu, or cpu)');
+    };
+  }
+
+  /** Resolve cameras, bounds, section plane, and multi-view panel layout for CPU or GPU backends. */
+  public static function resolvePlan(items:Array<ShadedMeshItem>,
+      ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String> {
+    if (items.length == 0) return Err("No mesh geometry to render");
+    final width = clampInt(options?.width ?? 960, 160, 4096);
+    final height = clampInt(options?.height ?? 720, 120, 4096);
+    final showEdges = options?.showEdges ?? true;
+    final showAxes = options?.showAxes ?? true;
+    final dark = (options?.background ?? "light").trim().toLowerCase() == "dark";
+
+    final cameras = try resolveCameras(options);
+    final bounds = computeBounds(items);
+    if (bounds == null) return Err("Mesh geometry contains no finite vertices");
+
+    final section = try resolveSection(options, bounds);
+    final grid = computeGrid(cameras.length);
+    final cellW = Math.trunc(width / grid.cols);
+    final cellH = Math.trunc(height / grid.rows);
+
+    final cx = (bounds.minX + bounds.maxX) * 0.5;
+    final cy = (bounds.minY + bounds.maxY) * 0.5;
+    final cz = (bounds.minZ + bounds.maxZ) * 0.5;
+    final hx = (bounds.maxX - bounds.minX) * 0.5;
+    final hy = (bounds.maxY - bounds.minY) * 0.5;
+    final hz = (bounds.maxZ - bounds.minZ) * 0.5;
+
+    var totalTriangles = 0;
+    for (item in items) totalTriangles += Math.trunc(item.indexCount / 3);
+
+    final panels:Array<ShadedPanelPlan> = [];
+    final viewNames:Array<String> = [];
+    for (idx in 0...cameras.length) {
+      final cam = cameras[idx];
+      viewNames.push(cam.label);
+      final col = idx % grid.cols;
+      final row = Math.trunc(idx / grid.cols);
+      final px = col * cellW;
+      final py = row * cellH;
+      final pw = col == grid.cols - 1 ? width - px : cellW;
+      final ph = row == grid.rows - 1 ? height - py : cellH;
+      final halfU = Math.abs(cam.ux) * hx + Math.abs(cam.uy) * hy + Math.abs(cam.uz) * hz;
+      final halfV = Math.abs(cam.vx) * hx + Math.abs(cam.vy) * hy + Math.abs(cam.vz) * hz;
+      final halfW = Math.abs(cam.wx) * hx + Math.abs(cam.wy) * hy + Math.abs(cam.wz) * hz;
+      panels.push({
+        x: px,
+        y: py,
+        w: pw,
+        h: ph,
+        label: cam.label,
+        ux: cam.ux,
+        uy: cam.uy,
+        uz: cam.uz,
+        vx: cam.vx,
+        vy: cam.vy,
+        vz: cam.vz,
+        wx: cam.wx,
+        wy: cam.wy,
+        wz: cam.wz,
+        halfU: halfU,
+        halfV: halfV,
+        halfW: halfW
+      });
+    }
+
+    return Ok({
+      width: width,
+      height: height,
+      dark: dark,
+      showEdges: showEdges,
+      showAxes: showAxes,
+      cols: grid.cols,
+      rows: grid.rows,
+      cellW: cellW,
+      cellH: cellH,
+      minX: bounds.minX,
+      minY: bounds.minY,
+      minZ: bounds.minZ,
+      maxX: bounds.maxX,
+      maxY: bounds.maxY,
+      maxZ: bounds.maxZ,
+      cx: cx,
+      cy: cy,
+      cz: cz,
+      section: section == null ? null : {
+        axis: section.axis,
+        offset: section.offset,
+        keepGreater: section.keepGreater,
+        tag: section.tag
+      },
+      panels: panels,
+      views: viewNames,
+      triangleCount: totalTriangles,
+      bodyCount: items.length
+    });
+  }
+
+  /**
+   * Composite GPU-rendered transparent RGBA8 panel tiles over the studio gradient backdrop,
+   * add grid dividers, 5x7 panel labels, and RGB orientation triads, and encode as zlib PNG.
+   */
+  public static function compositePanelTiles(plan:ShadedRenderPlan, tiles:Array<Bytes>):Bytes {
+    final pixelCount = plan.width * plan.height;
+    final pixels = Bytes.alloc(pixelCount * 4);
+    final canvas = RenderCanvas(plan.width, plan.height, pixels, [], plan.dark);
+    final bgTop = plan.dark ? RgbColor(26, 30, 38) : RgbColor(246, 248, 251);
+    final bgBot = plan.dark ? RgbColor(36, 42, 52) : RgbColor(232, 237, 244);
+    fillBackground(canvas, bgTop, bgBot);
+
+    final sec = plan.section;
+    final secPlane = sec == null ? null : SectionPlane(sec.axis, sec.offset, sec.keepGreater, sec.tag);
+
+    for (idx in 0...plan.panels.length) {
+      if (idx >= tiles.length) break;
+      final panel = plan.panels[idx];
+      final tile = tiles[idx];
+      if (tile.length >= panel.w * panel.h * 4) {
+        for (ty in 0...panel.h) {
+          final dstRow = (panel.y + ty) * plan.width + panel.x;
+          final srcRow = ty * panel.w;
+          for (tx in 0...panel.w) {
+            final sIdx = (srcRow + tx) * 4;
+            final sa = tile.get(sIdx + 3) & 0xFF;
+            if (sa == 0) continue;
+            final dIdx = (dstRow + tx) * 4;
+            final sr = tile.get(sIdx) & 0xFF;
+            final sg = tile.get(sIdx + 1) & 0xFF;
+            final sb = tile.get(sIdx + 2) & 0xFF;
+            if (sa == 255) {
+              pixels.set(dIdx, sr);
+              pixels.set(dIdx + 1, sg);
+              pixels.set(dIdx + 2, sb);
+              pixels.set(dIdx + 3, 255);
+            } else {
+              final invA = 255 - sa;
+              final dr = pixels.get(dIdx) & 0xFF;
+              final dg = pixels.get(dIdx + 1) & 0xFF;
+              final db = pixels.get(dIdx + 2) & 0xFF;
+              pixels.set(dIdx, Math.trunc((sr * sa + dr * invA) / 255));
+              pixels.set(dIdx + 1, Math.trunc((sg * sa + dg * invA) / 255));
+              pixels.set(dIdx + 2, Math.trunc((sb * sa + db * invA) / 255));
+              pixels.set(dIdx + 3, 255);
+            }
+          }
+        }
+      }
+      final cam = CameraBasis(panel.label, panel.ux, panel.uy, panel.uz, panel.vx, panel.vy, panel.vz,
+        panel.wx, panel.wy, panel.wz);
+      final rect = PanelRect(panel.x, panel.y, panel.w, panel.h, plan.cx, plan.cy, plan.cz, 1.0);
+      drawPanelDecorations(canvas, rect, cam, secPlane, plan.showAxes);
+    }
+
+    drawGridDividers(canvas, plan.cols, plan.rows, plan.cellW, plan.cellH);
+    return Png.rgba(plan.width, plan.height, pixels);
   }
 
   /** Render one or more triangulated meshes into a multi-view shaded RGBA PNG image. */

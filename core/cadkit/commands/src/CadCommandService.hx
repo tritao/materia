@@ -232,6 +232,8 @@ import std.rpc.ServiceDispatch;
   public final showEdges:Null<Bool> = null;
   /** `png_views` only: studio backdrop theme (`light` or `dark`, default `light`). */
   public final background:Null<String> = null;
+  /** `png_views` only: render backend (`auto`, `gpu`, or `cpu`, default `auto`). */
+  @:pattern("^(auto|gpu|cpu)$") public final backend:Null<String> = null;
   /** Replace a file that is already there. */
   public final overwrite:Bool = false;
 }

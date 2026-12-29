@@ -16,7 +16,7 @@ set(NK_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(NKSIM_BUILD_MUJOCO OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_ROOT}/sim/simkit" simkit)
 
-set(MATERIA_MCP_RUNTIME_TARGETS nativekit nativekit_scene nativekit_sim_core)
+set(MATERIA_MCP_RUNTIME_TARGETS nativekit nativekit_gpu nativekit_scene nativekit_scene_render nativekit_sim_core)
 foreach(target_name IN LISTS MATERIA_MCP_RUNTIME_TARGETS)
     set_target_properties("${target_name}" PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"

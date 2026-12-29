@@ -224,6 +224,15 @@ class CliJson {
       }
       background = norm;
     }
+    var backend:Null<String> = null;
+    final rawBackend = flags.get("backend");
+    if (rawBackend != null && rawBackend.trim() != "") {
+      final norm = rawBackend.trim().toLowerCase();
+      if (norm != "auto" && norm != "gpu" && norm != "cpu") {
+        return Err('Invalid --backend "$rawBackend" (expected "auto", "gpu", or "cpu")');
+      }
+      backend = norm;
+    }
     return Ok({
       width: width,
       height: height,
@@ -234,7 +243,8 @@ class CliJson {
       sectionOffsetMm: sectionOffsetMm,
       showEdges: showEdges,
       showAxes: showAxes,
-      background: background
+      background: background,
+      backend: backend
     });
   }
 

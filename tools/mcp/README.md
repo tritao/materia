@@ -67,9 +67,9 @@ The `blueprint.*` commands verify, inspect, edit and export ADR-006 `ComponentAs
   - `add_pattern`: `kind` (`linear`, `circular`, `grid`, `mirror`), `sourceOccurrence`, `count`, `spacingMm`, `axis`, `count2`, `spacing2Mm`, `axis2`, `centerMm`, `totalAngleDeg`, `planeOriginMm`, `planeNormal`.
   - `set_param`: `name`, `value` (HXON expression).
   - `set_material`: `id`, `material` (a built-in material ID or alias).
-- `blueprint.export` (`path` or `source`, `format`, `outputPath`, optional `sourcePath`, `variant`, `params`, `linearDeflection`, `overwrite`, and shaded render options `width`, `height`, `views`, `azimuthDeg`, `elevationDeg`, `sectionAxis`, `sectionOffsetMm`, `showEdges`, `background` for `render_png`): `format` is `step`, `stl`, `bom_json`, `bom_csv`, `mjcf`, `drawing_pdf`, `drawing_svg`, `drawing_dxf`, `render_png` (zero-GPU shaded multi-angle PNG), or `bundle` (all 8 manufacturing/drawing artifacts into the directory `outputPath`).
+- `blueprint.export` (`path` or `source`, `format`, `outputPath`, optional `sourcePath`, `variant`, `params`, `linearDeflection`, `overwrite`, and shaded render options `width`, `height`, `views`, `azimuthDeg`, `elevationDeg`, `sectionAxis`, `sectionOffsetMm`, `showEdges`, `background`, `backend`: `auto|gpu|cpu` for `render_png`): `format` is `step`, `stl`, `bom_json`, `bom_csv`, `mjcf`, `drawing_pdf`, `drawing_svg`, `drawing_dxf`, `render_png` (headless GPU `SceneRenderer` with CPU fallback), or `bundle` (all 8 manufacturing/drawing artifacts into the directory `outputPath`).
 
-`cad.export` (`format`, `outputPath`, optional `path` or `source`, `body`, `overwrite`, `width`/`height` for `svg_views`/`png_views`, and `views`, `azimuthDeg`, `elevationDeg`, `sectionAxis`, `sectionOffsetMm`, `showEdges`, `background` for `png_views`) writes a part as STEP, binary STL, a sheet-metal flat-pattern DXF, a 4-view wireframe SVG, or a zero-GPU shaded multi-angle PNG. Without `path` or `source` it exports the open part.
+`cad.export` (`format`, `outputPath`, optional `path` or `source`, `body`, `overwrite`, `width`/`height` for `svg_views`/`png_views`, and `views`, `azimuthDeg`, `elevationDeg`, `sectionAxis`, `sectionOffsetMm`, `showEdges`, `background`, `backend`: `auto|gpu|cpu` for `png_views`) writes a part as STEP, binary STL, a sheet-metal flat-pattern DXF, a 4-view wireframe SVG, or a headless shaded multi-angle PNG. Without `path` or `source` it exports the open part.
 
 The `cam.*` commands are stateless: each reads the documents it names (`path` or inline `source`) and closes them.
 
@@ -131,7 +131,7 @@ haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect bracket.drawing.hxon
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect house.ifc --human
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect estate.site.hxon
 
-# Render a zero-GPU shaded multi-angle PNG (parts or ADR-006 assemblies) or a 4-view wireframe SVG
+# Render a headless shaded multi-angle PNG (surfaceless GPU SceneRenderer with CPU fallback) or a 4-view wireframe SVG
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out preview.png
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out section.png --section-axis y --azimuth 35 --elevation 25
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render machines/xyz-stage/xyz-stage.assembly.hxon --out xyz-stage.png --background dark

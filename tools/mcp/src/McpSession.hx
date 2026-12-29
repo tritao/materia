@@ -76,9 +76,10 @@ class McpSession implements std.Disposable {
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
       ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
     this.catalog = catalog ?? MateriaExtensions.createBuiltin();
-    blueprint = BlueprintCommandHandler(this.catalog);
+    final renderBackend = HeadlessGpuRenderer();
+    blueprint = BlueprintCommandHandler(this.catalog, renderBackend);
     verifier = ProjectVerificationGate(this.catalog);
-    cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
+    cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions(), renderBackend);
     direct = CadDirectCommandHandler(cad);
     cam = CamCommandHandler(this.catalog.partExtensions());
     sheet = SheetCommandHandler(() -> cad.hxonDocument);

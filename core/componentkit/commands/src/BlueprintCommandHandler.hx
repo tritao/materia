@@ -11,6 +11,7 @@ import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import haxeon.mcp.CommandError;
+import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.project.HxonInput;
 import projectkit.authoring.BlueprintLockfileController;
@@ -61,7 +62,11 @@ private typedef ComposedSheet = {
 class BlueprintCommandHandler implements BlueprintCommandService {
   static inline final DEFAULT_SWEEP_SAMPLES:Int = 5;
   static final SECTIONS:ReadonlyArray<String> = ["summary", "poses", "mates", "mass", "bom", "clashes", "joints"];
-  public function new(final catalog:ExtensionCatalog) {}
+  final renderBackend:Null<ShadedMeshRenderBackend>;
+
+  public function new(final catalog:ExtensionCatalog, ?renderBackend:ShadedMeshRenderBackend) {
+    this.renderBackend = renderBackend;
+  }
 
   /** True when the `.assembly.hxon` file at `path` uses the ADR-006 `ComponentAssembly` grammar. */
   public static function isBlueprintAssemblyFile(path:String):Bool {
@@ -435,7 +440,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
         try writeDrawingFile(composed, dest, "drawing_dxf", request.overwrite, SheetDxf.write);
       case "render_png":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
-        try exportRenderPngFile(assembly, ctx.compiledByOcc, dest, request);
+        try exportRenderPngFile(assembly, ctx.compiledByOcc, dest, request, renderBackend);
       default:
         return Err(CommandError("invalid_format", 'Unsupported format "$fmt"'));
     };
@@ -678,7 +683,8 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   }
 
   static function exportRenderPngFile(assembly:EvaluatedAssembly, compiledByOcc:Map<String, CompiledBlueprint>,
-      outputPath:String, request:BlueprintExportRequest):Result<BlueprintExportFileInfo, CommandError> {
+      outputPath:String, request:BlueprintExportRequest,
+      renderBackend:Null<ShadedMeshRenderBackend>):Result<BlueprintExportFileInfo, CommandError> {
     _ = try checkOverwrite(outputPath, request.overwrite);
     final opts:ShadedRenderOptions = {
       width: request.width,
@@ -689,10 +695,11 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       sectionAxis: request.sectionAxis,
       sectionOffsetMm: request.sectionOffsetMm,
       showEdges: request.showEdges,
-      background: request.background
+      background: request.background,
+      backend: request.backend
     };
-    final res = try BlueprintAssemblyExport.renderShadedPng(assembly, id -> compiledByOcc.get(id), outputPath, opts)
-      .mapErr(msg -> CommandError("export_failed", msg));
+    final res = try BlueprintAssemblyExport.renderShadedPng(assembly, id -> compiledByOcc.get(id), outputPath, opts,
+      renderBackend).mapErr(msg -> CommandError("export_failed", msg));
     return Ok(BlueprintExportFileInfo("render_png", outputPath, res.byteSize, res.triangleCount, 0, res.bodyCount, 0));
   }
 

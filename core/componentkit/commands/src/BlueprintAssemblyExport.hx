@@ -10,6 +10,7 @@ import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import componentkit.extensions.ExtensionCapability;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
+import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.authoring.AssemblyMassEvaluator;
@@ -304,7 +305,7 @@ class BlueprintAssemblyExport {
    */
   public static function renderShadedPng(assembly:EvaluatedAssembly,
       compiledOf:(String) -> Null<CompiledBlueprint>, outputPath:String,
-      ?options:ShadedRenderOptions):Result<{
+      ?options:ShadedRenderOptions, ?backend:ShadedMeshRenderBackend):Result<{
         byteSize:Int,
         width:Int,
         height:Int,
@@ -369,7 +370,7 @@ class BlueprintAssemblyExport {
       return Err('Shaded PNG tessellation failed: ${error.message}');
     }
 
-    final rendered = try CadExportHelpers.renderShadedViewsPng(items, options);
+    final rendered = try CadExportHelpers.renderShadedViewsPng(items, options, backend);
     if (Files.writeAtomic(outputPath, rendered.png) is Err(error)) {
       return Err('Could not write shaded PNG "$outputPath": ${error.describe()}');
     }

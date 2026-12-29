@@ -8,6 +8,7 @@ import cadkit.parametric.DocumentHxon;
 import cadkit.threads.Threads;
 import materia.image.ShadedMeshRenderer;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
+import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.image.ShadedMeshRenderer.ShadedRenderResult;
 import materia.project.SceneArtifact.SceneArtifactPart;
@@ -379,10 +380,10 @@ class CadExportHelpers {
     return Ok(items);
   }
 
-  /** Render shaded multi-angle PNG views from one or more `ShadedMeshItem`s (zero GPU). */
-  public static function renderShadedViewsPng(items:Array<ShadedMeshItem>,
-      ?options:ShadedRenderOptions):Result<ShadedRenderResult, String> {
-    return ShadedMeshRenderer.renderPng(items, options);
+  /** Render shaded multi-angle PNG views from one or more `ShadedMeshItem`s (GPU if registered, else CPU). */
+  public static function renderShadedViewsPng(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions,
+      ?backend:ShadedMeshRenderBackend):Result<ShadedRenderResult, String> {
+    return ShadedMeshRenderer.renderWithBackend(items, options, backend);
   }
 
   static function fmt(v:Float):String {

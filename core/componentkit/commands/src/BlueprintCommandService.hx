@@ -433,6 +433,8 @@ import std.rpc.ServiceDispatch;
   public final showEdges:Null<Bool> = null;
   /** `render_png`: backdrop theme (`light` or `dark`, default `light`). */
   @:pattern("^(light|dark)$") public final background:Null<String> = null;
+  /** `render_png`: render backend (`auto`, `gpu`, or `cpu`, default `auto`). */
+  @:pattern("^(auto|gpu|cpu)$") public final backend:Null<String> = null;
 }
 
 /** Structured result returned by `blueprint.export`. */

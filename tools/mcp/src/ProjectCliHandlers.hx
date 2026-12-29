@@ -586,7 +586,7 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
       variant: args.flags.get("variant"), params: paramList, width: opts.width, height: opts.height,
       views: opts.views, azimuthDeg: opts.azimuthDeg, elevationDeg: opts.elevationDeg,
       sectionAxis: opts.sectionAxis, sectionOffsetMm: opts.sectionOffsetMm, showEdges: opts.showEdges,
-      background: opts.background)).mapErr(e -> e.toString());
+      background: opts.background, backend: opts.backend)).mapErr(e -> e.toString());
     final viewList = if (opts.azimuthDeg != null || opts.elevationDeg != null) {
       ['AZ ${Math.round(opts.azimuthDeg ?? -45.0)} EL ${Math.round(opts.elevationDeg ?? 35.264)}'];
     } else {
@@ -625,7 +625,8 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
       variant: args.flags.get("variant"), params: paramList, linearDeflection: deflection,
       width: opts?.width, height: opts?.height, views: opts?.views, azimuthDeg: opts?.azimuthDeg,
       elevationDeg: opts?.elevationDeg, sectionAxis: opts?.sectionAxis,
-      sectionOffsetMm: opts?.sectionOffsetMm, showEdges: opts?.showEdges, background: opts?.background))
+      sectionOffsetMm: opts?.sectionOffsetMm, showEdges: opts?.showEdges, background: opts?.background,
+      backend: opts?.backend))
       .mapErr(e -> e.toString());
     return Ok(Json.encode(res));
   }

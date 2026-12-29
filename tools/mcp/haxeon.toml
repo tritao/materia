@@ -12,6 +12,7 @@ dependencies = [
   "componentkit.commands",
   "componentkit.extensions",
   "haxeon-document",
+  "haxeon-gpu",
   "haxeon-mcp",
   "materia-extensions",
   "materia-jobs",
@@ -19,6 +20,7 @@ dependencies = [
   "projectkit.authoring",
   "projectkit.commands",
   "projectkit.drawing",
+  "scenekit",
   "simkit.commands",
   "spatialkit",
   "stockkit.commands",
@@ -29,4 +31,4 @@ dependencies = [
 name = "materia-mcp"
 
 [native]
-cmake = { target = "materia_mcp_native", inputs = ["native/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/core/scenekit/scene", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/sim/simkit/sim_core/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core"], source = "native" }
+cmake = { target = "materia_mcp_native", inputs = ["native/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/modules/gpu/CMakeLists.txt", "${workspace}/core/scenekit/scene", "${workspace}/core/scenekit/scene_render", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/sim/simkit/sim_core/CMakeLists.txt"], libraries = ["nativekit", "nativekit_gpu", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core"], source = "native" }

@@ -9,6 +9,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.PartHxonExtension;
 import cadkit.sheetmetal.SheetHxon;
+import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.image.ShadedMeshRenderer.ShadedRenderResult;
 import materia.project.HxonInput;
@@ -24,10 +25,13 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   final hxonUndo:Array<String> = [];
   final hxonRedo:Array<String> = [];
   final partExtensions:Array<PartHxonExtension>;
+  final renderBackend:Null<ShadedMeshRenderBackend>;
 
   /** Takes over `document` (or `hxonDoc`), whose features have been evaluated. */
-  public function new(?document:Document, ?hxonDoc:DocumentHxon, ?partExtensions:Array<PartHxonExtension>) {
+  public function new(?document:Document, ?hxonDoc:DocumentHxon, ?partExtensions:Array<PartHxonExtension>,
+      ?renderBackend:ShadedMeshRenderBackend) {
     this.partExtensions = partExtensions ?? hxonDoc?.extensions ?? [];
+    this.renderBackend = renderBackend;
     if (hxonDoc != null) {
       this.hxonDocument = hxonDoc;
       this.document = hxonDoc.document;
@@ -99,7 +103,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
    * The caller disposes it.
    */
   public function detached(source:String):Result<CadCommandHandler, CadCommandError>
-    return parseHxon(source).map(doc -> CadCommandHandler(null, doc, partExtensions))
+    return parseHxon(source).map(doc -> CadCommandHandler(null, doc, partExtensions, renderBackend))
       .mapErr(reason -> CadCommandError("invalid_hxon", reason));
 
   /**
@@ -307,7 +311,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     if (format != "png_views"
       && (request.views != null || request.azimuthDeg != null || request.elevationDeg != null
       || request.sectionAxis != null || request.sectionOffsetMm != null || request.showEdges != null
-      || request.background != null)) {
+      || request.background != null || request.backend != null)) {
       return Err(CadCommandError("invalid_input", 'Format $format does not take shaded PNG render options'));
     }
     if (format == "flat_dxf" && request.body != null)
@@ -333,7 +337,8 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
         sectionAxis: request.sectionAxis,
         sectionOffsetMm: request.sectionOffsetMm,
         showEdges: request.showEdges ?? true,
-        background: request.background ?? "light"
+        background: request.background ?? "light",
+        backend: request.backend
       }, request.body);
       try writeExport(path, rendered.png);
       final size = switch Files.metadata(path) {
@@ -416,7 +421,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       if (shape == null) return Err(CadCommandError("no_shape", "The document has no evaluated shape"));
       [CadExportHelpers.shapeToShadedItem("main", shape, null, 0)];
     };
-    return CadExportHelpers.renderShadedViewsPng(items, options)
+    return CadExportHelpers.renderShadedViewsPng(items, options, renderBackend)
       .mapErr(msg -> CadCommandError("render_failed", msg));
   }
 
