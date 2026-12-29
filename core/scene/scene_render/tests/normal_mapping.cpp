@@ -15,20 +15,8 @@
 // Constant normal texel, directional light and orthographic view isolate the
 // cotangent frame from material, filtering, AO and view-dependent highlights.
 int main() {
-    nk_init_options init{}; init.struct_size=sizeof(init);init.api_version=NK_API_VERSION;
-    assert(nk_init(&init)==NK_OK);
-    nk_window_options options{};options.struct_size=sizeof(options);
-    options.width=128;options.height=128;options.title="SceneKit normal-map scale regression";
-    nk_window window{};nk_surface surface{};nkgpu_renderer renderer{};
-    assert(nk_window_create(&options,&window)==NK_OK);
-    assert(nkgpu_surface_create(window,128,128,&surface)==NKGPU_OK);
-    bool ready=false;
-    for(int attempt=0;attempt<500 && !ready;++attempt) {
-        nk_event event{};event.struct_size=sizeof(event);assert(nk_poll_event(&event)==NK_OK);
-        ready=event.kind==NK_EVENT_SURFACE_READY && event.source==surface;
-        nk_event_release(&event);std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-    assert(ready && nkgpu_renderer_create(surface,&renderer)==NKGPU_OK);
+    nkgpu_renderer renderer{};
+    assert(nkgpu_renderer_create_headless(&renderer)==NKGPU_OK);
     {
         auto scene=std::make_shared<nkscene::Scene>();
         const auto geometry=scene->reserve_geometry_id();auto &resource=scene->geometry_store().create(geometry);
@@ -96,5 +84,5 @@ int main() {
         std::fill(degenerate_uv.begin(),degenerate_uv.end(),std::byte{0});
         scene->publish();assert(capture(.001f,1)>20);
     }
-    nkgpu_renderer_destroy(renderer);nk_surface_destroy(surface);nk_window_destroy(window);nk_shutdown();
+    assert(nkgpu_renderer_destroy(renderer)==NKGPU_OK);
 }

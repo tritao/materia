@@ -254,29 +254,8 @@ void check(nkgpu_renderer renderer, bool supported) {
 } // namespace
 
 int main() {
-    nk_init_options init{};
-    init.struct_size = sizeof(init);
-    init.api_version = NK_API_VERSION;
-    assert(nk_init(&init) == NK_OK);
-    nk_window_options options{};
-    options.struct_size = sizeof(options);
-    options.width = options.height = side;
-    options.title = "Merged draws";
-    nk_window window{};
-    nk_surface surface{};
     nkgpu_renderer renderer{};
-    assert(nk_window_create(&options, &window) == NK_OK);
-    assert(nkgpu_surface_create(window, side, side, &surface) == NKGPU_OK);
-    bool ready = false;
-    for (int i = 0; i < 5000 && !ready; ++i) {
-        nk_event event{};
-        event.struct_size = sizeof(event);
-        assert(nk_poll_event(&event) == NK_OK);
-        ready = event.kind == NK_EVENT_SURFACE_READY && event.source == surface;
-        nk_event_release(&event);
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-    assert(ready && nkgpu_renderer_create(surface, &renderer) == NKGPU_OK);
+    assert(nkgpu_renderer_create_headless(&renderer) == NKGPU_OK);
     nkgpu_renderer_stats before{}, after{};
     before.struct_size = after.struct_size = sizeof(before);
     assert(nkgpu_renderer_get_stats(renderer, &before) == NKGPU_OK);
@@ -286,7 +265,4 @@ int main() {
     assert(nkgpu_renderer_get_stats(renderer, &after) == NKGPU_OK);
     assert(before.buffers_live == after.buffers_live);
     assert(nkgpu_renderer_destroy(renderer) == NKGPU_OK);
-    assert(nkgpu_surface_destroy(surface) == NKGPU_OK);
-    assert(nk_window_destroy(window) == NK_OK);
-    nk_shutdown();
 }

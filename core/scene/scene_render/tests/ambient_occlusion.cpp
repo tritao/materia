@@ -16,21 +16,8 @@
 
 // A flat floor and a raised ledge: only the floor near the ledge should lose indirect light.
 int main(int argc, char **argv) {
-    nk_init_options init{}; init.struct_size=sizeof(init); init.api_version=NK_API_VERSION;
-    assert(nk_init(&init)==NK_OK);
-    nk_window_options options{}; options.struct_size=sizeof(options);
-    options.width=128;options.height=128;options.title="SceneKit ambient occlusion regression";
-    nk_window window{};nk_surface surface{};nkgpu_renderer renderer{};
-    assert(nk_window_create(&options,&window)==NK_OK);
-    assert(nkgpu_surface_create(window,128,128,&surface)==NKGPU_OK);
-    bool ready=false;
-    for(int attempt=0;attempt<500 && !ready;++attempt) {
-        nk_event event{};event.struct_size=sizeof(event);
-        assert(nk_poll_event(&event)==NK_OK);
-        ready=event.kind==NK_EVENT_SURFACE_READY && event.source==surface;
-        nk_event_release(&event);std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-    assert(ready && nkgpu_renderer_create(surface,&renderer)==NKGPU_OK);
+    nkgpu_renderer renderer{};
+    assert(nkgpu_renderer_create_headless(&renderer)==NKGPU_OK);
     {
         auto scene=std::make_shared<nkscene::Scene>();
         const auto geometry=scene->reserve_geometry_id();
@@ -140,5 +127,5 @@ int main(int argc, char **argv) {
         assert(std::abs(picked.worldPosition.z-0.1f*picked.worldPosition.x-0.3f*picked.worldPosition.y)<0.001f);
 
     }
-    nkgpu_renderer_destroy(renderer);nk_surface_destroy(surface);nk_window_destroy(window);nk_shutdown();
+    assert(nkgpu_renderer_destroy(renderer)==NKGPU_OK);
 }

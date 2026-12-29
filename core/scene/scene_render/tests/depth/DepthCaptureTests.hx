@@ -1,7 +1,4 @@
 import haxeon.gpu.Renderer;
-import haxeon.gpu.SurfaceOptions;
-import haxeon.platform.app.Runtime;
-import haxeon.platform.window.WindowOptions;
 import materia.process.perception.LaserSeamEstimator;
 import materia.process.perception.LaserSeamTracker;
 import materia.process.perception.LaserSeamTracker.LaserProfileCapture;
@@ -9,7 +6,6 @@ import materia.sensor.LaserCalibration;
 import materia.sensor.LaserProfile.LaserPoint;
 import materia.sensor.render.SceneLaserProfiler;
 import materia.sensor.render.SceneLaserSource;
-import nativekit.ffi.NativeKitTypes.WindowKind;
 import nativekit.scene.GeometryData;
 import nativekit.scene.MaterialData;
 import nativekit.scene.Scene;
@@ -232,16 +228,7 @@ class DepthCaptureTests {
   }
 
   static function main():Int {
-    final runtime = Runtime.start();
-    final options = WindowOptions(64, 64) {title = "Rendered depth test", kind = WindowKind.Normal};
-    final window = runtime.createWindow(options);
-    final surface = window.createSurface(SurfaceOptions.forGpu(64, 64));
-    var ready = false;
-    final subscription = surface.onReady(() -> ready = true);
-    final deadline = std.time.Clock.unixTime() + 5;
-    while (!ready && std.time.Clock.unixTime() < deadline) runtime.events.poll();
-    check(ready, "GPU surface did not become ready");
-    final gpu = Renderer.create(surface).unwrap();
+    final gpu = Renderer.createHeadless().unwrap();
     final renderer = SceneRenderer.create(gpu.nativeHandle());
     final scene = Scene.create();
     final geometry = scene.createGeometry();
@@ -281,10 +268,7 @@ class DepthCaptureTests {
     snapshot.dispose();
     renderer.dispose();
     scene.dispose();
-    subscription.dispose();
     gpu.dispose();
-    surface.dispose();
-    runtime.dispose();
     println("Rendered depth: triangle 0.5, moved triangle 0.7, background 1; passed");
     return 0;
   }

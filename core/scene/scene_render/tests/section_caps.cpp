@@ -224,12 +224,7 @@ void touching_facets_do_not_stroke_caps(nkgpu_renderer renderer) {
 }
 
 int main() {
-    nk_init_options init{};init.struct_size=sizeof(init);init.api_version=NK_API_VERSION;assert(nk_init(&init)==NK_OK);
-    nk_window_options options{};options.struct_size=sizeof(options);options.width=96;options.height=96;options.title="Section caps";
-    nk_window window{};nk_surface surface{};nkgpu_renderer renderer{};assert(nk_window_create(&options,&window)==NK_OK);
-    assert(nkgpu_surface_create(window,96,96,&surface)==NKGPU_OK);bool ready=false;
-    for(int i=0;i<500&&!ready;++i){nk_event event{};event.struct_size=sizeof(event);assert(nk_poll_event(&event)==NK_OK);ready=event.kind==NK_EVENT_SURFACE_READY&&event.source==surface;nk_event_release(&event);std::this_thread::sleep_for(std::chrono::milliseconds(1));}
-    assert(ready&&nkgpu_renderer_create(surface,&renderer)==NKGPU_OK);
+    nkgpu_renderer renderer{};assert(nkgpu_renderer_create_headless(&renderer)==NKGPU_OK);
     touching_facets_do_not_stroke_caps(renderer);one_plane_and_picking(renderer);two_plane_corner_both_surface_hits_clipped(renderer);cavity_in_front_of_back_surface(renderer);hollow_core(renderer);occluded_crossings_and_material_exclusions(renderer);overlapping_instances_keep_independent_parity(renderer);open_mesh_is_uncapped(renderer);
-    assert(nkgpu_renderer_destroy(renderer)==NKGPU_OK);assert(nkgpu_surface_destroy(surface)==NKGPU_OK);assert(nk_window_destroy(window)==NK_OK);nk_shutdown();
+    assert(nkgpu_renderer_destroy(renderer)==NKGPU_OK);
 }

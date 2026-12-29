@@ -184,11 +184,7 @@ void normal_map_variance(nkgpu_renderer renderer) {
 }
 int main(int argc,char **argv) {
     std::filesystem::path output=argc>1?argv[1]:"";if(!output.empty())std::filesystem::create_directories(output);
-    nk_init_options init{};init.struct_size=sizeof(init);init.api_version=NK_API_VERSION;assert(nk_init(&init)==NK_OK);
-    nk_window_options options{};options.struct_size=sizeof(options);options.width=options.height=256;options.title="Specular antialiasing";
-    nk_window window{};nk_surface surface{};nkgpu_renderer renderer{};assert(nk_window_create(&options,&window)==NK_OK);assert(nkgpu_surface_create(window,256,256,&surface)==NKGPU_OK);
-    bool ready=false;for(int i=0;i<500&&!ready;++i){nk_event e{};e.struct_size=sizeof(e);assert(nk_poll_event(&e)==NK_OK);ready=e.kind==NK_EVENT_SURFACE_READY&&e.source==surface;nk_event_release(&e);std::this_thread::sleep_for(std::chrono::milliseconds(1));}
-    assert(ready&&nkgpu_renderer_create(surface,&renderer)==NKGPU_OK);
+    nkgpu_renderer renderer{};assert(nkgpu_renderer_create_headless(&renderer)==NKGPU_OK);
     normal_map_variance(renderer);check_mesh(renderer,nut(),"threaded-nut",output);check_mesh(renderer,fillet(),"fillet",output);check_mesh(renderer,flat(),"flat",output);
-    assert(nkgpu_renderer_destroy(renderer)==NKGPU_OK);assert(nkgpu_surface_destroy(surface)==NKGPU_OK);assert(nk_window_destroy(window)==NK_OK);nk_shutdown();
+    assert(nkgpu_renderer_destroy(renderer)==NKGPU_OK);
 }

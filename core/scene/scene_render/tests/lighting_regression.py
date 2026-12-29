@@ -39,15 +39,18 @@ def reduced_image(path: Path) -> bytes:
     return bytes(result)
 
 
-def capture(gallery: Path, xvfb: Path) -> dict[str, bytes]:
+def capture(gallery: Path, xvfb: Path | None) -> dict[str, bytes]:
     output = {}
     environment = os.environ.copy()
     environment["LIBGL_ALWAYS_SOFTWARE"] = "1"
+    if xvfb is None:
+        environment["DISPLAY"] = ""
+        environment["WAYLAND_DISPLAY"] = ""
     with tempfile.TemporaryDirectory(prefix="materia-lighting-") as directory:
         for variant in ("bright", "dark"):
             target = Path(directory) / variant
             target.mkdir()
-            command = [str(xvfb), "-a", str(gallery), str(target)]
+            command = ([str(xvfb), "-a"] if xvfb is not None else []) + [str(gallery), str(target)]
             if variant == "dark":
                 command.append("dark")
             subprocess.run(command, check=True, env=environment, timeout=60)
@@ -60,7 +63,7 @@ def capture(gallery: Path, xvfb: Path) -> dict[str, bytes]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--gallery", type=Path, required=True)
-    parser.add_argument("--xvfb", type=Path, required=True)
+    parser.add_argument("--xvfb", type=Path, default=None)
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--update", action="store_true")
     args = parser.parse_args()

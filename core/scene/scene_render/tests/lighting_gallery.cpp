@@ -145,19 +145,6 @@ void configure_studio(nkscene::SceneView &view, float yaw, float pitch, bool pan
         view.studio_lighting.surface_detail={0.0f,0.0f,0.0f,0.40f};
     }
 }
-
-bool wait_for_surface(nk_surface surface) {
-    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
-    while (std::chrono::steady_clock::now()<deadline) {
-        nk_event event{}; event.struct_size=sizeof(event);
-        if (nk_poll_event(&event)!=NK_OK) return false;
-        const bool ready=event.kind==NK_EVENT_SURFACE_READY && event.source==surface;
-        nk_event_release(&event);
-        if (ready) return true;
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-    return false;
-}
 }
 
 int main(int argc, char **argv) {
@@ -170,16 +157,11 @@ int main(int argc, char **argv) {
         else if (option=="panels") panels=true;
         else return 2;
     }
-    nk_init_options init{}; init.struct_size=sizeof(init); init.api_version=NK_API_VERSION;
-    if (nk_init(&init)!=NK_OK) return 1;
-    nk_window window{}; nk_surface surface{}; nkgpu_renderer renderer{};
-    nk_window_options options{}; options.struct_size=sizeof(options);
-    options.width=768; options.height=400; options.title="SceneKit lighting gallery";
+    nkgpu_renderer renderer{};
+    constexpr int32_t kWidth=768, kHeight=400;
     int status=1;
     do {
-        if (nk_window_create(&options,&window)!=NK_OK ||
-            nkgpu_surface_create(window,options.width,options.height,&surface)!=NKGPU_OK ||
-            !wait_for_surface(surface) || nkgpu_renderer_create(surface,&renderer)!=NKGPU_OK)
+        if (nkgpu_renderer_create_headless(&renderer)!=NKGPU_OK)
             break;
         auto scene=std::make_shared<nkscene::Scene>();
         Mesh mesh;
@@ -226,7 +208,7 @@ int main(int argc, char **argv) {
             const float pitch=32*pi/180.0f;
             nkscene::SceneView view; view.camera.enabled=true;
             view.camera.view_projection=view_projection(yaw,pitch,
-                float(options.width)/options.height);
+                float(kWidth)/kHeight);
             view.camera.has_view_pose=true;
             view.camera.position={10*std::cos(pitch)*std::cos(yaw),
                                   10*std::cos(pitch)*std::sin(yaw),10*std::sin(pitch)};
@@ -234,19 +216,16 @@ int main(int argc, char **argv) {
             configure_studio(view,yaw,pitch,panels);
             auto plan=nkscene::compile(scene->snapshot(),view);
             std::vector<std::uint8_t> pixels;
-            if (executor.capture_rgba8(plan,scene->snapshot(),options.width,options.height,
+            if (executor.capture_rgba8(plan,scene->snapshot(),kWidth,kHeight,
                     {0.88f,0.9f,0.92f,1.0f},pixels)!=NKGPU_OK) { status=1; break; }
             const auto path=std::string(argv[1])+"/orbit-"+std::to_string(frame)+".ppm";
             std::ofstream file(path,std::ios::binary);
-            file << "P6\n" << options.width << ' ' << options.height << "\n255\n";
+            file << "P6\n" << kWidth << ' ' << kHeight << "\n255\n";
             for (std::size_t index=0;index<pixels.size();index+=4)
                 file.write(reinterpret_cast<const char *>(pixels.data()+index),3);
             if (!file) { status=1; break; }
         }
     } while (false);
     if (renderer.id) nkgpu_renderer_destroy(renderer);
-    if (surface) nkgpu_surface_destroy(surface);
-    if (window) nk_window_destroy(window);
-    nk_shutdown();
     return status;
 }
