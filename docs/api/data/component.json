@@ -2440,11 +2440,17 @@
        "doc": "Export a world-space binary STL triangle mesh (`84 + 50 * triangles` bytes), deduplicating\ntessellation across occurrences that share an identical blueprint content hash."
       },
       {
+       "name": "buildShadedItems",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, ?explodeConfig:AssemblyDrawingExportOptions):Result<Array<ShadedMeshItem>, String>",
+       "static": true,
+       "doc": "Tessellate every resolved occurrence in `assembly` into world-space `ShadedMeshItem`s\n(applying optional explosion offsets and dashed 3D trail lines)."
+      },
+      {
        "name": "renderShadedPng",
        "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, outputPath:String, ?options:ShadedRenderOptions, ?backend:ShadedMeshRenderBackend):Result<{bodyCount:Int, byteSize:Int, height:Int, triangleCount:Int, views:Array<String>, width:Int}, String>",
-       "static": true,
-       "doc": "Render a zero-GPU CPU shaded multi-angle PNG preview of `assembly`, deduplicating OCCT\ntessellation across identical blueprint hashes and coloring each occurrence from its authored\nmaterial (`materialkit.material` facet, `material` input, or part header) or a deterministic\nper-component palette index."
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, outputPath:String, ?options:ShadedRenderOptions, ?backend:ShadedMeshRenderBackend, ?explodeConfig:AssemblyDrawingExportOptions):Result<{bodyCount:Int, byteSize:Int, height:Int, triangleCount:Int, views:Array<String>, width:Int}, String>",
+       "static": true
       },
       {
        "name": "exportBomJson",
@@ -2906,6 +2912,12 @@
        "kind": "method",
        "signature": "(path:String, format:String, ?params:Array<BlueprintParamOverride>):Result<String, CommandError>",
        "doc": "Where the CLI writes an export without `--out`: beside the assembly file."
+      },
+      {
+       "name": "shadedItemsForPath",
+       "kind": "method",
+       "signature": "(path:String):Result<Array<ShadedMeshItem>, CommandError>",
+       "doc": "Evaluate and tessellate a `.assembly.hxon` file into shaded mesh items with deterministic OCCT cleanup."
       },
       {
        "name": "formatCheckHuman",
@@ -3780,14 +3792,14 @@
        "kind": "var",
        "signature": ":Null<Float>",
        "final": true,
-       "doc": "`drawing_*` and `bundle`: exploded-view separation, 0 (assembled, default) to 1."
+       "doc": "`render_png`, `drawing_*`, and `bundle`: exploded-view separation, 0 (assembled, default) to 1."
       },
       {
        "name": "explodeMode",
        "kind": "var",
        "signature": ":Null<String>",
        "final": true,
-       "doc": "`drawing_*` and `bundle`: how to explode (`radial` or `mate_axis`, default `mate_axis`)."
+       "doc": "`render_png`, `drawing_*`, and `bundle`: how to explode (`radial` or `mate_axis`, default `mate_axis`)."
       },
       {
        "name": "autoBalloons",

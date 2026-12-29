@@ -3422,6 +3422,12 @@
        "optional": true
       },
       {
+       "name": "showLabels",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
        "name": "views",
        "kind": "var",
        "signature": ":Array<String>",
@@ -3548,6 +3554,11 @@
       },
       {
        "name": "showGrid",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "showLabels",
        "kind": "var",
        "signature": ":Bool"
       },

@@ -3778,6 +3778,20 @@
      "doc": "Structured options for inserting a geometric or kinematic mate into `.assembly.hxon`."
     },
     {
+     "name": "AssemblyThumbnailProvider",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/AssemblyThumbnailProvider.hx",
+     "doc": "Evaluates and tessellates unopened ADR-006 `.assembly.hxon` documents into `ShadedMeshItem`s\nso the editor's `DocumentThumbnails` can render headless PBR previews off the UI thread.",
+     "fields": [
+      {
+       "name": "meshItemsForPath",
+       "kind": "method",
+       "signature": "(path:String):Null<Array<ShadedMeshItem>>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "AssemblyWorkbench",
      "kind": "class",
      "file": "sim/sim/blueprint/ui/src/AssemblyWorkbench.hx",

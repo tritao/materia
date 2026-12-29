@@ -4374,6 +4374,20 @@
      ]
     },
     {
+     "name": "CamJobSceneRender",
+     "kind": "class",
+     "file": "manufacturing/cam/commands/src/CamJobSceneRender.hx",
+     "doc": "Pure-data + OCCT converter turning a declarative `machiningJob` `.job.hxon` into shaded\n`ShadedMeshItem`s (stock block/bar, fixtures, optional referenced CAD part, and compiled 3D\ntoolpaths) for headless GPU/CPU PNG rendering.",
+     "fields": [
+      {
+       "name": "buildItems",
+       "kind": "method",
+       "signature": "(path:String, source:String, ?partExtensions:Array<PartHxonExtension>, includeRapids:Bool = false):Result<{items:Array<ShadedMeshItem>, label:String, moveCount:Int, operationCount:Int}, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CamJobVerifier",
      "kind": "class",
      "file": "manufacturing/cam/commands/src/CamJobVerifier.hx",

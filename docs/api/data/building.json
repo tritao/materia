@@ -7925,6 +7925,13 @@
      "doc": "Pure-data, Wasm-safe converter turning AEC `Plan`s (`BuildingScene`) and multi-building\n`SiteDocument`s into `Array<ShadedMeshItem>` for headless GPU/CPU shaded PNG rendering.",
      "fields": [
       {
+       "name": "itemsForPath",
+       "kind": "method",
+       "signature": "(path:String, includeFraming:Bool = false, includeServices:Bool = false):Result<Array<ShadedMeshItem>, String>",
+       "static": true,
+       "doc": "Load a building `.hxon` or multi-building `Site` `.hxon` from `path` into shaded mesh items."
+      },
+      {
        "name": "planToShadedItems",
        "kind": "method",
        "signature": "(plan:Plan, includeFraming:Bool = true, includeServices:Bool = true):Array<ShadedMeshItem>",

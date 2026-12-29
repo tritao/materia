@@ -13469,6 +13469,20 @@
      "doc": "Callback that records one BIM mutation in the owning project history."
     },
     {
+     "name": "BimThumbnailProvider",
+     "kind": "class",
+     "file": "aec/bim/ui/src/BimThumbnailProvider.hx",
+     "doc": "Extracts pure-data `ShadedMeshItem`s for unopened architectural `.hxon` building plans and\n`.site.hxon` masterplans so the editor's `DocumentThumbnails` can render headless PBR previews.",
+     "fields": [
+      {
+       "name": "meshItemsForPath",
+       "kind": "method",
+       "signature": "(path:String):Null<Array<ShadedMeshItem>>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "BimWorkbench",
      "kind": "class",
      "file": "aec/bim/ui/src/BimWorkbench.hx",
