@@ -7,8 +7,6 @@ import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
-import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
-import materia.machine.ui.StockSimulationKind.StockSceneSurfaces;
 import materia.project.scene.SceneObjectData;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.SceneCollision.SceneCollisionSource;
@@ -27,15 +25,12 @@ import std.Observable;
 /** The domain surfaces of an `EditorScene`, built by their UI kits over its edit contract. */
 typedef SceneExtrusionAdapter = materia.machine.ui.EditorExtrusionScene;
 
-typedef SceneStockAdapter = materia.machine.ui.EditorStockScene;
-
 /** Puts the surfaces that workbenches and render contributors look up into `scene.extensions`. */
 class SceneSurfaceSlots {
   public static function register(scene:EditorScene):Void {
     scene.extensions.set<CadPartSceneSurface>(CadSceneSurfaces.KEY, scene.cad);
     scene.extensions.set<CadEditSurface>(CadEditSurfaces.KEY, scene.cad);
     scene.extensions.set<ExtrusionSceneSurface>(ExtrusionSceneSurfaces.KEY, scene.extrusion);
-    scene.extensions.set<StockSimulationSceneSurface>(StockSceneSurfaces.KEY, scene.stock);
   }
 }
 

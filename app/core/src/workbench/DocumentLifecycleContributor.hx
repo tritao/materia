@@ -45,11 +45,9 @@ final class NoDocumentState implements DocumentBoundState implements std.Disposa
   public static final DOC_KEY = ExtensionKey<NoDocumentState>("app.unclaimed-document-records",
     raw -> raw as? NoDocumentState);
 
-  public final document:EditorDocument;
   public final records:Null<JsonValue>;
 
-  public function new(document:EditorDocument, ?records:JsonValue) {
-    this.document = document;
+  public function new(public final document:EditorDocument, ?records:JsonValue) {
     this.records = records;
   }
 

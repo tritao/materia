@@ -19619,6 +19619,31 @@
      ]
     },
     {
+     "name": "SceneDecodeContext",
+     "kind": "class",
+     "file": "core/project/scene/src/SceneObjectValidator.hx",
+     "doc": "Per-document decode state shared across `SceneObjectValidator` hooks while decoding one scene file.\nLets validators enforce cross-object invariants (such as at most one active sketch draft per scene)\nwithout mutable static state.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "increment",
+       "kind": "method",
+       "signature": "(key:String):Int",
+       "doc": "Increments and returns the count recorded under `key` for the current document decode."
+      },
+      {
+       "name": "count",
+       "kind": "method",
+       "signature": "(key:String):Int",
+       "doc": "Returns the current count recorded under `key` for the current document decode."
+      }
+     ]
+    },
+    {
      "name": "SceneObjectData",
      "kind": "class",
      "file": "core/project/scene/src/SceneObjectData.hx",
@@ -19783,6 +19808,37 @@
        "doc": "Value equality for nullable extension maps, treating `null` and an empty map as equal."
       }
      ]
+    },
+    {
+     "name": "SceneObjectValidator",
+     "kind": "typedef",
+     "file": "core/project/scene/src/SceneObjectValidator.hx",
+     "fields": [
+      {
+       "name": "decode",
+       "kind": "var",
+       "signature": ":(JsonObject, SceneObjectData, SceneDecodeContext) -> Void",
+       "optional": true
+      },
+      {
+       "name": "encode",
+       "kind": "var",
+       "signature": ":(SceneObjectData, Array<JsonField>) -> Void",
+       "optional": true
+      },
+      {
+       "name": "kinds",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>"
+      },
+      {
+       "name": "rejectForeign",
+       "kind": "var",
+       "signature": ":(JsonObject, SceneObjectData, SceneDecodeContext) -> Void",
+       "optional": true
+      }
+     ],
+     "doc": "Pluggable persistence contract for one or more scene object kinds (`SceneObjectData.type`).\n\nMirrors `SceneArtifactExtensionValidator`: `SceneCodec` owns core scene structure and delegates\nkind-specific JSON decoding, normalization, foreign-object guards, and encoding to the registered\nvalidators instead of hardcoding a vertical switchboard."
     },
     {
      "name": "ScriptOverrideRecord",

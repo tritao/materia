@@ -27,7 +27,7 @@ typedef SceneDetailItem = {
  * Implemented directly by `app.scene.EditorScene` without adapter wrappers.
  */
 interface SceneDetailSurface extends SceneRenderHost {
-  public var contentRevision(default, never):Int;
+  public private(set) var contentRevision:Int;
   public var sourceSelection:Null<() -> Array<SceneSourceFeature>>;
   public function detailItems():Array<SceneDetailItem>;
   public function detailItem(id:String):Null<SceneDetailItem>;

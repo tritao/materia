@@ -112,10 +112,10 @@ class ExtrusionFrameRecipes implements std.Disposable {
  * authored attachments keep stable parent IDs.
  */
 class ExtrusionFrameEditing {
-  /** Document session extension slot of the recipes retained for frame resizes. */
   /** Document session extension slot of the session's frame recipe surface. */
   public static final SESSION_KEY = ExtensionKey<ExtrusionFrameSessionSurface>("machine.extrusion-frame-session",
     raw -> raw as? ExtrusionFrameSessionSurface);
+  /** Document session extension slot of the recipes retained for frame resizes. */
   public static final DOC_KEY = ExtensionKey<ExtrusionFrameRecipes>("machine.extrusion-frame-recipes",
     raw -> raw as? ExtrusionFrameRecipes);
 

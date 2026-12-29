@@ -73493,7 +73493,7 @@
       {
        "name": "attachToScene",
        "kind": "method",
-       "signature": "(scene:StockSimulationSceneSurface, planProvider:() -> Null<Plan>):Void",
+       "signature": "(scene:SceneEditSurface, planProvider:() -> Null<Plan>):Void",
        "static": true,
        "doc": "Registers the `\"millwork://\"` source resolver and live sheet-switcher inspector property on `scene`."
       },
@@ -73507,11 +73507,140 @@
       {
        "name": "buildPreviewAndVerifyAll",
        "kind": "method",
-       "signature": "(plan:Plan, previewIndex:Int = 0, ?profile:RouterProfile, ?spacing:Float):Result<{checks:Array<CabinetryCncSheetCheck>, previewCheck:CabinetryCncSheetCheck, session:StockSimulationSession, summary:String}, String>",
+       "signature": "(plan:Plan, previewIndex:Int = 0, ?profile:RouterProfile, ?spacing:Float):Result<CabinetryCncPreviewResult, String>",
        "static": true,
        "doc": "Analyze millwork for `plan`, 3D-verify every nested sheet via `materia.stock`, and keep the\nlive `StockSimulationSession` for `previewIndex` (defaulting to Sheet 1) ready for 3D display.\nCaller owns and must dispose the returned `session`."
+      },
+      {
+       "name": "verifyAsync",
+       "kind": "method",
+       "signature": "(scheduler:Scheduler, plan:Plan, done:(Result<CabinetryCncPreviewResult, String>) -> Void, ?options:CabinetryCncVerifyOptions):Void",
+       "static": true,
+       "doc": "Snapshots pure-data nested sheets from `plan` on the calling thread (avoiding cross-thread\nreads of `Plan`'s lazy caches), runs full multi-sheet CNC generation and 3D StockKit\nverification on a `\"millwork-cnc\"` worker thread, and delivers the result on `scheduler`.\nCaller owns and must dispose any returned `session`."
+      },
+      {
+       "name": "verifyWithGuard",
+       "kind": "method",
+       "signature": "(scheduler:Null<Scheduler>, jobState:CabinetryCncJobState, plan:Plan, callbacks:CabinetryCncGuardCallbacks, ?options:CabinetryCncVerifyOptions):Bool",
+       "static": true,
+       "doc": "Guarded async verification bound to `jobState`: rejects overlapping runs while `jobState.running`,\ncooperatively cancels between sheets on `invalidate()` / `dispose()`, and automatically disposes\nany finished `StockSimulationSession` if `jobState` became stale/disposed or `callbacks.stillValid()`\nis `false` on delivery. Falls back to synchronous execution when `scheduler` is `null`.\n\nReturns `true` when a new job was started, or `false` if one is already running or disposed."
       }
      ]
+    },
+    {
+     "name": "CabinetryCncGuardCallbacks",
+     "kind": "typedef",
+     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
+     "fields": [
+      {
+       "name": "onComplete",
+       "kind": "var",
+       "signature": ":(Result<CabinetryCncPreviewResult, String>) -> Void"
+      },
+      {
+       "name": "onStaleDisposed",
+       "kind": "var",
+       "signature": ":(Bool) -> Void",
+       "optional": true
+      },
+      {
+       "name": "stillValid",
+       "kind": "var",
+       "signature": ":() -> Bool"
+      }
+     ],
+     "doc": "Callbacks for `CabinetryCncExtension.verifyWithGuard`."
+    },
+    {
+     "name": "CabinetryCncJobState",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
+     "implements": [
+      "Observable",
+      "Disposable"
+     ],
+     "doc": "Per-document in-flight guard for off-thread cabinetry CNC verification, stored in\n`DocumentSessionSurface.extensions` so closing or replacing the document automatically\ninvalidates any worker still running and disposes its finished `StockSimulationSession`.",
+     "fields": [
+      {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<CabinetryCncJobState>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "running",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "generation",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "disposed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "tryBegin",
+       "kind": "method",
+       "signature": "():Null<{cancel:Guarded<Bool>, generation:Int}>",
+       "doc": "Starts a job if idle and not disposed, returning its generation token and cooperative cancel flag."
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(expectedGeneration:Int):Bool",
+       "doc": "Completes the job identified by `expectedGeneration`. Returns `true` only when still live and\nmatching `expectedGeneration` (clearing `running`); otherwise leaves newer/disposed state untouched."
+      },
+      {
+       "name": "invalidate",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancels and invalidates any in-flight job so its completion disposes its session without applying."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "CabinetryCncPreviewResult",
+     "kind": "typedef",
+     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
+     "fields": [
+      {
+       "name": "checks",
+       "kind": "var",
+       "signature": ":Array<CabinetryCncSheetCheck>"
+      },
+      {
+       "name": "previewCheck",
+       "kind": "var",
+       "signature": ":CabinetryCncSheetCheck"
+      },
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": ":StockSimulationSession"
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Multi-sheet cabinetry CNC verification output, owning `session` for the previewed sheet."
     },
     {
      "name": "CabinetryCncSheetCheck",
@@ -73548,6 +73677,38 @@
        "kind": "method",
        "signature": "(sheet:NestedSheet, program:SheetCncProgram, verification:StockSimulationVerification, summary:String)",
        "doc": "Result of generating and 3D-verifying one nested cabinetry CNC sheet via `materia.stock`."
+      }
+     ]
+    },
+    {
+     "name": "CabinetryCncVerifyOptions",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/CabinetryCncExtension.hx",
+     "doc": "Optional configuration for cabinetry CNC sheet verification.",
+     "fields": [
+      {
+       "name": "previewIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":Null<RouterProfile>",
+       "final": true
+      },
+      {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(previewIndex:Int = 0, profile:Null<RouterProfile> = null, spacing:Null<Float> = null)",
+       "doc": "Optional configuration for cabinetry CNC sheet verification."
       }
      ]
     },
@@ -74002,54 +74163,6 @@
        "name": "notifyExtrusionSelection",
        "kind": "method",
        "signature": "(id:String):Void"
-      }
-     ]
-    },
-    {
-     "name": "EditorStockScene",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/EditorStockScene.hx",
-     "extends": [
-      "ForwardingSceneRenderHost"
-     ],
-     "implements": [
-      "StockSimulationSceneSurface",
-      "Observable"
-     ],
-     "doc": "Stock simulation objects of one editable scene.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(scene:SceneEditSurface)"
-      },
-      {
-       "name": "canCreate",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether the scene takes another object."
-      },
-      {
-       "name": "createStockSimulation",
-       "kind": "method",
-       "signature": "(?source:String, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
-       "doc": "Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session."
-      },
-      {
-       "name": "setStockSimulationSource",
-       "kind": "method",
-       "signature": "(id:String, source:Null<String>, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
-       "doc": "Updates the source URI (and optionally dimensions and label) of an existing stock simulation object in one undoable edit."
-      },
-      {
-       "name": "setStockSimulationPosition",
-       "kind": "method",
-       "signature": "(id:String, position:Int):Void"
-      },
-      {
-       "name": "setStockSimulationColouring",
-       "kind": "method",
-       "signature": "(id:String, mode:String):Void"
       }
      ]
     },
@@ -74556,7 +74669,8 @@
        "kind": "var",
        "signature": ":ExtensionKey<ExtrusionFrameRecipes>",
        "static": true,
-       "final": true
+       "final": true,
+       "doc": "Document session extension slot of the recipes retained for frame resizes."
       },
       {
        "name": "settings",
@@ -75790,28 +75904,6 @@
      ]
     },
     {
-     "name": "StockSceneSurfaces",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
-     "doc": "The stock simulation surface of a scene.",
-     "fields": [
-      {
-       "name": "KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<StockSimulationSceneSurface>",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(owner:Null<SceneSurface>):Null<StockSimulationSceneSurface>",
-       "static": true,
-       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
-      }
-     ]
-    },
-    {
      "name": "StockSimulationKind",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
@@ -75839,6 +75931,32 @@
        "name": "sourceOf",
        "kind": "method",
        "signature": "(extensions:Null<Map<String, String>>):Null<String>",
+       "static": true
+      },
+      {
+       "name": "createStockSimulation",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, ?source:String, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
+       "static": true,
+       "doc": "Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session."
+      },
+      {
+       "name": "setStockSimulationSource",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, id:String, source:Null<String>, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
+       "static": true,
+       "doc": "Updates the source URI (and optionally dimensions and label) of an existing stock simulation object in one undoable edit."
+      },
+      {
+       "name": "setStockSimulationPosition",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, id:String, position:Int):Void",
+       "static": true
+      },
+      {
+       "name": "setStockSimulationColouring",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, id:String, mode:String):Void",
        "static": true
       },
       {
@@ -76001,7 +76119,7 @@
       {
        "name": "sourceProperties",
        "kind": "method",
-       "signature": "(scene:StockSimulationSceneSurface, id:String, source:String, prefix:String):Array<PropertyDescriptor>",
+       "signature": "(scene:SceneEditSurface, id:String, source:String, prefix:String):Array<PropertyDescriptor>",
        "static": true
       },
       {
@@ -76074,45 +76192,6 @@
      ]
     },
     {
-     "name": "StockSimulationSceneSurface",
-     "kind": "interface",
-     "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
-     "extends": [
-      "SceneRenderHost"
-     ],
-     "doc": "Minimal scene capability for stock-simulation objects, implemented directly by `app.ui.EditorScene`.",
-     "fields": [
-      {
-       "name": "canCreate",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether the scene takes another object."
-      },
-      {
-       "name": "createStockSimulation",
-       "kind": "method",
-       "signature": "(?source:String, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
-       "doc": "Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session."
-      },
-      {
-       "name": "setStockSimulationSource",
-       "kind": "method",
-       "signature": "(id:String, source:Null<String>, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
-       "doc": "Updates the source URI (and optionally dimensions and label) of an existing stock simulation object in one undoable edit."
-      },
-      {
-       "name": "setStockSimulationPosition",
-       "kind": "method",
-       "signature": "(id:String, position:Int):Void"
-      },
-      {
-       "name": "setStockSimulationColouring",
-       "kind": "method",
-       "signature": "(id:String, mode:String):Void"
-      }
-     ]
-    },
-    {
      "name": "StockSimulationStore",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
@@ -76161,7 +76240,7 @@
       {
        "name": "sourceProperties",
        "kind": "method",
-       "signature": "(scene:StockSimulationSceneSurface, id:String, source:String, prefix:String):Array<PropertyDescriptor>",
+       "signature": "(scene:SceneEditSurface, id:String, source:String, prefix:String):Array<PropertyDescriptor>",
        "doc": "Extra inspector properties supplied by any provider matching `source`."
       },
       {
@@ -76228,7 +76307,7 @@
      "name": "StockSourcePropertyProvider",
      "kind": "typedef",
      "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
-     "alias": "(StockSimulationSceneSurface, String, String, String) -> Array<PropertyDescriptor>",
+     "alias": "(SceneEditSurface, String, String, String) -> Array<PropertyDescriptor>",
      "doc": "Supplies additional inspector properties for stock simulations whose source matches a registered URI prefix."
     },
     {

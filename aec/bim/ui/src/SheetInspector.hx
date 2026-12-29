@@ -26,6 +26,8 @@ import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
@@ -464,8 +466,10 @@ class SheetInspector {
       Keyed("tool-balloon", Button("Balloon", null, () -> settings.setTool(SheetAnnotationTool.Balloon),
         sheet.viewport.length > 0,
         settings.tool == SheetAnnotationTool.Balloon ? ButtonVariant.Primary : ButtonVariant.Secondary)),
-      Keyed("tool-autotag", Button("Auto-tag openings & cabinets", null, () -> settings.autoTag(editor),
-        settings.tagViews(plan).length > 0))
+      // The full name does not fit the docked inspector at 900x720.
+      Keyed("tool-autotag",
+        Tooltip(Button("Auto-tag", null, () -> settings.autoTag(editor), settings.tagViews(plan).length > 0),
+        Text("Auto-tag openings & cabinets"), placement: TooltipPlacement.Below))
     ];
     final kind = settings.selectedAnnotationKind;
     if (kind != null) {

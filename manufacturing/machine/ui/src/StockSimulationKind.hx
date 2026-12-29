@@ -1,7 +1,7 @@
 package materia.machine.ui;
 
 import app.core.editor.ObjectKindProvider;
-import app.core.ui.SceneRenderContributor.SceneRenderHost;
+import app.core.ui.SceneEditSurface;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -15,24 +15,8 @@ import materia.scene.Material;
 import materia.scene.NodeId;
 import materia.project.scene.SceneObjectData;
 
-/**
- * Minimal scene capability for stock-simulation objects, implemented directly by `app.ui.EditorScene`.
- */
-interface StockSimulationSceneSurface extends SceneRenderHost {
-  /** Whether the scene takes another object. */
-  public function canCreate():Bool;
-  /** Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session. */
-  public function createStockSimulation(?source:String,
-      ?size:{width:Float, height:Float, depth:Float}, ?label:String):Bool;
-  /** Updates the source URI (and optionally dimensions and label) of an existing stock simulation object in one undoable edit. */
-  public function setStockSimulationSource(id:String, source:Null<String>,
-      ?size:{width:Float, height:Float, depth:Float}, ?label:String):Bool;
-  public function setStockSimulationPosition(id:String, position:Int):Void;
-  public function setStockSimulationColouring(id:String, mode:String):Void;
-}
-
 /** Supplies additional inspector properties for stock simulations whose source matches a registered URI prefix. */
-typedef StockSourcePropertyProvider = (StockSimulationSceneSurface, String, String,
+typedef StockSourcePropertyProvider = (SceneEditSurface, String, String,
   String) -> Array<PropertyDescriptor>;
 
 /** Scene-scoped registry of live stock simulations, disposed automatically with `scene.extensions`. */
@@ -72,7 +56,7 @@ class StockSimulationStore implements std.Disposable {
     sourcePropertyProviders.set(prefix, provider);
 
   /** Extra inspector properties supplied by any provider matching `source`. */
-  public function sourceProperties(scene:StockSimulationSceneSurface, id:String, source:String,
+  public function sourceProperties(scene:SceneEditSurface, id:String, source:String,
       prefix:String):Array<PropertyDescriptor> {
     final result:Array<PropertyDescriptor> = [];
     for (uriPrefix => provider in sourcePropertyProviders) {
@@ -236,6 +220,48 @@ class StockSimulationKind implements ObjectKindProvider {
   public static function sourceOf(extensions:Null<Map<String, String>>):Null<String>
     return extensions?.get(SOURCE_EXTENSION_KEY);
 
+  /** Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session. */
+  public static function createStockSimulation(scene:SceneEditSurface, ?source:String,
+      ?size:{width:Float, height:Float, depth:Float}, ?label:String):Bool
+    return scene.createDefault(KIND, "stock", "Create stock simulation",
+      record -> {
+        if (source != null) record.setExtension(SOURCE_EXTENSION_KEY, source);
+        if (size != null) {
+          record.width = size.width;
+          record.height = size.height;
+          record.depth = size.depth;
+        }
+        if (label != null && label != "") record.label = label;
+      });
+
+  /** Updates the source URI (and optionally dimensions and label) of an existing stock simulation object in one undoable edit. */
+  public static function setStockSimulationSource(scene:SceneEditSurface, id:String, source:Null<String>,
+      ?size:{width:Float, height:Float, depth:Float}, ?label:String):Bool {
+    final item = scene.objectRecord(id);
+    if (item == null) throw 'Scene object "$id" does not exist';
+    if (item.type != KIND) throw 'Scene object "$id" is not a stock simulation';
+    final after = scene.records();
+    for (record in after) {
+      if (record.id == id) {
+        record.setExtension(SOURCE_EXTENSION_KEY, source);
+        if (size != null) {
+          record.width = size.width;
+          record.height = size.height;
+          record.depth = size.depth;
+        }
+        if (label != null && label != "") record.label = label;
+        break;
+      }
+    }
+    return scene.replaceRecordsWithUndo("Change stock simulation source", after, id, 256);
+  }
+
+  public static function setStockSimulationPosition(scene:SceneEditSurface, id:String, position:Int):Void
+    StockSimulationRenderContributor.setPosition(scene, id, position);
+
+  public static function setStockSimulationColouring(scene:SceneEditSurface, id:String, mode:String):Void
+    StockSimulationRenderContributor.setColouring(scene, id, mode);
+
   public function new() {}
 
   public function id():String return StockSimulationSession.KIND;
@@ -272,7 +298,7 @@ class StockSimulationKind implements ObjectKindProvider {
   public function commands(_scene:SceneSurface, _id:String):Array<String> return [];
 
   public function properties(scene:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor> {
-    final stockScene = StockSceneSurfaces.of(scene);
+    final stockScene = scene as? SceneEditSurface;
     if (stockScene == null) return scene.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
     final session = StockSimulationRenderContributor.sessionFor(stockScene, id);
@@ -297,7 +323,7 @@ class StockSimulationKind implements ObjectKindProvider {
       (_,
       value) -> switch value {
         case PropertyValue.Int(position):
-          stockScene.setStockSimulationPosition(id, position);
+          setStockSimulationPosition(stockScene, id, position);
         default:
           throw "Timeline position requires a whole number of moves";
       }, timeline));
@@ -318,7 +344,7 @@ class StockSimulationKind implements ObjectKindProvider {
       (_,
       value) -> switch value {
         case PropertyValue.Enum(mode):
-          stockScene.setStockSimulationColouring(id, mode);
+          setStockSimulationColouring(stockScene, id, mode);
         default:
           throw "Colour by operation or deviation";
       }, colouring));
@@ -358,16 +384,5 @@ class StockSimulationKind implements ObjectKindProvider {
       () -> PropertyValue.Text(text()),
       (_, _) -> throw label + " is read-only",
       settings);
-  }
-}
-
-/** The stock simulation surface of a scene. */
-class StockSceneSurfaces {
-  public static final KEY = ExtensionKey<StockSimulationSceneSurface>("machine.stock-scene",
-    raw -> raw as? StockSimulationSceneSurface);
-
-  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
-  @:borrowed public static function of(owner:Null<SceneSurface>):Null<StockSimulationSceneSurface> {
-    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? StockSimulationSceneSurface);
   }
 }

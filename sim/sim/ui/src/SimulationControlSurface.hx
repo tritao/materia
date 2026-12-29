@@ -55,11 +55,6 @@ interface SimulationControlSurface extends SessionMembers {
 }
 
 /**
- * Live joint-coordinate preview handle that records only the final position on commit.
- * Implemented directly by `app.project.ProjectJointEdit` without adapter wrappers.
- */
-
-/**
  * Minimal document surface read by machine control, CNC, mission, sensor, and guard panels.
  * Implemented directly by `app.project.ProjectDocumentSession` without adapter wrappers.
  */

@@ -1,12 +1,12 @@
 package materia.machine.ui;
 
+import app.core.ui.SceneEditSurface;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneGeometrySpec;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
 import haxeon.ui.properties.PropertyDescriptor;
 import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.ui.StockSimulationKind.StockSimulationOverlay;
-import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.machine.ui.StockSimulationKind.StockSimulationStore;
 import materia.project.FileAccess;
 import materia.scene.ChangeSet;
@@ -40,7 +40,7 @@ class StockSimulationRenderContributor implements SceneRenderContributor {
       StockSimulationKind.sourceOf(item.extensions));
   }
 
-  @:borrowed public static function sourceProperties(scene:StockSimulationSceneSurface, id:String, source:String,
+  @:borrowed public static function sourceProperties(scene:SceneEditSurface, id:String, source:String,
       prefix:String):Array<PropertyDescriptor> {
     final store = scene.extensions.get(StockSimulationStore.SCENE_KEY);
     return store == null ? [] : store.sourceProperties(scene, id, source, prefix);

@@ -13,11 +13,9 @@ import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions;
 class BlueprintSessionKit {
   public final blueprint:EditorBlueprintOpenHost;
   public final variants:EditorVariantSurface;
-  final target:SceneInstallSurface;
 
-  public function new(document:AssemblyDocumentSurface, target:SceneInstallSurface,
+  public function new(document:AssemblyDocumentSurface, final target:SceneInstallSurface,
       bindings:BlueprintSessionBindings, contributors:SessionContributors) {
-    this.target = target;
     blueprint = EditorBlueprintOpenHost(target, bindings, contributors);
     variants = EditorVariantSurface(document, bindings.designProject, contributors);
   }

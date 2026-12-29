@@ -1,5 +1,6 @@
 package materia.machine.ui;
 
+import app.core.ui.SceneEditSurface;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
@@ -23,8 +24,7 @@ import materia.cabinetry.PanelCnc.SheetCncProgram;
 import materia.cabinetry.PanelNesting.NestedSheet;
 import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.process.cnc.StockSimulationSession.StockSimulationVerification;
-import materia.machine.ui.StockSimulationKind.StockSceneSurfaces;
-import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
+import materia.machine.ui.StockSimulationKind;
 import materia.machine.ui.StockSimulationKind.StockSimulationStore;
 import std.Observable;
 import std.async.Future;
@@ -149,7 +149,7 @@ class CabinetryCncExtension implements EditorExtension {
       registerCommands:, onDocumentChanged: attachToHost, onDispose: invalidateHostJobs));
 
   /** Registers the `"millwork://"` source resolver and live sheet-switcher inspector property on `scene`. */
-  public static function attachToScene(scene:StockSimulationSceneSurface, escaping planProvider:() -> Null<Plan>):Void {
+  public static function attachToScene(scene:SceneEditSurface, escaping planProvider:() -> Null<Plan>):Void {
     final store = scene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
     store.registerSourceResolver(MILLWORK_SCHEME, uri -> resolveMillworkUri(planProvider(), uri));
     store.registerSourcePropertyProvider(MILLWORK_SCHEME,
@@ -157,7 +157,7 @@ class CabinetryCncExtension implements EditorExtension {
   }
 
   static function attachToHost(host:WorkbenchHost):Void {
-    final scene = StockSceneSurfaces.of(host.sceneSurface);
+    final scene = host.sceneSurface as? SceneEditSurface;
     if (scene != null)
       attachToScene(scene, () -> host.documentSession.extensions.get(ArchitectureSession.DOC_KEY)?.plan);
   }
@@ -173,8 +173,8 @@ class CabinetryCncExtension implements EditorExtension {
     attachToHost(host);
     function architecture():Null<ArchitectureSession>
       return host.documentSession.extensions.get(ArchitectureSession.DOC_KEY);
-    function stockScene():Null<StockSimulationSceneSurface>
-      return StockSceneSurfaces.of(host.sceneSurface);
+    function stockScene():Null<SceneEditSurface>
+      return host.sceneSurface as? SceneEditSurface;
     function isJobRunning():Bool
       return host.documentSession.extensions.get(CabinetryCncJobState.DOC_KEY)?.running == true;
 
@@ -212,7 +212,7 @@ class CabinetryCncExtension implements EditorExtension {
   }
 
   static function finishCommandPreview(host:WorkbenchHost, arch:ArchitectureSession,
-      scene:StockSimulationSceneSurface, originalPlan:Plan,
+      scene:SceneEditSurface, originalPlan:Plan,
       result:Result<CabinetryCncPreviewResult, String>):Void {
     final preview = switch result {
       case Ok(value): value;
@@ -235,7 +235,7 @@ class CabinetryCncExtension implements EditorExtension {
     defer store.withdraw(uri);
     var created = false;
     host.runSceneEdit("Could not open 3D cabinetry CNC preview", () -> {
-      created = scene.createStockSimulation(uri, size, label);
+      created = StockSimulationKind.createStockSimulation(scene, uri, size, label);
       return created;
     });
     if (created) {
@@ -271,7 +271,7 @@ class CabinetryCncExtension implements EditorExtension {
     };
   }
 
-  static function millworkProperties(stockScene:StockSimulationSceneSurface, id:String, source:String,
+  static function millworkProperties(stockScene:SceneEditSurface, id:String, source:String,
       prefix:String, escaping planProvider:() -> Null<Plan>):Array<PropertyDescriptor> {
     final currentSheet = parseSheetIndex(source);
     final plan = planProvider();
@@ -303,7 +303,7 @@ class CabinetryCncExtension implements EditorExtension {
     }, opts)];
   }
 
-  static function switchToSheet(stockScene:StockSimulationSceneSurface, id:String, plan:Null<Plan>,
+  static function switchToSheet(stockScene:SceneEditSurface, id:String, plan:Null<Plan>,
       sheetNumber:Int):Void {
     if (plan == null) throw "No active building plan for millwork sheet";
     final sheet = findSheet(plan, sheetNumber);
@@ -322,7 +322,7 @@ class CabinetryCncExtension implements EditorExtension {
     final store = stockScene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
     store.offer(uri, built.session);
     defer store.withdraw(uri);
-    _ = stockScene.setStockSimulationSource(id, uri, size, label);
+    _ = StockSimulationKind.setStockSimulationSource(stockScene, id, uri, size, label);
   }
 
   /**

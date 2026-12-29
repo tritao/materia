@@ -66,7 +66,7 @@ class StockSimulationTests {
   public static function main():Int {
     final scene = EditorScene([]);
     try {
-      check(scene.stock.createStockSimulation(), "editor adds a stock simulation");
+      check(StockSimulationKind.createStockSimulation(scene), "editor adds a stock simulation");
       final id = scene.selectedId;
       final created = scene.object(id);
       check(created != null && created.kind == StockSimulationSession.KIND, "the new object is a stock simulation");
@@ -305,7 +305,7 @@ class StockSimulationTests {
               final uri = CabinetryCncExtension.sheetUri(nextSheet);
               final dims = nextSheet == 1 ? {width: 1.4, height: 0.8, depth: 0.028}
                 : {width: 1.6, height: 0.9, depth: 0.028};
-              _ = stockScene.setStockSimulationSource(id, uri, dims, 'Millwork Sheet $nextSheet');
+              _ = StockSimulationKind.setStockSimulationSource(stockScene, id, uri, dims, 'Millwork Sheet $nextSheet');
             default:
               throw "Expected integer sheet index";
           }
@@ -319,7 +319,8 @@ class StockSimulationTests {
     final uri1 = CabinetryCncExtension.sheetUri(1);
     store.offer(uri1, initialSession);
     defer store.withdraw(uri1);
-    check(scene.stock.createStockSimulation(uri1, {width: 1.4, height: 0.8, depth: 0.028}, "Millwork Sheet 1"),
+    check(StockSimulationKind.createStockSimulation(scene, uri1, {width: 1.4, height: 0.8, depth: 0.028},
+      "Millwork Sheet 1"),
       "create millwork sheet 1 stock simulation");
     final id = scene.selectedId;
     check(resolvedCalls == 0, "offered session avoids compiling Sheet 1 twice on create");

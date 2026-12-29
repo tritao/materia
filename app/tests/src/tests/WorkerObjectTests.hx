@@ -93,7 +93,7 @@ class WorkerObjectTests {
             + targetId + '","hand":"left"},{"action":"wait","seconds":1}]}',
           zones: [targetId]
         });
-      materia.human.ui.HumanWorkerKind.selectStep(workerId, 1);
+      HumanWorkerKind.selectStep(workerId, 1);
       var action:Null<haxeon.ui.properties.PropertyDescriptor> = null;
       for (field in app.scene.properties()) {
         if (field.id.endsWith("worker-step-1-action")) action = field;
