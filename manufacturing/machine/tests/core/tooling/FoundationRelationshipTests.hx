@@ -93,7 +93,7 @@ class FoundationRelationshipTests {
           for (member in relationship.members) {
             switch member {
               case ComponentInterface(part, face):
-                check(part.indexOf(prefix + "/") == 0 && face == "mounting-plane",
+                check(part.startsWith(prefix + "/") && face == "mounting-plane",
                   "nested interface member path is remapped");
               default:
                 throw "Expected component reference";

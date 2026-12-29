@@ -177,7 +177,7 @@ class FormerManufacturingTests {
     check(neckConstruction.attachments.length == 2, "neck and flange are removable single-sheet parts");
     for (attachment in neckConstruction.attachments) {
       materia.tooling.ToolingIds.validate(attachment.id);
-      check(attachment.id.length <= 128, "derived sheet IDs reserve suffix space for maximum-length source IDs");
+      check(attachment.id.byteLength() <= 128, "derived sheet IDs reserve suffix space for maximum-length source IDs");
     }
     final neckEvidence = FormerManufacturing.boxEvidence(neck, neckConstruction, recipe.minimumLigament);
     check(neckEvidence.differenceMm3 < 1e-6, "necked panel former exactly reconstructs with its separate sheet parts");

@@ -54,7 +54,7 @@ class PressAssemblyIntegrityChecks {
     if (error.code != "integrity.support.gap" && error.code != "integrity.support.ground") return false;
     final message = error.message;
     if (message.contains("press/") || message.contains("arm/tool/")) return false;
-    return message.indexOf("Mate arm/") == 0 || message.contains("from the floor: arm/");
+    return message.startsWith("Mate arm/") || message.contains("from the floor: arm/");
   }
 
   static function check(name:String, assembly:BendingControllers, states:Array<Map<String, Float>>):Void {

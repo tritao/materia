@@ -369,8 +369,8 @@ class SheetDrawingSmoke {
     check(drawing.callouts.length > 0, "flat pattern has bend notes");
     var bends = 0;
     for (callout in drawing.callouts) {
-      final at = callout.text.indexOf("× ");
-      bends += at < 0 ? 1 : (switch Int.parse(callout.text.substr(0, at)) {
+      final at = callout.text.find("× ");
+      bends += at == null ? 1 : (switch Int.parse(callout.text.slice(callout.text.startIndex(), at)) {
         case Ok(count): count;
         case Err(_): 0;
       });

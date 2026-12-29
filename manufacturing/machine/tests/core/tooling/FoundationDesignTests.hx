@@ -595,7 +595,9 @@ class FoundationDesignTests {
       previous.close();
       actual.close();
       if (row.id.startsWith("hobber-")) {
-        final kind = row.id.substr(7);
+        final cursor = std.text.TextCursor(row.id);
+        cursor.skipText("hobber-");
+        final kind = row.id.slice(cursor.index());
         final frozen = frozenRows.filter(before -> materia.casting.CastingRecordCodec.string(before, "id") == kind)[0];
         final frozenCells = materia.casting.CastingRecordCodec.array(frozen, "cells");
         final previousCells:Array<materia.casting.Box3> = [for (box in frozenCells) {
@@ -646,7 +648,7 @@ class FoundationDesignTests {
           var message = "";
           try row.part.body.minimumSectionIy(-half, half) catch (error:Exception) message = '$error';
           assertions++;
-          if (message.indexOf("Unsupported non-box anchor material for inserts: ") != 0
+          if (!message.startsWith("Unsupported non-box anchor material for inserts: ")
             || row.part.body.embeddedAnchors().any(anchor -> !message.contains(anchor.owner))) {
             throw "Final casting box-only stiffness must name its unsupported anchor owners: " + message;
           }

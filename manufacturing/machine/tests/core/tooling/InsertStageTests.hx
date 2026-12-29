@@ -280,7 +280,7 @@ class InsertStageTests {
             near(segment.arcCenter().x, -12, "raw drawing entry follows the pre-cast hole position");
           }
         case Label(_, _, _, text):
-          if (text.indexOf("post datum offsets XYZ=37,20,20 ") == 0) serviceNote = true;
+          if (text.startsWith("post datum offsets XYZ=37,20,20 ")) serviceNote = true;
       }
     }
     check(entries == 2 && serviceNote, "raw drawings omit the future bore while retaining its service schedule");
@@ -337,8 +337,7 @@ class InsertStageTests {
     for (entity in materia.machine.tooling.InsertDrawing.review(stockInput).drawing.entities()) {
       if (entity is Label(_, _, _,
         text)) {
-        if (text.indexOf("pre PRE-CAST machining entry XYZ=-12,0,21 / drill depth=" + rawStockHoles[0].depth)
-          == 0) {
+        if (text.startsWith("pre PRE-CAST machining entry XYZ=-12,0,21 / drill depth=" + rawStockHoles[0].depth)) {
           rawSchedule = true;
         }
       }

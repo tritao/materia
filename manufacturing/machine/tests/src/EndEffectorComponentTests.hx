@@ -74,7 +74,7 @@ class EndEffectorComponentTests {
     final hose = RoutedHose.stock("10.07.09.00001",
       [Vector(0, 0, 0), Vector(0, 0, 100), Vector(100, 0, 100)]);
     if (Math.abs(hose.lengthMm - 200) > 1e-9 || Math.abs(hose.massProperties().mass - 0.0022) > 1e-9
-      || hose.bom.partNumber.indexOf("10.07.09.00001-L200") != 0 || !PortInterfaces.compatible(hose.port("input").iface,
+      || !hose.bom.partNumber.startsWith("10.07.09.00001-L200") || !PortInterfaces.compatible(hose.port("input").iface,
       vendorFitting.port("hose").iface)) {
       throw "Cut hose must retain routed length, mass and tube fit";
     }

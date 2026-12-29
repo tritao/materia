@@ -94,7 +94,7 @@ class GripperIntegrityTests {
         final dual = entry.id.startsWith("airHosevalve");
         final valve = if (dual)(if (entry.id.contains("valveA")) "valveA" else "valveB") else "valve";
         final gripper = if (dual)(if (valve == "valveA") "gripperA" else "gripperB") else "gripper";
-        final outlet = entry.id.substr(entry.id.length - 1);
+        final outlet = entry.id.slice(entry.id.indexBefore(entry.id.endIndex()));
         for (atEnd in [false, true]) {
           final index = atEnd ? hose.route.length - 1 : 0;
           final point = hose.route[index];

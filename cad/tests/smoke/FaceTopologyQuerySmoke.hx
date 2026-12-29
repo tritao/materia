@@ -316,7 +316,8 @@ class FaceTopologyQuerySmoke {
     check(draft.typeOffset("-2.5") && draft.contourWorld().length == 4, "typed offset");
     commit(session, draft, "face offset", (saved, source) -> {
       near(solid(saved).volume(), whole, "an offset sketch leaves the solid alone", 1e-6);
-      final recess = source.substring(0, source.lastIndexOf("}"))
+      final close = source.findLast("}") ?? throw "missing closing brace";
+      final recess = source.slice(source.startIndex(), close)
         + '  extrude "Recess" #x9 { source = "${draft.id}" operation = "pocket" amount = 4mm }\n}\n';
       final walled = open(recess);
       defer walled.dispose();
@@ -341,7 +342,8 @@ class FaceTopologyQuerySmoke {
     final offset = value(PartFaceOffsetDraft.open(session, top), "rounded offset");
     check(offset.typeOffset("-2mm"), "rounded inward offset");
     commit(session, offset, "rounded offset", (_, source) -> {
-      final walled = open(source.substring(0, source.lastIndexOf("}"))
+      final close = source.findLast("}") ?? throw "missing closing brace";
+      final walled = open(source.slice(source.startIndex(), close)
         + '  extrude "Recess" #x9 { source = "${offset.id}" operation = "pocket" amount = 4mm }\n}\n');
       defer walled.dispose();
       near(solid(walled).volume(), area * 10.0 - (56.0 * 36.0 - (4.0 - Math.PI) * 16.0) * 4.0, "rounded recess", 1e-2);

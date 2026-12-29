@@ -109,7 +109,9 @@ class DraftGeometryTests {
         final oblique = materia.machine.tooling.SweptRemoval.sweep(rounded, Vector(100, 0, 100));
         oblique.close();
       } catch (error:Exception) failure = '$error';
-      check(failure.indexOf("Boundary face ") == 0 && failure.indexOf("Unsupported removal boundary surface") > 0,
+      final unsupportedAt = failure.find("Unsupported removal boundary surface");
+      check(failure.startsWith("Boundary face ") && unsupportedAt != null
+        && !unsupportedAt.equals(failure.startIndex()),
         "unimplemented oblique cone sweeps remain explicit: " + failure);
       return rounded;
     }).close();

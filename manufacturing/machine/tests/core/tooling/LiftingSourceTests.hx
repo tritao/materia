@@ -85,7 +85,7 @@ class LiftingSourceTests {
     {
       defer world.close();
       for (fixture in p.fixtures) {
-        if (fixture.insertId.indexOf("lift") == 0) {
+        if (fixture.insertId.startsWith("lift")) {
           final datum = materia.machine.tooling.ToolingVolume.geometryOf(MoldFixtures.datum(fixture));
           defer datum.close();
           final overlap = world.intersect(datum);

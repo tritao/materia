@@ -119,8 +119,9 @@ class NamingSurvivalWave2Smoke {
     for (name in faces) {
       check(!seen.exists(name), 'cut $step repeats $name');
       seen.set(name, true);
-      total += name.length;
-      check(name.length <= 400, 'cut $step made a ${name.length} character name');
+      final len = name.codePointCount();
+      total += len;
+      check(len <= 400, 'cut $step made a $len character name');
     }
     return total / faces.length;
   }
@@ -128,10 +129,9 @@ class NamingSurvivalWave2Smoke {
   static function clauseDepth(name:String):Int {
     var depth = 0;
     var deepest = 0;
-    for (at in 0...name.length) {
-      final char = name.charAt(at);
-      if (char == "{") depth++;
-      if (char == "}") depth--;
+    for (cp in name.codePoints()) {
+      if (cp == '{'.code) depth++;
+      if (cp == '}'.code) depth--;
       if (depth > deepest) deepest = depth;
     }
     return deepest;
@@ -389,8 +389,8 @@ class NamingSurvivalWave2Smoke {
     return BlueprintCompiler.resolveTopologyAnchor(shape, TopologySelector("", kind, selector)).status;
 
   static function addPort(source:String, name:String, anchor:String, selector:String):String {
-    final end = source.lastIndexOf("}");
-    return source.substring(0, end)
+    final end = source.findLast("}") ?? throw "missing closing brace";
+    return source.slice(source.startIndex(), end)
       + '  port "$name" { kind = "cadkit.frame" anchor = "$anchor" selector = "$selector" }\n}';
   }
 

@@ -152,7 +152,7 @@ class FoundationJointDesignTests {
   static function exportJoint(plan:materia.tooling.casting.CastingMoldPlan):Void {
     var fabrication = materia.tooling.export.ToolingFabrication.plan(plan, FoundationContextTests.fabricationSpec());
     final directory = std.fs.Files.workingDirectory().toString() + "/build/tooling/synthetic-foundation-joint-"
-      + fabrication.fingerprint.substr(0, 12);
+      + prefixChars(fabrication.fingerprint, 12);
     materia.machine.tooling.ToolingFiles.directory(directory);
     final checks = materia.machine.tooling.ToolingFabricationExport.write(plan, fabrication, directory);
     final validationBefore = materia.tooling.ToolingCodec.canonical(checks.concat(fabrication.validation));
@@ -171,7 +171,9 @@ class FoundationJointDesignTests {
       seen.set(input.reason, true);
     }
     final status = std.fs.Files.readText(directory + "/START-HERE.md").unwrap();
-    check(status.indexOf("Missing inputs and evidence") < status.indexOf("Recorded kit status"),
+    final missingAt = status.find("Missing inputs and evidence");
+    final recordedAt = status.find("Recorded kit status");
+    check(missingAt != null && recordedAt != null && missingAt.isBefore(recordedAt),
       "the kit leads with missing inputs before instance findings");
     check(materia.tooling.ToolingCodec.canonical(checks.concat(fabrication.validation)) == validationBefore,
       "the input summary preserves every detailed validation record");
@@ -258,17 +260,29 @@ class FoundationJointDesignTests {
     final sourceText = materia.machine.tooling.ToolingPackageManifest.statusText(synthetic, grouped, []);
     check(sourceText.contains("tooling.insert.anchorage.*.capacity.bearing") && sourceText.contains("2 checks"),
       "the opening list summarizes repeated instances while preserving their rule selector");
-    check(sourceText.indexOf("tooling.fixture.source-hole.a") > sourceText.indexOf("Recorded kit status"),
+    final missingSourceAt = sourceText.find("tooling.fixture.source-hole.a");
+    final kitStatusAt = sourceText.find("Recorded kit status");
+    check(missingSourceAt != null && kitStatusAt != null && kitStatusAt.isBefore(missingSourceAt),
       "missing source threads remain source actions rather than workshop inputs");
     fabrication = withStrengths(fabrication, savedBearing, savedTensile);
     final inventory = std.fs.Files.readText(directory + "/foundation-joint-hardware.csv").unwrap();
     check(inventory.contains("anchor") && inventory.contains("jack") && inventory.contains("iso4762-8.8"),
       "fabrication inventory retains the source joint's real standard fasteners");
     final sequence = std.fs.Files.readText(directory + "/foundation-joint-sequence.csv").unwrap();
-    check(sequence.indexOf("cure evidence") < sequence.indexOf("Apply and inspect the approved final torque")
+    final cureAt = sequence.find("cure evidence");
+    final torqueAt = sequence.find("Apply and inspect the approved final torque");
+    check(cureAt != null && torqueAt != null && cureAt.isBefore(torqueAt)
       && sequence.contains("pending"),
       "joint process sequence retains cure-before-final-torque without claiming physical evidence");
   }
+  static function prefixChars(text:String, count:Int):String {
+    final cursor = std.text.TextCursor(text);
+    for (_ in 0...count) {
+      if (cursor.advance() == null) break;
+    }
+    return text.slice(text.startIndex(), cursor.index());
+  }
+
   static function threadLimits(source:materia.casting.FoundationJointSources, definition:FoundationJoint):Void {
     final original = materia.casting.FoundationJointSources.FoundationJointSourceCodec.copy(source);
     var facts = materia.casting.FoundationJointSources.FoundationJointSourceCodec.copy(original);
@@ -634,7 +648,7 @@ class FoundationJointDesignTests {
       openings: plan.openings,
       hardware: plan.hardware,
       changeRequests: plan.changeRequests,
-      validation: plan.validation.filter(c -> c.rule.indexOf("tooling.foundation-joint.") != 0),
+      validation: plan.validation.filter(c -> !c.rule.startsWith("tooling.foundation-joint.")),
       fabrication: plan.fabrication
     };
     rejects(() -> materia.tooling.casting.CastingMoldPlanner.validate(plan), "Foundation joint validation differs");

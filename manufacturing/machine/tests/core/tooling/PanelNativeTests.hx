@@ -31,7 +31,7 @@ class PanelNativeTests {
   static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (e:Exception) message = '$e';
-    check(message.contains(expected) && message.length > 0, 'Expected $expected, got $message');
+    check(message.contains(expected) && !message.isEmpty(), 'Expected $expected, got $message');
   }
 
   public static function run():Void {

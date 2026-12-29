@@ -152,8 +152,9 @@ part "Enclosure" #enc {
       'combine "C" #c1 { operation = "union" target = "lid" tools = ["cover"] }',
       'split "S" #s1 { origin = [0, 0, 25] body = "lid" secondary_body = "top" }'
     ]) {
-      final at = ENCLOSURE.lastIndexOf("}");
-      check(DocumentHxon.parse(ENCLOSURE.substring(0, at) + bad + "\n}").isErr(), 'the document rejects $bad');
+      final at = ENCLOSURE.findLast("}") ?? throw "missing closing brace";
+      check(DocumentHxon.parse(ENCLOSURE.slice(ENCLOSURE.startIndex(), at) + bad + "\n}").isErr(),
+        'the document rejects $bad');
     }
   }
 

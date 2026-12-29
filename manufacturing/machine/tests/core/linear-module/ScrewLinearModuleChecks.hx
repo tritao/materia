@@ -143,7 +143,7 @@ class ScrewLinearModuleChecks {
         check([for (method in axis.alignment()) method].length == fasteners.joints.length,
           "Every module joint declares alignment");
         for (step in axis.assemblySteps()) {
-          check(step.parts.length > 0 && step.tools.length > 0 && step.measurement.length > 0,
+          check(step.parts.length > 0 && step.tools.length > 0 && !step.measurement.isEmpty(),
             "Assembly step declares parts tools and measurement");
           for (id in step.parts) check(axis.component(id) != null, "Assembly step references a modelled part: " + id);
         }

@@ -287,7 +287,7 @@ class StandardPartTests {
     ],
       [], [{name: "ring", z0: 50, width: 1.2, diameter: 7.6}]);
     check(shaft.designation.startsWith("SHAFT-STEPPED-")
-      && shaft.designation.length <= materia.machine.component.PartNumberLint.MAX_LENGTH
+      && shaft.designation.byteLength() <= materia.machine.component.PartNumberLint.MAX_LENGTH
       && shaft.designation != plain.designation,
       "shaft designation identifies its faces, keyway and groove: " + shaft.designation);
     check(SteppedShaft([{diameter: 6.35, length: 20}]).designation == "SHAFT-6.35x20",
@@ -317,7 +317,7 @@ class StandardPartTests {
     // Chamfers, shoulders and threads are part of the shaft's capped geometry identity.
     final undetailedShaft = SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}]);
     check(detailedShaft.designation.startsWith("SHAFT-STEPPED-")
-      && detailedShaft.designation.length <= materia.machine.component.PartNumberLint.MAX_LENGTH
+      && detailedShaft.designation.byteLength() <= materia.machine.component.PartNumberLint.MAX_LENGTH
       && detailedShaft.designation != undetailedShaft.designation,
       "detailed shaft designation identifies chamfers, shoulders and threads: " + detailedShaft.designation);
     final otherDetailedShaft = SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}],

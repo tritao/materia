@@ -44,11 +44,24 @@ class MachineAssemblyDescriptionTests {
     if (JsonWire.encode(assembly.describe()) != JsonWire.encode(rebuilt.describe())) {
       final before = assembly.encode();
       final after = rebuilt.encode();
+      final beforeCursor = std.text.TextCursor(before);
+      final afterCursor = std.text.TextCursor(after);
       var offset = 0;
-      while (offset < before.length && offset < after.length && before.charAt(offset) == after.charAt(offset)) offset++;
-      throw '$label description changed after round trip at $offset: ' + before.substr(0,
-        offset + 160) + ' versus ' + after.substr(0,
-        offset + 160);
+      while (true) {
+        final bc = beforeCursor.advance();
+        final ac = afterCursor.advance();
+        if (bc == null || ac == null || bc != ac) break;
+        offset++;
+      }
+      for (_ in 0...160) {
+        if (beforeCursor.advance() == null) break;
+      }
+      for (_ in 0...160) {
+        if (afterCursor.advance() == null) break;
+      }
+      throw '$label description changed after round trip at $offset: '
+        + before.slice(before.startIndex(), beforeCursor.index()) + ' versus '
+        + after.slice(after.startIndex(), afterCursor.index());
     }
     final originalBom = assembly.billOfMaterials().lines();
     final rebuiltBom = rebuilt.billOfMaterials().lines();

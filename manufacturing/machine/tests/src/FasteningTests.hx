@@ -257,7 +257,7 @@ class FasteningTests {
     for (fastening in found) {
       near(fastening.engagementLength, flange.flange.screw.length - flange.flange.housing.depth);
       near(fastening.minimumEngagement, 1.5 * flange.flange.screw.diameter);
-      check(fastening.threaded.member == "plate" && fastening.screw.member.indexOf("flange/screw") == 0,
+      check(fastening.threaded.member == "plate" && fastening.screw.member.startsWith("flange/screw"),
         "occurrence identities survive flattening");
       check(fastening.angleWindow == null, "CAD does not invent qualified angle limits");
       check(fastening.torqueTarget == null, "Catalog guidance does not invent a joint torque target");

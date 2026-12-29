@@ -96,6 +96,34 @@ struct SheetCncProgram {
   public final filename:String;
 }
 
+private struct DadoEmitOptions {
+  public final cfg:RouterProfile;
+  public final highZ:Float;
+  public final clearZ:Float;
+  public final warnings:Array<String>;
+}
+
+private struct Box3Bounds {
+  public final minX:Float;
+  public final minY:Float;
+  public final maxX:Float;
+  public final maxY:Float;
+  public final minZ:Float;
+  public final maxZ:Float;
+}
+
+private struct BlindBoreCollar {
+  public final x0:Float;
+  public final y0:Float;
+  public final x1:Float;
+  public final y1:Float;
+  public final cx:Float;
+  public final cy:Float;
+  public final radius:Float;
+  public final floorZ:Float;
+  public final topZ:Float;
+}
+
 /** Closed outward-CCW triangle mesh in metres (stock-centred frame) representing expected finished panels. */
 struct TargetTriangleMesh {
   public final positions:Array<Float>;
@@ -406,9 +434,10 @@ class PanelCnc {
 
       // 2a. Blind dados across all panels while the sheet is completely uncut for maximum vacuum hold-down.
       if (cfg.includeDados) {
+        final dadoOpts = DadoEmitOptions(cfg, highZ, clearZ, warnings);
         for (panel in ordered) {
           for (dado in panel.dados) {
-            if (emitPanelDado(motion, sheet, panel, dado, cfg, highZ, clearZ, warnings)) {
+            if (emitPanelDado(motion, sheet, panel, dado, dadoOpts)) {
               dadoCount++;
             }
           }
@@ -699,7 +728,11 @@ class PanelCnc {
   }
 
   static function emitPanelDado(motion:MotionBuilder, sheet:NestedSheet, panel:PlacedPanel, dado:PanelDado,
-      cfg:RouterProfile, highZ:Float, clearZ:Float, warnings:Array<String>):Bool {
+      opts:DadoEmitOptions):Bool {
+    final cfg = opts.cfg;
+    final highZ = opts.highZ;
+    final clearZ = opts.clearZ;
+    final warnings = opts.warnings;
     if (dado.lengthMm <= EPS || dado.widthMm <= EPS || dado.depthMm <= EPS) return false;
     final horizontal = dado.lengthMm >= dado.widthMm;
     final grooveW = horizontal ? dado.widthMm : dado.lengthMm;
@@ -950,8 +983,8 @@ class PanelCnc {
       }
 
       if (panel.cutouts.length == 0 && activeDados.length == 0 && activeBores.length == 0) {
-        appendOutwardBoxZ(positions, indices, (panel.x - cx) / 1000.0, (panel.y - cy) / 1000.0,
-          (panel.x + panel.width - cx) / 1000.0, (panel.y + panel.height - cy) / 1000.0, minZ, maxZ);
+        appendOutwardBoxZ(positions, indices, Box3Bounds((panel.x - cx) / 1000.0, (panel.y - cy) / 1000.0,
+          (panel.x + panel.width - cx) / 1000.0, (panel.y + panel.height - cy) / 1000.0, minZ, maxZ));
         continue;
       }
 
@@ -1038,8 +1071,9 @@ class PanelCnc {
 
           // 2. Emit all exterior rectangles at full cell height, then each bore's unsplit collar once.
           for (r in rects) {
-            appendOutwardBoxZ(positions, indices, (panel.x + r.x0 - cx) / 1000.0, (panel.y + r.y0 - cy) / 1000.0,
-              (panel.x + r.x1 - cx) / 1000.0, (panel.y + r.y1 - cy) / 1000.0, minZ, topZ);
+            appendOutwardBoxZ(positions, indices, Box3Bounds((panel.x + r.x0 - cx) / 1000.0,
+              (panel.y + r.y0 - cy) / 1000.0, (panel.x + r.x1 - cx) / 1000.0, (panel.y + r.y1 - cy) / 1000.0,
+              minZ, topZ));
           }
           for (b in cellBores) {
             final ix0 = Math.max(x0, b.x0);
@@ -1053,7 +1087,7 @@ class PanelCnc {
             final wy1 = (panel.y + iy1 - cy) / 1000.0;
             final floorZ = Math.min(topZ, maxZ - b.depthMm / 1000.0);
             if (floorZ >= topZ - 1e-9) {
-              appendOutwardBoxZ(positions, indices, wx0, wy0, wx1, wy1, minZ, topZ);
+              appendOutwardBoxZ(positions, indices, Box3Bounds(wx0, wy0, wx1, wy1, minZ, topZ));
               continue;
             }
             final bcx = (panel.x + b.xMm - cx) / 1000.0;
@@ -1063,16 +1097,17 @@ class PanelCnc {
               && bcy - br > wy0 + 1e-6 && bcy + br < wy1 - 1e-6;
             if (fitsInsideCell) {
               if (floorZ > minZ + 1e-9) {
-                appendOutwardBoxZ(positions, indices, wx0, wy0, wx1, wy1, minZ, floorZ);
+                appendOutwardBoxZ(positions, indices, Box3Bounds(wx0, wy0, wx1, wy1, minZ, floorZ));
               }
-              appendBlindBoreCollar(positions, indices, wx0, wy0, wx1, wy1, bcx, bcy, br, floorZ, topZ);
+              appendBlindBoreCollar(positions, indices,
+                BlindBoreCollar(wx0, wy0, wx1, wy1, bcx, bcy, br, floorZ, topZ));
             } else {
               final cellMidX = (ix0 + ix1) * 0.5;
               final cellMidY = (iy0 + iy1) * 0.5;
               final dx = cellMidX - b.xMm;
               final dy = cellMidY - b.yMm;
               final cellTop = dx * dx + dy * dy < b.radiusMm * b.radiusMm ? floorZ : topZ;
-              appendOutwardBoxZ(positions, indices, wx0, wy0, wx1, wy1, minZ, cellTop);
+              appendOutwardBoxZ(positions, indices, Box3Bounds(wx0, wy0, wx1, wy1, minZ, cellTop));
             }
           }
         }
@@ -1091,8 +1126,13 @@ class PanelCnc {
     return out;
   }
 
-  static function appendOutwardBoxZ(positions:Array<Float>, indices:Array<Int>, minX:Float, minY:Float,
-      maxX:Float, maxY:Float, minZ:Float, maxZ:Float):Void {
+  static function appendOutwardBoxZ(positions:Array<Float>, indices:Array<Int>, bounds:Box3Bounds):Void {
+    final minX = bounds.minX;
+    final minY = bounds.minY;
+    final maxX = bounds.maxX;
+    final maxY = bounds.maxY;
+    final minZ = bounds.minZ;
+    final maxZ = bounds.maxZ;
     if (maxX - minX <= 1e-9 || maxY - minY <= 1e-9 || maxZ - minZ <= 1e-9) return;
     final base = (positions.length / 3).toInt();
     final verts = [
@@ -1122,8 +1162,16 @@ class PanelCnc {
    * Append a watertight outward-CCW 24-segment collar forming rectangle `[x0, x1] x [y0, y1]` minus circular bore
    * `(cx, cy, radius)` over `[floorZ, topZ]`.
    */
-  static function appendBlindBoreCollar(positions:Array<Float>, indices:Array<Int>, x0:Float, y0:Float,
-      x1:Float, y1:Float, cx:Float, cy:Float, radius:Float, floorZ:Float, topZ:Float):Void {
+  static function appendBlindBoreCollar(positions:Array<Float>, indices:Array<Int>, collar:BlindBoreCollar):Void {
+    final x0 = collar.x0;
+    final y0 = collar.y0;
+    final x1 = collar.x1;
+    final y1 = collar.y1;
+    final cx = collar.cx;
+    final cy = collar.cy;
+    final radius = collar.radius;
+    final floorZ = collar.floorZ;
+    final topZ = collar.topZ;
     final segsPerEdge = 6;
     final total = segsPerEdge * 4;
     final bx:Array<Float> = [];

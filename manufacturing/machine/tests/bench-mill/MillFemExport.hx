@@ -42,7 +42,7 @@ class MillFemExport {
       final parent = ({final _p = std.fs.Path.of(path).parent();
       _p?.toString() ?? "";
       });
-      if (parent == path || parent.length == 0) throw "Run the FEM exporter inside the materia repository";
+      if (parent == path || parent.isEmpty()) throw "Run the FEM exporter inside the materia repository";
       path = parent;
     }
     return path;
@@ -144,9 +144,9 @@ class MillFemExport {
     if (!reader.succeeded()) throw "Cannot read loaded geometry-generation build identities";
     final mappings = reader.stdoutText();
     for (line in mappings.split("\n")) {
-      final start = line.indexOf("/");
-      if (start < 0) continue;
-      final path = line.substr(start);
+      final start = line.find("/");
+      if (start == null) continue;
+      final path = line.slice(start);
       if ((path.contains(".so") || path.contains(".hdll")) && !paths.contains(path)) paths.push(path);
     }
     final runtime = folder + "/provenance/runtime.json";

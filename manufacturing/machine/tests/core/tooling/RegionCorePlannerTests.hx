@@ -155,8 +155,12 @@ class RegionCorePlannerTests {
   static function packageEvidence(plan:CastingMoldPlan,
       process:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport):Void {
     final fabrication = materia.tooling.export.ToolingFabrication.plan(plan, SpecFixtures.fabrication(), process);
+    final fpCursor = std.text.TextCursor(fabrication.fingerprint);
+    for (_ in 0...12) {
+      if (fpCursor.advance() == null) break;
+    }
     final directory = std.fs.Files.workingDirectory().toString() + "/build/tooling/nonbox-core-"
-      + fabrication.fingerprint.substr(0, 12);
+      + fabrication.fingerprint.slice(fabrication.fingerprint.startIndex(), fpCursor.index());
     materia.machine.tooling.ToolingFiles.directory(directory);
     var checks = materia.machine.tooling.ToolingFabricationExport.write(plan, fabrication, directory);
     checks = checks.concat(materia.machine.tooling.ToolingProcessExport.write(plan,

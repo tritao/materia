@@ -682,7 +682,7 @@ class ScrewRecoveryTests {
     recoveryFault.update(emptySnapshot(), 0.01);
     recoveryFault.update(emptySnapshot(), 0.01);
     final fault = recoveryFault.report.fault;
-    check(fault != null && fault.indexOf("recovery:") == 0 && created == 1 && !recoveryFault.report.finished,
+    check(fault != null && fault.startsWith("recovery:") && created == 1 && !recoveryFault.report.finished,
       "A recovery fault stops the mission before a replacement starts");
     check(recoveryFault.report.attempts[0].disposition == RecoveryFailed,
       "The report distinguishes failed recovery from a rejected screw");

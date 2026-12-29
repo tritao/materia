@@ -237,7 +237,7 @@ class PrinterKlipperTests {
     final used = Map<String, Bool>();
     for (keys in config) {
       for (word in keys) {
-        final pin = word.startsWith("!") ? word.substr(1) : word;
+        final pin = word.startsWith("!") ? word.slice(word.indexAfter(word.startIndex())) : word;
         if (pin.startsWith("PIN_")) used.set(pin, true);
       }
     }
@@ -272,7 +272,7 @@ class PrinterKlipperTests {
       });
     check(written.length == 3, "the export writes three files");
     for (path in written) {
-      check(std.fs.Files.metadata(path).isOk() && std.fs.Files.readText(path).unwrap().length > 100,
+      check(std.fs.Files.metadata(path).isOk() && std.fs.Files.readText(path).unwrap().byteLength() > 100,
         'the export wrote $path');
     }
     final gcode = std.fs.Files.readText(directory + "/" + CoreXyPrinterExportFixture.BRACKET).unwrap();

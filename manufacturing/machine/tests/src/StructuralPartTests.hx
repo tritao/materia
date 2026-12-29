@@ -472,12 +472,12 @@ class StructuralPartTests {
     final clearWidth = config.rackWidth - 2 * frame.profile.size;
     final clearDepth = config.rackDepth - 2 * frame.profile.size;
     for (cut in frame.memberCuts()) {
-      if (cut.name.indexOf("front-rail-") == 0 || cut.name.indexOf("back-rail-") == 0) {
+      if (cut.name.startsWith("front-rail-") || cut.name.startsWith("back-rail-")) {
         near(cut.length,
           clearWidth,
           cut.name + " is trimmed to the post faces");
       }
-      else if (cut.name.indexOf("left-rail-") == 0 || cut.name.indexOf("right-rail-") == 0) {
+      else if (cut.name.startsWith("left-rail-") || cut.name.startsWith("right-rail-")) {
         near(cut.length,
           clearDepth,
           cut.name + " is trimmed to the post faces");
@@ -485,7 +485,7 @@ class StructuralPartTests {
     }
     var feet = 0;
     for (entry in rack.instances()) {
-      if (entry.id.indexOf("rack-01/feet/") == 0) {
+      if (entry.id.startsWith("rack-01/feet/")) {
         feet++;
         near(Math.abs(entry.pose.x),
           config.rackWidth / 2 - frame.profile.size / 2,

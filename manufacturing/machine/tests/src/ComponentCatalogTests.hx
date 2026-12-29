@@ -105,12 +105,12 @@ class ComponentCatalogTests {
       (_:ComponentValues) -> DeepGrooveBearing.metric("608"));
     // Numbers are keyed by their exact 64-bit pattern, so an angle never overflows or rounds into another one.
     final angleKey = materia.machine.component.ComponentNumberKey.encode(3);
-    check(angleType.key(ComponentValues()).contains('angle:${angleKey.length}:$angleKey'),
+    check(angleType.key(ComponentValues()).contains('angle:${angleKey.byteLength()}:$angleKey'),
       "angle keys are exact 64-bit values: " + angleType.key(ComponentValues()));
     final scalarType = ComponentType("test.scalar",
       [ComponentParameter("scalar", ComponentParameterType.Scalar, ComponentValue.Number(3))],
       (_:ComponentValues) -> DeepGrooveBearing.metric("608"));
-    check(scalarType.key(ComponentValues()).contains('scalar:${angleKey.length}:$angleKey'),
+    check(scalarType.key(ComponentValues()).contains('scalar:${angleKey.byteLength()}:$angleKey'),
       "scalar keys are exact 64-bit values: " + scalarType.key(ComponentValues()));
     final screwRecipe = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
     final steelScrew = screwRecipe.create(ComponentValues().setToken("propertyClass", "8.8"));
@@ -411,10 +411,10 @@ class ComponentCatalogTests {
   static function metadataComplete<T>(catalog:Catalog<T>):Void {
     for (designation in catalog.designations()) {
       final metadata = catalog.metadata(designation);
-      check(metadata.source != null && metadata.source.length > 0, 'catalog metadata source missing for $designation');
+      check(metadata.source != null && !metadata.source.isEmpty(), 'catalog metadata source missing for $designation');
       if (metadata.sources != null) {
         for (source in metadata.sources) {
-          check(source != null && source.length > 0,
+          check(source != null && !source.isEmpty(),
             'catalog metadata supplementary source missing for $designation');
         }
       }

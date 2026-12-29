@@ -336,7 +336,7 @@ class SheetRouterSizingChecks {
       var preloadRejected = false;
       final failures = inadequate.failures;
       for (failure in failures) {
-        if (failure.indexOf("preload:") == 0) preloadRejected = true;
+        if (failure.startsWith("preload:")) preloadRejected = true;
       }
       check(preloadRejected, "preload below reserved peak separating force is rejected");
       for (record in machine.describe().machine.transmissions) {

@@ -375,8 +375,7 @@ class InsertAnchorTests {
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported) == 1,
       "exact fill does not qualify unsupported geometric section measurements");
     final processDirectory = std.fs.Files.workingDirectory().toString() + "/build/tooling/anchor-process-"
-      + nativeProcess.sourceFingerprint.substr(0,
-      12);
+      + shortFingerprint(nativeProcess.sourceFingerprint);
     materia.machine.tooling.ToolingFiles.directory(processDirectory);
     final exportChecks = materia.machine.tooling.ToolingProcessExport.write(panelPlan,
       processSpec,
@@ -828,6 +827,14 @@ class InsertAnchorTests {
   }
 
   public static function main():Void run();
+
+  static function shortFingerprint(value:String):String {
+    final cursor = std.text.TextCursor(value);
+    for (_ in 0...12) {
+      if (cursor.advance() == null) break;
+    }
+    return value.slice(value.startIndex(), cursor.index());
+  }
 
   public static function run():Void {
     commonCastingThread();

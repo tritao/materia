@@ -87,11 +87,29 @@ class MachineAssemblyDocumentTests {
     if (JsonWire.encode(set.describeSet()) != JsonWire.encode(restored.describeSet())) {
       final before = set.encode();
       final after = restored.encode();
+      final beforeCursor = std.text.TextCursor(before);
+      final afterCursor = std.text.TextCursor(after);
       var offset = 0;
-      while (offset < before.length && offset < after.length && before.charAt(offset) == after.charAt(offset)) offset++;
-      throw "EOAT set changed after document round trip at " + offset + ": " + before.substr(offset,
-        150) + " versus " + after.substr(offset,
-        150);
+      while (true) {
+        final beforeAt = beforeCursor.index();
+        final afterAt = afterCursor.index();
+        final bc = beforeCursor.advance();
+        final ac = afterCursor.advance();
+        if (bc == null || ac == null || bc != ac) {
+          final beforeEnd = std.text.TextCursor(before.slice(beforeAt));
+          final afterEnd = std.text.TextCursor(after.slice(afterAt));
+          for (_ in 0...150) {
+            if (beforeEnd.advance() == null) break;
+          }
+          for (_ in 0...150) {
+            if (afterEnd.advance() == null) break;
+          }
+          throw "EOAT set changed after document round trip at " + offset + ": "
+            + before.slice(beforeAt).slice(before.slice(beforeAt).startIndex(), beforeEnd.index()) + " versus "
+            + after.slice(afterAt).slice(after.slice(afterAt).startIndex(), afterEnd.index());
+        }
+        offset++;
+      }
     }
     final originalLines = set.configuration("manual").billOfMaterials().lines();
     final restoredLines = restored.configuration("manual").billOfMaterials().lines();
