@@ -68,7 +68,7 @@ class MobileBaseProjectTests {
       final world = RobotWorld();
       final simulation = ApplicationSimulation(world);
       simulation.setBackend(backend);
-      check(simulation.rebuild(session.sensors, session.scene, session),
+      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         'mobile base builds on the $label backend: ${simulation.error}');
       final base = simulation.mobileBase();
       if (base == null) throw 'mobile base has no drive on the $label backend';
@@ -180,7 +180,7 @@ class MobileBaseProjectTests {
       session.openGeneratedProject(generated, null);
       final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);
-      check(simulation.rebuild(session.sensors, session.scene, session),
+      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         'mobile base cell builds on the $label backend: ${simulation.error}');
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw 'mobile base cell has no mission on the $label backend';
@@ -279,7 +279,8 @@ class MobileBaseProjectTests {
       "the mobile base cell mounts one lidar on the robot");
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session), 'mobile base cell builds: ${simulation.error}');
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      'mobile base cell builds: ${simulation.error}');
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "mobile base cell has no mission";
     check(mission.guard != null, "a mission with a lidar guards the base's motion");

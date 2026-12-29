@@ -27,7 +27,7 @@ class RequiredFasteningTests {
       }
       session.openGeneratedProject(generated, null);
       if (!simulation.rebuild(session.sensors,
-        session.scene, session)) {
+        session.scene, session.surfaces.simulation)) {
         throw 'Required fastening rebuild: ${simulation.error}';
       }
       final mission = materia.process.session.MissionSessionProvider.player(simulation);

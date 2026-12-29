@@ -290,7 +290,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 
   /** The HXON source of the open part as last accepted, to compare in checks only. */
   public function partSource():String {
-    final part = app.scene.part;
+    final part = app.scene.cad.part;
     if (part == null) throw "The open document is not a part";
     return part.current.source;
   }
@@ -456,7 +456,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     if (viewport == null) throw "The editor has no 3D view: open it with a host";
     final view:EditorPerspectiveViewport = viewport;
     if (view.cameraAnimating()) waitFor("the view to stop turning", _ -> !view.cameraAnimating(), 5.0);
-    final space = app.scene.sketchSpace();
+    final space = app.scene.cad.sketchSpace();
     if (space == null) throw "No sketch is open to click in";
     final node = require(MODEL_VIEW, AccessibilityRole.Image);
     final bounds = node.viewportBounds();

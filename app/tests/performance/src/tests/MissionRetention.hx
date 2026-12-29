@@ -153,7 +153,7 @@ import tests.HeadlessEditorProfile.Target;
       editor.workspace.setRoot(DockNode.Panel("mission"));
       step("mission-replaced", cycle);
       if (HeadlessEditorProfile.showsText(editor, "Selected step")) throw "Replacement mission kept old selection";
-      if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
+      if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation))
         throw "Mission fixture simulation failed: " + editor.simulation.error;
       step("mission-prepared", cycle);
       final player = materia.process.session.MissionSessionProvider.player(editor.simulation, "alpha");
@@ -205,7 +205,7 @@ import tests.HeadlessEditorProfile.Target;
       if (HeadlessEditorProfile.showsText(editor, "Mission complete")) throw "Reset mission kept completion status";
       editor.simulation.clear();
       editor.session.missions = [work("alpha", true)];
-      if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
+      if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation))
         throw "Mission failure fixture did not prepare: " + editor.simulation.error;
       final failing = materia.process.session.MissionSessionProvider.player(editor.simulation, "alpha");
       if (failing == null) throw "Mission failure fixture has no player";

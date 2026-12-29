@@ -173,7 +173,8 @@ class LaserSourceTests {
       MateriaProjectRunner.loadProject(manifest);
     };
     session.openGeneratedProject(generated, manifest);
-    if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
+    if (!simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation))
+      throw Present.of(simulation.error);
     final mission:MissionPlayer = Present.of(MissionSessionProvider.player(simulation));
     final host:SimulatedLaserProfiles = LaserProfileSessionProvider.host(simulation)
       ?? throw "Tracked mobile cell did not attach its rendered source";

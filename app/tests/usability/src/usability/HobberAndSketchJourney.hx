@@ -353,7 +353,7 @@ class HobberAndSketchJourney {
   /** Clicks the middle of the sheet's side that most faces the camera, from wherever the view is. */
   function clickSheetSide():Void {
     final camera = view().camera;
-    final feature = materia.cad.ui.CadFeatureEditing.selectedSheetFeature(editor.app.scene)
+    final feature = materia.cad.ui.CadFeatureEditing.selectedSheetFeature(editor.app.scene.cad)
       ?? throw "No sheet is selected";
     final graph = feature.sheet();
     final box = graph.evaluate(graph.folded()).bounds();

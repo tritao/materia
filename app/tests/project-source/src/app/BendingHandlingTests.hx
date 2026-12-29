@@ -39,7 +39,7 @@ class BendingHandlingTests {
     }
     project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(project.sensors, project.scene, project),
+    check(simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation),
       'Bending handling builds: ${simulation.error}');
     final mission = MissionSessionProvider.player(simulation);
     final stock = SheetStockSessionProvider.stock(simulation, "project:blank");

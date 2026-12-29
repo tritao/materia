@@ -155,7 +155,7 @@ class WireCamPlayerTests {
       document.dispose();
     }
     document.openGeneratedProject(generated, null);
-    check(simulation.rebuild(document.sensors, document.scene, document),
+    check(simulation.rebuild(document.sensors, document.scene, document.surfaces.simulation),
       name + " simulation rebuild: " + simulation.error);
     final player = WireCutSessionProvider.player(simulation);
     final engine = @:privateAccess simulation.simulation;
@@ -175,7 +175,7 @@ class WireCamPlayerTests {
       }
       if (player.failure != null) {
         final capture = Environment.variable("WIRE_STOCK_CAPTURE");
-        final loaded = WireCutJobCapability.of(document);
+        final loaded = WireCutJobCapability.of(document.surfaces.machine);
         if (capture != null && loaded != null) {
           @:privateAccess WireCutPlayerTests.captureStock(loaded, player,
             capture);

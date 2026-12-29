@@ -28,12 +28,12 @@ class WireVisualsTests {
   public static function run(_root:String):Void {
     checks = 0;
     final editor = EditorScene([]);
-    final scene = editor.runtimeContentScene();
+    final scene = editor.simulated.runtimeContentScene();
     final revision = editor.revision;
     final initial = scene.snapshot();
     final initialCount = initial.nodeCount();
     initial.dispose();
-    final view = WireVisuals(editor, ["first", "second"], [0.0004, 0.0005], 20, 100);
+    final view = WireVisuals(editor.simulated, ["first", "second"], [0.0004, 0.0005], 20, 100);
     final plant = WireSupplyPlant([
       WireThermalSpec("first", 10, 0, 1, 0.1),
       WireThermalSpec("second", 10, 0, 1, 0.1)
@@ -116,7 +116,7 @@ class WireVisualsTests {
 
   static function materialPieces():Void {
     final editor = EditorScene([]);
-    final scene = editor.runtimeContentScene();
+    final scene = editor.simulated.runtimeContentScene();
     final revision = editor.revision;
     final initial = scene.snapshot();
     final count = initial.nodeCount();
@@ -177,7 +177,7 @@ class WireVisualsTests {
     };
     final piece = WireStock(source, {position: [0.3, 0.2, 0.5], rotation: [0, 0, 0, 1]}, 0.001);
     final other = WireStock(source, {position: [0.6, 0.2, 0.5], rotation: [0, 0, 0, 1]}, 0.001);
-    final view = WireStockVisuals(editor);
+    final view = WireStockVisuals(editor.simulated);
     var pieceDisposed = false;
     try {
       piece.requestPreview();

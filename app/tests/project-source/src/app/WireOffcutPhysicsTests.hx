@@ -32,7 +32,7 @@ class WireOffcutPhysicsTests {
       moves:Array<CutMove>):Void {
     checks = 0;
     final editor = EditorScene([]);
-    final scene = editor.runtimeContentScene();
+    final scene = editor.simulated.runtimeContentScene();
     final world = MujocoSimWorld.create(scene, {timestep: 0.01, gravity: [0, 0, -9.81]});
     final session = SimSession(scene, world.nativeHandle());
     final cutting = WireCuttingStock(loaded, configuration, [pose], 0.001, 0);
@@ -43,7 +43,7 @@ class WireOffcutPhysicsTests {
       origin.rotation[1], origin.rotation[2], origin.rotation[3]),
       0, Int64.ofInt(123));
     final physics = WireOffcutPhysics(cutting, session, [{id: "project:" + source.occurrence, object: root}]);
-    final visuals = WireStockVisuals(editor);
+    final visuals = WireStockVisuals(editor.simulated);
     try {
       final identity = session.objectBody(root);
       final clock = session.simulationTime();
@@ -246,7 +246,7 @@ class WireOffcutPhysicsTests {
       sweeps:Array<WireSweep>,
       released:(WireCuttingStock, WireOffcutPhysics, SimSession, Float) -> Void):Void {
     final editor = EditorScene([]);
-    final scene = editor.runtimeContentScene();
+    final scene = editor.simulated.runtimeContentScene();
     final world = MujocoSimWorld.create(scene, {timestep: 0.01, gravity: [0, 0, -9.81]});
     final session = SimSession(scene, world.nativeHandle());
     final cutting = WireCuttingStock(loaded, configuration, [pose], 0.001, 0);

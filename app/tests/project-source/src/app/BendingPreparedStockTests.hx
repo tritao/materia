@@ -31,13 +31,13 @@ class BendingPreparedStockTests {
     try {
       project.openGeneratedProject(generated, null);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
-      final job = SimulationBuildJob(simulation, project.sensors, project.scene, project);
+      final job = SimulationBuildJob(simulation, project.sensors, project.scene.simulated, project.surfaces.simulation);
       while (!job.isFinished()) Clock.sleep(0.005);
       prepared = job.take();
       final stock = SheetStockSessionProvider.stock(prepared, "project:blank");
       if (stock == null) throw "Background preparation did not build the physical stock";
       final rootObject = stock.sheet.root;
-      simulation.installPrepared(prepared, project.scene);
+      simulation.installPrepared(prepared, project.scene.simulated);
       if (SheetStockSessionProvider.stock(simulation, stock.id) != stock)
         throw "Installing the background scene must retain its physical stock";
       if (SheetStockSessionProvider.stock(prepared, stock.id) != null)

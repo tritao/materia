@@ -58,7 +58,8 @@ class BendingRegripTests {
     }
     project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    if (!simulation.rebuild(project.sensors, project.scene, project)) throw 'Regrip cell builds: ${simulation.error}';
+    if (!simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation))
+      throw 'Regrip cell builds: ${simulation.error}';
     final mission = MissionSessionProvider.player(simulation);
     final stock = SheetStockSessionProvider.stock(simulation, "project:" + bend.stock);
     final active = simulation.activeSession();

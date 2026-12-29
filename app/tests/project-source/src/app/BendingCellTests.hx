@@ -56,7 +56,7 @@ class BendingCellTests {
     try {
       project.openGeneratedProject(generated, null);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
-      if (!simulation.rebuild(project.sensors, project.scene, project))
+      if (!simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation))
         throw 'Bending cell builds: ${simulation.error}';
       final mission = MissionSessionProvider.player(simulation);
       final stock = SheetStockSessionProvider.stock(simulation, "project:blank");

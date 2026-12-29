@@ -220,7 +220,7 @@ class MachineTendingInterfaceTests {
       simulation.dispose();
       session.dispose();
     }
-    check(simulation.rebuild(session.sensors, session.scene, session),
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       "tending cell builds two runtimes: " + simulation.error);
     final ids = simulation.simulatedRobotIds();
     check(ids.length == 2, "tending cell has two simulated robots");
@@ -448,7 +448,7 @@ class MachineTendingInterfaceTests {
       simulation.dispose();
       session.dispose();
     }
-    check(simulation.rebuild(session.sensors, session.scene, session),
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       "physical-gripper fixture builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final blank = simulation.environmentObject("project:arm/workpiece");
@@ -796,7 +796,7 @@ class MachineTendingInterfaceTests {
       session.dispose();
     }
     check(simulation.rebuild(session.sensors,
-      session.scene, session), "tending CNC cell builds: " + simulation.error);
+      session.scene, session.surfaces.simulation), "tending CNC cell builds: " + simulation.error);
     final player = CncSessionProvider.player(simulation);
     final signals = simulation.signalBus();
     if (player == null || signals == null) throw "Tending CNC cell lost its interface runtime";

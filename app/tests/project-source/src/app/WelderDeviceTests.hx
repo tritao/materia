@@ -140,7 +140,7 @@ class WelderDeviceTests {
     var failure:Null<String> = null;
     try {
       if (!simulation.rebuild(session.sensors,
-        session.scene, session)) {
+        session.scene, session.surfaces.simulation)) {
         throw "Virtual welding cell failed: " + simulation.error;
       }
       final mission = materia.process.session.MissionSessionProvider.player(simulation);

@@ -164,7 +164,7 @@ class WireCutConfigurationTests {
     final document = ProjectDocumentSession(false);
     defer document.dispose();
     document.openGeneratedProject(generated, null);
-    final resolved = WireCutJobCapability.of(document);
+    final resolved = WireCutJobCapability.of(document.surfaces.machine);
     if (resolved == null) throw "Document lost its resolved wire job";
     check(resolved.stockSources.length == 1 && resolved.stockSources[0].occurrence == "foam",
       "wire stock occurrence survives document installation");

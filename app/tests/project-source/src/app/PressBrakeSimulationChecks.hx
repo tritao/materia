@@ -115,7 +115,7 @@ class PressBrakeSimulationChecks {
     }
     session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session),
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       'controlled press builds: ${simulation.error}');
     final player = PressBrakeSessionProvider.player(simulation);
     if (player == null) throw "Controlled press lost its controller";

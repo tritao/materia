@@ -116,15 +116,16 @@ class WireCutPlayerTests {
     final generated = ProjectArtifactLoader().load(SceneArtifact.encode(data));
     final document = ProjectDocumentSession(false);
     document.openGeneratedProject(generated, null);
-    check(WireCutJobCapability.of(document) != null, "wire job survives artifact loading and document installation");
-    final loaded = WireCutJobCapability.of(document);
+    check(WireCutJobCapability.of(document.surfaces.machine) != null,
+      "wire job survives artifact loading and document installation");
+    final loaded = WireCutJobCapability.of(document.surfaces.machine);
     if (loaded == null) throw "Document lost its resolved wire job";
     final target = loaded.target;
     check(target != null && target.positions.length > 0 && loaded.stockSources.length == 1
       && loaded.stockSources[0].mesh.indices.length > 0,
       "wire stock and reference geometry survive artifact preparation");
     check(document.scene.object("project:wire-target") == null, "the reference target is not a physical occurrence");
-    final envelope = WireCutEnvironment(job, ProjectWireCutSource(document));
+    final envelope = WireCutEnvironment(job, ProjectWireCutSource(document.surfaces.simulation));
     check(Math.abs(envelope.stock.bottom - FoamCutterFixture.TABLE_TOP / 1000) < 1e-9,
       "the foam mesh rests on the table top");
     final tables = [for (fixture in envelope.stock.fixtures) if (fixture.name.startsWith("table:")) fixture];
@@ -141,16 +142,18 @@ class WireCutPlayerTests {
       simulation.dispose();
       document.dispose();
     }
-    check(simulation.rebuild(document.sensors, document.scene, document), "wire rebuild: " + simulation.error);
+    check(simulation.rebuild(document.sensors, document.scene, document.surfaces.simulation),
+      "wire rebuild: " + simulation.error);
     final player = WireCutSessionProvider.player(simulation);
     if (player == null) throw "Wire player was not installed";
     check(CncSessionProvider.toolpath(simulation) == player, "the program panel sees the wire player");
     final monitored = @:privateAccess player.robot;
     final engine = @:privateAccess simulation.simulation;
     if (engine == null) throw "Wire native simulation disappeared";
-    final placed = SimulationAssemblyParts(engine, [monitored], [], ProjectSessionBuildContext(document));
+    final placed = SimulationAssemblyParts(engine, [monitored], [],
+      ProjectSessionBuildContext(document.surfaces.simulation));
     final observer = WireGuideObserver(job, player.configuration.geometry, monitored, engine,
-      ProjectWireCutSource(document));
+      ProjectWireCutSource(document.surfaces.simulation));
     final captured = engine.capturePresentation();
     final capturedGuides = observer.presentation(captured);
     final firstSample = observer.sample(engine.simulationTime());
@@ -333,7 +336,8 @@ class WireCutPlayerTests {
     final badGuide = SceneWireCuttingCodec.decode(SceneWireCuttingCodec.encode(job));
     badGuide.wires[0].left.mount.occurrence = "combRight";
     var badRefused = false;
-    try WireGuideObserver(badGuide, player.configuration.geometry, monitored, engine, ProjectWireCutSource(document))
+    try WireGuideObserver(badGuide, player.configuration.geometry, monitored, engine,
+      ProjectWireCutSource(document.surfaces.simulation))
     catch (_:Exception) badRefused = true;
     check(badRefused, "a physical guide bound to the wrong tower refuses before cutting");
     var clockRefused = false;
@@ -359,7 +363,8 @@ class WireCutPlayerTests {
 
     final native = @:privateAccess simulation.simulation;
     if (native == null) throw "Wire simulation disappeared";
-    final parts = SimulationAssemblyParts(native, [built], [], ProjectSessionBuildContext(document));
+    final parts = SimulationAssemblyParts(native, [built], [],
+      ProjectSessionBuildContext(document.surfaces.simulation));
     final guides = player.configuration.geometry.base.guides(expected);
     for (side in ["Left", "Right"]) {
       final id = "project:comb" + side;
@@ -420,14 +425,14 @@ class WireCutPlayerTests {
     var refused = false;
     try player.setSpeedOverride(0.5) catch (_:Exception) refused = true;
     check(refused, "fixed-clock certification refuses unchecked speed overrides");
-    final current = WireCutJobCapability.of(document);
+    final current = WireCutJobCapability.of(document.surfaces.machine);
     if (current == null) throw "Document lost wire job";
     final base = player.configuration.geometry.base;
     final at = (0.200 - base.left.x0) * 1000;
     current.specification.program.source = 'G21 G90\nG0 X$at Y50 Z$at A50\nM2\n';
     current.specification.tolerance = job.tolerance * 20;
     current.specification.supply.settlingSeconds = job.supply.settlingSeconds + 10;
-    check(!simulation.rebuild(document.sensors, document.scene, document),
+    check(!simulation.rebuild(document.sensors, document.scene, document.surfaces.simulation),
       "cold rapid into stock must refuse wire rebuild");
     check(WireCutSessionProvider.player(simulation) == player,
       "a refused candidate preserves the previous live session");
@@ -451,7 +456,7 @@ class WireCutPlayerTests {
       && !(@:privateAccess document.scene.ownedRuntimeGeometry.exists("project:foam"))
       && document.scene.runtimeNodesForSource("project:foam").length == 0,
       "reset removes material chunks and restores the authored source geometry");
-    final resetGraph = document.scene.runtimeContentScene().snapshot();
+    final resetGraph = document.scene.simulated.runtimeContentScene().snapshot();
     for (node in displayedStock) {
       check(resetGraph.findNode(node) == null
         && (@:privateAccess document.scene.bridge.idForNode(node)) == null,
@@ -538,7 +543,7 @@ class WireCutPlayerTests {
     final ids = player.wireVisuals.nodeIds();
     check(ids.length == player.configuration.geometry.wires.length,
       "owner capture publishes every installed wire display");
-    final graph = document.scene.runtimeContentScene().snapshot();
+    final graph = document.scene.simulated.runtimeContentScene().snapshot();
     for (id in ids) {
       final node = graph.findNode(id);
       check(node != null && node.visible() && node.bounds().valid,

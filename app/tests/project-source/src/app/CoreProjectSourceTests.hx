@@ -362,7 +362,7 @@ class CoreProjectSourceTests {
     });
     check(machineSession.sensors.robotModels().length == 0,
       "generated assembly starts without an unrelated sensor robot");
-    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession.surfaces.simulation),
       "generated assembly builds in the shared simulation: " + machineSimulation.error);
     final machineAssemblyId = machineDefinition.id;
     check(machineSimulation.simulatedRobotIds().length == 1
@@ -379,13 +379,13 @@ class CoreProjectSourceTests {
     check(massEdit.isApplied(), "generated part mass edit applies: " + massEdit);
     check(machineSimulation.pending(machineSession.sensors, machineSession.scene),
       "generated part mass requires a physics rebuild");
-    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession.surfaces.simulation),
       "material mass change rebuilds: " + machineSimulation.error);
     check(machineSession.setAssemblyJointCoordinate("coupling", 0.2)
       && machineSimulation.pending(machineSession.sensors,
       machineSession.scene),
       "assembly joint placement requires a physics rebuild");
-    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession.surfaces.simulation),
       "updated assembly placement rebuilds: " + machineSimulation.error);
     machineSimulation.step();
     final runningFrame = machineSimulation.capturePresentationSnapshot();
@@ -399,7 +399,8 @@ class CoreProjectSourceTests {
     final applied = machineSimulation.appliedRevision;
     machineScene.physical.parts[0].volume = -1;
     check(!machineSimulation.rebuild(machineSession.sensors, machineSession.scene,
-      machineSession) && machineSimulation.appliedRevision == applied && machineSimulation.isRunning(),
+      machineSession.surfaces.simulation) && machineSimulation.appliedRevision == applied
+      && machineSimulation.isRunning(),
       "failed assembly bridge preserves the running simulation");
     machineScene.physical.parts[0].volume = Math.abs(machineScene.physical.parts[0].volume);
     // A moving joint, so its copy is a real closure: a fixed one inside one rigid body is redundant and dropped.
@@ -417,7 +418,8 @@ class CoreProjectSourceTests {
       limits: edge.limits,
       defaultValue: edge.defaultValue
     });
-    final closureRebuilt = machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession);
+    final closureRebuilt = machineSimulation.rebuild(machineSession.sensors, machineSession.scene,
+      machineSession.surfaces.simulation);
     check(!closureRebuilt && machineSimulation.error != null && machineSimulation.error.contains("closures")
       && machineSimulation.isRunning(),
       'unsupported closure reports a simulation diagnostic (rebuilt $closureRebuilt, running ${machineSimulation.isRunning()}, '
@@ -425,7 +427,7 @@ class CoreProjectSourceTests {
     machineDefinition.joints.pop();
     machineSimulation.stop();
     machineSimulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession.surfaces.simulation),
       "MachineKit assembly rebuilds on MuJoCo: " + machineSimulation.error);
     machineSimulation.step();
     final restBefore = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
@@ -483,7 +485,7 @@ class CoreProjectSourceTests {
     machineSession.scene.setPositionXY(probeId, dropX, dropY);
     Present.of(probe).z = dropTop + 0.5;
     Present.of(probe).dynamicBody = true;
-    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession.surfaces.simulation),
       "MachineKit assembly rebuilds with a falling box: " + machineSimulation.error);
     for (_ in 0...200) machineSimulation.step();
     final onPose = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
@@ -491,7 +493,7 @@ class CoreProjectSourceTests {
     final targetObject = machineSession.scene.object(target.id);
     check(targetObject != null, "target MachineKit part remains in the scene");
     Present.of(targetObject).collisionEnabled = false;
-    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
+    check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession.surfaces.simulation),
       "MachineKit assembly rebuilds with one part collision disabled: " + machineSimulation.error);
     for (_ in 0...200) machineSimulation.step();
     final offPose = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id

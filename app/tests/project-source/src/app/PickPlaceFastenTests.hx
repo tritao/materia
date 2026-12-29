@@ -89,7 +89,7 @@ import materia.robot.world.RobotWorld;
         try {
           session.openGeneratedProject(generated, null);
           if (!simulation.rebuild(session.sensors,
-            session.scene, session)) {
+            session.scene, session.surfaces.simulation)) {
             throw 'Assembly cell rebuild: ${simulation.error}';
           }
           final handling = materia.process.session.MissionSessionProvider.player(simulation, "handlingController");
@@ -347,7 +347,8 @@ import materia.robot.world.RobotWorld;
       session.dispose();
     }
     session.openGeneratedProject(generated, null);
-    if (!simulation.rebuild(session.sensors, session.scene, session)) throw 'Unload rebuild: ${simulation.error}';
+    if (!simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation))
+      throw 'Unload rebuild: ${simulation.error}';
     final mission = materia.process.session.MissionSessionProvider.player(simulation, "handlingController");
     final clock = simulation.activeSession();
     if (mission == null || clock == null) throw "Unload diagnostic lost its controller";
@@ -441,7 +442,7 @@ import materia.robot.world.RobotWorld;
     }
     session.openGeneratedProject(generated, null);
     if (!simulation.rebuild(session.sensors,
-      session.scene, session)) {
+      session.scene, session.surfaces.simulation)) {
       throw 'Housing recovery rebuild: ${simulation.error}';
     }
     final handling = materia.process.session.MissionSessionProvider.player(simulation, "handlingController");

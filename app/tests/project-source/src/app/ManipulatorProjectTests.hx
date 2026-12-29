@@ -169,7 +169,8 @@ class ManipulatorProjectTests {
       final world = RobotWorld();
       final simulation = ApplicationSimulation(world);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
-      check(simulation.rebuild(session.sensors, session.scene, session), "cobot builds: " + simulation.error);
+      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+        "cobot builds: " + simulation.error);
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "The cobot preview has no looping mission";
       final indexes:Array<Int> = [];
@@ -260,7 +261,8 @@ class ManipulatorProjectTests {
     session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
-      check(simulation.rebuild(session.sensors, session.scene, session), "gantry picker builds: " + simulation.error);
+      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+        "gantry picker builds: " + simulation.error);
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "gantry picker has no mission";
       final handlingChannel = singleHandlingChannel(mission);
@@ -763,7 +765,7 @@ class ManipulatorProjectTests {
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session),
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       "scene-clearance fixture builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "Scene-clearance fixture needs its joint mission";
@@ -843,7 +845,7 @@ class ManipulatorProjectTests {
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session),
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       "held-clearance fixture builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final object = simulation.environmentObject("held-clearance-probe");
@@ -949,7 +951,7 @@ class ManipulatorProjectTests {
     checkFreeParts(definition, generated.physical);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session),
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       "robot arm builds in the shared simulation: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "the robot arm has no mission";
@@ -1071,7 +1073,8 @@ class ManipulatorProjectTests {
         simulation.clear();
         session.dispose();
       }
-      check(simulation.rebuild(session.sensors, session.scene, session), "track arm builds: " + simulation.error);
+      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+        "track arm builds: " + simulation.error);
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Track arm has no mission";
       final handlingChannel = singleHandlingChannel(mission);

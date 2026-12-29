@@ -368,7 +368,7 @@ private typedef InputProbe = {
       if (!shows("Create sketch")) throw "The inspector does not offer a sketch for the new part";
       editor.commands.execute("scene.create-sketch");
       submit(editor, frame, frames, "create-sketch", cycle);
-      if (!editor.scene.hasActiveSketchEdit()) throw "The sketch edit did not start";
+      if (!editor.scene.cad.hasActiveSketchEdit()) throw "The sketch edit did not start";
       if (!shows("Add rectangle"))
         throw "The inspector does not show the sketch tools of the edit that started";
       editor.commands.execute("scene.cancel-sketch");
@@ -1003,9 +1003,9 @@ private typedef InputProbe = {
       frames:Array<String>,
       actions:Array<String>):Void {
     var started = std.time.Clock.unixTime();
-    editor.scene.createBracket();
+    editor.scene.cad.createBracket();
     final bracketId = editor.scene.selectedId;
-    for (cycle in 0...cycles) editor.scene.setBracketWallThickness(bracketId, 0.003 + (cycle % 7) * 0.0001);
+    for (cycle in 0...cycles) editor.scene.cad.setBracketWallThickness(bracketId, 0.003 + (cycle % 7) * 0.0001);
     action(actions, "cad-parameter-edits", 0);
     submit(editor, frame, frames, "architecture:cad-parameter-edits", 0);
     final cadSeconds = std.time.Clock.unixTime() - started;
@@ -1173,19 +1173,19 @@ private typedef InputProbe = {
     candidate.dispose();
     action(actions, "undo-1000-edits", 0);
 
-    editor.sensors.model.collisionApproximation = CollisionApproximation.None;
+    editor.session.sensors.model.collisionApproximation = CollisionApproximation.None;
     for (index in 1...500) {
-      final link = editor.sensors.model.addLink(materia.robot.model.Link("Profile link " + index,
+      final link = editor.session.sensors.model.addLink(materia.robot.model.Link("Profile link " + index,
         "profile/link-" + index));
       final joint = materia.robot.model.Joint("Profile joint " + index,
         materia.robot.model.JointType.Fixed,
-        editor.sensors.model.links[index - 1],
+        editor.session.sensors.model.links[index - 1],
         link,
         "profile/joint-" + index);
       joint.childFramePosition = [0.1, 0.0, 0.0];
-      editor.sensors.model.addJoint(joint);
+      editor.session.sensors.model.addJoint(joint);
     }
-    if (!editor.simulation.rebuild(editor.sensors,
+    if (!editor.simulation.rebuild(editor.session.sensors,
       editor.scene)) {
       throw "500-link simulation profile could not build: " + editor.simulation.error;
     }

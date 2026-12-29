@@ -168,7 +168,8 @@ private class OverheadArmSceneFixture extends Gantry {
         simulation.clear();
         session.dispose();
       }
-      check(simulation.rebuild(session.sensors, session.scene, session), "Overhead arm builds: " + simulation.error);
+      check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+        "Overhead arm builds: " + simulation.error);
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Overhead arm has no mission";
       final channel = ProjectSourceTestSupport.singleHandlingChannel(mission);

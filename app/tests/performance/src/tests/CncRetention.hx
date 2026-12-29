@@ -85,7 +85,7 @@ import tests.HeadlessEditorProfile.Target;
       metresPerUnit: 1,
       physical: physical
     });
-    _ = editor.session.attachCapability(CncJobCapability.KIND, CncJobCapability({
+    _ = editor.session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability({
       source: "G21 G90\n" + [for (index in 0...32) 'G53 G0 X${index % 2}\nG4 P0.01'].join("\n") + "\nM2",
       axes: ["x", "y", "z"], spindle: "z", channelScope: "fixture", workOffset: [0, 0, 0],
       tools: [], loop: false, stocks: [], stockSources: [], kinematicPreview: true
@@ -148,14 +148,14 @@ import tests.HeadlessEditorProfile.Target;
         select(2);
         step("cnc-select", cycle);
         if (CncWorkbench.panelFor(editor).selectedLine != 3) throw "CNC preview selection did not change";
-        final job = CncJobCapability.of(editor.session);
+        final job = CncJobCapability.of(editor.session.surfaces.machine);
         if (job == null) throw "Missing CNC fixture job";
         HeadlessEditorProfile.beginActionCensus("cnc-source");
         job.source = "; replacement\n" + job.source;
         step("cnc-source", cycle);
         if (CncWorkbench.panelFor(editor).selectedLine != 0 || text("    1  ; replacement") == null)
           throw "CNC source replacement kept old rows or selection";
-        if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
+        if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation))
           throw "CNC simulation failed: " + editor.simulation.error;
         step("cnc-prepared", cycle);
         final player = CncSessionProvider.toolpath(editor.simulation);
@@ -214,7 +214,7 @@ import tests.HeadlessEditorProfile.Target;
         editor.simulation.reset();
         step("cnc-reset", cycle);
         editor.simulation.clear();
-        _ = editor.session.detachCapabilitiesOfKind(CncJobCapability.KIND);
+        _ = editor.session.surfaces.contributors.detachCapabilitiesOfKind(CncJobCapability.KIND);
         step("cnc-cleared", cycle);
         if (text("This project has no machining or print program.") == null) throw "Cleared CNC kept old source";
       }

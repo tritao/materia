@@ -36,7 +36,7 @@ class BendingCellServoTests {
     }
     project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    if (!simulation.rebuild(project.sensors, project.scene, project))
+    if (!simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation))
       throw 'Servo replay builds: ${simulation.error}';
     final mission = MissionSessionProvider.player(simulation);
     if (mission == null) throw "Servo replay lost its robot";

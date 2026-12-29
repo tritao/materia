@@ -60,7 +60,7 @@ import tests.HeadlessEditorProfile.Target;
       return found;
     }
     function unit(id:String):String {
-      for (axis in MachineControlModel.axes(editor.session)) {
+      for (axis in MachineControlModel.axes(editor.session.surfaces.machine)) {
         if (axis.id == id) return axis.unit;
       }
       throw "Missing machine axis " + id;
@@ -83,7 +83,7 @@ import tests.HeadlessEditorProfile.Target;
       return found;
     }
     function position(id:String):Float {
-      for (axis in MachineControlModel.axes(editor.session)) {
+      for (axis in MachineControlModel.axes(editor.session.surfaces.machine)) {
         if (axis.id == id) return axis.value;
       }
       throw "Missing machine axis " + id;

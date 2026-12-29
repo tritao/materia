@@ -19,7 +19,7 @@ class KinematicCubeAcceptanceTests {
     final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.cube());
     final project = ProjectDocumentSession(false);
     project.openGeneratedProject(generated, null);
-    final preview = ProjectKinematicPreview(project, project.scene, 0.01, 0.00005);
+    final preview = ProjectKinematicPreview(project.surfaces.simulation, project.scene.simulated, 0.01, 0.00005);
     defer {
       preview.dispose();
       project.dispose();
@@ -47,7 +47,7 @@ class KinematicCubeAcceptanceTests {
       throw 'Kinematic cube did not complete: ${preview.cursor.status()}';
     final replaySeconds = std.time.Clock.unixTime() - started;
     final stock = preview.stock;
-    final job = PrintJobCapability.of(project);
+    final job = PrintJobCapability.of(project.surfaces.machine);
     if (stock == null || job == null) throw "Kinematic cube has no material/job";
     final measured = PrinterProjectTests.checkPrintedCubeGeometry(stock, job, 20.0, false, true);
     final beforeMesh = std.time.Clock.unixTime();

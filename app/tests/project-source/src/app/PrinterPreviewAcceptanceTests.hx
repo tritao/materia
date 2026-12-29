@@ -178,7 +178,7 @@ class PrinterPreviewAcceptanceTests {
 
   /** The editor registers the printer's commands again for other documents: the new ones end a mirror the old ones began. */
   static function checkMirrorOutlivesCommands(editor:EditorApp):Void {
-    final job = PrintJobCapability.of(editor.session);
+    final job = PrintJobCapability.of(editor.session.surfaces.machine);
     if (job == null) throw "the printer project has no print to mirror";
     final axis = job.axes[0];
     function at():Null<Float> {

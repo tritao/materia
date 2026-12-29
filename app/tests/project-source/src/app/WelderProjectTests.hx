@@ -366,7 +366,8 @@ class WelderProjectTests {
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(backend ?? ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      "the welding cell builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation),
       welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation),
       beads = materia.process.session.MissionSessionProvider.beads(simulation);
@@ -594,7 +595,8 @@ class WelderProjectTests {
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
+      "the welding cell builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation);
     final beads = materia.process.session.MissionSessionProvider.beads(simulation);
@@ -633,7 +635,7 @@ class WelderProjectTests {
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(backend);
-    check(simulation.rebuild(session.sensors, session.scene, session),
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       "the welding cell builds in the simulation: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation);

@@ -811,7 +811,7 @@ class MachineTendingProjectTests {
       check(installedCameras != null, "Background installation transfers the live cameras");
       check(@:privateAccess installedCameras.host == simulation,
         "Installed cameras read live poses from the receiving application");
-      check(@:privateAccess installedCameras.scene == editor.scene,
+      check(@:privateAccess installedCameras.scene == editor.scene.simulated,
         "Installed cameras render the receiving editor scene");
       check(simulation.fluidSupplyIds().length > 0, "Background installation transfers the physical fluid supplies");
       deadline = std.time.Clock.unixTime() + 15.0;
@@ -953,7 +953,7 @@ class MachineTendingProjectTests {
     final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     final buildStarted = std.time.Clock.unixTime();
-    if (!simulation.rebuild(session.sensors, session.scene, session)) {
+    if (!simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation)) {
       final error = simulation.error;
       session.dispose();
       throw 'The playable tending cell does not build: $error';

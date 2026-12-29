@@ -157,7 +157,7 @@ class PressBrakeProjectTests {
     session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors,
-      session.scene, session), 'press simulation builds: ${simulation.error}');
+      session.scene, session.surfaces.simulation), 'press simulation builds: ${simulation.error}');
     final player = materia.machine.process.program.MachineDigitalProgramSessionProvider.player(simulation);
     if (player == null) throw "Press simulation lost its timed hydraulic program";
     final robot:AssemblyRobot = @:privateAccess player.robot;
@@ -321,7 +321,7 @@ class PressBrakeProjectTests {
     }
     project.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(project.sensors, project.scene, project),
+    check(simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation),
       'Physical stock builds: ${simulation.error}');
     final stock = SheetStockSessionProvider.stock(simulation, "project:blank");
     if (stock == null) throw "The generated stock lost its physical sheet adapter";
@@ -344,7 +344,7 @@ class PressBrakeProjectTests {
     final carriers = Map<String, materia.process.session.SimulationAssemblyParts.SimulationPartCarrier>();
     carriers.set(stock.id, SheetStockCarrier(active, stock));
     final resolver = SimulationAssemblyParts(active, [], [{id: stock.id, object: rootObject}],
-      ProjectSessionBuildContext(project), carriers);
+      ProjectSessionBuildContext(project.surfaces.simulation), carriers);
     final part = resolver.get(stock.id);
     final initialPieces = part.pieces;
     for (_ in 0...300) simulation.step();
@@ -425,7 +425,7 @@ class PressBrakeProjectTests {
     }
     session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session),
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       'Bending controller probe builds both native runtimes: ${simulation.error}');
     check(simulation.simulatedRobotIds().length == 2 && PressBrakeSessionProvider.player(simulation) != null,
       "The press and robot run independently with the measured press controller");

@@ -28,7 +28,7 @@ class WireCuttingProjectTests {
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(session.sensors, session.scene, session),
+    check(simulation.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       "the foam cutter builds in the shared simulation: " + simulation.error);
     simulation.step();
     simulation.dispose();
