@@ -1,6 +1,24 @@
 entry = "MachineKitSmoke"
-sources = ["src/AssemblyIntegrityTests.hx", "src/MachineKitSmoke.hx", "src/MachineKitReferenceTests.hx", "src/BomDocumentTests.hx", "src/BomExampleTests.hx", "src/PartNumberKeyTests.hx", "src/ProcurementTests.hx"]
-sourceRoots = ["src", "laser", "mobile-welder-stations", "mobile-welder/src", "mounting/src", "station-views", "tooling/src", "weld-probes", "weld-stations"]
+sourceRoots = [
+  "src",
+  "laser",
+  "mobile-welder-stations",
+  "mobile-welder/src",
+  "mounting/src",
+  "station-views",
+  "tooling/src",
+  "weld-probes",
+  "weld-stations",
+]
+sources = [
+  "src/AssemblyIntegrityTests.hx",
+  "src/MachineKitSmoke.hx",
+  "src/MachineKitReferenceTests.hx",
+  "src/BomDocumentTests.hx",
+  "src/BomExampleTests.hx",
+  "src/PartNumberKeyTests.hx",
+  "src/ProcurementTests.hx",
+]
 dependencies = [
   "cadbridge",
   "cadkit",
@@ -33,10 +51,11 @@ dependencies = [
   "machinekit-press-brake-testing",
   "machinekit-pressbrake",
   "machinekit-printing",
-  "machinekit-process",
   "machinekit-process-assembly",
+  "machinekit-process-cnc",
   "machinekit-process-pressbrake",
   "machinekit-process-screwdriving",
+  "machinekit-process-session",
   "machinekit-robot",
   "machinekit-robotics",
   "machinekit-routing",
@@ -64,8 +83,6 @@ dependencies = [
 name = "machinekit-tests"
 
 [lint]
-# Shares src/, mounting/src/ and tooling/src/ with machinekit-core-tests (haxeon.core.toml),
-# so unused-dependencies attributes those shared test files' imports to machinekit-core-tests.
 allowUnusedDependencies = [
   "cadkit.sheetmetal",
   "camkit",
@@ -94,10 +111,11 @@ allowUnusedDependencies = [
   "machinekit-press-brake-testing",
   "machinekit-pressbrake",
   "machinekit-printing",
-  "machinekit-process",
   "machinekit-process-assembly",
+  "machinekit-process-cnc",
   "machinekit-process-pressbrake",
   "machinekit-process-screwdriving",
+  "machinekit-process-session",
   "machinekit-routing",
   "machinekit-screwdriving",
   "machinekit-sheet-router-testing",

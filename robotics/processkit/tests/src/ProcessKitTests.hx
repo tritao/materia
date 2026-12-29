@@ -54,6 +54,11 @@ class ProcessKitTests {
         pauseOverride();
       }
     },
+      {name: "RegripLifecycleChecks", run: RegripLifecycleChecks.run},
+      {
+        name: "CellSignalsChecks",
+        run: CellSignalsChecks.run
+      },
       {name: "WelderProcessTests", run: WelderProcessTests.run},
       {name: "WeldPlanningTests", run: WeldPlanningTests.run},
       {

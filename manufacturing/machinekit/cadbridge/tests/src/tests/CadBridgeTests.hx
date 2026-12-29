@@ -9,7 +9,8 @@ class CadBridgeTests {
     final everything = Shards.run([
       {name: "CadBridgeCore", run: runCore},
       {name: "CellCollisionTests", run: CellCollisionTests.main},
-      {name: "BeltResonanceTests", run: BeltResonanceTests.run}
+      {name: "BeltResonanceTests", run: BeltResonanceTests.run},
+      {name: "BendRunnerTests", run: BendRunnerTests.run}
     ]);
     if (everything) println('CadBridge tests passed (${CadBridgeTestSupport.assertions} assertions)');
   }

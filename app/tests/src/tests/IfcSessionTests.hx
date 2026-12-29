@@ -1,5 +1,6 @@
 package tests;
 
+import app.core.testing.UiQuery;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.core.project.FileDocumentOpener;
 import app.core.project.FileDocumentOpener.FileOpenContext;
@@ -25,7 +26,6 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
-import materialkit.MaterialLibrary;
 import std.fs.Files;
 import std.fs.TempDir;
 
@@ -72,64 +72,6 @@ class IfcSessionTests {
     check(defaults.fileOpeners().exists(opener -> opener.id() == IfcFileOpener.ID),
       "the default bundle registers the IFC opener");
     check(defaults.matchesFile("/tmp/Model.IFC"), "the extension's case does not matter");
-  }
-
-  static function parsing(source:String):Void {
-    final ifc = IfcSession.fromSource(source, "/tmp/studio.ifc").unwrap();
-    check(ifc.path == "/tmp/studio.ifc" && ifc.fileSizeBytes == source.byteLength(), "path and size are kept");
-    check(ifc.summary().startsWith("IFC4 · 2 storeys · "), "summary: " + ifc.summary());
-    check(ifc.errorCount == 0, 'an exported model has no errors, got ${ifc.errorCount}');
-    check(IfcSession.fromSource("{}").isErr(), "text that is not STEP is an error");
-
-    final wall = ifc.document.walls()[0];
-    check(ifc.selectEntity(wall.entityId) && ifc.selectedStorey == wall.storeyName, "selecting a wall sets its storey");
-    check(!ifc.selectEntity(-1) && ifc.selectedEntityId == wall.entityId, "an unknown id keeps the selection");
-    final slab = ifc.document.slabs()[0];
-    ifc.followSelection(IfcSession.keyOf(slab.entityId));
-    check(ifc.selectedEntityId == slab.entityId, "the scene's selection is followed");
-    _ = ifc.selectEntity(wall.entityId);
-    ifc.followSelection(IfcSession.keyOf(slab.entityId));
-    check(ifc.selectedEntityId == wall.entityId, "an unchanged scene selection keeps the inspector's");
-  }
-
-  static function geometry(source:String):Void {
-    final ifc = IfcSession.fromSource(source).unwrap();
-    final scene = ifc.prepareScene();
-    final byId = [for (record in scene.records) record.id => record];
-    check(byId.size() == scene.records.length
-      && scene.records.length == ifc.spatialNodes().length + ifc.document.elements.length,
-      "every entity has one scene object");
-    final solid = ifc.document.walls().concat(ifc.document.slabs()).concat(ifc.document.doors())
-      .concat(ifc.document.windows());
-    check(solid.length == 7, 'the building has 7 solid elements, got ${solid.length}');
-    for (element in solid) {
-      final record = byId.get(IfcSession.keyOf(element.entityId));
-      final mesh = record?.meshSnapshot == null ? null : scene.meshes.get(record?.meshSnapshot ?? "");
-      check(record != null && record.visible && record.type == "cad-preview", element.name + " is a visible mesh");
-      check(mesh != null && mesh.triangleCount() >= 12, element.name + " has triangles");
-      if (record != null) check(Math.max(record.width, record.height) > 0.5, element.name + " is in metres");
-    }
-
-    final wall = byId.get(IfcSession.keyOf(ifc.document.walls()[0].entityId));
-    if (wall == null) return;
-    check(Math.abs(wall.width - 6) < 1e-6 && Math.abs(wall.height - 0.2) < 1e-6 && Math.abs(wall.depth - 3) < 1e-6,
-      'the wall is 6 x 0.2 x 3 m, got ${wall.width} x ${wall.height} x ${wall.depth}');
-    check(Math.abs(wall.x - 3) < 1e-6 && Math.abs(wall.z - 1.5) < 1e-6, "the wall is placed by its centre");
-    final window = byId.get(IfcSession.keyOf(ifc.document.windows()[0].entityId));
-    check(window != null && (MaterialLibrary.get(window.appearance?.finish ?? "neutral")?.visual?.alpha ?? 1.0) < 1,
-      "windows are translucent");
-    final slabs = [for (slab in ifc.document.slabs()) byId.get(IfcSession.keyOf(slab.entityId))?.meshSnapshot];
-    check(slabs[0] == slabs[1], "equal shapes share a mesh");
-
-    // Spaces and openings are not solids, and storeys have no shape.
-    for (id in [
-      ifc.document.storeys[0].entityId,
-      ifc.document.spaces()[0].entityId,
-      ifc.document.openings()[0].entityId
-    ]) {
-      final record = byId.get(IfcSession.keyOf(id));
-      check(record != null && !record.visible && record.meshSnapshot == null, '#$id is only for selection');
-    }
   }
 
   static function hierarchy(source:String):Void {
@@ -236,8 +178,6 @@ class IfcSessionTests {
   public static function run():Void {
     final source = IfcExporter.exportBuilding(building()).unwrap();
     registry();
-    parsing(source);
-    geometry(source);
     hierarchy(source);
     inspector(source);
     opening(source);

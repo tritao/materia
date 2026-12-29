@@ -1,0 +1,15 @@
+rootPackage = "cadkit.ui.tests"
+dependencies = [
+  "cadkit",
+  "cadkit.commands",
+  "cadkit.scene",
+  "cadkit.ui",
+  "componentkit.commands",
+  "drawingkit",
+  "haxeon-schema",
+  "haxeon-ui-hxon",
+  "projectkit.drawing",
+]
+
+[package]
+name = "cadkit-ui-tests"

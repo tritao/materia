@@ -1,5 +1,6 @@
 package tests;
 
+import app.core.testing.UiQuery;
 import app.Present;
 import app.project.ProjectDocumentSession;
 import app.core.ui.AngleControl;
@@ -882,7 +883,6 @@ import simkit.ui.MachineControlPanel;
         MachineControlModel.parsePosition(text);
       }, "invalid numeric input rejected");
     }
-    check(EditorWorkspaceLayoutTests.main() == 0, "machine tab layout regression");
     trace('MachineControlTests passed ($checks checks)');
     return 0;
   }

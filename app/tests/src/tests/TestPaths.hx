@@ -1,25 +1,17 @@
 package tests;
 
+import app.core.testing.TestFonts;
+
 /**
  * Paths for the app tests from the repository root (`RepositoryFiles.root`), wherever the suite was started inside it.
  * Tests whose code writes or reads relative to the working directory run through `fromRepository`, which restores it.
  */
 class TestPaths {
   /** The font the editor tests lay text out with. */
-  public static function font():String return of("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf");
+  public static function font():String return TestFonts.text();
 
-  static var sharedFonts:Null<haxeon.ui.FontCollection>;
-
-  /** A collection holding `font()`, made once and kept for the run, for tests that only need a host to have fonts. */
-  public static function hostFonts():haxeon.ui.FontCollection {
-    final fonts = sharedFonts;
-    if (fonts != null) return fonts;
-    final made = haxeon.ui.FontCollection.create();
-    made.add(font());
-    app.core.hxon.HxonCodeFont.load(made);
-    sharedFonts = made;
-    return made;
-  }
+  /** The run's shared fonts, for tests that only need a host to have some. */
+  @:borrowed public static function hostFonts():haxeon.ui.FontCollection return TestFonts.host();
 
   /** `relative` (from the repository root) as a path that opens from any working directory. */
   public static function of(relative:String):String return repository() + "/" + relative;

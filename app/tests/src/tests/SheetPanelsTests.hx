@@ -2,6 +2,7 @@ package tests;
 
 import app.EditorApp;
 import app.core.editor.ProjectBrowserTypes.ProjectBrowserItem;
+import app.core.testing.UiQuery;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.MaterialPanel;

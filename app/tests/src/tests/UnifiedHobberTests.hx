@@ -29,8 +29,6 @@ class UnifiedHobberTests {
   }
   public static function run(?cliArgs:Array<String>):Void {
     checks = 0;
-    SpindleDriveTests.run();
-    HobbingSpindleSamplingTests.run();
     // An artifact produced by the app can be replayed without regenerating unchanged CAD. With no argument this
     // test still builds the machine from source, so both paths exercise the same typed scene and runtime.
     final args = cliArgs ?? [];

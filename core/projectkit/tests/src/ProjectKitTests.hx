@@ -36,6 +36,7 @@ class ProjectKitTests {
     MaterialLibraryTests.customMaterials();
     HardwareWireTests.run();
     AssemblyDefinitionCodecResultTests.run();
+    ProgramErrorMessageTests.main();
     println('ProjectKit tests passed (${ProjectKitTestSupport.assertions} assertions)');
   }
 }

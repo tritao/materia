@@ -1,5 +1,7 @@
 package tests;
 
+import app.core.testing.UiQuery;
+import app.core.testing.ContextView;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectSourceLoader;
 import app.EditorApp;

@@ -266,6 +266,14 @@ class MachineKitSmoke {
       run: () -> BendFollowChecks.run(),
       weight: 0.5
     }, {
+      name: "BendingCellLayoutTests",
+      run: BendingCellLayoutTests.run,
+      weight: 0.5
+    }, {
+      name: "EnclosureGuardStatusTests",
+      run: EnclosureGuardStatusTests.run,
+      weight: 0.01
+    }, {
       name: "BendingVacuumToolChecks",
       run: () -> BendingVacuumToolChecks.run(),
       weight: 0.5

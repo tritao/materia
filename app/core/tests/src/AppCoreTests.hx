@@ -37,6 +37,10 @@ class AppCoreTests {
     AngleControlTests.run(check);
     ViewportSectionTests.run(check);
     EditorExtensionTests.run(check);
+    check(AppPreferencesTests.main() == 0, "AppPreferencesTests");
+    check(EditorToolbarLayoutTests.main() == 0, "EditorToolbarLayoutTests");
+    check(EditorWorkspaceLayoutTests.main() == 0, "EditorWorkspaceLayoutTests");
+    InsetsEscapeTests.main();
     println('AppCore tests passed ($assertions assertions)');
   }
 

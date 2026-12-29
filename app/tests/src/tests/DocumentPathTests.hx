@@ -2,6 +2,7 @@ package tests;
 
 import app.Present;
 import app.chrome.DocumentPathLabel;
+import app.core.testing.UiQuery;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;

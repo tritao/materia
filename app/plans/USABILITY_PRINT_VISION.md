@@ -471,7 +471,7 @@ For `app/tests/usability/src/usability/UsabilitySuite.hx`, at 1600 x 1000 and 90
 
 ### Harness work needed first
 
-1. **A fake printer.** `FakeMoonrakerServer`, used by `app/tests/src/app/PrinterProjectTests.hx`,
+1. **A fake printer.** `FakeMoonrakerServer`, used by `app/tests/project-source/src/app/PrinterProjectTests.hx`,
    can print, pause and cancel. Add slow uploads, a refused request, a print error with a message,
    and a dropped connection.
 2. **Open a project** and **drag**, as listed in USABILITY_MACHINE.md.

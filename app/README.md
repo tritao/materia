@@ -876,7 +876,7 @@ Hover or focus a choice for playback instructions; choosing the current scenario
 run intact. Scenario changes stay disabled during playback. Layout and keyboard coverage:
 
 ```sh
-./haxeon/scripts/haxeon run --project=app/tests -- --only HobberScenarioTests
+./haxeon/scripts/haxeon run --project=machines/flexspline-hobber/tests -- --only HobberScenarioTests
 ```
 
 The hobber's CNC pane shows cycle metrics and inspection qualification before profile and

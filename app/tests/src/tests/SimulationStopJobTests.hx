@@ -2,6 +2,7 @@ package tests;
 
 import app.EditorApp;
 import app.chrome.ExampleCatalog;
+import app.core.testing.UiQuery;
 import app.project.ExampleLoadJob;
 import app.simulation.ApplicationSimulation;
 import app.simulation.SimulationStopJob;

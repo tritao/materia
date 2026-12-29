@@ -177,6 +177,7 @@ class ToolpathMotionTests {
   static function main():Void {
     PressureAdvanceLimitsTests.main();
     MergeBudgetTests.main();
+    SpindleDriveTests.run();
     if (std.process.Environment.variable("TOOLPATH_MERGE_BUDGET_ONLY") == "1") {
       PathMergeBudgetChecks.run(PathMergeBudgetChecks.fixture());
       return;

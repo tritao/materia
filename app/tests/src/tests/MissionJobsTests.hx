@@ -2,6 +2,8 @@ package tests;
 
 import app.EditorApp;
 import app.Present;
+import app.core.testing.ContextView;
+import app.core.testing.UiQuery;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectSourceLoader;
 import app.persistence.SceneCodec;

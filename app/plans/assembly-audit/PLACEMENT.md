@@ -81,7 +81,7 @@ Legacy patterns use `step × seed` in world coordinates. This generally gives a 
 
 ### Recovering saved joints after generator changes
 
-The [pin and plate regression](../../tests/src/app/MatesAndPressBrakeProjectTests.hx) simulates a lost component by changing a connector reference in a temporary saved scene. The original loader fell back to the generator definition. Validation of the saved dependent-joint choice then failed before state decoding could check the missing coordinate.
+The [pin and plate regression](../../tests/src/app/MatesProjectTests.hx) simulates a lost component by changing a connector reference in a temporary saved scene. The original loader fell back to the generator definition. Validation of the saved dependent-joint choice then failed before state decoding could check the missing coordinate.
 
 - On open, if the generator still supplies an assembly but the overlay containing joints fails to resolve, [ProjectPersistence](../../src/ProjectPersistence.hx) displays the generator pose and reports the problem. Joint editing pauses. Saving retains the original overlay, initial state and dependent choices together.
 - [ProjectAssemblyController](../../src/ProjectAssemblyController.hx) checks the suspended joint coordinates and dependent choices against the saved joints and the generator. The ordinary state codec checks the remaining state. Unknown coordinates still fail validation.

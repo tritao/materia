@@ -4,6 +4,7 @@ import app.EditorApp;
 import app.Present;
 import app.chrome.ExampleBrowser;
 import app.chrome.ExampleCatalog;
+import app.core.testing.UiQuery;
 import app.project.ExampleLoadController;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;

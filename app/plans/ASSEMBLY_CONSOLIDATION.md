@@ -117,7 +117,7 @@ Remaining work includes pattern and link removal, structural and face-mate conve
 | Boundary | Existing tests |
 | --- | --- |
 | Source contracts and routing | [ProjectKit HXON](../../core/projectkit/tests/src/AssemblyHxonTests.hx), [HXON sessions](../tests/src/app/HxonDocumentSessionTests.hx), [design host](../tests/src/tests/DesignHostTests.hx) |
-| Placement, undo and publication | [Design projects](../tests/src/tests/DesignProjectTests.hx), [recipe validation](../../manufacturing/machinekit/tests/authoring/src/ValidationPipeline.hx), [generated mates](../tests/src/app/MatesAndPressBrakeProjectTests.hx) |
+| Placement, undo and publication | [Design projects](../tests/src/tests/DesignProjectTests.hx), [recipe validation](../../manufacturing/machinekit/tests/authoring/src/ValidationPipeline.hx), [generated mates](../tests/src/app/MatesProjectTests.hx) |
 | Solver behavior | [Mate solver](../../core/cadkit/haxe/tests/MateSolverSmoke.hx), [drag](../../core/cadkit/haxe/tests/AssemblyDragSmoke.hx), [loops](../../core/cadkit/haxe/tests/AssemblyLoopSmoke.hx), [nesting](../../core/cadkit/haxe/tests/AssemblyNestingSmoke.hx) |
 | Engineering checks | [Assembly integrity](../../manufacturing/machinekit/tests/src/AssemblyIntegrityTests.hx), [joint fasteners](../../manufacturing/machinekit/tests/src/JointFastenerTests.hx) |
 

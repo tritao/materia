@@ -2,6 +2,7 @@ package tests;
 
 import app.BenchMillSceneFixture;
 import app.Present;
+import app.core.testing.UiQuery;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;

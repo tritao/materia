@@ -2,6 +2,7 @@ package tests;
 
 import NativeKitScene;
 import app.Present;
+import app.core.testing.UiQuery;
 
 import haxeon.ui.widgets.text.Text;
 
@@ -53,7 +54,7 @@ import robotkit.world.RobotWorld;
 import simkit.runtime.SimulationRuntime;
 import simkit.ui.SensorConfiguration;
 import std.bytes.Bytes;
-import tests.UiQuery.PaintMark;
+import app.core.testing.UiQuery.PaintMark;
 import app.scene.GeneratedMeshes;
 
 @:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(app.simulation.ApplicationSimulation) @:access(simkit.runtime.SimulationRuntime) @:access(app.EditorApp) @:access(haxeon.ui

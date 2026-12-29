@@ -1,0 +1,28 @@
+rootPackage = "bimkit.ui.tests"
+dependencies = [
+  "app-core-testing",
+  "archkit",
+  "bimkit",
+  "bimkit.core",
+  "bimkit.ui",
+  "buildingkit",
+  "cabinetrykit",
+  "cadkit",
+  "drawingkit",
+  "drawingkit-ui",
+  "framingkit.authoring",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-schema",
+  "haxeon-ui",
+  "haxeon-ui-hxon",
+  "materialkit",
+  "projectkit",
+  "projectkit.authoring",
+  "projectkit.drawing",
+  "projectkit.scene",
+  "supplykit",
+]
+
+[package]
+name = "bimkit-ui-tests"

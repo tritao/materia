@@ -28,6 +28,11 @@ class FlexsplineHobberTests {
     "cutting"
   ];
 
+  static function checkExit(name:String, action:() -> Int):Void {
+    final code = action();
+    if (code != 0) throw '$name failed with exit code $code';
+  }
+
   public static function main():Void {
     final args = std.process.Environment.arguments();
     if (args.length > 0 && !args[0].startsWith("--")) {
@@ -44,6 +49,10 @@ class FlexsplineHobberTests {
       {name: "CacheGateTests", run: CacheGateTests.main},
       {name: "FeaturePartEquivalence", run: FeaturePartEquivalence.main},
       {name: "HobberPartTests", run: HobberPartTests.main},
+      {name: "HobbingHandlingTests", run: HobbingHandlingTests.run},
+      {name: "HobbingSpindleSamplingTests", run: HobbingSpindleSamplingTests.run},
+      {name: "HobbingReportTests", run: () -> checkExit("HobbingReportTests", HobbingReportTests.main)},
+      {name: "HobberScenarioTests", run: () -> checkExit("HobberScenarioTests", HobberScenarioTests.main)},
       {name: "FlexsplineHobberChecks", run: FlexsplineHobberChecks.main, weight: 3.0},
       {name: "HobberAccuracyChecks", run: HobberAccuracyChecks.main, weight: 2.0},
       {name: "HobberFrameChecks", run: HobberFrameChecks.main, weight: 2.0},

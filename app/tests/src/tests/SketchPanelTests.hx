@@ -2,6 +2,7 @@ package tests;
 
 import app.EditorApp;
 import app.Present;
+import app.core.testing.UiQuery;
 import cadkit.sketch.edit.SketchEditor;
 import cadkit.ui.SketchWorkbench.SketchPanelState;
 import haxeon.ui.FontCollection;

@@ -1,0 +1,16 @@
+rootPackage = "machinekit.process.cnc"
+dependencies = [
+  "cadkit",
+  "camkit",
+  "camkit-commands",
+  "cnckit",
+  "componentkit.extensions",
+  "scenekit",
+  "spatialkit",
+  "stockkit",
+  "stockkit-cad",
+  "toolpathkit",
+]
+
+[package]
+name = "machinekit-process-cnc"

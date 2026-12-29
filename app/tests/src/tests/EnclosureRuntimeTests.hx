@@ -37,7 +37,6 @@ class EnclosureRuntimeTests {
     }
   }
   static function run(events:haxeon.platform.event.EventPump):Void {
-    EnclosureGuardStatusTests.run();
     println("Building fitted guarded hobber");
     _ = std.io.Stdio.stdout().flush();
     final machine = FlexsplineHobber(gearkit.GearSpec(1, 40, 4, gearkit.Involute(20 * Math.PI / 180)), 4);

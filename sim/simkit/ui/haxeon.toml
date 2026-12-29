@@ -5,7 +5,6 @@ dependencies = [
   "haxeon-ui",
   "humankit-sim",
   "kinematicskit",
-  "machinekit-process",
   "machinekit-process-session",
   "processkit-session",
   "projectkit",

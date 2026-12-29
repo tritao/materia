@@ -47850,106 +47850,6 @@
      ]
     },
     {
-     "name": "KinematicPreview",
-     "kind": "class",
-     "file": "manufacturing/machinekit/process/src/KinematicPreview.hx",
-     "implements": [
-      "Observable",
-      "Disposable"
-     ],
-     "doc": "Bounded replay cursor. Backward seeks restart the same compiler; no history of\nwhole-program plans is retained. Pump work is capped to keep the editor live.",
-     "fields": [
-      {
-       "name": "fidelity",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "final": true
-      },
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "time",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "furthest",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "playing",
-       "kind": "var",
-       "signature": "(default, null):Bool"
-      },
-      {
-       "name": "failure",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "completed",
-       "kind": "var",
-       "signature": "(get, never):Bool"
-      },
-      {
-       "name": "barrier",
-       "kind": "var",
-       "signature": "(get, never):Null<ProgramBarrier>"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(compiler:ProgramCompiler, program:MotionProgram, initial:Array<Float>, present:(Array<Float>) -> Void, ?follow:(KinematicReplaySample) -> Void, ?resetMaterial:() -> Void, materialStepSeconds:Float = 0.0025)"
-      },
-      {
-       "name": "timeNs",
-       "kind": "method",
-       "signature": "():std.Int64"
-      },
-      {
-       "name": "seek",
-       "kind": "method",
-       "signature": "(seconds:Float):Void"
-      },
-      {
-       "name": "resume",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "pause",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "pump",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "assumeInput",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "An explicit operator assumption, never a contact/heater measurement."
-      },
-      {
-       "name": "status",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
      "name": "MissionCellAdapters",
      "kind": "class",
      "file": "manufacturing/machinekit/process/src/MissionCellAdapters.hx",
@@ -48129,7 +48029,7 @@
     {
      "name": "StockSimulationSession",
      "kind": "class",
-     "file": "manufacturing/machinekit/process/src/cnc/StockSimulationSession.hx",
+     "file": "manufacturing/machinekit/process/cnc/src/StockSimulationSession.hx",
      "implements": [
       "Disposable"
      ],
@@ -51996,6 +51896,111 @@
       }
      ],
      "doc": "Allowed wall-registration displacement (m) and angle (rad) at punch contact."
+    }
+   ]
+  },
+  {
+   "name": "machinekit.process.preview",
+   "types": [
+    {
+     "name": "KinematicPreview",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/session/src/preview/KinematicPreview.hx",
+     "implements": [
+      "Observable",
+      "Disposable"
+     ],
+     "doc": "Bounded replay cursor. Backward seeks restart the same compiler; no history of\nwhole-program plans is retained. Pump work is capped to keep the editor live.",
+     "fields": [
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "time",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "furthest",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "playing",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "completed",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "barrier",
+       "kind": "var",
+       "signature": "(get, never):Null<ProgramBarrier>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, program:MotionProgram, initial:Array<Float>, present:(Array<Float>) -> Void, ?follow:(KinematicReplaySample) -> Void, ?resetMaterial:() -> Void, materialStepSeconds:Float = 0.0025)"
+      },
+      {
+       "name": "timeNs",
+       "kind": "method",
+       "signature": "():std.Int64"
+      },
+      {
+       "name": "seek",
+       "kind": "method",
+       "signature": "(seconds:Float):Void"
+      },
+      {
+       "name": "resume",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "pause",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "pump",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "assumeInput",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "An explicit operator assumption, never a contact/heater measurement."
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
     }
    ]
   },

@@ -47,6 +47,7 @@ disable = [
 [dependencies]
 aec-web = { path = "aec/web" }
 app = { path = "app" }
+app-core-testing = { path = "app/core/tests/support" }
 bimkit-examples = { path = "aec/bimkit/examples" }
 "bimkit.ifc" = { path = "aec/bimkit/ifc" }
 flexspline-hobber = { path = "machines/flexspline-hobber" }
@@ -102,11 +103,11 @@ layers = [
   # L8: Session, CAD & framing UI bridges
   ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion", "framingkit.ui"],
   # L9: Cell/motion/human simulation integration
-  ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process", "machinekit-process-assembly", "machinekit-process-foam", "machinekit-process-pressbrake", "machinekit-process-screwdriving", "machinekit-process-session", "simkit-runtime"],
+  ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process", "machinekit-process-assembly", "machinekit-process-cnc", "machinekit-process-foam", "machinekit-process-pressbrake", "machinekit-process-screwdriving", "machinekit-process-session", "simkit-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
   ["machines/**", "app-headless", "flexspline-hobber-session", "humankit-ui", "machinekit-ui", "robotd", "simkit-ui", "aec-web", "aec/bimkit/examples", "core/cadkit/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
   # L11: Shared test & scenario harnesses
-  ["gearkit-tests", "machinekit-bench-mill-testing", "machinekit-machine-tending-testing", "machinekit-press-brake-testing", "machinekit-sheet-router-testing", "machinekit-testing", "machines-tests-configurator", "machines-tests-integrity", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
+  ["app-core-testing", "gearkit-tests", "machinekit-bench-mill-testing", "machinekit-machine-tending-testing", "machinekit-press-brake-testing", "machinekit-sheet-router-testing", "machinekit-testing", "machines-tests-configurator", "machines-tests-integrity", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
 ]
 applicationOnly = ["robotkit"]
 
@@ -528,7 +529,8 @@ tags = ["cadkit", "native"]
 [[projects]]
 path = "sim/simkit/blueprint/tests/haxeon.toml"
 name = "simkit-blueprint"
-tags = ["cadkit"]
+tags = ["cadkit", "mujoco"]
+shards = 2
 
 [[projects]]
 path = "core/spatialkit/tests/haxeon.toml"
@@ -648,8 +650,13 @@ tags = ["cadkit", "mujoco"]
 cache = false
 
 [[projects]]
-path = "app/tests/cabinet-occurrences/haxeon.toml"
-name = "app-cabinet-occurrences"
+path = "aec/bimkit/ui/tests/haxeon.toml"
+name = "bimkit-ui"
+tags = ["cadkit"]
+
+[[projects]]
+path = "core/cadkit/ui/tests/haxeon.toml"
+name = "cadkit-ui"
 tags = ["cadkit"]
 
 [[projects]]

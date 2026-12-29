@@ -11,10 +11,12 @@ import cadkit.modeling.Vector;
 import eoat.EndEffectorExample;
 import eoat.SchmalzEndEffectorExample;
 import machinekit.assembly.MachineAssembly;
+import machinekit.pneumatic.PneumaticComponents;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorSet;
+import machinekit.robotics.RoboticsComponents;
 import robotkit.material.LoadLimits;
 import robotkit.model.Link;
 import robotkit.spatial.Inertia3;
@@ -39,6 +41,9 @@ import tests.CadBridgeTestSupport.check;
 /** End effector collision hulls, mass, suction capacity and tool geometry through the CadKit bridge. */
 class EndEffectorBridgeTests {
   public static function run():Void {
+    // Decoding a saved end effector set looks its recipes up in the default registry.
+    RoboticsComponents.registerDefault();
+    PneumaticComponents.registerDefault();
     testEnclosingHull();
     testEndEffectorCollisionPieces();
     testMachineAssemblyMassBridge();

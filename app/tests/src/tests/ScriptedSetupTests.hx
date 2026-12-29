@@ -1,6 +1,7 @@
 package tests;
 
 import app.Present;
+import app.core.testing.UiQuery;
 import haxeon.ui.ResolvedLayoutItem;
 
 import app.EditorApp;

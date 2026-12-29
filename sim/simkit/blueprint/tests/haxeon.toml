@@ -1,13 +1,24 @@
-entry = "MoveCopyTests"
+entry = "BlueprintTests"
 dependencies = [
   "app-core",
+  "app-core-testing",
+  "archkit",
+  "cabinetrykit",
+  "cadkit",
   "cadkit.ui",
   "componentkit",
   "haxeon-expression",
+  "haxeon-schema",
   "haxeon-ui",
+  "haxeon-ui-hxon",
+  "machinekit-core",
+  "machinekit-document",
+  "machinekit-standard",
+  "materia-extensions",
   "projectkit.authoring",
   "projectkit.scene",
   "scenekit",
+  "simkit-assembly",
   "simkit-blueprint-ui",
   "spatialkit",
 ]

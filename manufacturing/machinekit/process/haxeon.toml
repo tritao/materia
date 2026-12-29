@@ -2,10 +2,6 @@ rootPackage = "machinekit.process"
 dependencies = [
   "cadbridge",
   "cadkit",
-  "camkit",
-  "camkit-commands",
-  "cnckit",
-  "componentkit.extensions",
   "kinematicskit",
   "machinekit-component",
   "machinekit-drive",
@@ -14,7 +10,6 @@ dependencies = [
   "machinekit-welding",
   "materialkit",
   "motionkit",
-  "motionkit-robot",
   "processkit",
   "processkit-session",
   "projectkit",
@@ -25,9 +20,6 @@ dependencies = [
   "scenekit",
   "simkit",
   "spatialkit",
-  "stockkit",
-  "stockkit-cad",
-  "toolpathkit",
 ]
 
 [package]

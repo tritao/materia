@@ -5,6 +5,7 @@ name = "editor-performance"
 
 [dependencies]
 app = "workspace"
+app-core-testing = "workspace"
 app-tests = { path = ".." }
 humankit-ui = "workspace"
 machinekit-ui = "workspace"

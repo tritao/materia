@@ -1,14 +1,13 @@
 package tests;
 
+import app.core.testing.UiQuery;
 import app.chrome.ExampleCatalog;
 import app.persistence.ExampleCatalogData.ExampleCategory;
 import app.project.ProjectDocumentSession;
-import archkit.AecComponentRegistry;
 import archkit.DimensionFormat;
 import archkit.DrawingSet;
 import archkit.NamedElevation;
 import archkit.OpeningSchedule.OpeningQuery;
-import archkit.Plan;
 import archkit.PlanNorth;
 import archkit.PlanNote;
 import archkit.PlanNote.NoteAnchor;
@@ -22,31 +21,23 @@ import bimkit.ui.FloorPlanEdit.PlanFrame;
 import bimkit.ui.FloorPlanRenderer;
 import bimkit.ui.SheetInspector;
 import bimkit.ui.SiteSession;
-import buildingkit.BuildingState;
-import cabinetrykit.KitchenCabinetBlueprint;
 import cadkit.ui.HxonDocumentSession;
-import componentkit.ComponentRegistry;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.theme.Theme;
-import machinekit.blueprints.ServoBlueprint;
-import materia.extensions.MateriaExtensions;
-import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.scene.RepositoryFiles;
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import simkit.blueprint.ui.BlueprintInspectorPanel;
 import std.document.DocumentVariant;
-import std.expression.Value;
 import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
 
 /**
- * Regression suite for Wave 5 · Track 4 AEC Desktop Editor productization:
+ * AEC projects in the desktop editor:
  *  1. Variant-safe save guard (`ProjectDocumentSession` & `HxonDocumentSession`)
- *  2. Live `BuildingState` + `BuildingPanel` on `housing-t2-m3.hxon` & `plot-two-houses-warehouse.hxon`
- *  3. All 7 ADR-006 `AecComponentRegistry` descriptors in `BlueprintAssemblySession` & `BlueprintInspectorPanel`
- *  4. Rescued Drafting Waves A–D integration (`SheetSettings`, `SheetInspector`, `QuantityState`, `FloorPlanRenderer`)
+ *  2. Building watcher hot reload, draft safety, and multi-building site open and compose
+ *  3. Drafting Waves A–D integration (`SheetSettings`, `SheetInspector`, `QuantityState`, `FloorPlanRenderer`)
+ *  4. Two-storey hip roof parity
+ * `BuildingPanel` itself is covered by `bimkit-ui-tests`, and the AEC blueprints by `simkit-blueprint-tests`.
  */
 class AecProductizationTests {
   static function check(ok:Bool, message:String):Void {
@@ -143,71 +134,6 @@ class AecProductizationTests {
     check(blocked.isErr(), "non-variant HxonDocumentSession refuses overwriting variant overlay on disk");
     check(DocumentVariant.sourcesOf(Files.readText(lugVar).unwrap()).unwrap() != null,
       "variant file on disk remains a valid DocumentVariant after blocked save");
-  }
-
-  static function testBuildingStateAndPanel():Void {
-    final ui = UiContext(null, TestPaths.hostFonts());
-    final frame = LayoutFrame(720, 1400);
-    final tokens = Theme.light().tokens;
-
-    // 1. Live building delivery review on housing-t2.hxon
-    final housePath = RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon");
-    final housePlan = framingkit.authoring.FramingPipeline.loadFile(housePath).unwrap();
-    final state = BuildingState();
-    state.refreshFromPlan(housePlan, housePath);
-
-    check(state.hasBuildingReport && !state.hasSiteReport, "building delivery state active for housing-t2");
-    check(state.houseCheck != null && state.houseCheckError == null,
-      "BuildingCheck succeeded: " + (state.houseCheckError ?? ""));
-    check(state.rulesTotal > 0, 'codes-pt evaluated rules (${state.rulesTotal})');
-    check(state.teamHouseCost != null && state.teamHouseCost > 0, "team house cost computed");
-    check(state.hiredHouseCost != null && state.hiredHouseCost > 0, "hired house cost computed");
-    check(state.accounting != null && state.accountedCount > 0,
-      'HousingAccounting reconciled ${state.accountedCount} items');
-    check(state.wallLiningBudget != null || state.wallLiningError != null,
-      "WallLiningBudget evaluated cleanly for housing-t2");
-    check(state.kitPinCount > 0, 'KitLockfile discovered ${state.kitPinCount} AEC blueprint pins');
-    final captured = state.captureKitLockfile(housePlan).unwrap();
-    check(captured.contains("lockfile") && state.kitLockClean,
-      "captureKitLockfile pins all AEC components cleanly");
-
-    final houseTree = ui.submit(BuildingPanel.build(state, null, tokens, housePath), frame);
-    check(UiQuery.find(houseTree, "House Check") != null, "BuildingPanel renders House Check section");
-    check(UiQuery.find(houseTree, "Millwork & CNC") != null, "BuildingPanel renders Millwork & CNC section");
-    check(UiQuery.find(houseTree, "Quantity Accounting") != null, "BuildingPanel renders Quantity Accounting");
-    check(UiQuery.find(houseTree, "Wall-Linings Budget") != null, "BuildingPanel renders Wall-Linings Budget");
-    check(UiQuery.find(houseTree, "ADR-006 Kit Lockfile") != null, "BuildingPanel renders ADR-006 Kit Lockfile");
-    check(UiQuery.find(houseTree, "Verification Passed") != null
-      || UiQuery.find(houseTree, "Verification Failed") != null
-      || UiQuery.find(houseTree, "Verification Review Needed") != null,
-      "BuildingPanel renders overall engineering verification banner");
-
-    // 2. Wall-linings budget verification on wall-finishes.hxon
-    final liningPath = RepositoryFiles.resolve("aec/archkit/examples/wall-finishes.hxon");
-    final liningPlan = Plan.load(Files.readText(liningPath).unwrap()).unwrap();
-    state.refreshFromPlan(liningPlan, liningPath);
-    final wl = state.wallLiningBudget;
-    check(wl != null && wl.totalNetAreaM2 > 0 && wl.totalOrderedSheets > 0 && wl.grandTotalIncVat > 0,
-      "WallLiningBudget computes net m², ordered sheets, and grand total on wall-finishes.hxon");
-    final liningTree = ui.submit(BuildingPanel.build(state, null, tokens, liningPath), frame);
-    check(UiQuery.find(liningTree, "Wall-Linings Budget") != null && UiQuery.find(liningTree, "Sheets") != null,
-      "BuildingPanel renders Wall-Linings KPI cards");
-
-    // 3. Multi-building SiteCheck on plot-two-houses-warehouse.hxon
-    final sitePath = RepositoryFiles.resolve("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
-    final siteCheck = state.refreshSitePath(sitePath).unwrap();
-    check(state.hasSiteReport && state.siteCheck == siteCheck, "site delivery state active");
-    check(siteCheck.buildingCount == 3, 'expected 3 buildings on estate plot, got ${siteCheck.buildingCount}');
-    check(siteCheck.totalFootprintM2 > 0 && siteCheck.totalFloorAreaM2 > 0, "site computes footprint and floor areas");
-    check(siteCheck.plotAreaM2 != null && siteCheck.coveragePercent != null, "site computes plot area and coverage");
-
-    final siteTree = ui.submit(BuildingPanel.build(state, null, tokens, sitePath), frame);
-    check(UiQuery.find(siteTree, "Multi-Building Site Check") != null,
-      "BuildingPanel renders Multi-Building Site Check section");
-    check(UiQuery.find(siteTree, "Truck Access Corridors") != null,
-      "BuildingPanel renders Truck Access Corridors section");
-    check(UiQuery.find(siteTree, "Site Budget") != null,
-      "BuildingPanel renders combined Site Budget section");
   }
 
   static function waitForSessionPoll(_session:ProjectDocumentSession, wakeSignal:std.thread.Semaphore,
@@ -569,60 +495,6 @@ class AecProductizationTests {
       "session.dispose() closed all SiteSession LiveModels, FastPreviewCaches, and file watcher cleanly");
   }
 
-  static function testAllSevenAecBlueprints():Void {
-    final registry = ComponentRegistry();
-    final ids = BlueprintAssemblySession.registerBuiltinBlueprints(registry, MateriaExtensions.createBuiltin())
-      .unwrap();
-    final allAecDescriptors = AecComponentRegistry.descriptors().concat([KitchenCabinetBlueprint.descriptor()]);
-    for (desc in allAecDescriptors) {
-      check(registry.has(desc.id), 'builtin blueprint registry contains ${desc.id}');
-      check(ids.contains(desc.id), 'registerBuiltinBlueprints lists ${desc.id}');
-    }
-    check(registry.has(ServoBlueprint.ID), "builtin blueprint registry still includes mechanical blueprints");
-
-    final session = BlueprintAssemblySession();
-    defer session.dispose();
-    final initialSource = 'assembly "AEC Kit Sandbox" {\n  length_unit = "mm"\n}\n';
-    session.open(initialSource, registry).unwrap();
-
-    final available = BlueprintInspectorPanel.availableComponents(session);
-    for (desc in allAecDescriptors) {
-      check(available.exists(d -> d.id == desc.id), 'BlueprintInspectorPanel exposes ${desc.id}');
-    }
-
-    final ui = UiContext(null, TestPaths.hostFonts());
-    final frame = LayoutFrame(420, 1600);
-
-    var index = 0;
-    var serviceFrameOccId = "";
-    for (desc in allAecDescriptors) {
-      final host = BlueprintAssemblySession.defaultHostInputs(desc);
-      final opts = InsertComponentOptions(id: 'aec_$index', x: index * 3000.0, host:);
-      final occId = session.insertComponent(desc.id, desc.label, opts).unwrap();
-      if (desc.id == archkit.ServiceFrameBlueprint.ID) serviceFrameOccId = occId;
-      final occ = session.occurrence(occId);
-      check(occ != null && occ.componentId == desc.id, 'inserted ${desc.id} as #$occId');
-      final params = session.inspect(occId).unwrap();
-      check(params.length > 0, '${desc.id} exposes editable parameters in BlueprintAssemblySession');
-      final panelTree = ui.submit(ContextView(ctx -> BlueprintInspectorPanel.build(session, occId, ctx)), frame);
-      check(UiQuery.find(panelTree, desc.label) != null, 'BlueprintInspectorPanel renders ${desc.label}');
-      index++;
-    }
-
-    // Verify overview renders Component Library with all 7 AEC components available
-    final overviewTree = ui.submit(ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(session, ctx)),
-      frame);
-    check(UiQuery.find(overviewTree, "Component Library") != null,
-      "BlueprintInspectorPanel overview renders Component Library");
-
-    // Verify editing a parameter on the recursive ServiceFrameBlueprint succeeds live
-    check(serviceFrameOccId != "", "ServiceFrameBlueprint occurrence was inserted");
-    session.setInput(serviceFrameOccId, "width", Value.Number(2600.0, "length")).unwrap();
-    final widthState = session.inspectParam(serviceFrameOccId, "width").unwrap();
-    check(BlueprintInspectorPanel.formatValue(widthState.value) == "2600 mm",
-      "live parameter edit updates ServiceFrame width in BlueprintAssemblySession");
-  }
-
   static function testDraftingWavesAToD():Void {
     final stackPath = RepositoryFiles.resolve("aec/archkit/examples/stack.hxon");
     final session = ProjectDocumentSession(false);
@@ -819,10 +691,8 @@ class AecProductizationTests {
   public static function run():Void {
     TestPaths.fromRepository(() -> {
       testVariantSafeSaveGuard();
-      testBuildingStateAndPanel();
       testBuildingWatcherHotReloadAndDraftSafety();
       testMultiBuildingSiteOpenComposeAndHotReload();
-      testAllSevenAecBlueprints();
       testDraftingWavesAToD();
       testTwoStoreyHipAppParity();
     });

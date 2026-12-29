@@ -2,6 +2,7 @@ package tests;
 
 import app.EditorApp;
 import app.Present;
+import app.core.testing.UiQuery;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import haxeon.ui.FontCollection;

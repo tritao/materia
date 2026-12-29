@@ -1,6 +1,7 @@
 package tests;
 
 import app.EditorApp;
+import app.core.testing.UiQuery;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiKey;

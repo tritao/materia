@@ -1,0 +1,5 @@
+rootPackage = "app.core.testing"
+dependencies = ["app-core", "haxeon-ui", "projectkit.scene"]
+
+[package]
+name = "app-core-testing"

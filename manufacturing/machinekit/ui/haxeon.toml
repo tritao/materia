@@ -16,7 +16,7 @@ dependencies = [
   "machinekit-extrusion",
   "machinekit-pendant-native",
   "machinekit-printing",
-  "machinekit-process",
+  "machinekit-process-cnc",
   "machinekit-process-foam",
   "machinekit-process-pressbrake",
   "machinekit-process-session",

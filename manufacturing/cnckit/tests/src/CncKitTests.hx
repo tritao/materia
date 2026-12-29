@@ -100,6 +100,7 @@ class CncKitTests {
 
   public static function main():Void {
     RobotInterfaceTests.run();
+    if (CncStartAdmissionTests.main() != 0) throw "CNC start admission tests failed";
     rotaryIndexing();
     final machine = CncTestRig("work", "x", "y", "z", 0.2);
     machine.controller.setWorkOffset(54, 0.1, 0.2, 0.0);

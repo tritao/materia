@@ -1,9 +1,15 @@
 entry = "FlexsplineHobberTests"
 sourceRoots = ["src", "hobber/src", "hobbing/src"]
 dependencies = [
+  "app-core",
+  "app-core-testing",
   "cadbridge",
   "flexspline-hobber",
+  "flexspline-hobber-session",
+  "flexspline-hobber-ui",
   "gearkit",
+  "haxeon-platform",
+  "haxeon-ui",
   "machinekit",
   "machinekit-catalog",
   "machinekit-cover",
@@ -14,7 +20,9 @@ dependencies = [
   "machinekit-structural",
   "materialkit",
   "processkit",
+  "projectkit",
   "projectkit.presentation",
+  "projectkit.scene",
   "stockkit",
 ]
 
