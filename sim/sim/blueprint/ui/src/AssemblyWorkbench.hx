@@ -50,6 +50,7 @@ class AssemblyWorkbench {
         BlueprintAssemblyCommands.EDIT_IN_CONTEXT,
         BlueprintAssemblyCommands.EXIT_IN_CONTEXT,
         BlueprintAssemblyCommands.SWEEP_MOTION,
+        BlueprintAssemblyCommands.POPULATE_FASTENERS,
         "assembly.export-step",
         "assembly.export-stl",
         "assembly.export-bom-json",

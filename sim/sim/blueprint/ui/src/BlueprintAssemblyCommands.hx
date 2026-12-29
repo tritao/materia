@@ -2,8 +2,11 @@ package materia.sim.blueprint.ui;
 
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.component.commands.BlueprintCommandService.BlueprintJointCoordinate;
 import materia.component.commands.BlueprintCommandService.BlueprintSweepMotionResult;
+import materia.component.commands.BlueprintFastenerPopulator;
+import materia.component.commands.BlueprintFastenerPopulator.BlueprintFastenerPlan;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;
@@ -19,6 +22,7 @@ import std.fs.Path;
 class BlueprintAssemblyCommands {
   public static inline final EDIT_IN_CONTEXT:String = "assembly.edit-part-in-context";
   public static inline final EXIT_IN_CONTEXT:String = "assembly.exit-part-in-context";
+  public static inline final POPULATE_FASTENERS:String = "assembly.populate-fasteners";
   public static inline final SWEEP_MOTION:String = "assembly.sweep-motion";
   /** Shared with the CAD workbench, whose command still answers for an open part. */
   public static inline final PAINT_BUCKET:String = "cad.tool.paint-bucket";
@@ -32,6 +36,7 @@ class BlueprintAssemblyCommands {
     registerPaintCommand(commands, host);
     registerInContextCommands(commands, host);
     registerSweepMotion(commands, host);
+    registerPopulateFasteners(commands, host);
     registerExport(commands, host, "assembly.export-step", "Export assembly STEP…", Step);
     registerExport(commands, host, "assembly.export-stl", "Export assembly STL…", Stl);
     registerExport(commands, host, "assembly.export-bom-json", "Export assembly BOM JSON…", BomJson);
@@ -203,6 +208,44 @@ class BlueprintAssemblyCommands {
   public static function exitInContext(host:WorkbenchHost, blueprint:BlueprintAssemblySession, commit:Bool):Void {
     if (blueprint.inContextEdit.exit(commit) is Err(reason)) host.reportFailure(reason);
     host.invalidateView();
+  }
+
+  static function registerPopulateFasteners(commands:CommandRegistry, host:WorkbenchHost):Void {
+    commands.register(Command(POPULATE_FASTENERS, "Populate Fasteners for Aligned Holes", () -> {
+      final bp = exportable(host);
+      if (bp != null) populateFasteners(host, bp);
+    }, null, () -> {
+      final bp = exportable(host);
+      return bp != null && !host.isDocumentBlocked() && !host.isSimulationActive() && !bp.inContextEdit.active;
+    }));
+  }
+
+  /** Add the screws and nuts for the assembly's aligned holes as one undo step, and log what was added. */
+  public static function populateFasteners(host:WorkbenchHost,
+      blueprint:BlueprintAssemblySession):Null<BlueprintFastenerPlan> {
+    final assembly = blueprint.committedAssembly();
+    if (assembly == null) return null;
+    final solids = Map<String, CompiledBlueprint>();
+    for (occurrence in assembly.resolved) {
+      final solid = blueprint.committedCompiled(occurrence.id);
+      if (solid != null) solids.set(occurrence.id, solid);
+    }
+    final planned = BlueprintFastenerPopulator.plan(blueprint.source, blueprint.registry, assembly, solids)
+      .andThen(plan -> blueprint.commitCandidate(plan.updatedSource, "Populate fasteners").map(_ -> plan));
+    final plan = switch planned {
+      case Ok(found): found;
+      case Err(reason):
+        host.reportFailure("Could not populate fasteners: " + reason);
+        host.invalidateView();
+        return null;
+    };
+    host.clearFailure();
+    host.log(plan.matches.length == 0
+      ? 'No new fasteners: ${plan.skippedExisting} hole stack(s) already fastened'
+      : 'Added ${plan.insertedOccurrences.length} fastener part(s): ${plan.summary()}');
+    for (warning in plan.warnings) host.log("Fasteners: " + warning);
+    host.invalidateView();
+    return plan;
   }
 
   static function registerSweepMotion(commands:CommandRegistry, host:WorkbenchHost):Void {

@@ -3,6 +3,7 @@ dependencies = [
   "camkit-commands",
   "cnckit.commands",
   "haxeon-mcp",
+  "machinekit-catalog",
   "materia-arch",
   "materia-cad",
   "materia-cad-commands",

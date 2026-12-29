@@ -1,5 +1,6 @@
 rootPackage = "machinekit.pressbrake"
 dependencies = [
+  "haxeon-schema",
   "machinekit",
   "machinekit-catalog",
   "machinekit-component",

@@ -1,0 +1,13 @@
+// ISO 261 / ISO 262 metric coarse threads, embedded at compile time by `MetricThreadCatalog`. Rows keep this order.
+metricThreads {
+  thread "M3" { diameter = 3mm pitch = 0.5mm tapDrill = 2.5mm }
+  thread "M4" { diameter = 4mm pitch = 0.7mm tapDrill = 3.3mm }
+  thread "M5" { diameter = 5mm pitch = 0.8mm tapDrill = 4.2mm }
+  thread "M6" { diameter = 6mm pitch = 1mm tapDrill = 5mm }
+  thread "M8" { diameter = 8mm pitch = 1.25mm tapDrill = 6.8mm }
+  thread "M10" { diameter = 10mm pitch = 1.5mm tapDrill = 8.5mm }
+  thread "M12" { diameter = 12mm pitch = 1.75mm tapDrill = 10.2mm }
+  thread "M14" { diameter = 14mm pitch = 2mm tapDrill = 12mm }
+  thread "M16" { diameter = 16mm pitch = 2mm tapDrill = 14mm }
+  thread "M20" { diameter = 20mm pitch = 2.5mm tapDrill = 17.5mm }
+}

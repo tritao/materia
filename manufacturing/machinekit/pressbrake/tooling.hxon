@@ -1,0 +1,95 @@
+// Reference press-brake tooling for the 1600 mm demonstration press, embedded at compile time by
+// `PressBrakeToolingCatalog`. Lengths are millimetres and angles are degrees, written as plain numbers so that the
+// profiles stay bit-exact. Body dimensions are explicit assumptions, not a manufacturer's drawing or a strength rating.
+pressBrakeTooling {
+  // A punch profile is its two tip tangent points (from `radius` and `angle`), a shoulder at `shoulderHeight` on each
+  // flank, and between the shoulders the `point` blocks in order.
+  punch "reference-straight-88-r06" {
+    name = "straight"
+    angle = 88
+    radius = 0.6
+    height = 100
+    shoulderHeight = 15
+    point { y = 8 z = 30 }
+    point { y = 8 z = 100 }
+    point { y = -8 z = 100 }
+    point { y = -8 z = 30 }
+  }
+  punch "reference-gooseneck-88-r06" {
+    name = "gooseneck"
+    angle = 88
+    radius = 0.6
+    height = 120
+    shoulderHeight = 15
+    point { y = 20 z = 25 }
+    point { y = -5 z = 35 }
+    point { y = -5 z = 65 }
+    point { y = 8 z = 80 }
+    point { y = 8 z = 120 }
+    point { y = -8 z = 120 }
+    point { y = -20 z = 80 }
+    point { y = -20 z = 25 }
+  }
+  punch "reference-acute-30-r06" {
+    name = "acute"
+    angle = 30
+    radius = 0.6
+    height = 100
+    shoulderHeight = 15
+    point { y = 8 z = 30 }
+    point { y = 8 z = 100 }
+    point { y = -8 z = 100 }
+    point { y = -8 z = 30 }
+  }
+
+  die "reference-v8-88-r1" {
+    opening = 8
+    angle = 88
+    radius = 1
+    width = 40
+    height = 30
+    raised = false
+  }
+  die "reference-v12-88-r1" {
+    opening = 12
+    angle = 88
+    radius = 1
+    width = 40
+    height = 30
+    raised = false
+  }
+  die "reference-v16-88-r1" {
+    opening = 16
+    angle = 88
+    radius = 1
+    width = 40
+    height = 30
+    raised = false
+  }
+  die "reference-v22-88-r1" {
+    opening = 22
+    angle = 88
+    radius = 1
+    width = 40
+    height = 30
+    raised = false
+  }
+
+  // Taller reference block provides clearance below downward folded flanges.
+  die "reference-v12-raised-88-r1" {
+    opening = 12
+    angle = 88
+    radius = 1
+    width = 40
+    height = 50
+    raised = true
+  }
+
+  multiVDie "reference-four-v-8-12-16-22" {
+    size = 60
+    groove { opening = 8 angle = 88 radius = 1 }
+    groove { opening = 12 angle = 88 radius = 1 }
+    groove { opening = 16 angle = 88 radius = 1 }
+    groove { opening = 22 angle = 88 radius = 1 }
+  }
+}
