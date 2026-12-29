@@ -1,10 +1,10 @@
 package materia.machine.pressbrake.planning;
 
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.process.BendProcess;
 import materia.machine.pressbrake.planning.GripCandidateResult.GripAccepted;
 import materia.machine.pressbrake.planning.GripCandidateResult.GripRejected;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Deterministic best-first search over checked finite setups and authored wall grips. */
 class BendSequencer {

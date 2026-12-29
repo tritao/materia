@@ -2,7 +2,6 @@ package materia.cad.sheetmetal;
 
 import materia.drawing.dxf.Segment;
 
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Exact boundary edits retain authored identities and let outline validation reject crossings or lost holes. */

@@ -4,8 +4,8 @@ import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.Bend;
 import materia.cad.sheetmetal.BendZone;
 import materia.cad.sheetmetal.OutlineBoolean;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.WallOutline;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 

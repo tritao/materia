@@ -1,8 +1,8 @@
 package materia.cam;
 
 import materia.cad.sheetmetal.FlatPattern;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetTolerance;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheet.SheetPartRequirement;
 
 /** Rectangular stock requirement derived from the exact flat pattern and explicit production context. */

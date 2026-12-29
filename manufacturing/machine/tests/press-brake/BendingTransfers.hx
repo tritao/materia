@@ -1,8 +1,8 @@
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.machine.pressbrake.planning.BendProgramStep;
 import materia.machine.pressbrake.planning.BendTransitionCheck;
 import materia.machine.pressbrake.planning.SheetGrip;
-import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 typedef BendingClampTransfer = {

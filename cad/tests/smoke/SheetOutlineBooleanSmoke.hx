@@ -2,10 +2,10 @@ import CadKit;
 import materia.cad.sheetmetal.OutlineBoolean;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sheetmetal.WallOutline;
 import materia.drawing.dxf.Segment;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Exact cut boundaries cover holes, open notches, circular intersections and refused disconnection. */

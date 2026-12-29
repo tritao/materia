@@ -4,11 +4,11 @@ import materia.cad.sheetmetal.CornerReliefGeometry;
 import materia.cad.sheetmetal.FlatPattern;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetFlange;
 import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.BoundaryOrigin;
 import materia.spatial.Vec2;
 

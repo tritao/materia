@@ -3,7 +3,6 @@ package materia.cad.sheetmetal;
 import materia.cad.sheetmetal.FlatDomain.FlatOwner;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.ProcessTooling;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 

@@ -9,12 +9,12 @@ import materia.cad.sheetmetal.SheetContourEdit;
 import materia.cad.sheetmetal.SheetCorner;
 import materia.cad.sheetmetal.SheetCutGeometry;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetEdgeReference;
 import materia.cad.sheetmetal.SheetFlange;
 import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Corner closure checks real slab positions, one blank, stable datums and atomic failures. */
 class SheetCornerSmoke {

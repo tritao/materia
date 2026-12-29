@@ -7,16 +7,16 @@ import materia.cad.parametric.RecomputeError;
 import materia.cad.parametric.features.ConstrainedSketchFeature;
 import materia.cad.parametric.recording.DocumentBuilder;
 using materia.cad.sheetmetal.SheetDocumentBuilder;
+import materia.cad.sheetmetal.KFactorTable;
 import materia.cad.sheetmetal.SheetBaseFeature;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.SheetSide;
 import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materia.material.sheetmetal.KFactorTable;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Production sheet-base creation, stock persistence, source edits and workplane semantics. */
 class SheetBaseSmoke {

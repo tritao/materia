@@ -3,7 +3,6 @@ package materia.cad.sheetmetal;
 import materia.drawing.dxf.Segment;
 
 import materia.cad.modeling.Vector;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Certified coordinate enclosures of exact mapped boundary curves, within 1e-8 mm. */
 class BendMaterialBounds {

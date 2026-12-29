@@ -27,7 +27,7 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materia.material.sheetmetal.SheetDiagnosis;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Developed cuts cross walls and bends with exact curves, conserved axes and named native faces. */

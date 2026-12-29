@@ -1,5 +1,6 @@
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.BendZone;
+import materia.cad.sheetmetal.KFactorTable;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetMaterial;
@@ -10,7 +11,6 @@ import materia.drawing.dxf.Segment;
 import materia.machine.pressbrake.planning.BendPrismProfile;
 import materia.machine.pressbrake.planning.CoalPrismQuery;
 import materia.machine.pressbrake.planning.ConvexPrism;
-import materia.material.sheetmetal.KFactorTable;
 import materia.spatial.Vec2;
 
 /** Bend pieces follow exact FK datums and preserve developed holes through bounded curved mapping. */

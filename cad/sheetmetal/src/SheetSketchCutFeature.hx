@@ -5,7 +5,6 @@ import materia.cad.parametric.Feature;
 import materia.cad.parametric.FeatureId;
 import materia.cad.parametric.features.ProfileFeature;
 import materia.cad.parametric.features.SketchFeature;
-import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Sheet cut consuming a primitive `SketchFeature` (slot, polygon, ellipse, circle, rect) or `ProfileFeature`. */

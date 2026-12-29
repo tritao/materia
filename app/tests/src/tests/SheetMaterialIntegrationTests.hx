@@ -3,11 +3,12 @@ package tests;
 import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import materia.cad.sheetmetal.BendDimensions;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sheetmetal.SheetMaterialCatalog;
 import materia.cad.ui.SheetMetalAuthoring;
 import materia.material.MaterialDef;
 import materia.material.MaterialLibrary;
-import materia.material.sheetmetal.SheetDiagnosis;
 import std.wire.JsonWire;
 
 /** Library-to-stock ownership and current scene persistence retain typed sheet-grade data. */
@@ -41,7 +42,7 @@ class SheetMaterialIntegrationTests {
     final mechanical = stock.mechanical;
     if (mechanical == null) throw "missing stock properties";
     near(mechanical.uts, 400, "library strength copied to stock");
-    final defaults = definition.sheet;
+    final defaults = SheetMaterialCatalog.get(definition.id);
     if (defaults == null) throw "missing sheet defaults";
     defaults.kFactorTable[1].k = 0;
     final libraryMechanical = definition.mechanical;
@@ -70,21 +71,14 @@ class SheetMaterialIntegrationTests {
     final encoded = SceneCodec.encode(scene, null, {customMaterials: [custom]});
     final restored = SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(encoded));
     check(restored.length == 1, "scene preserves custom material identity");
+    // A custom lot carries universal properties only; sheet grades are the catalog's, so its K factor is authored.
     form.materialId = custom.id;
-    form.kFactor = "";
-    form.thickness = "1.5";
-    final restoredStock = form.stock(restored);
-    final restoredMechanical = restoredStock.mechanical;
-    if (restoredMechanical == null) throw "missing persisted properties";
-    near(restoredMechanical.youngs, 205000, "scene preserves mechanical data");
-    near(restoredStock.defaultRadius(Math.PI / 2), 1.5, "scene preserves sheet defaults");
-    near(BendDimensions.allowance(restoredStock, 1.5, 1), 2.07, "scene preserves K rows");
-    custom.sheet = null;
     form.kFactor = "0.35";
-    final explicitStock = form.stock([custom]);
-    final explicitMechanical = explicitStock.mechanical;
-    if (explicitMechanical == null) throw "missing explicit stock properties";
-    near(explicitMechanical.uts, 400, "explicit K stock retains known library strengths without sheet defaults");
+    form.thickness = "1.5";
+    final restoredMechanical = form.stock(restored).mechanical;
+    if (restoredMechanical == null) throw "missing persisted properties";
+    near(restoredMechanical.uts, 400, "scene preserves strength");
+    near(restoredMechanical.youngs, 205000, "scene preserves mechanical data");
     var rejected = false;
     try {
       SceneCodec.parse('{"format":"materia.scene","version":1,"objects":[]}');

@@ -3,8 +3,8 @@ package materia.machine.pressbrake.planning;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.OutlineBoolean;
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.WallOutline;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Explicit Phase-B suction patch and outward gripper envelope, in mm; no inferred holding rating. */

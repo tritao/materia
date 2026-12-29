@@ -1,7 +1,7 @@
 package materia.machine.process.pressbrake;
 
 import NativeKitSim;
-import materia.material.sheetmetal.SheetDiagnosis;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.sim.SimObject;
 import materia.sim.SimSession;
 import materia.spatial.Transform3;

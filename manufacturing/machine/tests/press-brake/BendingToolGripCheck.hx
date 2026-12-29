@@ -1,6 +1,7 @@
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.collision.CollisionGeometry;
 import materia.collision.CollisionMargins;
 import materia.collision.native.NativeCollisionWorld;
@@ -15,7 +16,6 @@ import materia.machine.pressbrake.planning.PressGeometry;
 import materia.machine.pressbrake.planning.SheetGrip;
 import materia.machine.process.pressbrake.PressBendFollowTarget;
 import materia.machine.robotics.EndEffector;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.robot.collision.CollisionClearance;
 import materia.spatial.ConvexHullVertices;
 import materia.spatial.Quat;

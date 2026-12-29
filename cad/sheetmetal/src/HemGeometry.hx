@@ -1,7 +1,5 @@
 package materia.cad.sheetmetal;
 
-import materia.material.sheetmetal.SheetDiagnosis;
-
 /** Hem dimensions derive one circular bend and one straight return, without hidden clearance gaps. */
 class HemGeometry {
   public static function derive(type:HemType,

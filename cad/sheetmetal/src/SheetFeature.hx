@@ -3,7 +3,6 @@ package materia.cad.sheetmetal;
 import materia.cad.parametric.EvaluationContext;
 import materia.cad.parametric.EvaluationResult;
 import materia.cad.parametric.Feature;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** A document feature whose graph and folded solid publish together after successful recompute. */
 class SheetFeature extends Feature {

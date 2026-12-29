@@ -1,0 +1,5 @@
+// Specific cutting force of built-in materials, keyed by material ID. `MachiningMaterialCatalog` embeds this file.
+machiningMaterials {
+  // Assumed at the high end of published 600-800 N/mm² values for 6061-T6.
+  material "aluminium" { specificCuttingForce = 800MPa }
+}

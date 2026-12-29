@@ -14,6 +14,7 @@ import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetBaseFeature;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetEdgeFlangeFeature;
 import materia.cad.sheetmetal.SheetEdgeReference;
 import materia.cad.sheetmetal.SheetFeature;
@@ -27,7 +28,6 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Production flange chains, saved picks, stock defaults and atomic edits through the document API. */

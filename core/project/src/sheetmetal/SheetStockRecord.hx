@@ -1,13 +1,18 @@
 package materia.sheetmetal;
 
-import materia.material.MaterialDef.MaterialKFactorRow;
 import materia.material.MaterialDef.MaterialMechanical;
+
+/** ANSI K factor at one nonnegative inner-radius/thickness ratio. */
+@:wire typedef KFactorRow = {
+  @:id(1) var ratio:Float;
+  @:id(2) var k:Float;
+}
 
 /** Authored stock parameters shared by feature documents and portable sheet graphs. */
 @:wire typedef SheetStockRecord = {
   @:id(1) var id:String;
   /** Neutral-axis rows (ANSI K by R/T); every bend's development uses them. */
-  @:id(2) var kFactors:Null<Array<MaterialKFactorRow>>;
+  @:id(2) var kFactors:Null<Array<KFactorRow>>;
   /** Tooling that sets air-bend radii; absent when radii are authored. */
   @:id(3) var process:Null<ProcessRuleRecord>;
   @:id(4) var mechanical:Null<MaterialMechanical>;

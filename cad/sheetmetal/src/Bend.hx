@@ -1,6 +1,5 @@
 package materia.cad.sheetmetal;
 
-import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** One wall and seam attachment side of a sheet bend. */

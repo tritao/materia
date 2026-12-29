@@ -1,8 +1,8 @@
-import materia.material.MaterialLibrary;
 import materia.motion.robot.PlanCheck;
 import materia.toolpath.router.RouterBit;
 import materia.toolpath.router.RouterCut;
 import materia.toolpath.router.RouterCutResult;
+import materia.toolpath.router.RouterMaterialCatalog;
 
 /** Qualified-input seam for SR4/SR8; all numeric cutting inputs remain assumptions. */
 class SheetRouterCutting {
@@ -20,7 +20,7 @@ class SheetRouterCutting {
     holderLength: 0.060
   });
   public static function cut(material:String, depthMm:Float, widthMm:Float, ?feedChipMm:Float):RouterCutResult {
-    final data = MaterialLibrary.require(material).routerCutting;
+    final data = RouterMaterialCatalog.get(material);
     if (data == null) throw "No router cutting data: " + material;
     final row = data.chipLoads[0];
     final result = RouterCut.evaluate({

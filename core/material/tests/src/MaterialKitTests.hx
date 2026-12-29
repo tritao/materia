@@ -8,11 +8,10 @@ import std.test.Expect;
     Expect.that(item.id != "" && !ids.exists(item.id));
     ids.set(item.id, true);
     Expect.that(Math.isFinite(item.physical.density) && item.physical.density > 0);
-    MaterialLibrary.validateSheetProperties(item);
+    MaterialLibrary.validateMechanicalProperties(item);
   }
   final sheet = MaterialLibrary.require("mild-steel");
-  Expect.that(sheet.sheet != null && sheet.mechanical != null);
-  Expect.that(MaterialLibrary.require("plywood-birch").routerCutting != null);
+  Expect.that(sheet.mechanical != null);
 }
 
 @:test function localRecord():Void {
@@ -20,7 +19,7 @@ import std.test.Expect;
   MaterialLibrary.validateCustom([item]);
   Expect.equal(MaterialProperties.rgb(item), 0x017aff);
   Expect.equal(MaterialProperties.massKg(item, 500000000.0), 325.25);
-  Expect.that(item.sheet == null && item.mechanical == null && item.routerCutting == null);
+  Expect.that(item.mechanical == null);
   Expect.that(MaterialProperties.basic("f1", "Oak", 0x1000000, 650).isErr());
   Expect.that(MaterialProperties.basic("f1", "Oak", 0, Math.NaN).isErr());
 }

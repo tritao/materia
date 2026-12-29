@@ -1,6 +1,6 @@
 package materia.machine.pressbrake.planning;
 
-import materia.material.sheetmetal.SheetDiagnosis;
+import materia.cad.sheetmetal.SheetDiagnosis;
 
 /** One bracketed inverse of the canonical contact construction for predicted or actual stock. */
 class PressDepthInversion {

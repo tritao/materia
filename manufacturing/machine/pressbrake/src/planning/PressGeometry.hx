@@ -8,6 +8,7 @@ import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.CollisionHullFacet;
 import materia.machine.component.MachineComponent;
@@ -15,7 +16,6 @@ import materia.machine.pressbrake.PressBrakeProfile;
 import materia.machine.pressbrake.ToolLayout;
 import materia.machine.pressbrake.ToolSegment;
 import materia.machine.pressbrake.ToolStation;
-import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Nominal press frame dimensions and load rating. */

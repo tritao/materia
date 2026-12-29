@@ -3,7 +3,6 @@ import ProjectKitTestSupport.definition;
 import ProjectKitTestSupport.near;
 import ProjectKitTestSupport.refusal;
 import ProjectKitTestSupport.rejects;
-import ProjectKitTestSupport.rejectsSheet;
 import ProjectKitTestSupport.sceneData;
 import ProjectKitTestSupport.withData;
 import ProjectKitTestSupport.withDef;
@@ -27,7 +26,7 @@ import materia.spatial.LengthUnit;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
-/** Length units, the material library, custom and sheet materials, and appearances. */
+/** Length units, the material library, custom and structural materials, and appearances. */
 class MaterialLibraryTests {
   /** Length unit scales and names. */
   public static function lengthUnits():Void {
@@ -67,7 +66,7 @@ class MaterialLibraryTests {
       && foamDecoded[1].physical.conductive == true, "material conductive flag survives typed wire round trip");
   }
 
-  /** Custom, machined and sheet materials, and appearance presets. */
+  /** Custom and structural materials, and appearance presets. */
   public static function customMaterials():Void {
     rejects(() -> MaterialLibrary.require("unknown"), "unknown material");
     final custom:MaterialDef = {
@@ -76,29 +75,19 @@ class MaterialLibraryTests {
       visual: {baseColor: [0.5, 0.3, 0.2], metallic: 0.7, roughness: 0.4},
       physical: {density: 8700.0, spec: "custom bronze", friction: 0.35}
     };
-    function withCustom(?machining:materia.material.MaterialDef.MaterialMachining,
-        ?mechanical:materia.material.MaterialDef.MaterialMechanical,
-        ?sheet:materia.material.MaterialDef.MaterialSheet):MaterialDef return {
-          id: custom.id,
-          name: custom.name,
-          visual: custom.visual,
-          physical: custom.physical,
-          machining: machining,
-          mechanical: mechanical,
-          sheet: sheet
-        };
+    function withCustom(mechanical:materia.material.MaterialDef.MaterialMechanical):MaterialDef return {
+      id: custom.id,
+      name: custom.name,
+      visual: custom.visual,
+      physical: custom.physical,
+      mechanical: mechanical
+    };
     MaterialLibrary.validateCustom([custom]);
     check(true, "valid custom material");
     rejects(() -> MaterialLibrary.validateCustom([custom, custom]), "duplicate custom material");
-    final machined = MaterialLibrary.require("aluminium").machining;
-    check(machined != null && machined.specificCuttingForce == 800, "6061 carries its assumed specific cutting force");
-    rejects(() -> MaterialLibrary.validateCustom([withCustom({specificCuttingForce: -1})]),
-      "negative specific cutting force");
-    final sheetGrades = MaterialLibrary.sheetMaterials();
-    check(sheetGrades.length == 2, "specific sheet grades have development defaults");
     check(MaterialLibrary.require("painted").mechanical == null, "visual steel does not infer a structural grade");
     final steel = MaterialLibrary.require("mild-steel");
-    MaterialLibrary.validateSheetProperties(steel);
+    MaterialLibrary.validateMechanicalProperties(steel);
     final mechanical = steel.mechanical;
     if (mechanical == null) throw "missing steel properties";
     near(mechanical.uts, 400, "plan material A UTS in MPa");
@@ -107,36 +96,8 @@ class MaterialLibraryTests {
     final aluminiumMechanical = aluminium.mechanical;
     if (aluminiumMechanical == null) throw "missing aluminium properties";
     near(aluminiumMechanical.yield, 193, "plan material B yield in MPa");
-    final encoded = JsonWire.encode(sheetGrades);
-    final decoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(encoded) {
-      case Ok(value): value;
-      case Err(error): throw WireFailure(error);
-    };
-    check(decoded.length == 2, "typed material array round trip");
-    final decodedSheet = decoded[0].sheet;
-    if (decodedSheet == null) throw "missing decoded sheet defaults";
-    near(decodedSheet.kFactorTable[1].k, 0.38, "typed sheet defaults round trip");
-    check(decodedSheet.grain, "rolling-direction requirement round trip");
-    rejectsSheet(() -> MaterialLibrary.validateCustom([withCustom(null, {uts: 200, yield: 300, youngs: 70000})]),
-      "sheet.invalid-mechanical-data");
-    rejectsSheet(() -> MaterialLibrary.validateCustom([withCustom(null, null, {
-      kFactorTable: [{ratio: 1, k: 0.4}, {ratio: 1, k: 0.4}],
-      defaultRadiusRatio: 1,
-      minRadiusRatio: 0.5,
-      grain: false
-    })]), "sheet.invalid-k-table");
-    rejectsSheet(() -> MaterialLibrary.validateCustom([withCustom(null, null, {
-      kFactorTable: [{ratio: 0, k: 0.6}],
-      defaultRadiusRatio: 1,
-      minRadiusRatio: 0.5,
-      grain: false
-    })]), "sheet.invalid-k-table");
-    rejects(() -> MaterialLibrary.validateCustom([withCustom(null, null, {
-      kFactorTable: [{ratio: 0, k: 0.4}],
-      defaultRadiusRatio: 1,
-      minRadiusRatio: 2,
-      grain: false
-    })]), "default radius below minimum rejected");
+    rejects(() -> MaterialLibrary.validateCustom([withCustom({uts: 200, yield: 300, youngs: 70000})]),
+      "yield above ultimate strength");
     check(Appearances.same(Appearances.neutral(), null), "default appearance");
     check(Appearances.preset("rubber") != null, "appearance preset");
   }

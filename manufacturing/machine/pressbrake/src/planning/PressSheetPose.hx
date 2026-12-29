@@ -4,11 +4,11 @@ import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetEvaluation;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.process.BendProcessResult;
 import materia.cad.sheetmetal.process.ProcessTooling;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 private typedef PressBendContext = {
   final tooling:ProcessTooling;

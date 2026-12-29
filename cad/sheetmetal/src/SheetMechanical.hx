@@ -1,4 +1,4 @@
-package materia.material.sheetmetal;
+package materia.cad.sheetmetal;
 
 /** Validated sheet strengths and elastic modulus, in MPa. */
 class SheetMechanical {

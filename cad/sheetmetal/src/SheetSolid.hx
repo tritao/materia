@@ -11,7 +11,6 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Scope;
 import materia.cad.modeling.Sketch;
 import materia.cad.modeling.Vector;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Owning solids derived from the graph. Native history maps authored outline segments to extrusion faces. */

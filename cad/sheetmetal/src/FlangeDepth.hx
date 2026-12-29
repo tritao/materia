@@ -4,7 +4,6 @@ import materia.drawing.dxf.Segment;
 
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Minimum outer-profile leg over material-bearing seam intervals; holes have their own clearance rule. */

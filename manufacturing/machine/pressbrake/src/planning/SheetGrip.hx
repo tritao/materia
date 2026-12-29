@@ -4,7 +4,7 @@ import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.Sheet;
-import materia.material.sheetmetal.SheetDiagnosis;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Grip position in wall-local mm on one material face; wall ownership is explicit. */

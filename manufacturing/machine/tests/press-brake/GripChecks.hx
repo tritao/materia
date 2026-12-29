@@ -4,6 +4,7 @@ import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
@@ -25,7 +26,6 @@ import materia.machine.pressbrake.planning.GripperBox;
 import materia.machine.pressbrake.planning.PressGeometry;
 import materia.machine.pressbrake.planning.PressWallPrismQuery;
 import materia.machine.pressbrake.planning.SheetGrip;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Whole-patch support and physical gripper clearance through registration, withdrawal and bending. */

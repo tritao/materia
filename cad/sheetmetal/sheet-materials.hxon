@@ -1,0 +1,17 @@
+// Sheet development defaults of built-in materials, keyed by material ID. `SheetMaterialCatalog` embeds this file.
+// The values are assumed, not lot certificates.
+sheetMaterials {
+  material "mild-steel" {
+    kFactorTable = [{ratio = 0, k = 0.3}, {ratio = 1, k = 0.38}, {ratio = 3, k = 0.45}]
+    defaultRadiusRatio = 1
+    minRadiusRatio = 0.5
+    grain = true
+  }
+
+  material "aluminium-5052-h32" {
+    kFactorTable = [{ratio = 0, k = 0.33}, {ratio = 1, k = 0.4}, {ratio = 3, k = 0.45}]
+    defaultRadiusRatio = 1
+    minRadiusRatio = 1
+    grain = true
+  }
+}

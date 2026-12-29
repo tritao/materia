@@ -1,3 +1,4 @@
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.machine.pressbrake.planning.BackgaugeStroke;
 import materia.machine.pressbrake.planning.BendCandidates;
@@ -10,7 +11,6 @@ import materia.machine.pressbrake.planning.GripperBox;
 import materia.machine.pressbrake.planning.PressGeometry;
 import materia.machine.pressbrake.planning.SheetGrip;
 import materia.machine.robotics.CobotClass;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** A closing-safe grip can still put the tool in the rising punch's path. */

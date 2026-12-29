@@ -4,7 +4,6 @@ import materia.cad.parametric.EvaluationContext;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.FeatureId;
 import materia.cad.parametric.features.ConstrainedSketchFeature;
-import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Sheet cuts consume the staged exact sketch profile on an authored wall and sheet side. */

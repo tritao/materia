@@ -1,6 +1,6 @@
-package materia.material.sheetmetal;
+package materia.cad.sheetmetal;
 
-import materia.material.MaterialDef.MaterialKFactorRow;
+import materia.sheetmetal.SheetStockRecord.KFactorRow;
 
 /** Published or calibrated neutral-axis positions. Values are stored in the ANSI convention. */
 class KFactorTable {
@@ -37,7 +37,7 @@ class KFactorTable {
   }
 
   /** Canonical ANSI rows for saved stock specifications; callers cannot mutate the table. */
-  public function rows():Array<MaterialKFactorRow> {
+  public function rows():Array<KFactorRow> {
     return [for (i in 0...ratios.length) {ratio: ratios[i], k: factors[i]}];
   }
 }

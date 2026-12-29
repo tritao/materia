@@ -8,6 +8,7 @@ using materia.cad.sheetmetal.SheetDocumentBuilder;
 import materia.cad.sheetmetal.HemSpec;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetEdgeReference;
 import materia.cad.sheetmetal.SheetFeature;
 import materia.cad.sheetmetal.SheetGraphEvaluator;
@@ -20,7 +21,6 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Zero-gap graph seams open a closure and retain its allowance strip. */
 class SheetRipSmoke {

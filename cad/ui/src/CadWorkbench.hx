@@ -162,8 +162,7 @@ class CadWorkbench {
       final part = scene.activePart();
       return part == null ? null : buildPartSection(host, part, context, partInspectors);
     },
-      inspectorSelectedObjectRows: (host, selected) -> CadInspectorSections.selectedObjectRows(host, selected,
-      host.extensions.get(CadHostServices.HOST)?.customMaterials()),
+      inspectorSelectedObjectRows: (host, selected) -> CadInspectorSections.selectedObjectRows(host, selected),
       viewportHandles: context -> {
       final scene = CadSceneSurfaces.of(context.scene);
       if (scene == null) return null;

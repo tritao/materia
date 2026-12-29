@@ -127,7 +127,6 @@ materials {
     roughness = 0.3
   }
 
-  // The cutting force is assumed at the high end of published 600-800 N/mm² values for 6061-T6.
   material "aluminium" {
     name = "Anodized aluminium 6061"
     aliases = ["aluminium-6061", "aluminium-6061-t6", "6061", "6061-t6"]
@@ -138,7 +137,6 @@ materials {
     baseColor = [0.86, 0.87, 0.88]
     metallic = 1
     roughness = 0.42
-    machining = {specificCuttingForce = 800MPa}
   }
 
   material "rubber" {
@@ -349,7 +347,7 @@ materials {
     roughness = 0.65
   }
 
-  // Router stock. The chip loads of the 6-12 mm band are 1.5 times those of the 3-6 mm band.
+  // Router stock.
   material "plywood-birch" {
     name = "Birch plywood"
     spec = "birch plywood"
@@ -359,14 +357,6 @@ materials {
     baseColor = [0.7, 0.55, 0.34]
     metallic = 0
     roughness = 0.72
-    routerCutting = {
-      assumed = true,
-      specificEnergyJPerMm3 = 0.12,
-      chipLoads = [
-        {minDiameterMm = 3, maxDiameterMm = 6, minChipMm = 0.08, nominalChipMm = 0.15, maxChipMm = 0.25},
-        {minDiameterMm = 6.000001, maxDiameterMm = 12, minChipMm = 0.08 * 1.5, nominalChipMm = 0.15 * 1.5, maxChipMm = 0.25 * 1.5}
-      ]
-    }
   }
 
   // Assumed layout density; lot-specific permeability is supplied by the spoilboard recipe.
@@ -379,14 +369,6 @@ materials {
     baseColor = [0.7, 0.55, 0.34]
     metallic = 0
     roughness = 0.72
-    routerCutting = {
-      assumed = true,
-      specificEnergyJPerMm3 = 0.1,
-      chipLoads = [
-        {minDiameterMm = 3, maxDiameterMm = 6, minChipMm = 0.08, nominalChipMm = 0.15, maxChipMm = 0.25},
-        {minDiameterMm = 6.000001, maxDiameterMm = 12, minChipMm = 0.08 * 1.5, nominalChipMm = 0.15 * 1.5, maxChipMm = 0.25 * 1.5}
-      ]
-    }
   }
 
   material "acrylic" {
@@ -398,14 +380,6 @@ materials {
     baseColor = [0.7, 0.55, 0.34]
     metallic = 0
     roughness = 0.72
-    routerCutting = {
-      assumed = true,
-      specificEnergyJPerMm3 = 0.3,
-      chipLoads = [
-        {minDiameterMm = 3, maxDiameterMm = 6, minChipMm = 0.05, nominalChipMm = 0.1, maxChipMm = 0.18},
-        {minDiameterMm = 6.000001, maxDiameterMm = 12, minChipMm = 0.05 * 1.5, nominalChipMm = 0.1 * 1.5, maxChipMm = 0.18 * 1.5}
-      ]
-    }
   }
 
   // Display/BOM assumptions only; supplier lot data belongs in tooling stock records.
@@ -582,7 +556,7 @@ materials {
     roughness = 0.85
   }
 
-  // Sheet grades. Mechanical values and development defaults are assumed, not lot certificates.
+  // Sheet grades. Mechanical values are assumed, not lot certificates.
   material "mild-steel" {
     name = "Mild steel sheet"
     aliases = ["steel-mild", "steel-sheet", "steel-galvanized"]
@@ -594,12 +568,6 @@ materials {
     metallic = 1
     roughness = 0.34
     mechanical = {uts = 400MPa, yield = 250MPa, youngs = 205GPa}
-    sheet = {
-      kFactorTable = [{ratio = 0, k = 0.3}, {ratio = 1, k = 0.38}, {ratio = 3, k = 0.45}],
-      defaultRadiusRatio = 1,
-      minRadiusRatio = 0.5,
-      grain = true
-    }
   }
 
   material "aluminium-5052-h32" {
@@ -612,12 +580,6 @@ materials {
     metallic = 1
     roughness = 0.38
     mechanical = {uts = 228MPa, yield = 193MPa, youngs = 70GPa}
-    sheet = {
-      kFactorTable = [{ratio = 0, k = 0.33}, {ratio = 1, k = 0.4}, {ratio = 3, k = 0.45}],
-      defaultRadiusRatio = 1,
-      minRadiusRatio = 1,
-      grain = true
-    }
   }
 
   // Enclosure panels: planning densities only. IDs imply no chemical, fire or impact qualification.

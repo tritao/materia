@@ -1,9 +1,6 @@
 package materia.material;
 
-import materia.material.MaterialDef.MaterialMachining;
 import materia.material.MaterialDef.MaterialMechanical;
-import materia.material.MaterialDef.MaterialRouterCutting;
-import materia.material.MaterialDef.MaterialSheet;
 import std.schema.BlockHeader;
 import std.schema.meta.Block;
 import std.schema.meta.Doc;
@@ -62,13 +59,6 @@ struct MaterialBlock {
   public final propertiesAssumed:Null<Bool>;
   @:Doc("Strengths and elastic modulus: {uts = 400MPa, yield = 250MPa, youngs = 205GPa}.")
   public final mechanical:Null<MechanicalRecord>;
-  @:Doc("Sheet development: {kFactorTable = [{ratio = 0, k = 0.3}], defaultRadiusRatio, minRadiusRatio, grain}.")
-  public final sheet:Null<SheetRecord>;
-  @:Doc("Router ranges: {assumed, specificEnergyJPerMm3, chipLoads = [{minDiameterMm, maxDiameterMm, minChipMm, ...}]}.")
-  public final routerCutting:Null<RouterRecord>;
-  @:Doc("Cutting data: {specificCuttingForce = 800MPa}.")
-  public final machining:Null<MachiningRecord>;
-
   public function id():String return header.labels[0];
 
   /** A new portable record, which its caller may change. */
@@ -93,14 +83,11 @@ struct MaterialBlock {
       friction: friction,
       conductive: conductive
     },
-    mechanical: mechanical?.definition(),
-    sheet: sheet?.definition(),
-    routerCutting: routerCutting?.definition(),
-    machining: machining?.definition()
+    mechanical: mechanical?.definition()
   };
 }
 
-/** Pascals per MPa (N/mm²), the unit of `MaterialMechanical` and `MaterialMachining`. */
+/** Pascals per MPa (N/mm²), the unit of `MaterialMechanical`. */
 private inline final MPA = 1e6;
 
 struct MechanicalRecord {
@@ -110,55 +97,4 @@ struct MechanicalRecord {
 
   public function definition():MaterialMechanical
     return {uts: uts / MPA, yield: yield / MPA, youngs: youngs / MPA};
-}
-
-struct MachiningRecord {
-  @:Quantity("pressure") public final specificCuttingForce:Float;
-
-  public function definition():MaterialMachining return {specificCuttingForce: specificCuttingForce / MPA};
-}
-
-struct SheetRecord {
-  public final kFactorTable:Array<KFactorRecord>;
-  public final defaultRadiusRatio:Float;
-  public final minRadiusRatio:Float;
-  public final grain:Bool;
-
-  public function definition():MaterialSheet return {
-    kFactorTable: [for (row in kFactorTable) {ratio: row.ratio, k: row.k}],
-    defaultRadiusRatio: defaultRadiusRatio,
-    minRadiusRatio: minRadiusRatio,
-    grain: grain
-  };
-}
-
-struct KFactorRecord {
-  public final ratio:Float;
-  public final k:Float;
-}
-
-struct RouterRecord {
-  public final assumed:Bool;
-  public final specificEnergyJPerMm3:Float;
-  public final chipLoads:Array<ChipLoadRecord>;
-
-  public function definition():MaterialRouterCutting return {
-    assumed: assumed,
-    specificEnergyJPerMm3: specificEnergyJPerMm3,
-    chipLoads: [for (row in chipLoads) {
-      minDiameterMm: row.minDiameterMm,
-      maxDiameterMm: row.maxDiameterMm,
-      minChipMm: row.minChipMm,
-      nominalChipMm: row.nominalChipMm,
-      maxChipMm: row.maxChipMm
-    }]
-  };
-}
-
-struct ChipLoadRecord {
-  public final minDiameterMm:Float;
-  public final maxDiameterMm:Float;
-  public final minChipMm:Float;
-  public final nominalChipMm:Float;
-  public final maxChipMm:Float;
 }

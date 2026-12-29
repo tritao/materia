@@ -3,7 +3,6 @@ package materia.cad.sheetmetal;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.FeatureId;
 import materia.cad.parametric.ParametricError;
-import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Wall-side selections by graph identity and authored output identities, shared by flange and hem features. */

@@ -1,4 +1,4 @@
-package materia.material.sheetmetal;
+package materia.cad.sheetmetal;
 
 import std.collections.ReadonlyArray;
 

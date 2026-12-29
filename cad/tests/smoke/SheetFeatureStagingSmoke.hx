@@ -5,11 +5,11 @@ import materia.cad.parametric.FeatureId;
 import materia.cad.parametric.Parameter;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetFeature;
 import materia.cad.sheetmetal.SheetGraphEvaluator;
 import materia.cad.sheetmetal.SheetIdentityLedger;
 import materia.cad.sheetmetal.WallOutline;
-import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Graph publication must share the document's atomic shape and undo semantics. */

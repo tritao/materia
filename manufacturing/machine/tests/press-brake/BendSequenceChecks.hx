@@ -1,5 +1,6 @@
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.ProcessBendRule;
@@ -20,7 +21,6 @@ import materia.machine.pressbrake.planning.GeometricGripCheck;
 import materia.machine.pressbrake.planning.GripperBox;
 import materia.machine.pressbrake.planning.PressGeometry;
 import materia.machine.pressbrake.planning.SheetGrip;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Check sequence programs against process-compatible acceptance parts. */
 class BendSequenceChecks {

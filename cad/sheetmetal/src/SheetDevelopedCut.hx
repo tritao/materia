@@ -1,6 +1,5 @@
 package materia.cad.sheetmetal;
 
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.BoundaryOrigin;
 
 /** An exact cut in one wall's developed coordinates, with an explicit authored purpose. */

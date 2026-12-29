@@ -6,12 +6,12 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.OutlineBoolean;
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetEvaluation;
 import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.Wall;
 import materia.cad.sheetmetal.WallOutline;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 

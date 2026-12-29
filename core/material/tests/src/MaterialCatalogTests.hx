@@ -76,13 +76,9 @@ function refused(source:String, message:String):Void {
   final item = MaterialLibrary.require("mild-steel");
   item.visual.baseColor[0] = 0;
   item.physical.density = 1;
-  final sheet = item.sheet;
-  if (sheet != null) sheet.kFactorTable[1].k = 0;
   final again = MaterialLibrary.require("mild-steel");
   Expect.equal(again.visual.baseColor[0], 0.77);
   Expect.equal(again.physical.density, 7850.0);
-  final rows = again.sheet?.kFactorTable ?? [];
-  Expect.equal(rows[1].k, 0.38);
 }
 
 @:test function schemaMatchesTheCheckedInContract():Void
@@ -105,7 +101,7 @@ function refused(source:String, message:String):Void {
   Expect.equal(custom.length, 1);
   Expect.that(Math.abs(custom[0].physical.density - 2680) < 1e-9);
   Expect.equal(custom[0].mechanical?.youngs ?? 0.0, 70000.0);
-  Expect.that(custom[0].sheet == null && custom[0].physical.conductive == null);
+  Expect.that(custom[0].physical.conductive == null);
   MaterialLibrary.validateCustom(custom);
 
   final lot = MaterialLibrary.parseOverlay(overlay("aluminium", "2712kg/m3")).unwrap();
@@ -137,10 +133,9 @@ function refused(source:String, message:String):Void {
   refused(overlay("x", "2700kg/m3", "friction = 0"), "friction");
   refused(overlay("x", "2700kg/m3", "emissive = [1, 1]"), "emissive");
   refused(overlay("x", "2700kg/m3", "aliases = [\"y\"]"), "aliases");
-  refused(overlay("x", "2700kg/m3", "machining = {specificCuttingForce = 800MPa, speed = 1}"), "speed");
-  refused(overlay("x", "2700kg/m3",
-    "sheet = {kFactorTable = [{ratio = 0, k = 0.3}], defaultRadiusRatio = 1, minRadiusRatio = 2, grain = true}"),
-    "Radius ratios");
+  // Process data belongs to the domain catalogs, not to a material.
+  refused(overlay("x", "2700kg/m3", "machining = {specificCuttingForce = 800MPa}"), "machining");
+  refused(overlay("x", "2700kg/m3", "mechanical = {uts = 200MPa, yield = 300MPa, youngs = 70GPa}"), "mechanical");
   final one = overlay("x", "2700kg/m3").split("\n");
   final block = one.slice(1, one.length - 1).join("\n");
   refused('materials {\n$block\n$block\n}', "Duplicate material \"x\"");

@@ -3,6 +3,7 @@ import materia.cad.Face;
 import materia.cad.modeling.Part;
 import materia.cam.CamContour;
 import materia.cam.CamJob;
+import materia.cam.MachiningMaterialCatalog;
 import materia.cam.MillingForces;
 import materia.cnc.CncController;
 import materia.cnc.CncWriter;
@@ -47,7 +48,7 @@ class BearingBlockJob {
    * material's cutting force and the mill's tool (CAM's chip-section estimate).
    */
   public static function peakToothForce(router:BenchMill):Float {
-    final machining = MaterialLibrary.require(MaterialLibrary.fromSpec(BenchMill.STOCK_MATERIAL)).machining;
+    final machining = MachiningMaterialCatalog.get(MaterialLibrary.fromSpec(BenchMill.STOCK_MATERIAL));
     if (machining == null) throw 'The bearing block material ${BenchMill.STOCK_MATERIAL} has no cutting data';
     return MillingForces.peakToothForce(machining.specificCuttingForce, router.tools()[0], FEED, SPINDLE_RPM,
       STEP_DOWN);

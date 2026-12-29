@@ -9,9 +9,10 @@ import materia.cad.sheetmetal.SheetEdgeFeature;
 import materia.cad.sheetmetal.SheetHxon;
 import materia.cad.sheetmetal.SheetJogFeature;
 import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sheetmetal.SheetMaterialCatalog;
 import materia.material.MaterialDef;
 import materia.material.MaterialLibrary;
-import materia.material.sheetmetal.KFactorTable;
+import materia.cad.sheetmetal.KFactorTable;
 import materia.spatial.Degrees;
 import materia.spatial.Millimetres;
 import materia.spatial.Radians;
@@ -86,9 +87,8 @@ class SheetMetalAuthoring {
         if (candidate.id == materialId) definition = candidate;
       }
     }
-    if (definition != null && definition.sheet != null) {
-      final defaults = definition.sheet;
-      if (defaults == null) throw "Missing sheet defaults";
+    final defaults = definition == null ? null : SheetMaterialCatalog.get(definition.id);
+    if (definition != null && defaults != null) {
       final stock = SheetMaterial.fromDefinition(definition,
         number(thickness, "Thickness"),
         defaults.grain ? Degrees.of(number(grainDegrees, "Rolling direction")).toRadians().value : null);

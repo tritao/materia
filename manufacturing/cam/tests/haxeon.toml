@@ -7,6 +7,7 @@ dependencies = [
   "materia-cnc",
   "materia-drawing",
   "materia-jobs",
+  "materia-material",
   "materia-sheet",
   "materia-stock",
   "materia-stock-cad",

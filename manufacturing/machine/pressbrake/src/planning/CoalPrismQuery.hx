@@ -1,11 +1,11 @@
 package materia.machine.pressbrake.planning;
 
 import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.collision.CollisionDistance;
 import materia.collision.CollisionGeometry;
 import materia.collision.CollisionPair;
 import materia.collision.native.NativeCollisionWorld;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Transform3;
 import std.collections.ReadonlyArray;
 

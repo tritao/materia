@@ -8,11 +8,11 @@ import materia.cad.sheetmetal.SheetCheckKind;
 import materia.cad.sheetmetal.SheetChecks;
 import materia.cad.sheetmetal.SheetCutGeometry;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
 import materia.drawing.dxf.Segment;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Independent clearance queries and crafted parts exercise every manufacturability finding. */

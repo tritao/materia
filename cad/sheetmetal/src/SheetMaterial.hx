@@ -3,10 +3,6 @@ package materia.cad.sheetmetal;
 import materia.cad.sheetmetal.process.ProcessBendRule;
 import materia.material.MaterialDef;
 import materia.material.MaterialDef.MaterialMechanical;
-import materia.material.MaterialLibrary;
-import materia.material.sheetmetal.KFactorTable;
-import materia.material.sheetmetal.SheetDiagnosis;
-import materia.material.sheetmetal.SheetMechanical;
 
 /** Optional bend, process, strength, radius-ratio, and grain parameters for `SheetMaterial`. */
 typedef SheetMaterialOptions = {
@@ -40,10 +36,9 @@ class SheetMaterial {
   /** Undirected rolling axis in the root wall frame, radians modulo pi. */
   public final grainAngle:Null<Float>;
 
-  /** Copy library defaults into authored stock; rolling direction belongs to the part's root frame. */
+  /** Copy the library material and its `SheetMaterialCatalog` defaults into authored stock; rolling direction belongs to the part's root frame. */
   public static function fromDefinition(definition:MaterialDef, thickness:Float, ?grainAngle:Float):SheetMaterial {
-    MaterialLibrary.validateSheetProperties(definition);
-    final defaults = definition.sheet;
+    final defaults = SheetMaterialCatalog.get(definition.id);
     if (defaults == null) {
       throw SheetDiagnosis("sheet.not-sheet-material",
         "Material has no sheet development defaults",

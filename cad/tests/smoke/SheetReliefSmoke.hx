@@ -13,6 +13,7 @@ import materia.cad.sheetmetal.ReliefSizing;
 import materia.cad.sheetmetal.ReliefType;
 import materia.cad.sheetmetal.SheetBaseFeature;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetEdgeFlangeFeature;
 import materia.cad.sheetmetal.SheetEdgeReference;
 import materia.cad.sheetmetal.SheetSolid;
@@ -21,7 +22,6 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Exact bend-end slots preserve straight attachments and explicit cap radii. */
 class SheetReliefSmoke {

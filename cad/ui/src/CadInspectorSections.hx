@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import materia.cad.sheetmetal.SheetMaterialCatalog;
 import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.ui.EditorStyles;
 import app.core.ui.SceneSurface.SceneItemView;
@@ -18,8 +19,6 @@ import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import materia.material.MaterialDef;
-import materia.material.MaterialLibrary;
 import materia.spatial.Radians;
 import std.collections.ReadonlyArray;
 
@@ -37,12 +36,11 @@ class CadInspectorSections {
     return lines;
   }
 
-  public static function selectedObjectRows(host:WorkbenchHost, selected:SceneItemView,
-      ?customMaterials:ReadonlyArray<MaterialDef>):Array<Keyed> {
+  public static function selectedObjectRows(host:WorkbenchHost, selected:SceneItemView):Array<Keyed> {
     final scene = CadSceneSurfaces.of(host.sceneSurface) as? CadObjectSceneSurface;
     if (scene == null) return [];
     final rows:Array<Keyed> = [];
-    appendSheetAuthoring(scene, customMaterials, rows);
+    appendSheetAuthoring(scene, rows);
     appendSketchAndReferenceStatus(host, scene, selected, rows);
     return rows;
   }
@@ -53,18 +51,12 @@ class CadInspectorSections {
       ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: label, leadingIcon: icon);
   }
 
-  static function appendSheetAuthoring(scene:CadObjectSceneSurface, customMaterials:Null<ReadonlyArray<MaterialDef>>,
-      rows:Array<Keyed>):Void {
+  static function appendSheetAuthoring(scene:CadObjectSceneSurface, rows:Array<Keyed>):Void {
     if (!scene.canCreateExtrusion() && !scene.canCreateSheetFlange()) return;
     final input = scene.sheetAuthoring;
     final entries:Array<{key:String, label:String, read:() -> String, write:(String) -> Void}> = [];
     if (scene.canCreateExtrusion()) {
-      final grades = MaterialLibrary.sheetMaterials();
-      if (customMaterials != null) {
-        for (grade in customMaterials) {
-          if (grade.sheet != null) grades.push(grade);
-        }
-      }
+      final grades = SheetMaterialCatalog.materials();
       final options = [for (grade in grades) SelectOption<String>(grade.id, grade.name, grade.id)];
       // Without this the list would show its first grade as if it were chosen.
       if ([for (grade in grades) if (grade.id == input.materialId) grade].length == 0) {

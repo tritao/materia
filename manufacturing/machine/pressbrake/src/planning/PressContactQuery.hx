@@ -1,7 +1,7 @@
 package materia.machine.pressbrake.planning;
 
 import materia.cad.sheetmetal.Sheet;
-import materia.material.sheetmetal.SheetDiagnosis;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Analytic refinement prevents rounded bending contact from becoming a false prism collision. */

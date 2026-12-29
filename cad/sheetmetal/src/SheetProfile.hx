@@ -9,7 +9,6 @@ import materia.cad.modeling.Vector;
 import materia.cad.parametric.features.ProfileFeature;
 import materia.cad.sketch.ProfileCurve;
 import materia.cad.sketch.ProfileRegion;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 

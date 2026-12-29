@@ -3,8 +3,8 @@ package materia.machine.pressbrake.planning;
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.WallOutline;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Exact line/arc wall extrusion against a convex obstacle at any relative orientation. */
 class PressWallPrismQuery {

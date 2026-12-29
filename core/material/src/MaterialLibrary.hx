@@ -24,9 +24,6 @@ class MaterialLibrary {
 
   public static function all():Array<MaterialDef> return [for (block in index().catalog.material) block.definition()];
 
-  public static function sheetMaterials():Array<MaterialDef>
-    return [for (block in index().catalog.material) if (block.sheet != null) block.definition()];
-
   public static function get(id:String):Null<MaterialDef> return index().byId.get(id)?.definition();
 
   public static function require(id:String):MaterialDef {
@@ -188,34 +185,18 @@ class MaterialLibrary {
     final friction = item.physical.friction;
     if (friction != null && (!Math.isFinite(friction) || !(friction > 0) || friction > 10))
       throw "Invalid custom material friction";
-    validateSheetProperties(item);
-    validateMachiningProperties(item);
+    validateMechanicalProperties(item);
   }
 
-  /** Validate optional cutting data without assigning defaults. */
-  public static function validateMachiningProperties(item:MaterialDef):Void {
-    final machining = item.machining;
-    if (machining != null && (!Math.isFinite(machining.specificCuttingForce) || machining.specificCuttingForce <= 0))
-      throw "Invalid material machining properties";
-  }
-
-  /** Validate optional structural and development data without assigning defaults. */
-  public static function validateSheetProperties(item:MaterialDef):Void {
+  /** Validate optional structural data without assigning defaults. */
+  public static function validateMechanicalProperties(item:MaterialDef):Void {
     final mechanical = item.mechanical;
-    if (mechanical != null) {
-      materia.material.sheetmetal.SheetMechanical(mechanical.uts, mechanical.yield, mechanical.youngs);
+    if (mechanical == null) return;
+    if (!Math.isFinite(mechanical.uts) || !Math.isFinite(mechanical.yield) || !Math.isFinite(mechanical.youngs)
+      || mechanical.uts <= 0 || mechanical.yield <= 0 || mechanical.youngs <= mechanical.yield
+      || mechanical.yield > mechanical.uts) {
+      throw "Invalid material mechanical properties";
     }
-    final sheet = item.sheet;
-    if (sheet == null) return;
-    if (!Math.isFinite(sheet.defaultRadiusRatio) || !Math.isFinite(sheet.minRadiusRatio)
-      || sheet.minRadiusRatio < 0 || sheet.defaultRadiusRatio < sheet.minRadiusRatio) {
-      throw materia.material.sheetmetal.SheetDiagnosis("sheet.invalid-material-radius",
-        "Radius ratios must be finite and nonnegative, with default no smaller than minimum");
-    }
-    if (sheet.kFactorTable == null)
-      throw materia.material.sheetmetal.SheetDiagnosis("sheet.invalid-k-table", "A sheet needs a K-factor table");
-    materia.material.sheetmetal.KFactorTable([for (row in sheet.kFactorTable) row.ratio],
-      [for (row in sheet.kFactorTable) row.k]);
   }
 
   public static function fromSpec(spec:Null<String>):String {

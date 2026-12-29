@@ -1,8 +1,8 @@
 import materia.cad.sheetmetal.BendDimensions;
+import materia.cad.sheetmetal.KFactorTable;
 import materia.cad.sheetmetal.LengthSpec;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
-import materia.material.sheetmetal.KFactorTable;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Sheet graph and development checks; core dimension checks do not allocate native geometry. */
 import std.test.Shards;

@@ -9,6 +9,7 @@ import materia.cad.sheetmetal.SheetBaseFeature;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetChecks;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetEdgeFlangeFeature;
 import materia.cad.sheetmetal.SheetEdgeReference;
 import materia.cad.sheetmetal.SheetMaterial;
@@ -21,7 +22,6 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Production Process-rule feature rebuilding, calibrated development and current-format persistence. */
 class SheetProcessRuleSmoke {

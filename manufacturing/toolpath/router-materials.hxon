@@ -1,0 +1,30 @@
+// Assumed router ranges of built-in materials, keyed by material ID. `RouterMaterialCatalog` embeds this file.
+// The chip loads of the 6-12 mm band are 1.5 times those of the 3-6 mm band.
+routerMaterials {
+  material "plywood-birch" {
+    assumed = true
+    specificEnergyJPerMm3 = 0.12
+    chipLoads = [
+      {minDiameterMm = 3, maxDiameterMm = 6, minChipMm = 0.08, nominalChipMm = 0.15, maxChipMm = 0.25},
+      {minDiameterMm = 6.000001, maxDiameterMm = 12, minChipMm = 0.08 * 1.5, nominalChipMm = 0.15 * 1.5, maxChipMm = 0.25 * 1.5}
+    ]
+  }
+
+  material "mdf" {
+    assumed = true
+    specificEnergyJPerMm3 = 0.1
+    chipLoads = [
+      {minDiameterMm = 3, maxDiameterMm = 6, minChipMm = 0.08, nominalChipMm = 0.15, maxChipMm = 0.25},
+      {minDiameterMm = 6.000001, maxDiameterMm = 12, minChipMm = 0.08 * 1.5, nominalChipMm = 0.15 * 1.5, maxChipMm = 0.25 * 1.5}
+    ]
+  }
+
+  material "acrylic" {
+    assumed = true
+    specificEnergyJPerMm3 = 0.3
+    chipLoads = [
+      {minDiameterMm = 3, maxDiameterMm = 6, minChipMm = 0.05, nominalChipMm = 0.1, maxChipMm = 0.18},
+      {minDiameterMm = 6.000001, maxDiameterMm = 12, minChipMm = 0.05 * 1.5, nominalChipMm = 0.1 * 1.5, maxChipMm = 0.18 * 1.5}
+    ]
+  }
+}

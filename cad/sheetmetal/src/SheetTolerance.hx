@@ -1,7 +1,5 @@
 package materia.cad.sheetmetal;
 
-import materia.material.sheetmetal.SheetDiagnosis;
-
 /** Authored asymmetric dimensional acceptance, in millimetres. */
 struct SheetTolerance implements Hashable {
   public function new(public final minus:Float, public final plus:Float) {

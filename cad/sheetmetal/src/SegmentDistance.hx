@@ -2,7 +2,6 @@ package materia.cad.sheetmetal;
 
 import materia.drawing.dxf.Segment;
 
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Analytic distance and support queries for exact line/arc design checks. */

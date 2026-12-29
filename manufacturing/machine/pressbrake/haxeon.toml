@@ -10,7 +10,6 @@ dependencies = [
   "materia-machine-catalog",
   "materia-machine-component",
   "materia-machine-fluid",
-  "materia-material",
   "materia-project",
   "materia-spatial",
 ]

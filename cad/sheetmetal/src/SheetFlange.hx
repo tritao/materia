@@ -1,7 +1,6 @@
 package materia.cad.sheetmetal;
 
 import materia.cad.sheetmetal.FlangeGeometry.FlangeBoundary;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Target wall edge and ledger IDs for adding a flange or hem. */
 typedef FlangeTarget = {

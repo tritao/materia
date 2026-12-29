@@ -1,13 +1,13 @@
+import materia.cad.sheetmetal.KFactorTable;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.WallOutline;
 import materia.cad.sheetmetal.process.BendProcessResult;
 import materia.cad.sheetmetal.process.ProcessBendRule;
 import materia.cad.sheetmetal.process.ProcessTooling;
-import materia.material.sheetmetal.KFactorTable;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Manufacturing overbend preserves the authored blank; evaluation checks physical limits only. */
 class SheetStrokeSmoke {

@@ -1,7 +1,7 @@
 package materia.machine.pressbrake.planning;
 
 import materia.cad.sheetmetal.Sheet;
-import materia.material.sheetmetal.SheetDiagnosis;
+import materia.cad.sheetmetal.SheetDiagnosis;
 
 /** Check the physical transfer between already selected grips before admitting a successor. */
 interface BendTransitionCheck {

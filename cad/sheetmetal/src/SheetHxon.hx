@@ -35,7 +35,6 @@ import materia.drawing.dxf.Dxf;
 import materia.drawing.dxf.Segment;
 import materia.drawing.dxf.Svg;
 import materia.material.MaterialLibrary;
-import materia.material.sheetmetal.KFactorTable;
 import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 import std.document.Block;
@@ -614,8 +613,9 @@ class SheetHxon implements PartHxonExtension {
       grainAngle:Null<Float>, bendRadiusOpt:Null<Float>):SheetMaterial {
     final customRatio:Null<Float> = bendRadiusOpt != null ? (bendRadiusOpt / thickness) : null;
     final def = MaterialLibrary.get(materialId);
-    if (def != null && def.sheet != null) {
-      final stock = SheetMaterial.fromDefinition(def, thickness, def.sheet.grain ? (grainAngle ?? 0.0) : null);
+    final defaults = def == null ? null : SheetMaterialCatalog.get(def.id);
+    if (def != null && defaults != null) {
+      final stock = SheetMaterial.fromDefinition(def, thickness, defaults.grain ? (grainAngle ?? 0.0) : null);
       if (kFactor == null && customRatio == null) return stock;
       final effRatio = customRatio ?? stock.defaultRadiusRatio;
       final effMin = (customRatio != null && stock.minRadiusRatio != null && customRatio < stock.minRadiusRatio)

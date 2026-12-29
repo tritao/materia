@@ -5,11 +5,11 @@ import materia.cad.sheetmetal.BendSeam;
 import materia.cad.sheetmetal.FlangeDepth;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetBounds;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.process.BendProcess;
 import materia.machine.pressbrake.ToolRow;
 import materia.machine.pressbrake.ToolStation;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Single-bend setup specification against one installed press station. */
 typedef BendSetupRequest = {

@@ -7,9 +7,6 @@ package materia.material;
   @:id(3) var visual:MaterialVisual;
   @:id(4) var physical:MaterialPhysical;
   @:id(5) @:optional var mechanical:Null<MaterialMechanical>;
-  @:id(6) @:optional var sheet:Null<MaterialSheet>;
-  @:id(7) @:optional var routerCutting:Null<MaterialRouterCutting>;
-  @:id(8) @:optional var machining:Null<MaterialMachining>;
 }
 
 @:wire typedef MaterialVisual = {
@@ -43,38 +40,4 @@ package materia.material;
   @:id(1) final uts:Float;
   @:id(2) final yield:Float;
   @:id(3) final youngs:Float;
-}
-
-/** Cutting data for machining the material. */
-@:wire typedef MaterialMachining = {
-  /** Specific cutting force kc in N/mm²: cutting force per square millimetre of chip section. */
-  @:id(1) final specificCuttingForce:Float;
-}
-
-/** Sheet development defaults; grain indicates that the authored rolling direction matters. */
-@:wire typedef MaterialSheet = {
-  @:id(1) var kFactorTable:Array<MaterialKFactorRow>;
-  @:id(2) var defaultRadiusRatio:Float;
-  @:id(3) var minRadiusRatio:Float;
-  @:id(4) var grain:Bool;
-}
-
-/** ANSI K factor at one nonnegative inner-radius/thickness ratio. */
-@:wire typedef MaterialKFactorRow = {
-  @:id(1) var ratio:Float;
-  @:id(2) var k:Float;
-}
-
-/** Assumed router ranges for stated diameter bands, not supplier recommendations. */
-@:wire typedef MaterialRouterCutting = {
-  @:id(1) var assumed:Bool;
-  @:id(2) var specificEnergyJPerMm3:Float;
-  @:id(3) var chipLoads:Array<MaterialRouterChipLoad>;
-}
-@:wire typedef MaterialRouterChipLoad = {
-  @:id(1) var minDiameterMm:Float;
-  @:id(2) var maxDiameterMm:Float;
-  @:id(3) var minChipMm:Float;
-  @:id(4) var nominalChipMm:Float;
-  @:id(5) var maxChipMm:Float;
 }

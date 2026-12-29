@@ -58,7 +58,6 @@ import std.test.Expect;
   final plywood = layer.definition;
   if (plywood == null) throw Exception("Missing catalog definition");
   Expect.that(plywood == next.levels[0].slabs[0].layers[0].layer.definition);
-  Expect.that(plywood.routerCutting != null);
   Expect.equal(layer.material, "Birch plywood");
   Expect.equal(MaterialProperties.massKg(plywood, 1e9), 680.0);
   Expect.equal(MaterialLibrary.users(next, plywood.id), 2);

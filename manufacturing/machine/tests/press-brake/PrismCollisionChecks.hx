@@ -1,10 +1,10 @@
 import materia.cad.modeling.Axis;
 import materia.cad.modeling.Location;
 import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.machine.pressbrake.planning.CoalPrismQuery;
 import materia.machine.pressbrake.planning.ConvexPrism;
 import materia.machine.pressbrake.planning.SheetCollisionQuery;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Independent contact, containment and skew-edge fixtures for the CollisionKit convex-prism query. */
 class PrismCollisionChecks {

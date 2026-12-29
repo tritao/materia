@@ -7,7 +7,7 @@ import materia.cad.sheetmetal.WallOutline;
 import materia.cam.SheetBlank;
 import materia.cam.SheetBlank.SheetBlankOrder;
 import materia.sheet.SheetProjectCodec;
-import materia.material.sheetmetal.SheetDiagnosis;
+import materia.cad.sheetmetal.SheetDiagnosis;
 
 /** Derived blanks enter ManufacturingKit's actual saved requirement format with authored identity and tolerances. */
 class SheetBlankChecks {

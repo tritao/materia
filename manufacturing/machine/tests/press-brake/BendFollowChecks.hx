@@ -1,4 +1,5 @@
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.process.AirBending;
@@ -9,7 +10,6 @@ import materia.machine.pressbrake.planning.GaugeEdge;
 import materia.machine.pressbrake.planning.PressGeometry;
 import materia.machine.pressbrake.planning.SheetGrip;
 import materia.machine.process.pressbrake.PressBendFollowTarget;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.process.pressbrake.BendFollowTarget;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;

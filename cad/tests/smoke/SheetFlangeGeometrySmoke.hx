@@ -3,13 +3,13 @@ import materia.cad.sheetmetal.FlangePosition;
 import materia.cad.sheetmetal.LengthSpec;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetFlange;
 import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
 import materia.cad.sheetmetal.WallOutlineEditor;
 import materia.drawing.dxf.Segment;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Exact flange alignment, source isolation and bend attachment identity under contour edits. */

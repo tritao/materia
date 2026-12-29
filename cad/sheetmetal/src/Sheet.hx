@@ -7,7 +7,6 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.BendSeam.SeamInterval;
 import materia.cad.sheetmetal.process.BendProcessResult;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.BoundaryOrigin;
 import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;

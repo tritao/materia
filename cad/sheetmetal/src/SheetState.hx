@@ -1,7 +1,5 @@
 package materia.cad.sheetmetal;
 
-import materia.material.sheetmetal.SheetDiagnosis;
-
 /** Explicit per-bend angles. Missing, unknown or physically impossible entries are diagnosed by evaluation. */
 class SheetState {
   final angles:Map<Int, Float>;

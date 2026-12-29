@@ -6,12 +6,12 @@ import materia.cad.sheetmetal.OutlineGeometry;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
 import materia.drawing.dxf.Segment;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Native-free graph, exact curves and folding invariants for SM1. */

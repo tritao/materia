@@ -105,7 +105,7 @@ class CamToolCatalog {
     final feed = (rpm * tool.flutes * chip).roundTo(1);
     return Ok(CamCutRecommendation(rpm, rpm * Math.PI * tool.diameter / 1000.0, chip, feed,
       drilling ? feed : (feed * 0.3).roundTo(1), family.stepdownPerDiameter * tool.diameter, family.stepover,
-      material.machining?.specificCuttingForce ?? family.specificCuttingForce));
+      MachiningMaterialCatalog.get(material.id)?.specificCuttingForce ?? family.specificCuttingForce));
   }
 
   /**
@@ -134,7 +134,8 @@ class CamToolCatalog {
     final feedPerRevolution = tool.type == "thread" ? values.feed : values.feed * hardness;
     final feed = (rpm * feedPerRevolution).roundTo(1);
     return Ok(CamCutRecommendation(rpm, rpm * Math.PI * workDiameterMm / 1000.0, feedPerRevolution, feed, feed,
-      values.depth * hardness, 1.0, material.machining?.specificCuttingForce ?? family.specificCuttingForce));
+      values.depth * hardness, 1.0,
+      MachiningMaterialCatalog.get(material.id)?.specificCuttingForce ?? family.specificCuttingForce));
   }
 
   static function familyOf(id:String):Null<CamCutFamily> {

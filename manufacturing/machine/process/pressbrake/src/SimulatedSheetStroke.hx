@@ -2,12 +2,12 @@ package materia.machine.process.pressbrake;
 
 import materia.cad.modeling.Location;
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.process.ProcessTooling;
 import materia.machine.pressbrake.planning.BendOrientation;
 import materia.machine.pressbrake.planning.ManufacturedSheetMotion;
 import materia.machine.pressbrake.planning.PressStationGeometry;
 import materia.machine.pressbrake.planning.SheetGrip;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.process.pressbrake.BendFollowTarget;
 import materia.process.pressbrake.PressBrakeDevice.PressBrakeFeedback;
 import materia.spatial.Quat;

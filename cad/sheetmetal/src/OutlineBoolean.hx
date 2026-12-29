@@ -3,7 +3,6 @@ package materia.cad.sheetmetal;
 import materia.drawing.dxf.Segment;
 
 import materia.cad.sheetmetal.OutlineBoolean.OutlineMode;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.BoundaryOrigin;
 import materia.spatial.Vec2;
 

@@ -1,6 +1,5 @@
 package materia.cad.sheetmetal;
 
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 

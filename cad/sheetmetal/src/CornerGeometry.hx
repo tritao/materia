@@ -2,7 +2,6 @@ package materia.cad.sheetmetal;
 
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** One folded flange wall, supporting boundary edge, and plane for `CornerGeometry.of`. */
 typedef FlangeSide = {

@@ -105,7 +105,7 @@ class BendingCarriedClearanceChecks {
       preferUnwound: false,
       stockCarried: true
     })
-    catch (failure:materia.material.sheetmetal.SheetDiagnosis) {
+    catch (failure:materia.cad.sheetmetal.SheetDiagnosis) {
       final detail = failure.toString();
       refused = detail.contains("SheetWall(2)") && detail.contains("material-overlap");
     }

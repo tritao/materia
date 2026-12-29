@@ -7,7 +7,6 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyJointStop;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.project.Appearance.Appearances;
 import materia.project.CabinetKind;
 import materia.project.SceneArtifact;
@@ -30,16 +29,6 @@ class ProjectKitTestSupport {
     var threw = false;
     try action() catch (_:Exception) threw = true;
     check(threw, message);
-  }
-
-  public static function rejectsSheet(action:() -> Void, code:String):Void {
-    try {
-      action();
-    } catch (failure:SheetDiagnosis) {
-      check(failure.code == code, "shared named sheet-material diagnosis");
-      return;
-    }
-    throw 'Expected sheet material diagnosis $code';
   }
 
   /** The message of the error `action` throws, or empty when it does not throw. */

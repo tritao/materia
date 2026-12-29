@@ -1,6 +1,7 @@
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
@@ -15,7 +16,6 @@ import materia.machine.pressbrake.planning.CoalPrismQuery;
 import materia.machine.pressbrake.planning.GaugeEdge;
 import materia.machine.pressbrake.planning.PressGeometry;
 import materia.machine.pressbrake.planning.PressStrokeCollision;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Whole single-bend setup acceptance and named manufacturing refusals. */
 class SingleBendSetupChecks {

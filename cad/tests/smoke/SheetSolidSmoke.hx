@@ -1,6 +1,7 @@
 import CadKit;
 import materia.cad.Shape;
 import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.KFactorTable;
 import materia.cad.sheetmetal.Sheet;
 import materia.cad.sheetmetal.SheetBuilder;
 import materia.cad.sheetmetal.SheetDemoParts;
@@ -9,7 +10,6 @@ import materia.cad.sheetmetal.SheetSolid;
 import materia.cad.sheetmetal.SheetState;
 import materia.cad.sheetmetal.WallOutline;
 import materia.drawing.dxf.Segment;
-import materia.material.sheetmetal.KFactorTable;
 import materia.spatial.Vec2;
 
 /** Native shape validity, graph-derived volumes and permanent names (SM2). */

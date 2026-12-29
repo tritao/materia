@@ -67,20 +67,5 @@ schema "materials" {
       required = false
       description = "Strengths and elastic modulus: {uts = 400MPa, yield = 250MPa, youngs = 205GPa}."
     }
-    field "sheet" {
-      type = "Null<Record>"
-      required = false
-      description = "Sheet development: {kFactorTable = [{ratio = 0, k = 0.3}], defaultRadiusRatio, minRadiusRatio, grain}."
-    }
-    field "routerCutting" {
-      type = "Null<Record>"
-      required = false
-      description = "Router ranges: {assumed, specificEnergyJPerMm3, chipLoads = [{minDiameterMm, maxDiameterMm, minChipMm, ...}]}."
-    }
-    field "machining" {
-      type = "Null<Record>"
-      required = false
-      description = "Cutting data: {specificCuttingForce = 800MPa}."
-    }
   }
 }

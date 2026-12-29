@@ -1,4 +1,5 @@
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.process.ProcessBendRule;
 import materia.cad.sheetmetal.process.ProcessTooling;
@@ -6,7 +7,6 @@ import materia.machine.pressbrake.planning.BendOrientation;
 import materia.machine.pressbrake.planning.ManufacturedSheetMotion;
 import materia.machine.pressbrake.planning.PressSheetPose;
 import materia.machine.pressbrake.planning.PressStationGeometry;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Press placement checks use physical contact construction and independent symmetry assertions. */
 class BendSetupChecks {

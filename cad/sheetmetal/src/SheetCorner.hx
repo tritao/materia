@@ -1,7 +1,5 @@
 package materia.cad.sheetmetal;
 
-import materia.material.sheetmetal.SheetDiagnosis;
-
 /** Closure and relief geometry parameters for a sheet-metal corner. */
 typedef SheetCornerSpec = {
   join:CornerJoin,

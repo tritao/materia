@@ -10,13 +10,13 @@ import materia.cad.sheetmetal.CornerRelief;
 import materia.cad.sheetmetal.FlatPattern;
 import materia.cad.sheetmetal.SheetCornerFeature;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetEdgeReference;
 import materia.cad.sheetmetal.SheetFeature;
 import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Production corner chains preserve picks, shared dimensions, names and atomic save/edit behavior. */
 class SheetCornerFeatureSmoke {

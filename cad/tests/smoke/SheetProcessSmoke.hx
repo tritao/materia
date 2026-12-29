@@ -1,13 +1,13 @@
 import materia.cad.sheetmetal.BendDimensions;
+import materia.cad.sheetmetal.KFactorTable;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.process.AirBending;
 import materia.cad.sheetmetal.process.BendProcess;
 import materia.cad.sheetmetal.process.CalibrationEntry;
 import materia.cad.sheetmetal.process.CalibrationTable;
 import materia.cad.sheetmetal.process.ProcessTooling;
-import materia.material.sheetmetal.KFactorTable;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Independent contact construction and released-angle checks for the assumed process model. */
 class SheetProcessSmoke {

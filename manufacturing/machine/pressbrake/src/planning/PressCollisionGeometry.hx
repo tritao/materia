@@ -2,9 +2,9 @@ package materia.machine.pressbrake.planning;
 
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.machine.pressbrake.ToolContactPrism;
 import materia.machine.pressbrake.ToolRow;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 private typedef ToolRowPlacement = {
   final offset:Float;

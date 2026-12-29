@@ -1,7 +1,6 @@
 package materia.cad.sheetmetal;
 
 import materia.cad.sheetmetal.process.ProcessBendRule;
-import materia.material.sheetmetal.KFactorTable;
 import materia.sheetmetal.SheetStockRecord;
 
 /** Feature documents and portable sheet graphs use one stock conversion. */

@@ -1,13 +1,13 @@
 package materia.machine.process.pressbrake;
 
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetState;
 import materia.machine.pressbrake.planning.BendSetupResult;
 import materia.machine.pressbrake.planning.ManufacturedSheetMotion;
 import materia.machine.pressbrake.planning.PressGeometry;
 import materia.machine.pressbrake.planning.PressSheetPose;
 import materia.machine.pressbrake.planning.SheetGrip;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.process.pressbrake.BendFollowTarget;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;

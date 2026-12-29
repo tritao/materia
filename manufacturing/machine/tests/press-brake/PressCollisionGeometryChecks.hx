@@ -2,6 +2,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.OutlineBoolean;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
@@ -24,7 +25,6 @@ import materia.machine.pressbrake.planning.PressCollisionGeometry;
 import materia.machine.pressbrake.planning.PressCollisionOwner;
 import materia.machine.pressbrake.planning.PressGeometry;
 import materia.machine.pressbrake.planning.PressSheetPose;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Independent press-frame material probes verify row placement, relief and evaluated sheet ownership. */

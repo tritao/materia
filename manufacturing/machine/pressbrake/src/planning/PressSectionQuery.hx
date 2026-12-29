@@ -1,9 +1,9 @@
 package materia.machine.pressbrake.planning;
 
 import materia.cad.sheetmetal.OutlineGeometry;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.WallOutline;
 import materia.drawing.dxf.Segment;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 
 /** Exact line/arc material overlap in a section. Boundary contact alone has no material area. */

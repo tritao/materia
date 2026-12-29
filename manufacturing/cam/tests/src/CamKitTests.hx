@@ -53,6 +53,13 @@ class CamKitTests {
 
   public static function main():Void {
     final only = std.process.Environment.variable("CAM_ONLY");
+    if (only == null || only == "materials") {
+      assertions += ProcessMaterialCatalogTests.run();
+      if (only == "materials") {
+        println('Process material catalog tests passed ($assertions assertions)');
+        return;
+      }
+    }
     if (only == "kerf") {
       FoamKerfFieldTests.run();
       FoamKerfTraceTests.run();

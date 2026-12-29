@@ -2,10 +2,10 @@ import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.CornerGeometry;
 import materia.cad.sheetmetal.CornerJoin;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.WallEdge;
 import materia.cad.sheetmetal.WallOutline;
 import materia.cad.sheetmetal.WallOutlineEditor;
-import materia.material.sheetmetal.SheetDiagnosis;
 
 /** Independent slab-distance checks cover orthogonal and oblique corner edge offsets. */
 class SheetCornerGeometrySmoke {

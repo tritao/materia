@@ -13,13 +13,13 @@ import materia.cad.sheetmetal.SheetBaseFeature;
 import materia.cad.sheetmetal.SheetCutFeature;
 import materia.cad.sheetmetal.SheetCutGeometry;
 import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetSide;
 import materia.cad.sheetmetal.WallOutline;
 import materia.cad.sketch.ConstrainedSketch;
 import materia.cad.sketch.SketchConstraint;
 import materia.cad.sketch.SketchEntity;
 import materia.cad.sketch.SketchPoint;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.BoundaryOrigin;
 import materia.spatial.Vec2;
 

@@ -1,6 +1,6 @@
 package materia.machine.pressbrake.planning;
 
-import materia.material.sheetmetal.SheetDiagnosis;
+import materia.cad.sheetmetal.SheetDiagnosis;
 
 /** One authored grip's outcome from a shared setup-geometry clearance pass. */
 enum GripCandidateResult {

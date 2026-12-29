@@ -1,7 +1,7 @@
 package materia.machine.pressbrake.planning;
 
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.machine.pressbrake.ToolContactPrism;
-import materia.material.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Exact sections remain attached to a typed installed tooling owner. */

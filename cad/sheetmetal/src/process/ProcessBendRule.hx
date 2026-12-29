@@ -1,7 +1,7 @@
 package materia.cad.sheetmetal.process;
 
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.cad.sheetmetal.SheetMaterial;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.ProcessRuleRecord;
 
 /** Immutable air-bending setup; geometry and allowances follow its current stock and measurements. */

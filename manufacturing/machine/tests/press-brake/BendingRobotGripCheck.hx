@@ -1,4 +1,5 @@
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.machine.pressbrake.planning.BackgaugeStroke;
 import materia.machine.pressbrake.planning.BendSequenceFailure;
 import materia.machine.pressbrake.planning.BendSetupResult;
@@ -8,7 +9,6 @@ import materia.machine.pressbrake.planning.PressCollisionGeometry;
 import materia.machine.pressbrake.planning.PressGeometry;
 import materia.machine.pressbrake.planning.SheetGrip;
 import materia.machine.process.pressbrake.PressBendFollowTarget;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.robot.manipulation.IkOptions;
 import materia.robot.manipulation.Manipulator;
 import materia.spatial.Transform3;

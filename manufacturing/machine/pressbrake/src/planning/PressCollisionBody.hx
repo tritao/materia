@@ -1,6 +1,6 @@
 package materia.machine.pressbrake.planning;
 
-import materia.material.sheetmetal.SheetDiagnosis;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Material pieces belonging to one physical body, with bounded boundary deformation in mm.

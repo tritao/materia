@@ -3,8 +3,8 @@ package materia.machine.pressbrake.planning;
 import materia.cad.modeling.Vector;
 import materia.cad.sheetmetal.OutlineGeometry;
 import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDiagnosis;
 import materia.drawing.dxf.Segment;
-import materia.material.sheetmetal.SheetDiagnosis;
 import materia.spatial.Vec2;
 import std.collections.ReadonlyArray;
 
