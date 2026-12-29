@@ -59,7 +59,6 @@ class PresentationTests {
         presentation: presentation ?? s.presentation,
         recipeDocument: s.recipeDocument,
         recipeDiagnostics: s.recipeDiagnostics,
-        machining: s.machining,
         mobileBase: s.mobileBase,
         missions: s.missions,
         robotTools: s.robotTools,
@@ -67,8 +66,7 @@ class PresentationTests {
         machineMotion: s.machineMotion,
         controllers: s.controllers,
         signals: s.signals,
-        project: s.project,
-        printing: s.printing
+        project: s.project
       };
 
   static function withPart(p:materia.project.SceneArtifact.SceneArtifactPart,

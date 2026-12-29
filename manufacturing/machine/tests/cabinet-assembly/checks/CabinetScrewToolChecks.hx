@@ -141,7 +141,6 @@ class CabinetScrewToolChecks {
       channel: firstTool.channel,
       sensor: firstTool.sensor,
       gripper: firstTool.gripper,
-      torch: firstTool.torch,
       extensions: [ScrewdrivingArtifact.screwdriverExtension(badScrewdriver)]
     };
     final badScene:materia.project.SceneArtifact.SceneArtifactData = {
@@ -154,7 +153,6 @@ class CabinetScrewToolChecks {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: badTools,
@@ -162,8 +160,7 @@ class CabinetScrewToolChecks {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     rejects(() -> {
       ScrewdrivingArtifact.validate(badScene);

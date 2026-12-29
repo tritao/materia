@@ -213,7 +213,8 @@ class ToolpathKitTests {
     }
     final coverage = ToolpathCoreCoverage.run() + PrinterOpCoverage.run() + BeadSectionTests.run()
       + RuledPathTests.run()
-      + HotWireMaterialTests.run() + WireKerfTests.run() + SceneWireCuttingTests.run();
+      + HotWireMaterialTests.run() + WireKerfTests.run() + SceneWireCuttingTests.run()
+      + MachiningArtifactTests.run() + PrintingArtifactTests.run();
     println('ToolpathKit tests passed (${24 + coverage} assertions)');
   }
 }

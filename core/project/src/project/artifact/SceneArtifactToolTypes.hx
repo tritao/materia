@@ -61,10 +61,10 @@ import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
  * the same kind of digital channel, and uses its native joint switch `sensor` as grasp feedback.
  *
  * A `torch` tool is a MIG/MAG welding torch: `contact` is the connector at its wire tip (the tool point),
- * `channel` is the digital channel that lights its arc, `sensor` is its `tool_weld` sensor, and `torch`
- * describes the welder behind it. A `screwdriver` carries its bit, capacities and named tool joints;
- * its process sensor and tightening observer are supplied by the driving process. Screwdriver and
- * suction data ride in `extensions`, encoded and checked by the packages that own them. Tool data requires
+ * `channel` is the digital channel that lights its arc and `sensor` is its `tool_weld` sensor.
+ * A `screwdriver` carries its bit, capacities and named tool joints;
+ * its process sensor and tightening observer are supplied by the driving process. Torch, screwdriver
+ * and suction data ride in `extensions`, encoded and checked by the packages that own them. Tool data requires
  * the current scene schema; older versions are rejected.
  */
 @:wire typedef SceneArtifactRobotTool = {
@@ -80,7 +80,6 @@ import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
   @:id(5) var channel:String;
   @:id(6) @:optional var sensor:String;
   @:id(7) @:optional var gripper:SceneArtifactGripper;
-  @:id(8) @:optional var torch:SceneArtifactTorch;
   /** Process data for this tool owned by a vertical package, such as a screwdriver or a suction head. */
   @:id(12) @:optional var extensions:Array<SceneArtifactExtension>;
 }
@@ -99,27 +98,6 @@ import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
   @:id(7) var fingerPadFrictionCoefficient:Float;
   /** Assumed torsional friction of the pads: friction torque about their normal per newton pressing them, mm. */
   @:id(8) var fingerPadTorsionalFrictionMm:Float;
-}
-
-/**
- * The welder a `torch` robot tool runs on. `wireSpeedChannel` (metres per minute) and `voltageChannel` (volts)
- * are its analogue setpoints. The weld circuit closes through the occurrences in `groundedWork` (the work
- * clamp's member and what is welded to it); the arc strikes only against them. `maxCurrentA` is the supply's
- * rating, `efficiency` the fraction of the mains power it delivers to the arc, `wireDiameterMm` the wire's
- * diameter and `stickoutMm` the wire's extension past the contact tip. `maxWireSpeedMPerMin` is the feeder's top
- * wire speed and `depositionEfficiency` the fraction of the melted wire that reaches the weld; the weld steps' recipes
- * were made for this wire, and the simulated weld deposits with the same figure.
- */
-@:wire typedef SceneArtifactTorch = {
-  @:id(1) var wireSpeedChannel:String;
-  @:id(2) var voltageChannel:String;
-  @:id(3) var groundedWork:Array<String>;
-  @:id(4) var maxCurrentA:Float;
-  @:id(5) var efficiency:Float;
-  @:id(6) var wireDiameterMm:Float;
-  @:id(7) var stickoutMm:Float;
-  @:id(8) var maxWireSpeedMPerMin:Float;
-  @:id(9) var depositionEfficiency:Float;
 }
 
 /**

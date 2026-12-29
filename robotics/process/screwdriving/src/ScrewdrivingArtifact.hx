@@ -2,6 +2,7 @@ package materia.process.screwdriving;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.process.WeldingArtifact;
 import materia.process.screwdriving.SceneBlowFeed.SceneBlowFeeds;
 import materia.process.screwdriving.SceneScrewDefinition;
 import materia.process.screwdriving.SceneScrewFeeder.SceneScrewFeeders;
@@ -99,7 +100,7 @@ class ScrewdrivingArtifact {
     final channels = Map<String, Bool>();
     for (tool in tools) {
       channels.set(tool.channel, true);
-      final welder = tool.torch;
+      final welder = WeldingArtifact.torch(tool);
       if (welder != null) {
         channels.set(welder.wireSpeedChannel, true);
         channels.set(welder.voltageChannel, true);
@@ -112,7 +113,7 @@ class ScrewdrivingArtifact {
       for (member in tool.members) memberIds.set(member, true);
       function driverProblem(detail:String):Void fail('"${contact.occurrence}" $detail');
       final controller = tool.controller ?? "";
-      if (drivers.exists(controller) || tool.torch != null || tool.gripper != null || tool.sensor == null) {
+      if (drivers.exists(controller) || tool.gripper != null || tool.sensor == null) {
         driverProblem("needs one screwdriver, a sensor and no other process description");
       }
       drivers.set(controller, true);

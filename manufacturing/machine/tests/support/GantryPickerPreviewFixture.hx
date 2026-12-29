@@ -48,7 +48,6 @@ class GantryPickerPreviewFixture {
       presentation: baseScene.presentation,
       recipeDocument: baseScene.recipeDocument,
       recipeDiagnostics: baseScene.recipeDiagnostics,
-      machining: baseScene.machining,
       mobileBase: baseScene.mobileBase,
       missions: [{loop: false,
         steps: steps, powerUpSideOffsets: [{homeSwitch: "switchYRighthome", offset: 0.001}]}],
@@ -57,8 +56,7 @@ class GantryPickerPreviewFixture {
       machineMotion: baseScene.machineMotion,
       controllers: baseScene.controllers,
       signals: baseScene.signals,
-      project: baseScene.project,
-      printing: baseScene.printing
+      project: baseScene.project
     };
     return SceneArtifact.encode(scene);
   }

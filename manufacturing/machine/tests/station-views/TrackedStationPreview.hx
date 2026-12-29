@@ -2,6 +2,7 @@ import materia.machine.testing.MobileWeldStationsFixture;
 import materia.machine.testing.MobileWelderCellFixture;
 import materia.machine.testing.MobileWelderPreviewFixture;
 import materia.process.WeldStationPlanner.WeldStationPlan;
+import materia.process.WeldingArtifact;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import std.bytes.Bytes;
@@ -43,7 +44,7 @@ class TrackedStationPreview {
     ];
     for (step in schedule.steps) {
       if (step.kind == "weld") {
-        final weld = step.weld ?? throw Exception("Weld step has no weld");
+        final weld = WeldingArtifact.weld(step) ?? throw Exception("Weld step has no weld");
         weld.trackingSensor = lasers[0].id;
       }
       steps.push(step);

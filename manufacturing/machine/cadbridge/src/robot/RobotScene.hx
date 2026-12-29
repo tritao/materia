@@ -4,6 +4,7 @@ import materia.machine.assembly.MachineAssembly;
 import materia.machine.robotics.EndEffector;
 import materia.machine.welding.WeldingEquipment.WeldingEquipmentData;
 import materia.process.SuctionArtifact;
+import materia.process.WeldingArtifact;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
@@ -131,7 +132,7 @@ class RobotScene {
       kind: "torch", members: members.copy(), contact: {
         occurrence: prefix + "/" + arc.member,
         connector: arc.tcpConnector
-      }, channel: arc.channel, sensor: arc.sensor, torch: {
+      }, channel: arc.channel, sensor: arc.sensor, extensions: [WeldingArtifact.torchExtension({
         wireSpeedChannel: arc.wireSpeedChannel,
         voltageChannel: arc.voltageChannel,
         groundedWork: welding.groundedWork.copy(),
@@ -141,7 +142,7 @@ class RobotScene {
         stickoutMm: arc.stickoutMm,
         maxWireSpeedMPerMin: welding.maxWireSpeedMPerMin,
         depositionEfficiency: welding.depositionEfficiency
-      }
+      })]
     }];
   }
 

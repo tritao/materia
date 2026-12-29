@@ -310,8 +310,7 @@ class AssemblyPreview {
 
   /** `scene` with the machine work given here in place of its own; what is left out stays as it was. */
   public static function withWork(scene:SceneArtifactData,
-      ?machineMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion,
-      ?printing:materia.project.SceneArtifact.SceneArtifactPrinting):SceneArtifactData return {
+      ?machineMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion):SceneArtifactData return {
         extensions: scene.extensions,
         lengthUnit: scene.lengthUnit,
         metresPerUnit: scene.metresPerUnit,
@@ -321,7 +320,6 @@ class AssemblyPreview {
         presentation: scene.presentation,
         recipeDocument: scene.recipeDocument,
         recipeDiagnostics: scene.recipeDiagnostics,
-        machining: scene.machining,
         mobileBase: scene.mobileBase,
         missions: scene.missions,
         robotTools: scene.robotTools,
@@ -329,8 +327,7 @@ class AssemblyPreview {
         machineMotion: machineMotion ?? scene.machineMotion,
         controllers: scene.controllers,
         signals: scene.signals,
-        project: scene.project,
-        printing: printing ?? scene.printing
+        project: scene.project
       };
 
   static function displayBelt(part:SceneArtifactPart, belt:materia.machine.motion.transmission.TimingBelt,

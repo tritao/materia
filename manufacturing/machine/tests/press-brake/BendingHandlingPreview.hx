@@ -93,7 +93,6 @@ class BendingHandlingPreview {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: [{
         controllerId: "robotController",
@@ -136,8 +135,7 @@ class BendingHandlingPreview {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: {dynamicParts: ["blank"], motions: []},
-      printing: scene.printing
+      project: {dynamicParts: ["blank"], motions: []}
     };
     SceneArtifact.assignToolControllers(scene);
     return SceneArtifact.encode(scene);

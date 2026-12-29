@@ -2,6 +2,7 @@ package materia.sim.ui;
 
 import materia.process.session.MissionStepPresentation;
 
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachiningMission;
 import materia.toolpath.motion.CncJob;
 import materia.toolpath.motion.CncSessionProvider;
 
@@ -17,7 +18,7 @@ import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 typedef MissionViewState = {
   var generation:Int;
   var mission:Null<SceneArtifactMission>;
-  var machining:Null<materia.project.SceneArtifact.SceneArtifactMachiningMission>;
+  var machining:Null<SceneArtifactMachiningMission>;
   var machiningStatus:String;
   var machiningPreview:Bool;
   var hasWork:Bool;

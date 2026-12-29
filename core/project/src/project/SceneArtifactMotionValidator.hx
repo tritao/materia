@@ -16,8 +16,7 @@ class SceneArtifactMotionValidator {
     final guard = motion.enclosureGuard;
     if (guard != null) {
       if (motion.program != null || motion.digitalProgram != null
-        || motion.pressBrake != null || motion.virtualDevice == true || data.machining != null || data.printing != null
-        || data.missions != null) {
+        || motion.pressBrake != null || motion.virtualDevice == true || data.missions != null) {
         throw "Enclosure guard currently requires exclusive hobber/door execution ownership";
       }
       if (!joints.contains(guard.doorJoint)
@@ -77,9 +76,7 @@ class SceneArtifactMotionValidator {
         throw "Unified hobbing scenarios require a guard and handling configuration";
       }
       if (motion.program != null || motion.digitalProgram != null
-        || motion.pressBrake != null || motion.virtualDevice == true || data.machining != null
-        || data.printing != null
-        || data.missions != null) {
+        || motion.pressBrake != null || motion.virtualDevice == true || data.missions != null) {
         throw "Hobbing requires exclusive machine-program ownership";
       }
       if (hobbing.axes == null || hobbing.axes.length != 6
@@ -384,8 +381,7 @@ class SceneArtifactMotionValidator {
     }
     final digital = motion.digitalProgram;
     if (digital != null) {
-      if (motion.program != null || motion.virtualDevice == true || data.machining != null
-        || data.missions != null) {
+      if (motion.program != null || motion.virtualDevice == true || data.missions != null) {
         throw "Machine digital program needs exclusive execution ownership";
       }
       if (!SceneArtifactValidator.finite(digital.durationSec) || digital.durationSec <= 0

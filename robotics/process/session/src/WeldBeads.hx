@@ -1,10 +1,11 @@
 package materia.process.session;
 
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.WeldingArtifact;
 import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.process.simulation.SimulatedWelder;
 import materia.process.tool.WeldBead;
 import materia.process.tool.WeldPathBead;
-import materia.project.SceneArtifact.SceneArtifactWeld;
 import materia.robot.simulation.Simulation;
 import materia.scene.GeometryData;
 import materia.spatial.Transform3;
@@ -81,7 +82,7 @@ class WeldBeads implements SessionMember {
     mission.depositedWeldHulls = () -> clearanceHulls();
     for (index in 0...mission.mission.steps.length) {
       final step = mission.mission.steps[index];
-      final weld = step.weld;
+      final weld = WeldingArtifact.weld(step);
       if (step.kind != "weld" || weld == null) continue;
       final id = "project:" + weld.metal;
       var host:Null<BeadHost> = null;

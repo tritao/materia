@@ -5,6 +5,8 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.WeldingArtifact;
 import materia.process.session.MissionPlayer;
 import materia.process.session.MissionWelding;
 import materia.process.session.WeldBeads;
@@ -107,7 +109,7 @@ class WelderProjectTests {
       final mission = cast(Present.of(generated.missions)[0], materia.project.SceneArtifact.SceneArtifactMission);
       final singles:Array<{step:SceneArtifactMissionStep, y:Float}> = [];
       for (step in mission.steps) {
-        final weld = step.weld;
+        final weld = WeldingArtifact.weld(step);
         if (step.kind == "weld" && weld != null && weld.path.length == 1) {
           singles.push({
             step: step,
@@ -166,11 +168,11 @@ class WelderProjectTests {
     check(steps.length == expectedRuns, 'the weld mission has $expectedRuns runs, got ${steps.length}');
     var seams = 0;
     for (step in steps) {
-      seams += cast(Present.of(step.weld),
-        materia.project.SceneArtifact.SceneArtifactWeld).path.length;
+      seams += cast(Present.of(WeldingArtifact.weld(step)),
+        SceneArtifactWeld).path.length;
     }
-    check(seams == (onlyStep == null && example != "track-arm" ? 10 : cast(Present.of(steps[0].weld),
-      materia.project.SceneArtifact.SceneArtifactWeld).path.length),
+    check(seams == (onlyStep == null && example != "track-arm" ? 10 : cast(Present.of(WeldingArtifact.weld(steps[0])),
+      SceneArtifactWeld).path.length),
       'the runs hold the requested CAD seams, got $seams');
     var strayed = 0.0;
     var nearest = 1e9;
@@ -466,8 +468,8 @@ class WelderProjectTests {
     final welder = cell.welder;
     final beads = cell.beads;
     final generated = RobotWelderSceneFixture.loadSeam();
-    final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
-      materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
+    final weld:SceneArtifactWeld = Present.of(WeldingArtifact.weld(cast(Present.of(generated.missions)[0],
+      materia.project.SceneArtifact.SceneArtifactMission).steps[0]));
     final live = beads.referenceOf(0);
     // Where the plate stood as designed: the seam's start in the world is the start in the plate's frame placed by the plate's pose.
     final designed = AssemblyState(Present.of(generated.assemblyDefinition),
@@ -527,8 +529,8 @@ class WelderProjectTests {
     final welder = cell.welder;
     final beads = cell.beads;
     final generated = RobotWelderSceneFixture.loadPost();
-    final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
-      materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
+    final weld:SceneArtifactWeld = Present.of(WeldingArtifact.weld(cast(Present.of(generated.missions)[0],
+      materia.project.SceneArtifact.SceneArtifactMission).steps[0]));
     check(weld.path.length == 4, "the post's step is a path of four sides");
     final path = beads.beadOf(0);
     var strayed = 0.0;
@@ -585,7 +587,7 @@ class WelderProjectTests {
   public static function checkWeldInTheAir(_root:String):Void {
     final generated = RobotWelderSceneFixture.loadSeam();
     final work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
-    final seam:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(work.steps[0].weld);
+    final seam:SceneArtifactWeld = Present.of(WeldingArtifact.weld(work.steps[0]));
     // Move the seam off the work, 30 mm out of the corner on its open side: the torch follows it 30 mm above the plate and
     // 30 mm from the upright.
     for (end in [seam.path[0].start, seam.path[0].stop]) {
@@ -627,11 +629,11 @@ class WelderProjectTests {
   public static function checkRobotWelderOn(_root:String, backend:Int, label:String):Void {
     final generated = RobotWelderSceneFixture.loadSeam();
     final tools = generated.robotTools;
-    check(tools != null && tools.length == 1 && tools[0].kind == "torch" && tools[0].torch != null,
+    check(tools != null && tools.length == 1 && tools[0].kind == "torch" && WeldingArtifact.torch(tools[0]) != null,
       "the cell carries a torch tool");
     final work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     check(work != null && work.steps.length == 1 && work.steps[0].kind == "weld", "the cell's mission welds one seam");
-    final seam:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(work.steps[0].weld);
+    final seam:SceneArtifactWeld = Present.of(WeldingArtifact.weld(work.steps[0]));
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld());

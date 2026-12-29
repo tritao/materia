@@ -1,8 +1,13 @@
 package materia.machine.welding;
 
 import materia.machine.welding.WeldSeam.SeamFrame;
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.SceneArtifactWelding.SceneArtifactWeldPass;
+import materia.process.SceneArtifactWelding.SceneArtifactWeldProcess;
+import materia.process.WeldingArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactTorchPose;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 
 /** The wire a recipe is made for: what the feeder in the CAD declares (its `WireFeed` capability). */
 typedef RecipeWire = {
@@ -160,9 +165,9 @@ class WeldingRecipe {
     };
   }
 
-  static function savedPass(pass:WeldingPassRecipe):materia.project.SceneArtifact.SceneArtifactWeldPass {
+  static function savedPass(pass:WeldingPassRecipe):SceneArtifactWeldPass {
     final recipe = pass.recipe;
-    final process:materia.project.SceneArtifact.SceneArtifactWeldProcess = {
+    final process:SceneArtifactWeldProcess = {
       wireSpeed: recipe.wireSpeed,
       voltage: recipe.voltage,
       travelSpeed: recipe.travelSpeed * 0.001,
@@ -200,7 +205,7 @@ class WeldingRecipe {
       interpassDwell:Float = 0):SceneArtifactMissionStep {
     final schedule = passes(leg, wire, interpassDwell);
     final step = schedule[0].recipe.step(seams, frame, metal, metresPerUnit);
-    final weld = step.weld;
+    final weld = WeldingArtifact.weld(step);
     if (weld == null) throw "A recipe produced no weld";
     return {
       kind: step.kind,
@@ -210,14 +215,6 @@ class WeldingRecipe {
       yaw: step.yaw,
       toolYaw: step.toolYaw,
       grasp: step.grasp,
-      weld: {
-        frame: weld.frame,
-        trackingSensor: weld.trackingSensor,
-        metal: weld.metal,
-        path: weld.path,
-        legSize: leg * 0.001,
-        passes: [for (pass in schedule) savedPass(pass)]
-      },
       joints: step.joints,
       contactWork: step.contactWork,
       signal: step.signal,
@@ -230,7 +227,14 @@ class WeldingRecipe {
       look: step.look,
       toolRotation: step.toolRotation,
       approachAxis: step.approachAxis,
-      extensions: step.extensions
+      extensions: SceneArtifactExtensions.put(step.extensions, WeldingArtifact.weldExtension({
+        frame: weld.frame,
+        trackingSensor: weld.trackingSensor,
+        metal: weld.metal,
+        path: weld.path,
+        legSize: leg * 0.001,
+        passes: [for (pass in schedule) savedPass(pass)]
+      }))
     };
   }
 
@@ -257,8 +261,8 @@ class WeldingRecipe {
         throw 'Seam "${seams[index].name()}" does not start where "${seams[index - 1].name()}" ends: weld them as separate steps';
     }
     final millimetre = 0.001;
-    return {kind: "weld",
-      weld: {frame: frame, metal: metal, path: [for (seam in seams) {kind: "line", seam: seam.name(), faces: [
+    final seam:SceneArtifactWeld = {frame: frame, metal: metal,
+      path: [for (seam in seams) {kind: "line", seam: seam.name(), faces: [
         {member: seam.a.member, face: seam.a.face},
         {member: seam.b.member, face: seam.b.face}
       ], joint: switch seam.joint {
@@ -273,6 +277,7 @@ class WeldingRecipe {
       }, start: pose(seam.frameAtParameter(0.0)), stop: pose(seam.frameAtParameter(1.0)), normals: [
         direction(seam.normalA),
         direction(seam.normalB)
-      ]}], legSize: legSize * millimetre, passes: [savedPass(singlePass(this))]}};
+      ]}], legSize: legSize * millimetre, passes: [savedPass(singlePass(this))]};
+    return {kind: "weld", extensions: [WeldingArtifact.weldExtension(seam)]};
   }
 }

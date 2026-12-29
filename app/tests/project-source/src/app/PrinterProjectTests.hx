@@ -36,6 +36,7 @@ import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 import std.Int64;
 import materia.toolpath.motion.PrintProgramPlayer;
 import materia.toolpath.motion.PrintSessionProvider;
@@ -710,7 +711,7 @@ class PrinterProjectTests {
 
   /** The same geometric oracle for device execution and commanded deposition. */
   public static function checkPrintedCubeGeometry(laid:PrintingStock,
-      job:materia.project.SceneArtifact.SceneArtifactPrinting,
+      job:SceneArtifactPrinting,
       height:Float,
       solid:Bool,
       absolute:Bool):{

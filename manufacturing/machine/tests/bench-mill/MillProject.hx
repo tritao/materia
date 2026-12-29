@@ -31,7 +31,6 @@ class MillProject {
       presentation: data.presentation,
       recipeDocument: data.recipeDocument,
       recipeDiagnostics: data.recipeDiagnostics,
-      machining: data.machining,
       mobileBase: data.mobileBase,
       missions: data.missions,
       robotTools: data.robotTools,
@@ -51,8 +50,7 @@ class MillProject {
         variant: baseProject.variant,
         dynamicParts: baseProject.dynamicParts,
         motions: baseProject.motions
-      },
-      printing: data.printing
+      }
     };
     return SceneArtifact.encode(updatedData);
   }
@@ -96,7 +94,6 @@ class MillProject {
       presentation: data.presentation,
       recipeDocument: data.recipeDocument,
       recipeDiagnostics: data.recipeDiagnostics,
-      machining: data.machining,
       mobileBase: data.mobileBase,
       missions: data.missions,
       robotTools: data.robotTools,
@@ -124,8 +121,7 @@ class MillProject {
         variant: baseProject.variant,
         dynamicParts: baseProject.dynamicParts,
         motions: baseProject.motions
-      },
-      printing: data.printing
+      }
     };
     return SceneArtifact.encode(updatedData);
   }
@@ -153,7 +149,6 @@ class MillProject {
       presentation: data.presentation,
       recipeDocument: data.recipeDocument,
       recipeDiagnostics: diagnostics.concat(["Imported bearing masses use display-only steel-volume estimates; not engineering sizing inputs."]),
-      machining: data.machining,
       mobileBase: data.mobileBase,
       missions: data.missions,
       robotTools: data.robotTools,
@@ -161,8 +156,7 @@ class MillProject {
       machineMotion: data.machineMotion,
       controllers: data.controllers,
       signals: data.signals,
-      project: data.project,
-      printing: data.printing
+      project: data.project
     };
     return SceneArtifact.encode(updatedData);
   }

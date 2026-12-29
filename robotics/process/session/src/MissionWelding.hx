@@ -11,10 +11,13 @@ import materia.process.ContactProbeRunner;
 import materia.process.ContactRegistrationRunner;
 import materia.process.ProbeMotionPlanner;
 import materia.process.ProbeWire;
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.SceneArtifactWelding.SceneArtifactWeldPass;
 import materia.process.TrackedWeldingRunner;
 import materia.process.WeldLaserView;
 import materia.process.WeldScenePlan;
 import materia.process.WeldStowPlanner;
+import materia.process.WeldingArtifact;
 import materia.process.WeldingPlanRunner;
 import materia.process.perception.LaserSeamEstimator.LaserSeamLimits;
 import materia.process.session.MissionCellServices.MissionContactSelection;
@@ -27,8 +30,6 @@ import materia.process.tool.WeldSensor;
 import materia.project.SceneArtifact.SceneArtifactLaser;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneArtifact.SceneArtifactWeld;
-import materia.project.SceneArtifact.SceneArtifactWeldPass;
 import materia.project.SceneContactRegistration.SceneContactWork;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.collision.CollisionSceneBuilder;
@@ -117,13 +118,13 @@ class MissionWelding {
     this.project = context.project;
     this.rootEstimate = context.rootEstimate;
     this.scene = context.scene;
-    final torchProcess = tool.torch;
+    final torchProcess = WeldingArtifact.torch(tool);
     final sensorId = tool.sensor;
     if (torchProcess == null || sensorId == null) throw "The robot's torch needs its welder and weld sensor";
     this.sensor = sensorId;
     this.torch = tool.contact.occurrence;
     metal = [for (step in mission.steps) if (step.kind == "weld") {
-      final weld = step.weld;
+      final weld = WeldingArtifact.weld(step);
       if (weld == null) throw "Weld mission step has no weld definition";
       weld.metal;
     }];
@@ -256,8 +257,9 @@ class MissionWelding {
   public static function members(mission:SceneArtifactMission):Array<String> {
     final result:Array<String> = [];
     for (step in mission.steps) {
-      if (step.weld != null) {
-        for (segment in step.weld.path) {
+      final weld = WeldingArtifact.weld(step);
+      if (weld != null) {
+        for (segment in weld.path) {
           for (face in segment.faces) {
             if (!result.contains(face.member)) result.push(face.member);
           }

@@ -5,6 +5,7 @@ import materia.collision.native.NativeCollisionWorld;
 import materia.motion.event.EventValue;
 import materia.motion.program.MotionOp;
 import materia.motion.robot.ManipulatorMotion;
+import materia.process.WeldingArtifact;
 import materia.process.WeldingPlanRunner;
 import materia.process.perception.ContactMeasurement;
 import materia.process.perception.ContactPoseEnvelope;
@@ -138,10 +139,11 @@ internal class MissionRegistration {
     var channels:Null<materia.process.WelderProcessDevice.WelderChannels> = null;
     var safeOutputs:Array<MotionOp> = [];
     if (tool.kind == "torch") {
-      if (tool.sensor == null || tool.torch == null) throw "Contact registration lost its torch sensor or capability";
+      final welder = WeldingArtifact.torch(tool);
+      if (tool.sensor == null || welder == null) throw "Contact registration lost its torch sensor or capability";
       sensorId = tool.sensor;
       sensorKind = materia.process.tool.WeldSensor.KIND;
-      channels = {arc: tool.channel, wireSpeed: tool.torch.wireSpeedChannel, voltage: tool.torch.voltageChannel};
+      channels = {arc: tool.channel, wireSpeed: welder.wireSpeedChannel, voltage: welder.voltageChannel};
     } else {
       final capability = ScrewdrivingArtifact.screwdriver(tool);
       if (capability == null) throw "Contact registration lost its screwdriver capability";
@@ -223,7 +225,7 @@ internal class MissionRegistration {
       final scene = collision.scene(probeArm, []);
       var wire:Null<materia.process.ProbeWire> = null;
       if (selectedTool.kind == "torch") {
-        final capability = selectedTool.torch;
+        final capability = WeldingArtifact.torch(selectedTool);
         if (capability == null) throw "Contact registration lost its torch probe dimensions";
         final kinematics = selectedKinematics;
         if (kinematics == null) throw "Contact registration lost the torch TCP collision link";

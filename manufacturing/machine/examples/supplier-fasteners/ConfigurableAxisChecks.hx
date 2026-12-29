@@ -200,7 +200,6 @@ class ConfigurableAxisChecks {
         "supplier-fasteners"),
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -208,8 +207,7 @@ class ConfigurableAxisChecks {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     std.fs.Files.write(output + "extended-300.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.assembly.json", secondSaved).unwrap();
@@ -259,7 +257,6 @@ class ConfigurableAxisChecks {
         "supplier-fasteners"),
       recipeDocument: secondScene.recipeDocument,
       recipeDiagnostics: secondScene.recipeDiagnostics,
-      machining: secondScene.machining,
       mobileBase: secondScene.mobileBase,
       missions: secondScene.missions,
       robotTools: secondScene.robotTools,
@@ -267,8 +264,7 @@ class ConfigurableAxisChecks {
       machineMotion: secondScene.machineMotion,
       controllers: secondScene.controllers,
       signals: secondScene.signals,
-      project: secondScene.project,
-      printing: secondScene.printing
+      project: secondScene.project
     };
     std.fs.Files.write(output + "stepperonline-300.mtrg", SceneArtifact.encode(secondScene)).unwrap();
     final exportState = AssemblyState(secondLoaded.definition());

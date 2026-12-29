@@ -414,7 +414,6 @@ class EndEffectorComponentTests {
       presentation: baseGripperArtifact.presentation,
       recipeDocument: baseGripperArtifact.recipeDocument,
       recipeDiagnostics: baseGripperArtifact.recipeDiagnostics,
-      machining: baseGripperArtifact.machining,
       mobileBase: baseGripperArtifact.mobileBase,
       missions: baseGripperArtifact.missions,
       robotTools: RobotScene.robotTools(mountedTool, "arm/tool"),
@@ -422,8 +421,7 @@ class EndEffectorComponentTests {
       machineMotion: baseGripperArtifact.machineMotion,
       controllers: baseGripperArtifact.controllers,
       signals: baseGripperArtifact.signals,
-      project: baseGripperArtifact.project,
-      printing: baseGripperArtifact.printing
+      project: baseGripperArtifact.project
     };
     final restoredGripper = SceneArtifact.decode(SceneArtifact.encode(gripperArtifact));
     final restoredTools = restoredGripper.robotTools;

@@ -108,7 +108,6 @@ class CanonicalJsonTests {
         presentation: scene.presentation,
         recipeDocument: recipeDocument,
         recipeDiagnostics: scene.recipeDiagnostics,
-        machining: scene.machining,
         mobileBase: scene.mobileBase,
         missions: scene.missions,
         robotTools: scene.robotTools,
@@ -116,8 +115,7 @@ class CanonicalJsonTests {
         machineMotion: scene.machineMotion,
         controllers: scene.controllers,
         signals: scene.signals,
-        project: project,
-        printing: scene.printing
+        project: project
       };
 
   static function artifacts(scene:SceneArtifactData):Void {

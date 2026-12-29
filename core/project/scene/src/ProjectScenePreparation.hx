@@ -24,17 +24,9 @@ class ProjectScenePreparation {
         collisionErrorRatio: physical.collisionErrorRatio
       };
 
-  /** Target meshes are comparison data, not physical bodies; used on host and browser worker. */
-  public static function components(artifact:materia.project.SceneArtifact.SceneArtifactData):Array<SceneArtifactPart> {
-    final targets = Map<String, Bool>();
-    if (artifact.machining != null) {
-      if (artifact.machining.target != null) targets.set(artifact.machining.target, true);
-      if (artifact.machining.targets != null) {
-        for (entry in artifact.machining.targets) targets.set(entry.part, true);
-      }
-    }
-    return [for (part in artifact.parts) if (part.comparisonTarget != true && !targets.exists(part.id)) part];
-  }
+  /** Comparison targets are reference data, not physical bodies; used on host and browser worker. */
+  public static function components(artifact:materia.project.SceneArtifact.SceneArtifactData):Array<SceneArtifactPart>
+    return [for (part in artifact.parts) if (part.comparisonTarget != true) part];
 
   public static function prepare(components:Array<SceneArtifactPart>,
       scale:Float, ?control:ProjectLoadControl):Array<PreparedProjectPart> {

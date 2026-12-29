@@ -10,6 +10,10 @@ import materia.machine.assembly.AssemblyPreview;
 import materia.machine.motion.NemaStepper;
 import materia.machine.printing.Thermistor.ThermistorSpec;
 import materia.project.SceneArtifact;
+import materia.toolpath.printing.PrintingArtifact;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactHeater;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactShaper;
 import std.bytes.Bytes;
 
 /** Materia project entrypoint for the CoreXY printer. */
@@ -41,7 +45,7 @@ class CoreXyPrinterPreviewFixture {
   }
   /** Tune once from the complete physical travel range, then keep the kernel fixed through queued motion. */
   static function withPrinting(scene:materia.project.SceneArtifact.SceneArtifactData,
-      job:materia.project.SceneArtifact.SceneArtifactPrinting,
+      job:SceneArtifactPrinting,
       printer:CoreXyPrinterFixture):Bytes {
     final physical = materia.cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
     final definition = scene.assemblyDefinition;
@@ -70,7 +74,7 @@ class CoreXyPrinterPreviewFixture {
     for (coupling in model.couplings) {
       if (coupling.stiffness > 0.0) damping = Math.min(damping, coupling.dampingRatio);
     }
-    final shaping:Array<materia.project.SceneArtifact.SceneArtifactShaper> = [for (load in soft) {
+    final shaping:Array<SceneArtifactShaper> = [for (load in soft) {
       final upper = [for (candidate in hard) if (candidate.axis == load.axis) candidate][0];
       final lowerHz = Math.sqrt(load.stiffness / load.mass) / (2 * Math.PI);
       final upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
@@ -83,11 +87,11 @@ class CoreXyPrinterPreviewFixture {
         axis: '${load.axis}', kind: "ei", frequency: shaper.frequency, damping: damping
       };
     }];
-    return SceneArtifact.encode(AssemblyPreview.withWork(scene, printing: withShaping(job, shaping)));
+    return SceneArtifact.encode(PrintingArtifact.attach(scene, withShaping(job, shaping)));
   }
 
-  static function withShaping(job:materia.project.SceneArtifact.SceneArtifactPrinting,
-      shaping:Array<materia.project.SceneArtifact.SceneArtifactShaper>):materia.project.SceneArtifact.SceneArtifactPrinting return {
+  static function withShaping(job:SceneArtifactPrinting,
+      shaping:Array<SceneArtifactShaper>):SceneArtifactPrinting return {
         source: job.source,
         axes: job.axes,
         extruder: job.extruder,

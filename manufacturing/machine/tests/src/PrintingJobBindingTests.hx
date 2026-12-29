@@ -9,6 +9,8 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.toolpath.motion.PrintingMotionBinding;
 import materia.toolpath.motion.PrintingMotionContext;
 import materia.toolpath.motion.ToolpathChannels;
+import materia.toolpath.printing.PrintingArtifact;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /** Non-default scene placement and job values must reach the shared app/benchmark adapter. */
 class PrintingJobBindingTests {
@@ -22,7 +24,7 @@ class PrintingJobBindingTests {
   public static function run():Void {
     assertions = 0;
     final scene = SceneArtifact.decode(CoreXyPrinterPreviewFixture.printer());
-    final baseJob = scene.printing;
+    final baseJob = PrintingArtifact.printing(scene.extensions);
     final definition = scene.assemblyDefinition;
     if (baseJob == null || definition == null) throw "Printer fixture has no scene job";
     final job:SceneArtifactPrinting = {

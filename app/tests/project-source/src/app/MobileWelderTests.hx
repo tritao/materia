@@ -3,6 +3,8 @@ package app;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.machine.process.SimulatedMobilePower;
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.WeldingArtifact;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionPlayer;
 import materia.process.session.MissionWelding;
@@ -233,7 +235,7 @@ import std.collections.ReadonlyArray;
               cutoffInjected = true;
               cutoffAt = Present.of(simulation.activeSession()).simulationTime();
             }
-            final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(authored.steps[weldStep].weld);
+            final weld:SceneArtifactWeld = Present.of(WeldingArtifact.weld(authored.steps[weldStep]));
             final live = mission.assemblyParts.get("project:" + job.frame).pose();
             final work = materia.spatial.Transform3.from(materia.spatial.Vec3.fromArray(live.position),
               materia.spatial.Quat.fromArray(live.rotation));
@@ -349,7 +351,7 @@ import std.collections.ReadonlyArray;
         final measuredRoot =
           materia.robot.spatial.SpatialOps.fromPose2(estimated.pose).inverse().compose(measuredWorld);
         final actualRoot = baseFrame.inverse().compose(actualWorld);
-        final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(authored.steps[2].weld);
+        final weld:SceneArtifactWeld = Present.of(WeldingArtifact.weld(authored.steps[2]));
         for (segment in weld.path) {
           for (pose in [segment.start, segment.stop]) {
             final point = materia.spatial.Vec3.fromArray(pose.position);
@@ -482,7 +484,7 @@ import std.collections.ReadonlyArray;
     for (step in authored.steps) {
       if (step.kind == "goTo") stations++;
       if (step.kind == "weld") {
-        final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(step.weld);
+        final weld:SceneArtifactWeld = Present.of(WeldingArtifact.weld(step));
         for (segment in weld.path) {
           if (expected.exists(segment.seam)) throw 'Mobile mission repeats ${segment.seam}';
           expected.set(segment.seam, true);
@@ -731,8 +733,8 @@ import std.collections.ReadonlyArray;
             final tool = session.robotTools[0];
             stowJoints = mission.toolArm(tool).jointIndices();
             stowClearance = mission.collisionScene(mission.toolArm(tool),
-              [for (step in authored.steps) if (step.kind == "weld") cast(Present.of(step.weld),
-              materia.project.SceneArtifact.SceneArtifactWeld).metal])
+              [for (step in authored.steps) if (step.kind == "weld") cast(Present.of(WeldingArtifact.weld(step)),
+              SceneArtifactWeld).metal])
               .clearance(() -> materia.collision.native.NativeCollisionWorld());
           }
           if (tick % 5 == 0) {
@@ -867,8 +869,8 @@ import std.collections.ReadonlyArray;
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final beads = materia.process.session.MissionSessionProvider.beads(simulation);
       if (mission == null || beads == null) throw "External mobile weld has no mission or bead host";
-      final step:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
-        materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
+      final step:SceneArtifactWeld = Present.of(WeldingArtifact.weld(cast(Present.of(generated.missions)[0],
+        materia.project.SceneArtifact.SceneArtifactMission).steps[0]));
       final frame = mission.assemblyParts.get("project:" + step.frame);
       final host = mission.assemblyParts.get("project:" + step.metal);
       if (frame.pieces.length == 0

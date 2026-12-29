@@ -11,8 +11,6 @@ import materia.project.SurfaceDetailRenderData;
 import materia.project.ThreadRenderData;
 import materia.project.artifact.SceneArtifactMissionTypes;
 import materia.project.artifact.SceneArtifactMotionTypes;
-import materia.project.artifact.SceneArtifactProcessTypes.SceneArtifactMachining;
-import materia.project.artifact.SceneArtifactProcessTypes.SceneArtifactPrinting;
 import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactMobileBase;
 import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactRobotSensor;
 import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactRobotTool;
@@ -82,8 +80,6 @@ typedef SceneArtifactData = {
   /** Optional editable source document for generated parts: a `cadkit.document` (JSON). */
   @:optional var recipeDocument:String;
   @:optional var recipeDiagnostics:Array<String>;
-  /** A machining job the generator made for its own machine; see SceneArtifactMachining. */
-  @:optional var machining:SceneArtifactMachining;
   /** The assembly is a wheeled robot that drives on the floor; see SceneArtifactMobileBase. */
   @:optional var mobileBase:SceneArtifactMobileBase;
   /**
@@ -104,8 +100,6 @@ typedef SceneArtifactData = {
   @:optional var signals:Array<SceneArtifactCellSignal>;
   /** Project-owned runtime settings resolved by an artifact publisher, independent of source files. */
   @:optional var project:SceneArtifactProject;
-  /** A print job the generator made for its own printer; see SceneArtifactPrinting. */
-  @:optional var printing:SceneArtifactPrinting;
 }
 
 @:wire typedef SceneArtifactCellController = {

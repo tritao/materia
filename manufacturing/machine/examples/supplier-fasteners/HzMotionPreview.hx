@@ -95,7 +95,6 @@ class HzMotionPreview {
         presentation: result.presentation,
         recipeDocument: DocumentCodec.encode(document),
         recipeDiagnostics: result.recipeDiagnostics,
-        machining: result.machining,
         mobileBase: result.mobileBase,
         missions: result.missions,
         robotTools: result.robotTools,
@@ -103,8 +102,7 @@ class HzMotionPreview {
         machineMotion: result.machineMotion,
         controllers: result.controllers,
         signals: result.signals,
-        project: result.project,
-        printing: result.printing
+        project: result.project
       };
       final recipeDiagnostics = result.recipeDiagnostics ?? [];
       for (message in diagnostics) recipeDiagnostics.push(message);

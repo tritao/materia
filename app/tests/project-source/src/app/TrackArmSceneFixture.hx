@@ -152,7 +152,6 @@ class TrackArmSceneFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: [{
         loop: false,
@@ -170,8 +169,7 @@ class TrackArmSceneFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     final generated = ProjectArtifactLoader(SkipExtensions,
       PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
@@ -213,7 +211,6 @@ class TrackArmSceneFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: [{steps: [WeldingRecipe.passStep(5,
         {
@@ -230,8 +227,7 @@ class TrackArmSceneFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     return ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
   }

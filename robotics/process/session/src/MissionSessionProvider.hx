@@ -1,5 +1,6 @@
 package materia.process.session;
 
+import materia.process.WeldingArtifact;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import materia.process.session.MissionCellServices.MissionPower;
@@ -280,7 +281,7 @@ class MissionSessionProvider implements SessionProvider {
       build.add(ID, player, SessionOrder.MISSIONS);
       // A program that welds lays the weld metal as its welder deposits it.
       if (welds) {
-        final torch = [for (tool in ownTools) if (tool.kind == "torch") tool][0].torch;
+        final torch = WeldingArtifact.torch([for (tool in ownTools) if (tool.kind == "torch") tool][0]);
         if (welders.length != 1 || torch == null) throw "A mission that welds needs the robot's one simulated welder";
         build.claim(SessionClaims.CELL, SessionClaimKind.Weld);
         build.add(BEADS_ID, WeldBeads(player,

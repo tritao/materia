@@ -1,5 +1,5 @@
 rootPackage = "materia.machine.welding"
-dependencies = ["materia-cad", "materia-machine", "materia-machine-component", "materia-machine-structural", "materia-project"]
+dependencies = ["materia-cad", "materia-machine", "materia-machine-component", "materia-machine-structural", "materia-process", "materia-project"]
 
 [package]
 name = "materia-machine-welding"

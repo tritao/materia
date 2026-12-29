@@ -1,6 +1,7 @@
 package materia.sim.runtime;
 
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
+import materia.process.WeldingArtifact;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
@@ -660,7 +661,7 @@ class AssemblyRobotBuilder {
           driver.vacuumChannel));
         continue;
       }
-      final welder = tool.torch;
+      final welder = WeldingArtifact.torch(tool);
       blueprint.addTool(if (welder != null) materia.process.tool.WeldChannels(tool.channel,
         welder.wireSpeedChannel,
         welder.voltageChannel) else if (tool.kind == "gripper") materia.robot.tool.GripperChannels(tool.channel)
@@ -697,13 +698,13 @@ class AssemblyRobotBuilder {
       if ([for (entry in blueprint.channels) if (entry.id == name) entry].length == 0)
         blueprint.addChannel(ProcessChannelDeclaration(name, ProcessEventValue.Digital(true)));
     }
-    if (virtualWelder && (!localToolsOnly || [for (tool in session.robotTools) if (tool.torch != null
+    if (virtualWelder && (!localToolsOnly || [for (tool in session.robotTools) if (WeldingArtifact.torch(tool) != null
       && converted.partLinks.exists(tool.contact.occurrence)) tool].length > 0)) {
-      final torches = [for (tool in session.robotTools) if (tool.torch != null
+      final torches = [for (tool in session.robotTools) if (WeldingArtifact.torch(tool) != null
         && (!localToolsOnly || converted.partLinks.exists(tool.contact.occurrence))) tool];
       if (torches.length != 1 || device == null) throw "A virtual welding device needs exactly one torch";
       final torch = torches[0];
-      final welding = torch.torch;
+      final welding = WeldingArtifact.torch(torch);
       if (welding == null) throw "Virtual welding profile is missing";
       materia.process.simulation.VirtualWelderSupply.configure(device,
         blueprint,

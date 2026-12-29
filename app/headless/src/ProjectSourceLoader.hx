@@ -35,7 +35,8 @@ class ProjectSourceLoader {
         case Ok(m): m;
         case Err(_): null;
       };
-      if (metadata == null || metadata.isDirectory() || metadata.size.toFloat() > materia.project.SceneArtifactProgram
+      if (metadata == null || metadata.isDirectory()
+        || metadata.size.toFloat() > materia.toolpath.machining.SceneArtifactProgram
         .MAX_BYTES) {
         throw "Machining program is missing or too large: " + relative;
       }

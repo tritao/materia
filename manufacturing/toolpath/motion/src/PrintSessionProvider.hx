@@ -9,8 +9,8 @@ import materia.process.session.SessionKey;
 import materia.process.session.SessionMembers;
 import materia.process.session.SessionOrder;
 import materia.process.session.SessionProvider;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintJob;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 private final class PrintJobSlot {
   public final value:SceneArtifactPrinting;

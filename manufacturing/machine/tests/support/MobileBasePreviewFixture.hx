@@ -24,7 +24,6 @@ class MobileBasePreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: drive(robot, ""),
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -32,8 +31,7 @@ class MobileBasePreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     return SceneArtifact.encode(scene);
   }
@@ -66,7 +64,6 @@ class MobileBasePreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: section,
       missions: [{loop: true, steps: [for (step in MobileBaseCellFixture.ROUND) switch step {
         case GoTo(pose):
@@ -81,8 +78,7 @@ class MobileBasePreviewFixture {
         machineMotion: scene.machineMotion,
         controllers: scene.controllers,
         signals: scene.signals,
-        project: scene.project,
-        printing: scene.printing};
+        project: scene.project};
     return SceneArtifact.encode(scene);
   }
 

@@ -5,6 +5,8 @@ import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.PosedParts;
 import materia.project.SceneArtifact;
+import materia.toolpath.machining.MachiningArtifact;
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachiningMission;
 
 /**
   The drill-tap configuration as an editor scene with its Op 1 job (DRILL_TAP_PLAN.md DT9): the housing program cuts the
@@ -17,7 +19,7 @@ import materia.project.SceneArtifact;
 class DrillTapScene {
   public static inline final A_JOINT:String = DrillTapHousingProgram.A_JOINT;
   /** The job as the editor's mission: its status, progress and Play. */
-  public static final MISSION:materia.project.SceneArtifact.SceneArtifactMachiningMission = {
+  public static final MISSION:SceneArtifactMachiningMission = {
     id: "housing-op1",
     label: "Machine housing Op 1"
   };
@@ -70,21 +72,6 @@ class DrillTapScene {
       presentation: data.presentation,
       recipeDocument: data.recipeDocument,
       recipeDiagnostics: notes,
-      machining: {
-        mission: MISSION,
-        program: op1.source,
-        axes: ["xyStage/x", "xyStage/y", "zAxis/z"],
-        rotaryAxis: A_JOINT,
-        spindle: "spindle/spindle",
-        channelScope: "spindle",
-        workOffset: [for (v in op1.workOffset) v / 1000],
-        workOffsets: [{number: 55, offset: [for (v in op2Offset) v / 1000]}],
-        tools: [for (tool in numbered) {number: tool.number, length: tool.length, profile: tool.profile().encode()}],
-        stocks: ["workpiece"],
-        toolPart: "spindle/tool",
-        target: "machining-target",
-        loop: false
-      },
       mobileBase: data.mobileBase,
       missions: data.missions,
       robotTools: data.robotTools,
@@ -92,9 +79,23 @@ class DrillTapScene {
       machineMotion: data.machineMotion,
       controllers: data.controllers,
       signals: data.signals,
-      project: data.project,
-      printing: data.printing
+      project: data.project
     };
+    MachiningArtifact.attach(result, {
+      mission: MISSION,
+      program: op1.source,
+      axes: ["xyStage/x", "xyStage/y", "zAxis/z"],
+      rotaryAxis: A_JOINT,
+      spindle: "spindle/spindle",
+      channelScope: "spindle",
+      workOffset: [for (v in op1.workOffset) v / 1000],
+      workOffsets: [{number: 55, offset: [for (v in op2Offset) v / 1000]}],
+      tools: [for (tool in numbered) {number: tool.number, length: tool.length, profile: tool.profile().encode()}],
+      stocks: ["workpiece"],
+      toolPart: "spindle/tool",
+      target: "machining-target",
+      loop: false
+    });
     return SceneArtifact.encode(result);
   }
 }

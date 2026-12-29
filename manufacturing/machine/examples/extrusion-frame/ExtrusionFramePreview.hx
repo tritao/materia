@@ -44,7 +44,6 @@ class ExtrusionFramePreview {
         presentation: baseScene.presentation,
         recipeDocument: DocumentCodec.encode(doc),
         recipeDiagnostics: diagnostics,
-        machining: baseScene.machining,
         mobileBase: baseScene.mobileBase,
         missions: baseScene.missions,
         robotTools: baseScene.robotTools,
@@ -52,8 +51,7 @@ class ExtrusionFramePreview {
         machineMotion: baseScene.machineMotion,
         controllers: baseScene.controllers,
         signals: baseScene.signals,
-        project: baseScene.project,
-        printing: baseScene.printing
+        project: baseScene.project
       };
       final result = SceneArtifact.encode(scene);
       MachineKitRecipes.forget(doc);

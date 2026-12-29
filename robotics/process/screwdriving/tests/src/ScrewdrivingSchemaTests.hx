@@ -12,6 +12,7 @@ class ScrewdrivingSchemaTests {
     screwEntrySearchProfile();
     println('Screw entry search and engagement: $checks checks passed');
     SuctionArtifactTests.run();
+    WeldingArtifactTests.run();
   }
 
   static function check(ok:Bool, message:String):Void {

@@ -1,6 +1,6 @@
-package materia.project;
+package materia.toolpath.machining;
 
-import materia.project.SceneArtifact.SceneArtifactMachining;
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachining;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.text.StringBuilder;

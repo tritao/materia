@@ -4,6 +4,7 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.process.SuctionArtifact;
+import materia.process.WeldingArtifact;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.SessionCapabilities.SessionStopSafety;
@@ -110,7 +111,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       robotIndex:Int,
       tool:SceneArtifactRobotTool,
       project:SessionBuildContext):SimulatedWelder {
-    final welding = tool.torch;
+    final welding = WeldingArtifact.torch(tool);
     final sensor = tool.sensor;
     if (welding == null || sensor == null) throw 'Robot tool "${tool.channel}" is not a torch with a weld sensor';
     final physical = project.physical();

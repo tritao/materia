@@ -9,6 +9,8 @@ import materia.machine.testing.MobileBaseFixture;
 import materia.machine.testing.MobileWelderPreviewFixture;
 import materia.machine.testing.MobileWeldingRobotFixture;
 import materia.machine.testing.RobotArmFixture;
+import materia.process.SceneArtifactWelding.SceneArtifactTorch;
+import materia.process.WeldingArtifact;
 import materia.project.SceneArtifact;
 class MobileWelderChecks {
   static function main():Void run();
@@ -163,7 +165,7 @@ class MobileWelderChecks {
     if (!rejected) throw "A robot selection must reject joints crossing its boundary";
     final robotTools = scene.robotTools;
     if (robotTools == null) throw "Missing robot tools";
-    final torch:materia.project.SceneArtifact.SceneArtifactTorch = robotTools[0].torch
+    final torch:SceneArtifactTorch = WeldingArtifact.torch(robotTools[0])
       ?? throw Exception("Missing torch");
     if (!torch.groundedWork.contains("work/basePlate") || torch.groundedWork.contains("robot/basePlate"))
       throw "The work clamp must ground the work, not the floating chassis";

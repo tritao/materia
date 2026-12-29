@@ -14,6 +14,8 @@ import materia.machine.control.RobotController;
 import materia.machine.robotics.CobotArm;
 import materia.machine.robotics.DualArmGripperTool;
 import materia.project.SceneArtifact;
+import materia.toolpath.machining.MachiningArtifact;
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachining;
 import std.bytes.Bytes;
 
 /** The independently controlled machines and production reach study of the tending cell. */
@@ -167,7 +169,6 @@ class TendingControllers extends MachineAssembly {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: robotTools,
@@ -175,14 +176,13 @@ class TendingControllers extends MachineAssembly {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     SceneArtifact.assignToolControllers(scene);
     final millProject = SceneArtifact.decode(BenchMillPreview.enclosed());
-    final job = millProject.machining;
+    final job = MachiningArtifact.machining(millProject.extensions);
     if (job == null || job.target == null) throw "Tending cell needs the bench mill's CNC job and target";
-    final updatedJob:SceneArtifact.SceneArtifactMachining = {
+    final updatedJob:SceneArtifactMachining = {
       setupJoints: job.setupJoints,
       kinematicPreview: job.kinematicPreview,
       mission: job.mission,
@@ -235,7 +235,6 @@ class TendingControllers extends MachineAssembly {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: updatedJob,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -243,9 +242,9 @@ class TendingControllers extends MachineAssembly {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
+    MachiningArtifact.attach(scene, updatedJob);
     return SceneArtifact.encode(scene);
   }
 
@@ -353,7 +352,7 @@ class TendingControllerChecks {
       for (item in materia.assembly.AssemblyDefinitionFlattener.flatten(sceneDefinition).occurrences)
         if (item.id.startsWith("infeed/blank-")) item.id
     ];
-    final tendingJob = scene.machining;
+    final tendingJob = MachiningArtifact.machining(scene.extensions);
     final fixedViseStock = [
       for (item in materia.assembly.AssemblyDefinitionFlattener.flatten(sceneDefinition).occurrences)
         if (item.id == "mill/mill/stock") item.id

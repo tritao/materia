@@ -18,6 +18,8 @@ import materia.machine.welding.WireFeeder;
 import materia.machine.welding.WorkClamp;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.WeldingArtifact;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 
@@ -174,7 +176,7 @@ class GantryWelderChecks {
     final mission:materia.project.SceneArtifact.SceneArtifactMission = missions[0];
     var seams = 0;
     for (step in mission.steps) {
-      final weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw Exception("Missing weld");
+      final weld:SceneArtifactWeld = WeldingArtifact.weld(step) ?? throw Exception("Missing weld");
       seams += weld.path.length;
     }
     if (mission.steps.length != 4 || seams != 10) throw "The gantry must weld all ten seams in four runs";

@@ -45,6 +45,7 @@ import materia.robot.model.Joint;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.SensorConfiguration;
+import materia.toolpath.machining.MachiningArtifact;
 import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
@@ -742,7 +743,7 @@ class MachineTendingInterfaceTests {
     cellState.setJoint("mill/door", 0.0);
     cell.assemblyState = cellState.record();
     final enclosed = SceneArtifact.decode(BenchMillPreview.enclosed());
-    final job = enclosed.machining;
+    final job = MachiningArtifact.machining(enclosed.extensions);
     if (job == null) throw "Enclosed mill has no bearing-block job";
     job.axes = [for (axis in job.axes) "mill/" + axis];
     job.spindle = "mill/" + job.spindle;
@@ -759,7 +760,7 @@ class MachineTendingInterfaceTests {
     final cellTargets = [for (part in cell.parts) if (part.id == targetId) part];
     if (cellTargets.length == 0) cell.parts.push(targetParts[0]);
     else if (cellTargets.length != 1) throw "Generated tending project has duplicate machining target geometry";
-    cell.machining = job;
+    MachiningArtifact.attach(cell, job);
     final generated = ProjectArtifactLoader(SkipExtensions).load(SceneArtifact.encode(cell));
     if (generated.assemblyDefinition == null
       || generated.assemblyState == null) {

@@ -8,7 +8,7 @@ import materia.cnc.printer.PrinterWriter;
 import materia.machine.motion.NemaStepper;
 import materia.machine.printing.KlipperConfig;
 import materia.machine.testing.CoreXyPrinterKlipperFixture.PrinterAxisLimit;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /** Axis and inscribed Cartesian motion limits for exporting a CoreXY printer configuration. */
 typedef CoreXyPrinterLimits = {

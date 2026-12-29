@@ -10,7 +10,7 @@ import materia.project.artifact.SceneArtifactToolTypes;
 import materia.project.artifact.SceneArtifactTypes;
 import std.json.JsonValue;
 
-/** Validation routines for `SceneArtifact` robot missions, welds, tool changers, and cameras. */
+/** Validation routines for `SceneArtifact` robot missions, tool changers, and cameras. */
 class SceneArtifactMissionValidator {
   /** Check joint via-points of mission step `index` against the mission's controller and the joint limits. */
   public static function validateJointTargets(mission:SceneArtifactMission, data:SceneArtifactData, index:Int,
@@ -518,14 +518,8 @@ class SceneArtifactMissionValidator {
           }
 
         case "weld":
+          // The welding extension owner checks the seam, its passes and the torch that runs them.
           welds = true;
-          validateWeld(step.weld, index, flat, fail);
-          if (step.weld != null && step.weld.trackingSensor != null) {
-            final id = step.weld.trackingSensor;
-            final matching = data.robotSensors == null ? [] : [for (sensor in data.robotSensors)
-              if (sensor.id == id && sensor.kind == "laser") sensor];
-            if (id == "" || matching.length != 1) fail('step $index names no laser tracking sensor "$id"');
-          }
         case "findWork":
           registrations = true;
           if (!exists(step.at)) fail('step $index names no contact connector');
@@ -571,24 +565,6 @@ class SceneArtifactMissionValidator {
     if (handles && suctions > 0 && grippers > 0 && changer
       == null) {
       fail("picks and places with both suction and gripper tools; the robot must use one handling tool type");
-    }
-    final torches = ownedTools == null ? 0 : [for (tool in ownedTools) if (tool.kind == "torch") tool].length;
-    if (welds && torches != 1) fail('welds, but the robot has $torches torches, not one');
-    final tools = ownedTools;
-    if (welds && torches == 1 && tools != null) {
-      final feeder = [for (tool in tools) if (tool.kind == "torch") tool][0].torch;
-      if (feeder != null) {
-        for (index in 0...mission.steps.length) {
-          final weld = mission.steps[index].weld;
-          if (weld != null
-            && weld.passes != null) {
-            for (pass in weld.passes) {
-              if (pass.process.wireSpeed > feeder.maxWireSpeedMPerMin)
-                fail('step $index pass "${pass.name}" needs ${pass.process.wireSpeed} m/min of wire, past the feeder\'s top speed of ${feeder.maxWireSpeedMPerMin} m/min');
-            }
-          }
-        }
-      }
     }
     if (handles && (welds
       || registrations)) {
@@ -650,214 +626,4 @@ class SceneArtifactMissionValidator {
       fail('step $index has an unknown camera purpose "${look.purpose}"');
     }
   }
-
-  static function validateWeld(weld:Null<SceneArtifactWeld>,
-      index:Int,
-      flat:Null<AssemblyDefinition>,
-      fail:(String) -> Void):Void {
-    if (weld == null) {
-      fail('step $index welds nothing');
-      return;
-    }
-    if (flat == null || weld.metal == null || [for (item in flat.occurrences) if (item.id == weld.metal) item].length
-      != 1) {
-      fail('step $index puts its weld metal on "${weld.metal}", which is not an occurrence of the assembly');
-    }
-    if (weld.frame != null
-      && weld.frame != "" && (flat == null || [for (item in flat.occurrences) if (item.id == weld.frame) item].length
-      != 1)) {
-      fail('step $index places its path by "${weld.frame}", which is not an occurrence of the assembly');
-    }
-    if (weld.path == null || weld.path.length == 0) {
-      fail('step $index welds no path');
-      return;
-    }
-    if (weld.path.length > 64) fail('step $index welds a path of more than 64 segments');
-    function pose(value:Null<SceneArtifactTorchPose>, label:String):Void {
-      if (value == null || value.position == null
-        || value.position.length != 3 || value.rotation == null || value.rotation.length != 4) {
-        fail('step $index has no $label pose');
-        return;
-      }
-      for (number in value.position.concat(value.rotation)) {
-        if (!SceneArtifactValidator.finite(number))
-          fail('step $index has a $label pose that is not finite');
-      }
-      final norm = Math.sqrt(value.rotation[0] * value.rotation[0] + value.rotation[1]
-        * value.rotation[1] + value.rotation[2] * value.rotation[2] + value.rotation[3] * value.rotation[3]);
-      if (Math.abs(norm - 1) > 1e-3) fail('step $index has a $label rotation that is not a unit quaternion');
-    }
-    var previous:Null<SceneArtifactWeldSegment> = null;
-    for (number in 0...weld.path.length) {
-      final segment = weld.path[number];
-      if (segment == null) {
-        fail('step $index has an empty segment');
-        return;
-      }
-      final label = weld.path.length == 1 ? "" : ' segment $number';
-      if (segment.kind != "line") fail('step $index$label is a "${segment.kind}", and only lines are welded');
-      if (segment.seam == null || segment.seam == "") fail('step $index$label needs a seam name');
-      if (segment.faces == null || segment.faces.length != 2) {
-        fail('step $index$label needs two CAD seam faces');
-        return;
-      }
-      for (face in segment.faces) {
-        if (face == null || face.face == null || face.face == "") {
-          fail('step $index$label needs a named CAD face');
-          return;
-        }
-        final member = face.member;
-        if (flat == null || [for (item in flat.occurrences) if (item.id == member) item].length
-          != 1) {
-          fail('step $index$label welds a seam of "$member", which is not an occurrence of the assembly');
-        }
-      }
-      if (segment.joint
-        != "fillet") {
-        fail('step $index$label welds a "${segment.joint}" joint, and only fillets are deposited');
-      }
-      pose(segment.start, "start");
-      pose(segment.stop, "stop");
-      var length = 0.0;
-      for (axis in 0...3) {
-        length += (segment.stop.position[axis]
-          - segment.start.position[axis]) * (segment.stop.position[axis] - segment.start.position[axis]);
-      }
-      if (!(length > 1e-8)) fail('step $index$label has a seam with no length');
-      if (previous != null) {
-        var gap = 0.0;
-        for (axis in 0...3) {
-          gap += (segment.start.position[axis]
-            - previous.stop.position[axis]) * (segment.start.position[axis] - previous.stop.position[axis]);
-        }
-        if (!(gap < 1e-10)) fail('step $index$label does not start where the segment before it ends');
-      }
-      previous = segment;
-      if (segment.normals == null
-        || segment.normals.length != 2) {
-        fail('step $index$label needs the two faces\' normals');
-      }
-      else {
-        for (normal in segment.normals) {
-          if (normal == null || normal.length != 3) {
-            fail('step $index$label has a face normal that is not a vector');
-            continue;
-          }
-          var norm = 0.0;
-          for (component in normal) {
-            if (!SceneArtifactValidator.finite(component))
-              fail('step $index$label has a face normal that is not finite');
-            norm += component * component;
-          }
-          if (Math.abs(Math.sqrt(norm) - 1) > 1e-3)
-            fail('step $index$label has a face normal that is not a unit vector');
-        }
-      }
-      final a = segment.normals[0];
-      final b = segment.normals[1];
-      final cosine = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-      if (Math.abs(cosine)
-        > 1 - 1e-6) {
-        fail('step $index$label has faces that are parallel, which make no corner to fill');
-      }
-      // The wire (+Z of the tip pose) points into the corner from its open side: against the sum of the outward normals.
-      for (end in [segment.start, segment.stop]) {
-        final q = end.rotation;
-        final wire = [
-          2 * (q[0] * q[2] + q[3] * q[1]),
-          2 * (q[1] * q[2] - q[3] * q[0]),
-          1 - 2 * (q[0] * q[0] + q[1] * q[1])
-        ];
-        if (!(wire[0] * (a[0] + b[0]) + wire[1] * (a[1] + b[1]) + wire[2] * (a[2] + b[2])
-          < 0)) {
-          fail('step $index$label has a wire that points out of the corner, not into it');
-        }
-      }
-    }
-    if (!(SceneArtifactValidator.finite(weld.legSize)
-      && weld.legSize > 0 && weld.legSize <= 0.05)) {
-      fail('step $index needs a leg size between 0 and 50 mm');
-    }
-    if (weld.passes == null || weld.passes.length == 0 || weld.passes.length > 16) {
-      fail('step $index needs between 1 and 16 weld passes');
-      return;
-    }
-    for (pass in weld.passes) {
-      if (pass == null) {
-        fail('step $index has an empty pass');
-        return;
-      }
-      if (pass.name == null || pass.name == "") fail('step $index has an unnamed pass');
-      if (pass.offset == null || pass.offset.length != 2) {
-        fail('step $index needs two face offsets');
-        return;
-      }
-      for (offset in pass.offset) {
-        if (!(SceneArtifactValidator.finite(offset)
-          && offset >= 0 && offset <= 0.05)) {
-          fail('step $index needs face offsets between 0 and 50 mm');
-        }
-      }
-      if (!(SceneArtifactValidator.finite(pass.interpassDwell) && pass.interpassDwell >= 0
-        && pass.interpassDwell <= 10)) {
-        fail('step $index needs interpass dwell between 0 and 10 s');
-      }
-      final weave = pass.weave;
-      if (weave != null) {
-        if (weave.pattern != "sine"
-          && weave.pattern != "triangle" && weave.pattern != "zigzag") {
-          fail('step $index has an unknown weave pattern');
-        }
-        if (!(SceneArtifactValidator.finite(weave.amplitude) && weave.amplitude > 0
-          && weave.amplitude <= 0.025)) {
-          fail('step $index needs weave amplitude between 0 and 25 mm');
-        }
-        if (!(SceneArtifactValidator.finite(weave.cyclesPerMetre) && weave.cyclesPerMetre > 0
-          && weave.cyclesPerMetre <= 1000)) {
-          fail('step $index needs weave frequency between 0 and 1000 cycles/m');
-        }
-        if (!(SceneArtifactValidator.finite(weave.edgeDwell)
-          && weave.edgeDwell >= 0 && weave.edgeDwell <= 10)) {
-          fail('step $index needs edge dwell between 0 and 10 s');
-        }
-      }
-      final process = pass.process;
-      if (process == null) {
-        fail('step $index has no process');
-        return;
-      }
-      if (!(SceneArtifactValidator.finite(process.wireSpeed) && process.wireSpeed >= 1
-        && process.wireSpeed <= 30)) {
-        fail('step $index needs a wire speed between 1 and 30 m/min');
-      }
-      if (!(SceneArtifactValidator.finite(process.voltage)
-        && process.voltage > 0 && process.voltage <= 60)) {
-        fail('step $index needs a voltage between 0 and 60 V');
-      }
-      if (!(SceneArtifactValidator.finite(process.travelSpeed) && process.travelSpeed > 0
-        && process.travelSpeed <= 0.05)) {
-        fail('step $index needs a travel speed between 0 and 50 mm/s');
-      }
-      if (!(SceneArtifactValidator.finite(process.approach) && process.approach > 0
-        && process.approach <= 0.5)) {
-        fail('step $index needs an approach distance between 0 and 500 mm');
-      }
-      for (seconds in [process.startDwell, process.craterDwell]) {
-        if (!(SceneArtifactValidator.finite(seconds)
-          && seconds >= 0 && seconds <= 10)) {
-          fail('step $index needs dwell times between 0 and 10 s');
-        }
-      }
-      if (!(SceneArtifactValidator.finite(process.burnback) && process.burnback >= 0.05 && process.burnback
-        <= 10)) {
-        fail('step $index needs a burnback between 0.05 and 10 s: with none the wire sticks in the pool');
-      }
-      if (weave != null && !(2 * process.travelSpeed * weave.edgeDwell * weave.cyclesPerMetre
-        < 1)) {
-        fail('step $index has edge dwells that consume the entire weave period');
-      }
-    }
-  }
-
-  /** A weld from its JSON section, typed field by field. */
 }

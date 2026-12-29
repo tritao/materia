@@ -5,6 +5,8 @@ import materia.machine.assembly.MachineAssembly;
 import materia.machine.milling.MillPanel;
 import materia.machine.milling.ZppWorkholding;
 import materia.project.SceneArtifact;
+import materia.toolpath.machining.MachiningArtifact;
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachiningMission;
 import materia.toolpath.setup.Fixture;
 import materia.toolpath.tool.Tool;
 
@@ -12,7 +14,7 @@ import materia.toolpath.tool.Tool;
  * Motion limits are explicit kinematic preview assumptions, never motor ratings.
  */
 class MillMachiningSetup {
-  public static final MISSION:materia.project.SceneArtifact.SceneArtifactMachiningMission = {
+  public static final MISSION:SceneArtifactMachiningMission = {
     id: "bearing-block",
     label: "Machine bearing block"
   };
@@ -199,22 +201,6 @@ class MillMachiningSetup {
       presentation: data.presentation,
       recipeDocument: data.recipeDocument,
       recipeDiagnostics: diagnostics,
-      machining: {
-        setupJoints: [{joint: "workholding/half-opening", position: block.width / 2000, tolerance: 0.00005}],
-        kinematicPreview: true,
-        mission: MISSION,
-        program: program,
-        axes: axes,
-        spindle: "spindle/spindle",
-        channelScope: "spindle",
-        workOffset: [for (v in offset) v / 1000],
-        tools: [{number: 1, length: tool.length, profile: tool.profile().encode()}],
-        stocks: ["machining-stock"],
-        toolPart: "spindle/tool",
-        loadedTool: 1,
-        target: "machining-target",
-        loop: false
-      },
       mobileBase: data.mobileBase,
       missions: data.missions,
       robotTools: data.robotTools,
@@ -222,9 +208,24 @@ class MillMachiningSetup {
       machineMotion: data.machineMotion,
       controllers: data.controllers,
       signals: data.signals,
-      project: data.project,
-      printing: data.printing
+      project: data.project
     };
+    MachiningArtifact.attach(result, {
+      setupJoints: [{joint: "workholding/half-opening", position: block.width / 2000, tolerance: 0.00005}],
+      kinematicPreview: true,
+      mission: MISSION,
+      program: program,
+      axes: axes,
+      spindle: "spindle/spindle",
+      channelScope: "spindle",
+      workOffset: [for (v in offset) v / 1000],
+      tools: [{number: 1, length: tool.length, profile: tool.profile().encode()}],
+      stocks: ["machining-stock"],
+      toolPart: "spindle/tool",
+      loadedTool: 1,
+      target: "machining-target",
+      loop: false
+    });
     return SceneArtifact.encode(result);
   }
 }

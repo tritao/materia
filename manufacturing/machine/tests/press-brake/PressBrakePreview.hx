@@ -35,7 +35,6 @@ class PressBrakePreview {
       presentation: presentation(press, scene.assemblyDefinition),
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -43,8 +42,7 @@ class PressBrakePreview {
       machineMotion: updatedMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     return SceneArtifact.encode(scene);
   }

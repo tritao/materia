@@ -178,7 +178,6 @@ class CastingMoldExport {
       presentation: presentation,
       recipeDocument: sceneData.recipeDocument,
       recipeDiagnostics: diagnostics,
-      machining: sceneData.machining,
       mobileBase: sceneData.mobileBase,
       missions: sceneData.missions,
       robotTools: sceneData.robotTools,
@@ -186,8 +185,7 @@ class CastingMoldExport {
       machineMotion: sceneData.machineMotion,
       controllers: sceneData.controllers,
       signals: sceneData.signals,
-      project: sceneData.project,
-      printing: sceneData.printing
+      project: sceneData.project
     };
     final embedded = [for (insert in plan.document.input.inserts) plan.construction
       == SinglePocket ? insert.id : materia.tooling.ToolingIds.derive("insert-",

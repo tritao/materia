@@ -1,13 +1,14 @@
 package materia.process.session;
 
+import materia.process.SceneArtifactWelding.SceneArtifactTorch;
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.WeldingArtifact;
 import materia.process.session.MissionCellServices.MissionPower;
 import materia.process.tool.WeldArcModel;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactMobileEnergy;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneArtifact.SceneArtifactTorch;
-import materia.project.SceneArtifact.SceneArtifactWeld;
 import materia.project.SceneContactRegistration.SceneContactWork;
 import materia.robot.autonomy.skill.GoTo;
 import materia.robot.core.RobotSnapshot;
@@ -164,7 +165,7 @@ class MissionEnergyTransfer {
     }
     final outboundWh = routeEnergyWh(outbound.length, state.pose.yaw, dockPose.yaw, mobile);
     final inboundWh = routeEnergyWh(inbound.length, dockPose.yaw, resumePose.yaw, mobile);
-    final weldStep = mission.steps[stepIndex].weld;
+    final weldStep = WeldingArtifact.weld(mission.steps[stepIndex]);
     if (weldStep == null) {
       fail('Energy reserve could not estimate seam $stepIndex: missing weld definition');
       return true;
@@ -369,7 +370,7 @@ class MissionEnergyTransfer {
   /** The contact registration that located weld step `weldStep`'s work, or null. */
   static function contactWorkFor(mission:SceneArtifactMission, weldStep:Int):Null<SceneContactWork> {
     if (weldStep < 0 || weldStep >= mission.steps.length || mission.steps[weldStep].kind != "weld") return null;
-    final weld = mission.steps[weldStep].weld;
+    final weld = WeldingArtifact.weld(mission.steps[weldStep]);
     if (weld == null) return null;
     var index = weldStep - 1;
     while (index >= 0) {
@@ -420,7 +421,7 @@ class MissionEnergyTransfer {
   /** Conservative energy for a full CAD seam, its passes, pauses and arm load envelope. */
   function weldEnergyWh(weld:SceneArtifactWeld, energy:SceneArtifactMobileEnergy):Float {
     final torches = [for (tool in ownTools) if (tool.kind == "torch") tool];
-    final torch = torches.length == 1 ? torches[0].torch : null;
+    final torch = torches.length == 1 ? WeldingArtifact.torch(torches[0]) : null;
     if (torch == null) throw "Energy reservation needs the CAD torch process profile";
     final arc = WeldArcModel(WeldArcConfig(maxCurrentA: torch.maxCurrentA,
       efficiency: torch.efficiency,
@@ -457,7 +458,7 @@ class MissionEnergyTransfer {
   function minimumVoltageSupportWh(weld:SceneArtifactWeld, energy:SceneArtifactMobileEnergy):Float {
     var torch:Null<SceneArtifactTorch> = null;
     for (tool in ownTools) {
-      final candidate = tool.torch;
+      final candidate = WeldingArtifact.torch(tool);
       if (tool.kind == "torch" && candidate != null) torch = candidate;
     }
     if (torch == null) throw "Voltage reserve needs the CAD torch process profile";

@@ -179,7 +179,6 @@ class VallderCatalogAxisChecks {
         "supplier-fasteners"),
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -187,8 +186,7 @@ class VallderCatalogAxisChecks {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     std.fs.Files.write(output + "vallder-catalog.mtrg", SceneArtifact.encode(scene)).unwrap();
     trace(checks + " catalog recipe, saved axis, sourcing and installation checks passed");

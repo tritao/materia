@@ -35,7 +35,6 @@ class ScrewdrivingOnePreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: RobotScene.robotTools(cell.arm.tool, "arm/tool"),
@@ -43,8 +42,7 @@ class ScrewdrivingOnePreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     SceneArtifact.assignToolControllers(scene);
     final job = ScrewdrivingScene.fromFastening(cell.work,
@@ -92,7 +90,6 @@ class ScrewdrivingOnePreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -100,8 +97,7 @@ class ScrewdrivingOnePreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     scene = materia.project.SceneOccurrences.remove(scene, ["presenter/screw"]);
     flat = scene.assemblyDefinition ?? throw Exception("Drive-one scene lost its assembly");
@@ -187,7 +183,6 @@ class ScrewdrivingOnePreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: [primaryMission],
       robotTools: scene.robotTools,
@@ -195,8 +190,7 @@ class ScrewdrivingOnePreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     return scene;
   }

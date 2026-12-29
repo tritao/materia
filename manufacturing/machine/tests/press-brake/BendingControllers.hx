@@ -131,7 +131,6 @@ class BendingControllers extends MachineAssembly {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: RobotScene.robotTools(arm.tool, "arm/tool", null, BendingVacuumTool.idealSimulation(arm.tool)),
@@ -139,8 +138,7 @@ class BendingControllers extends MachineAssembly {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     PressBrakePreview.applyDriveJerk(scene, press, "press/");
     BendingCellMotion.configure(definition, "arm/");
@@ -181,7 +179,6 @@ class BendingControllers extends MachineAssembly {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -189,8 +186,7 @@ class BendingControllers extends MachineAssembly {
       machineMotion: updatedMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     SceneArtifact.assignToolControllers(scene);
     return scene;

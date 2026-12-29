@@ -3,12 +3,12 @@ package materia.machine.ui;
 import app.headless.GeneratedAssemblyScene;
 import materia.component.extensions.ExtensionCapability;
 import materia.process.foam.WireCutJob;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.sim.runtime.SimulationHostSurface.CncJobCarrier;
 import materia.sim.runtime.SimulationHostSurface.PrintJobCarrier;
 import materia.sim.runtime.SimulationHostSurface.WireCutJobCarrier;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.toolpath.motion.CncJob;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /** Helpers for attaching generated manufacturing process job capabilities to a document session. */
 class ProcessJobCapabilities {

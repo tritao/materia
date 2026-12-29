@@ -1,6 +1,7 @@
 import materia.machine.testing.MobileWeldStationsFixture;
 import materia.machine.testing.MobileWelderCellFixture;
 import materia.machine.testing.MobileWelderPreviewFixture;
+import materia.process.WeldingArtifact;
 import materia.project.SceneArtifact;
 
 class MobileWeldStationChecks {
@@ -13,7 +14,7 @@ class MobileWeldStationChecks {
     for (step in steps) {
       if (step.kind == "goTo") stations++;
       if (step.kind == "weld") {
-        final weld = step.weld ?? throw Exception("Missing weld");
+        final weld = WeldingArtifact.weld(step) ?? throw Exception("Missing weld");
         for (segment in weld.path) {
           if (names.exists(segment.seam)) throw 'Mobile mission duplicates seam ${segment.seam}';
           names.set(segment.seam, true);
@@ -35,7 +36,6 @@ class MobileWeldStationChecks {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: [{steps: steps}],
       robotTools: scene.robotTools,
@@ -43,8 +43,7 @@ class MobileWeldStationChecks {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     final decoded = SceneArtifact.decode(SceneArtifact.encode(sceneWithMissions));
     final missions = decoded.missions;

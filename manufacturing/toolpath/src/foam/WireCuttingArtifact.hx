@@ -6,6 +6,8 @@ import materia.project.SceneArtifactExtension.SceneArtifactExtensionValidator;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.toolpath.foam.SceneWireCutting;
 import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
+import materia.toolpath.machining.MachiningArtifact;
+import materia.toolpath.printing.PrintingArtifact;
 import std.wire.MessagePack;
 
 /**
@@ -34,7 +36,8 @@ class WireCuttingArtifact {
     final job = wireCutting(data.extensions);
     if (job == null) return;
     final motion = data.machineMotion;
-    if (data.machining != null || data.printing != null || data.missions != null
+    if (SceneArtifactExtensions.find(data.extensions, MachiningArtifact.ID) != null
+      || SceneArtifactExtensions.find(data.extensions, PrintingArtifact.ID) != null || data.missions != null
       || (motion != null && (motion.program != null || motion.digitalProgram != null || motion.pressBrake != null
       || motion.hobbing != null || motion.enclosureGuard != null))) {
       throw "Scene artifact wire cutting needs exclusive execution ownership";

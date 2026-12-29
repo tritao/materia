@@ -168,7 +168,6 @@ class MoldSceneSources {
       presentation: data.presentation,
       recipeDocument: data.recipeDocument,
       recipeDiagnostics: data.recipeDiagnostics,
-      machining: data.machining,
       mobileBase: data.mobileBase,
       missions: data.missions,
       robotTools: data.robotTools,
@@ -176,8 +175,7 @@ class MoldSceneSources {
       machineMotion: data.machineMotion,
       controllers: data.controllers,
       signals: data.signals,
-      project: {dynamicParts: [], motions: [], sources: {features: features, members: members}},
-      printing: data.printing
+      project: {dynamicParts: [], motions: [], sources: {features: features, members: members}}
     };
   }
 }

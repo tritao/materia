@@ -1,9 +1,9 @@
 package materia.process;
 
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.SceneArtifactWelding.SceneArtifactWeldPass;
+import materia.process.SceneArtifactWelding.SceneArtifactWeldSegment;
 import materia.project.SceneArtifact.SceneArtifactTorchPose;
-import materia.project.SceneArtifact.SceneArtifactWeld;
-import materia.project.SceneArtifact.SceneArtifactWeldPass;
-import materia.project.SceneArtifact.SceneArtifactWeldSegment;
 import materia.process.skill.WeldPlan.WeldSegment;
 import materia.process.skill.WeldPlan;
 import materia.spatial.Quat;

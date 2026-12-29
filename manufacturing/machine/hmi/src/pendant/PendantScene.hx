@@ -76,7 +76,6 @@ class PendantScene {
         presentation: PendantPresentation.build(assemblyDefinition, prefix),
         recipeDocument: DocumentCodec.encode(recipe),
         recipeDiagnostics: diagnostics,
-        machining: scene.machining,
         mobileBase: scene.mobileBase,
         missions: scene.missions,
         robotTools: scene.robotTools,
@@ -84,8 +83,7 @@ class PendantScene {
         machineMotion: scene.machineMotion,
         controllers: scene.controllers,
         signals: scene.signals,
-        project: scene.project,
-        printing: scene.printing
+        project: scene.project
       };
       MachineKitRecipes.forget(recipe);
       recipe.close();

@@ -19,7 +19,8 @@ import materia.machine.extrusion.ExtrusionFrameBuilder;
 import materia.machine.tooling.ToolingBlock;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
+import materia.toolpath.printing.PrintingArtifact;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /**
  * The machine side of the editor in both themes and down to narrow docks: a print replayed as geometry and scrubbed, the
@@ -584,9 +585,8 @@ private class PrinterFixture {
       parts: preview.parts,
       assemblyDefinition: driven,
       assemblyState: preview.assemblyState,
-      presentation: preview.presentation,
-      printing: printing
+      presentation: preview.presentation
     };
-    std.fs.Files.write(path, SceneArtifact.encode(scene)).unwrap();
+    std.fs.Files.write(path, SceneArtifact.encode(PrintingArtifact.attach(scene, printing))).unwrap();
   }
 }

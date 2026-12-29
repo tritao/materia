@@ -3,8 +3,13 @@ import materia.cad.modeling.AssemblyState;
 import materia.cnc.CncCompiler;
 import materia.cnc.CncController;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.spatial.Vec3;
 import materia.toolpath.geometry.GeometryTools;
+import materia.toolpath.machining.MachiningArtifact;
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachining;
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachiningMission;
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachiningSetupJoint;
 import materia.toolpath.path.ToolpathFrame;
 import materia.toolpath.tool.CutterProfile;
 import materia.toolpath.tool.Tool;
@@ -21,6 +26,10 @@ class MillMachiningChecks {
     try action() catch (_:Exception) rejected = true;
     check(rejected, message);
   }
+  static function validate(data:materia.project.SceneArtifact.SceneArtifactData):Void {
+    @:privateAccess SceneArtifact.validateHeader(data);
+    MachiningArtifact.validate(data);
+  }
   public static function main():Void {
     final root = std.process.Environment.variable("MATERIA_ROOT");
     final dir = root + "/manufacturing/machine/tests/bench-mill/build/mill";
@@ -28,7 +37,7 @@ class MillMachiningChecks {
     for (id in ["small", "large"]) {
       final bytes = id == "small" ? MillProject.small() : MillProject.large();
       final data:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(bytes);
-      final job = data.machining;
+      final job = MachiningArtifact.machining(data.extensions);
       if (job == null) throw id + " has no machining job";
       for (selection in [
         {part: "zAxis/motor", motor: "ELM2H-0750LA80E"},
@@ -53,10 +62,10 @@ class MillMachiningChecks {
       check(true, id + " vise condition survives artifact roundtrip in SI");
       final conditions = rawConditions;
       final condition = conditions[0];
-      function withMachining(nextJob:materia.project.SceneArtifact.SceneArtifactMachining,
+      function withMachining(nextJob:SceneArtifactMachining,
           ?nextModel:materia.assembly.AssemblyDefinition):materia.project.SceneArtifact.SceneArtifactData
         return {
-          extensions: data.extensions,
+          extensions: SceneArtifactExtensions.put(data.extensions, MachiningArtifact.machiningExtension(nextJob)),
           lengthUnit: data.lengthUnit,
           metresPerUnit: data.metresPerUnit,
           parts: data.parts,
@@ -65,7 +74,6 @@ class MillMachiningChecks {
           presentation: data.presentation,
           recipeDocument: data.recipeDocument,
           recipeDiagnostics: data.recipeDiagnostics,
-          machining: nextJob,
           mobileBase: data.mobileBase,
           missions: data.missions,
           robotTools: data.robotTools,
@@ -73,13 +81,12 @@ class MillMachiningChecks {
           machineMotion: data.machineMotion,
           controllers: data.controllers,
           signals: data.signals,
-          project: data.project,
-          printing: data.printing
+          project: data.project
         };
-      function copyJob(source:materia.project.SceneArtifact.SceneArtifactMachining,
-          ?nextSetupJoints:Array<materia.project.SceneArtifact.SceneArtifactMachiningSetupJoint>,
-          ?nextMission:materia.project.SceneArtifact.SceneArtifactMachiningMission,
-          ?nextLoop:Bool):materia.project.SceneArtifact.SceneArtifactMachining
+      function copyJob(source:SceneArtifactMachining,
+          ?nextSetupJoints:Array<SceneArtifactMachiningSetupJoint>,
+          ?nextMission:SceneArtifactMachiningMission,
+          ?nextLoop:Bool):SceneArtifactMachining
         return {
           setupJoints: nextSetupJoints ?? source.setupJoints,
           kinematicPreview: source.kinematicPreview,
@@ -111,11 +118,11 @@ class MillMachiningChecks {
       final zeroTolConditions = conditions.copy();
       zeroTolConditions[0] = {joint: condition.joint, position: condition.position, tolerance: 0};
       final badTolData = withMachining(copyJob(job, zeroTolConditions));
-      rejects(() -> @:privateAccess SceneArtifact.validateHeader(badTolData), "setup tolerance must be positive");
+      rejects(() -> validate(badTolData), "setup tolerance must be positive");
       final axisConditions = conditions.copy();
       axisConditions[0] = {joint: job.axes[0], position: condition.position, tolerance: condition.tolerance};
       final badJointData = withMachining(copyJob(job, axisConditions));
-      rejects(() -> @:privateAccess SceneArtifact.validateHeader(badJointData),
+      rejects(() -> validate(badJointData),
         "setup conditions cannot constrain CNC axes");
       final body = state.worldPose("workholding/body");
       final blank = state.worldPose("machining-stock");
@@ -124,11 +131,11 @@ class MillMachiningChecks {
         id + " blank seats on actual vise jaw blocks");
       check(job.kinematicPreview == true, id + " explicit kinematic mode survives artifact roundtrip");
       final loopingData = withMachining(copyJob(job, null, null, true));
-      rejects(() -> @:privateAccess SceneArtifact.validateHeader(loopingData), "named missions cannot loop");
+      rejects(() -> validate(loopingData), "named missions cannot loop");
       final mission = job.mission;
       if (mission == null) throw "Missing mission";
       final emptyLabelData = withMachining(copyJob(job, null, {id: mission.id, label: ""}));
-      rejects(() -> @:privateAccess SceneArtifact.validateHeader(emptyLabelData), "mission needs a label");
+      rejects(() -> validate(emptyLabelData), "mission needs a label");
       final badJoints = [for (j in model.joints) if (j.id == job.axes[0])({
         id: j.id,
         type: j.type,
@@ -177,7 +184,7 @@ class MillMachiningChecks {
         switches: model.switches
       };
       final noAccelData = withMachining(job, badModel);
-      rejects(() -> @:privateAccess SceneArtifact.validateHeader(noAccelData),
+      rejects(() -> validate(noAccelData),
         "kinematic previews need explicit acceleration bounds");
       check(data.missions == null, id + " CNC mission does not invent a robot program");
       final spindleId = job.spindle;

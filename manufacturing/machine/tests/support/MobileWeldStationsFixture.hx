@@ -17,6 +17,7 @@ import materia.machine.welding.Weldment.WeldmentSeams;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.WeldingArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneContactRegistration.SceneContactWork;
@@ -129,7 +130,7 @@ class MobileWeldStationsFixture {
         calibration.sheetOffsetMeters);
     }
     viewRolls = opticalRolls;
-    final torch = tool.torch;
+    final torch = WeldingArtifact.torch(tool);
     if (torch == null) throw "Mobile station planning needs the CAD torch wire profile";
     probeLink = converted.model.links[mount.link].id;
     probeTip = Transform3.from(Vec3(tcp.x, tcp.y, tcp.z), Quat(tcp.qx, tcp.qy, tcp.qz, tcp.qw));
@@ -437,7 +438,7 @@ class MobileWeldStationsFixture {
       cell.weldment().reference,
       metal,
       scene.metresPerUnit);
-    final weld = step.weld;
+    final weld = WeldingArtifact.weld(step);
     if (weld == null) throw "Generated welding pass has no process definition";
     try {
       var q = ready.copy();
@@ -495,7 +496,7 @@ class MobileWeldStationsFixture {
       var q = ready.copy();
       for (step in steps) {
         if (step.kind == "weld") {
-          final weld = step.weld;
+          final weld = WeldingArtifact.weld(step);
           if (weld == null) throw "Generated weld run has no process definition";
           final runNames:Array<String> = [];
           for (segment in weld.path) {

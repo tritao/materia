@@ -115,7 +115,6 @@ private class OverheadArmSceneFixture extends Gantry {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: [{
         loop: false,
@@ -133,8 +132,7 @@ private class OverheadArmSceneFixture extends Gantry {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     final generated = ProjectArtifactLoader(SkipExtensions,
       PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));

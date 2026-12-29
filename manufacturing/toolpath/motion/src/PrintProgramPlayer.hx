@@ -7,7 +7,6 @@ import materia.motion.robot.PlanCheck.PlanCheckOptions;
 import materia.motion.robot.StepperSlip;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionBuildContext;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.robot.device.DeviceBinding;
 import materia.robot.runtime.EncoderMonitor;
 import materia.robot.simulation.Simulation;
@@ -18,6 +17,7 @@ import materia.robot.tool.HeaterSensor.HeaterReading;
 import materia.sim.SimSession;
 import materia.spatial.Vec3;
 import materia.toolpath.path.Provenance;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /**
  * Prints a project's job on its simulated printer (see SceneArtifactPrinting): the G-code is compiled against the

@@ -18,8 +18,6 @@ class ProjectKitTests {
     SceneArtifactTests.scene();
     SceneProcessToolTests.toolChangerWire();
     SceneMachineTests.machineMetadata();
-    SceneMachineTests.machining();
-    SceneMachineTests.printing();
     SceneMissionTests.mobileBase();
     SceneMissionTests.toolChangerMission();
     SceneMissionTests.perControllerPrograms();

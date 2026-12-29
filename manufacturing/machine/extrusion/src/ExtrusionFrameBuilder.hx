@@ -134,7 +134,6 @@ class ExtrusionFrameBuilder {
         recipeDiagnostics: [SupplierExtrusions.has(profile)
           ? "Nominal supplier CAD sections; hardware geometry is generic. Alloy, tolerances and frame load capacity are unverified."
           : "Generic extrusion sections and hardware are approximate; frame load capacity has not been assessed."],
-        machining: base.machining,
         mobileBase: base.mobileBase,
         missions: base.missions,
         robotTools: base.robotTools,
@@ -142,8 +141,7 @@ class ExtrusionFrameBuilder {
         machineMotion: base.machineMotion,
         controllers: base.controllers,
         signals: base.signals,
-        project: base.project,
-        printing: base.printing
+        project: base.project
       };
       MachineKitRecipes.forget(document);
       document.close();

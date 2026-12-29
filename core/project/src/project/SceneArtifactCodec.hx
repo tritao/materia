@@ -14,8 +14,6 @@ import materia.project.SceneArtifactError.SceneArtifactErrors;
 import materia.project.SceneArtifactExtension;
 import materia.project.artifact.SceneArtifactMissionTypes;
 import materia.project.artifact.SceneArtifactMotionTypes;
-import materia.project.artifact.SceneArtifactProcessTypes;
-import materia.project.artifact.SceneArtifactProcessTypes.SceneArtifactPrintingHeader;
 import materia.project.artifact.SceneArtifactToolTypes;
 import materia.project.artifact.SceneArtifactTypes;
 import materia.project.artifact.SceneArtifactTypes.SceneArtifactMotionKey;
@@ -24,7 +22,7 @@ import std.bytes.Bytes;
 import std.json.JsonValue;
 import std.wire.MessagePack;
 
-/** Encoding, decoding, and content digesting for `SceneArtifact` v55 (`@:wire MessagePack` metadata + raw streams). */
+/** Encoding, decoding, and content digesting for `SceneArtifact` v57 (`@:wire MessagePack` metadata + raw streams). */
 class SceneArtifactCodec {
   public static inline final MAX_VERTICES:Int = 2000000;
   public static inline final MAX_TRIANGLES:Int = 4000000;
@@ -33,7 +31,6 @@ class SceneArtifactCodec {
   internal static inline final MAX_PRESENTATION_BYTES:Int = 2000000;
   internal static inline final MAX_RECIPE_BYTES:Int = 2000000;
   internal static inline final MAX_DIAGNOSTICS_BYTES:Int = 2000000;
-  internal static inline final MAX_MACHINING_BYTES:Int = 8000000;
   internal static inline final MAX_MOBILE_BYTES:Int = 100000;
   internal static inline final MAX_MISSION_BYTES:Int = 1000000;
   internal static inline final MAX_TOOLS_BYTES:Int = 100000;
@@ -41,9 +38,9 @@ class SceneArtifactCodec {
   internal static inline final MAX_MOTION_BYTES:Int = 1000000;
   internal static inline final MAX_CELL_BYTES:Int = 100000;
   internal static inline final MAX_PROJECT_BYTES:Int = 2000000;
-  internal static inline final MAX_EXTENSIONS_BYTES:Int = 12000000;
-  internal static inline final MAX_PRINTING_HEADER_BYTES:Int = 1000000;
-  internal static inline final MAX_PRINTING_SOURCE_BYTES:Int = 40000000;
+  /** Room for the largest owner records together: a 40 MB print program beside an 8 MB machining job. */
+  internal static inline final MAX_EXTENSIONS_BYTES:Int = 62000000;
+  internal static inline final MAX_EXTENSION_ID_BYTES:Int = 4096;
   internal static inline final MAX_OPAQUE_BYTES:Int = 16000000;
 
   public static function encode(data:SceneArtifactData):Bytes return write(data, false);
@@ -132,9 +129,6 @@ class SceneArtifactCodec {
       ? Bytes.alloc(0) : MessagePack.encode(data.recipeDiagnostics),
       MAX_DIAGNOSTICS_BYTES,
       "Scene artifact recipe diagnostics are too large");
-    final machining = requireSize(data.machining == null ? Bytes.alloc(0) : MessagePack.encode(data.machining),
-      MAX_MACHINING_BYTES,
-      "Scene artifact machining job is too large");
     final mobileBase = requireSize(data.mobileBase == null ? Bytes.alloc(0) : MessagePack.encode(data.mobileBase),
       MAX_MOBILE_BYTES,
       "Scene artifact mobile base is too large");
@@ -163,17 +157,9 @@ class SceneArtifactCodec {
       : MessagePack.encode(canonical ? canonicalizeProject(projectValue) : projectValue),
       MAX_PROJECT_BYTES,
       "Scene artifact project settings are too large");
-    final extensions = requireSize(data.extensions == null ? Bytes.alloc(0) : MessagePack.encode(data.extensions),
+    final extensions = requireSize(extensionSection(data.extensions),
       MAX_EXTENSIONS_BYTES,
       "Scene artifact extensions are too large");
-    final printing = data.printing;
-    final printingHeader = requireSize(printing == null
-      ? Bytes.alloc(0) : MessagePack.encode(printingHeaderOf(printing)),
-      MAX_PRINTING_HEADER_BYTES,
-      "Scene artifact print job header is too large");
-    final printingSource = requireSize(printing == null ? Bytes.alloc(0) : Bytes.ofString(printing.source),
-      MAX_PRINTING_SOURCE_BYTES,
-      "Scene artifact print job is too large");
 
     final sections:Array<Bytes> = [
       assemblyDefinition,
@@ -181,7 +167,6 @@ class SceneArtifactCodec {
       presentation,
       recipeDocument,
       recipeDiagnostics,
-      machining,
       mobileBase,
       missions,
       robotTools,
@@ -190,9 +175,7 @@ class SceneArtifactCodec {
       controllers,
       signals,
       project,
-      extensions,
-      printingHeader,
-      printingSource
+      extensions
     ];
     var length = 24 + unitText.length;
     for (section in sections) length += 4 + section.length;
@@ -334,22 +317,26 @@ class SceneArtifactCodec {
     return result;
   }
 
-  static function printingHeaderOf(printing:SceneArtifactPrinting):SceneArtifactPrintingHeader return {
-    axes: printing.axes,
-    extruder: printing.extruder,
-    filamentDiameter: printing.filamentDiameter,
-    gearRadius: printing.gearRadius,
-    maxFlow: printing.maxFlow,
-    pressureAdvance: printing.pressureAdvance,
-    pressureAdvanceWindow: printing.pressureAdvanceWindow,
-    meltLag: printing.meltLag,
-    rampLength: printing.rampLength,
-    heaters: printing.heaters,
-    controller: printing.controller,
-    minExtrusionTemperature: printing.minExtrusionTemperature,
-    deposit: printing.deposit,
-    shaping: printing.shaping
-  };
+  /**
+   * The extensions section: an entry count, then each entry's ID and payload as length-prefixed chunks. The payloads
+   * are framed here rather than as MessagePack, whose writer limit is below what an owner's record may need.
+   */
+  static function extensionSection(extensions:Null<Array<SceneArtifactExtension>>):Bytes {
+    if (extensions == null) return Bytes.alloc(0);
+    final ids = [for (entry in extensions) Bytes.ofString(entry.id)];
+    var length = 4;
+    for (index in 0...extensions.length) {
+      length += 8 + ids[index].length + extensions[index].payload.length;
+      if (length > MAX_EXTENSIONS_BYTES) throw "Scene artifact extensions are too large";
+    }
+    final result = Bytes.alloc(length);
+    var offset = putInt(result, 0, extensions.length);
+    for (index in 0...extensions.length) {
+      offset = putChunk(result, offset, ids[index]);
+      offset = putChunk(result, offset, extensions[index].payload);
+    }
+    return result;
+  }
 
   static function canonicalizeProject(project:SceneArtifactProject):SceneArtifactProject {
     final histories = project.histories;
@@ -650,14 +637,6 @@ private class SceneArtifactReader {
         case Err(error): return Err(CorruptWire("recipe diagnostics", error));
       };
 
-    final machiningBytes = readChunk(SceneArtifactCodec.MAX_MACHINING_BYTES, "machining job")?;
-    final machining:Null<SceneArtifactMachining> = machiningBytes.length == 0
-      ? null
-      : switch MessagePack.decode<SceneArtifactMachining>(machiningBytes) {
-        case Ok(value): value;
-        case Err(error): return Err(CorruptWire("machining job", error));
-      };
-
     final mobileBytes = readChunk(SceneArtifactCodec.MAX_MOBILE_BYTES, "mobile base")?;
     final mobileBase:Null<SceneArtifactMobileBase> = mobileBytes.length == 0
       ? null
@@ -724,41 +703,7 @@ private class SceneArtifactReader {
 
     final extensionBytes = readChunk(SceneArtifactCodec.MAX_EXTENSIONS_BYTES, "extensions")?;
     final extensions:Null<Array<SceneArtifactExtension>> = extensionBytes.length == 0
-      ? null
-      : switch MessagePack.decode<Array<SceneArtifactExtension>>(extensionBytes) {
-        case Ok(value): value;
-        case Err(error): return Err(CorruptWire("extensions", error));
-      };
-
-    final printHeaderBytes = readChunk(SceneArtifactCodec.MAX_PRINTING_HEADER_BYTES, "print job header")?;
-    final printSourceBytes = readChunk(SceneArtifactCodec.MAX_PRINTING_SOURCE_BYTES, "print job")?;
-    var printing:Null<SceneArtifactPrinting> = null;
-    if (printHeaderBytes.length == 0) {
-      if (printSourceBytes.length > 0) return Err(MalformedData("Scene artifact print job source has no header"));
-    } else {
-      final header:SceneArtifactPrintingHeader =
-        switch MessagePack.decode<SceneArtifactPrintingHeader>(printHeaderBytes) {
-          case Ok(value): value;
-          case Err(error): return Err(CorruptWire("print job header", error));
-        };
-      printing = {
-        source: printSourceBytes.getString(0, printSourceBytes.length),
-        axes: header.axes,
-        extruder: header.extruder,
-        filamentDiameter: header.filamentDiameter,
-        gearRadius: header.gearRadius,
-        maxFlow: header.maxFlow,
-        pressureAdvance: header.pressureAdvance,
-        pressureAdvanceWindow: header.pressureAdvanceWindow,
-        meltLag: header.meltLag,
-        rampLength: header.rampLength,
-        heaters: header.heaters,
-        controller: header.controller,
-        minExtrusionTemperature: header.minExtrusionTemperature,
-        deposit: header.deposit,
-        shaping: header.shaping
-      };
-    }
+      ? null : readExtensions(extensionBytes)?;
 
     if (offset != source.length) return Err(MalformedData("Scene artifact contains trailing data"));
     final result:SceneArtifactData = {
@@ -770,7 +715,6 @@ private class SceneArtifactReader {
       presentation: presentation,
       recipeDocument: recipeDocument,
       recipeDiagnostics: recipeDiagnostics,
-      machining: machining,
       mobileBase: mobileBase,
       missions: missions,
       robotTools: robotTools,
@@ -779,8 +723,7 @@ private class SceneArtifactReader {
       controllers: controllers,
       signals: signals,
       project: project,
-      extensions: extensions,
-      printing: printing
+      extensions: extensions
     };
     try {
       SceneArtifactValidator.validateHeader(result);
@@ -798,6 +741,22 @@ private class SceneArtifactReader {
     if (length < 0 || length > limit) return Err(SizeLimitExceeded(section, limit));
     if (length == 0) return Ok(Bytes.alloc(0));
     return readBytes(length);
+  }
+
+  /** The entries `SceneArtifactCodec.extensionSection` framed. */
+  function readExtensions(section:Bytes):Result<Array<SceneArtifactExtension>, SceneArtifactError> {
+    final reader = new SceneArtifactReader(section);
+    if (!reader.has(4)) return Err(MalformedData("Scene artifact extensions are truncated"));
+    final count = reader.readIntUnchecked();
+    if (count < 0 || count > section.length / 8) return Err(MalformedData("Scene artifact has too many extensions"));
+    final entries:Array<SceneArtifactExtension> = [];
+    for (_ in 0...count) {
+      final id = reader.readChunk(SceneArtifactCodec.MAX_EXTENSION_ID_BYTES, "extension ID")?;
+      final payload = reader.readChunk(SceneArtifactCodec.MAX_EXTENSIONS_BYTES, "extension")?;
+      entries.push({id: id.getString(0, id.length), payload: payload});
+    }
+    if (reader.offset != section.length) return Err(MalformedData("Scene artifact extensions contain trailing data"));
+    return Ok(entries);
   }
 
   function readText():Result<String, SceneArtifactError> {

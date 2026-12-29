@@ -1,4 +1,5 @@
 import materia.machine.welding.WeldingRecipe;
+import materia.process.WeldingArtifact;
 
 class WeldingRecipeTests {
   static var checks:Int = 0;
@@ -59,11 +60,12 @@ class WeldingRecipeTests {
         normalB: materia.cad.modeling.Vector(0, 1, 0)
       },
       {legSize: 7, passes: 1, travelAngle: 0, workAngle: 0});
-    final single = WeldingRecipe.fillet(7, wire).step([seam], "plate", "metal", 0.001).weld;
+    final single = WeldingArtifact.weld(WeldingRecipe.fillet(7, wire).step([seam], "plate", "metal", 0.001));
     if (single == null) throw "single recipe lost its weld";
     check(single.passes.length == 1 && single.passes[0].weave != null, "single-pass entrypoint saves its weave");
     near(single.passes[0].offset[0], 0.00175, "saved offsets use metres");
-    final multi = WeldingRecipe.passStep(10, wire, [seam.configured(10)], "plate", "metal", 0.001, 0.5).weld;
+    final multi = WeldingArtifact.weld(WeldingRecipe.passStep(10, wire, [seam.configured(10)], "plate", "metal", 0.001,
+      0.5));
     if (multi == null) throw "multi-pass recipe lost its weld";
     check(multi.path.length == 1 && multi.passes.length == 3, "all passes share one CAD path");
     near(multi.legSize, 0.01, "saved target is the final leg");

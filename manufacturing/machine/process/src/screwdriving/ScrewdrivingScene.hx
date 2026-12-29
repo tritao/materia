@@ -200,7 +200,6 @@ class ScrewdrivingScene {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -208,8 +207,7 @@ class ScrewdrivingScene {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     stagedScene = materia.project.SceneOccurrences.remove(stagedScene, removed);
     final previous = stagedScene.assemblyState;
@@ -235,7 +233,6 @@ class ScrewdrivingScene {
       presentation: stagedScene.presentation,
       recipeDocument: stagedScene.recipeDocument,
       recipeDiagnostics: stagedScene.recipeDiagnostics,
-      machining: stagedScene.machining,
       mobileBase: stagedScene.mobileBase,
       missions: stagedScene.missions,
       robotTools: stagedScene.robotTools,
@@ -243,8 +240,7 @@ class ScrewdrivingScene {
       machineMotion: stagedScene.machineMotion,
       controllers: stagedScene.controllers,
       signals: stagedScene.signals,
-      project: stagedScene.project,
-      printing: stagedScene.printing
+      project: stagedScene.project
     };
   }
 }

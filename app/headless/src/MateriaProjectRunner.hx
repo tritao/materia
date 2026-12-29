@@ -18,6 +18,8 @@ import materia.project.scene.ProjectLoadControl;
 import materia.project.scene.ProjectVariants;
 import materia.project.scene.RepositoryFiles;
 import materia.project.scene.SceneObjectData;
+import materia.toolpath.machining.MachiningArtifact;
+import materia.toolpath.machining.SceneArtifactProgram;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -419,7 +421,6 @@ class MateriaProjectRunner {
       presentation: artifact.presentation,
       recipeDocument: artifact.recipeDocument,
       recipeDiagnostics: artifact.recipeDiagnostics,
-      machining: artifact.machining,
       mobileBase: artifact.mobileBase,
       missions: artifact.missions,
       robotTools: artifact.robotTools,
@@ -427,8 +428,7 @@ class MateriaProjectRunner {
       machineMotion: artifact.machineMotion,
       controllers: artifact.controllers,
       signals: artifact.signals,
-      project: project,
-      printing: artifact.printing
+      project: project
     };
   }
 
@@ -441,8 +441,7 @@ class MateriaProjectRunner {
     final selected = ProjectVariants.selected(manifest, variantId);
     final motion = motionDocument(path, manifest);
     artifact = mergeProjectSettings(artifact, manifest, selected, motion);
-    if (artifact.machining != null && artifact.machining.programFile
-      != null) {
+    if (MachiningArtifact.machining(artifact.extensions)?.programFile != null) {
       throw "Use exportArtifactBundle for a project with an external machining program";
     }
     return SceneArtifact.encode(artifact);
@@ -455,11 +454,11 @@ class MateriaProjectRunner {
     final bytes = generateArtifact(path, validation, null, null, variantId);
     var artifact = SceneArtifact.decodeView(bytes);
     final files = Map<String, Bytes>();
-    final job = artifact.machining;
+    final job = MachiningArtifact.machining(artifact.extensions);
     final programFile = job?.programFile;
     if (job != null && programFile != null) {
       final program = ProjectSourceLoader.programReader(path)(programFile);
-      materia.project.SceneArtifactProgram.resolve(job, _ -> program);
+      SceneArtifactProgram.resolve(job, _ -> program);
       // Reserved top-level artifact name must never overwrite a dependency.
       if (programFile == "preview.mtrg") throw "Program path conflicts with the bundle artifact";
       files.set(programFile, program);

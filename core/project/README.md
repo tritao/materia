@@ -117,6 +117,16 @@ fastening on its `screw` step. Suction tools carry their seal model and cup
 contacts in the `materia.process.SuctionArtifact` tool extension. The core only
 knows these tools and steps by their `kind`.
 
+Schema 57 moves the last process records out of the core. A machining job is the
+`materia.process.machining` extension (`materia.toolpath.machining.MachiningArtifact`)
+and a print job `materia.process.printing`
+(`materia.toolpath.printing.PrintingArtifact`, its program framed as raw UTF-8).
+Welding is owned by `materia.process.WeldingArtifact`: the welder in the
+`materia.process.torch` extension of its `torch` tool and the seam in the
+`materia.process.welding` extension of each `weld` step. A generator attaches a
+machining job with `MachiningArtifact.attach`, which also marks its target parts
+as comparison targets.
+
 A hot-wire job is the `materia.process.wire-cutting` extension, owned by
 `materia.toolpath.foam.WireCuttingArtifact` in `materia-toolpath`. Its Mach3 source has four explicitly linear
 axis letters, a declared voltage/power S mapping, configured G4 P units and

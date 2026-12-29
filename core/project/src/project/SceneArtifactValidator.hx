@@ -114,24 +114,6 @@ class SceneArtifactValidator {
     final press = data.machineMotion?.pressBrake;
     if (press != null) SceneArtifactExtensions.validate(press.extensions, "Scene artifact press binding");
     final missions = data.missions;
-    if (data.machining != null && missions != null) {
-      for (program in missions) {
-        if (data.machining.controllerId == null
-          || program.controllerId == null || data.machining.controllerId
-          == program.controllerId) {
-          throw "Scene artifact CNC job and mission need distinct controller owners";
-        }
-      }
-    }
-    if (data.printing != null && (data.machining != null
-      || missions != null)) {
-      throw "Scene artifact cannot combine a print job with machining or a mission";
-    }
-    if (data.printing != null) SceneArtifactProcessValidator.validatePrinting(data.printing, data);
-    if (data.machining != null) {
-      SceneArtifactProcessValidator.validateMachining(data.machining, ids,
-        data.assemblyDefinition);
-    }
     if (data.mobileBase != null) {
       SceneArtifactRobotValidator.validateMobileBase(data.mobileBase,
         data.assemblyDefinition);
@@ -283,20 +265,6 @@ class SceneArtifactValidator {
           throw 'Scene artifact signal "${signal.name}" and its source terminal disagree on analog';
       }
     }
-    if (data.machining != null
-      && (data.machining.controllerId == null || [for (c in controllers) if (c.id == data.machining.controllerId
-      && c.kind == Cnc) c].length != 1)) {
-      throw "Scene artifact machining job needs its CNC controller";
-    }
-    final machining = data.machining;
-    if (machining != null) {
-      for (axis in machining.axes) {
-        if (owners.get(axis)
-          != machining.controllerId) {
-          throw 'Scene artifact CNC axis "$axis" belongs to a different controller';
-        }
-      }
-    }
     final motion = data.machineMotion;
     if (motion != null && motion.pressBrake != null) {
       final press = motion.pressBrake;
@@ -313,13 +281,6 @@ class SceneArtifactValidator {
           != owners.get(axes[0])) {
           throw 'Scene artifact axis program crosses controllers at "$axis"';
         }
-      }
-    }
-    final printing = data.printing;
-    if (printing != null) {
-      for (axis in printing.axes) {
-        if (owners.get(axis) != owners.get(printing.extruder))
-          throw 'Scene artifact print axis "$axis" and the extruder belong to different controllers';
       }
     }
     if (data.missions != null) {
@@ -387,7 +348,6 @@ class SceneArtifactValidator {
         channel: tool.channel,
         sensor: tool.sensor,
         gripper: tool.gripper,
-        torch: tool.torch,
         extensions: tool.extensions
       };
     }
@@ -415,14 +375,63 @@ class SceneArtifactValidator {
     return false;
   }
 
-  internal static function validatePowerUpSideOffsets(offsets:Null<Array<SceneArtifactPowerUpSideOffset>>,
+  public static function validatePowerUpSideOffsets(offsets:Null<Array<SceneArtifactPowerUpSideOffset>>,
       definition:Null<AssemblyDefinition>):Void {
-    SceneArtifactProcessValidator.validatePowerUpSideOffsets(offsets, definition);
+    if (offsets == null) return;
+    if (definition == null || offsets.length > 512) throw "Power-up sides require a bounded machine layout";
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final seen = Map<String, Bool>();
+    for (entry in offsets) {
+      if (entry == null || entry.homeSwitch == null
+        || !finite(entry.offset)) {
+        throw "Invalid power-up side offset";
+      }
+      var drive:Null<String> = null;
+      if (flat.switches != null) {
+        for (contact in flat.switches) {
+          if (contact.id == entry.homeSwitch
+            && contact.role == "home" && contact.driveJoint != contact.joint) {
+            for (joint in flat.joints) {
+              if (joint.id == contact.joint
+                && '${joint.type}' == "prismatic") {
+                drive = contact.driveJoint;
+              }
+            }
+          }
+        }
+      }
+      if (drive == null || seen.exists(drive)) throw "Power-up sides require distinct home motor drives";
+      seen.set(drive, true);
+    }
   }
 
-  internal static function validatePowerUpOffsets(offsets:Null<Array<SceneArtifactPowerUpOffset>>,
+  public static function validatePowerUpOffsets(offsets:Null<Array<SceneArtifactPowerUpOffset>>,
       definition:Null<AssemblyDefinition>):Void {
-    SceneArtifactProcessValidator.validatePowerUpOffsets(offsets, definition);
+    if (offsets == null) return;
+    if (definition == null || offsets.length > 512) throw "Power-up offsets require a bounded machine layout";
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final seen = Map<String, Bool>();
+    for (entry in offsets) {
+      if (entry == null || entry.joint == null || seen.exists(entry.joint)
+        || !finite(entry.offset)) {
+        throw "Power-up offsets require distinct joints and finite SI displacements";
+      }
+      seen.set(entry.joint, true);
+      var found = false;
+      var home = false;
+      for (joint in flat.joints) {
+        if (joint.id == entry.joint && '${joint.type}' == "prismatic") found = true;
+      }
+      if (flat.switches != null) {
+        for (contact in flat.switches) {
+          if (contact.joint == entry.joint
+            && contact.role == "home") {
+            home = true;
+          }
+        }
+      }
+      if (!found || !home) throw 'Power-up joint "${entry.joint}" requires a prismatic home axis';
+    }
   }
 
   internal static function validatePart(part:SceneArtifactPart, requireEdgeIds:Bool = false):Void {

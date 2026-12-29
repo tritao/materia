@@ -51,7 +51,7 @@ class SuctionArtifact {
         if (suction != null) fail("has suction assumptions on another tool kind");
         continue;
       }
-      if (tool.torch != null || tool.gripper != null) fail("is a suction tool with another tool description");
+      if (tool.gripper != null) fail("is a suction tool with another tool description");
       final definition = data.assemblyDefinition;
       if (suction == null || definition == null) {
         fail("needs its suction model and cup contacts");

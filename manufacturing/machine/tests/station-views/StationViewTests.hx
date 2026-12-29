@@ -2,8 +2,10 @@ import materia.machine.testing.MobileWeldStationsFixture;
 import materia.machine.testing.MobileWelderCellFixture;
 import materia.machine.testing.MobileWelderPreviewFixture;
 import materia.machine.welding.WeldingRecipe;
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
 import materia.process.TrackedWeldingRunner;
 import materia.process.WeldScenePlan;
+import materia.process.WeldingArtifact;
 import materia.robot.spatial.SpatialOps;
 import materia.spatial.Pose2;
 import materia.spatial.Quat;
@@ -108,7 +110,7 @@ class StationViewTests {
       depositionEfficiency: cell.robot.feeder.depositionEfficiency,
       maxSpeedMPerMin: cell.robot.feeder.maxSpeedMPerMin
     }, [seam], cell.weldment().reference, stations.metal, stations.scene.metresPerUnit);
-    final weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw Exception("Missing weld");
+    final weld:SceneArtifactWeld = WeldingArtifact.weld(step) ?? throw Exception("Missing weld");
     final plan = WeldScenePlan.pass(weld, weld.passes[0], where);
     var found = 0;
     final rolls = argv.length == 3 && argv[2] == "oblique" ? [

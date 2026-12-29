@@ -66,7 +66,6 @@ class ScrewdrivingEquipmentTests {
           presentation: s.presentation,
           recipeDocument: s.recipeDocument,
           recipeDiagnostics: s.recipeDiagnostics,
-          machining: s.machining,
           mobileBase: s.mobileBase,
           missions: s.missions,
           robotTools: tools,
@@ -74,8 +73,7 @@ class ScrewdrivingEquipmentTests {
           machineMotion: s.machineMotion,
           controllers: s.controllers,
           signals: s.signals,
-          project: s.project,
-          printing: s.printing
+          project: s.project
         };
     function withDef(s:materia.project.SceneArtifact.SceneArtifactData,
         def:materia.assembly.AssemblyDefinition):materia.project.SceneArtifact.SceneArtifactData return {
@@ -88,7 +86,6 @@ class ScrewdrivingEquipmentTests {
           presentation: s.presentation,
           recipeDocument: s.recipeDocument,
           recipeDiagnostics: s.recipeDiagnostics,
-          machining: s.machining,
           mobileBase: s.mobileBase,
           missions: s.missions,
           robotTools: s.robotTools,
@@ -96,8 +93,7 @@ class ScrewdrivingEquipmentTests {
           machineMotion: s.machineMotion,
           controllers: s.controllers,
           signals: s.signals,
-          project: s.project,
-          printing: s.printing
+          project: s.project
         };
     function withDriver(t:materia.project.SceneArtifact.SceneArtifactRobotTool,
         d:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver,
@@ -109,7 +105,6 @@ class ScrewdrivingEquipmentTests {
           channel: t.channel,
           sensor: keepSensor ? t.sensor : null,
           gripper: t.gripper,
-          torch: t.torch,
           extensions: [ScrewdrivingArtifact.screwdriverExtension(d)]
         };
     function patchDriver(d:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver,

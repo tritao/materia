@@ -4,9 +4,9 @@ import materia.cnc.CncCompiler;
 import materia.cnc.CncController;
 import materia.cnc.CncDiagnostic.CncSeverity;
 import materia.motion.program.MotionProgram;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.spatial.Vec3;
 import materia.toolpath.path.ToolpathProgram;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /** Shared parser/lowering for device execution and geometry preview. No runtime owner. */
 class PrintMotionDefinition {

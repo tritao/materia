@@ -38,6 +38,14 @@ class SceneArtifactExtensions {
     return null;
   }
 
+  /** `extensions` with `entry` in place of any record of the same ID. */
+  public static function put(extensions:Null<Array<SceneArtifactExtension>>,
+      entry:SceneArtifactExtension):Array<SceneArtifactExtension> {
+    final result = extensions == null ? [] : [for (item in extensions) if (item.id != entry.id) item];
+    result.push(entry);
+    return result;
+  }
+
   public static function validateWith(artifact:SceneArtifactData, validation:SceneArtifactValidation):Void {
     switch validation {
       case ValidateExtensions(validators):

@@ -5,6 +5,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
+import materia.toolpath.machining.MachiningArtifact;
 
 /** A diagnostic scene at the chosen candidate base, with frozen mill and jaw states. */
 class RegisteredCellPreview {
@@ -47,7 +48,8 @@ class RegisteredCellPreview {
     scene.robotTools = null;
     scene.project = null;
     scene.signals = null;
-    scene.machining = null;
+    final extensions = scene.extensions;
+    if (extensions != null) scene.extensions = [for (entry in extensions) if (entry.id != MachiningArtifact.ID) entry];
     return scene;
   }
   static function pedestal(width:Float, height:Float, base:AssemblyFrame):SceneArtifactData {

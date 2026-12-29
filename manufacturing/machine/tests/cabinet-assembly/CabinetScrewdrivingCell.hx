@@ -198,7 +198,6 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: materia.cadbridge.robot.RobotScene.robotTools(fitted, "arm/tool"),
@@ -206,8 +205,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     SceneArtifact.assignToolControllers(stagedScene);
     final jobs = [for (index in 0...candidates.length) {
@@ -263,7 +261,6 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       presentation: stagedScene.presentation,
       recipeDocument: stagedScene.recipeDocument,
       recipeDiagnostics: stagedScene.recipeDiagnostics,
-      machining: stagedScene.machining,
       mobileBase: stagedScene.mobileBase,
       missions: [{
         controllerId: "robotController",
@@ -281,8 +278,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       machineMotion: stagedScene.machineMotion,
       controllers: stagedScene.controllers,
       signals: stagedScene.signals,
-      project: stagedScene.project,
-      printing: stagedScene.printing
+      project: stagedScene.project
     };
   }
   public static function preview():Bytes return SceneArtifact.encode(scene());

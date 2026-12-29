@@ -5,8 +5,10 @@ import app.headless.ProjectArtifactLoader;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
-import materia.project.SceneArtifactProgram;
 import materia.project.scene.ProjectScenePreparation;
+import materia.toolpath.machining.MachiningArtifact;
+import materia.toolpath.machining.SceneArtifactProgram;
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachining;
 import std.bytes.Bytes;
 
 class SheetMachiningTests {
@@ -41,7 +43,7 @@ class SheetMachiningTests {
   public static function main():Void {
     final f = AssemblyFrames.identity();
     final source = Bytes.ofString("G55\nG0 X10\nM2\n");
-    final job:materia.project.SceneArtifact.SceneArtifactMachining = {
+    final job:SceneArtifactMachining = {
       programFile: "programs/doors.nc",
       programSha256: SceneArtifactProgram.digest(source),
       axes: ["x", "y", "z"],
@@ -62,7 +64,6 @@ class SheetMachiningTests {
       lengthUnit: "mm",
       metresPerUnit: 0.001,
       parts: [part("raw"), part("finished")],
-      machining: job,
       assemblyDefinition: {
         schemaVersion: AssemblyDefinitionCodec.VERSION,
         id: "router",
@@ -72,6 +73,7 @@ class SheetMachiningTests {
         joints: []
       }
     };
+    MachiningArtifact.attach(artifact, job);
     var requested = "";
     final loaded = @:privateAccess ProjectArtifactLoader.machiningJob(artifact, [], 0.001, p -> {
       requested = p;

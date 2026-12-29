@@ -47,7 +47,6 @@ class ProjectKitTestSupport {
     presentation: patch.presentation ?? d.presentation,
     recipeDocument: d.recipeDocument,
     recipeDiagnostics: d.recipeDiagnostics,
-    machining: patch.clearMachining == true ? null : (patch.machining ?? d.machining),
     mobileBase: patch.clearBase == true ? null : (patch.mobileBase ?? d.mobileBase),
     missions: patch.clearMissions == true ? null : (patch.missions ?? d.missions),
     robotTools: patch.clearTools == true ? null : (patch.robotTools ?? d.robotTools),
@@ -55,8 +54,7 @@ class ProjectKitTestSupport {
     machineMotion: patch.machineMotion ?? d.machineMotion,
     controllers: patch.clearControllers == true ? null : (patch.controllers ?? d.controllers),
     signals: patch.clearSignals == true ? null : (patch.signals ?? d.signals),
-    project: patch.clearProject == true ? null : (patch.project ?? d.project),
-    printing: patch.printing ?? d.printing
+    project: patch.clearProject == true ? null : (patch.project ?? d.project)
   };
 
   public static function withPart(p:SceneArtifactPart, ?id:String, ?faceRanges:Array<SceneArtifactFaceRange>,
@@ -249,8 +247,6 @@ typedef SceneDataPatch = {
   ?clearDef:Bool,
   ?assemblyState:AssemblyStateRecord,
   ?presentation:materia.presentation.AssemblyPresentation,
-  ?machining:SceneArtifactMachining,
-  ?clearMachining:Bool,
   ?mobileBase:SceneArtifactMobileBase,
   ?clearBase:Bool,
   ?missions:Array<SceneArtifactMission>,
@@ -265,8 +261,7 @@ typedef SceneDataPatch = {
   ?signals:Array<SceneArtifactCellSignal>,
   ?clearSignals:Bool,
   ?project:SceneArtifactProject,
-  ?clearProject:Bool,
-  ?printing:SceneArtifactPrinting
+  ?clearProject:Bool
 }
 
 /** Optional field overrides for `ProjectKitTestSupport.withDef`. */

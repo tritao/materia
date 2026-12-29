@@ -9,6 +9,7 @@ import materia.cnc.controller.RobotInterfaceChannels;
 import materia.motion.event.EventValue;
 import materia.motion.robot.JointMotionPolicy;
 import materia.motion.robot.MotionSystem;
+import materia.process.WeldingArtifact;
 import materia.process.screwdriving.FasteningRunReport;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.screwdriving.ScrewdrivingRunner;
@@ -960,7 +961,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       case "regrip":
         return withTimeout(step, bending.regripSkill(step));
       case "weld":
-        final weld = step.weld;
+        final weld = WeldingArtifact.weld(step);
         if (weld == null) throw "Weld mission step has no weld definition";
         final activeWeld = weld;
         final welder = torch();

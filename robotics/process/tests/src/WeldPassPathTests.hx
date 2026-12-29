@@ -1,3 +1,5 @@
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.SceneArtifactWelding.SceneArtifactWeldPass;
 import materia.process.WeldPassPath;
 import materia.process.skill.WeldPlan.WeldSegment;
 import materia.spatial.Quat;
@@ -64,7 +66,7 @@ class WeldPassPathTests {
       ?? throw Exception("Missing first joint");
     check(first.start.sub(last.stop).norm() < 1e-12 && first.stop.sub(last.start).norm() < 1e-12,
       "reversed travel reverses the joint prior while preserving face correspondence");
-    final savedPass:materia.project.SceneArtifact.SceneArtifactWeldPass = {
+    final savedPass:SceneArtifactWeldPass = {
       name: "fill",
       offset: [0.002, 0.003],
       process: {
@@ -78,7 +80,7 @@ class WeldPassPathTests {
       },
       interpassDwell: 0.0
     };
-    final saved:materia.project.SceneArtifact.SceneArtifactWeld = {
+    final saved:SceneArtifactWeld = {
       frame: "work",
       metal: "bead",
       legSize: 0.005,

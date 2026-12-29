@@ -10,6 +10,7 @@ import materia.motion.robot.MotorSpaceConstraints;
 import materia.project.SceneArtifact;
 import materia.robot.device.DeviceBinding;
 import materia.robot.model.SteadyLoads;
+import materia.toolpath.printing.PrintingArtifact;
 
 /**
  * The printer's Klipper config against the model it was made from: the rotation distances of its belts, screws and
@@ -59,7 +60,7 @@ class PrinterKlipperTests {
       && customJob.heaters[1].slot == CoreXyPrinterFixture.BED_THERMISTOR_CHANNEL,
       "job slots match the circuit wiring");
     final scene = SceneArtifact.decode(CoreXyPrinterPreviewFixture.printer());
-    final job = scene.printing;
+    final job = PrintingArtifact.printing(scene.extensions);
     if (job == null || scene.assemblyDefinition == null) throw "the printer example carries no print job";
     final model = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),

@@ -9,6 +9,7 @@ import materia.cad.modeling.Vector;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.component.ComponentDetail;
 import materia.project.SceneArtifact;
+import materia.toolpath.machining.MachiningArtifact;
 import std.bytes.Bytes;
 
 /** Bench mill preview with a toe-clamped single-tool bearing-block job. */
@@ -33,23 +34,6 @@ class BenchMillPreview {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: {
-        mission: MillMachiningSetup.MISSION,
-        program: program,
-        axes: ["x", "y", "z"],
-        spindle: "spindle",
-        channelScope: "",
-        workOffset: [for (v in mill.workOffset()) v / 1000],
-        tools: [for (tool in mill.tools()) {
-          number: tool.number, length: tool.length, profile: tool.profile().encode()
-        }],
-        stocks: ["stock"],
-        toolPart: "tool",
-        loadedTool: 1,
-        target: TARGET_PART,
-        loop: false,
-        controller: {stepTickHz: BenchMill.STEP_TICK_HZ}
-      },
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -57,9 +41,25 @@ class BenchMillPreview {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
+    MachiningArtifact.attach(withMachining, {
+      mission: MillMachiningSetup.MISSION,
+      program: program,
+      axes: ["x", "y", "z"],
+      spindle: "spindle",
+      channelScope: "",
+      workOffset: [for (v in mill.workOffset()) v / 1000],
+      tools: [for (tool in mill.tools()) {
+        number: tool.number, length: tool.length, profile: tool.profile().encode()
+      }],
+      stocks: ["stock"],
+      toolPart: "tool",
+      loadedTool: 1,
+      target: TARGET_PART,
+      loop: false,
+      controller: {stepTickHz: BenchMill.STEP_TICK_HZ}
+    });
     return SceneArtifact.encode(withMachining);
   }
   /** Enclosed mill with its pressure-clamped vise and bearing-block job. */
@@ -85,25 +85,6 @@ class BenchMillPreview {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: {
-        mission: MillMachiningSetup.MISSION,
-        program: program,
-        axes: ["mill/x", "mill/y", "mill/z"],
-        spindle: "mill/spindle",
-        channelScope: "mill",
-        workOffset: [for (v in mill.workOffset()) v / 1000],
-        tools: [for (tool in mill.tools()) {
-          number: tool.number, length: tool.length, profile: tool.profile().encode()
-        }],
-        stocks: ["mill/stock"],
-        toolPart: "mill/tool",
-        loadedTool: 1,
-        target: TARGET_PART,
-        loop: false,
-        controller: {stepTickHz: BenchMill.STEP_TICK_HZ},
-        controllerId: "cncController",
-        loadPosition: [for (v in cell.loadPosition) v / 1000]
-      },
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -111,9 +92,27 @@ class BenchMillPreview {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
+    MachiningArtifact.attach(withMachining, {
+      mission: MillMachiningSetup.MISSION,
+      program: program,
+      axes: ["mill/x", "mill/y", "mill/z"],
+      spindle: "mill/spindle",
+      channelScope: "mill",
+      workOffset: [for (v in mill.workOffset()) v / 1000],
+      tools: [for (tool in mill.tools()) {
+        number: tool.number, length: tool.length, profile: tool.profile().encode()
+      }],
+      stocks: ["mill/stock"],
+      toolPart: "mill/tool",
+      loadedTool: 1,
+      target: TARGET_PART,
+      loop: false,
+      controller: {stepTickHz: BenchMill.STEP_TICK_HZ},
+      controllerId: "cncController",
+      loadPosition: [for (v in cell.loadPosition) v / 1000]
+    });
     return SceneArtifact.encode(withMachining);
   }
 
@@ -482,7 +481,7 @@ class BenchMillChecks {
       trace('Mill ${spec.id}: ${rapid * 60 / 1000} m/min source-derived rapid, ${mill.axisOvertravel(spec.id)} mm overtravel');
     }
     final scene = SceneArtifact.decode(BenchMillPreview.mill());
-    final job = scene.machining;
+    final job = MachiningArtifact.machining(scene.extensions);
     if (job == null) throw "Mill preview has no job";
     final program = job.program;
     if (program == null) throw "Mill preview job has no program";
@@ -825,7 +824,7 @@ class EnclosedMillChecks {
     }
     for (spec in cell.mill.specs) state.setJoint("mill/" + spec.id, 0);
     final scene = SceneArtifact.decode(BenchMillPreview.enclosed());
-    final job = scene.machining;
+    final job = MachiningArtifact.machining(scene.extensions);
     if (job == null) throw "Enclosed mill has no CNC job";
     final program = job.program;
     if (program == null) throw "Enclosed mill CNC job has no program";

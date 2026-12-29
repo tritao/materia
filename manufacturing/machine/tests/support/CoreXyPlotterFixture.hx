@@ -382,7 +382,6 @@ class CoreXyPlotterFixture extends AxisBuilder {
       presentation: baseScene.presentation,
       recipeDocument: baseScene.recipeDocument,
       recipeDiagnostics: baseScene.recipeDiagnostics,
-      machining: baseScene.machining,
       mobileBase: baseScene.mobileBase,
       missions: baseScene.missions,
       robotTools: baseScene.robotTools,
@@ -390,8 +389,7 @@ class CoreXyPlotterFixture extends AxisBuilder {
       machineMotion: updatedMachine,
       controllers: baseScene.controllers,
       signals: baseScene.signals,
-      project: baseScene.project,
-      printing: baseScene.printing
+      project: baseScene.project
     };
     return SceneArtifact.encode(scene);
   }

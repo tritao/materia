@@ -292,7 +292,6 @@ class PickPlaceFastenSceneFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: RobotScene.robotTools(cell.arm.tool, "arm/tool").concat(RobotScene.robotTools(cell.handling.tool,
@@ -301,8 +300,7 @@ class PickPlaceFastenSceneFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     SceneArtifact.assignToolControllers(scene);
     return SceneArtifact.encode(scene);
@@ -323,7 +321,6 @@ class PickPlaceFastenSceneFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: robotTools.concat(RobotScene.robotTools(equipment.handling.tool, "handling/tool")),
@@ -331,8 +328,7 @@ class PickPlaceFastenSceneFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     SceneArtifact.assignToolControllers(scene);
     var definition = scene.assemblyDefinition;
@@ -464,7 +460,6 @@ class PickPlaceFastenSceneFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: missions,
       robotTools: scene.robotTools,
@@ -472,8 +467,7 @@ class PickPlaceFastenSceneFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     return scene;
   }

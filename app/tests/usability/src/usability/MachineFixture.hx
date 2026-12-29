@@ -6,6 +6,7 @@ import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.tooling.ToolingBlock;
 import materia.project.SceneArtifact;
+import materia.toolpath.machining.MachiningArtifact;
 
 /**
  * A three-axis mill of plain blocks with a CNC job, written as the prebuilt artifact a project's generator would leave.
@@ -65,7 +66,7 @@ class MachineFixture {
     slide("z", "carriage", "spindle", 2, -60, 0, 0);
 
     final scene = AssemblyPreview.scene(machine, "usability-mill");
-    scene.machining = {
+    MachiningArtifact.attach(scene, {
       kinematicPreview: true,
       mission: {id: "face-plate", label: JOB},
       program: program(),
@@ -81,7 +82,7 @@ class MachineFixture {
       stocks: [],
       loadedTool: 1,
       loop: false
-    };
+    });
     std.fs.Files.write(path, SceneArtifact.encode(scene)).unwrap();
   }
 }

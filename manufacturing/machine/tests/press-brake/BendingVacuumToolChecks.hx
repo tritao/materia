@@ -73,7 +73,6 @@ class BendingVacuumToolChecks {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: records,
@@ -81,8 +80,7 @@ class BendingVacuumToolChecks {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     final restored = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(scene));
     if (restored.robotTools == null || restored.robotTools.length != 1)

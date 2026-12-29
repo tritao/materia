@@ -175,7 +175,6 @@ class BendingCell extends BendingControllers {
       presentation: result.presentation,
       recipeDocument: result.recipeDocument,
       recipeDiagnostics: result.recipeDiagnostics,
-      machining: result.machining,
       mobileBase: result.mobileBase,
       missions: result.missions,
       robotTools: result.robotTools,
@@ -183,8 +182,7 @@ class BendingCell extends BendingControllers {
       machineMotion: updatedMotion,
       controllers: result.controllers,
       signals: result.signals,
-      project: {dynamicParts: ["blank"], motions: []},
-      printing: result.printing
+      project: {dynamicParts: ["blank"], motions: []}
     };
   }
 

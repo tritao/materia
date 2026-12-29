@@ -365,7 +365,6 @@ class HobberSocketFixture {
         presentation: presentation,
         recipeDocument: data.recipeDocument,
         recipeDiagnostics: recipeDiagnostics,
-        machining: data.machining,
         mobileBase: data.mobileBase,
         missions: data.missions,
         robotTools: data.robotTools,
@@ -373,7 +372,6 @@ class HobberSocketFixture {
         machineMotion: data.machineMotion,
         controllers: data.controllers,
         signals: data.signals,
-        project: data.project,
-        printing: data.printing
+        project: data.project
       };
 }

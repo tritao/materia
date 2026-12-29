@@ -11,6 +11,11 @@ import materia.toolpath.foam.WireCuttingArtifact;
 import materia.project.SceneArtifactExtension;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
+import materia.toolpath.machining.SceneMachining.SceneArtifactController;
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachining;
+import materia.toolpath.machining.MachiningArtifact;
+import materia.toolpath.printing.PrintingArtifact;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 import std.bytes.Bytes;
 
 class SceneWireCuttingTests {
@@ -149,6 +154,16 @@ class SceneWireCuttingTests {
   static function wireJob(item:SceneArtifactData):Null<SceneWireCutting>
     return WireCuttingArtifact.wireCutting(item.extensions);
 
+  static function withProcess(extensions:Null<Array<materia.project.SceneArtifactExtension>>,
+      printing:Null<SceneArtifactPrinting>,
+      machining:Null<SceneArtifactMachining>):Null<Array<materia.project.SceneArtifactExtension>> {
+    var result = extensions;
+    if (printing != null) result = SceneArtifactExtensions.put(result, PrintingArtifact.printingExtension(printing));
+    if (machining != null)
+      result = SceneArtifactExtensions.put(result, MachiningArtifact.machiningExtension(machining));
+    return result;
+  }
+
   public static function run():Int {
     checks = 0;
     final data = fixture();
@@ -194,14 +209,16 @@ class SceneWireCuttingTests {
       "must be marked as a comparison target");
 
     function withData(item:SceneArtifactData, ?wireCutting:SceneWireCutting,
-        ?printing:materia.project.SceneArtifact.SceneArtifactPrinting,
-        ?machining:materia.project.SceneArtifact.SceneArtifactMachining,
+        ?printing:SceneArtifactPrinting,
+        ?machining:SceneArtifactMachining,
         ?missions:Array<materia.project.SceneArtifact.SceneArtifactMission>,
         ?machineMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion,
         ?controllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
         ?signals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
         ?assemblyDefinition:AssemblyDefinition):SceneArtifactData return {
-          extensions: wireCutting == null ? item.extensions : [WireCuttingArtifact.wireExtension(wireCutting)],
+          extensions: withProcess(wireCutting == null
+            ? item.extensions : [WireCuttingArtifact.wireExtension(wireCutting)],
+            printing, machining),
           lengthUnit: item.lengthUnit,
           metresPerUnit: item.metresPerUnit,
           parts: item.parts,
@@ -210,7 +227,6 @@ class SceneWireCuttingTests {
           presentation: item.presentation,
           recipeDocument: item.recipeDocument,
           recipeDiagnostics: item.recipeDiagnostics,
-          machining: machining ?? item.machining,
           mobileBase: item.mobileBase,
           missions: missions ?? item.missions,
           robotTools: item.robotTools,
@@ -218,8 +234,7 @@ class SceneWireCuttingTests {
           machineMotion: machineMotion ?? item.machineMotion,
           controllers: controllers ?? item.controllers,
           signals: signals ?? item.signals,
-          project: item.project,
-          printing: printing ?? item.printing
+          project: item.project
         };
 
     function withJob(j:SceneWireCutting, ?program:materia.toolpath.foam.SceneWireCutting.SceneWireProgram,
@@ -242,7 +257,7 @@ class SceneWireCuttingTests {
         };
 
     function withProg(p:materia.toolpath.foam.SceneWireCutting.SceneWireProgram, ?source:String, ?stocks:Array<String>,
-        ?target:String, ?controller:materia.project.SceneArtifact.SceneArtifactController,
+        ?target:String, ?controller:SceneArtifactController,
         clearController:Bool = false,
         ?controllerId:String):materia.toolpath.foam.SceneWireCutting.SceneWireProgram return {
           source: source ?? p.source,

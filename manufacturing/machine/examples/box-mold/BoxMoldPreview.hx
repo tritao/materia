@@ -148,7 +148,6 @@ class BoxMoldPreview {
       presentation: materia.machine.tooling.ToolingPresentation.box(p, baseScene, report),
       recipeDocument: baseScene.recipeDocument,
       recipeDiagnostics: baseScene.recipeDiagnostics,
-      machining: baseScene.machining,
       mobileBase: baseScene.mobileBase,
       missions: baseScene.missions,
       robotTools: baseScene.robotTools,
@@ -156,8 +155,7 @@ class BoxMoldPreview {
       machineMotion: baseScene.machineMotion,
       controllers: baseScene.controllers,
       signals: baseScene.signals,
-      project: baseScene.project,
-      printing: baseScene.printing
+      project: baseScene.project
     };
     std.fs.Files.write(dir + "/mold.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(dir + "/procedure.md",

@@ -1,5 +1,6 @@
 import materia.machine.testing.GantryPickerPreviewFixture;
 import materia.project.SceneArtifact;
+import materia.toolpath.machining.MachiningArtifact;
 
 /** Smoke checks for the belt-driven Cartesian gantry picker fixture. */
 class GantryPickerChecks {
@@ -30,15 +31,6 @@ class GantryPickerChecks {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: {
-        program: "M30",
-        axes: ["x", "y", "z"],
-        spindle: "tool",
-        channelScope: "gantry-picker-test",
-        workOffset: [0.0, 0.0, 0.0],
-        tools: [],
-        stocks: []
-      },
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -46,9 +38,17 @@ class GantryPickerChecks {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
+    MachiningArtifact.attach(withMachining, {
+      program: "M30",
+      axes: ["x", "y", "z"],
+      spindle: "tool",
+      channelScope: "gantry-picker-test",
+      workOffset: [0.0, 0.0, 0.0],
+      tools: [],
+      stocks: []
+    });
     try {
       SceneArtifact.encode(withMachining);
     } catch (error:Exception) rejected = '$error'
@@ -77,7 +77,6 @@ class GantryPickerChecks {
       yaw: Math.NaN,
       toolYaw: firstStep.toolYaw,
       grasp: firstStep.grasp,
-      weld: firstStep.weld,
       joints: firstStep.joints,
       contactWork: firstStep.contactWork,
       signal: firstStep.signal,
@@ -113,7 +112,6 @@ class GantryPickerChecks {
       presentation: yawScene.presentation,
       recipeDocument: yawScene.recipeDocument,
       recipeDiagnostics: yawScene.recipeDiagnostics,
-      machining: yawScene.machining,
       mobileBase: yawScene.mobileBase,
       missions: badYawMissions,
       robotTools: yawScene.robotTools,
@@ -121,8 +119,7 @@ class GantryPickerChecks {
       machineMotion: yawScene.machineMotion,
       controllers: yawScene.controllers,
       signals: yawScene.signals,
-      project: yawScene.project,
-      printing: yawScene.printing
+      project: yawScene.project
     };
     rejected = false;
     try {

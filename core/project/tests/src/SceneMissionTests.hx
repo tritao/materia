@@ -200,7 +200,6 @@ class SceneMissionTests {
           joints: joints ?? s.joints,
           waitFor: s.waitFor,
           signal: s.signal,
-          weld: s.weld,
           contactWork: s.contactWork,
           targetToolId: s.targetToolId,
           timeoutSeconds: s.timeoutSeconds

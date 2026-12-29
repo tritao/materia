@@ -3,7 +3,7 @@ package materia.toolpath.motion;
 import materia.motion.axis.MotionAxisBlueprint;
 import materia.motion.robot.MotionSystemBlueprint;
 import materia.motion.trajectory.InputShaper;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /** One scene-job adapter for application execution and planning benchmarks.
  * Logical XYZ positions are machine metres; explicit joint offsets account for

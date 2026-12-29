@@ -16,6 +16,8 @@ import materia.machine.welding.WeldingRecipe;
 import materia.machine.welding.WeldingTorch;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.WeldingArtifact;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 
@@ -156,7 +158,7 @@ class RobotWelderChecks {
     if (tool.channel != "arm/tool/torch.arc" || tool.sensor != "arm/tool/torch.weld") {
       throw 'The torch tool channels are named after the member, got ${tool.channel} and ${tool.sensor}';
     }
-    final welder = tool.torch;
+    final welder = WeldingArtifact.torch(tool);
     if (welder == null) throw "The torch tool should describe its welder";
     if (welder.wireSpeedChannel != "arm/tool/torch.wire_speed"
       || welder.voltageChannel != "arm/tool/torch.voltage") {
@@ -198,10 +200,10 @@ class RobotWelderChecks {
     }
     final mission = missions[0];
     if (mission == null || mission.steps.length != 1 || mission.steps[0].kind != "weld"
-      || mission.steps[0].weld == null) {
+      || WeldingArtifact.weld(mission.steps[0]) == null) {
       throw "The single-seam cell should carry a mission that welds one seam";
     }
-    final weld:materia.project.SceneArtifact.SceneArtifactWeld = mission.steps[0].weld;
+    final weld:SceneArtifactWeld = WeldingArtifact.weld(mission.steps[0]) ?? throw Exception("Missing weld");
     if (weld.frame != cell.weldment().reference)
       throw 'The weld should be placed by the workpiece\'s reference member, got ${weld.frame}';
     if (weld.path.length != 1 || weld.path[0].seam != RobotWelderPreviewFixture.WELD_SEAM
@@ -243,7 +245,7 @@ class RobotWelderChecks {
     var length = 0.0;
     final carrier = WeldMetal.carrierOf(cell, weldment);
     for (step in mission.steps) {
-      final weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw Exception("Missing weld");
+      final weld:SceneArtifactWeld = WeldingArtifact.weld(step) ?? throw Exception("Missing weld");
       if (step.kind != "weld" || weld == null) throw "The default mission should only weld";
       if (weld.frame != weldment.reference)
         throw 'A weld should be placed by the reference member ${weldment.reference}, got ${weld.frame}';
@@ -318,7 +320,7 @@ class RobotWelderChecks {
   static function checkPostMission(cell:WeldingCellFixture):Void {
     final metres = 0.001;
     final step = RobotWelderPreviewFixture.postStep(cell, metres);
-    final weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw Exception("Missing weld");
+    final weld:SceneArtifactWeld = WeldingArtifact.weld(step) ?? throw Exception("Missing weld");
     if (weld.path.length != 4) throw 'A post\'s perimeter should be four segments, got ${weld.path.length}';
     final names = Map<String, Bool>();
     for (index in 0...4) {

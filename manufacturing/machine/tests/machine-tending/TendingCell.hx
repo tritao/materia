@@ -35,7 +35,6 @@ class TendingCell {
       presentation: presentation(definition),
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: [{controllerId: TendingMission.ROBOT_CONTROLLER, loop: false,
         steps: TendingMission.generate(cell)}],
@@ -44,8 +43,7 @@ class TendingCell {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     return SceneArtifact.encode(scene);
   }
@@ -140,7 +138,6 @@ class TendingMissionChecks {
             yaw: s.yaw,
             toolYaw: s.toolYaw,
             grasp: s.grasp,
-            weld: s.weld,
             joints: s.joints,
             contactWork: s.contactWork,
             signal: s.signal,

@@ -1,5 +1,6 @@
 package materia.process.session;
 
+import materia.process.WeldingArtifact;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 
@@ -7,7 +8,8 @@ import materia.project.SceneArtifact.SceneArtifactMissionStep;
 class MissionStepPresentation {
   public static function targetOf(step:SceneArtifactMissionStep):Null<String> {
     if (step.at != null) return step.at.occurrence;
-    if (step.weld != null) return step.weld.frame;
+    final weld = WeldingArtifact.weld(step);
+    if (weld != null) return weld.frame;
     if (step.contactWork != null) return step.contactWork.frame;
     return null;
   }

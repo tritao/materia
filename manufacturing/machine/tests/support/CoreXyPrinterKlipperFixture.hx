@@ -5,8 +5,8 @@ import materia.machine.printing.KlipperConfig;
 import materia.machine.printing.KlipperConfig.KlipperHeater;
 import materia.machine.printing.KlipperConfig.KlipperPrinter;
 import materia.machine.printing.KlipperConfig.KlipperStepper;
-import materia.project.SceneArtifact.SceneArtifactHeater;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactHeater;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /** An axis's speed and acceleration as the drives allow them (`RobotModel.coupledLimits`): metres per second and per second squared. */
 typedef PrinterAxisLimit = {speed:Float, acceleration:Float};

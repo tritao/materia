@@ -4,6 +4,7 @@ import materia.machine.assembly.AssemblyPreview;
 import materia.machine.component.ComponentDetail;
 import materia.machine.motion.NemaStepper;
 import materia.project.SceneArtifact;
+import materia.toolpath.machining.MachiningArtifact;
 import std.bytes.Bytes;
 
 /** Materia project entrypoint for the desktop CNC router. */
@@ -64,23 +65,6 @@ class CncRouterPreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: {
-        program: program,
-        axes: ["x", "y", "z"],
-        spindle: "spindle",
-        channelScope: "",
-        workOffset: [for (value in CncRouterFixture.workOffset()) value / 1000],
-        tools: [for (tool in router.tools()) {
-          number: tool.number, length: tool.length, profile: tool.profile().encode()
-        }],
-        stocks: ["stock"],
-        sacrificial: ["spoilboard"],
-        toolPart: "tool",
-        loadedTool: 1,
-        target: TARGET_PART,
-        loop: true,
-        controller: {stepTickHz: CncRouterFixture.STEP_TICK_HZ}
-      },
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -88,9 +72,25 @@ class CncRouterPreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
+    MachiningArtifact.attach(withMachining, {
+      program: program,
+      axes: ["x", "y", "z"],
+      spindle: "spindle",
+      channelScope: "",
+      workOffset: [for (value in CncRouterFixture.workOffset()) value / 1000],
+      tools: [for (tool in router.tools()) {
+        number: tool.number, length: tool.length, profile: tool.profile().encode()
+      }],
+      stocks: ["stock"],
+      sacrificial: ["spoilboard"],
+      toolPart: "tool",
+      loadedTool: 1,
+      target: TARGET_PART,
+      loop: true,
+      controller: {stepTickHz: CncRouterFixture.STEP_TICK_HZ}
+    });
     return SceneArtifact.encode(withMachining);
   }
 

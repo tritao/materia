@@ -22,6 +22,7 @@ import materia.machine.welding.WorkClamp;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.WeldingArtifact;
 import materia.project.SceneArtifact;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.Frame;
@@ -123,7 +124,6 @@ private class TrackWelderAssembly extends materia.machine.gantry.LinearTrack {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: [{steps: [WeldingRecipe.passStep(5,
         {
@@ -140,8 +140,7 @@ private class TrackWelderAssembly extends materia.machine.gantry.LinearTrack {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     return SceneArtifact.encode(scene);
   }
@@ -174,7 +173,7 @@ class TrackWelderCollisionFixture {
       || tools.length != 1) {
       throw "Track-welder corpus needs its CAD definition, weld mission and physical tool";
     }
-    final weld = mission.steps[0].weld;
+    final weld = WeldingArtifact.weld(mission.steps[0]);
     if (weld == null) throw "Track-welder corpus lost its typed CAD weld faces";
     final physical = AssemblyPhysicalPartView.fromSceneArtifact(artifact);
     final converted = AssemblySimulationBridge.toRobotModel(definition, physical, artifact.assemblyState);

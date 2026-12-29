@@ -60,7 +60,6 @@ class HobberEnclosurePreview {
         presentation: built.presentation,
         recipeDocument: materia.cad.parametric.DocumentCodec.encode(recipe),
         recipeDiagnostics: diagnostics,
-        machining: built.machining,
         mobileBase: built.mobileBase,
         missions: built.missions,
         robotTools: built.robotTools,
@@ -68,8 +67,7 @@ class HobberEnclosurePreview {
         machineMotion: built.machineMotion,
         controllers: built.controllers,
         signals: built.signals,
-        project: built.project,
-        printing: built.printing
+        project: built.project
       };
       materia.machine.document.MachineKitRecipes.forget(recipe);
       recipe.close();

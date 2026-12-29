@@ -568,7 +568,6 @@ class ZeroErrArmPreview {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: diagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -576,8 +575,7 @@ class ZeroErrArmPreview {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     final stem = buildDirectory() + (if (straight()) "/zeroerr5-straight80" else if (revised()) "/zeroerr5-wrist80"
       else "/zeroerr5") + (if (geometryReview) "-geometry" else "");
@@ -663,7 +661,6 @@ class ZeroErrArmPreview {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: diagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -671,8 +668,7 @@ class ZeroErrArmPreview {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     bytes = SceneArtifact.encode(scene);
     hash = std.crypto.Sha256.digest(bytes);

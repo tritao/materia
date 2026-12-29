@@ -1,5 +1,7 @@
 package app;
 
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.WeldingArtifact;
 import materia.sim.ui.SensorConfiguration;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
@@ -337,7 +339,7 @@ class LaserSourceTests {
           }
         }
         if (!injected && scenario == "offset" && tracked != null && tracked.phaseName() == "Approaching") {
-          final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(authored.steps[firstWeld].weld);
+          final weld:SceneArtifactWeld = Present.of(WeldingArtifact.weld(authored.steps[firstWeld]));
           final frame:String = Present.of(weld.frame);
           final parts = frame.split("/");
           parts.pop();

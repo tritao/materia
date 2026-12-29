@@ -25,12 +25,6 @@ class SceneArtifactRobotValidator {
     }
     final flat = AssemblyDefinitionFlattener.flattenView(definition);
     final channels = Map<String, Bool>();
-    final torches = Map<String, Int>();
-    function count(counts:Map<String, Int>, owner:String):Int {
-      final next = (counts.exists(owner) ? counts.get(owner) : 0) + 1;
-      counts.set(owner, next);
-      return next;
-    }
     for (tool in tools) {
       if (tool == null || (tool.kind != "suction" && tool.kind != "gripper" && tool.kind != "torch"
         && tool.kind != "screwdriver")) {
@@ -87,10 +81,9 @@ class SceneArtifactRobotValidator {
       }
       if (tool.sensor != null && tool.sensor == "") fail("has an empty sensor name");
       SceneArtifactExtensions.validate(tool.extensions, 'Scene artifact robot tool "${contact.occurrence}"');
-      // Screwdriver and suction data belong to the packages that own their extensions.
-      if (tool.kind == "screwdriver" || tool.kind == "suction") continue;
+      // Torch, screwdriver and suction data belong to the packages that own their extensions.
+      if (tool.kind == "torch" || tool.kind == "screwdriver" || tool.kind == "suction") continue;
       if (tool.kind == "gripper") {
-        if (tool.torch != null) fail("is a gripper with a torch description");
         if (tool.sensor == null) fail("has no jaw-state sensor");
         final gripper = tool.gripper;
         if (gripper == null) {
@@ -134,61 +127,6 @@ class SceneArtifactRobotValidator {
           != 1) {
           fail('has no unique double-solenoid cylinder on jaw switch joint "${foundSwitch[0].joint}"');
         }
-        continue;
-      }
-      // A torch is worked on three channels and reports on one sensor; the weld circuit closes through its work.
-      final welder = tool.torch;
-      if (welder == null) {
-        fail("is a torch with no welder description");
-        return;
-      }
-      if (tool.sensor == null) fail("is a torch with no weld sensor");
-      if (count(torches,
-        tool.controller ?? "") > 1) {
-        fail("is a second torch: the robot welds with one");
-      }
-      for (name in [welder.wireSpeedChannel, welder.voltageChannel]) {
-        if (name == null
-          || name == "" || channels.exists(name)) {
-          fail("needs wire speed and voltage channels of its own");
-        }
-        channels.set(name, true);
-      }
-      if (welder.groundedWork == null || welder.groundedWork.length
-        == 0) {
-        fail("is a torch with no grounded work: the arc has nothing to return through");
-      }
-      final grounded = Map<String, Bool>();
-      for (id in welder.groundedWork) {
-        if (grounded.exists(id) || [for (item in flat.occurrences) if (item.id == id) item].length
-          != 1) {
-          fail('names grounded work "$id", which is not a distinct occurrence of the assembly');
-        }
-        grounded.set(id, true);
-      }
-      if (!(SceneArtifactValidator.finite(welder.maxCurrentA)
-        && welder.maxCurrentA > 0 && welder.maxCurrentA <= 2000)) {
-        fail("needs a supply rating between 0 and 2000 A");
-      }
-      if (!(SceneArtifactValidator.finite(welder.efficiency)
-        && welder.efficiency > 0 && welder.efficiency <= 1)) {
-        fail("needs a supply efficiency in (0, 1]");
-      }
-      if (!(SceneArtifactValidator.finite(welder.wireDiameterMm)
-        && welder.wireDiameterMm >= 0.5 && welder.wireDiameterMm <= 4.0)) {
-        fail("needs a wire between 0.5 and 4 mm");
-      }
-      if (!(SceneArtifactValidator.finite(welder.stickoutMm)
-        && welder.stickoutMm > 0 && welder.stickoutMm <= 50)) {
-        fail("needs a stickout between 0 and 50 mm");
-      }
-      if (!(SceneArtifactValidator.finite(welder.maxWireSpeedMPerMin) && welder.maxWireSpeedMPerMin >= 1
-        && welder.maxWireSpeedMPerMin <= 60)) {
-        fail("needs a top wire speed between 1 and 60 m/min");
-      }
-      if (!(SceneArtifactValidator.finite(welder.depositionEfficiency) && welder.depositionEfficiency > 0.3
-        && welder.depositionEfficiency <= 1)) {
-        fail("needs a deposition efficiency between 0.3 and 1");
       }
     }
   }

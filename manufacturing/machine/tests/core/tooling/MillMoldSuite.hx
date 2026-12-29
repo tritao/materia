@@ -31,7 +31,6 @@ class MillMoldSuite {
       presentation: presentation,
       recipeDocument: baseScene.recipeDocument,
       recipeDiagnostics: baseScene.recipeDiagnostics,
-      machining: baseScene.machining,
       mobileBase: baseScene.mobileBase,
       missions: baseScene.missions,
       robotTools: baseScene.robotTools,
@@ -39,8 +38,7 @@ class MillMoldSuite {
       machineMotion: baseScene.machineMotion,
       controllers: baseScene.controllers,
       signals: baseScene.signals,
-      project: baseScene.project,
-      printing: baseScene.printing
+      project: baseScene.project
     };
     final steps = presentation.procedures[0].steps;
     if (steps.length != review.demoldingSteps.length) throw "Casting presentation omitted planned steps";

@@ -2,8 +2,8 @@ package materia.machine.ui;
 
 import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.process.moonraker.MoonrakerStatus;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /**
  * The digital twin of a real printer: the project's printer assembly shown where the machine's nozzle is. Klipper's

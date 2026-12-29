@@ -5,7 +5,10 @@ import materia.cad.modeling.AssemblyState;
 import materia.cadbridge.robot.RobotScene;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.control.power.BatteryStorage;
+import materia.process.SceneArtifactWelding.SceneArtifactWeld;
+import materia.process.WeldingArtifact;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import std.bytes.Bytes;
 
 /** Mobile welding scene fixture. */
@@ -25,7 +28,7 @@ class MobileWelderPreviewFixture {
       for (i in 0...steps.length) {
         final step = steps[i];
         if (step.kind == "weld") {
-          final weld:SceneArtifact.SceneArtifactWeld = step.weld ?? throw Exception("Missing weld");
+          final weld:SceneArtifactWeld = WeldingArtifact.weld(step) ?? throw Exception("Missing weld");
           steps[i] = {
             kind: step.kind,
             configuration: step.configuration,
@@ -34,14 +37,6 @@ class MobileWelderPreviewFixture {
             yaw: step.yaw,
             toolYaw: step.toolYaw,
             grasp: step.grasp,
-            weld: {
-              frame: weld.frame,
-              trackingSensor: lasers[0].id,
-              metal: weld.metal,
-              path: weld.path,
-              legSize: weld.legSize,
-              passes: weld.passes
-            },
             joints: step.joints,
             contactWork: step.contactWork,
             signal: step.signal,
@@ -54,7 +49,14 @@ class MobileWelderPreviewFixture {
             look: step.look,
             toolRotation: step.toolRotation,
             approachAxis: step.approachAxis,
-            extensions: step.extensions
+            extensions: SceneArtifactExtensions.put(step.extensions, WeldingArtifact.weldExtension({
+              frame: weld.frame,
+              trackingSensor: lasers[0].id,
+              metal: weld.metal,
+              path: weld.path,
+              legSize: weld.legSize,
+              passes: weld.passes
+            }))
           };
         }
       }
@@ -69,7 +71,6 @@ class MobileWelderPreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: [{steps: steps}],
       robotTools: scene.robotTools,
@@ -77,8 +78,7 @@ class MobileWelderPreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     return SceneArtifact.encode(scene);
   }
@@ -105,7 +105,6 @@ class MobileWelderPreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: RobotScene.robotTools(arm.tool, "robot/arm/tool", cell.equipment()),
@@ -113,8 +112,7 @@ class MobileWelderPreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     final robot = cell.robot;
     final mass = robot.massProperties().mass;
@@ -198,7 +196,6 @@ class MobileWelderPreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: mobileWithEnergy,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -206,8 +203,7 @@ class MobileWelderPreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     return scene;
   }

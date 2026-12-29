@@ -68,7 +68,6 @@ class ContactWorkTests {
         presentation: data.presentation,
         recipeDocument: data.recipeDocument,
         recipeDiagnostics: data.recipeDiagnostics,
-        machining: data.machining,
         mobileBase: data.mobileBase,
         missions: missions,
         robotTools: robotTools ?? data.robotTools,
@@ -76,8 +75,7 @@ class ContactWorkTests {
         machineMotion: data.machineMotion,
         controllers: data.controllers,
         signals: data.signals,
-        project: data.project,
-        printing: data.printing
+        project: data.project
       };
 
   static function withWork(w:SceneContactWork, patch:ContactWorkPatch):SceneContactWork return {

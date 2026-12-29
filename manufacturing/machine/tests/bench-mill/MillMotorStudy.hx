@@ -180,7 +180,6 @@ class MillMotorStudy {
         presentation: baseScene.presentation,
         recipeDocument: DocumentCodec.encode(document),
         recipeDiagnostics: diagnostics,
-        machining: baseScene.machining,
         mobileBase: baseScene.mobileBase,
         missions: baseScene.missions,
         robotTools: baseScene.robotTools,
@@ -188,8 +187,7 @@ class MillMotorStudy {
         machineMotion: baseScene.machineMotion,
         controllers: baseScene.controllers,
         signals: baseScene.signals,
-        project: baseScene.project,
-        printing: baseScene.printing
+        project: baseScene.project
       };
       final bytes = SceneArtifact.encode(scene);
       MachineKitRecipes.forget(document);

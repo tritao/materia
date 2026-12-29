@@ -14,6 +14,9 @@ import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
+import materia.toolpath.machining.MachiningArtifact;
+import materia.toolpath.machining.SceneArtifactProgram;
+import materia.toolpath.printing.PrintingArtifact;
 import materia.toolpath.foam.WireCuttingArtifact;
 import materia.material.MaterialLibrary;
 import materia.scene.GeometryData;
@@ -285,7 +288,7 @@ class ProjectArtifactLoader {
       controllers = artifact.controllers,
       signals = artifact.signals,
       extensions = artifact.extensions,
-      printJob = artifact.printing,
+      printJob = PrintingArtifact.printing(artifact.extensions),
       wireJob = wireCutJob(artifact, assemblyDefinition, scale)
     };
   }
@@ -301,7 +304,7 @@ class ProjectArtifactLoader {
       scale:Float,
       programReader:Null<(String) -> Bytes>,
       ?definition:materia.assembly.AssemblyDefinition):Null<CncJob> {
-    final machining = artifact.machining;
+    final machining = MachiningArtifact.machining(artifact.extensions);
     if (machining == null) return null;
     final stockSources:Array<CncJobStock> = [
       for (source in resolveStocks(artifact, definition ?? artifact.assemblyDefinition,
@@ -323,7 +326,7 @@ class ProjectArtifactLoader {
     }
     final target = machining.target;
     return {setupJoints: machining.setupJoints, kinematicPreview: machining.kinematicPreview,
-      mission: machining.mission, source: materia.project.SceneArtifactProgram.resolve(machining,
+      mission: machining.mission, source: SceneArtifactProgram.resolve(machining,
       programReader), axes: machining.axes, rotaryAxis: machining.rotaryAxis, spindle: machining.spindle,
       channelScope: machining.channelScope,
       workOffset: machining.workOffset, workOffsets: machining.workOffsets, stockSpacing: machining.stockSpacing,

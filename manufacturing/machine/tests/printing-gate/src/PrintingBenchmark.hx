@@ -24,6 +24,8 @@ import materia.toolpath.motion.ToolpathMotion;
 import materia.toolpath.motion.ToolpathMotionBinding;
 import materia.toolpath.path.ToolpathOp;
 import materia.toolpath.path.ToolpathProgram;
+import materia.toolpath.printing.PrintingArtifact;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactShaper;
 import std.Int64;
 
 /** The CoreXY printer's three axes as the planner sees them. */
@@ -37,12 +39,12 @@ class PrinterAxes {
   public final printer:PrinterBinding;
   public final controller:CncController;
   /** The printer job's input shapers (machine data), whether or not this machine applies them. */
-  public final shaping:Array<materia.project.SceneArtifact.SceneArtifactShaper>;
+  public final shaping:Array<SceneArtifactShaper>;
 
   /** `shaped` opts into the printer's input shapers; otherwise motion is as the planner times it. */
   public function new(pressureAdvance:Float = 0.0, shaped:Bool = false) {
     final scene = SceneArtifact.decode(CoreXyPrinterPreviewFixture.printer());
-    final job = scene.printing;
+    final job = PrintingArtifact.printing(scene.extensions);
     final definition = scene.assemblyDefinition;
     if (job == null
       || job.shaping == null || definition == null) {

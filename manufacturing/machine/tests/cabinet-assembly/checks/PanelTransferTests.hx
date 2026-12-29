@@ -40,7 +40,6 @@ class PanelTransferTests {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -48,8 +47,7 @@ class PanelTransferTests {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     final assets = CabinetToolExchange.prepare(updatedScene, CabinetToolSet.cabinetTools());
     final assembly = CabinetBackplateAssembly(assets);

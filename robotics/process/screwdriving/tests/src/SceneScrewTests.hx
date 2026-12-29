@@ -149,7 +149,6 @@ class SceneScrewTests {
         presentation: d.presentation,
         recipeDocument: d.recipeDocument,
         recipeDiagnostics: d.recipeDiagnostics,
-        machining: d.machining,
         mobileBase: d.mobileBase,
         missions: d.missions,
         robotTools: d.robotTools,
@@ -157,8 +156,7 @@ class SceneScrewTests {
         machineMotion: d.machineMotion,
         controllers: d.controllers,
         signals: d.signals,
-        project: d.project,
-        printing: d.printing
+        project: d.project
       };
 
   static function part(threads:Array<ThreadRenderData>):materia.project.SceneArtifact.SceneArtifactPart return {

@@ -200,7 +200,6 @@ class SupportedSfu20AxisChecks {
         "supplier-fasteners"),
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -208,8 +207,7 @@ class SupportedSfu20AxisChecks {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     std.fs.Files.write(output + "sfu20-axis.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(output + "sfu20-axis.assembly.json", saved).unwrap();

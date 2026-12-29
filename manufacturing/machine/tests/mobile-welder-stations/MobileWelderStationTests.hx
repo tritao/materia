@@ -1,6 +1,7 @@
 import materia.machine.testing.MobileWeldStationsFixture;
 import materia.machine.testing.MobileWelderCellFixture;
 import materia.machine.testing.MobileWelderPreviewFixture;
+import materia.process.WeldingArtifact;
 
 class MobileWelderStationTests {
   public static function main():Void {
@@ -17,8 +18,9 @@ class MobileWelderStationTests {
         if (step.contactWork == null) throw "Every mobile station needs its CAD contact-registration job";
       }
       if (step.kind == "weld") {
-        if (step.weld == null) throw "A mobile weld step has no CAD path";
-        for (segment in step.weld.path) {
+        final weld = WeldingArtifact.weld(step);
+        if (weld == null) throw "A mobile weld step has no CAD path";
+        for (segment in weld.path) {
           if (seams.exists(segment.seam)) throw 'Mobile station plan repeats seam ${segment.seam}';
           seams.set(segment.seam, true);
         }

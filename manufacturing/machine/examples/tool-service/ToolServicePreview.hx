@@ -349,7 +349,6 @@ class ToolServicePreview {
           presentation: scene.presentation,
           recipeDocument: scene.recipeDocument,
           recipeDiagnostics: scene.recipeDiagnostics,
-          machining: scene.machining,
           mobileBase: scene.mobileBase,
           missions: scene.missions,
           robotTools: scene.robotTools,
@@ -357,8 +356,7 @@ class ToolServicePreview {
           machineMotion: scene.machineMotion,
           controllers: scene.controllers,
           signals: scene.signals,
-          project: scene.project,
-          printing: scene.printing
+          project: scene.project
         };
         std.fs.Files.write(directory + "/cobot-service.mtrg", SceneArtifact.encode(scene)).unwrap();
         std.fs.Files.write(directory + "/wrist-service.mtrg", wristScene(scene)).unwrap();

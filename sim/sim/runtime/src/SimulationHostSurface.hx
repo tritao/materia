@@ -19,7 +19,6 @@ import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
-import materia.project.SceneArtifact.SceneArtifactPrinting;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactExtension;
@@ -33,6 +32,7 @@ import materia.scene.Transform;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.spatial.ConvexHullVertices.CollisionHullResult;
 import materia.toolpath.motion.CncJob;
+import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /** Pre-resolved robot configuration passed into a simulation rebuild. */
 typedef PreparedRobotModel = {

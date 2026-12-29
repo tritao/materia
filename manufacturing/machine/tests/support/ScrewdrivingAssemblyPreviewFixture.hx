@@ -128,7 +128,6 @@ class ScrewdrivingAssemblyPreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: RobotScene.robotTools(cell.arm.tool, "arm/tool"),
@@ -136,8 +135,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     SceneArtifact.assignToolControllers(scene);
     scene = {
@@ -150,7 +148,6 @@ class ScrewdrivingAssemblyPreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -158,8 +155,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "Whole screw cell lost its assembly";
@@ -180,7 +176,6 @@ class ScrewdrivingAssemblyPreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: scene.missions,
       robotTools: scene.robotTools,
@@ -188,8 +183,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     final jobs:Array<SceneScrew> = [];
     final staging:Array<ScrewdrivingExecutionFixture.ScrewStaging> = [];
@@ -365,7 +359,6 @@ class ScrewdrivingAssemblyPreviewFixture {
         presentation: scene.presentation,
         recipeDocument: scene.recipeDocument,
         recipeDiagnostics: scene.recipeDiagnostics,
-        machining: scene.machining,
         mobileBase: scene.mobileBase,
         missions: scene.missions,
         robotTools: scene.robotTools,
@@ -373,8 +366,7 @@ class ScrewdrivingAssemblyPreviewFixture {
         machineMotion: scene.machineMotion,
         controllers: scene.controllers,
         signals: scene.signals,
-        project: scene.project,
-        printing: scene.printing
+        project: scene.project
       };
     }
     if (registered) {
@@ -393,7 +385,6 @@ class ScrewdrivingAssemblyPreviewFixture {
         presentation: scene.presentation,
         recipeDocument: scene.recipeDocument,
         recipeDiagnostics: scene.recipeDiagnostics,
-        machining: scene.machining,
         mobileBase: scene.mobileBase,
         missions: scene.missions,
         robotTools: scene.robotTools,
@@ -401,8 +392,7 @@ class ScrewdrivingAssemblyPreviewFixture {
         machineMotion: scene.machineMotion,
         controllers: scene.controllers,
         signals: scene.signals,
-        project: scene.project,
-        printing: scene.printing
+        project: scene.project
       };
       final probeTools = [for (tool in robotTools) if (tool.kind == "screwdriver") tool];
       if (probeTools.length != 1) throw "Registered screw cell needs its one mounted screwdriver and mission";
@@ -454,7 +444,6 @@ class ScrewdrivingAssemblyPreviewFixture {
       presentation: scene.presentation,
       recipeDocument: scene.recipeDocument,
       recipeDiagnostics: scene.recipeDiagnostics,
-      machining: scene.machining,
       mobileBase: scene.mobileBase,
       missions: [primaryMission],
       robotTools: scene.robotTools,
@@ -462,8 +451,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       machineMotion: scene.machineMotion,
       controllers: scene.controllers,
       signals: scene.signals,
-      project: scene.project,
-      printing: scene.printing
+      project: scene.project
     };
     return scene;
   }

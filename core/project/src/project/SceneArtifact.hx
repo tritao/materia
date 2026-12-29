@@ -3,7 +3,6 @@ package materia.project;
 import materia.project.SceneArtifactError;
 import materia.project.artifact.SceneArtifactMissionTypes;
 import materia.project.artifact.SceneArtifactMotionTypes;
-import materia.project.artifact.SceneArtifactProcessTypes;
 import materia.project.artifact.SceneArtifactToolTypes;
 import materia.project.artifact.SceneArtifactTypes;
 import std.bytes.Bytes;
@@ -44,7 +43,6 @@ typedef SceneArtifactLidarModel = SceneArtifactToolTypes.SceneArtifactLidarModel
 typedef SceneArtifactCameraModel = SceneArtifactToolTypes.SceneArtifactCameraModel;
 typedef SceneArtifactRobotTool = SceneArtifactToolTypes.SceneArtifactRobotTool;
 typedef SceneArtifactGripper = SceneArtifactToolTypes.SceneArtifactGripper;
-typedef SceneArtifactTorch = SceneArtifactToolTypes.SceneArtifactTorch;
 typedef SceneArtifactMobileBase = SceneArtifactToolTypes.SceneArtifactMobileBase;
 typedef SceneArtifactMobileEnergy = SceneArtifactToolTypes.SceneArtifactMobileEnergy;
 typedef SceneArtifactFloorPose = SceneArtifactToolTypes.SceneArtifactFloorPose;
@@ -63,30 +61,12 @@ typedef SceneArtifactLook = SceneArtifactMissionTypes.SceneArtifactLook;
 typedef SceneArtifactLookSite = SceneArtifactMissionTypes.SceneArtifactLookSite;
 typedef SceneArtifactGrasp = SceneArtifactMissionTypes.SceneArtifactGrasp;
 typedef SceneArtifactJointTarget = SceneArtifactMissionTypes.SceneArtifactJointTarget;
-typedef SceneArtifactWeld = SceneArtifactMissionTypes.SceneArtifactWeld;
-typedef SceneArtifactWeldPass = SceneArtifactMissionTypes.SceneArtifactWeldPass;
-typedef SceneArtifactWeldWeave = SceneArtifactMissionTypes.SceneArtifactWeldWeave;
-typedef SceneArtifactWeldFace = SceneArtifactMissionTypes.SceneArtifactWeldFace;
-typedef SceneArtifactWeldSegment = SceneArtifactMissionTypes.SceneArtifactWeldSegment;
 typedef SceneArtifactTorchPose = SceneArtifactMissionTypes.SceneArtifactTorchPose;
-typedef SceneArtifactWeldProcess = SceneArtifactMissionTypes.SceneArtifactWeldProcess;
 typedef SceneArtifactPlace = SceneArtifactMissionTypes.SceneArtifactPlace;
-
-typedef SceneArtifactMachiningMission = SceneArtifactProcessTypes.SceneArtifactMachiningMission;
-typedef SceneArtifactMachiningSetupJoint = SceneArtifactProcessTypes.SceneArtifactMachiningSetupJoint;
-typedef SceneArtifactWorkOffset = SceneArtifactProcessTypes.SceneArtifactWorkOffset;
-typedef SceneArtifactMachiningTarget = SceneArtifactProcessTypes.SceneArtifactMachiningTarget;
-typedef SceneArtifactMachining = SceneArtifactProcessTypes.SceneArtifactMachining;
-typedef SceneArtifactController = SceneArtifactProcessTypes.SceneArtifactController;
-typedef SceneArtifactTool = SceneArtifactProcessTypes.SceneArtifactTool;
-typedef SceneArtifactPrintingHeader = SceneArtifactProcessTypes.SceneArtifactPrintingHeader;
-typedef SceneArtifactPrinting = SceneArtifactProcessTypes.SceneArtifactPrinting;
-typedef SceneArtifactShaper = SceneArtifactProcessTypes.SceneArtifactShaper;
-typedef SceneArtifactHeater = SceneArtifactProcessTypes.SceneArtifactHeater;
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-  public static inline final VERSION:Int = 56;
+  public static inline final VERSION:Int = 57;
   public static inline final MAX_BYTES:Int = 150000000;
   /**
    * Assembly definition and state records grow with the assembly, about 1.8 kB per occurrence (a 2000-part sheet router

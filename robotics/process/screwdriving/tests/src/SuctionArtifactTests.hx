@@ -57,25 +57,6 @@ class SuctionArtifactTests {
     rejects(tool(null, null, null, "gripper"), "suction assumptions on another tool kind");
     rejects({kind: "suction", members: ["cup"], contact: {occurrence: "cup", connector: "tcp"}, channel: "c"},
       "needs its suction model");
-    final base = tool();
-    rejects({
-      kind: base.kind,
-      members: base.members,
-      contact: base.contact,
-      channel: base.channel,
-      extensions: base.extensions,
-      torch: {
-        wireSpeedChannel: "wire",
-        voltageChannel: "volts",
-        groundedWork: ["cup"],
-        maxCurrentA: 350,
-        efficiency: 0.88,
-        wireDiameterMm: 1.2,
-        stickoutMm: 15,
-        maxWireSpeedMPerMin: 20,
-        depositionEfficiency: 0.95
-      }
-    }, "another tool description");
     println('Suction artifact: $checks checks passed');
   }
 }

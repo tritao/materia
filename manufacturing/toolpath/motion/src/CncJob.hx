@@ -1,5 +1,7 @@
 package materia.toolpath.motion;
 
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachiningMission;
+import materia.toolpath.machining.SceneMachining.SceneArtifactMachiningSetupJoint;
 import materia.toolpath.tool.Tool;
 
 /** A stock occurrence a CNC job may cut: its raw geometry and CAD bounds in metres. */
@@ -13,9 +15,9 @@ typedef CncJobStock = {
 }
 
 typedef CncJob = {
-  @:optional var setupJoints:Array<materia.project.SceneArtifact.SceneArtifactMachiningSetupJoint>;
+  @:optional var setupJoints:Array<SceneArtifactMachiningSetupJoint>;
   @:optional var kinematicPreview:Bool;
-  @:optional var mission:materia.project.SceneArtifact.SceneArtifactMachiningMission;
+  @:optional var mission:SceneArtifactMachiningMission;
   @:optional var powerUpSideOffsets:Array<materia.project.SceneArtifact.SceneArtifactPowerUpSideOffset>;
   @:optional var powerUpOffsets:Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>;
   var source:String;
