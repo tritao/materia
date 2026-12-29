@@ -348,7 +348,7 @@ class EditorChrome {
   static function previewExplanation(app:EditorApp):String {
     final level = app.previewFidelity;
     final label = nativekit.sim.SimulationCheck.label(level);
-    final blocked = app.simulation.previewBlock(level, app.session);
+    final blocked = app.simulation.previewBlock(level, app.session.surfaces.simulation);
     if (blocked != null) return label + " preview is unavailable: " + blocked;
     return "Preview at " + label + " fidelity" + (level == nativekit.sim.SimulationFidelity.Kinematic
       ? ", geometry only" : "") + "; the level is chosen in Sensors";
@@ -420,7 +420,7 @@ class EditorChrome {
       else if (app.simulation.isRunning()) "Running" else if (app.simulation.isActive()) "Paused" else "Design";
     if (app.simulation.isActive()) text += " · " + app.simulation.fidelityLabel();
     return (app.simulation.isActive()
-      && app.simulation.pending(app.sensors, app.scene)) ? text + " · rebuild pending" : text;
+      && app.simulation.pending(app.session.sensors, app.scene)) ? text + " · rebuild pending" : text;
   }
 
   public static function statusBar(app:EditorApp, _context:BuildContext):View {
@@ -539,7 +539,8 @@ class EditorChrome {
     if (world != null) return world;
     if (stack != "") return "Variant · " + stack;
     var mode = if (app.simulation.isRunning()) "Running" else if (app.simulation.isActive()) "Paused" else "Design";
-    if (app.simulation.isActive() && app.simulation.pending(app.sensors, app.scene)) mode += " · Rebuild pending";
+    if (app.simulation.isActive() && app.simulation.pending(app.session.sensors, app.scene))
+      mode += " · Rebuild pending";
     final worldLabel = app.simulation.worldStatusLabel();
     return mode + " · " + app.simulation.fidelityLabel()
       + (app.viewportWidth >= 700.0 ? " · " + app.simulation.userBackendName() : "") + " · " + worldLabel;

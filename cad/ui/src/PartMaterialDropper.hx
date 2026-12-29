@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.editor.viewport.ViewportInputHandler;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHost;
@@ -320,7 +321,7 @@ class PartMaterialDropperInput implements ViewportInputHandler {
   public function priority():Int return ViewportInputHandlers.PRIORITY_SKETCH + 20;
 
   static function tool(host:ViewportInputHost):Null<PartMaterialDropper> {
-    final scene = host.sceneSurface() as? CadPartSceneSurface;
+    final scene = CadSceneSurfaces.of(host.sceneSurface());
     final found = scene == null ? null : PartMaterialDropper.existing(scene);
     return found?.engaged == true ? found : null;
   }

@@ -1,8 +1,8 @@
 package materia.machine.ui;
 
+import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 
 /**
  * Scene render contributor solving mounted extrusion accessory follower poses right before
@@ -16,7 +16,7 @@ class ExtrusionRenderContributor implements SceneRenderContributor {
   public function id():String return ID;
 
   public function beforePublish(host:SceneRenderHost):Bool {
-    final extrusionScene = host as? ExtrusionSceneSurface;
+    final extrusionScene = ExtrusionSceneSurfaces.of(host);
     return extrusionScene == null ? false : extrusionScene.extrusionPlacementRef().refresh();
   }
 }

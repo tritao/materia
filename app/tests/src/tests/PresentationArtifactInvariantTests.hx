@@ -39,7 +39,8 @@ import materia.project.CanonicalJson;
     function engineering():String return AssemblyDefinitionCodec.encode(Present.of(definition))
       + "|" + AssemblyDefinitionCodec.encodeState(Present.of(definition),
       Present.of(state)) + "|" + CanonicalJson.write(session.scene.records()) + "|"
-      + materia.sim.runtime.SceneCollision.keyOf(session.scene, session, session.generation);
+      + materia.sim.runtime.SceneCollision.keyOf(session.scene.simulated, session.surfaces.simulation,
+      session.generation);
     final before = engineering();
     final fresh = frame();
     var checks = 0;

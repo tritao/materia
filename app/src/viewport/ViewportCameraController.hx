@@ -53,7 +53,7 @@ class ViewportCameraController implements std.Disposable {
    */
   function tiltToNewSheet(vp:EditorPerspectiveViewport):Bool {
     final item = vp.scene.object(vp.scene.selectedId);
-    final normal = sheetTiltTracker.pendingNormal(vp.scene, vp.camera.animating(),
+    final normal = sheetTiltTracker.pendingNormal(vp.scene.cad, vp.camera.animating(),
       item == null || vp.presentation != null || vp.simulationActive);
     if (normal == null || item == null) return false;
     final backward = vp.camera.viewDirection();
@@ -137,7 +137,7 @@ class ViewportCameraController implements std.Disposable {
   /** Active GPU clip plane for the current viewport state (sketch Slice takes precedence over section clip). */
   public function activeClipPlane(vp:EditorPerspectiveViewport):Null<ViewportClipPlane> {
     if (vp.isSliced()) {
-      final space = vp.scene.sketchSpace();
+      final space = vp.scene.cad.sketchSpace();
       if (space == null) return null;
       final normal = space.worldNormal();
       final origin = space.toWorld(0, 0);
@@ -287,12 +287,12 @@ class ViewportCameraController implements std.Disposable {
    * zoom. False outside sketch edit.
    */
   public function lookAtSketch(vp:EditorPerspectiveViewport, fit:Bool = false):Bool {
-    final space = vp.scene.sketchSpace();
+    final space = vp.scene.cad.sketchSpace();
     if (space == null) return false;
     ViewportFraming.focusOnSketch(vp.camera, space);
     final start = vp.camera.state();
     ViewportFraming.faceSketch(vp.camera, space);
-    if (fit) ViewportFraming.frameSketch(vp.camera, space, vp.scene.sketchOverlay(0.5), vp.aspect());
+    if (fit) ViewportFraming.frameSketch(vp.camera, space, vp.scene.cad.sketchOverlay(0.5), vp.aspect());
     // The view glides there from where it was.
     final goal = vp.camera.state();
     vp.camera.restore(start);

@@ -46,10 +46,11 @@ class CadTimelineEditorTests {
     }]);
     {
       defer scene.dispose();
-      final session = scene.cadSession("plate");
+      final session = scene.cad.cadSession("plate");
       final document = session.document;
       final count = document.featureCount();
-      check(scene.cadFeatureCount("plate") == count && count > 100, "The plate's recorded history is its feature rows");
+      check(scene.cad.cadFeatureCount("plate") == count && count > 100,
+        "The plate's recorded history is its feature rows");
       var base = -1;
       var bosses = -1;
       for (index in 0...count) {
@@ -58,36 +59,37 @@ class CadTimelineEditorTests {
         if (bosses < 0 && feature.group == "Bosses") bosses = index;
       }
       check(base >= 0 && bosses > base, "The plate has a base step and later grouped steps");
-      check(scene.cadFeatureNameAt("plate", base) == "Plate · Face plate", "A row shows its group and label");
-      check(scene.cadFeatureNameAt("plate", bosses).startsWith("Bosses · "), "Grouped rows lead with their group");
+      check(scene.cad.cadFeatureNameAt("plate", base) == "Plate · Face plate", "A row shows its group and label");
+      check(scene.cad.cadFeatureNameAt("plate", bosses).startsWith("Bosses · "), "Grouped rows lead with their group");
 
       final undoCount = scene.document.history.undoCount;
-      check(!scene.canRollForward() && !scene.canRollBackToSelectedFeature(), "Nothing to roll without a selected row");
+      check(!scene.cad.canRollForward() && !scene.cad.canRollBackToSelectedFeature(),
+        "Nothing to roll without a selected row");
       check(scene.selectTreeKey("plate:feature:" + base), "A history row can be selected");
-      check(scene.canRollBackToSelectedFeature(), "A row before the end can be rolled back to");
-      check(scene.rollBackToSelectedFeature(), "Rolling back succeeds");
-      check(document.rollbackIndex == base && scene.canRollForward(), "The marker sits at the selected row");
+      check(scene.cad.canRollBackToSelectedFeature(), "A row before the end can be rolled back to");
+      check(scene.cad.rollBackToSelectedFeature(), "Rolling back succeeds");
+      check(document.rollbackIndex == base && scene.cad.canRollForward(), "The marker sits at the selected row");
       final rolledDepth = depth(scene);
       // Kernel bounds are slightly loose around the rounded corners, so compare with the 3 mm base by range.
       final shown = document.displayedFeature();
       check(shown != null && shown.label == "Face plate", "The marked feature is what is shown");
       check(rolledDepth < 0.0035, "The shown plate is the bare base, not the bosses and tongue: " + rolledDepth);
-      check(scene.cadFeatureNameAt("plate", bosses).startsWith("Rolled back · "),
+      check(scene.cad.cadFeatureNameAt("plate", bosses).startsWith("Rolled back · "),
         "Later rows are marked rolled back");
-      check(scene.cadFeatureNameAt("plate", base) == "Plate · Face plate", "The marked row is not rolled back");
+      check(scene.cad.cadFeatureNameAt("plate", base) == "Plate · Face plate", "The marked row is not rolled back");
       check(scene.document.history.undoCount == undoCount, "Rolling back adds no undo step");
 
       final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       {
         defer reopened.dispose();
-        check(reopened.cadSession("plate").document.rollbackIndex == -1
-          && reopened.cadFeatureCount("plate") == count,
+        check(reopened.cad.cadSession("plate").document.rollbackIndex == -1
+          && reopened.cad.cadFeatureCount("plate") == count,
           "The marker is view state: a saved scene keeps the whole history");
       }
-      check(scene.rollForward(), "Rolling forward succeeds");
-      check(document.rollbackIndex == -1 && !scene.canRollForward(), "The marker is cleared");
+      check(scene.cad.rollForward(), "Rolling forward succeeds");
+      check(document.rollbackIndex == -1 && !scene.cad.canRollForward(), "The marker is cleared");
       check(depth(scene) > 0.005, "The full plate with bosses and tongue is shown again: " + depth(scene));
-      check(!scene.cadFeatureNameAt("plate", bosses).contains("Rolled back"), "No row is marked rolled back");
+      check(!scene.cad.cadFeatureNameAt("plate", bosses).contains("Rolled back"), "No row is marked rolled back");
     }
     println("CAD timeline editor: " + checks + " checks passed");
   }

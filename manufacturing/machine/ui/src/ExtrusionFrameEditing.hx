@@ -51,10 +51,18 @@ typedef ResizedFramePayload = {
 
 /** Narrow session surface used by `ExtrusionFrameEditing` to inspect and edit rectangular frame recipes. */
 interface ExtrusionFrameSessionSurface {
-  public private(set) var edits:ProjectEditCoordinator;
-  public private(set) var projectReference:Null<String>;
-  @:borrowed public private(set) var recipeDocument:Null<Document>;
-  public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
+  public var edits:ProjectEditCoordinator {
+    get;
+  }
+  public var projectReference:Null<String> {
+    get;
+  }
+  @:borrowed public var recipeDocument:Null<Document> {
+    get;
+  }
+  public var projectAssemblyDefinition:Null<AssemblyDefinition> {
+    get;
+  }
   public var extrusionSceneSurface:ExtrusionSceneSurface {
     get;
   }

@@ -67,7 +67,7 @@ class ProjectExternalReloadController {
       for (imp in editing.importedFilePaths()) addParent(imp);
       return dirs;
     }
-    if (session.scene.part != null) {
+    if (session.scene.cad.part != null) {
       addParent(currentPath);
       final layers = session.variant;
       if (layers != null) {
@@ -94,7 +94,7 @@ class ProjectExternalReloadController {
       if (bp.reloadExternal(diskText, built.registry, built.assetStore).isOk()) {
         BlueprintAssemblyController.setAssetStore(session, built.assetStore);
         session.document.markSaved();
-        session.scene.markSaved();
+        session.scene.cad.markSaved();
         session.setExternalChangeNotice(null);
         return true;
       }
@@ -112,7 +112,7 @@ class ProjectExternalReloadController {
           session.scene.replaceGeneratedGeometry(prepared.records, prepared.meshes);
           session.savedSource = diskText;
           session.document.markSaved();
-          session.scene.markSaved();
+          session.scene.cad.markSaved();
           session.setExternalChangeNotice(null);
           _ = syncFileWatch(session);
           return true;
@@ -128,7 +128,7 @@ class ProjectExternalReloadController {
       }
       return false;
     }
-    if (session.scene.part != null) {
+    if (session.scene.cad.part != null) {
       session.open(currentPath);
       session.setExternalChangeNotice(null);
       return true;
@@ -152,7 +152,7 @@ class ProjectExternalReloadController {
     session.setVariant(nextVariant);
     session.savedSource = nextVariant == null ? nextSource : null;
     session.document.markSaved();
-    session.scene.markSaved();
+    session.scene.cad.markSaved();
     session.setExternalChangeNotice(null);
     return true;
   }
@@ -215,7 +215,7 @@ class ProjectExternalReloadController {
         }
       }
       if (dependencyChanged) {
-        if (BlueprintAssemblyController.retryBlueprintRegistry(session).isOk()) updated = true;
+        if (BlueprintAssemblyController.retryBlueprintRegistry(session.surfaces.blueprint).isOk()) updated = true;
       }
       return updated;
     }
@@ -249,7 +249,7 @@ class ProjectExternalReloadController {
           session.scene.replaceGeneratedGeometry(prepared.records, prepared.meshes);
           session.savedSource = diskText;
           session.document.markSaved();
-          session.scene.markSaved();
+          session.scene.cad.markSaved();
           session.setExternalChangeNotice(null);
           true;
         case Err(_):
@@ -318,7 +318,7 @@ class ProjectExternalReloadController {
         session.setVariant(nextVariant);
         session.savedSource = nextVariant == null ? nextSource : null;
         session.document.markSaved();
-        session.scene.markSaved();
+        session.scene.cad.markSaved();
         session.setExternalChangeNotice(null);
         return true;
       }
@@ -326,7 +326,7 @@ class ProjectExternalReloadController {
     }
 
     if (!rootChanged) return false;
-    final part = session.scene.part;
+    final part = session.scene.cad.part;
     if (part != null) {
       switch std.fs.Files.readText(currentPath) {
         case Ok(diskText) if (diskText != part.current.source):

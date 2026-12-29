@@ -1,5 +1,6 @@
 package materia.machine.ui;
 
+import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import app.core.ui.SceneSurface;
 import materia.cad.ui.CadDocumentSession;
 import materia.cad.ui.CadObjectKindProvider;
@@ -8,7 +9,6 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import materia.machine.extrusion.ExtrusionComponents;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.project.scene.SceneObjectData;
 
 /** Authored library parts retain their recipe and use scene-level history. */
@@ -29,7 +29,7 @@ class ExtrusionObjectKind implements CadObjectKindProvider {
   public function showsDimensions():Bool return false;
 
   public function commands(surface:SceneSurface, id:String):Array<String> {
-    final scene = surface as? ExtrusionSceneSurface;
+    final scene = ExtrusionSceneSurfaces.of(surface);
     if (scene == null) return [];
     if (scene.extrusionPlacementRef().isMounted(id)) return ["extrusion.detach"];
     final model = scene.cadModelFor(id) as? CadExtrusionModel
@@ -50,7 +50,7 @@ class ExtrusionObjectKind implements CadObjectKindProvider {
   }
 
   public function properties(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor> {
-    final scene = surface as? ExtrusionSceneSurface;
+    final scene = ExtrusionSceneSurfaces.of(surface);
     if (scene == null) return surface.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
     final model = scene.cadModelFor(id) as? CadExtrusionModel

@@ -1,5 +1,12 @@
 package app.scene;
 
+import app.workbench.SceneCadAdapter;
+import app.workbench.SceneAdapters.SceneSurfaceSlots;
+import app.workbench.SceneAdapters.SceneExtrusionAdapter;
+import app.workbench.SceneAdapters.SceneStockAdapter;
+import app.workbench.SceneAdapters.SceneWorkerAdapter;
+import app.workbench.SceneAdapters.SceneSimulationAdapter;
+import materia.project.scene.WorkerObjectData;
 import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.SceneRenderContributor;
@@ -14,34 +21,9 @@ import app.scene.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import app.scene.EditorSceneRenderBridge.RuntimeGeometryParts;
 import app.scene.EditorSceneRenderBridge.SceneBridge;
 import app.scene.SelectionReference.PickedFace;
-import materia.cad.Shape;
-import materia.cad.modeling.Plane;
-import materia.cad.parametric.Feature;
-import materia.cad.parametric.TopologyFingerprint;
-import materia.cad.ui.CadDocumentSession;
-import materia.cad.ui.CadFeatureEditing;
-import materia.cad.ui.CadReferenceRepair.PendingReferenceChoice;
-import materia.cad.ui.CadRenderContributor;
-import materia.cad.ui.CadRenderContributor.CadSessionModelRef;
-import materia.cad.ui.CadSketchEditSession;
-import materia.cad.ui.CadSketchPicking;
-import materia.cad.ui.CadSketchPicking.CadSketchPickingSurface;
-import materia.cad.ui.HxonPartProject;
-import materia.cad.ui.SketchEditController;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
-import materia.human.ui.HumanWorkerKind;
-import materia.human.ui.HumanWorkerKind.WorkerSceneSurface;
-import materia.human.ui.HumanWorkerRenderContributor;
-import materia.machine.ui.ExtrusionEditing;
-import materia.machine.ui.ExtrusionEditing.ExtrusionEditingSurface;
-import materia.machine.ui.ExtrusionPlacement;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionTarget;
-import materia.machine.ui.StockSimulationKind;
-import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
-import materia.machine.ui.StockSimulationRenderContributor;
 import materia.project.Appearance;
 import materia.project.PatternTexture;
 import nativekit.scene.ChangeSet;
@@ -58,17 +40,13 @@ import nativekit.scene.SceneSnapshot;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 import materia.project.scene.SceneObjectData;
-import materia.project.scene.WorkerObjectData;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import materia.sim.runtime.SceneCollision.SceneCollisionSource;
-import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import materia.spatial.ConvexHullVertices.CollisionHullResult;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements SceneRenderHost implements CadSketchPickingSurface implements ExtrusionEditingSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements SimulationSceneHost implements SceneCollisionSource implements std.Disposable {
+class EditorScene implements SceneRenderHost implements Observable implements std.Disposable {
   // ---- SceneRenderHost & domain capability surface adapters ----
   @:borrowed public function nativeScene():Scene return scene;
   public function objectNode(id:String):Null<NodeId> return bridge.runtime(id)?.node;
@@ -86,75 +64,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   public function unregisterRenderContributor(id:String):Bool return renderContributors.unregister(id);
   public function syncRenderContributors():Void renderContributors.syncAll(this);
 
-  public function attachPart(value:HxonPartProject):Void extensions.set(HxonPartProject.SCENE_KEY, value);
-  public function activePart():Null<HxonPartProject> return part;
-  public function activeSketchEditFor(id:String):Null<CadSketchEditSession>
-    return activeSketchObjectId == id ? activeSketchEdit : null;
-  public function hasActiveCadSketchDraft():Bool return activeSketchEdit != null;
-  @:borrowed public function selectedCadFaceShape():Null<Shape> return selection.selectedCadFace;
-  public function selectedCadFaceFingerprintValue():Null<TopologyFingerprint>
-    return selection.selectedCadFaceFingerprint;
-  public function selectCadFeatureKey(key:String):Void selection.selectedFeatureKey = key;
-  public function selectedFeatureKeyValue():Null<String> return selection.selectedFeatureKey;
-  public function setSelectedFeatureKeyState(key:Null<String>):Void selection.selectedFeatureKey = key;
-  public function activeSketchEditState():Null<CadSketchEditSession> return activeSketchEdit;
-  public function activeSketchObjectIdState():Null<String> return activeSketchObjectId;
-  public function setActiveSketchEditState(session:Null<CadSketchEditSession>, objectId:Null<String>):Void {
-    activeSketchEdit = session;
-    activeSketchObjectId = objectId;
-  }
-  public function sketchPointDragState():Null<String> return sketchPointDrag;
-  public function setSketchPointDragState(pointId:Null<String>):Void sketchPointDrag = pointId;
-  public function setSelectedIdValue(id:String):Void selection.selectedId = id;
-  public function markSketchDraftSaved(present:Bool, revision:Int):Void {
-    savedSketchDraftPresent = present;
-    savedSketchDraftRevision = revision;
-  }
-  public function clearPartEdgeAndFaceState():Void selection.clearPartEdgeAndFace();
-  public function setSelectedCadFaceState(face:Shape, index:Int, x:Float, y:Float,
-      fingerprint:TopologyFingerprint):Void selection.setSelectedCadFace(face, index, x, y, fingerprint);
-  public function clearPickedFaceState():Void selection.pickedFace = null;
-  public function setSelectedCadEdgeIndexValue(index:Int):Void selection.selectedCadEdgeIndex = index;
-  public function setPartEdgeState(indices:Array<Int>, segments:Null<Array<Array<Float>>>):Void
-    setPartEdgeSelection(indices, segments);
-  public function publishCadSessionGeometry(id:String, data:GeometryData, width:Float, height:Float,
-      depth:Float):Void {
-    final item = requiredObject(id);
-    setGeometryData(runtimeFor(id).geometry, data);
-    item.width = Math.max(Math.abs(width), 0.000001);
-    item.height = Math.max(Math.abs(height), 0.000001);
-    item.depth = Math.max(Math.abs(depth), 0.000001);
-    publish();
-  }
-  public function publishCadHistoryGeometry(id:String, data:GeometryData):Void {
-    setGeometryData(runtimeFor(id).geometry, data);
-    publish();
-  }
-  public function forEachCadSession(visitor:(String, CadDocumentSession) -> Void):Void {
-    for (id => session in cadSessions) {
-      if (session != null) visitor(id, session);
-    }
-  }
-  public function partHistoriesRef():materia.cad.ui.PartHistories return histories;
-  public function sourceMapRef():Null<materia.project.SceneSourceMap> return sourceMap;
-  public function notifySelectionChanged():Void selection.changed(this);
-  public function clearFaceHover(id:String):Void presentation.faceHoverIndexes.remove(id);
-  public function allocateSceneId(prefix:String):String return model.allocateId(this, prefix);
-  public function addSceneRecord(label:String, record:SceneObjectData):Bool
-    return SceneObjectMutations.addSceneRecord(this, label, record);
-  public function notifyExtrusionSelection(id:String):Void if (id == selectedId) selection.changed(this);
-  public function pendingChoiceState():Null<PendingReferenceChoice> return pendingChoice;
-  public function setPendingChoiceState(choice:Null<PendingReferenceChoice>):Void pendingChoice = choice;
-  public function selectionRevisionValue():Int return selectionRevision;
-  public function visualRevisionValue():Int return visualRevision;
-  public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}> return selection.pickedFaceInfo();
-  public function partEdgeSelection():Array<Int> return partEdgeIndices;
-  public function sketchControllerRef():SketchEditController return sketchController;
-  public function workerData(id:String):Null<WorkerObjectData> {
-    final item = object(id);
-    return item != null && item.kind == HumanWorkerKind.KIND ? item.worker : null;
-  }
-  public function workerRotation(id:String):Null<Array<Float>> return object(id)?.rotation;
   public function commonProperties(id:String, prefix:String,
       kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor>
     return ScenePropertyProvider.common(this, id, prefix, kindProperties);
@@ -176,7 +85,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   public final document:EditorDocument;
   /** A projected view keeps placements in its source and visibility local to this view. */
   public final viewOnly:Bool;
-  internal var pendingChoice:Null<PendingReferenceChoice> = null;
   internal final presentation:ScenePresentation;
   internal var bridge:SceneBridge {
     get return presentation.bridge;
@@ -203,16 +111,12 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     objectIndex.set(item.id, item);
     objectMembershipRevision++;
   }
-  internal var cadSessions:Map<String, CadDocumentSession>;
   /** Geometry given to objects by setRuntimeGeometry, which the scene owns. */
   internal final ownedRuntimeGeometry:Map<String, Geometry> = Map();
   /** Each object's own geometry while runtime geometry stands in for it. The native scene keeps it until it goes. */
   @:borrowed internal final runtimeOriginalGeometry:Map<String, Geometry> = Map();
   /** Child nodes showing parts of objects' runtime geometry, by object then part. */
   internal final runtimeParts:Map<String, RuntimeGeometryParts> = Map();
-  public var part:Null<HxonPartProject> {
-    get return extensions.get(HxonPartProject.SCENE_KEY);
-  }
   /** Independently transformed runtime visuals, indexed on the UI for picking/highlights. */
   internal final runtimeSources:Map<String, {node:NodeId, source:String}> = Map();
   internal final generatedGeometry:Map<String, GeometryData>;
@@ -263,13 +167,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   internal var selectedFeatureKey:Null<String> {
     get return selection.selectedFeatureKey;
   }
-  internal final sketchController:SketchEditController;
-  internal var activeSketchEdit:Null<CadSketchEditSession>;
-  internal var activeSketchObjectId:Null<String>;
-  internal var sketchPointDrag:Null<String>;
-  internal var savedSketchDraftRevision:Int = 0;
-  internal var savedSketchDraftPresent:Bool = false;
-
   /** Changes to hierarchy, geometry or appearance; pose-only previews keep this stable. */
   public private(set) var contentRevision:Int = 0;
   public private(set) var revision:Int;
@@ -280,32 +177,49 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     get return selection.revision;
   }
   public var onSelectionChanged:Null<() -> Void> = null;
-  /** Told why a part refused to apply its sketch draft. */
-  public var onSketchRefused:Null<(String) -> Void> = null;
   /** Optional hierarchy selection, including members of a selected assembly group. */
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
-  /** Recorded histories of generated parts; rolling one back swaps that part's geometry and step rows. */
-  public final histories:materia.cad.ui.PartHistories = materia.cad.ui.PartHistories();
   public var sourceSelection:Null<() -> Array<materia.project.SceneSourceMap.SceneSourceFeature>> = null;
   public var selectionObjects:Null<() -> Array<String>> = null;
   /** Temporary viewport emphasis without changing the editable selection. */
-  public private(set) var highlightedObjects:Null<Array<String>>;
+  public var highlightedObjects:Null<Array<String>> {
+    get return highlightedObjectsValue;
+  }
+  var highlightedObjectsValue:Null<Array<String>>;
   /** Diagnostic tint categories per scene object ID (`"clash"` red, `"floating"` amber), without mutating document materials. */
-  public private(set) var diagnosticHighlights:Null<Map<String, String>> = null;
+  public var diagnosticHighlights:Null<Map<String, String>> {
+    get return diagnosticHighlightsValue;
+  }
+  var diagnosticHighlightsValue:Null<Map<String, String>> = null;
   internal var disposed:Bool = false;
   internal var liveDisplayClock:Float = -1;
-  public var extrusionPlacement:ExtrusionPlacement {
-    get return extensions.getOrCreate(ExtrusionPlacement.SCENE_KEY, () -> ExtrusionPlacement(this));
-  }
-  public var extrusionTargetProvider:Null<(String) -> Null<ExtrusionTarget>> = null;
-  /** A sheet base uses an explicitly chosen stock and development rule. */
-  public final sheetAuthoring = materia.cad.ui.SheetMetalAuthoring();
   /** The face recorded by the last click on the selected part, or null. */
   public var pickedFace:Null<PickedFace> {
     get return selection.pickedFace;
   }
 
   public final objectKinds:ObjectKindRegistry;
+  /** What each domain edits and reads of this scene. The first three are also in `extensions` for their workbenches. */
+  public var cad:SceneCadAdapter {
+    get return cadValue ?? throw "The scene's cad surface is not built yet";
+  }
+  var cadValue:Null<SceneCadAdapter> = null;
+  public var extrusion:SceneExtrusionAdapter {
+    get return extrusionValue ?? throw "The scene's extrusion surface is not built yet";
+  }
+  var extrusionValue:Null<SceneExtrusionAdapter> = null;
+  public var stock:SceneStockAdapter {
+    get return stockValue ?? throw "The scene's stock surface is not built yet";
+  }
+  var stockValue:Null<SceneStockAdapter> = null;
+  public var workers:SceneWorkerAdapter {
+    get return workersValue ?? throw "The scene's workers surface is not built yet";
+  }
+  var workersValue:Null<SceneWorkerAdapter> = null;
+  public var simulated:SceneSimulationAdapter {
+    get return simulatedValue ?? throw "The scene's simulated surface is not built yet";
+  }
+  var simulatedValue:Null<SceneSimulationAdapter> = null;
 
   public function new(?data:Array<SceneObjectData>, ?sharedDocument:EditorDocument,
       ?loadProfilePhases:Map<String, Float>, ?generated:GeneratedMeshes, viewOnly:Bool = false,
@@ -326,9 +240,13 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     document = sharedDocument ?? EditorDocument("scene");
     model = SceneModel();
     presentation = ScenePresentation();
-    sketchController = SketchEditController(() -> refreshSelectionRevision());
-    cadSessions = Map();
     objects = [];
+    cadValue = SceneCadAdapter(this);
+    extrusionValue = SceneExtrusionAdapter(this);
+    stockValue = SceneStockAdapter(this);
+    workersValue = SceneWorkerAdapter(this);
+    simulatedValue = SceneSimulationAdapter(this);
+    SceneSurfaceSlots.register(this);
     EditorSceneRenderBridge.initialize(this, data);
   }
 
@@ -349,12 +267,12 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   }
 
   public function highlightObjects(ids:Null<Array<String>>):Void {
-    highlightedObjects = ids;
+    highlightedObjectsValue = ids;
     markVisualChanged();
   }
 
   public function setDiagnosticHighlights(highlights:Null<Map<String, String>>):Void {
-    diagnosticHighlights = highlights;
+    diagnosticHighlightsValue = highlights;
     markVisualChanged();
   }
 
@@ -373,75 +291,12 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     return EditorSceneRenderBridge.previewGeometry(this, snapshot);
 
   internal function addObjects(data:Array<SceneObjectData>):Void SceneObjectMutations.addObjects(this, data);
-  public function extrusionPlacementRef():ExtrusionPlacement return extrusionPlacement;
-  public function cadModelFor(id:String):Null<CadSessionModelRef> return cadSessions.get(id)?.model;
-  public function externalExtrusionTarget(id:String):Null<ExtrusionTarget> {
-    final provider = extrusionTargetProvider;
-    return provider == null ? null : provider(id);
-  }
-  public function applyExtrusionPoses(updates:Array<ExtrusionPoseUpdate>):Void applyObjectPoses(updates);
-
   // ---- Object creation and worker edits ----
-  public function canCreate():Bool return part == null && objects.length < 10000;
+  public function canCreate():Bool return cad.part == null && objects.length < 10000;
   public function createRectangle():Bool return model.createDefault(this, "rectangle", "rectangle", "Create rectangle");
-  public function createMountingPlate():Bool
-    return model.createDefault(this, "cad-plate", "plate", "Create mounting plate");
-  public function createBracket():Bool return model.createDefault(this, "cad-bracket", "bracket", "Create L bracket");
-  public function createStockSimulation(?jobPath:String):Bool
-    return model.createDefault(this, StockSimulationKind.KIND, "stock", "Create stock simulation",
-      record -> record.jobPath = jobPath);
-  public function createWorker():Bool return model.createDefault(this, HumanWorkerKind.KIND, "worker", "Create worker");
-  public function createCadPart():Bool return model.createDefault(this, "cad-part", "part", "Create CAD part");
-
-  /** Replaces the authored worker payload in one undoable scene edit. */
-  public function setWorkerData(id:String, worker:WorkerObjectData):Bool {
-    final item = requiredObject(id);
-    if (item.kind != HumanWorkerKind.KIND) throw 'Scene object "$id" is not a worker';
-    final after = records();
-    final cost = HumanWorkerKind.applyWorkerData(after, id, worker, item.worker?.asset);
-    return model.replaceRecordsWithUndo(this, "Edit worker", after, id, cost);
-  }
-
-  /** Sets an authored worker's only editable rotation, about the floor normal. */
-  public function setWorkerYaw(id:String, yaw:Float):Bool {
-    final item = requiredObject(id);
-    if (item.kind != HumanWorkerKind.KIND) throw 'Scene object "$id" is not a worker';
-    final after = records();
-    HumanWorkerKind.applyWorkerYaw(after, id, yaw);
-    return model.replaceRecordsWithUndo(this, "Rotate worker", after, id, 256);
-  }
-
-  // ---- Sketch tools (the headless editor of materia.cad.sketch.edit behind the viewport) ----
-  public function createSketch():Bool return CadSketchPicking.createSketch(this);
-  public function beginSketchDraftPointDrag(pointId:String):Bool
-    return CadSketchPicking.beginSketchDraftPointDrag(this, pointId);
-  public function dragSketchDraftPoint(x:Float, y:Float):Bool
-    return CadSketchPicking.dragSketchDraftPoint(this, x, y);
-  public function endSketchDraftPointDrag(keep:Bool):Void CadSketchPicking.endSketchDraftPointDrag(this, keep);
-  public function sketchDraftPointNear(x:Float, y:Float, radius:Float):Null<String>
-    return CadSketchPicking.sketchDraftPointNear(this, x, y, radius);
-
-  // ---- CAD features, imports, extrusions, and CAD edit lifecycle ----
-  @:borrowed public function selectedCadFeature(id:String):Null<Feature>
-    return CadSketchPicking.selectedCadFeature(this, id);
-  public function importStep(path:String, ?supplierId:String):Bool
-    return ExtrusionEditing.importStep(this, path, supplierId);
-  public function importSupplierHardware(path:String, productId:String):Bool
-    return ExtrusionEditing.importSupplierHardware(this, path, productId);
-  public function setExtrusionLength(id:String, value:Float):Void ExtrusionEditing.setExtrusionLength(this, id, value);
-  public function duplicateSelected():Bool return part == null && model.duplicateSelected(this);
+  public function duplicateSelected():Bool return cad.part == null && model.duplicateSelected(this);
   public function deleteSelected():Bool return SceneObjectMutations.deleteSelected(this);
-  public function refreshExtrusionMates():Void if (extrusionPlacement.refresh()) publish();
-  public function setExtrusionSlotDistance(id:String, distance:Float):Void
-    ExtrusionEditing.setExtrusionSlotDistance(this, id, distance);
-  public function detachExtrusion(id:String):Bool return ExtrusionEditing.detachExtrusion(this, id);
-  public function applyCadEdit(id:String, label:String, redo:(CadDocumentSession) -> Void,
-      undo:(CadDocumentSession) -> Void):Bool
-    return CadSketchPicking.applyCadEdit(this, id, label, redo, undo);
-  public function syncCadSession(id:String):Void CadSketchPicking.syncCadSession(this, id);
-  public function advanceCadMeshRefinement():Bool return CadSketchPicking.advanceCadMeshRefinement(this);
   public function partFocusChanged():Void selection.partFocusChanged(this);
-  public function clearSelectedCadFace():Void CadSketchPicking.clearSelectedCadFace(this);
   public function refreshSelectionRevision():Void selection.changed(this);
   internal function markContentChanged():Void contentRevision++;
   internal function bumpRevision():Void {
@@ -469,9 +324,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     SceneObjectMutations.reconcileRecords(this, data, selectFirst);
   internal function replaceObjects(data:Array<SceneObjectData>, selection:String):Void
     SceneReconciler.replace(this, data, selection);
-  internal function remapSelectedCadFace(session:CadDocumentSession, priorFace:Null<Shape>,
-      fingerprint:TopologyFingerprint):Int
-    return CadSketchPicking.remapSelectedCadFace(this, session, priorFace, fingerprint);
   public function setName(id:String, label:String):Void SceneObjectMutations.setName(this, id, label);
   public function items():ReadonlyArray<EditorSceneObject> return objects;
   public function sceneItems():Array<SceneItemView> return [for (o in objects) o];
@@ -483,8 +335,8 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     return SceneObjectMutations.beginAssemblyDrag(this, id, worldPoint);
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
   public function canMoveObject(id:String):Bool
-    return !viewOnly && !id.startsWith("hxon:") && part == null && object(id) != null
-      && !kinematicOccurrences.exists(id) && !extrusionPlacement.isMounted(id);
+    return !viewOnly && !id.startsWith("hxon:") && cad.part == null && object(id) != null
+      && !kinematicOccurrences.exists(id) && !extrusion.extrusionPlacement.isMounted(id);
   public function refreshAssemblyProperties():Void if (assemblyPropertyProvider != null) selection.changed(this);
   public function setAssemblyOccurrenceTransforms(transforms:Array<{
     id:String, x:Float, y:Float, z:Float, rotation:Array<Float>
@@ -536,28 +388,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   public function select(id:String):Bool return selection.select(this, id);
   public function treeSelectionKey():String return selectedFeatureKey ?? selectedId;
   public function selectTreeKey(key:String):Bool return selection.selectTreeKeyWithPart(this, key);
-  public function cadFeatureNames(id:String):Array<String> return CadSketchPicking.cadFeatureNames(this, id);
-  public function cadFeatureCount(id:String):Int return CadSketchPicking.cadFeatureCount(this, id);
-  public function cadFeatureNameAt(id:String, index:Int):String
-    return CadSketchPicking.cadFeatureNameAt(this, id, index);
-  public function canRollBackToStep(sourceId:String):Bool
-    return CadSketchPicking.canRollBackToStep(this, sourceId);
-  public function rollBackToStep(sourceId:String):Bool return CadSketchPicking.rollBackToStep(this, sourceId);
-  public function isHistoryRolledBack(objectId:String):Bool
-    return histories.has(objectId) && histories.session(objectId).document.rollbackIndex >= 0;
-  public function rollHistoryForward(objectId:String):Bool
-    return CadSketchPicking.rollHistoryForward(this, objectId);
-  public function canRollBackToSelectedFeature():Bool
-    return CadSketchPicking.canRollBackToSelectedFeature(this);
-  public function rollBackToSelectedFeature():Bool return CadSketchPicking.rollBackToSelectedFeature(this);
-  public function canRollForward():Bool return CadSketchPicking.canRollForward(this);
-  public function rollForward():Bool return CadSketchPicking.rollForward(this);
-  public function canBeginSelectedSketchEdit():Bool return CadSketchPicking.canBeginSelectedSketchEdit(this);
-  public function beginSelectedSketchEdit():Bool return CadSketchPicking.beginSelectedSketchEdit(this);
-  public function openCadSketch(id:String, session:CadSketchEditSession, plane:Plane):Void
-    CadSketchPicking.openCadSketch(this, id, session, plane);
-  public function cancelSelectedSketchEdit():Bool return CadSketchPicking.cancelSelectedSketchEdit(this);
-  public function applySelectedSketchEdit():Bool return CadSketchPicking.applySelectedSketchEdit(this);
   public function surfaceHitRayWithView(view:SceneView, originX:Float, originY:Float, originZ:Float,
       directionX:Float, directionY:Float, directionZ:Float):Null<Array<Float>>
     return ScenePickingAndSketch.surfaceHitRayWithView(this, view,
@@ -621,8 +451,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   public function setVisible(id:String, visible:Bool):Void SceneObjectMutations.setVisible(this, id, visible);
   public function setDimensions(id:String, width:Float, height:Float, ?depth:Float):Void
     SceneObjectMutations.setDimensions(this, id, width, height, depth);
-  public function setCadParameter(id:String, name:String, value:Float):Void
-    CadFeatureEditing.setCadPlateParameter(this, id, name, value);
   public function setColour(id:String, red:Float, green:Float, blue:Float):Void
     SceneObjectMutations.setColour(this, id, red, green, blue);
   public function setFinish(id:String, finish:Appearance):Void SceneObjectMutations.setFinish(this, id, finish);
@@ -632,11 +460,9 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   internal function publish(?updatedNodes:Array<NodeId>, physicsChanged:Bool = true, ?changes:ChangeSet,
       poseOnly:Bool = false):Void
     EditorSceneRenderBridge.publish(this, updatedNodes, physicsChanged, changes, poseOnly);
-  public function hasWorkerVisual(id:String):Bool return HumanWorkerRenderContributor.hasVisual(this, id);
-  public function setWorkerVisualsVisible(visible:Bool):Void
+  /** Shows or hides the idle runtime visuals of render contributors, such as authored workers. */
+  public function setRuntimeVisualsVisible(visible:Bool):Void
     renderContributors.setRuntimeVisualsVisible(this, visible);
-  public function syncWorkerVisuals():Void syncRenderContributors();
-  @:borrowed public function runtimeContentScene():Scene return scene;
   public function setRuntimeNodeSource(node:NodeId, source:Null<String>):Void
     EditorSceneRenderBridge.setRuntimeNodeSource(this, node, source);
   public function runtimeNodesForSource(source:String):Array<NodeId>
@@ -656,11 +482,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     return item;
   }
 
-  // ---- Runtime geometry and stock simulations ----
-  public function setStockSimulationPosition(id:String, position:Int):Void
-    StockSimulationRenderContributor.setPosition(this, id, position);
-  public function setStockSimulationColouring(id:String, mode:String):Void
-    StockSimulationRenderContributor.setColouring(this, id, mode);
+  // ---- Runtime geometry ----
   public function setRuntimeGeometry(id:String, data:GeometryData):Void
     SceneRuntimeGeometry.setRuntimeGeometry(this, id, data);
   public function setRuntimeGeometries(changed:Map<String, GeometryData>):Void
@@ -678,18 +500,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   // ---- Persistence, diagnostics, CAD session access, and disposal ----
   public function records():Array<SceneObjectData> return model.records();
   public function recordsForSave():Array<SceneObjectData> return model.recordsForSave(this);
-  public function hasUnsavedSketchDraftChanges():Bool {
-    if (part?.hasDraftChanges == true) return true;
-    final present = activeSketchEdit != null;
-    return present != savedSketchDraftPresent
-      || (present && sketchController.sketchDraftRevision != savedSketchDraftRevision);
-  }
-  public function markSaved():Void {
-    savedSketchDraftPresent = activeSketchEdit != null;
-    savedSketchDraftRevision = sketchController.sketchDraftRevision;
-  }
-  public function cadSession(id:String):CadDocumentSession return requireCadSession(id);
-  public function cadCollisionHull(id:String):CollisionHullResult return requireCadSession(id).collisionHull();
   public function objectFlags(id:String):Null<{final dynamicBody:Bool, final collisionEnabled:Bool}> {
     final item = object(id);
     return item == null ? null : {dynamicBody: item.dynamicBody, collisionEnabled: item.collisionEnabled};
@@ -700,7 +510,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     disposed = true;
     renderContributors.disposeAll(this);
     extensions.dispose();
-    histories.clear();
+    cad.histories.clear();
     presentation.disposeCadOverlays(this);
     for (geometry in ownedRuntimeGeometry) geometry.dispose();
     ownedRuntimeGeometry.clear();
@@ -716,8 +526,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
       face.close();
       selection.selectedCadFace = null;
     }
-    for (session in cadSessions) session.close();
-    cadSessions = Map();
+    cad.closeSessions();
     presentation.spatial.dispose();
     presentation.snapshot.dispose();
     bridge.dispose();
@@ -725,8 +534,6 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   internal function isCadKind(kind:String):Bool return objectKinds.find(kind)?.isCad() == true;
   internal function isFaceHoverKind(kind:String):Bool
     return objectKinds.find(kind)?.supportsFaceHover() == true;
-  internal function requireCadSession(id:String):CadDocumentSession
-    return cadSessions.get(id) ?? throw "CAD document session is unavailable for: " + id;
 }
 
 class EditorSceneObject implements SceneItemView implements Observable {

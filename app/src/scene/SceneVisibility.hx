@@ -108,7 +108,7 @@ class SceneVisibility {
     return edit(scene, "Isolate selected", after);
   }
   static function edit(scene:EditorScene, label:String, after:Array<VisibilityState>):Bool {
-    if (scene.part != null) return false;
+    if (scene.cad.part != null) return false;
     final before = snapshot(scene);
     var changed = false;
     for (i in 0...before.length) {

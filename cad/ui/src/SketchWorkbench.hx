@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
@@ -7,7 +8,6 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
 import materia.cad.sketch.edit.SketchConstrainer;
-import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
@@ -49,16 +49,16 @@ class SketchWorkbench {
       panels: [DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid)],
       registerPanels: (_workspace, contents, host) -> {
         contents.push(DockPanelContent.observing("sketch", context -> {
-          final scene = host.sceneSurface;
-          if (!(scene is CadPartSceneSurface)) return Text("Sketch editing is unavailable for this scene.");
+          final scene = CadSceneSurfaces.of(host.sceneSurface);
+          if (scene == null) return Text("Sketch editing is unavailable for this scene.");
           final state = SketchPanelState.of(host);
           return SketchPanel.build(host, scene, SketchCommands.tools(), state.folded, state.revision,
             state.toggle, context);
         }));
       },
         viewportHudLayers: (host, availableWidth) -> {
-      final scene = host.sceneSurface;
-      if (scene is CadPartSceneSurface) {
+      final scene = CadSceneSurfaces.of(host.sceneSurface);
+      if (scene != null) {
         final sketchCorner = SketchPanel.corner(host, scene);
         final sketchStrip = SketchPanel.strip(host, scene, SketchCommands.tools());
         if (sketchCorner != null || sketchStrip != null) {

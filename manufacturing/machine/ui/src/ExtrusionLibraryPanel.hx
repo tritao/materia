@@ -1,5 +1,6 @@
 package materia.machine.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.ui.CatalogBrowser;
 import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
 import app.core.ui.CatalogBrowser.CatalogSource;
@@ -791,5 +792,16 @@ class ExtrusionLibraryPanel {
         canvas.fillTransient(path.build(), Color.rgba(triangle.shade * 0.78, triangle.shade * 0.85, triangle.shade, 1));
       }
     }, style, label, false);
+  }
+}
+
+/** What the extrusion library panel needs of a host. */
+class ExtrusionPanelHosts {
+  public static final KEY = ExtensionKey<ExtrusionPanelHost>("machine.extrusion-panel-host",
+    raw -> raw as? ExtrusionPanelHost);
+
+  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  @:borrowed public static function of(owner:Null<WorkbenchHost>):Null<ExtrusionPanelHost> {
+    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? ExtrusionPanelHost);
   }
 }

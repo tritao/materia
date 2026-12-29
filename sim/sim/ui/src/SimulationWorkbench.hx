@@ -1,5 +1,7 @@
 package materia.sim.ui;
 
+import materia.sim.ui.SensorPanel.SensorPanelHosts;
+import materia.sim.ui.MachineControlPanel.MachineControlHosts;
 import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.Workbench;
@@ -27,8 +29,6 @@ import materia.process.session.SessionMembers;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.sim.ui.MachineCapabilities.MachineControlCapability;
 import materia.sim.ui.MachineCapabilities.MachineGuardCapability;
-import materia.sim.ui.MachineControlPanel.MachineControlHost;
-import materia.sim.ui.SensorPanel.SensorPanelHost;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Simulation workbench: robots, tools, missions, sensors, telemetry, and manual machine axis controls. */
@@ -115,13 +115,15 @@ class SimulationWorkbench {
       registerPanels: (_workspace, contents, host) -> {
         contents.push(DockPanelContent.observing("machine-control", context -> {
           if (serviceOf(host)?.isGeometryPreviewOpen() == true) return machinePreviewLock(host, context);
-          if (!(host is MachineControlHost)) return Text("Machine controls are unavailable for this host.");
-          return resolveMachinePanel(host).build(host, context);
+          final machine = MachineControlHosts.of(host);
+          if (machine == null) return Text("Machine controls are unavailable for this host.");
+          return resolveMachinePanel(host).build(machine, context);
         }));
         contents.push(DockPanelContent.observing("sensors", context -> {
-          if (!(host is SensorPanelHost)) return Text("Sensor editing is unavailable for this host.");
+          final sensors = SensorPanelHosts.of(host);
+          if (sensors == null) return Text("Sensor editing is unavailable for this host.");
           return serviceOf(host)?.isPartDocument() == true ? Text("Sensor editing is available in scene documents.")
-            : sensorPanel.build(host, context);
+            : sensorPanel.build(sensors, context);
         }));
         contents.push(DockPanelContent.observing("telemetry", _ -> {
           final service = serviceOf(host);
@@ -148,11 +150,12 @@ class SimulationWorkbench {
       existingMachineControlPanel(host)?.cancelGesture();
     },
       onFrameUpdate: host -> {
-      if (host is MachineControlHost) {
+      final machine = MachineControlHosts.of(host);
+      if (machine != null) {
         final machineOpen = host.workspace.isOpen("machine-control");
-        if (machineOpen) resolveMachinePanel(host).update(host);
+        if (machineOpen) resolveMachinePanel(host).update(machine);
         else existingMachineControlPanel(host)?.cancelGesture();
-        existingMachineControlPanel(host)?.updateLive(host, machineOpen);
+        existingMachineControlPanel(host)?.updateLive(machine, machineOpen);
       }
       if (host.workspace.isOpen("mission")) {
         final controller = serviceOf(host)?.missionController;

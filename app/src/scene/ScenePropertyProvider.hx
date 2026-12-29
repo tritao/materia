@@ -48,7 +48,7 @@ class ScenePropertyProvider {
           throw "Name requires text";
       }
     }, name));
-    if (!scene.kinematicOccurrences.exists(id) && !scene.extrusionPlacement.isMounted(id)) {
+    if (!scene.kinematicOccurrences.exists(id) && !scene.extrusion.extrusionPlacement.isMounted(id)) {
       for (axis in 0...2) result.push(ScenePropertyFields.positionProperty(scene, id, axis, prefix));
     }
     final partNumber = scene.partNumbers.get(id);

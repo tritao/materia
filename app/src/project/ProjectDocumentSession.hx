@@ -26,8 +26,8 @@ import app.project.ProjectSessionLifecycle.SessionReplacement;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
+import app.workbench.SessionAdapters.SessionSurfaces;
 import materia.bim.ui.ArchitectureSession;
-import materia.bim.ui.BimDocumentOpeners.BimOpenHost;
 import materia.bim.ui.SiteSession;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.CompiledBlueprintCache;
@@ -36,11 +36,6 @@ import materia.cad.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
 import materia.machine.ui.ExtrusionFrameEditing;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
-import materia.machine.ui.ExtrusionFrameEditing.ResizedFramePayload;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionTarget;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
@@ -61,7 +56,6 @@ import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactSheet;
 import materia.project.SceneSourceMap.SceneNavigation;
 import materia.material.MaterialDef;
-import nativekit.scene.GeometryData;
 import materia.project.authoring.ComponentAssembly.AssemblyParameterState;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.presentation.PresentationEdits.AuthoredPresentation;
@@ -70,27 +64,18 @@ import materia.project.scene.ProjectSceneId;
 import materia.project.scene.SceneObjectData;
 import materia.sim.blueprint.ui.BlueprintAssemblyController;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
-import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHost;
-import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneInstall;
-import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintSceneTarget;
 import materia.sim.blueprint.ui.BlueprintScene;
 import materia.sim.blueprint.ui.FamilyDraft;
 import materia.sim.blueprint.ui.ProjectSessionVariants;
-import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributorHost;
-import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
 import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSummary;
-import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
-import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.ui.SensorConfiguration;
-import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
-import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements BimOpenHost implements BlueprintOpenHost implements SessionContributorHost implements ExtrusionFrameSessionSurface implements MachineDocumentSurface implements SimulationProjectHost implements ProjectVariantSessionSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -104,9 +89,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   public var documentOwner:Null<WorkbenchDocumentOwner> {
     get return architecture;
   }
-
-  public function hasScriptOwnership():Bool return scriptOwnership != null;
-  public function designProjectName():Null<String> return designProject?.name;
 
   public private(set) var document:EditorDocument;
   public private(set) var edits:ProjectEditCoordinator;
@@ -213,31 +195,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   internal function setProjectReference(value:Null<String>):Void projectReference = value;
   internal function setProjectVariant(value:Null<String>):Void projectVariant = value;
 
-  public function openProjectPath():Null<String> return designProject?.path;
-
-  @:borrowed public function blueprintCache():CompiledBlueprintCache return sharedBlueprintCache;
-
-  public function installSceneRecords(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>,
-      absolute:Null<String>, viewOnly:Bool = false):Void
-    ProjectSceneInstaller.installSceneRecords(this, records, meshes, absolute, viewOnly);
-
-  public function installEmptyOverlay(absolute:Null<String>):Void
-    ProjectSceneInstaller.installEmptyOverlay(this, absolute);
-
-  public function createBlueprintDocument():EditorDocument return createDocument();
-
-  public function installBlueprintScene(install:BlueprintSceneInstall):BlueprintSceneTarget
-    return ProjectSceneInstaller.installBlueprintScene(this, install);
-
-  public function applyBlueprintAssembly(definition:Null<AssemblyDefinition>, state:Null<AssemblyState>,
-      centers:Null<Map<String, Array<Float>>>, metresPerUnit:Float,
-      physical:Null<AssemblyPhysicalData>):Void
-    ProjectSceneInstaller.applyBlueprintAssembly(this, definition, state, centers, metresPerUnit, physical);
-
-  public function assemblyLocalCenters():Null<Map<String, Array<Float>>> return assemblyLocalCentersByDefinition;
-
   internal function attachOverlayDocuments(specs:Array<{path:String, kind:String}>):Void
-    ProjectSessionVariants.attachOverlayDocuments(this, this, specs);
+    ProjectSessionVariants.attachOverlayDocuments(this, surfaces.contributors, specs);
 
   internal function setPresentationGeometryFingerprint(value:String):Void presentationGeometryFingerprint = value;
   internal function setNavigation(value:Null<Array<SceneNavigation>>):Void navigation = value;
@@ -272,6 +231,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   public function familyDraft():Null<FamilyDraft> return ProjectSessionLifecycle.familyDraft(this);
 
   public final plugins:EditorPluginBundle;
+  /** What each domain reads and edits of this session. */
+  public final surfaces:SessionSurfaces;
   final standardWorkbenches:WorkbenchRegistry;
   public final objectKinds:ObjectKindRegistry;
 
@@ -283,6 +244,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     edits = ProjectEditCoordinator(document);
     scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins, objectKinds:);
     sensors = SensorConfiguration(null, document);
+    surfaces = SessionSurfaces(this);
+    surfaces.register();
   }
 
   /** Source name before applying the document's explicit label override. */
@@ -305,12 +268,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
 
   /** The open document's workbenches. A building brings its own, so opening one changes the registry. */
   public function workbenches():WorkbenchRegistry return architecture?.workbenches ?? standardWorkbenches;
-
-  // ---- Headless simulation host ----
-  public function simulationScene():SimulationSceneHost return scene;
-  public function assemblyStateAt(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState
-    return ProjectAssemblyController.assemblyStateAt(this, definition, record);
-  public function sessionProviders() return WorkbenchSessionProviders.collect(workbenches());
 
   public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext
     return ProjectSessionLifecycle.workbenchContext(this, files);
@@ -373,7 +330,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
 
   /** Re-discover project `.part.hxon` files and retry unresolved packages in the active blueprint assembly. */
   public function retryBlueprintRegistry():Result<EvaluatedAssembly, String>
-    return BlueprintAssemblyController.retryBlueprintRegistry(this);
+    return BlueprintAssemblyController.retryBlueprintRegistry(this.surfaces.blueprint);
 
   /** Dismiss any pending external-file-change notice without overwriting unsaved edits. */
   public function dismissExternalChangeNotice():Void externalChangeNotice = null;
@@ -482,10 +439,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
 
   public static function projectFile(absolute:String, reference:String):String
     return ScenePaths.referenced(absolute, reference);
-
-  /** The source CAD frame, before generated preview centring, in millimetres. */
-  public function extrusionTarget(sceneId:String):Null<ExtrusionTarget>
-    return ExtrusionFrameEditing.extrusionTarget(this, sceneId);
 
   internal function configureAssembly(target:EditorScene, definition:Null<AssemblyDefinition>):Void
     ProjectAssemblyController.configureAssembly(this, target, definition);
@@ -612,9 +565,9 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     scriptOwnership = replacement.ownership;
     projectReference = null;
     projectVariant = null;
-    setAttachedRecords([]);
+    surfaces.contributors.setAttachedRecords([]);
     scene.sourceMap = null;
-    scene.histories.clear();
+    scene.cad.histories.clear();
     navigation = null;
     presentation = null;
     generatedPresentation = null;
@@ -639,28 +592,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     generation++;
   }
 
-  public var extrusionSceneSurface:ExtrusionSceneSurface {
-    get return scene;
-  }
-
-  public function extrusionAssemblyRuntime():Null<AssemblyState> return assemblyRuntime;
-
-  public function extrusionFrameResizeContext():ExtrusionFrameResizeContext
-    return ProjectSceneInstaller.extrusionFrameResizeContext(this);
-
-  public function retainFrameRecipe(recipe:materia.cad.parametric.Document):Void {
-    if (!retainedFrameRecipes.contains(recipe)) retainedFrameRecipes.push(recipe);
-  }
-
-  public function applyResizedFrame(payload:ResizedFramePayload):Void
-    ProjectSceneInstaller.applyResizedFrame(this, payload);
-
-  public function refreshRecipeSceneForEdit():Void ProjectPersistence.refreshRecipeScene(this);
-
-  /** Edit a generated part and rebuild its geometry within the project history. */
-  public function applyRecipeEdit(label:String, change:() -> Void):Bool
-    return ExtrusionFrameEditing.applyRecipeEdit(this, label, change);
-
   function applyAssemblyStateRecord(stateRecord:AssemblyStateRecord):Void
     ProjectAssemblyController.applyAssemblyStateRecord(this, stateRecord);
 
@@ -682,8 +613,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     fileWatcher = null;
     activeWatcher?.dispose();
     extensions.dispose();
-    setAttachedRecords([]);
-    scene.part?.close();
+    surfaces.contributors.setAttachedRecords([]);
+    scene.cad.part?.close();
     ProjectSessionLifecycle.resetBlueprintResources(this);
     sharedBlueprintCache.dispose();
     ExtrusionFrameEditing.releaseFrameRecipes(retainedFrameRecipes, recipeDocument);

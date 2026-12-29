@@ -225,7 +225,7 @@ class ToolProcessRuntimeTests {
       document.dispose();
     }
     document.openGeneratedProject(scene(mounted), "");
-    check(application.rebuild(document.sensors, document.scene, document),
+    check(application.rebuild(document.sensors, document.scene, document.surfaces.simulation),
       'Mounted $mounted startup on backend $backend: ${application.error}');
     final physical = application.simulation;
     final space = application.space;

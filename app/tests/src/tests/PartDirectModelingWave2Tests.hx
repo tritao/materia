@@ -18,11 +18,11 @@ import materia.cad.ui.PartThreadDraft;
 @:access(materia.cad.ui.PartHandles) @:access(app.scene.EditorScene)
 class PartDirectModelingWave2Tests {
   static function editorScene(part:HxonPartProject):app.scene.EditorScene
-    return part.scene as? app.scene.EditorScene ?? throw Exception("Expected EditorScene");
+    return (part.scene as? app.workbench.SceneCadAdapter)?.scene ?? throw Exception("Expected EditorScene");
 
   static function openPart(source:String, owner:EditorDocument):HxonPartProject
     return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.scene.EditorScene([item], doc, null,
-      GeneratedMeshes(meshes))).part;
+      GeneratedMeshes(meshes)).cad).part;
 
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw "PartDirectModelingWave2Tests failed: " + message;
@@ -112,7 +112,7 @@ class PartDirectModelingWave2Tests {
     final part = openPart(source, owner);
     defer part.close();
     final scene = editorScene(part);
-    final handles = PartHandles(part, scene);
+    final handles = PartHandles(part, scene.cad);
     defer handles.dispose();
 
     final origVol = (part.current.partDocument ?? throw Exception("Missing doc")).result().volume();
@@ -125,14 +125,14 @@ class PartDirectModelingWave2Tests {
     scene.select(part.objectId);
     scene.selection.pickedFace = PickedFace(topFaceIdx, [0.0, 0.0, 10.0], "b1.top");
 
-    final faceCtx = PartContextPopover.describe(scene);
+    final faceCtx = PartContextPopover.describe(scene.cad);
     check(faceCtx != null && faceCtx.actions.exists(a -> a.id == "split" && a.label == "Split body")
       && faceCtx.actions.exists(a -> a.id == "sketch-on-face")
       && faceCtx.actions.exists(a -> a.id == "hole"),
       "Planar face popover exposes Split body alongside Sketch on face and Hole");
 
     // 2. Execute Split body -> opens live PartSplitDraft + PartHandles offset/flip handle.
-    check(PartContextPopover.execute(scene, "split") && part.splitDraft != null,
+    check(PartContextPopover.execute(scene.cad, "split") && part.splitDraft != null,
       "Executing split action opens live PartSplitDraft");
     final specs = handles.activeHandles();
     check(specs.length == 1 && specs[0].id.startsWith("split:offset:") && specs[0].canFlip,
@@ -186,11 +186,11 @@ class PartDirectModelingWave2Tests {
     scene.selection.pickedFace = null;
     scene.selection.selectedCadEdgeIndex = -1;
     check(part.selectDatumPlane("dp1"), "Selects datum plane dp1");
-    final dpCtx = PartContextPopover.describe(scene);
+    final dpCtx = PartContextPopover.describe(scene.cad);
     check(dpCtx != null && dpCtx.actions.exists(a -> a.id == "sketch-on-plane" && a.primary)
       && dpCtx.actions.exists(a -> a.id == "split"),
       "Datum plane popover offers Sketch on plane (primary) and Split body");
-    check(PartContextPopover.execute(scene, "split") && part.splitDraft != null,
+    check(PartContextPopover.execute(scene.cad, "split") && part.splitDraft != null,
       "Executing Split body on datum plane opens live PartSplitDraft");
     check(part.splitDraft?.planeRef == "dp1", "Datum split draft references dp1");
     switch part.applyFeature() {
@@ -212,7 +212,7 @@ class PartDirectModelingWave2Tests {
     final part = openPart(source, owner);
     defer part.close();
     final scene = editorScene(part);
-    final handles = PartHandles(part, scene);
+    final handles = PartHandles(part, scene.cad);
     defer handles.dispose();
 
     final topFaceIdx = findFace((part.current.partDocument ?? throw Exception("Missing doc")).result(),
@@ -221,7 +221,7 @@ class PartDirectModelingWave2Tests {
     scene.select(part.objectId);
     scene.selection.pickedFace = PickedFace(topFaceIdx, [0.0, 0.0, 6.0], "b1.top");
 
-    check(PartContextPopover.execute(scene, "hole") && part.featureDraft?.hole != null,
+    check(PartContextPopover.execute(scene.cad, "hole") && part.featureDraft?.hole != null,
       "Popover Hole action opens live PartHoleDraft");
     final hole = part.featureDraft?.hole ?? throw Exception("Missing PartHoleDraft");
 
@@ -291,7 +291,7 @@ class PartDirectModelingWave2Tests {
     final part = openPart(source, owner);
     defer part.close();
     final scene = editorScene(part);
-    final handles = PartHandles(part, scene);
+    final handles = PartHandles(part, scene.cad);
     defer handles.dispose();
 
     final shape = (part.current.partDocument ?? throw Exception("Missing doc")).result();
@@ -308,13 +308,13 @@ class PartDirectModelingWave2Tests {
     check(cylInfo != null && !cylInfo.isInternal, "Detected external cylindrical shaft");
     near(cylInfo?.diameterMm ?? 0.0, 8.0, "Shaft diameter is 8mm", 0.01);
 
-    final cylCtx = PartContextPopover.describe(scene);
+    final cylCtx = PartContextPopover.describe(scene.cad);
     check(cylCtx != null && cylCtx.actions.exists(a -> a.id == "thread" && a.primary && a.label == "Thread M8×1.25")
       && cylCtx.actions.exists(a -> a.id == "coaxial-hole"),
       'Cylindrical face popover exposes primary "Thread M8×1.25" and "Coaxial Hole"');
 
     // 2. Execute Thread -> opens live PartThreadDraft auto-populated with M8x1.25 external!
-    check(PartContextPopover.execute(scene, "thread") && part.threadDraft != null,
+    check(PartContextPopover.execute(scene.cad, "thread") && part.threadDraft != null,
       "Popover Thread action opens live PartThreadDraft");
     final td = part.threadDraft ?? throw Exception("Missing PartThreadDraft");
     near(td.diameterMm(), 8.0, "Auto-inferred diameter 8mm", 0.01);
@@ -359,7 +359,7 @@ class PartDirectModelingWave2Tests {
     shaftScene.select(shaftPart.objectId);
     shaftScene.selection.pickedFace = PickedFace(shaftCylIdx, [4.0, 0.0, 8.0], "b1.side");
 
-    check(PartContextPopover.execute(shaftScene, "coaxial-hole") && shaftPart.featureDraft?.hole != null,
+    check(PartContextPopover.execute(shaftScene.cad, "coaxial-hole") && shaftPart.featureDraft?.hole != null,
       "Popover Coaxial Hole opens live PartHoleDraft on cylinder end face");
     final coaxHole = shaftPart.featureDraft?.hole ?? throw Exception("Missing coaxial hole draft");
     near(materia.cad.sketch.edit.DimensionInput.parse(coaxHole.field("x")?.text ?? "99",
@@ -380,10 +380,10 @@ class PartDirectModelingWave2Tests {
     shaftScene.selection.pickedFace = PickedFace(boreFaceIdx, [0.0, 0.0, 0.0]);
     final boreInfo = shaftPart.pickedCylinderInfo();
     check(boreInfo != null && boreInfo.isInternal, "Internal bore normal orientation detected as isInternal = true");
-    final boreCtx = PartContextPopover.describe(shaftScene);
+    final boreCtx = PartContextPopover.describe(shaftScene.cad);
     check(boreCtx != null && boreCtx.actions.exists(a -> a.id == "thread" && a.primary),
       "Internal bore face popover offers primary Thread action");
-    check(PartContextPopover.execute(shaftScene, "thread") && shaftPart.threadDraft?.side == "internal",
+    check(PartContextPopover.execute(shaftScene.cad, "thread") && shaftPart.threadDraft?.side == "internal",
       "Thread draft on internal bore auto-selects side = internal");
     shaftPart.cancelFeature();
   }
@@ -393,7 +393,7 @@ class PartDirectModelingWave2Tests {
     final part = openPart(rectSketchSource(), owner);
     defer part.close();
     final scene = editorScene(part);
-    final handles = PartHandles(part, scene);
+    final handles = PartHandles(part, scene.cad);
     defer handles.dispose();
 
     switch part.addSheetBase(2.0, "steel.mild", 0.4) {
@@ -415,14 +415,14 @@ class PartDirectModelingWave2Tests {
     scene.selection.selectedCadEdgeIndex = edgeIdx;
 
     // 1. Verify PartContextPopover offers "+ Sheet Flange" as primary action on sheet-metal edge!
-    final edgeCtx = PartContextPopover.describe(scene);
+    final edgeCtx = PartContextPopover.describe(scene.cad);
     check(edgeCtx != null && edgeCtx.actions.length >= 3
       && edgeCtx.actions[0].id == "sheet-flange" && edgeCtx.actions[0].primary
       && edgeCtx.actions[0].label == "+ Sheet Flange",
       "Sheet-metal edge popover offers primary + Sheet Flange action");
 
     // 2. Execute + Sheet Flange -> opens live SheetFlangeDraft + length & bend angle PartHandles!
-    check(PartContextPopover.execute(scene, "sheet-flange") && part.sheetFlangeDraft != null,
+    check(PartContextPopover.execute(scene.cad, "sheet-flange") && part.sheetFlangeDraft != null,
       "Popover + Sheet Flange opens live SheetFlangeDraft");
     final specs = handles.activeHandles();
     final lenHandle = specs.find(h -> h.id.startsWith("sheetFlange:length:"));
@@ -471,14 +471,14 @@ class PartDirectModelingWave2Tests {
     final part = openPart(source, owner);
     defer part.close();
     final scene = editorScene(part);
-    final handles = PartHandles(part, scene);
+    final handles = PartHandles(part, scene.cad);
     defer handles.dispose();
 
     final topFaceIdx = findFace((part.current.partDocument ?? throw Exception("Missing doc")).result(),
       f -> f.surfaceKind() == CadKit.SurfaceKind.Plane && f.faceNormal().get_z() > 0.99);
     scene.select(part.objectId);
     scene.selection.pickedFace = PickedFace(topFaceIdx, [0.0, 0.0, 10.0], "b1.top");
-    check(PartContextPopover.execute(scene, "split"), "Opens split draft for pointer drag");
+    check(PartContextPopover.execute(scene.cad, "split"), "Opens split draft for pointer drag");
 
     final camera = PerspectiveCamera();
     camera.setAngle(-Math.PI / 4, 0.6);

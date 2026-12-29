@@ -67,8 +67,8 @@ class ProjectDocumentLoader {
     final owner = ProjectDocumentSession.createDocument();
     final opened = HxonPartProject.openWith(source, owner,
       (item, doc, meshes) -> EditorScene([item], doc, null, GeneratedMeshes(meshes), plugins: session.plugins,
-      objectKinds: session.objectKinds));
-    try session.replace(opened.scene, SensorConfiguration(null, owner, true), absolute, null, owner)
+      objectKinds: session.objectKinds).cad);
+    try session.replace(opened.scene.scene, SensorConfiguration(null, owner, true), absolute, null, owner)
     catch (failure:Exception) {
       opened.part.close();
       throw failure;
@@ -153,7 +153,8 @@ class ProjectDocumentLoader {
         failure.message;
       };
       if (beforeError != null) return Err(beforeError);
-      if (ProjectSessionVariants.resolveAndAttachOverlays(session, session, attachmentSpecs) is Err(err)) {
+      if (ProjectSessionVariants.resolveAndAttachOverlays(session, session.surfaces.contributors,
+        attachmentSpecs) is Err(err)) {
         return Err(err);
       }
       session.setProjectVariant(targetVariantId);

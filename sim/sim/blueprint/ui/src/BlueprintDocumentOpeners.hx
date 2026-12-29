@@ -1,5 +1,6 @@
 package materia.sim.blueprint.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
 import app.core.project.HxonDocumentOpener;
@@ -49,7 +50,11 @@ typedef BlueprintSceneInstall = {
  * Narrow session surface implemented by `ProjectDocumentSession` for opening blueprint assemblies
  * and extension document kinds without coupling `materia.sim.blueprint.ui` to `app`.
  */
-interface BlueprintOpenHost extends DocumentSessionSurface {
+interface BlueprintOpenHost {
+  /** The document this opens into. */
+  public var session:DocumentSessionSurface {
+    get;
+  }
   @:borrowed public function blueprintCache():CompiledBlueprintCache;
   public function openProjectPath():Null<String>;
   public function installEmptyOverlay(absolute:Null<String>):Void;
@@ -149,15 +154,15 @@ private class DocumentKindOpenerAdapter implements HxonDocumentOpener {
         throw Exception('Could not open ${contribution.kind()} document: $reason');
       case Ok(_):
     }
-    if (!(context.session is BlueprintOpenHost)) {
+    final host = BlueprintOpenHosts.of(context.session);
+    if (host == null) {
       throw Exception("Session does not support extension overlay documents");
     }
-    final host:BlueprintOpenHost = context.session;
     // When opened inside a design project, open the project's root design and attach this overlay.
     if (context.owner != null && context.absolute != null) {
       final rootLocation = context.owner.rootLocation();
       if (rootLocation != null && rootLocation != context.absolute) {
-        context.owner.openRoot(host);
+        context.owner.openRoot(host.session);
         _ = host.attachOverlay(context.absolute, contribution.kind(), context.source);
         return;
       }
@@ -180,10 +185,21 @@ private class BlueprintAssemblyDocumentOpener implements HxonDocumentOpener {
       throw Exception("This is not an ADR-006 blueprint assembly. The older recipe and structural assembly formats "
         + "are retired.");
     }
-    if (!(context.session is BlueprintOpenHost)) {
+    final host = BlueprintOpenHosts.of(context.session);
+    if (host == null) {
       throw Exception("Session does not support blueprint assembly documents");
     }
-    BlueprintAssemblyController.openBlueprintAssembly(context.session, context.absolute, context.source,
+    BlueprintAssemblyController.openBlueprintAssembly(host, context.absolute, context.source,
       context.owner?.projectPath());
+  }
+}
+
+/** The blueprint opening surface of a session. */
+class BlueprintOpenHosts {
+  public static final KEY = ExtensionKey<BlueprintOpenHost>("blueprint.open-host", raw -> raw as? BlueprintOpenHost);
+
+  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  @:borrowed public static function of(owner:Null<DocumentSessionSurface>):Null<BlueprintOpenHost> {
+    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? BlueprintOpenHost);
   }
 }

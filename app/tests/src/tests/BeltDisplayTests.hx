@@ -19,7 +19,7 @@ class BeltDisplayTests {
       simulation.dispose();
       project.dispose();
     }
-    check(simulation.rebuild(project.sensors, project.scene, project),
+    check(simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation),
       "gantry simulation builds: " + simulation.error);
     simulation.capturePresentationSnapshot();
     final initial = simulation.beltDisplayUpdates();

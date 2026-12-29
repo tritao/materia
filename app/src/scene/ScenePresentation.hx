@@ -185,7 +185,7 @@ class ScenePresentation {
   /** Common face-hover geometry boundary for live CAD and serialized preview objects. */
   function faceHoverGeometry(owner:EditorScene, id:String, item:EditorSceneObject, faceIndex:Int):Null<GeometryData> {
     if (owner.isCadKind(item.kind)) {
-      final session = owner.cadSessions.get(id);
+      final session = owner.cad.cadSessions.get(id);
       if (session == null) return null;
       final output = session.document.outputFeatureOrNull();
       final currentShape = output?.currentShape();
@@ -295,7 +295,7 @@ class ScenePresentation {
     }
     for (selected in owner.objects) {
       if (!selectedKeys.exists(selected.id)) continue;
-      if (owner.part?.focusedStep != null || owner.partEdgeSegments != null) continue;
+      if (owner.cad.part?.focusedStep != null || owner.partEdgeSegments != null) continue;
       final customHighlight = owner.renderContributors.highlightNodesFor(owner, selected.id);
       final selectedMaterial = selectionMaterial;
       if (customHighlight == null) {
@@ -443,7 +443,7 @@ private class EditorCosmeticThreadHost implements CosmeticThreadHost {
     for (item in owner.items()) {
       var source:Null<GeometryData> = null;
       if (owner.isCadKind(item.kind)) {
-        final session = owner.cadSessions.get(item.id);
+        final session = owner.cad.cadSessions.get(item.id);
         if (session != null) source = session.geometry();
       } else if (item.kind == "cad-preview" && item.meshSnapshot != null) {
         source = owner.previewGeometry(item.meshSnapshot);
@@ -486,7 +486,7 @@ private class EditorSourceFaceHost implements SourceFaceHost {
 
   public function targets():Array<SourceFaceTarget> {
     final selected = owner.sourceSelection;
-    final project = owner.part;
+    final project = owner.cad.part;
     final result:Array<SourceFaceTarget> = [];
     if (project != null) {
       final focus = project.focusedStep;

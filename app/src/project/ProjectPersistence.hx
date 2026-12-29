@@ -67,7 +67,7 @@ class ProjectPersistence {
   public static function liveState(session:ProjectDocumentSession):String {
     final editing = session.architecture;
     final openSite = session.site;
-    final part = session.scene.part;
+    final part = session.scene.cad.part;
     final blueprint = session.blueprintAssembly;
     final source = if (editing != null) editing.accepted else if (openSite != null) openSite.source
       else if (part != null) part.current.source else blueprint?.source;
@@ -188,7 +188,7 @@ class ProjectPersistence {
     final destination = file ?? session.path;
     if (destination == null) throw "Choose a filename for this scene";
     final absolute = ScenePaths.checked(destination);
-    final part = session.scene.part;
+    final part = session.scene.cad.part;
     if (part != null) {
       if (!absolute.endsWith(".part.hxon")) throw "Save a part with the .part.hxon extension";
       if (part.recovering)
@@ -199,7 +199,7 @@ class ProjectPersistence {
       writeDesign(session, absolute, part.current.source);
       session.setPath(absolute);
       session.document.markSaved();
-      session.scene.markSaved();
+      session.scene.cad.markSaved();
       return;
     }
     final blueprint = session.blueprintAssembly;
@@ -212,7 +212,7 @@ class ProjectPersistence {
       blueprint.markSaved(absolute);
       session.setPath(absolute);
       session.document.markSaved();
-      session.scene.markSaved();
+      session.scene.cad.markSaved();
       return;
     }
     final editing = session.architecture;
@@ -226,7 +226,7 @@ class ProjectPersistence {
       writeDesign(session, absolute, editing.accepted);
       session.setPath(absolute);
       session.document.markSaved();
-      session.scene.markSaved();
+      session.scene.cad.markSaved();
       return;
     }
     final openSite = session.site;
@@ -238,7 +238,7 @@ class ProjectPersistence {
       writeDesign(session, absolute, openSite.source);
       session.setPath(absolute);
       session.document.markSaved();
-      session.scene.markSaved();
+      session.scene.cad.markSaved();
       return;
     }
     if (absolute.endsWith(".hxon")) throw "A scene cannot overwrite an HXON document";
@@ -256,7 +256,7 @@ class ProjectPersistence {
     // Do not move the savepoint or change the document path until publication succeeds.
     session.setPath(absolute);
     session.document.markSaved();
-    session.scene.markSaved();
+    session.scene.cad.markSaved();
     session.scriptOwnership?.markSaved();
   }
 
@@ -271,7 +271,7 @@ class ProjectPersistence {
   public static function saveAsResolved(session:ProjectDocumentSession, file:String):Void {
     final absolute = ScenePaths.checked(file);
     DesignFiles.checkResolvedDestination(session.variant, absolute);
-    final part = session.scene.part;
+    final part = session.scene.cad.part;
     if (part != null) {
       if (!absolute.endsWith(".part.hxon")) throw "Save a part with the .part.hxon extension";
       if (part.recovering)

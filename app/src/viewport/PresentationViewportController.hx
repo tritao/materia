@@ -63,7 +63,7 @@ class PresentationViewportController {
       }
       viewport.setSimulationOverlays(app.simulationOverlaysVisible);
       final inspectedSensor = EditorWorkspaceLayout.panelVisible(app.workspace.root, "sensors")
-        ? app.sensors.selected() : null;
+        ? app.session.sensors.selected() : null;
       final annotationSettings = app.preferences.store;
       viewport.setAnnotations(ViewportAnnotations({
         enabled: app.simulationOverlaysVisible,
@@ -71,15 +71,15 @@ class PresentationViewportController {
         readings: annotationSettings.getBool(AppSettings.SENSOR_READINGS),
         links: annotationSettings.getBool(AppSettings.LINK_FRAMES),
         throughGeometry: annotationSettings.getBool(AppSettings.ANNOTATIONS_THROUGH_GEOMETRY),
-        robotId: inspectedSensor == null ? null : app.sensors.robotId,
+        robotId: inspectedSensor == null ? null : app.session.sensors.robotId,
         sensorId: inspectedSensor?.id,
         collisions: annotationSettings.getBool(AppSettings.COLLISION_DETAILS)
       }));
       if (viewport.annotationsRequested()) {
-        final previewKey = app.session.generation + ":" + app.sensors.document.revision + ":"
+        final previewKey = app.session.generation + ":" + app.session.sensors.document.revision + ":"
           + app.scene.visualRevision;
         if (sim.annotationPreviewKey != previewKey) {
-          sim.annotationPreview = ViewportRobotAnnotations.authored(app.sensors, app.session.liveAssemblyState,
+          sim.annotationPreview = ViewportRobotAnnotations.authored(app.session.sensors, app.session.liveAssemblyState,
             app.session.assemblyUnitMetres());
           sim.annotationPreviewKey = previewKey;
         }
@@ -126,12 +126,12 @@ class PresentationViewportController {
     }
     var entries:Array<SceneCollisionEntry>;
     final frame = app.simulation.isActive() || sim.kinematicPreview != null ? sim.activeFramePresentation : null;
-    try entries = frame == null ? collision.query(app.scene, app.session,
+    try entries = frame == null ? collision.query(app.scene.simulated, app.session.surfaces.simulation,
       app.collisionNearMillimetres / 1000.0,
       SceneCollision.EDITING_CONTACT, {
         projectGeneration: app.session.generation
-      }) : collision.query(app.scene,
-      app.session,
+      }) : collision.query(app.scene.simulated,
+      app.session.surfaces.simulation,
       app.collisionNearMillimetres / 1000.0,
       SceneCollision.SIMULATION_CONTACT, {
         poses: frame.environment,
@@ -190,7 +190,7 @@ class PresentationViewportController {
     for (layer in app.session.workbenches().collectViewportOverlays(wbContext)) {
       activeViewport.overlayLayers.add(layer);
     }
-    final part = app.scene.part;
+    final part = app.scene.cad.part;
     if (part != null && part.previewScheduler == null) part.previewScheduler = activeViewport.host.scheduler;
     if (activeViewport.parameters == null) {
       final handles = app.session.workbenches().collectViewportHandles(wbContext);

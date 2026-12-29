@@ -43,7 +43,7 @@ typedef AssemblyRuntimeOptions = {
 class ProjectAssemblyController {
   public static function configureAssembly(session:ProjectDocumentSession, target:EditorScene,
       definition:Null<AssemblyDefinition>):Void {
-    target.extrusionTargetProvider = session.extrusionTarget;
+    target.extrusion.extrusionTargetProvider = session.surfaces.extrusionFrame.extrusionTarget;
     if (definition == null) return;
     final ids:Array<String> = [];
     for (occurrence in definition.occurrences) ids.push(session.assemblySceneId(occurrence.id));
@@ -84,22 +84,22 @@ class ProjectAssemblyController {
     }
     session.setProjectAssemblyState(state.record());
     session.initialAssemblyState = state.record();
-    session.scene.refreshExtrusionMates();
+    session.scene.extrusion.refreshExtrusionMates();
   }
 
   public static function assemblyPropertiesForOccurrence(session:ProjectDocumentSession,
       sceneId:String):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    final wholeFrame = session.extrusionFrameSettings();
+    final wholeFrame = session.surfaces.extrusionFrame.extrusionFrameSettings();
     final recipe = session.recipeDocument;
     final occurrenceId = session.assemblyOccurrenceId(sceneId);
-    if (wholeFrame != null) result = ExtrusionFrameEditing.properties(session);
+    if (wholeFrame != null) result = ExtrusionFrameEditing.properties(session.surfaces.extrusionFrame);
     else if (recipe != null && occurrenceId != null) {
       for (element in recipe.allElements()) {
         final identity = element.property("machinekit.occurrence");
         if (!(element is InstanceElement) || identity == null || identity.value != occurrenceId) continue;
         result = result.concat(BimInspectorDescriptors.forInstanceInputs(element,
-          (label, change, _) -> session.applyRecipeEdit(label, change)));
+          (label, change, _) -> session.surfaces.extrusionFrame.applyRecipeEdit(label, change)));
         break;
       }
     }

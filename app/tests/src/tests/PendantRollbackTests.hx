@@ -47,7 +47,7 @@ import nativekit.scene.GeometryData;
     {
       defer session.dispose();
       final plate = "project:case/plate";
-      check(scene.histories.has(plate) && scene.histories.has("project:case/shell"),
+      check(scene.cad.histories.has(plate) && scene.cad.histories.has("project:case/shell"),
         "Parts carry their recorded histories");
       var base:Null<SceneSourceFeature> = null;
       var later:Null<SceneSourceFeature> = null;
@@ -62,15 +62,15 @@ import nativekit.scene.GeometryData;
       final laterLabel = later.label;
       final laterFaces = later.faces.length;
       final baseFaces = base.faces.length;
-      check(laterFaces > 0 && !scene.isHistoryRolledBack(plate), "The whole plate is shown at first");
-      check(scene.canRollBackToStep(baseId), "The base step can be rolled back to");
-      final full = scene.histories.session(plate).geometry();
+      check(laterFaces > 0 && !scene.cad.isHistoryRolledBack(plate), "The whole plate is shown at first");
+      check(scene.cad.canRollBackToStep(baseId), "The base step can be rolled back to");
+      final full = scene.cad.histories.session(plate).geometry();
       final fullVertices = full.vertexCount();
       final fullZ = zRange(full);
 
-      check(scene.rollBackToStep(baseId), "Rolling back to a step succeeds");
-      check(scene.isHistoryRolledBack(plate), "The part reports being rolled back");
-      final rolled = scene.histories.session(plate).geometry();
+      check(scene.cad.rollBackToStep(baseId), "Rolling back to a step succeeds");
+      check(scene.cad.isHistoryRolledBack(plate), "The part reports being rolled back");
+      final rolled = scene.cad.histories.session(plate).geometry();
       check(rolled.vertexCount() < fullVertices, "The shown geometry is the smaller, earlier shape");
       final scale = generated.metresPerUnit;
       final rolledZ = zRange(rolled);
@@ -81,7 +81,7 @@ import nativekit.scene.GeometryData;
       final rolledBase = step(map, baseId);
       check(rolledLater.label.startsWith("Rolled back · ") && rolledLater.faces.length == 0,
         "Later steps are marked and own no faces");
-      final shown = scene.histories.session(plate).copyPublishedShape();
+      final shown = scene.cad.histories.session(plate).copyPublishedShape();
       final shownFaces = shown.subshapeCount(CadKit.ShapeKind.Face);
       shown.close();
       check(rolledBase.faces.length == shownFaces,
@@ -90,15 +90,15 @@ import nativekit.scene.GeometryData;
       scene.prepareFrame();
       check(scene.presentation.sourceFaces.active.length == shownFaces,
         "Selecting the base step lights the shown shape's faces");
-      check(!scene.canRollBackToStep(baseId) && scene.isHistoryRolledBack(plate),
+      check(!scene.cad.canRollBackToStep(baseId) && scene.cad.isHistoryRolledBack(plate),
         "Rolling to the shown step again is not offered");
 
-      check(scene.rollHistoryForward(plate), "Rolling forward succeeds");
-      check(!scene.isHistoryRolledBack(plate), "The marker is cleared");
+      check(scene.cad.rollHistoryForward(plate), "Rolling forward succeeds");
+      check(!scene.cad.isHistoryRolledBack(plate), "The marker is cleared");
       final restoredLater = step(map, laterId);
       check(restoredLater.label == laterLabel && restoredLater.faces.length == laterFaces, "Later steps are restored");
       check(step(map, baseId).faces.length == baseFaces, "The base step's faces are restored");
-      final forward = zRange(scene.histories.session(plate).geometry());
+      final forward = zRange(scene.cad.histories.session(plate).geometry());
       check(Math.abs(forward.low - fullZ.low) < 1e-6 && Math.abs(forward.high - fullZ.high) < 1e-6,
         "The full plate is shown again");
     }

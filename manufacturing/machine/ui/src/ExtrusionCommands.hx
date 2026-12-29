@@ -5,11 +5,13 @@ import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import materia.machine.extrusion.ExtrusionAccessory;
 import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
+import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 
 /** Extrusion library, mounting, frame-editing, and Motedis catalog commands owned by `materia.machine.ui`. */
 class ExtrusionCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
-    if (host is ExtrusionPanelHost) registerOnHost(commands, host);
+    final panel = ExtrusionPanelHosts.of(host);
+    if (panel != null) registerOnHost(commands, panel);
   }
 
   static function showCatalog(host:ExtrusionPanelHost, source:String):Void {

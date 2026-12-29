@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.editor.viewport.ViewportInputHandler;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHost;
@@ -201,7 +202,7 @@ class SketchViewportInputHandler implements ViewportInputHandler {
   }
 
   static function sketchScene(host:ViewportInputHost):Null<CadFeatureSceneSurface>
-    return host.sceneSurface() as? CadFeatureSceneSurface;
+    return CadSceneSurfaces.of(host.sceneSurface()) as? CadFeatureSceneSurface;
 
   static function stateOf(host:ViewportInputHost):SketchViewportState
     return host.extensions.getOrCreate(STATE_KEY, () -> SketchViewportState());

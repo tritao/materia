@@ -210,3 +210,14 @@ class ExtrusionPlacement {
     return true;
   }
 }
+
+/** The extrusion surface of a scene. */
+class ExtrusionSceneSurfaces {
+  public static final KEY = ExtensionKey<ExtrusionSceneSurface>("machine.extrusion-scene",
+    raw -> raw as? ExtrusionSceneSurface);
+
+  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  @:borrowed public static function of(owner:Null<SceneSurface>):Null<ExtrusionSceneSurface> {
+    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? ExtrusionSceneSurface);
+  }
+}

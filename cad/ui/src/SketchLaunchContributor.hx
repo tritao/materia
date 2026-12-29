@@ -1,8 +1,8 @@
 package materia.cad.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.ui.LaunchContributor;
 import app.core.ui.LaunchContributor.LaunchHost;
-import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 
 /** Launch contributor handling `--sketch-demo` and `--sketch-demo=<mode>` startup flags. */
 class SketchLaunchContributor implements LaunchContributor {
@@ -18,7 +18,7 @@ class SketchLaunchContributor implements LaunchContributor {
   public function usageSummary():String return "[--sketch-demo]";
 
   public function applyLaunchArgs(args:Array<String>, host:LaunchHost):Void {
-    final cadScene = host.editor().sceneSurface as? CadPartSceneSurface;
+    final cadScene = CadSceneSurfaces.of(host.editor().sceneSurface);
     for (arg in args) {
       if (arg == "--sketch-demo" || arg.startsWith("--sketch-demo=")) {
         if (cadScene == null

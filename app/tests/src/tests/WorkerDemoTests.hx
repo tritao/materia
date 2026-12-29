@@ -28,7 +28,7 @@ class WorkerDemoTests {
     motionCodec();
     final editor = EditorApp();
     editor.enableWorkerDemo();
-    if (editor.sensors.model.links[1].collisionShapes.length
+    if (editor.session.sensors.model.links[1].collisionShapes.length
       != 1) {
       throw "Saved arm collision shape did not survive document loading";
     }
@@ -71,7 +71,7 @@ class WorkerDemoTests {
       if (sawRack && !signals.zones.contains("worker-demo-rack")) leftRack = true;
       inRackAtEnd = signals.zones.contains("worker-demo-rack");
       if (signals.zones.contains("worker-demo-table")) sawTable = true;
-      final distance = signals.separation.get(editor.sensors.robotId);
+      final distance = signals.separation.get(editor.session.sensors.robotId);
       if (distance == null || !Math.isFinite(distance)) throw "Robot separation is unavailable";
       separationCount++;
       minSeparation = Math.min(minSeparation, distance);
@@ -144,17 +144,17 @@ class WorkerDemoTests {
     final savedRoot = std.json.Json.parse(std.fs.Files.readText(roundTrip).unwrap()).unwrap().asObject();
     final savedMotion = savedRoot?.array("robotMotions");
     if (savedMotion == null || savedMotion.length != 1) throw "Saving the document lost its robot motion";
-    final scene = editor.scene.runtimeContentScene();
+    final scene = editor.scene.nativeScene();
     var snapshot = scene.snapshot();
     final nodeCount = snapshot.nodeCount();
     snapshot.dispose();
     final bad = [for (item in editor.scene.records()) if (item.id == "worker-demo") item][0];
     final original = bad.worker;
     if (original == null) throw "Worker data missing";
-    editor.scene.setWorkerData("worker-demo", {asset: original.asset, job: "{broken", zones: original.zones});
+    editor.scene.workers.setWorkerData("worker-demo", {asset: original.asset, job: "{broken", zones: original.zones});
     for (_ in 0...2) {
-      if (!editor.simulation.rebuild(editor.sensors,
-        editor.scene, editor.session)) {
+      if (!editor.simulation.rebuild(editor.session.sensors,
+        editor.scene, editor.session.surfaces.simulation)) {
         throw "Malformed job prevented a recoverable simulation rebuild";
       }
       if (Present.of(WorkforceSessionProvider.worker(editor.simulation, "worker-demo")).currentJobFailure()
@@ -166,10 +166,14 @@ class WorkerDemoTests {
       snapshot.dispose();
       if (after != nodeCount) throw 'Rebuild leaked character nodes: $nodeCount -> $after';
     }
-    editor.scene.setWorkerData("worker-demo", {asset: original.asset, job: original.job, zones: ["missing-zone"]});
+    editor.scene.workers.setWorkerData("worker-demo", {
+      asset: original.asset,
+      job: original.job,
+      zones: ["missing-zone"]
+    });
     for (_ in 0...2) {
-      if (!editor.simulation.rebuild(editor.sensors,
-        editor.scene, editor.session)) {
+      if (!editor.simulation.rebuild(editor.session.sensors,
+        editor.scene, editor.session.surfaces.simulation)) {
         throw "Unknown worker zone prevented simulation rebuild";
       }
       if (WorkforceSessionProvider.worker(editor.simulation, "worker-demo") == null)
@@ -203,16 +207,17 @@ class WorkerDemoTests {
       || cleanedWorker.zones.contains("missing-zone")) {
       throw "Dangling zone remained selected";
     }
-    try editor.scene.setWorkerData("worker-demo",
+    try editor.scene.workers.setWorkerData("worker-demo",
       {asset: "sim/anim/assets/props/wrench.glb", job: original.job, zones: original.zones}) catch (error:Exception)
       throw 'Bad asset edit failed: $error';
     final failedPreview = scene.snapshot();
     final failedPreviewNodes = failedPreview.nodeCount();
     failedPreview.dispose();
     for (_ in 0...3) {
-      try editor.scene.syncWorkerVisuals() catch (error:Exception) throw 'Bad asset preview refresh failed: $error';
-      if (editor.simulation.rebuild(editor.sensors,
-        editor.scene, editor.session)) {
+      try editor.scene.syncRenderContributors() catch (error:Exception)
+        throw 'Bad asset preview refresh failed: $error';
+      if (editor.simulation.rebuild(editor.session.sensors,
+        editor.scene, editor.session.surfaces.simulation)) {
         throw "Non-humanoid character unexpectedly rebuilt";
       }
       snapshot = scene.snapshot();
@@ -328,7 +333,7 @@ class WorkerDemoTests {
     if (worker.currentJobDone() || worker.currentStep() != 0) throw "Reset did not restart the worker's job";
     if (distance(partPose(), start) > 1e-6) throw "Reset did not return the part to the rack";
     // The character drawn in the scene follows the worker, not the state it had before the reset.
-    final snapshot = editor.scene.runtimeContentScene().snapshot();
+    final snapshot = editor.scene.nativeScene().snapshot();
     final drawn = snapshot.findNode(worker.body.character.root);
     if (drawn == null) throw "The drawn worker is missing after a reset";
     final drawnX = drawn.worldTransform().element(12);

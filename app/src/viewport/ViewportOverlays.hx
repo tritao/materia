@@ -53,7 +53,7 @@ class ViewportOverlays {
       canvas.strokeTransient(yAxis.build(), Color.rgba(0.18, 0.52, 0.35, 0.72), 1.5);
     }
     // Seen straight down, the Z axis is a point; a hair off it, perspective stretches it across the sketch.
-    if (scene.hasActiveSketchEdit()) return;
+    if (scene.cad.hasActiveSketchEdit()) return;
     final zAxis = PathBuilder();
     if (appendWorldSegment(zAxis, projection, Vec3(0.0, 0.0, 0.0),
       Vec3(0.0, 0.0, Math.min(extent, Math.max(1.0, camera.distance))), width, height)) {

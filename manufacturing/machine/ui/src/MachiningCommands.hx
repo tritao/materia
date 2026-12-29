@@ -6,7 +6,7 @@ import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
-import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import materia.cam.commands.CamJobAuthoring;
 import materia.cam.commands.CamJobVerifier;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
@@ -14,6 +14,7 @@ import materia.machine.printing.KlipperConfig;
 import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.ui.CncWorkbench.PrinterHostState;
 import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
+import materia.machine.ui.StockSimulationKind.StockSceneSurfaces;
 import materia.machine.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.machine.ui.StockSimulationKind.StockSimulationStore;
 import materia.project.FileAccess;
@@ -48,7 +49,7 @@ class MachiningCommands {
 
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
     // Asked again each time: a new document replaces the scene and keeps the commands.
-    function stockScene():Null<StockSimulationSceneSurface> return host.sceneSurface as? StockSimulationSceneSurface;
+    function stockScene():Null<StockSimulationSceneSurface> return StockSceneSurfaces.of(host.sceneSurface);
     if (stockScene() != null) {
       commands.register(Command("scene.create-stock-simulation", "Add stock simulation", () -> {
         host.runSceneEdit("Could not add stock simulation", () -> stockScene()?.createStockSimulation() == true);
@@ -75,13 +76,13 @@ class MachiningCommands {
       return null;
     }
     function pickedFace():Null<String> {
-      final scene = host.sceneSurface as? CadPartSceneSurface;
+      final scene = CadSceneSurfaces.of(host.sceneSurface);
       final index = scene?.pickedFaceInfo()?.index;
       return index == null ? null : scene?.activePart()?.faceName(index);
     }
     commands.register(Command("cam.load-job-simulation", "CAM: Simulate the machining job", () -> {
       final path = jobPath();
-      final scene = host.sceneSurface as? StockSimulationSceneSurface;
+      final scene = StockSceneSurfaces.of(host.sceneSurface);
       if (path == null || scene == null) return;
       host.runSceneEdit("Could not simulate the job", () -> {
         final session = switch StockSimulationSession.fromAttachment(readJob(path, FileAccess.readText(path)),
@@ -97,7 +98,7 @@ class MachiningCommands {
       });
       host.invalidateView();
     }, null, () -> jobPath() != null && host.canEditObjects()
-      && (host.sceneSurface as? StockSimulationSceneSurface)?.canCreate() == true));
+      && (StockSceneSurfaces.of(host.sceneSurface))?.canCreate() == true));
 
     commands.register(Command("cam.add-face-operation", "CAM: Add a pocket on the picked face to the job", () -> {
       final path = jobPath();

@@ -437,7 +437,7 @@ class HumanWorkerKind implements ObjectKindProvider {
   public static function selectStep(id:String, index:Int):Void selectedStep.set(id, index);
 
   public static function command(surface:SceneSurface, command:String):Bool {
-    final scene = surface as? WorkerSceneSurface;
+    final scene = WorkerSceneSurfaces.of(surface);
     if (scene == null) return false;
     final id = surface.selectedId;
     var data:WorkerObjectData;
@@ -493,7 +493,7 @@ class HumanWorkerKind implements ObjectKindProvider {
   }
 
   public function properties(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor> {
-    final scene = surface as? WorkerSceneSurface;
+    final scene = WorkerSceneSurfaces.of(surface);
     if (scene == null) return surface.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
     final yawOptions = settings("Transform");
@@ -788,5 +788,15 @@ class HumanWorkerKind implements ObjectKindProvider {
           throw "Clip requires text";
       }, settings(category)));
     }
+  }
+}
+
+/** The worker editing surface of a scene. */
+class WorkerSceneSurfaces {
+  public static final KEY = ExtensionKey<WorkerSceneSurface>("human.worker-scene", raw -> raw as? WorkerSceneSurface);
+
+  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  @:borrowed public static function of(owner:Null<SceneSurface>):Null<WorkerSceneSurface> {
+    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? WorkerSceneSurface);
   }
 }

@@ -54,7 +54,7 @@ class SceneRenderContributorTests {
       'syncRenderContributors order mismatch: ${log.join(",")}');
 
     // Visibility toggle dispatches to contributors.
-    scene.setWorkerVisualsVisible(false);
+    scene.simulated.setWorkerVisualsVisible(false);
     check(first.lastVisible == false && second.lastVisible == false,
       "setWorkerVisualsVisible did not propagate to contributors");
 

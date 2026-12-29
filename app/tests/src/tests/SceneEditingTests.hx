@@ -500,7 +500,7 @@ import app.scene.GeneratedMeshes;
 
   static function cadPlateMesh():Void {
     final scene = EditorScene();
-    check(scene.createMountingPlate(), "CAD mounting plate creation succeeds");
+    check(scene.cad.createMountingPlate(), "CAD mounting plate creation succeeds");
     final plate:app.scene.EditorScene.EditorSceneObject = Present.of(scene.object(scene.selectedId));
     check(plate != null && plate.kind == "cad-plate", "CAD plate retains its stable document kind");
     near(plate.width, 0.08, "CadKit millimetres convert to scene metres");
@@ -1362,7 +1362,7 @@ import app.scene.GeneratedMeshes;
       return found;
     }
     app.scene.createRectangle();
-    check(app.simulation.rebuild(app.sensors, app.scene, app.session),
+    check(app.simulation.rebuild(app.session.sensors, app.scene, app.session.surfaces.simulation),
       "chrome test builds a shared simulation: " + app.simulation.error);
     var root = submit();
     var top = stateChip(root);
@@ -1629,7 +1629,7 @@ import app.scene.GeneratedMeshes;
   static function cadFaceHoverPresentation():Void {
     final scene = EditorScene();
     defer scene.dispose();
-    check(scene.createMountingPlate(), "CAD plate is available for face hover");
+    check(scene.cad.createMountingPlate(), "CAD plate is available for face hover");
     final hit = scene.hoverHit(0.03, 0.0);
     check(hit.id != "scene", "CAD face hover resolves the object under the cursor (" + hit.id + ")");
     check(hit.faceIndex >= 0, "CAD face hover preserves the picked face identity");

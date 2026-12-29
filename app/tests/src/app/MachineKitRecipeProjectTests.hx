@@ -288,9 +288,11 @@ class MachineKitRecipeProjectTests {
       }
       final original = target.resolvedToken("designation");
       final originalSize = size();
-      session.applyRecipeEdit("First bearing", () -> target.setTypedOverride("designation", "6000"));
+      session.surfaces.extrusionFrame.applyRecipeEdit("First bearing",
+        () -> target.setTypedOverride("designation", "6000"));
       final firstSize = size();
-      session.applyRecipeEdit("Second bearing", () -> target.setTypedOverride("designation", "6001"));
+      session.surfaces.extrusionFrame.applyRecipeEdit("Second bearing",
+        () -> target.setTypedOverride("designation", "6001"));
       final secondSize = size();
       check(firstSize > originalSize + 1e-3 && secondSize > firstSize + 1e-3,
         "each edit shows its own bearing");
@@ -309,7 +311,8 @@ class MachineKitRecipeProjectTests {
 
       // A refused edit keeps the redo entry, so redo must still bring back the second bearing.
       expectFailure(() -> {
-        session.applyRecipeEdit("Refused bearing", () -> target.setTypedOverride("designation", original));
+        session.surfaces.extrusionFrame.applyRecipeEdit("Refused bearing",
+          () -> target.setTypedOverride("designation", original));
       }, "a failed edit");
       expectState("6000", firstSize, 1, 1, "after a failed edit");
       check(session.document.redo(), "the redo can be tried again");
@@ -354,7 +357,8 @@ class MachineKitRecipeProjectTests {
       check(beforeObject != null, "bearing appears in the generated scene");
       final beforeObjectValue:EditorSceneObject = Present.of(beforeObject);
       final before = beforeObjectValue.meshSnapshot;
-      session.applyRecipeEdit("Change bearing", () -> target.setTypedOverride("designation", "6000"));
+      session.surfaces.extrusionFrame.applyRecipeEdit("Change bearing",
+        () -> target.setTypedOverride("designation", "6000"));
       check(target.resolvedToken("designation") == "6000", "app edits the bearing designation");
       final afterObject = session.scene.object("project:bearingB");
       final afterObjectValue:EditorSceneObject = Present.of(afterObject);

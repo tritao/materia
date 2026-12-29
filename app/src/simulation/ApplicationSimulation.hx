@@ -41,10 +41,10 @@ class ApplicationSimulation extends SimulationRuntime implements SimulationContr
 
   public function rebuild(configuration:SensorConfiguration, scene:EditorScene, ?session:SimulationProjectHost,
       publishVisuals:Bool = true, ?control:ProjectLoadControl, ?preparedModels:Array<PreparedRobotModel>):Bool
-    return build(SensorRobotSource(configuration), scene, session, publishVisuals, control, preparedModels);
+    return build(SensorRobotSource(configuration), scene.simulated, session, publishVisuals, control, preparedModels);
 
   public function pending(configuration:SensorConfiguration, scene:EditorScene):Bool
-    return changedSince(configuration.document.revision, scene);
+    return changedSince(configuration.document.revision, scene.simulated);
 
   override public function capturePresentationSnapshot():ApplicationPresentationSnapshot
     return super.capturePresentationSnapshot() as? ApplicationPresentationSnapshot

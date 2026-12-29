@@ -37,10 +37,10 @@ private class PartBench implements std.Disposable {
   public function new(source:String) {
     owner = EditorDocument("wave8-direct-ui");
     final opened = HxonPartProject.openWith(source, owner, (item, doc, meshes) -> EditorScene([item], doc, null,
-      GeneratedMeshes(meshes)));
+      GeneratedMeshes(meshes)).cad);
     part = opened.part;
-    scene = opened.scene;
-    handles = PartHandles(part, scene);
+    scene = opened.scene.scene;
+    handles = PartHandles(part, scene.cad);
   }
 
   @:borrowed public function shape():materia.cad.Shape
@@ -54,15 +54,15 @@ private class PartBench implements std.Disposable {
 
   /** Pick the face a ray (mm) meets first, exactly as a viewport click does. */
   public function pick(x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):Void {
-    scene.setSelectedCadEdgeIndexValue(-1);
+    scene.cad.setSelectedCadEdgeIndexValue(-1);
     final hit = scene.selectAtRay(x * 0.001, y * 0.001, z * 0.001, dx, dy, dz);
     if (hit != part.objectId) throw 'Ray missed the part (hit "$hit")';
   }
 
   public function pickEdge(index:Int):Void {
     scene.select(part.objectId);
-    scene.clearPickedFaceState();
-    scene.setSelectedCadEdgeIndexValue(index);
+    scene.cad.clearPickedFaceState();
+    scene.cad.setSelectedCadEdgeIndexValue(index);
   }
 
   /** The straight edge whose midpoint (mm) is nearest the given point. */
@@ -172,10 +172,10 @@ $extra}
   };
 
   static function offers(bench:PartBench, id:String, label:String):Bool
-    return PartContextPopover.describe(bench.scene)?.actions?.exists(a -> a.id == id && a.label == label) ?? false;
+    return PartContextPopover.describe(bench.scene.cad)?.actions?.exists(a -> a.id == id && a.label == label) ?? false;
 
   static function start(bench:PartBench, action:String):Void
-    check(PartContextPopover.execute(bench.scene, action) && bench.part.featureDraft?.validSource != null,
+    check(PartContextPopover.execute(bench.scene.cad, action) && bench.part.featureDraft?.validSource != null,
       '"$action" opens a draft with a valid preview (${bench.part.sketchMessage})');
 
   /** Two fast ticks of one handle: the first may build the template, the second must reuse it. */
@@ -397,7 +397,7 @@ $extra}
     defer editor.dispose();
     editor.session.open(path);
     editor.documentChanged();
-    final part = editor.scene.part ?? throw Exception("Missing bracket");
+    final part = editor.scene.cad.part ?? throw Exception("Missing bracket");
     final toggle = editor.commands.get("cad.toggle-flat-pattern") ?? throw Exception("Missing flat pattern command");
 
     final rows = part.bendTable();
@@ -460,7 +460,7 @@ $extra}
     final source = session.source;
 
     check(BlueprintPatternDraft.begin(scene, session).isErr(), "a pattern needs a selected component");
-    scene.setSelectedIdValue("blueprint:p1");
+    scene.cad.setSelectedIdValue("blueprint:p1");
     final draft = ok(BlueprintPatternDraft.begin(scene, session), "begin a pattern");
     check(draft.sourceId == "p1" && draft.kind == PatternKindOption.Linear, "a pattern starts linear");
 

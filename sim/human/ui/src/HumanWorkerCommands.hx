@@ -4,13 +4,14 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import materia.human.ui.HumanWorkerKind.WorkerSceneSurface;
+import materia.human.ui.HumanWorkerKind.WorkerSceneSurfaces;
 
 /** Worker authoring commands registered by the simulation workbench. */
 class HumanWorkerCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
-    if (!(host.sceneSurface is WorkerSceneSurface)) return;
+    if (WorkerSceneSurfaces.of(host.sceneSurface) == null) return;
     // Asked again each time: a new document replaces the scene and keeps the commands.
-    function workerScene():Null<WorkerSceneSurface> return host.sceneSurface as? WorkerSceneSurface;
+    function workerScene():Null<WorkerSceneSurface> return WorkerSceneSurfaces.of(host.sceneSurface);
     commands.register(Command("scene.create-worker", "Add worker", () -> {
       host.runSceneEdit("Could not add worker", () -> workerScene()?.createWorker() == true);
     }, null, () -> host.canEditObjects() && workerScene()?.canCreate() == true));

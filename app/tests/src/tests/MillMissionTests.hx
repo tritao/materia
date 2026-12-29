@@ -27,7 +27,7 @@ class MillMissionTests {
   }
   static function programView(panel:materia.machine.ui.CncPanel, simulation:ApplicationSimulation,
       tokens:haxeon.ui.theme.ThemeTokens, printer:Null<String>, session:ProjectDocumentSession):haxeon.ui.core.View {
-    panel.update(simulation, session);
+    panel.update(simulation, session.surfaces.machine);
     return panel.build(simulation, tokens, printer);
   }
   static function checkSpeedSlider(simulation:ApplicationSimulation,
@@ -140,7 +140,8 @@ class MillMissionTests {
       simulation.setBackend(std.process.Environment.variable("MILL_MISSION_BACKEND")
         == "mujoco" ? ApplicationSimulation.MUJOCO : ApplicationSimulation.DETERMINISTIC);
       session.openGeneratedProject(scene, null);
-      final controller = MissionController(session, simulation, () -> {}, _ -> {}, CncJobCapability.of);
+      final controller = MissionController(session.surfaces.machine, simulation, () -> {}, _ -> {},
+        CncJobCapability.of);
       final ready = controller.snapshot();
       final mission = ready.machining;
       if (mission == null) throw "Missing machining mission";
@@ -158,7 +159,7 @@ class MillMissionTests {
       final preview = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
         session),
         haxeon.ui.LayoutFrame(800, 600));
-      final job = CncJobCapability.of(session);
+      final job = CncJobCapability.of(session.surfaces.machine);
       if (job == null) throw "Missing CNC source";
       final originalSource = job.source;
       check(find(preview, "Ready · Play to start") && find(preview, "    1  " + originalSource.split("\n")[0]),
@@ -180,7 +181,7 @@ class MillMissionTests {
         id + " empty document clears prior source");
       uiEditor.dispose();
       check(simulation.rebuild(session.sensors,
-        session.scene, session), id + " simulation builds: " + simulation.error);
+        session.scene, session.surfaces.simulation), id + " simulation builds: " + simulation.error);
       println(id + " simulation ready");
       _ = std.io.Stdio.stdout().flush();
       final player = CncSessionProvider.player(simulation);

@@ -1,5 +1,6 @@
 package materia.machine.ui;
 
+import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
@@ -13,7 +14,6 @@ import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import materia.machine.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionCatalogSource;
-import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import materia.machine.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import materia.sim.ui.MachineCapabilities.MachineGuardCapability;
 
@@ -59,9 +59,11 @@ class MachineEditorExtension implements EditorExtension {
   ],
     registerCommands: ExtrusionCommands.register,
     kinds: [extrusionKind],
-    catalogSources: host -> host is ExtrusionPanelHost
-    ? [ExtrusionCatalogSource(host), MotedisCatalogSource(host)] : [],
-    onDocumentChanged: host -> host.extensions.get(ExtrusionBrowser.HOST_KEY)?.clearDocumentContext());
+    catalogSources: host -> {
+      final panel = ExtrusionPanelHosts.of(host);
+      return panel == null ? [] : [ExtrusionCatalogSource(panel), MotedisCatalogSource(panel)];
+    },
+      onDocumentChanged: host -> host.extensions.get(ExtrusionBrowser.HOST_KEY)?.clearDocumentContext());
 }
 
 /**

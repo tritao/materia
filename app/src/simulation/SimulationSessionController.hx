@@ -24,17 +24,18 @@ class SimulationSessionController {
       return;
     }
     #if !wasm
-    if (app.simulation.supportsBackgroundBuild(app.scene, app.session)) {
+    if (app.simulation.supportsBackgroundBuild(app.scene.simulated, app.session.surfaces.simulation)) {
       state.resumeAfterSimulationBuild = app.simulation.isRunning();
       state.afterSimulationBuild = after;
-      final job = SimulationBuildJob(app.simulation, app.sensors, app.scene, app.session, app.hostContext?.events);
+      final job = SimulationBuildJob(app.simulation, app.session.sensors, app.scene.simulated,
+        app.session.surfaces.simulation, app.hostContext?.events);
       state.simulationBuild = job;
       state.simulationBuildPhase = job.control.currentPhase();
       app.invalidateView();
       return;
     }
     #end
-    if (app.simulation.rebuild(app.sensors, app.scene, app.session)) {
+    if (app.simulation.rebuild(app.session.sensors, app.scene, app.session.surfaces.simulation)) {
       app.log("Shared simulation configuration applied");
       if (after != null) after();
     } else {
@@ -126,7 +127,7 @@ class SimulationSessionController {
     var prepared:Null<SimulationRuntime> = null;
     try {
       prepared = job.take();
-      app.simulation.installPrepared(prepared, app.scene);
+      app.simulation.installPrepared(prepared, app.scene.simulated);
       prepared = null;
       app.console.clearFailure();
       app.log("Shared simulation configuration applied");
@@ -168,10 +169,10 @@ class SimulationSessionController {
       state.reportedLaserFailure = laserFailure;
       if (laserFailure != null) app.reportFailure("Laser profiler: " + laserFailure);
     }
-    if (HumanLaunchContributor.advancePreview(app, app.scene)) app.hostContext?.requestFrame();
+    if (HumanLaunchContributor.advancePreview(app, app.scene.simulated)) app.hostContext?.requestFrame();
     for (text in app.scene.takeLiveDisplayNotices()) app.log(text);
     if (app.scene.hasLiveDisplays()
-      && app.scene.advanceLiveDisplays(LiveControls(MachineControlModel.axes(app.session),
+      && app.scene.advanceLiveDisplays(LiveControls(MachineControlModel.axes(app.session.surfaces.machine),
       state.simulationStop == null ? LiveControls.simulated(app.simulation) : null))
       && app.hostContext != null) {
       app.hostContext.requestFrame();

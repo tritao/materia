@@ -186,7 +186,7 @@ class EditorSessionManager {
       viewport.setLightingPreset(app.lightingPreset);
       PresentationViewportController.configure(app);
     }
-    for (line in if (app.scene.part != null) [
+    for (line in if (app.scene.cad.part != null) [
       "Part ready",
       "Double-click a dimension, type a value and press Enter to apply it. Escape cancels."
     ] else if (startup.demo) [
@@ -324,7 +324,7 @@ class EditorSessionManager {
 
   /** Synchronizes sketch and plan command scopes and sketch dock panel with the active document state. */
   public static function syncScopes(app:EditorApp):Void {
-    final sketching = app.scene.hasActiveSketchEdit();
+    final sketching = app.scene.cad.hasActiveSketchEdit();
     if (sketching != app.sketchScopeActive) {
       app.sketchScopeActive = sketching;
       if (sketching) {
@@ -336,7 +336,7 @@ class EditorSessionManager {
         app.workspace.activate("sketch");
         // Starting a sketch turns the view to face its plane; the Look at button does it again after orbiting.
         // In a part only a face sketch turns the view, and it keeps the zoom so the face stays in sight.
-        final part = app.scene.part;
+        final part = app.scene.cad.part;
         if (part == null) app.perspectiveViewport?.enterSketchView(true);
         else if (part.activeSketch?.onOutput == true && !part.editingOnlyDimension)
           app.perspectiveViewport?.enterSketchView();
@@ -551,7 +551,7 @@ class EditorSessionManager {
       app.console.clearFailure();
       app.sceneGeneration = app.session.generation;
       app.chrome.visibilityPopupVisible = false;
-      if (MachineControlModel.axes(app.session).length > 0) {
+      if (MachineControlModel.axes(app.session.surfaces.machine).length > 0) {
         if (!app.workspace.isOpen("machine-control")) app.workspace.open("machine-control", "inspector");
         app.workspace.activate("machine-control");
       }
@@ -575,7 +575,7 @@ class EditorSessionManager {
         nextViewport.setLightingPreset(app.lightingPreset);
         PresentationViewportController.configure(app);
         app.activeDomain()?.onDocumentLoaded(app.session, app.workspace, nextViewport);
-        if (app.scene.part != null) {
+        if (app.scene.cad.part != null) {
           app.workspace.activate("perspective");
           app.scene.select("scene");
           nextViewport.frameSelected();
@@ -604,13 +604,14 @@ class EditorSessionManager {
     app.workspace.setDefaultLayout(EditorWorkspaceLayout.layoutForWorkspace(app.workspace,
       next.layout(EditorWorkspaceLayout.placementsOf(app.workspace),
       SimulateLayoutOptions(app.session.missions == null ? ["mission"] : [],
-      MachineControlModel.axes(app.session).length > 0 ? "machine-control" : null))));
+      MachineControlModel.axes(app.session.surfaces.machine).length > 0 ? "machine-control" : null))));
     final saved = app.modeSnapshots.get(next.id);
     if (saved != null) app.workspace.restorePersisted(saved);
     if (next != EditorMode.Simulate) app.workspace.close("inspection-camera");
     else if (app.inspectionCameraRequested || (saved == null && app.session.hobbingScenario != null))
       openInspectionCamera(app);
-    if (next == EditorMode.Simulate && saved == null && MachineControlModel.axes(app.session).length > 0) {
+    if (next == EditorMode.Simulate && saved == null
+      && MachineControlModel.axes(app.session.surfaces.machine).length > 0) {
       app.workspace.activate("machine-control");
     } else if (next == EditorMode.Simulate && app.session.missions != null) {
       if (!app.workspace.isOpen("mission")) app.workspace.open("mission", "sensors");
@@ -744,8 +745,9 @@ class EditorSessionManager {
   }
 
   public static function closeSettings(app:EditorApp):Void {
-    if (app.settingsPanel == null) return;
-    app.settingsPanel.dispose();
+    final settings = app.settingsPanel;
+    if (settings == null) return;
+    settings.dispose();
     app.setSettingsPanels(null, null);
     app.invalidateView();
   }

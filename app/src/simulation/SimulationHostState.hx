@@ -44,9 +44,9 @@ class SimulationHostState implements Observable {
   public function resolvePreviewFidelity(simulation:ApplicationSimulation,
       session:ProjectDocumentSession):SimulationFidelity {
     final chosen = chosenPreviewFidelity;
-    if (chosen != null && simulation.previewBlock(chosen, session) == null) return chosen;
+    if (chosen != null && simulation.previewBlock(chosen, session.surfaces.simulation) == null) return chosen;
     for (level in FidelityPanel.LEVELS) {
-      if (simulation.previewBlock(level, session) == null) return level;
+      if (simulation.previewBlock(level, session.surfaces.simulation) == null) return level;
     }
     return chosen ?? SimulationFidelity.Kinematic;
   }
@@ -90,7 +90,7 @@ class SimulationHostState implements Observable {
 
   public function openGeometryPreview(session:ProjectDocumentSession, scene:EditorScene, timestep:Float,
       escaping log:(String) -> Void):Void {
-    final candidate = ProjectKinematicPreview(session, scene, timestep);
+    final candidate = ProjectKinematicPreview(session.surfaces.simulation, scene.simulated, timestep);
     closeGeometryPreview(log);
     kinematicPreview = candidate;
     previewTransport = GeometryPreviewTransport(candidate.cursor, log);

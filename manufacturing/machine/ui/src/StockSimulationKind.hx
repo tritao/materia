@@ -181,7 +181,7 @@ class StockSimulationKind implements ObjectKindProvider {
   public function commands(_scene:SceneSurface, _id:String):Array<String> return [];
 
   public function properties(scene:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor> {
-    final stockScene = scene as? StockSimulationSceneSurface;
+    final stockScene = StockSceneSurfaces.of(scene);
     if (stockScene == null) return scene.commonProperties(id, prefix, []);
     final result:Array<PropertyDescriptor> = [];
     final session = StockSimulationRenderContributor.sessionFor(stockScene, id);
@@ -262,5 +262,16 @@ class StockSimulationKind implements ObjectKindProvider {
       () -> PropertyValue.Text(text()),
       (_, _) -> throw label + " is read-only",
       settings);
+  }
+}
+
+/** The stock simulation surface of a scene. */
+class StockSceneSurfaces {
+  public static final KEY = ExtensionKey<StockSimulationSceneSurface>("machine.stock-scene",
+    raw -> raw as? StockSimulationSceneSurface);
+
+  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  @:borrowed public static function of(owner:Null<SceneSurface>):Null<StockSimulationSceneSurface> {
+    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? StockSimulationSceneSurface);
   }
 }

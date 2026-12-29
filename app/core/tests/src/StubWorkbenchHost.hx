@@ -21,9 +21,15 @@ class StubWorkbenchHost implements WorkbenchHost {
   public final workspace = DockWorkspaceModel();
   public final commands = CommandRegistry();
   /** The defaults, as there is no such file. */
-  public private(set) var preferences:AppPreferences = AppPreferences("build/stub-workbench-host/settings.json");
+  public var preferences:AppPreferences {
+    get return preferencesValue;
+  }
+  var preferencesValue:AppPreferences = AppPreferences("build/stub-workbench-host/settings.json");
   @:borrowed public final files:Null<SceneFileDialogs> = null;
-  public private(set) var settingsPanel:Null<SettingsPanelController> = null;
+  public var settingsPanel:Null<SettingsPanelController> {
+    get return settingsPanelValue;
+  }
+  var settingsPanelValue:Null<SettingsPanelController> = null;
 
   public function new() {}
 

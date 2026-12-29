@@ -29,7 +29,9 @@ import std.expression.Value;
 
 /** Minimal CAD part scene capability implemented directly by `app.ui.EditorScene`. */
 interface CadPartSceneSurface extends SceneSurface, DrawingSceneSource, SheetBendOverlaySource {
-  public private(set) var partEdgeSegments:Null<Array<Array<Float>>>;
+  public var partEdgeSegments:Null<Array<Array<Float>>> {
+    get;
+  }
   public var selectedCadEdgeIndex:Int {
     get;
   }

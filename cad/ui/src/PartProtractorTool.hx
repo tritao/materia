@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.editor.viewport.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportInferenceOverlay;
@@ -713,7 +714,7 @@ class PartProtractorInput implements ViewportInputHandler {
   public function priority():Int return ViewportInputHandlers.PRIORITY_SKETCH + 20;
 
   @:borrowed static function tool(host:ViewportInputHost):Null<PartProtractorTool> {
-    final scene = host.sceneSurface() as? CadPartSceneSurface;
+    final scene = CadSceneSurfaces.of(host.sceneSurface());
     final found = scene == null ? null : PartProtractorTool.existing(scene);
     return found?.engaged == true ? found : null;
   }

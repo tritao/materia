@@ -64,12 +64,12 @@ import std.fs.Files;
     final browser = ExtrusionBrowser();
     defer scene.dispose();
     final path = source(SupplierHardware.BRACKET);
-    check(ExtrusionEditing.insertExtrusion(scene, "profile:MOTEDIS-20x20-I5", 300), "Create supplier stock");
+    check(ExtrusionEditing.insertExtrusion(scene.extrusion, "profile:MOTEDIS-20x20-I5", 300), "Create supplier stock");
     final parent = scene.selectedId;
-    check(scene.importSupplierHardware(path, SupplierHardware.BRACKET),
+    check(scene.extrusion.importSupplierHardware(path, SupplierHardware.BRACKET),
       "Import checksum-verified original supplier solid");
     final child = scene.selectedId;
-    final model = scene.extrusionPlacement.model(child);
+    final model = scene.extrusion.extrusionPlacement.model(child);
     if (model == null) throw "Missing supplier model";
     check(model.supplierHardware() != null && model.length() == null,
       "Source hardware owns a fixed imported solid, not a cut-length recipe");
@@ -83,42 +83,43 @@ import std.fs.Files;
     changed.document.add(materia.cad.parametric.features.BlockFeature(1, 1, 1));
     reject(() -> changed.component());
     changed.close();
-    browser.useExisting(scene, child);
-    browser.useTarget(scene, parent);
+    browser.useExisting(scene.extrusion, child);
+    browser.useTarget(scene.extrusion, parent);
     browser.mountDistance = "100";
     final revision = scene.document.revision;
-    final preview = browser.preview(scene);
+    final preview = browser.preview(scene.extrusion);
     check(preview != null && scene.document.revision == revision,
       "Actual supplier solid previews without a scene edit");
-    check(browser.insert(scene), "Existing source hardware mounts without inserting a duplicate");
-    check(scene.items().length == 2 && scene.extrusionPlacement.isMounted(child),
+    check(browser.insert(scene.extrusion), "Existing source hardware mounts without inserting a duplicate");
+    check(scene.items().length == 2 && scene.extrusion.extrusionPlacement.isMounted(child),
       "One bracket, one persistent fixed mate");
-    var pose = scene.extrusionPlacement.objectPose(child);
+    var pose = scene.extrusion.extrusionPlacement.objectPose(child);
     var seated = AssemblyFrames.compose(pose, model.component().connector("mount").frame);
-    final target = scene.extrusionPlacement.target(parent);
+    final target = scene.extrusion.extrusionPlacement.target(parent);
     final expected = AssemblyFrames.compose(target.pose, target.member.section.slotFrame(0, 0, 100));
     near(seated.x, expected.x, "Source origin maps mounting plane to the stock face");
     near(seated.z, expected.z, "Source screw window maps to the slot station");
-    check(scene.document.undo() && !scene.extrusionPlacement.isMounted(child),
+    check(scene.document.undo() && !scene.extrusion.extrusionPlacement.isMounted(child),
       "Undo removes the mate and retains the source solid");
-    check(scene.document.redo() && scene.extrusionPlacement.isMounted(child),
+    check(scene.document.redo() && scene.extrusion.extrusionPlacement.isMounted(child),
       "Redo restores the source mounting reference");
     scene.setPositionXY(parent, 0.2, 0.3);
-    scene.setExtrusionSlotDistance(child, 150);
-    pose = scene.extrusionPlacement.objectPose(child);
+    scene.extrusion.setExtrusionSlotDistance(child, 150);
+    pose = scene.extrusion.extrusionPlacement.objectPose(child);
     seated = AssemblyFrames.compose(pose, model.component().connector("mount").frame);
     near(seated.x, 210, "Source bracket follows parent translation");
     near(seated.z, 150, "Source bracket follows slot station edits");
-    reject(() -> scene.setExtrusionLength(parent, 150));
+    reject(() -> scene.extrusion.setExtrusionLength(parent, 150));
     final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-    check(reopened.extrusionPlacement.isMounted(child), "Save/reopen restores the source mate");
-    final restored = reopened.extrusionPlacement.model(child);
+    check(reopened.extrusion.extrusionPlacement.isMounted(child), "Save/reopen restores the source mate");
+    final restored = reopened.extrusion.extrusionPlacement.model(child);
     if (restored == null) throw "Missing restored model";
     final product = restored.supplierProduct();
     check(restored.supplierHardware() != null && product != null && product.sku == "732",
       "Save/reopen rechecks geometry and preserves SKU");
-    check(reopened.extrusionPlacement.diagnostics.length == 0, "Reopened supplier mate solves without diagnostics");
-    check(reopened.detachExtrusion(child), "Source hardware can detach");
+    check(reopened.extrusion.extrusionPlacement.diagnostics.length == 0,
+      "Reopened supplier mate solves without diagnostics");
+    check(reopened.extrusion.detachExtrusion(child), "Source hardware can detach");
     reopened.dispose();
     final schedule = materia.machine.extrusion.ExtrusionSchedule();
     schedule.add(model.component(), model.supplierProduct());
@@ -133,28 +134,29 @@ import std.fs.Files;
       final info = SupplierHardware.info(id);
       defer scene.dispose();
       final profile = info.kind == "cap" ? info.profile : "MOTEDIS-20x20-I5";
-      ExtrusionEditing.insertExtrusion(scene, "profile:" + profile, 300);
+      ExtrusionEditing.insertExtrusion(scene.extrusion, "profile:" + profile, 300);
       final parent = scene.selectedId;
-      scene.importSupplierHardware(source(id), id);
+      scene.extrusion.importSupplierHardware(source(id), id);
       final child = scene.selectedId;
-      final model = scene.extrusionPlacement.model(child);
+      final model = scene.extrusion.extrusionPlacement.model(child);
       if (model == null) throw "Missing source hardware";
       check(model.supplierProduct() != null && model.component().bom.partNumber == id,
         "Supplier identity survives native geometry adaptation");
       reject(() -> SupplierHardware.verify(SupplierHardware.BRACKET,
         Files.readText(source(id)).unwrap()));
-      browser.useExisting(scene, child);
-      browser.useTarget(scene, parent);
+      browser.useExisting(scene.extrusion, child);
+      browser.useTarget(scene.extrusion, parent);
       browser.mountDistance = "100";
       if (info.kind == "cap") browser.mountEnd = 1;
-      check(browser.preview(scene) != null, "Source nut/cap has a fit preview");
-      check(browser.insert(scene) && scene.items().length == 2, "Existing nut/cap mounts without duplication");
-      final mate = scene.extrusionPlacement.mate(child);
+      check(browser.preview(scene.extrusion) != null, "Source nut/cap has a fit preview");
+      check(browser.insert(scene.extrusion) && scene.items().length == 2,
+        "Existing nut/cap mounts without duplication");
+      final mate = scene.extrusion.extrusionPlacement.mate(child);
       check(mate != null && (info.kind != "cap" || mate.end == 1),
         "Source attachment retains its slot/end mode");
       if (info.kind == "cap") {
-        scene.setExtrusionLength(parent, 350);
-        final pose = scene.extrusionPlacement.objectPose(child);
+        scene.extrusion.setExtrusionLength(parent, 350);
+        final pose = scene.extrusion.extrusionPlacement.objectPose(child);
         final seated = AssemblyFrames.compose(pose, model.component().connector("mount").frame);
         near(seated.z, 350, "Supplier finish cap follows cut-length edits");
         final hardware = model.supplierHardware();
@@ -173,29 +175,30 @@ import std.fs.Files;
             end: 0
           }));
       } else {
-        scene.setExtrusionSlotDistance(child, 150);
-        final pose = scene.extrusionPlacement.objectPose(child);
+        scene.extrusion.setExtrusionSlotDistance(child, 150);
+        final pose = scene.extrusion.extrusionPlacement.objectPose(child);
         final seated = AssemblyFrames.compose(pose, model.component().connector("mount").frame);
         near(seated.z, 150, "Supplier nut retains its source screw axis while moving along a slot");
       }
       check(scene.document.undo() && scene.document.redo(), "Source nut/cap edits share scene history");
       final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      check(reopened.extrusionPlacement.isMounted(child) && reopened.extrusionPlacement.diagnostics.length == 0,
+      check(reopened.extrusion.extrusionPlacement.isMounted(child)
+        && reopened.extrusion.extrusionPlacement.diagnostics.length == 0,
         "Nut/cap mate persists and solves on reopen");
-      final restored = reopened.extrusionPlacement.model(child);
+      final restored = reopened.extrusion.extrusionPlacement.model(child);
       if (restored == null) throw "Missing reopened source";
       check(restored.supplierHardware() != null && restored.component().bom.partNumber == id,
         "Reopened source is reverified against its own product checksum");
-      check(reopened.detachExtrusion(child), "Supplier nut/cap can detach");
+      check(reopened.extrusion.detachExtrusion(child), "Supplier nut/cap can detach");
       if (info.kind == "cap") {
         final state = ExtrusionBrowser();
-        state.useExisting(reopened, child);
-        state.useTarget(reopened, parent);
+        state.useExisting(reopened.extrusion, child);
+        state.useTarget(reopened.extrusion, parent);
         state.mountEnd = 0;
-        check(state.insert(reopened), "Source cap can remount on the start end");
+        check(state.insert(reopened.extrusion), "Source cap can remount on the start end");
         final hardware = restored.supplierHardware();
         if (hardware == null) throw "Missing remounted source";
-        final seated = AssemblyFrames.compose(reopened.extrusionPlacement.objectPose(child),
+        final seated = AssemblyFrames.compose(reopened.extrusion.extrusionPlacement.objectPose(child),
           hardware.connector("mount").frame);
         near(seated.z, 0, "Source start cap seats on the cut plane");
       }
@@ -212,41 +215,43 @@ import std.fs.Files;
       editor.dispose();
       fonts.dispose();
     }
-    ExtrusionEditing.insertExtrusion(editor.scene, "profile:MOTEDIS-20x20-I5", 300);
+    ExtrusionEditing.insertExtrusion(editor.scene.extrusion, "profile:MOTEDIS-20x20-I5", 300);
     final parent = editor.scene.selectedId;
-    editor.scene.importSupplierHardware(source(SupplierHardware.BRACKET),
+    editor.scene.extrusion.importSupplierHardware(source(SupplierHardware.BRACKET),
       SupplierHardware.BRACKET);
     final child = editor.scene.selectedId;
     editor.documentChanged();
     editor.commands.execute("extrusion.mount-selected");
-    check(editor.extrusionBrowser.mountExistingId == child, "Mount command uses the selected source component");
+    check(editor.panels.extrusion.extrusionBrowser.mountExistingId == child,
+      "Mount command uses the selected source component");
     editor.scene.select(parent);
     final frame = LayoutFrame(1600, 1000);
     ExtrusionLibraryTests.clickButton(editor, frame, "Use selected profile");
     ExtrusionLibraryTests.clickButton(editor, frame, "Confirm fixed slot mate");
-    check(editor.scene.extrusionPlacement.isMounted(child) && editor.scene.items().length == 2,
+    check(editor.scene.extrusion.extrusionPlacement.isMounted(child) && editor.scene.items().length == 2,
       "UI confirm mounts the source solid without duplicate geometry");
     editor.commands.execute("editor.undo");
-    check(!editor.scene.extrusionPlacement.isMounted(child), "UI mount uses one shared undo entry");
+    check(!editor.scene.extrusion.extrusionPlacement.isMounted(child), "UI mount uses one shared undo entry");
     editor.commands.execute("editor.redo");
     editor.session.save(TestPaths.of("build/supplier-hardware-test/mounted.materia"));
     final restored = app.project.ProjectDocumentSession(false);
     restored.open(TestPaths.of("build/supplier-hardware-test/mounted.materia"));
-    check(restored.scene.items().length == 2 && restored.scene.extrusionPlacement.isMounted(child),
+    check(restored.scene.items().length == 2 && restored.scene.extrusion.extrusionPlacement.isMounted(child),
       "Full saved-document API reopens source geometry and mate");
-    final source = restored.scene.extrusionPlacement.model(child);
+    final source = restored.scene.extrusion.extrusionPlacement.model(child);
     if (source == null) throw "Missing document source";
     check(source.supplierHardware() != null && source.component().bom.partNumber == SupplierHardware.BRACKET,
       "Full document reopen rechecks source identity");
     restored.dispose();
     editor.scene.select(child);
     editor.commands.execute("extrusion.mount-selected");
-    check(editor.extrusionBrowser.mountExistingId == child,
+    check(editor.panels.extrusion.extrusionBrowser.mountExistingId == child,
       "Source mount context exists before changing documents");
     editor.session.newDocument();
     editor.documentChanged();
-    check(editor.extrusionBrowser.mountExistingId == "" && !editor.extrusionBrowser.mountEnabled
-      && editor.extrusionBrowser.mountTarget == "",
+    check(editor.panels.extrusion.extrusionBrowser.mountExistingId == ""
+      && !editor.panels.extrusion.extrusionBrowser.mountEnabled
+      && editor.panels.extrusion.extrusionBrowser.mountTarget == "",
       "New document clears source mount context and target");
   }
 }

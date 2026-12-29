@@ -52,7 +52,8 @@ class ProjectSceneInstaller {
       sheetStocks: generated.sheets,
       patternTexturesBySnapshot: generated.patternTexturesBySnapshot
     });
-    ProcessJobCapabilities.attachGenerated((kind, capability) -> _ = session.attachCapability(kind, capability),
+    ProcessJobCapabilities.attachGenerated((kind,
+      capability) -> _ = session.surfaces.contributors.attachCapability(kind, capability),
       generated);
     session.setProjectVariant(generated.projectVariant);
     session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
@@ -67,7 +68,7 @@ class ProjectSceneInstaller {
   static function registerGeneratedMetadata(session:ProjectDocumentSession,
       generated:GeneratedAssemblyScene):Void {
     session.scene.partNumbers = generated.partNumbers ?? Map();
-    session.scene.histories.clear();
+    session.scene.cad.histories.clear();
     final histories = generated.histories;
     final definition = generated.assemblyDefinition;
     if (histories == null || definition == null) return;
@@ -85,7 +86,7 @@ class ProjectSceneInstaller {
       if (document == null) continue;
       final centre = generated.localCentersByDefinition.get(occurrence.definition);
       if (centre != null) {
-        session.scene.histories.register("project:" + occurrence.id, document, centre,
+        session.scene.cad.histories.register("project:" + occurrence.id, document, centre,
           generated.metresPerUnit);
       }
     }
@@ -238,7 +239,8 @@ class ProjectSceneInstaller {
       cellSignals: generated.signals,
       sheetStocks: generated.sheets
     });
-    ProcessJobCapabilities.attachGenerated((kind, capability) -> _ = session.attachCapability(kind, capability),
+    ProcessJobCapabilities.attachGenerated((kind,
+      capability) -> _ = session.surfaces.contributors.attachCapability(kind, capability),
       generated);
   }
 

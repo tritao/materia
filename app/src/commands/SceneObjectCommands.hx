@@ -24,6 +24,6 @@ class SceneObjectCommands {
           ? domain.deleteSelection(app) : app.scene.deleteSelected();
       });
     }, Shortcut(UiKey.Delete), () -> app.activeDomain()?.canDeleteSelection(app) == true || (app.canEditObjects()
-      && !app.scene.hasActiveSketchEdit() && app.scene.object(app.scene.selectedId) != null)));
+      && !app.scene.cad.hasActiveSketchEdit() && app.scene.object(app.scene.selectedId) != null)));
   }
 }

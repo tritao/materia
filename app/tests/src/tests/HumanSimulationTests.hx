@@ -29,10 +29,10 @@ class HumanSimulationTests {
     fonts.add(requirePath(TestPaths.font()));
     final editor = EditorApp(fonts, directory + "/workspace.json", null,
       {setupScript: TwoRobotSetupScript.REFERENCE});
-    editor.enableCharacterPreview(requirePath(TestPaths.of("sim/anim/assets/quaternius/worker.glb")));
+    editor.panels.enableCharacterPreview(requirePath(TestPaths.of("sim/anim/assets/quaternius/worker.glb")));
     editor.tick();
-    check(editor.simulation.pending(editor.sensors, editor.scene), "a new person requires a rebuild");
-    check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
+    check(editor.simulation.pending(editor.session.sensors, editor.scene), "a new person requires a rebuild");
+    check(editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session.surfaces.simulation),
       "the simulation builds with a person: " + editor.simulation.error);
     final session = editor.simulation.activeSession();
     check(session != null, "the application simulation has a session");

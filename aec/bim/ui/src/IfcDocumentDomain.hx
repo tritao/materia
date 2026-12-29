@@ -1,5 +1,6 @@
 package materia.bim.ui;
 
+import materia.bim.ui.BimDocumentOpeners.BimOpenHosts;
 import app.core.editor.SceneHierarchyProvider;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.FileDocumentOpener;
@@ -7,7 +8,6 @@ import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.ViewportSurface;
 import app.core.workbench.DocumentDomain.DocumentDomainHandler;
-import materia.bim.ui.BimDocumentOpeners.BimOpenHost;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 
@@ -74,8 +74,8 @@ class IfcFileOpener implements FileDocumentOpener {
   public function matches(path:String):Bool return path.toLowerCase().endsWith(".ifc");
 
   public function open(context:FileOpenContext):Void {
-    final host = context.session;
-    if (!(host is BimOpenHost)) throw Exception("Session does not support IFC documents");
+    final host = BimOpenHosts.of(context.session);
+    if (host == null) throw Exception("Session does not support IFC documents");
     final opened = switch IfcSession.fromSource(context.text(), context.absolute) {
       case Ok(session): session;
       case Err(reason): throw Exception('Could not read IFC file "${context.absolute}": $reason');
@@ -83,6 +83,6 @@ class IfcFileOpener implements FileDocumentOpener {
     // Installing a scene replaces the document and clears its extensions, so the session is attached after it.
     final scene = opened.prepareScene();
     host.installSceneRecords(scene.records, scene.meshes, context.absolute, true);
-    host.extensions.set(IfcSession.DOC_KEY, opened);
+    host.session.extensions.set(IfcSession.DOC_KEY, opened);
   }
 }

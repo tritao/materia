@@ -71,7 +71,7 @@ internal class ProjectSessionLifecycle {
 
   public static function familyDraft(session:ProjectDocumentSession):Null<FamilyDraft> {
     final project = session.designProject;
-    final part = session.scene.part?.current?.partDocument;
+    final part = session.scene.cad.part?.current?.partDocument;
     if (project == null || part == null) return null;
     final link = project.links.find(item -> item.kind == Part && project.location(item) == session.path);
     if (link == null) return null;
@@ -112,11 +112,11 @@ internal class ProjectSessionLifecycle {
 
   public static function newPart(session:ProjectDocumentSession):Void {
     session.openPart(null, HxonPartProject.EMPTY_SOURCE);
-    session.scene.part?.beginProfile("XY");
+    session.scene.cad.part?.beginProfile("XY");
   }
 
   public static function newBuilding(session:ProjectDocumentSession, name:String):Void {
-    BimDocumentOpeners.openBuilding(session, null, BimDocumentOpeners.buildingTemplate(name));
+    BimDocumentOpeners.openBuilding(session.surfaces.bim, null, BimDocumentOpeners.buildingTemplate(name));
     // A new building starts with the basic tools; the ribbon's All tools button shows the rest.
     final created = session.architecture;
     if (created != null) created.simpleMode = true;
@@ -127,7 +127,7 @@ internal class ProjectSessionLifecycle {
     final editing = session.architecture;
     if (editing != null) return editing.workbenchContext(files);
     return WorkbenchContext(if (session.blueprintAssembly != null) Assembly
-      else if (session.scene.hasActiveSketchEdit()) Sketch else Cad, session.scene, null, files);
+      else if (session.scene.cad.hasActiveSketchEdit()) Sketch else Cad, session.scene, null, files);
   }
 
   public static function reloadScript(session:ProjectDocumentSession):ScriptMaterialization {
@@ -167,7 +167,7 @@ internal class ProjectSessionLifecycle {
   public static function isDirty(session:ProjectDocumentSession):Bool {
     final arch = session.architecture;
     final bp = session.blueprintAssembly;
-    return session.document.isDirty || session.scene.hasUnsavedSketchDraftChanges()
+    return session.document.isDirty || session.scene.cad.hasUnsavedSketchDraftChanges()
       || (arch != null && arch.draft != arch.accepted)
       || (bp != null && bp.isDirty);
   }
@@ -201,8 +201,9 @@ internal class ProjectSessionLifecycle {
     ExtrusionFrameEditing.releaseFrameRecipes(session.retainedFrameRecipes, previousRecipe);
     session.resetDocumentFields(replacement);
     session.extensions.clear();
+    session.surfaces.register();
     resetBlueprintResources(session);
-    previous.part?.close();
+    previous.cad.part?.close();
     previous.dispose();
     previousSensors.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
@@ -220,7 +221,7 @@ private class ProjectFamilyPublishHost implements FamilyPublishHost {
 
   public function matches(projectKey:String, otherLinkId:String, _source:String):Bool
     return project.path == projectKey && linkId == otherLinkId
-      && owner.scene.part?.current?.partDocument?.source == _source;
+      && owner.scene.cad.part?.current?.partDocument?.source == _source;
 
   public function isCurrent(draft:FamilyDraft):Bool return owner.familyDraft() == draft;
   public function isDirty():Bool return owner.isDirty();
@@ -240,7 +241,7 @@ private class ProjectFamilyPublishHost implements FamilyPublishHost {
   }
 
   public function applyAndSave(nextSource:String):Void {
-    final part = owner.scene.part ?? throw Exception("No open part");
+    final part = owner.scene.cad.part ?? throw Exception("No open part");
     final changed = switch part.applySource("Update part interface", nextSource) {
       case Ok(didChange): didChange;
       case Err(reason): throw Exception(reason);

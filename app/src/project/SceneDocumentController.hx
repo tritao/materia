@@ -232,7 +232,7 @@ class SceneDocumentController implements Observable {
 
   /** The part feature with unapplied changes, which saving must apply or discard first. */
   public function unfinishedEdit():Null<String> {
-    final part = session.scene.part;
+    final part = session.scene.cad.part;
     return part != null && part.hasDraftChanges ? part.draftLabel() : null;
   }
 
@@ -265,7 +265,7 @@ class SceneDocumentController implements Observable {
   public function confirmingSave():Bool return pendingSaveAs != null;
 
   function applyUnfinishedEdit():Bool {
-    final part = session.scene.part;
+    final part = session.scene.cad.part;
     final label = unfinishedEdit();
     if (part == null || label == null) return true;
     return switch part.applyDraft() {
@@ -293,7 +293,7 @@ class SceneDocumentController implements Observable {
       case "save-valid":
         saveThen(as, action, true);
       case "discard-edit":
-        session.scene.part?.cancelFeature();
+        session.scene.cad.part?.cancelFeature();
         saveThen(as, action);
       default:
         // Cancel preserves the current scene and history.
@@ -359,7 +359,7 @@ class SceneDocumentController implements Observable {
     choosing = true;
     changed();
     final suggestion = if (!save || session.path != null) session.path else if (session.architecture != null)
-      "Untitled.hxon" else if (session.scene.part != null) "Untitled.part.hxon"
+      "Untitled.hxon" else if (session.scene.cad.part != null) "Untitled.part.hxon"
       else if (session.blueprintAssembly != null) "Untitled.assembly.hxon" else null;
     try choosePath(save, suggestion, (path, message) -> {
       choosing = false;

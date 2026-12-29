@@ -194,8 +194,8 @@ class ToolRuntimeTests {
     {
       defer legacyHarness.dispose();
       final legacy = AssemblyRobotBuilder.add(legacyHarness.simulation,
-        document.scene,
-        document,
+        document.scene.simulated,
+        document.surfaces.simulation,
         definition, {
           supportsClosures: backend == SimulationSpace.MUJOCO,
           revision: 1,
@@ -213,8 +213,8 @@ class ToolRuntimeTests {
     }
     final split = AssemblyToolPartition.split(definition, ["head-a", "head-b"], saved.record());
     final arm = AssemblyRobotBuilder.add(harness.simulation,
-      document.scene,
-      document,
+      document.scene.simulated,
+      document.surfaces.simulation,
       split.armDefinition, {
         supportsClosures: backend == SimulationSpace.MUJOCO,
         revision: 1,
@@ -225,8 +225,8 @@ class ToolRuntimeTests {
     for (i in 0...split.tools.length) {
       final source = split.tools[i];
       tools.push(AssemblyRobotBuilder.add(harness.simulation,
-        document.scene,
-        document,
+        document.scene.simulated,
+        document.surfaces.simulation,
         source.definition, {
           supportsClosures: backend == SimulationSpace.MUJOCO,
           revision: 1,
@@ -271,7 +271,7 @@ class ToolRuntimeTests {
     final world = RobotWorld();
     final application = ApplicationSimulation(world, backend);
     defer application.dispose();
-    check(application.rebuild(document.sensors, document.scene, document),
+    check(application.rebuild(document.sensors, document.scene, document.surfaces.simulation),
       "automatic changer startup: " + application.error);
     check(application.simulatedIds.length == 3 && application.assemblyParts.length == 6
       && application.simulatedObjects.length == 0,

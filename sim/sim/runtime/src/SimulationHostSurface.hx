@@ -52,7 +52,9 @@ interface SimulationRobotSource {
 /** The scene a simulation is built from, images through its sensors and publishes runtime geometry to. */
 interface SimulationSceneHost extends SessionRuntimeGeometry, WorkforceScene, WorkerTargetBounds {
   /** Changes only when simulation-consumed scene content changes. */
-  public private(set) var environmentRevision:Int;
+  public var environmentRevision:Int {
+    get;
+  }
 
   public function records():Array<SceneObjectData>;
   public function hasObject(id:String):Bool;
@@ -92,20 +94,49 @@ interface WireCutJobCarrier extends ExtensionCapability {
 
 /** The project a simulation runs: its assembly, machine data, jobs and process providers. */
 interface SimulationProjectHost {
-  public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
-  public private(set) var projectAssemblyState:Null<AssemblyStateRecord>;
-  public private(set) var projectPhysical:Null<AssemblyPhysicalData>;
-  public private(set) var customMaterials:Array<MaterialDef>;
-  public private(set) var robotMotions:Array<RobotMotionTrack>;
-  public private(set) var mobileBase:Null<SceneArtifactMobileBase>;
-  public private(set) var missions:Null<Array<SceneArtifactMission>>;
-  public private(set) var robotTools:Array<SceneArtifactRobotTool>;
-  public private(set) var robotSensors:Array<SceneArtifactRobotSensor>;
-  public private(set) var machineMotion:Null<SceneArtifactMachineMotion>;
-  public private(set) var controllers:Array<SceneArtifactCellController>;
-  public private(set) var sheets:Array<SceneArtifactSheet>;
-  public private(set) var signals:Array<SceneArtifactCellSignal>;
-  public var hobbingScenario:Null<String>;
+  public var projectAssemblyDefinition:Null<AssemblyDefinition> {
+    get;
+  }
+  public var projectAssemblyState:Null<AssemblyStateRecord> {
+    get;
+  }
+  public var projectPhysical:Null<AssemblyPhysicalData> {
+    get;
+  }
+  public var customMaterials:Array<MaterialDef> {
+    get;
+  }
+  public var robotMotions:Array<RobotMotionTrack> {
+    get;
+  }
+  public var mobileBase:Null<SceneArtifactMobileBase> {
+    get;
+  }
+  public var missions:Null<Array<SceneArtifactMission>> {
+    get;
+  }
+  public var robotTools:Array<SceneArtifactRobotTool> {
+    get;
+  }
+  public var robotSensors:Array<SceneArtifactRobotSensor> {
+    get;
+  }
+  public var machineMotion:Null<SceneArtifactMachineMotion> {
+    get;
+  }
+  public var controllers:Array<SceneArtifactCellController> {
+    get;
+  }
+  public var sheets:Array<SceneArtifactSheet> {
+    get;
+  }
+  public var signals:Array<SceneArtifactCellSignal> {
+    get;
+  }
+  public var hobbingScenario:Null<String> {
+    get;
+    set;
+  }
   public function attachedContributorRecords():Array<AttachedDocumentRecord>;
 
   public function simulationScene():SimulationSceneHost;

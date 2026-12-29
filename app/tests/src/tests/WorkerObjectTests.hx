@@ -37,11 +37,12 @@ class WorkerObjectTests {
       final createdWorker = created.worker;
       check(created.kind == "human-worker", "worker has the new scene object kind");
       check(created.z == 0.0 && created.depth > 1.5, "worker stands at floor origin with measured height");
-      check(app.scene.hasWorkerVisual(workerId), "worker has an idle character preview");
+      check(app.scene.workers.hasWorkerVisual(workerId), "worker has an idle character preview");
       check(app.scene.document.undo(), "adding a worker can be undone with its character shown");
-      check(app.scene.object(workerId) == null && !app.scene.hasWorkerVisual(workerId),
+      check(app.scene.object(workerId) == null && !app.scene.workers.hasWorkerVisual(workerId),
         "undoing the add takes the worker and its character away");
-      check(app.scene.document.redo() && app.scene.object(workerId) != null && app.scene.hasWorkerVisual(workerId),
+      check(app.scene.document.redo() && app.scene.object(workerId) != null
+        && app.scene.workers.hasWorkerVisual(workerId),
         "redo brings the worker and its character back");
       for (field in app.scene.properties()) {
         if (field.label == "Collision" || field.label == "Mass"
@@ -51,7 +52,7 @@ class WorkerObjectTests {
       }
       final job = '{"version":1,"loop":false,"steps":[{"action":"wait","seconds":1.0},{"action":"pick","object":"'
         + targetId + '"}]}';
-      app.scene.setWorkerData(workerId, {asset: createdWorker.asset, job: job, zones: [targetId]});
+      app.scene.workers.setWorkerData(workerId, {asset: createdWorker.asset, job: job, zones: [targetId]});
       final seconds = property(app.scene, "Seconds");
       switch PropertyBinding(seconds, app.scene.context()).apply(PropertyValue.Float(2.0)) {
         case Rejected(message):
@@ -63,7 +64,7 @@ class WorkerObjectTests {
       check(worker(app.scene, workerId).job.contains('"seconds":2'), "step edit updates worker job");
       check(app.scene.document.undo() && worker(app.scene, workerId).job.contains('"seconds":1'),
         "undo restores the prior step");
-      app.scene.setWorkerData(workerId,
+      app.scene.workers.setWorkerData(workerId,
         {
           asset: createdWorker.asset,
           job: '{"version":1,"loop":false,"steps":[{"action":"pick","object":"'
@@ -83,7 +84,7 @@ class WorkerObjectTests {
         "hand edit updates pick and place together");
       check(app.scene.document.undo() && worker(app.scene, workerId).job.contains('"hand":"right"'),
         "undo restores both paired hands");
-      app.scene.setWorkerData(workerId,
+      app.scene.workers.setWorkerData(workerId,
         {
           asset: createdWorker.asset,
           job: '{"version":1,"loop":false,"steps":[{"action":"pick","object":"'
@@ -129,9 +130,9 @@ class WorkerObjectTests {
       final loadedWorker = loaded.worker;
       check(loadedWorker.zones[0] == targetId && loadedWorker.job.contains('"action":"pick"'),
         "worker survives document round trip");
-      check(reopened.hasWorkerVisual(workerId), "reopened worker has an idle character preview");
+      check(reopened.workers.hasWorkerVisual(workerId), "reopened worker has an idle character preview");
       reopened.dispose();
-      app.scene.setWorkerData(workerId, {asset: createdWorker.asset, job: "broken", zones: []});
+      app.scene.workers.setWorkerData(workerId, {asset: createdWorker.asset, job: "broken", zones: []});
       final malformed = EditorScene(SceneCodec.decode(SceneCodec.encode(app.scene)));
       malformed.select(workerId);
       var foundError = false;

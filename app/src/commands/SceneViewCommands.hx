@@ -122,7 +122,7 @@ class SceneViewCommands {
     }, Shortcut(UiKey.Escape), () -> (app.perspectiveViewport != null
       && app.perspectiveViewport.dragging())
       || app.extensions.get(materia.machine.ui.ExtrusionBrowser.HOST_KEY)?.picking == true
-      || app.scene.hasActiveSketchEdit()));
+      || app.scene.cad.hasActiveSketchEdit()));
   }
 
   static function registerGridSpacing(app:EditorApp, id:String, label:String, spacing:Float):Void {

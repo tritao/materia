@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.editor.viewport.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportInferenceOverlay;
@@ -12,7 +13,6 @@ import app.core.ui.EditorStyles;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchHost;
-import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 import materia.cad.ui.SectionPlaneTool.SectionAnchor;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
@@ -71,7 +71,7 @@ class SectionPlaneInput implements ViewportInputHandler {
   /** The flat face under a pixel: of the open part, or else of the hovered object. */
   function faceAt(host:ViewportInputHost, x:Float, y:Float):Null<SectionAnchor> {
     final surface = host.sceneSurface();
-    final scene = surface as? CadPartSceneSurface;
+    final scene = CadSceneSurfaces.of(surface);
     final part = scene?.activePart();
     if (part != null) {
       var snaps = geometry;

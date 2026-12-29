@@ -15,9 +15,18 @@ import materia.project.scene.SceneObjectData;
 class StubPartScene implements CadPartSceneSurface {
   public final extensions:ExtensionMap = ExtensionMap();
   public final objectKinds:ObjectKindRegistry = ObjectKindRegistry();
-  public private(set) var highlightedObjects:Null<Array<String>> = null;
-  public private(set) var diagnosticHighlights:Null<Map<String, String>> = null;
-  public private(set) var partEdgeSegments:Null<Array<Array<Float>>> = null;
+  public var highlightedObjects:Null<Array<String>> {
+    get return highlightedObjectsValue;
+  }
+  var highlightedObjectsValue:Null<Array<String>> = null;
+  public var diagnosticHighlights:Null<Map<String, String>> {
+    get return diagnosticHighlightsValue;
+  }
+  var diagnosticHighlightsValue:Null<Map<String, String>> = null;
+  public var partEdgeSegments:Null<Array<Array<Float>>> {
+    get return partEdgeSegmentsValue;
+  }
+  var partEdgeSegmentsValue:Null<Array<Array<Float>>> = null;
   public var onSketchRefused:Null<(String) -> Void> = null;
   public var selectedId:String {
     get return objectId;

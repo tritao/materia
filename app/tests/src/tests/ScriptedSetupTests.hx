@@ -314,7 +314,7 @@ class ScriptedSetupTests {
     final ownership:ScriptOwnership = Present.of(editor.session.scriptOwnership);
     check(ownership.overridesEnabled, "inspector enables stable-ID overrides");
     click(editor, frame, "Rate +1 Hz");
-    final selected:Sensor = Present.of(editor.sensors.selected());
+    final selected:Sensor = Present.of(editor.session.sensors.selected());
     check(selected.updateRate == 21.0 && ownership.sensorRateOrigin("materia/robot", selected.id) == "override",
       "inspector changes one scripted sensor rate");
     click(editor, frame, "Apply");

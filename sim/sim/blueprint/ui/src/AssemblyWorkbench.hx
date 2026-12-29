@@ -1,5 +1,6 @@
 package materia.sim.blueprint.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
@@ -10,7 +11,6 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
-import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 import materia.cad.ui.SectionPlaneViewport.SectionPlaneOverlayLayer;
 import materia.cad.ui.SectionPlaneViewport.SectionPlaneStrip;
 import haxeon.ui.LayoutAxis;
@@ -96,8 +96,7 @@ class AssemblyWorkbench {
       final shown:Array<StackChild> = section == null ? [] : [
         StackChild("section-plane-hud", section, 10.0, 96.0, 2, LayoutAxis.fixed(Math.max(320.0, width * 0.7)))
       ];
-      final scene = host.sceneSurface;
-      if (scene is CadPartSceneSurface && scene.activePart() != null) return shown;
+      if (CadSceneSurfaces.of(host.sceneSurface)?.activePart() != null) return shown;
       final contextBar = BlueprintContextBar.buildLayer(host,
         host.documentSession.extensions.get(BlueprintAssemblySession.DOC_KEY));
       if (contextBar != null) {

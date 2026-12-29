@@ -59,11 +59,11 @@ class SelectionModel implements Observable {
   public function select(scene:EditorScene, id:String):Bool {
     if (id != "scene" && scene.object(id) == null) return false;
     if (id == selectedId && selectedFeatureKey == null) return false;
-    if (scene.activeSketchEdit != null
-      && (id != scene.activeSketchObjectId || selectedFeatureKey != null)) {
-      scene.cancelSelectedSketchEdit();
+    if (scene.cad.activeSketchEdit != null
+      && (id != scene.cad.activeSketchObjectId || selectedFeatureKey != null)) {
+      scene.cad.cancelSelectedSketchEdit();
     }
-    scene.clearSelectedCadFace();
+    scene.cad.clearSelectedCadFace();
     selectedId = id;
     selectedFeatureKey = null;
     changed(scene);
@@ -77,12 +77,12 @@ class SelectionModel implements Observable {
     final id = pair.before;
     final item = scene.object(id);
     if (item == null || !scene.isCadKind(item.kind)) return false;
-    if (scene.activeSketchEdit != null
-      && (id != scene.activeSketchObjectId || key != selectedFeatureKey)) {
-      scene.cancelSelectedSketchEdit();
+    if (scene.cad.activeSketchEdit != null
+      && (id != scene.cad.activeSketchObjectId || key != selectedFeatureKey)) {
+      scene.cad.cancelSelectedSketchEdit();
     }
     if (selectedId == id && selectedFeatureKey == key) return false;
-    scene.clearSelectedCadFace();
+    scene.cad.clearSelectedCadFace();
     selectedId = id;
     selectedFeatureKey = key;
     changed(scene);
@@ -90,17 +90,17 @@ class SelectionModel implements Observable {
   }
 
   public function partFocusChanged(scene:EditorScene):Void {
-    final project = scene.part;
+    final project = scene.cad.part;
     if (project == null) return;
     if (scene.select(project.focusedStep == null ? "scene" : project.objectId)) return;
-    CadSketchPicking.clearSelectedCadFace(scene);
+    CadSketchPicking.clearSelectedCadFace(scene.cad);
     scene.refreshSelectionRevision();
   }
 
   public function selectTreeKeyWithPart(scene:EditorScene, key:String):Bool {
-    final project = scene.part;
+    final project = scene.cad.part;
     if (project != null && (key == "scene" || key == project.objectId) && project.focusPickedFace(-1)) {
-      CadSketchPicking.clearSelectedCadFace(scene);
+      CadSketchPicking.clearSelectedCadFace(scene.cad);
       if (!selectTreeKey(scene, key)) scene.refreshSelectionRevision();
       return true;
     }

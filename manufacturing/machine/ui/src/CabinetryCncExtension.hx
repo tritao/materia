@@ -1,5 +1,6 @@
 package materia.machine.ui;
 
+import materia.machine.ui.StockSimulationKind.StockSceneSurfaces;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
@@ -48,7 +49,7 @@ class CabinetryCncExtension implements EditorExtension {
     function architecture():Null<ArchitectureSession>
       return host.documentSession.extensions.get(ArchitectureSession.DOC_KEY);
     function stockScene():Null<StockSimulationSceneSurface>
-      return host.sceneSurface as? StockSimulationSceneSurface;
+      return StockSceneSurfaces.of(host.sceneSurface);
 
     commands.register(Command(COMMAND_PREVIEW, "Millwork: 3D CNC sheet preview & verify", () -> {
       final arch = architecture();

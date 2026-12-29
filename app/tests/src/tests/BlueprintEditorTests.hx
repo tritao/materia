@@ -815,7 +815,7 @@ assembly "Locked Drive Cell" {
       && session.projectPhysical != null,
       "ADR-006 picking-station projects assembly definition, state, and physical data");
 
-    final axes = MachineControlModel.axes(session);
+    final axes = MachineControlModel.axes(session.surfaces.machine);
     check(axes.length == 1 && axes[0].id == "j_tote_shuttle",
       'picking-station exposes j_tote_shuttle axis (got ${[for (a in axes) a.id].join(", ")})');
     near(axes[0].minimum ?? -1.0, 0.0, "j_tote_shuttle min is 0mm", 1e-6);
@@ -827,7 +827,8 @@ assembly "Locked Drive Cell" {
     final y0 = toteBefore.y;
     final z0 = toteBefore.z;
 
-    check(MachineControlModel.set(session, "j_tote_shuttle", 125.0, true), "drive j_tote_shuttle to 125mm");
+    check(MachineControlModel.set(session.surfaces.machine, "j_tote_shuttle", 125.0, true),
+      "drive j_tote_shuttle to 125mm");
     final toteMoved = session.scene.object(BlueprintScene.objectId("tote_shuttle"))
       ?? throw Exception("Missing blueprint:tote_shuttle after drive");
     near(toteMoved.x, x0 + 0.125, "tote_shuttle moved +0.125m along X", 1e-4);
@@ -848,7 +849,7 @@ assembly "Locked Drive Cell" {
     defer world.close();
     final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
     defer sim.dispose();
-    check(sim.rebuild(session.sensors, session.scene, session),
+    check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       'picking-station MuJoCo rebuild failed: ${sim.error}');
     check(sim.error == null, 'picking-station MuJoCo error: ${sim.error}');
     for (_ in 0...10) sim.step();
@@ -872,13 +873,13 @@ assembly "Locked Drive Cell" {
     defer tendingSession.dispose();
     check(tendingSession.openProject(TestPaths.of("machines/machine-tending/materia.project.hxon")),
       "open machines/machine-tending");
-    final tendingAxes = MachineControlModel.axes(tendingSession);
+    final tendingAxes = MachineControlModel.axes(tendingSession.surfaces.machine);
     check(tendingAxes.length == 1 && tendingAxes[0].id == "j_tending_drawer",
       'machine-tending exposes j_tending_drawer axis (got ${[for (a in tendingAxes) a.id].join(", ")})');
     final drawerBefore = tendingSession.scene.object(BlueprintScene.objectId("tending_drawer"))
       ?? throw Exception("Missing blueprint:tending_drawer");
     final dy0 = drawerBefore.y;
-    check(MachineControlModel.set(tendingSession, "j_tending_drawer", 100.0, true),
+    check(MachineControlModel.set(tendingSession.surfaces.machine, "j_tending_drawer", 100.0, true),
       "drive j_tending_drawer to 100mm");
     final drawerMoved = tendingSession.scene.object(BlueprintScene.objectId("tending_drawer"))
       ?? throw Exception("Missing blueprint:tending_drawer after drive");
@@ -888,7 +889,7 @@ assembly "Locked Drive Cell" {
     defer tendingWorld.close();
     final tendingSim = ApplicationSimulation(tendingWorld, ApplicationSimulation.MUJOCO);
     defer tendingSim.dispose();
-    check(tendingSim.rebuild(tendingSession.sensors, tendingSession.scene, tendingSession),
+    check(tendingSim.rebuild(tendingSession.sensors, tendingSession.scene, tendingSession.surfaces.simulation),
       'machine-tending MuJoCo rebuild failed: ${tendingSim.error}');
     for (_ in 0...5) tendingSim.step();
     tendingSim.clear();
@@ -902,7 +903,7 @@ assembly "Locked Drive Cell" {
     defer xyzWorld.close();
     final xyzSim = ApplicationSimulation(xyzWorld, ApplicationSimulation.MUJOCO);
     defer xyzSim.dispose();
-    check(xyzSim.rebuild(xyzSession.sensors, xyzSession.scene, xyzSession),
+    check(xyzSim.rebuild(xyzSession.sensors, xyzSession.scene, xyzSession.surfaces.simulation),
       'xyz-stage MuJoCo rebuild failed: ${xyzSim.error}');
     for (_ in 0...5) xyzSim.step();
     xyzSim.clear();
@@ -1003,7 +1004,7 @@ assembly "Locked Drive Cell" {
     check(jSpin.kind == AssemblyJointKind.Continuous && !jSpin.limited, "j_spin is unlimited Continuous");
     near(jSpin.initialAngle()?.toDeg() ?? 0.0, 15.0, "j_spin initial 15deg", 1e-6);
 
-    final axes = MachineControlModel.axes(session);
+    final axes = MachineControlModel.axes(session.surfaces.machine);
     check(axes.length == 2, 'expected 2 rotary axes, got ${axes.length}');
     final pivotAxis = axes.find(a -> a.id == "j_pivot") ?? throw Exception("Missing j_pivot axis");
     final spinAxis = axes.find(a -> a.id == "j_spin") ?? throw Exception("Missing j_spin axis");
@@ -1021,7 +1022,7 @@ assembly "Locked Drive Cell" {
     final ay0 = armBefore.y;
     final rot0 = armBefore.rotation ?? [0.0, 0.0, 0.0, 1.0];
 
-    check(MachineControlModel.set(session, "j_pivot", 60.0, true), "drive j_pivot to 60deg");
+    check(MachineControlModel.set(session.surfaces.machine, "j_pivot", 60.0, true), "drive j_pivot to 60deg");
     final armAfter = session.scene.object(BlueprintScene.objectId("lug_arm"))
       ?? throw Exception("Missing blueprint:lug_arm after drive");
     final rot1 = armAfter.rotation ?? [0.0, 0.0, 0.0, 1.0];
@@ -1052,7 +1053,7 @@ assembly "Locked Drive Cell" {
     defer world.close();
     final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
     defer sim.dispose();
-    check(sim.rebuild(session.sensors, session.scene, session),
+    check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
       'revolute ADR-006 MuJoCo rebuild failed: ${sim.error}');
     check(sim.error == null, 'revolute ADR-006 MuJoCo error: ${sim.error}');
     for (_ in 0...10) sim.step();
@@ -2638,7 +2639,7 @@ assembly "Locked Drive Cell" {
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(1100, 800);
     final root = ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor,
-      materia.cad.ui.MechanicalDrawingSession.of(editor), editor.scene,
+      materia.cad.ui.MechanicalDrawingSession.of(editor), editor.scene.cad,
       editor.session.blueprintAssembly, ctx)), frame);
     root.walk(node -> {
       final txt = node.text;
@@ -2702,7 +2703,7 @@ assembly "Locked Drive Cell" {
         "Rendering dock panel reused cached source and projected views");
 
       // Inspect live composed sheet: 4 views + BOM table, non-empty projected linework, title block, and BlueprintBom match!
-      final sheet1 = drawing.compose(editor.scene, bp).unwrap();
+      final sheet1 = drawing.compose(editor.scene.cad, bp).unwrap();
       final hasTitleLabel = sheet1.marks.exists(m -> if (m is Label(_, _, text, _, _)) text.contains("XYZ Stage")
         else false);
       check(hasTitleLabel, "Sheet title block marks include assembly title XYZ Stage");
@@ -2768,7 +2769,7 @@ assembly "Locked Drive Cell" {
       _ = bp.setJointPreview("j_x_axis", 50.0).unwrap();
       for (_ in 0...5) {
         editor.updatePresentation(0.016);
-        _ = drawing.syncForDock(true, editor.scene, bp);
+        _ = drawing.syncForDock(true, editor.scene.cad, bp);
       }
       _ = renderDrawingDockLabels(editor);
       check(drawing.sourceExtractCount == 1 && drawing.projectionRunCount == 4
@@ -2787,7 +2788,7 @@ assembly "Locked Drive Cell" {
         && drawing.sourceExtractCount == 2 && drawing.projectionRunCount == 8,
         'Committed parameter edit refreshed live drawing (rev=$revAfterCommit, extracts=${drawing.sourceExtractCount}, '
         + 'projections=${drawing.projectionRunCount})');
-      final sheet2 = drawing.compose(editor.scene, bp).unwrap();
+      final sheet2 = drawing.compose(editor.scene.cad, bp).unwrap();
       final frontDim2 = frontWidthMm(sheet2);
       near(frontDim2.value - frontDim1.value, 250.0,
         'Front overall width grew by +250mm (${frontDim1.label} -> ${frontDim2.label})', 2.0);
@@ -2801,7 +2802,7 @@ assembly "Locked Drive Cell" {
       check(drawing.lastDrawingRevision == bp.drawingRevision && drawing.sourceExtractCount == 3
         && drawing.projectionRunCount == 12,
         "Direct setInput refreshed live drawing automatically");
-      final sheet3 = drawing.compose(editor.scene, bp).unwrap();
+      final sheet3 = drawing.compose(editor.scene.cad, bp).unwrap();
       final frontDim3 = frontWidthMm(sheet3);
       near(frontDim3.value - frontDim2.value, 70.0,
         'Direct setInput grew Front overall width by +70mm (${frontDim2.label} -> ${frontDim3.label})', 2.0);
@@ -2881,18 +2882,18 @@ assembly "Locked Drive Cell" {
       check(session.projectVariant == "mount-plate", 'projectVariant set (got "${session.projectVariant}")');
       check(session.attachedDocuments.length == 1 && session.attachedDocuments[0].endsWith("mount-plate.job.hxon"),
         'attachedDocuments contains mount-plate.job.hxon (got ${session.attachedDocuments})');
-      check(session.attachedContributorRecords().length == 1
-        && session.attachedContributorRecords()[0].kind == "machining-job",
+      check(session.surfaces.contributors.attachedContributorRecords().length == 1
+        && session.surfaces.contributors.attachedContributorRecords()[0].kind == "machining-job",
         "attachedContributors contains machining-job record");
-      check(session.attachedDocumentsOfKind("machining-job").length == 1
-        && session.attachedDocumentsOfKind("unknown").length == 0,
+      check(session.surfaces.contributors.attachedDocumentsOfKind("machining-job").length == 1
+        && session.surfaces.contributors.attachedDocumentsOfKind("unknown").length == 0,
         "attachedDocumentsOfKind filters cleanly");
-      check(session.attachedPayloads().length == 1, "attachedPayloads contains 1 capability");
+      check(session.surfaces.contributors.attachedPayloads().length == 1, "attachedPayloads contains 1 capability");
 
-      final job = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+      final job = ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? MachiningJobAttachment)
         ?? throw Exception("Missing typed MachiningJobAttachment payload on ProjectDocumentSession");
-      final jobs = ProjectSessionVariants.attachedPayloadsOf(session.attachedContributorRecords(),
+      final jobs = ProjectSessionVariants.attachedPayloadsOf(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? MachiningJobAttachment);
       check(jobs.length == 1 && jobs[0] == job, "attachedPayloadsOf returned matching MachiningJobAttachment");
       check(job.label == "NEMA 23 Mount Plate Machining", 'job label matches (got "${job.label}")');
@@ -2916,9 +2917,11 @@ assembly "Locked Drive Cell" {
       session.open(jobPath);
       check(session.blueprintAssembly == null && session.projectVariant == null,
         "standalone .job.hxon replaced previous blueprint assembly and variant");
-      check(session.attachedContributorRecords().length == 1 && session.attachedDocuments.length == 1,
+      check(session.surfaces.contributors.attachedContributorRecords().length == 1
+        && session.attachedDocuments.length == 1,
         "standalone .job.hxon attached 1 contributor");
-      final standaloneJob = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+      final standaloneJob =
+        ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? MachiningJobAttachment)
         ?? throw Exception("Missing MachiningJobAttachment on standalone .job.hxon open");
       check(standaloneJob.assemblyName == null && standaloneJob.operations.length == 4,
@@ -2926,8 +2929,9 @@ assembly "Locked Drive Cell" {
 
       // 4. Switching to a new blank document clears all attached contributors & payloads with zero stale state!
       session.newDocument();
-      check(session.attachedContributorRecords().length == 0 && session.attachedDocuments.length == 0
-        && session.attachedPayloads().length == 0 && session.projectVariant == null
+      check(session.surfaces.contributors.attachedContributorRecords().length == 0
+        && session.attachedDocuments.length == 0
+        && session.surfaces.contributors.attachedPayloads().length == 0 && session.projectVariant == null
         && session.blueprintAssembly == null,
         "newDocument cleared attachedContributors, attachedDocuments, payloads, variant, and blueprintAssembly");
     }
@@ -2954,7 +2958,8 @@ assembly "Locked Drive Cell" {
       check(session.projectVariant == "mount-plate",
         'cnc-router default variant is mount-plate (got "${session.projectVariant}")');
       check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "cnc-router lockfile remains Pinned");
-      final machining = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+      final machining =
+        ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? MachiningJobAttachment)
         ?? throw Exception("Missing MachiningJobAttachment on cnc-router session");
       check(machining.assemblyName == "Desktop CNC Router" && machining.operations.length == 4,
@@ -2964,7 +2969,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session),
+      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         'cnc-router MuJoCo rebuild failed: ${sim.error}');
       check(sim.error == null, 'cnc-router MuJoCo error: ${sim.error}');
       final player = CncSessionProvider.declarativePlayer(sim)
@@ -3006,7 +3011,8 @@ assembly "Locked Drive Cell" {
       check(session.projectVariant == "calibration-cube",
         'printer default variant is calibration-cube (got "${session.projectVariant}")');
       check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "printer lockfile remains Pinned");
-      final printAtt = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+      final printAtt =
+        ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? PrintJobAttachment)
         ?? throw Exception("Missing PrintJobAttachment on printer session");
       check(printAtt.assemblyName == "Enclosed CoreXY 3D Printer" && printAtt.regions.length == 1,
@@ -3016,7 +3022,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session),
+      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         'printer MuJoCo rebuild failed: ${sim.error}');
       check(sim.error == null, 'printer MuJoCo error: ${sim.error}');
       check(!sim.collisionWarnings.contains(PrintSessionProvider.SKIPPED),
@@ -3054,7 +3060,8 @@ assembly "Locked Drive Cell" {
       check(session.projectVariant == "airfoil-cut",
         'foam-cutter default variant is airfoil-cut (got "${session.projectVariant}")');
       check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "foam-cutter lockfile remains Pinned");
-      final wireAtt = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+      final wireAtt =
+        ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? WireCutJobAttachment)
         ?? throw Exception("Missing WireCutJobAttachment on foam-cutter session");
       check(wireAtt.assemblyName == "4-Axis Hot-Wire Foam Cutter" && wireAtt.cuts.length == 1,
@@ -3064,7 +3071,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session),
+      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         'foam-cutter MuJoCo rebuild failed: ${sim.error}');
       check(sim.error == null, 'foam-cutter MuJoCo error: ${sim.error}');
       final player = WireCutSessionProvider.declarativePlayer(sim)
@@ -3151,7 +3158,8 @@ assembly "Locked Drive Cell" {
         '${mc.dir} default variant is ${mc.variantId} (got "${session.projectVariant}")');
       check(session.blueprintAssembly?.lockfileStatus()?.clean == true,
         '${mc.dir} lockfile remains Pinned');
-      final missionAtt = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+      final missionAtt =
+        ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? MissionJobAttachment)
         ?? throw Exception('Missing MissionJobAttachment on ${mc.dir} session');
       check(missionAtt.assemblyName == mc.asmName && missionAtt.steps.length >= 6,
@@ -3161,7 +3169,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session),
+      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         '${mc.dir} MuJoCo rebuild failed: ${sim.error}');
       check(sim.error == null, '${mc.dir} MuJoCo error: ${sim.error}');
       final player = MissionSessionProvider.declarativePlayer(sim)
@@ -3206,7 +3214,8 @@ assembly "Locked Drive Cell" {
       check(session.projectVariant == "u-channel",
         'press-brake default variant is u-channel (got "${session.projectVariant}")');
       check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "press-brake lockfile remains Pinned");
-      final pressAtt = ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+      final pressAtt =
+        ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? PressBrakeJobAttachment)
         ?? throw Exception("Missing PressBrakeJobAttachment on press-brake session");
       check(pressAtt.assemblyName == "Hydraulic Servo Press Brake" && pressAtt.bends.length == 2,
@@ -3216,7 +3225,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session),
+      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         'press-brake MuJoCo rebuild failed: ${sim.error}');
       check(sim.error == null, 'press-brake MuJoCo error: ${sim.error}');
       final player = PressBrakeSessionProvider.declarativePlayer(sim)
@@ -3320,8 +3329,9 @@ assembly "Locked Drive Cell" {
       check(session.switchDesignVariant(null).isOk(), "switchDesignVariant(null) succeeds");
       check(session.activeVariantId == null && session.projectVariant == null,
         "bare root sets activeVariantId to null");
-      check(session.attachedContributorRecords().length == 0 && session.attachedDocuments.length == 0
-        && ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+      check(session.surfaces.contributors.attachedContributorRecords().length == 0
+        && session.attachedDocuments.length == 0
+        && ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? MachiningJobAttachment) == null,
         "bare root clears attachedContributors and machining payload");
       check(session.blueprintAssembly == originalBlueprint,
@@ -3335,7 +3345,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session),
+      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         'bare root MuJoCo rebuild failed: ${sim.error}');
       check(CncSessionProvider.declarativePlayer(sim) == null,
         "bare root installs no DeclarativeCncPlayer");
@@ -3344,14 +3354,15 @@ assembly "Locked Drive Cell" {
 
       // Switch back to "mount-plate" -> restores MachiningJobAttachment & runs live MuJoCo stock removal!
       check(session.switchDesignVariant("mount-plate").isOk(), "switchDesignVariant(\"mount-plate\") succeeds");
-      check(session.activeVariantId == "mount-plate" && session.attachedContributorRecords().length == 1
-        && ProjectSessionVariants.findAttachedPayload(session.attachedContributorRecords(),
+      check(session.activeVariantId == "mount-plate"
+        && session.surfaces.contributors.attachedContributorRecords().length == 1
+        && ProjectSessionVariants.findAttachedPayload(session.surfaces.contributors.attachedContributorRecords(),
         cap -> cap as? MachiningJobAttachment)?.assemblyName == "Desktop CNC Router",
         "switching back to mount-plate restored validated MachiningJobAttachment");
       check(beforeReplaceCalls == 2 && notified.length == 2 && notified[1] == "mount-plate",
         "switching back invoked beforeReplace and onVariantChanged");
 
-      check(sim.rebuild(session.sensors, session.scene, session),
+      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         'restored mount-plate MuJoCo rebuild failed: ${sim.error}');
       final player = CncSessionProvider.declarativePlayer(sim)
         ?? throw Exception("restored mount-plate did not install DeclarativeCncPlayer");
@@ -3362,12 +3373,13 @@ assembly "Locked Drive Cell" {
 
       // "default" resolves to bare root when no literal "default" variant is declared.
       check(session.switchDesignVariant("default").isOk(), "switchDesignVariant(\"default\") falls back to bare root");
-      check(session.activeVariantId == null && session.attachedContributorRecords().length == 0,
+      check(session.activeVariantId == null && session.surfaces.contributors.attachedContributorRecords().length == 0,
         "\"default\" cleared attachments to bare root");
 
       // Unknown variant returns Err without mutating active state.
       final bad = session.switchDesignVariant("unknown-variant");
-      check(bad.isErr() && session.activeVariantId == null && session.attachedContributorRecords().length == 0,
+      check(bad.isErr() && session.activeVariantId == null
+        && session.surfaces.contributors.attachedContributorRecords().length == 0,
         "unknown variant returns Err and preserves session state");
 
       // Blank document clears project metadata and refuses switchDesignVariant.
@@ -3433,15 +3445,16 @@ assembly "Locked Drive Cell" {
         stocks: [],
         stockSources: []
       };
-      _ = session.attachCapability(CncJobCapability.KIND, CncJobCapability(cncJob));
-      check(CncJobCapability.of(session) == cncJob
-        && session.attachedDocumentsOfKind(CncJobCapability.KIND).length == 1
+      _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(cncJob));
+      check(CncJobCapability.of(session.surfaces.machine) == cncJob
+        && session.surfaces.contributors.attachedDocumentsOfKind(CncJobCapability.KIND).length == 1
         && session.attachedDocuments.length == 0,
         "programmatic CncJobCapability attaches cleanly without polluting attachedDocuments paths");
-      check(session.detachCapabilitiesOfKind(CncJobCapability.KIND) == 1
-        && CncJobCapability.of(session) == null,
+      check(session.surfaces.contributors.detachCapabilitiesOfKind(CncJobCapability.KIND) == 1
+        && CncJobCapability.of(session.surfaces.machine) == null,
         "detachCapabilitiesOfKind removes programmatic CncJobCapability");
-      check(PrintJobCapability.of(session) == null && WireCutJobCapability.of(session) == null,
+      check(PrintJobCapability.of(session.surfaces.machine) == null
+        && WireCutJobCapability.of(session.surfaces.machine) == null,
         "absent print and wire capabilities resolve to null");
     }
 
@@ -3534,7 +3547,7 @@ assembly "Locked Drive Cell" {
       final session = ProjectDocumentSession(false);
       defer session.dispose();
       check(session.openDesignVariant(TestPaths.of(entry.relPath)), 'open ${entry.relPath}');
-      final model = ProjectVariantModel.forSession(session);
+      final model = ProjectVariantModel.forSession(session.surfaces.variants);
       final snap = model.snapshot();
       check(snap.hasProject && snap.projectName == entry.projectName,
         'project metadata mismatch for ${entry.relPath}: ${snap.projectName}');
@@ -3568,7 +3581,7 @@ assembly "Locked Drive Cell" {
         null, {projectPath: cncProjectPath});
       defer editor.dispose();
 
-      final model = editor.designVariantModel;
+      final model = editor.panels.designVariantModel;
       check(editor.workspace.isOpen("project-variants"),
         "project-variants dock opens automatically for a project with declared variants");
       check(model.snapshot().activeVariantId == "mount-plate" && model.snapshot().jobCards.length == 1,
@@ -3714,7 +3727,7 @@ assembly "Locked Drive Cell" {
       final session = ProjectDocumentSession(false);
       defer session.dispose();
       check(session.openDesignVariant(TestPaths.of(entry.relPath)), 'open ${entry.relPath}');
-      final model = ProjectVariantModel.forSession(session);
+      final model = ProjectVariantModel.forSession(session.surfaces.variants);
       final beforeSnap = model.snapshot();
       check(beforeSnap.canExportCam && beforeSnap.lastCamExport == null,
         'model ready to export CAM for ${entry.relPath}');
@@ -3748,7 +3761,7 @@ assembly "Locked Drive Cell" {
       final session = ProjectDocumentSession(false);
       defer session.dispose();
       check(session.openDesignVariant(TestPaths.of("machines/cnc-router/materia.project.hxon")), "open cnc-router");
-      final model = ProjectVariantModel.forSession(session);
+      final model = ProjectVariantModel.forSession(session.surfaces.variants);
       check(model.selectVariant(null).isOk(), "switch to Bare Assembly");
       check(!model.snapshot().canExportCam, "Bare Assembly disables Export CAM");
       check(model.exportActiveJobCam(Path.of(outDir).join("bare.nc").toString()).isErr(),
@@ -3871,7 +3884,7 @@ assembly "Locked Drive Cell" {
       final zRightBefore = session.scene.object(BlueprintScene.objectId("z_right"))
         ?? throw Exception("Missing blueprint:z_right");
       final zrZ0 = zRightBefore.z;
-      check(MachineControlModel.set(session, "j_z_left", 40.0, true), "drive j_z_left to 40mm");
+      check(MachineControlModel.set(session.surfaces.machine, "j_z_left", 40.0, true), "drive j_z_left to 40mm");
       final zRightAfter = session.scene.object(BlueprintScene.objectId("z_right"))
         ?? throw Exception("Missing blueprint:z_right after drive");
       near(zRightAfter.z, zrZ0 + 0.040, "coupled z_right moved +0.040m in lockstep with j_z_left", 1e-4);
@@ -3880,7 +3893,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session),
+      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         'coupled MuJoCo Play rebuild failed: ${sim.error}');
       for (_ in 0...10) sim.step();
       final snap = sim.capturePresentationSnapshot();
@@ -4111,7 +4124,7 @@ assembly "Locked Drive Cell" {
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
       defer sim.dispose();
-      check(sim.rebuild(session.sensors, session.scene, session),
+      check(sim.rebuild(session.sensors, session.scene, session.surfaces.simulation),
         'Inferred-joint MuJoCo Play rebuild failed: ${sim.error}');
       for (_ in 0...10) sim.step();
       final snap = sim.capturePresentationSnapshot();

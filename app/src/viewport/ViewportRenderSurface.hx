@@ -89,7 +89,7 @@ class ViewportRenderSurface {
   public function presentationKey(vp:EditorPerspectiveViewport):String {
     return vp.scene.visualRevision + ":" + vp.parameterKey() + ":" + vp.camera.revision + ":" + vp.lightingRevision
       + ":" + vp.sliceRevision + ":" + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":"
-      + vp.sketchDragRevision + ":" + vp.scene.sketchRevision() + ":" + vp.scene.sketchPreviewRevision() + ":"
+      + vp.sketchDragRevision + ":" + vp.scene.cad.sketchRevision() + ":" + vp.scene.cad.sketchPreviewRevision() + ":"
       + vp.assemblyDragRevision + ":"
       + vp.matePickRevision + ":" + vp.presentationRevision + ":" + vp.hoverRevision + ":" + vp.orientationCube.revision
       + ":" + vp.overlayLayers.key() + ":orbit:" + vp.orbiting() + ":" + vp.gridVisible + ":" + vp.gridStep + ":"
@@ -118,10 +118,12 @@ class ViewportRenderSurface {
 
   internal function paintKey(vp:EditorPerspectiveViewport):String return "perspective:" + vp.scene.visualRevision + ":"
     + vp.parameterKey() + ":" + vp.runtimeRevision + ":" + vp.presentationRevision + ":"
-    + vp.scene.part?.overlaySketch?.id + ":cosmetic:" + vp.cosmeticThreadsVisible + ":overlays:" + vp.overlaysVisible
+    + vp.scene.cad.part?.overlaySketch?.id + ":cosmetic:" + vp.cosmeticThreadsVisible + ":overlays:"
+    + vp.overlaysVisible
     + ":annotations:" + vp.annotations.key() + ":" + vp.annotationSourceRevision + ":" + vp.sliceRevision + ":"
     + vp.sectionClip.revision + ":section:" + sectionRevision(vp) + ":" + vp.sketchDragRevision + ":"
-    + vp.scene.sketchRevision() + ":" + vp.scene.sketchPreviewRevision() + ":" + vp.assemblyDragRevision + ":hover:"
+    + vp.scene.cad.sketchRevision() + ":" + vp.scene.cad.sketchPreviewRevision() + ":" + vp.assemblyDragRevision
+    + ":hover:"
     + vp.hoverRevision + ":"
     + vp.orientationCube.revision + ":" + vp.overlayLayers.key() + ":" + vp.camera.revision + ":orbit:" + vp.orbiting()
     + ":light:" + vp.lightingRevision + ":aa:" + vp.sampleCountRequested + ":" + vp.renderedWidth + "x"
@@ -376,7 +378,7 @@ class ViewportRenderSurface {
       + vp.runtimeRevision + ":" + vp.simulationActive
       + ":" + vp.presentationRevision + ":" + vp.lightingRevision + ":" + vp.sliceRevision + ":"
       + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":" + vp.camera.orthographic + ":"
-      + vp.scene.hasActiveSketchEdit() + ":" + vp.hoverRevision + ":" + vp.collisionRevision
+      + vp.scene.cad.hasActiveSketchEdit() + ":" + vp.hoverRevision + ":" + vp.collisionRevision
       + ":" + vp.cosmeticThreadsVisible + ":" + vp.readOnly + ":" + vp.gridVisible + ":" + vp.gridStep + ":"
       + vp.previewKey();
   }
@@ -389,7 +391,7 @@ class ViewportRenderSurface {
         vp.hoveredObjectId, vp.hoveredFaceIndex, vp.collisionPairs, vp.cosmeticThreadsVisible));
       final sourceSelection = vp.scene.sourceSelection;
       final sourceFeatures = sourceSelection == null ? null : sourceSelection();
-      view.setFullDetail(vp.readOnly || vp.scene.part?.focusedStep != null
+      view.setFullDetail(vp.readOnly || vp.scene.cad.part?.focusedStep != null
         || (sourceFeatures != null && sourceFeatures.length > 0));
       vp.visiblePreview()?.applyPreview(view);
       retainedRenderView = view;

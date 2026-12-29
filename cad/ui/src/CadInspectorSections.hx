@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.ui.EditorStyles;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.Workbench.WorkbenchHost;
@@ -38,7 +39,7 @@ class CadInspectorSections {
 
   public static function selectedObjectRows(host:WorkbenchHost, selected:SceneItemView,
       ?customMaterials:ReadonlyArray<MaterialDef>):Array<Keyed> {
-    final scene = host.sceneSurface as? CadObjectSceneSurface;
+    final scene = CadSceneSurfaces.of(host.sceneSurface) as? CadObjectSceneSurface;
     if (scene == null) return [];
     final rows:Array<Keyed> = [];
     appendSheetAuthoring(scene, customMaterials, rows);

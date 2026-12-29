@@ -4,6 +4,7 @@ import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import materia.component.extensions.ExtensionCapability;
+import std.Observable;
 
 /** Per-document extension slot storing attached overlay document contributor records. */
 final class SessionContributorStore {
@@ -16,12 +17,17 @@ final class SessionContributorStore {
 }
 
 /** Minimal host contract for reading/updating attached overlay contributor records on a session. */
-interface SessionContributorHost extends DocumentSessionSurface {
+interface SessionContributorHost {
+  /** The document the records are attached to. */
+  public var session:DocumentSessionSurface {
+    get;
+  }
   public function attachedContributorRecords():Array<AttachedDocumentRecord>
-    return extensions.get(SessionContributorStore.DOC_KEY)?.records ?? [];
+    return session.extensions.get(SessionContributorStore.DOC_KEY)?.records ?? [];
 
   public function setAttachedRecords(records:Array<AttachedDocumentRecord>):Void {
-    extensions.getOrCreate(SessionContributorStore.DOC_KEY, () -> SessionContributorStore()).records = records.copy();
+    session.extensions.getOrCreate(SessionContributorStore.DOC_KEY,
+      () -> SessionContributorStore()).records = records.copy();
   }
 
   /**
@@ -45,7 +51,39 @@ interface SessionContributorHost extends DocumentSessionSurface {
     return ProjectSessionVariants.attachedPayloads(attachedContributorRecords());
 
   public function attachOverlay(filePath:String, kind:String, ?source:String):AttachedDocumentRecord
-    return ProjectSessionVariants.attachOverlayDocument(this, this, filePath, kind, source);
+    return ProjectSessionVariants.attachOverlayDocument(session, this, filePath, kind, source);
+}
+
+/** The overlay documents attached to `session` and the capabilities they contribute. */
+class SessionContributors implements SessionContributorHost {
+  final target:DocumentSessionSurface;
+
+  public function new(target:DocumentSessionSurface) this.target = target;
+
+  public var session:DocumentSessionSurface {
+    get return target;
+  }
+}
+
+/**
+ * The base of session adapters whose interface includes some of the attached contributor members: it gets them from
+ * `contributors`, so a shell's adapters do not name the component extension types.
+ */
+class SessionContributorMembers implements Observable {
+  final contributors:SessionContributorHost;
+
+  public function new(contributors:SessionContributorHost) this.contributors = contributors;
+
+  public function attachedContributorRecords():Array<AttachedDocumentRecord>
+    return contributors.attachedContributorRecords();
+
+  public function attachedPayloads():Array<ExtensionCapability> return contributors.attachedPayloads();
+
+  public function setAttachedRecords(records:Array<AttachedDocumentRecord>):Void
+    contributors.setAttachedRecords(records);
+
+  public function attachOverlay(filePath:String, kind:String, ?source:String):AttachedDocumentRecord
+    return contributors.attachOverlay(filePath, kind, source);
 }
 
 /** Declarative variant summaries and attached overlay capability helpers owned by `materia.sim.blueprint.ui`. */

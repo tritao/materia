@@ -1,5 +1,8 @@
 package materia.cad.ui;
 
+import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
+import app.core.ui.SceneSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import CadKit;
 import materia.cad.Shape;
 import materia.cad.modeling.Plane;
@@ -838,5 +841,15 @@ class SheetCameraTiltTracker {
     pendingSheetBase = null;
     if (blocked || scene.hasActiveSketchEdit() || CadFeatureEditing.selectedSheetFeature(scene) != base) return null;
     return CadFeatureEditing.sheetBaseNormal(scene, base);
+  }
+}
+
+/** The CAD editing surface of a scene. */
+class CadSceneSurfaces {
+  public static final KEY = ExtensionKey<CadPartSceneSurface>("cad.scene-surface", raw -> raw as? CadPartSceneSurface);
+
+  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  @:borrowed public static function of(owner:Null<SceneSurface>):Null<CadPartSceneSurface> {
+    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? CadPartSceneSurface);
   }
 }

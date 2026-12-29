@@ -60,7 +60,7 @@ internal class EditorHostRuntime {
     SimulationSessionController.pollStop(app);
     SimulationSessionController.pollBuild(app);
     app.projectVariants.tick();
-    final part = app.scene.part;
+    final part = app.scene.cad.part;
     final draft = part?.featureDraft;
     if (part != null && draft != null && draft.pending) {
       if (draft.ready(PlatformClock.now())) {
@@ -75,7 +75,7 @@ internal class EditorHostRuntime {
     if (!app.refinementFrameSubmitted) return;
     app.refinementFrameSubmitted = false;
     final before = app.scene.visualRevision;
-    final needsFrame = app.scene.advanceCadMeshRefinement();
+    final needsFrame = app.scene.cad.advanceCadMeshRefinement();
     if ((needsFrame || app.scene.visualRevision != before) && app.hostContext != null) app.hostContext.requestFrame();
   }
 
@@ -116,7 +116,8 @@ internal class EditorHostRuntime {
   }
 
   public static function extrusionDocumentLock(app:EditorApp):Null<String> {
-    if (app.scene.part != null) return "This document is a single part. Extrusions can be added to scene documents.";
+    if (app.scene.cad.part != null)
+      return "This document is a single part. Extrusions can be added to scene documents.";
     if (app.session.scriptOwnership != null) {
       return "A script generates this scene, so parts cannot be added by hand. Extrusions can be added to scene documents.";
     }
@@ -156,6 +157,6 @@ internal class EditorHostRuntime {
   }
 
   public static function updateReadOnlyRobots(app:EditorApp):Void {
-    app.sensors.setReadOnlyRobots(app.simulation.readOnlyRobotIds());
+    app.session.sensors.setReadOnlyRobots(app.simulation.readOnlyRobotIds());
   }
 }

@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.editor.viewport.ViewportInputHandler;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHost;
@@ -1084,7 +1085,7 @@ class ModelessFaceSketchInput implements ViewportInputHandler {
   public function priority():Int return ViewportInputHandlers.PRIORITY_SKETCH + 10;
 
   static function controller(host:ViewportInputHost):Null<ModelessFaceSketchController> {
-    final scene = host.sceneSurface() as? CadPartSceneSurface;
+    final scene = CadSceneSurfaces.of(host.sceneSurface());
     final found = scene?.extensions?.get(ModelessFaceSketchController.KEY);
     return found?.engaged == true ? found : null;
   }

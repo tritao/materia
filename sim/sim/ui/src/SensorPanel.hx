@@ -1,5 +1,7 @@
 package materia.sim.ui;
 
+import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.ui.EditorStyles;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -538,4 +540,14 @@ private class SensorReadings {
   }
 
   static function rounded(value:Float):String return '${value.roundTo(2)}';
+}
+
+/** What the sensor panel needs of a host. */
+class SensorPanelHosts {
+  public static final KEY = ExtensionKey<SensorPanelHost>("sim.sensor-panel-host", raw -> raw as? SensorPanelHost);
+
+  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  @:borrowed public static function of(owner:Null<WorkbenchHost>):Null<SensorPanelHost> {
+    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? SensorPanelHost);
+  }
 }

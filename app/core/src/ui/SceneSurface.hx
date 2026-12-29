@@ -44,8 +44,12 @@ interface SceneSurface {
   public var selectedId:String {
     get;
   }
-  public private(set) var highlightedObjects:Null<Array<String>>;
-  public private(set) var diagnosticHighlights:Null<Map<String, String>>;
+  public var highlightedObjects:Null<Array<String>> {
+    get;
+  }
+  public var diagnosticHighlights:Null<Map<String, String>> {
+    get;
+  }
 
   public function select(id:String):Bool;
   public function treeSelectionKey():String;

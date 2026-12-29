@@ -57,6 +57,7 @@ import app.session.EditorSessionManager;
 import app.session.EditorSessionManager.FileDockWorkspacePersistence;
 import app.viewport.PresentationViewportController;
 import app.workbench.EditorHostServices;
+import app.workbench.EditorPanelHosts;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
@@ -85,35 +86,16 @@ import haxeon.ui.theme.Theme;
 import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.text.Text;
-import materia.human.ui.HumanLaunchContributor;
-import materia.machine.ui.CncWorkbench;
-import materia.machine.ui.ExtrusionBrowser;
-import materia.machine.ui.ExtrusionEditing.ExtrusionEditingSurface;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
-import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
-import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.project.scene.HxonFileWatcher;
 import materia.project.scene.ProjectLoadControl;
-import materia.sim.blueprint.ui.AssemblyWorkbench;
-import materia.sim.blueprint.ui.ProjectVariantModel;
 import materia.sim.runtime.SimulationRuntime;
-import materia.sim.ui.FidelityPanel.FidelityPreviewCursorState;
 import materia.sim.ui.FidelityPanel.GeometryPreviewTransport;
-import materia.sim.ui.MachineControlPanel.MachineControlHost;
 import materia.sim.ui.MissionController;
-import materia.sim.ui.SensorConfiguration;
-import materia.sim.ui.SensorPanel.ScriptOwnershipSurface;
-import materia.sim.ui.SensorPanel.SensorPanelHost;
-import materia.sim.ui.SensorPanel.SensorPresentationSnapshot;
-import materia.sim.ui.SimulationControlSurface;
-import materia.sim.ui.SimulationControlSurface.JointEditHandle;
-import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import materia.sim.ui.SimulationWorkbench;
 import std.Observable;
 import std.json.JsonValue;
 
 /** Shared/app integration object passed to a platform frame loop. */
-class EditorApp implements EditorAppHost implements UiApplication implements UiDiagnosticsProvider implements ExtrusionPanelHost implements MachineControlHost implements SensorPanelHost implements Observable implements std.Disposable {
+class EditorApp implements EditorAppHost implements UiApplication implements UiDiagnosticsProvider implements Observable implements std.Disposable {
   public static inline final DEFAULT_WINDOW_WIDTH:Int = 1600;
   public static inline final DEFAULT_WINDOW_HEIGHT:Int = 1000;
   public static inline final WORKSPACE_KEY:String = "reference-editor";
@@ -126,15 +108,8 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   public function lookAtSketch():Bool return perspectiveViewport?.lookAtSketch() ?? false;
   public function toggleSketchSlice():Void perspectiveViewport?.toggleSlice();
   public function isSketchSliced():Bool return perspectiveViewport?.isSliced() == true;
-  public var machineSession:MachineDocumentSurface {
-    get return session;
-  }
-  public var machineSimulation:SimulationControlSurface {
-    get return simulation;
-  }
   public function isSimulationStopping():Bool return simState.isStopping();
   public function cancelPointer(pointerId:Int, x:Float, y:Float):Void ui.pointerCancel(pointerId, x, y);
-  public function beginAssemblyJointEdit(jointId:String):JointEditHandle return session.beginAssemblyJointEdit(jointId);
   public function isSectionActive():Bool {
     final viewport = perspectiveViewport;
     return viewport != null && viewport.sectionActive();
@@ -151,18 +126,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     final viewport = perspectiveViewport;
     if (viewport != null) PresentationViewportController.closeSection(viewport, fitAll);
   }
-  public function scriptOwnership():Null<ScriptOwnershipSurface> return session.scriptOwnership;
-  public function isSimulationPending():Bool return simulation.pending(sensors, scene);
-  public function sensorPresentation():Null<SensorPresentationSnapshot> return currentFramePresentation();
-  public function simulatedCameraProblems():Array<String> {
-    final cameras = simulation.simulatedCameras();
-    return cameras == null ? [] : cameras.problems();
-  }
-  public function simulatedCameraStatus(id:String):String {
-    final cameras = simulation.simulatedCameras();
-    return cameras == null ? "Not simulated" : cameras.status(id);
-  }
-  public function reloadScript():Void EditorHostRuntime.reloadScript(this);
+  public function isSimulationPending():Bool return simulation.pending(session.sensors, scene);
   public function themeTokens():haxeon.ui.theme.ThemeTokens return appearance.theme.tokens;
   public function isDocumentBlocked():Bool return documents.blocked();
   public function copyToClipboard(text:String):Void ui.clipboard.writeText(text);
@@ -170,30 +134,9 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   public function viewportWidthPx():Float return viewportWidth;
   public function isSimulationTransitioning():Bool return simState.isTransitioning();
   public function previewBlockFor(level:nativekit.sim.SimulationFidelity):Null<String>
-    return simulation.previewBlock(level, session);
-  public function activeFidelityLabel():String return simulation.fidelityLabel();
-  public function kinematicPreviewState():Null<FidelityPreviewCursorState>
-    return simState.kinematicPreview?.cursorSummary();
-  public function kinematicPreviewStockTime():Float return simState.kinematicPreview?.stockTime ?? 0.0;
-  public var extrusionScene:ExtrusionEditingSurface {
-    get return session.scene;
-  }
+    return simulation.previewBlock(level, session.surfaces.simulation);
   public function isKinematicPreviewOpen():Bool return simState.kinematicPreview != null;
-  public function extrusionDocumentLock():Null<String> return EditorHostRuntime.extrusionDocumentLock(this);
-  public function extrusionPendingReason():Null<String> return EditorHostRuntime.extrusionPendingReason(this);
-  public function requestNewSceneTab():Void TabSessionController.requestNewInTab(this);
-  public function isEmptyUntitledTab():Bool return TabSessionController.isEmptyUntitledTab(this);
-  public function hasOpenDocumentPath(path:String):Bool return tabs.hasOpenPath(path);
-  public function extrusionRecipeDocument():Null<materia.cad.parametric.Document> return session.recipeDocument;
-  public var extrusionFrameSession:ExtrusionFrameSessionSurface {
-    get return session;
-  }
-  public function openGeneratedFrameArtifact(bytes:std.bytes.Bytes, path:String):Void
-    TabSessionController.openGeneratedFrameArtifact(this, bytes, path);
   public function hasViewport():Bool return perspectiveViewport != null;
-  public function beginExtrusionPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void
-    perspectiveViewport?.beginExtrusionPick(onPick, onCancel);
-  public function cancelExtrusionPick():Void perspectiveViewport?.cancelExtrusionPick();
   public function openExternalUrl(url:String):Bool
     return nativekit.ffi.NativeKitWindow.nk_shell_open_url(url) == nativekit.ffi.NativeKitTypes.Result.Ok;
 
@@ -201,6 +144,11 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   internal var statusCopiedAt:Float = -100.0;
   public final ui:UiContext;
   public final extensions = ExtensionMap();
+  /** The editor as each domain panel sees it. */
+  public var panels:EditorPanelHosts {
+    get return panelsValue ?? throw "The editor's panel hosts are not built yet";
+  }
+  var panelsValue:Null<EditorPanelHosts> = null;
   internal var appearance:EditorAppearance;
   public final commands:CommandRegistry;
   public final workspace:DockWorkspaceModel;
@@ -247,7 +195,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
 
   public function openGeometryPreview():Void {
     if (simulation.isActive()) throw "Stop the current simulation before opening geometry preview";
-    SimulationWorkbench.existingMachineControlPanel(this)?.commitGesture();
+    EditorPanelHosts.commitMachineGesture(this);
     simState.openGeometryPreview(session, scene, simulation.timestep, log);
     enterSimulationMode();
   }
@@ -340,9 +288,6 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   internal var treeModel:EditorSceneTree;
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
-  public var designVariantModel:ProjectVariantModel {
-    get return AssemblyWorkbench.designVariantModel(this);
-  }
   internal final inspectionCamera = app.viewport.InspectionCameraPanel();
   internal final sceneCard = app.viewport.SceneControlsCard();
   internal var inspectionCameraRequested = false;
@@ -365,15 +310,21 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   internal var toolbarDensity:EditorToolbarDensity = Full;
   public private(set) var mode:EditorMode = EditorMode.Design;
   internal function setMode(next:EditorMode):Void mode = next;
-  public private(set) var preferences:AppPreferences;
+  public var preferences:AppPreferences {
+    get return preferencesValue;
+  }
+  var preferencesValue:AppPreferences;
   /** The open Editor Settings dialog's state, or null while it is closed. */
-  public private(set) var settingsPanel:Null<SettingsPanelController> = null;
+  public var settingsPanel:Null<SettingsPanelController> {
+    get return settingsPanelValue;
+  }
+  var settingsPanelValue:Null<SettingsPanelController> = null;
   public private(set) var shortcutsPanel:Null<ShortcutsPanelController> = null;
   /** "general" or "shortcuts": the Editor Settings tab shown. */
   public private(set) var settingsTab:String = "general";
   internal function setSettingsPanels(settings:Null<SettingsPanelController>,
       shortcuts:Null<ShortcutsPanelController>):Void {
-    settingsPanel = settings;
+    settingsPanelValue = settings;
     shortcutsPanel = shortcuts;
   }
   internal function setSettingsTab(tab:String):Void settingsTab = tab;
@@ -405,9 +356,6 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   // Mode to return to when the simulation stops after Play switched into Simulate.
   internal var modeBeforePlay:Null<EditorMode> = null;
   public final catalogBrowser = app.core.ui.CatalogBrowser();
-  public var extrusionBrowser:ExtrusionBrowser {
-    get return ExtrusionBrowser.of(this);
-  }
   internal var componentLab:Null<ComponentLab> = null;
   public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
   internal function setPerspectiveViewport(viewport:Null<EditorPerspectiveViewport>):Void
@@ -445,10 +393,6 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   internal final semanticRecordPath:Null<String>;
   internal var lastRecordedSelection:String = "";
   internal var lastSemanticAction:Null<{action:String, data:Any}> = null;
-  public var sensors:SensorConfiguration {
-    get return session.sensors;
-  }
-
   public function new(?fonts:FontCollection, ?workspaceFile:String, ?theme:Theme, ?options:EditorAppOptions) {
     final hostContext = options?.hostContext;
     final setupScript = options?.setupScript;
@@ -463,7 +407,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     this.hostContext = hostContext;
     var renderRoot:() -> View = () -> Text("");
     root = TrackedScope("editor", () -> renderRoot());
-    CncWorkbench.registerHardwareDrivers();
+    EditorPanelHosts.registerHardwareDrivers();
     hxonWatcher = HxonFileWatcher(() -> {
       final events = hostContext?.events;
       if (events != null) events.post(() -> {});
@@ -471,10 +415,10 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     semanticRecordPath = recordPath;
     workspacePath = workspaceFile == null || workspaceFile == ""
       ? EditorSessionManager.defaultWorkspacePath() : workspaceFile;
-    preferences = AppPreferences.besideWorkspace(workspacePath, plugins.createSettingsRegistry());
+    preferencesValue = AppPreferences.besideWorkspace(workspacePath, plugins.createSettingsRegistry());
     thumbnails = app.chrome.DocumentThumbnails(workspacePath);
-    sceneCard.attach(preferences.store);
-    appearance = EditorAppearance(theme ?? EditorSessionManager.savedThemeFor(preferences));
+    sceneCard.attach(preferencesValue.store);
+    appearance = EditorAppearance(theme ?? EditorSessionManager.savedThemeFor(preferencesValue));
     if (fonts != null) HxonCodeFont.load(fonts);
     ui = UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
@@ -486,7 +430,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     if (configureSession != null) configureSession(session);
     storage = FileDockWorkspacePersistence(workspacePath);
     workspaceSaves = WorkspaceSaveWorker(storage, WORKSPACE_KEY);
-    antialiasing = preferences.antialiasing;
+    antialiasing = preferencesValue.antialiasing;
     session.beforeReplace = simulation.clear;
     if (setupScript != null) {
       final scripted = session.openScript(setupScript);
@@ -519,12 +463,12 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     projectVariants = ProjectVariantController(session,
       simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked(),
       () -> hostContext?.events);
-    missionController = MissionController(session, simulation, () -> onInvalidateView(),
-      id -> onMissionSelect(id), CncJobCapability.of);
+    missionController = EditorPanelHosts.createMissionController(session, simulation, () -> onInvalidateView(),
+      id -> onMissionSelect(id));
     treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
       WorkbenchDomains.active(session.workbenches(), session)?.hierarchyProvider(session));
     workspace = EditorSessionManager.createWorkspaceModel(plugins);
-    shortcutBindings = ShortcutBindings(commands, preferences.store);
+    shortcutBindings = ShortcutBindings(commands, preferencesValue.store);
 
     // Every non-nullable field is now initialized; bind live callbacks and finish setup.
     renderRoot = view;
@@ -542,6 +486,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
       scene.selectTreeKey(session.assemblySceneId(id));
       invalidateView();
     };
+    panelsValue = EditorPanelHosts(this);
     EditorHostServices.register(this);
     EditorSessionManager.initializeHost(this, {
       deferredProject: initial.deferredProject,
@@ -660,23 +605,10 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
 
   public function restoreLiveState(source:String):Void EditorLauncher.restoreLiveState(this, source);
 
-  /** Shows an animated glTF character walking around the origin; it is not saved. */
-  public function enableCharacterPreview(path:String, ?clipName:String, ?propPath:String,
-      ?route:Array<Array<Float>>, ?reachTarget:Array<Float>, ?reachClip:String):Void
-    HumanLaunchContributor.enableCharacterPreview(this, path, {
-      clipName: clipName,
-      propPath: propPath,
-      route: route,
-      reachTarget: reachTarget,
-      reachClip: reachClip
-    });
-
   /** Opens a saved worker example (the rack-to-table demo unless told otherwise) and steps or starts its simulation. */
   public function enableWorkerDemo(advanceTicks:Int = 0,
       realtime:Bool = false, document:String = WORKER_RACK_TO_TABLE):Void
     EditorLauncher.enableWorkerDemo(this, advanceTicks, realtime, document);
-
-  public function hasCharacterPreview():Bool return HumanLaunchContributor.hasCharacterPreview(this);
 
   public function enableComponentLab(?storyId:String):Void {
     componentLab = ComponentLab(storyId);
@@ -762,7 +694,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     EditorHostRuntime.refreshScriptMaterialization(this, message);
 
   public function canEditObjects():Bool return activeDomain()?.allowsGenericObjectEdits(session) != false
-    && scene.part == null && session.scriptOwnership
+    && scene.cad.part == null && session.scriptOwnership
     == null && !documents.blocked()
     && !simulation.isActive() && simState.kinematicPreview == null
     && (perspectiveViewport == null || !perspectiveViewport.dragging());
@@ -772,7 +704,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   /** Follows the current document's scene: its selection, and the objects created in it. */
   internal function observeScene():Void {
     scene.onSelectionChanged = updateCommandContext;
-    scene.onSketchRefused = reason -> reportFailure("Could not apply sketch: " + reason);
+    scene.cad.onSketchRefused = reason -> reportFailure("Could not apply sketch: " + reason);
     scene.model.onCreated = id -> PresentationViewportController.revealCreated(this, id);
   }
 

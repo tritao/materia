@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
@@ -102,7 +103,7 @@ class CadRenderContributor implements SceneRenderContributor {
     return SketchDraftCodec.encode(draft.sketch.snapshot(), CadSketchPicking.sketchDraftFeatureIndex(s, draft));
 
   public function onInitialDataLoaded(host:SceneRenderHost, data:Array<SceneObjectData>):Void {
-    final cadScene = host as? CadSketchPickingSurface;
+    final cadScene = CadSceneSurfaces.of(host) as? CadSketchPickingSurface;
     if (cadScene == null) return;
     var savedDraft:Null<SceneObjectData> = null;
     for (item in data) {
@@ -130,7 +131,7 @@ class CadRenderContributor implements SceneRenderContributor {
 
   public function dispose(host:SceneRenderHost):Void {
     host.extensions.get(CadSceneState.SCENE_KEY)?.dispose();
-    final cadScene = host as? CadSketchPickingSurface;
+    final cadScene = CadSceneSurfaces.of(host) as? CadSketchPickingSurface;
     if (cadScene != null) CadSketchPicking.closeCadSketch(cadScene);
   }
 }

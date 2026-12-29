@@ -1,10 +1,10 @@
 package materia.human.ui;
 
+import materia.human.ui.HumanWorkerKind.WorkerSceneSurfaces;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
 import app.core.ui.SceneSurface;
 import materia.human.sim.WorkerVisual;
-import materia.human.ui.HumanWorkerKind.WorkerSceneSurface;
 import materia.human.ui.HumanWorkerKind.WorkerVisualStore;
 import nativekit.scene.NodeId;
 
@@ -26,7 +26,7 @@ class HumanWorkerRenderContributor implements SceneRenderContributor {
     return scene.extensions.get(WorkerVisualStore.SCENE_KEY)?.visuals?.exists(id) == true;
 
   public function syncRender(host:SceneRenderHost):Void {
-    final workerScene = host as? WorkerSceneSurface;
+    final workerScene = WorkerSceneSurfaces.of(host);
     if (workerScene == null) return;
     final entries:Array<{id:String, asset:String}> = [];
     for (item in host.sceneItems()) {

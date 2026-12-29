@@ -207,10 +207,10 @@ class WorkbenchRegistryTests {
     defer scene.dispose();
     final simulation = ApplicationSimulation(RobotWorld());
     defer simulation.dispose();
-    _ = simulation.rebuild(session.sensors, scene, session);
+    _ = simulation.rebuild(session.sensors, scene, session.surfaces.simulation);
     check(recorder.phases == "", "An inactive workbench joined the simulation");
     bench.setActive(true);
-    _ = simulation.rebuild(session.sensors, scene, session);
+    _ = simulation.rebuild(session.sensors, scene, session.surfaces.simulation);
     check(recorder.phases == "environment,session,", 'The active workbench missed a phase: ${recorder.phases}');
     check(recorder.typedKeysVerified, "Typed SessionKey round-trip or type-mismatch guard failed");
   }
@@ -449,7 +449,7 @@ class WorkbenchRegistryTests {
     check(slots.has(CadHostServices.HOST) && slots.has(BlueprintHostServices.HOST) && slots.has(CncHostServices.HOST)
       && slots.has(SimulationHostServices.TRANSPORT), "The editor lacks a domain service");
     final machine = slots.get(SimulationHostServices.HOST) ?? throw Exception("The editor lacks a simulation service");
-    check(machine.simulation == editor.simulation && machine.machineDocument == editor.session
+    check(machine.simulation == editor.simulation && machine.machineDocument == editor.session.surfaces.machine
       && !machine.isGeometryPreviewOpen(), "The simulation service is not the editor's");
 
     // Without contributions a workbench has its own commands and names no others.

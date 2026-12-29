@@ -1,5 +1,7 @@
 package materia.sim.blueprint.ui;
 
+import app.core.project.DocumentSessionSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.component.commands.BlueprintAssemblyExport;
 import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import materia.component.extensions.ExtensionCapability;
@@ -40,7 +42,9 @@ typedef ProjectVariantSummary = {
  * Implemented directly by `app.project.ProjectDocumentSession` without adapter wrappers.
  */
 interface ProjectVariantSessionSurface {
-  public private(set) var generation:Int;
+  public var generation:Int {
+    get;
+  }
   public var projectFilePath:Null<String> {
     get;
   }
@@ -742,5 +746,16 @@ class ProjectVariantModel implements Observable {
       return '$whole';
     }
     return '$rounded';
+  }
+}
+
+/** The design variant surface of a session. */
+class ProjectVariantSessions {
+  public static final KEY = ExtensionKey<ProjectVariantSessionSurface>("blueprint.variant-session",
+    raw -> raw as? ProjectVariantSessionSurface);
+
+  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  @:borrowed public static function of(owner:Null<DocumentSessionSurface>):Null<ProjectVariantSessionSurface> {
+    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? ProjectVariantSessionSurface);
   }
 }

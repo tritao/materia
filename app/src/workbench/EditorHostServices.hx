@@ -97,7 +97,8 @@ private class DocumentServices implements CadHostService implements BlueprintHos
 
   public function retryBlueprintRegistry():Void _ = app.session.retryBlueprintRegistry();
 
-  public function createVariantModel():ProjectVariantModel return ProjectVariantModel(() -> app.session,
+  public function createVariantModel():ProjectVariantModel return ProjectVariantModel(() -> app.session.surfaces
+    .variants,
     {isBlocked: () -> app.documents.blocked() || app.simState.kinematicPreview != null,
     isSimulationActive: () -> app.simulation.isActive(),
     isSimulationRunning: () -> app.simulation.isRunning(),
@@ -105,7 +106,8 @@ private class DocumentServices implements CadHostService implements BlueprintHos
       SimulationSessionController.clear(app);
       app.leaveSimulationMode();
     },
-      rebuildSimulation: () -> app.simulation.rebuild(app.sensors, app.scene, app.session) ? Ok()
+      rebuildSimulation: () -> app.simulation.rebuild(app.session.sensors, app.scene, app.session.surfaces.simulation)
+      ? Ok()
       : Err(app.simulation.error ?? "Simulation rebuild failed"),
       runPlayMode: () -> app.commands.execute(app.simulation.isRunning() ? "sim.stop" : "sim.play"),
       onStateChanged: () -> {
@@ -119,7 +121,7 @@ private class DocumentServices implements CadHostService implements BlueprintHos
   public function printerEventPump():Null<EventPump> return app.hostContext?.events;
 
   public function isDocumentOpen(document:MachineDocumentSurface):Bool
-    return app.tabs.openTabs.any(tab -> tab.session == document);
+    return app.tabs.openTabs.any(tab -> tab.session.surfaces.machine == document);
 }
 
 /** The editor's simulation, its geometry preview, and the Simulate mode. */
@@ -128,7 +130,7 @@ private class SimulationServices implements SimulationHostService implements Sim
     get return app.simulation;
   }
   public var machineDocument:MachineDocumentSurface {
-    get return app.session;
+    get return app.session.surfaces.machine;
   }
   public var missionController:MissionController {
     get return app.missionController;
@@ -144,7 +146,7 @@ private class SimulationServices implements SimulationHostService implements Sim
 
   public function framePresentation():Null<SimulationFrameSummary> return app.currentFramePresentation();
   public function isGeometryPreviewOpen():Bool return app.isKinematicPreviewOpen();
-  public function isPartDocument():Bool return app.scene.part != null;
+  public function isPartDocument():Bool return app.scene.cad.part != null;
   public function isDemoDocument():Bool return app.session.demoContent;
 
   public function isPreviewPlaying():Bool return app.kinematicPreview?.isPlaying() == true;

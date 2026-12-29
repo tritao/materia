@@ -105,7 +105,7 @@ class SceneAtomicityTests {
     scene.failureInjection = point -> {
       if (point == "prepare.cad-session") throw "injected CAD session preparation failure";
     };
-    rejects(() -> scene.createMountingPlate(), "CAD session preparation failure is injected");
+    rejects(() -> scene.cad.createMountingPlate(), "CAD session preparation failure is injected");
     scene.failureInjection = null;
     check(scene.items().length == oldObjects && scene.object("plate-1") == null,
       "failed CAD preparation publishes no object");

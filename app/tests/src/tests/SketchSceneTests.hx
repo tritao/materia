@@ -32,8 +32,8 @@ class SketchSceneTests {
   }
 
   static function click(scene:EditorScene, x:Float, y:Float, clicks:Int = 1):Void {
-    scene.sketchPointer(0, x, y, 0.05, false, false, clicks);
-    scene.sketchPointer(2, x, y, 0.05, false, false, clicks);
+    scene.cad.sketchPointer(0, x, y, 0.05, false, false, clicks);
+    scene.cad.sketchPointer(2, x, y, 0.05, false, false, clicks);
   }
 
   /** A camera transition glides from one state to another and arrives exactly, the yaw taking the short way round. */
@@ -79,22 +79,22 @@ class SketchSceneTests {
 
   /** Constraints are laid out for display: glyphs for geometric ones, measure lines and a value for dimensions. */
   static function annotations(scene:EditorScene):Void {
-    final editor:SketchEditor = Present.of(scene.sketchEditor());
+    final editor:SketchEditor = Present.of(scene.cad.sketchEditor());
     var circle:Null<String> = null;
     var line:Null<String> = null;
-    for (entity in Present.of(scene.sketchDraftSnapshot()).entities()) {
+    for (entity in Present.of(scene.cad.sketchDraftSnapshot()).entities()) {
       if (entity.kind == "circle") circle = entity.id;
       if (entity.kind == "line" && line == null) line = entity.id;
     }
     check(circle != null && line != null, "the draft has a circle and a line");
-    final before = scene.sketchAnnotations(0.1).length;
+    final before = scene.cad.sketchAnnotations(0.1).length;
     final radiusId = "test-radius";
     final lengthId = "test-horizontal";
     check(editor.apply("test dimensions", sketch -> {
       sketch.addConstraint(SketchConstraint.radius(radiusId, Present.of(circle), 5.0));
       sketch.addConstraint(SketchConstraint.horizontal(lengthId, Present.of(line)));
     }).ok, "constraints can be added");
-    final found = scene.sketchAnnotations(0.1);
+    final found = scene.cad.sketchAnnotations(0.1);
     check(found.length == before + 2, "each constraint is annotated: " + before + " -> " + found.length);
     var radius:Null<SketchAnnotation> = null;
     var horizontal:Null<SketchAnnotation> = null;
@@ -107,52 +107,54 @@ class SketchSceneTests {
     check(horizontal != null && !horizontal.dimension && horizontal.glyph == "H",
       "a horizontal constraint shows a glyph");
     // Clicking a glyph or label selects its constraint; dragging a dimension's label moves it (a view setting: the sketch is not changed).
-    check(scene.sketchSelectConstraint(radiusId) && scene.sketchSelectedConstraints().join(",") == radiusId,
+    check(scene.cad.sketchSelectConstraint(radiusId) && scene.cad.sketchSelectedConstraints().join(",") == radiusId,
       "a constraint can be selected by its label");
     final labelBefore = found.filter(item -> item.constraintId == radiusId)[0];
-    final constraintCount = Present.of(scene.sketchDraftSnapshot()).constraints().length;
-    scene.sketchSetLabelOffset(radiusId, 3.0, -2.0);
-    final after = scene.sketchAnnotations(0.1).filter(item -> item.constraintId == radiusId)[0];
+    final constraintCount = Present.of(scene.cad.sketchDraftSnapshot()).constraints().length;
+    scene.cad.sketchSetLabelOffset(radiusId, 3.0, -2.0);
+    final after = scene.cad.sketchAnnotations(0.1).filter(item -> item.constraintId == radiusId)[0];
     check(Math.abs(after.x - labelBefore.x - 3.0) < 1e-9 && Math.abs(after.y - labelBefore.y + 2.0) < 1e-9,
       "the label follows its offset");
-    check(Present.of(scene.sketchDraftSnapshot()).constraints().length == constraintCount,
+    check(Present.of(scene.cad.sketchDraftSnapshot()).constraints().length == constraintCount,
       "moving a label does not change the sketch");
-    scene.sketchSetLabelOffset(radiusId, 0.0, 0.0);
+    scene.cad.sketchSetLabelOffset(radiusId, 0.0, 0.0);
 
     // A double click on a label types over its value in place: the first key replaces the text, Enter sets it, Escape drops it.
-    check(scene.sketchBeginDimensionEdit(radiusId) && scene.sketchEditingDimension() == radiusId
-      && scene.sketchDimensionText() == "5", "editing a dimension starts from its value");
-    check(scene.sketchKey("1") && scene.sketchKey("2") && scene.sketchDimensionText() == "12",
+    check(scene.cad.sketchBeginDimensionEdit(radiusId) && scene.cad.sketchEditingDimension() == radiusId
+      && scene.cad.sketchDimensionText() == "5", "editing a dimension starts from its value");
+    check(scene.cad.sketchKey("1") && scene.cad.sketchKey("2") && scene.cad.sketchDimensionText() == "12",
       "typing replaces the value");
-    final toolBefore = scene.sketchToolName();
-    check(scene.sketchKey("l") && scene.sketchEditingDimension() == radiusId && scene.sketchToolName() == toolBefore,
+    final toolBefore = scene.cad.sketchToolName();
+    check(scene.cad.sketchKey("l") && scene.cad.sketchEditingDimension() == radiusId
+      && scene.cad.sketchToolName() == toolBefore,
       "tool letters do not fire while typing a number");
-    check(scene.sketchKey("Enter") && scene.sketchEditingDimension() == null, "Enter sets the value and ends the edit");
+    check(scene.cad.sketchKey("Enter") && scene.cad.sketchEditingDimension() == null,
+      "Enter sets the value and ends the edit");
     var edited:Null<SketchAnnotation> = null;
-    for (item in scene.sketchAnnotations(0.1)) {
+    for (item in scene.cad.sketchAnnotations(0.1)) {
       if (item.constraintId == radiusId) edited = item;
     }
     check(edited != null && edited.label == "12", "the radius is now 12");
-    check(scene.sketchBeginDimensionEdit(radiusId) && scene.sketchKey("0") && scene.sketchKey("Enter")
-      && scene.sketchEditingDimension() == radiusId && scene.sketchDimensionError() != "",
+    check(scene.cad.sketchBeginDimensionEdit(radiusId) && scene.cad.sketchKey("0") && scene.cad.sketchKey("Enter")
+      && scene.cad.sketchEditingDimension() == radiusId && scene.cad.sketchDimensionError() != "",
       "a value that does not fit stays in the field with the reason");
-    check(scene.sketchKey("Escape") && scene.sketchEditingDimension() == null, "Escape drops the edit");
-    check(!scene.sketchBeginDimensionEdit(lengthId), "a geometric constraint has no value to edit");
+    check(scene.cad.sketchKey("Escape") && scene.cad.sketchEditingDimension() == null, "Escape drops the edit");
+    check(!scene.cad.sketchBeginDimensionEdit(lengthId), "a geometric constraint has no value to edit");
 
     // While a line is being drawn, numbers type into its heads-up fields.
-    check(scene.sketchSetTool("tool:line"), "the line tool");
-    scene.sketchPointer(0, 100, 100, 0.05);
-    scene.sketchPointer(2, 100, 100, 0.05);
-    scene.sketchPointer(1, 110, 100, 0.05);
-    check(scene.sketchHudFields().length > 0, "a line in progress shows heads-up fields");
-    check(scene.sketchKey("7") && scene.sketchHudFields()[scene.sketchHudFocus()].typed == "7",
+    check(scene.cad.sketchSetTool("tool:line"), "the line tool");
+    scene.cad.sketchPointer(0, 100, 100, 0.05);
+    scene.cad.sketchPointer(2, 100, 100, 0.05);
+    scene.cad.sketchPointer(1, 110, 100, 0.05);
+    check(scene.cad.sketchHudFields().length > 0, "a line in progress shows heads-up fields");
+    check(scene.cad.sketchKey("7") && scene.cad.sketchHudFields()[scene.cad.sketchHudFocus()].typed == "7",
       "numbers type into the focused field");
-    check(scene.sketchKey("Backspace") && scene.sketchHudFields()[scene.sketchHudFocus()].typed == "",
+    check(scene.cad.sketchKey("Backspace") && scene.cad.sketchHudFields()[scene.cad.sketchHudFocus()].typed == "",
       "Backspace deletes");
-    scene.sketchKey("Escape");
-    scene.sketchKey("Escape");
+    scene.cad.sketchKey("Escape");
+    scene.cad.sketchKey("Escape");
 
-    final wide = scene.sketchAnnotations(1.0);
+    final wide = scene.cad.sketchAnnotations(1.0);
     var nearAnn:Null<SketchAnnotation> = null;
     var farAnn:Null<SketchAnnotation> = null;
     for (item in found) {
@@ -167,7 +169,7 @@ class SketchSceneTests {
   }
 
   static function kinds(scene:EditorScene):String {
-    final snapshot = scene.sketchDraftSnapshot();
+    final snapshot = scene.cad.sketchDraftSnapshot();
     if (snapshot == null) return "";
     return [for (entity in snapshot.entities()) entity.kind].join(",");
   }
@@ -177,7 +179,7 @@ class SketchSceneTests {
 
   /** The sketch's place in the scene: millimetres to metres through the part's own placement. */
   static function space(scene:EditorScene):Void {
-    final found = scene.sketchSpace();
+    final found = scene.cad.sketchSpace();
     check(found != null, "an active sketch has a space");
     final space:SketchSpace = Present.of(found);
     final part:EditorSceneObject = Present.of(scene.object(scene.selectedId));
@@ -235,40 +237,40 @@ class SketchSceneTests {
 
   /** Hover highlight, the snapping grid and the grid spacing the viewport draws. */
   static function hoverAndGrid(scene:EditorScene):Void {
-    final first = Present.of(scene.sketchDraftSnapshot()).entities()[0];
+    final first = Present.of(scene.cad.sketchDraftSnapshot()).entities()[0];
     check(first.kind == "line", "the first thing drawn is the line along the x axis");
-    scene.sketchPointer(1, 5, 0.01, 0.05);
-    final hovered = [for (curve in scene.sketchOverlay(0.01)) if (curve.hovered) curve.entityId];
+    scene.cad.sketchPointer(1, 5, 0.01, 0.05);
+    final hovered = [for (curve in scene.cad.sketchOverlay(0.01)) if (curve.hovered) curve.entityId];
     check(hovered.length == 1 && hovered[0] == first.id, "the line under the pointer is highlighted: " + hovered);
-    scene.sketchPointer(1, 5, 7, 0.05);
-    check([for (curve in scene.sketchOverlay(0.01)) if (curve.hovered) curve].length == 0,
+    scene.cad.sketchPointer(1, 5, 7, 0.05);
+    check([for (curve in scene.cad.sketchOverlay(0.01)) if (curve.hovered) curve].length == 0,
       "and nothing is highlighted away from it");
-    final editor:SketchEditor = Present.of(scene.sketchEditor());
-    scene.sketchSetGrid(true, 0.1);
+    final editor:SketchEditor = Present.of(scene.cad.sketchEditor());
+    scene.cad.sketchSetGrid(true, 0.1);
     check(editor.gridStep == 100, "a 0.1 m grid is 100 mm in a millimetre sketch: " + editor.gridStep);
-    scene.sketchSetGrid(false, 0.1);
+    scene.cad.sketchSetGrid(false, 0.1);
     check(editor.gridStep == 0, "grid snapping can be off");
     // Moving the pointer must not rebuild the draft's geometry or the inspector.
-    scene.sketchKey("s");
-    scene.sketchPointer(1, 5, 7, 0.05);
-    var drafts = scene.sketchRevision();
+    scene.cad.sketchKey("s");
+    scene.cad.sketchPointer(1, 5, 7, 0.05);
+    var drafts = scene.cad.sketchRevision();
     var selections = scene.selectionRevision;
-    var previews = scene.sketchPreviewRevision();
-    for (step in 0...20) scene.sketchPointer(1, 5 + step * 0.01, 7, 0.05);
-    check(scene.sketchRevision() == drafts && scene.selectionRevision == selections,
+    var previews = scene.cad.sketchPreviewRevision();
+    for (step in 0...20) scene.cad.sketchPointer(1, 5 + step * 0.01, 7, 0.05);
+    check(scene.cad.sketchRevision() == drafts && scene.selectionRevision == selections,
       "idle moves leave the draft and the inspector alone");
-    scene.sketchKey("l");
-    scene.sketchPointer(0, 40, 40, 0.05);
-    scene.sketchPointer(2, 40, 40, 0.05);
-    drafts = scene.sketchRevision();
+    scene.cad.sketchKey("l");
+    scene.cad.sketchPointer(0, 40, 40, 0.05);
+    scene.cad.sketchPointer(2, 40, 40, 0.05);
+    drafts = scene.cad.sketchRevision();
     selections = scene.selectionRevision;
-    previews = scene.sketchPreviewRevision();
-    scene.sketchPointer(1, 45, 40, 0.05);
-    scene.sketchPointer(1, 50, 41, 0.05);
-    check(scene.sketchPreviewRevision() > previews, "a rubber band that moves repaints the viewport");
-    check(scene.sketchRevision() == drafts && scene.selectionRevision == selections, "and only the viewport");
-    scene.sketchKey("Escape");
-    scene.sketchKey("s");
+    previews = scene.cad.sketchPreviewRevision();
+    scene.cad.sketchPointer(1, 45, 40, 0.05);
+    scene.cad.sketchPointer(1, 50, 41, 0.05);
+    check(scene.cad.sketchPreviewRevision() > previews, "a rubber band that moves repaints the viewport");
+    check(scene.cad.sketchRevision() == drafts && scene.selectionRevision == selections, "and only the viewport");
+    scene.cad.sketchKey("Escape");
+    scene.cad.sketchKey("s");
     near(EditorPerspectiveViewport.gridSpacing(0.001), 0.1, "grid spacing for a fine pixel");
     near(EditorPerspectiveViewport.gridSpacing(0.05), 5, "grid spacing for a 0.05 pixel");
     near(EditorPerspectiveViewport.gridSpacing(0.2), 20, "grid spacing for a 0.2 pixel");
@@ -277,18 +279,19 @@ class SketchSceneTests {
 
   /** What the viewport draws: every curve as a polyline, with its state. */
   static function overlay(scene:EditorScene):Void {
-    final curves = scene.sketchOverlay(0.01);
-    check(curves.length == Present.of(scene.sketchDraftSnapshot()).entities().length, "a polyline for every entity");
+    final curves = scene.cad.sketchOverlay(0.01);
+    check(curves.length == Present.of(scene.cad.sketchDraftSnapshot()).entities().length,
+      "a polyline for every entity");
     final circles = [for (curve in curves) if (curve.points.length > 40) curve];
     check(circles.length >= 1, "curved entities are tessellated finely");
-    check(scene.sketchOverlay(0.01) == curves, "the overlay is cached until the draft changes");
-    scene.sketchKey("s");
-    check(scene.sketchToolName() == "select", "S picks the select tool");
-    final first = Present.of(scene.sketchDraftSnapshot()).entities()[0];
-    final editor:SketchEditor = Present.of(scene.sketchEditor());
+    check(scene.cad.sketchOverlay(0.01) == curves, "the overlay is cached until the draft changes");
+    scene.cad.sketchKey("s");
+    check(scene.cad.sketchToolName() == "select", "S picks the select tool");
+    final first = Present.of(scene.cad.sketchDraftSnapshot()).entities()[0];
+    final editor:SketchEditor = Present.of(scene.cad.sketchEditor());
     editor.selection.selectEntity(first.id);
-    scene.sketchPointer(1, 0, 0, 0.05);
-    check(scene.sketchOverlay(0.01) != curves, "a change rebuilds it");
+    scene.cad.sketchPointer(1, 0, 0, 0.05);
+    check(scene.cad.sketchOverlay(0.01) != curves, "a change rebuilds it");
   }
 
   /** The controller works without a scene, CAD session or source document. */
@@ -384,35 +387,35 @@ class SketchSceneTests {
   static function placedCadDraft():Void {
     final scene = EditorScene([]);
     defer scene.dispose();
-    check(scene.createCadPart(), "create placed part");
+    check(scene.cad.createCadPart(), "create placed part");
     final id = scene.selectedId;
     scene.setPositionXY(id, 2, 1);
-    check(scene.createSketch() && scene.sketchSetTool("tool:guide"), "start placed guide");
+    check(scene.cad.createSketch() && scene.cad.sketchSetTool("tool:guide"), "start placed guide");
     click(scene, -40, -8);
     click(scene, -30, 0);
-    check(scene.sketchSetTool("tool:circle"), "attach placed circle");
+    check(scene.cad.sketchSetTool("tool:circle"), "attach placed circle");
     click(scene, -30, 0);
     click(scene, -26, 0);
-    final editor = scene.sketchEditor() ?? throw "missing placed editor";
+    final editor = scene.cad.sketchEditor() ?? throw "missing placed editor";
     check(editor.apply("Radius", sketch -> {
       sketch.addConstraint(SketchConstraint.radius("pin", "circle0", 4));
     }).ok, "drive CAD circle radius");
-    check(scene.sketchSetTool("tool:move"), "move placed guide");
-    scene.sketchPointer(0, -35, -4, 0.05, true);
-    scene.sketchPointer(1, -32, 0, 0.05);
-    scene.sketchPointer(2, -32, 0, 0.05);
-    check(scene.sketchBeginDimensionEdit("pin") && scene.sketchKey("3") && scene.sketchKey("Enter"),
+    check(scene.cad.sketchSetTool("tool:move"), "move placed guide");
+    scene.cad.sketchPointer(0, -35, -4, 0.05, true);
+    scene.cad.sketchPointer(1, -32, 0, 0.05);
+    scene.cad.sketchPointer(2, -32, 0, 0.05);
+    check(scene.cad.sketchBeginDimensionEdit("pin") && scene.cad.sketchKey("3") && scene.cad.sketchKey("Enter"),
       "edit CAD dimension");
-    final at = scene.sketchSpace() ?? throw "missing CAD placement";
-    final pose = scene.sketchDraftSolution() ?? throw "missing CAD pose";
+    final at = scene.cad.sketchSpace() ?? throw "missing CAD placement";
+    final pose = scene.cad.sketchDraftSolution() ?? throw "missing CAD pose";
     final center = at.toWorld(pose.x("p1"), pose.y("p1"));
     near(center.x, 1.973, "CAD world x");
     near(center.y, 1.004, "CAD world y");
-    check(scene.applySelectedSketchEdit(), "apply placed draft");
+    check(scene.cad.applySelectedSketchEdit(), "apply placed draft");
     final loaded = EditorScene(app.persistence.SceneCodec.decode(app.persistence.SceneCodec.encode(scene)));
     defer loaded.dispose();
     final feature =
-      cast(loaded.cadSession(id).document.featureAt(0), materia.cad.parametric.features.ConstrainedSketchFeature);
+      cast(loaded.cad.cadSession(id).document.featureAt(0), materia.cad.parametric.features.ConstrainedSketchFeature);
     final saved = feature.solvedSketch() ?? throw "missing CAD solution";
     near(saved.x("p1"), -27, "reopened CAD local x");
     near(saved.y("p1"), 4, "reopened CAD local y");
@@ -426,56 +429,58 @@ class SketchSceneTests {
     repairDraft(true);
     final scene = EditorScene([]);
     defer scene.dispose();
-    check(!scene.sketchSetTool("tool:line") && scene.sketchEditor() == null && scene.sketchToolName() == null,
+    check(!scene.cad.sketchSetTool("tool:line") && scene.cad.sketchEditor() == null
+      && scene.cad.sketchToolName() == null,
       "no tools outside sketch edit");
-    check(scene.createCadPart() && scene.createSketch(), "start a sketch");
-    check(scene.sketchToolName() == "select", "the select tool is active first: " + scene.sketchToolName());
-    final revision = scene.sketchRevision();
+    check(scene.cad.createCadPart() && scene.cad.createSketch(), "start a sketch");
+    check(scene.cad.sketchToolName() == "select", "the select tool is active first: " + scene.cad.sketchToolName());
+    final revision = scene.cad.sketchRevision();
 
     // A line: pick the tool by its key, click twice, finish with Escape.
-    check(scene.sketchKey("l") && scene.sketchToolName() == "line", "L picks the line tool");
+    check(scene.cad.sketchKey("l") && scene.cad.sketchToolName() == "line", "L picks the line tool");
     click(scene, 0, 0);
     click(scene, 10, 0);
-    check(scene.sketchKey("Escape"), "Escape ends the chain");
+    check(scene.cad.sketchKey("Escape"), "Escape ends the chain");
     check(kinds(scene) == "line", "a line was drawn: " + kinds(scene));
-    check(scene.sketchRevision() > revision, "drawing bumps the draft revision, so the viewport repaints");
-    check(scene.sketchPreview() != null, "tools have a preview");
+    check(scene.cad.sketchRevision() > revision, "drawing bumps the draft revision, so the viewport repaints");
+    check(scene.cad.sketchPreview() != null, "tools have a preview");
 
     // A circle and a rectangle.
-    check(scene.sketchSetTool("tool:circle") && scene.sketchToolName() == "circle", "the circle tool by action");
+    check(scene.cad.sketchSetTool("tool:circle") && scene.cad.sketchToolName() == "circle",
+      "the circle tool by action");
     click(scene, 20, 20);
     click(scene, 25, 20);
     check(kinds(scene) == "line,circle", "a circle was added: " + kinds(scene));
-    check(scene.sketchKey("r") && scene.sketchToolName() == "rectangle", "R picks the rectangle tool");
+    check(scene.cad.sketchKey("r") && scene.cad.sketchToolName() == "rectangle", "R picks the rectangle tool");
     click(scene, 30, 0);
     click(scene, 40, 8);
     check(kinds(scene).split("line").length == 6, "a rectangle adds four lines: " + kinds(scene));
 
     // The new curve kinds draw too.
-    check(scene.sketchKey("n") && scene.sketchToolName() == "ellipse", "N picks the ellipse tool");
+    check(scene.cad.sketchKey("n") && scene.cad.sketchToolName() == "ellipse", "N picks the ellipse tool");
     click(scene, -20, 0);
     click(scene, -14, 0);
     click(scene, -17, 2);
     check(kinds(scene).contains("ellipse"), "an ellipse was drawn: " + kinds(scene));
-    check(scene.sketchKey("u") && scene.sketchToolName() == "spline", "U picks the spline tool");
+    check(scene.cad.sketchKey("u") && scene.cad.sketchToolName() == "spline", "U picks the spline tool");
     click(scene, -20, 10);
     click(scene, -16, 14);
     click(scene, -12, 14);
     click(scene, -8, 10);
-    check(scene.sketchKey("Enter"), "Enter finishes the spline");
+    check(scene.cad.sketchKey("Enter"), "Enter finishes the spline");
     check(kinds(scene).contains("spline"), "a spline was drawn: " + kinds(scene));
 
     // History is the draft's own: undo walks the drawing back, redo returns it.
-    final count = Present.of(scene.sketchDraftSnapshot()).entities().length;
-    check(scene.sketchUndo() && Present.of(scene.sketchDraftSnapshot()).entities().length < count,
+    final count = Present.of(scene.cad.sketchDraftSnapshot()).entities().length;
+    check(scene.cad.sketchUndo() && Present.of(scene.cad.sketchDraftSnapshot()).entities().length < count,
       "undo removes the spline");
-    check(scene.sketchRedo() && Present.of(scene.sketchDraftSnapshot()).entities().length == count,
+    check(scene.cad.sketchRedo() && Present.of(scene.cad.sketchDraftSnapshot()).entities().length == count,
       "redo brings it back");
-    check(scene.sketchKey("ctrl+z") && Present.of(scene.sketchDraftSnapshot()).entities().length < count,
+    check(scene.cad.sketchKey("ctrl+z") && Present.of(scene.cad.sketchDraftSnapshot()).entities().length < count,
       "ctrl+z through the keymap");
 
     // The draft is still one document edit: apply needs a closed profile.
-    check(scene.sketchDraftSolution() != null, "the draft solves");
+    check(scene.cad.sketchDraftSolution() != null, "the draft solves");
     annotations(scene);
     orthographic();
     transition();

@@ -281,8 +281,8 @@ class EditorSceneTree implements TreeViewModel {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
-      if (index != null && index >= 0 && index < scene.cadFeatureCount(id))
-        return "Feature " + (index + 1) + " · " + scene.cadFeatureNameAt(id, index);
+      if (index != null && index >= 0 && index < scene.cad.cadFeatureCount(id))
+        return "Feature " + (index + 1) + " · " + scene.cad.cadFeatureNameAt(id, index);
       return "Feature";
     }
     return displayLabel(key);
@@ -350,7 +350,7 @@ class EditorSceneTree implements TreeViewModel {
         for (feature in features) add("source:" + feature.id, feature.label, key, within);
       }
       if (group == null) {
-        for (index in 0...scene.cadFeatureCount(key)) {
+        for (index in 0...scene.cad.cadFeatureCount(key)) {
           final feature = key + ":feature:" + index;
           add(feature, itemName(feature), key, within);
         }
@@ -438,8 +438,8 @@ class EditorSceneTree implements TreeViewModel {
           }
         }
       }
-      for (index in 0...scene.cadFeatureCount(key)) {
-        if (scene.cadFeatureNameAt(key,
+      for (index in 0...scene.cad.cadFeatureCount(key)) {
+        if (scene.cad.cadFeatureNameAt(key,
           index).toLowerCase().contains(filter)) {
           return true;
         }
@@ -481,9 +481,9 @@ class EditorSceneTree implements TreeViewModel {
         }
       }
       if (!isGroup(parentKey)) {
-        for (index in 0...scene.cadFeatureCount(parentKey)) {
+        for (index in 0...scene.cad.cadFeatureCount(parentKey)) {
           final key = parentKey + ":feature:" + index;
-          if (filter == "" || key == selectionKey() || scene.cadFeatureNameAt(parentKey,
+          if (filter == "" || key == selectionKey() || scene.cad.cadFeatureNameAt(parentKey,
             index).toLowerCase().contains(filter)) {
             result.push(key);
           }
@@ -680,7 +680,7 @@ class EditorSceneTree implements TreeViewModel {
     if (scene.sourceMap != null && scene.items().length == 1 && childCount(key) > 0) return true;
     if (provider != null) return false;
     final item = scene.object(key);
-    return item != null && (scene.isCadPart(item.id) || children.exists(item.id));
+    return item != null && (scene.cad.isCadPart(item.id) || children.exists(item.id));
   }
   public function estimatedExtent():Float return 28.0;
   public function extentIsUniform():Bool return true;

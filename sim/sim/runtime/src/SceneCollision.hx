@@ -34,8 +34,12 @@ typedef SceneCollisionQueryOptions = {
 
 /** Headless scene surface queried by `SceneCollision` without coupling to `EditorScene`. */
 interface SceneCollisionSource {
-  public private(set) var revision:Int;
-  public private(set) var contentRevision:Int;
+  public var revision:Int {
+    get;
+  }
+  public var contentRevision:Int {
+    get;
+  }
   public function records():Array<SceneObjectData>;
   public function isCadPart(id:String):Bool;
   public function hasCollisionBody(id:String):Bool;

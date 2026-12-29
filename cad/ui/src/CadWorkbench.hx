@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.editor.viewport.ActiveViewportTool;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import haxeon.ui.hxon.HxonSchemaInspector;
@@ -15,13 +16,11 @@ import app.core.workbench.WorkbenchDescriptor;
 import materia.cad.ui.CadHostService.CadHostServices;
 import materia.cad.ui.CadObjectKinds.StepPropertyContributor;
 import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
-import materia.cad.ui.MechanicalDrawingSession.DrawingSceneSource;
 import materia.cad.ui.PartMaterialDropper.MaterialSwatch;
 import materia.cad.ui.PartProtractorTool.PartProtractorOverlayLayer;
 import materia.cad.ui.PartTapeMeasureTool.PartTapeOverlayLayer;
 import materia.cad.ui.SectionPlaneViewport.SectionPlaneOverlayLayer;
 import materia.cad.ui.SectionPlaneViewport.SectionPlaneStrip;
-import materia.cad.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -108,8 +107,8 @@ class CadWorkbench {
         ],
         registerPanels: (_workspace, contents, host) -> {
           contents.push(DockPanelContent.observing("drawing", context -> {
-            final scene = host.sceneSurface;
-            if (!(scene is DrawingSceneSource)) return Text("2D Drawing is unavailable for this scene.");
+            final scene = CadSceneSurfaces.of(host.sceneSurface);
+            if (scene == null) return Text("2D Drawing is unavailable for this scene.");
             return MechanicalDrawingPanel.build(host, MechanicalDrawingSession.of(host), scene,
               host.extensions.get(CadHostServices.HOST)?.drawingAssembly(), context);
           }));
@@ -117,17 +116,18 @@ class CadWorkbench {
           viewportOverlays: context -> {
       final scene = context.scene;
       final layers:Array<ViewportOverlayLayer> = [];
-      if (scene is SheetBendOverlaySource) layers.push(SheetBendOverlayLayer(scene));
-      if (scene is CadPartSceneSurface) {
-        layers.push(PartTapeOverlayLayer(scene));
-        layers.push(PartProtractorOverlayLayer(scene));
+      final part = CadSceneSurfaces.of(scene);
+      if (part != null) {
+        layers.push(SheetBendOverlayLayer(part));
+        layers.push(PartTapeOverlayLayer(part));
+        layers.push(PartProtractorOverlayLayer(part));
       }
       if (scene != null) layers.push(SectionPlaneOverlayLayer(scene));
       return layers;
     },
       viewportFooter: host -> {
-      final scene = host.sceneSurface;
-      if (!(scene is CadPartSceneSurface)) return null;
+      final scene = CadSceneSurfaces.of(host.sceneSurface);
+      if (scene == null) return null;
       final part = scene.activePart();
       if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0) {
         return PartTimeline.build(part,
@@ -136,12 +136,12 @@ class CadWorkbench {
       return null;
     },
       viewportHudLayers: (host, width) -> {
-      final scene = host.sceneSurface;
+      final scene = CadSceneSurfaces.of(host.sceneSurface);
       final section = SectionPlaneStrip.build(host);
       final shown:Array<StackChild> = section == null ? [] : [
         StackChild("section-plane-hud", section, 10.0, 96.0, 2, LayoutAxis.fixed(Math.max(320.0, width * 0.7)))
       ];
-      if (scene is CadPartSceneSurface) {
+      if (scene != null) {
         final strip = toolStrip(host, scene);
         if (strip != null) {
           shown.push(StackChild("face-tool-hud", strip, 10.0, 52.0, 2,
@@ -157,16 +157,16 @@ class CadWorkbench {
       return shown;
     },
       inspectorView: (host, context) -> {
-      final scene = host.sceneSurface;
-      if (!(scene is CadPartSceneSurface)) return null;
+      final scene = CadSceneSurfaces.of(host.sceneSurface);
+      if (scene == null) return null;
       final part = scene.activePart();
       return part == null ? null : buildPartSection(host, part, context, partInspectors);
     },
       inspectorSelectedObjectRows: (host, selected) -> CadInspectorSections.selectedObjectRows(host, selected,
       host.extensions.get(CadHostServices.HOST)?.customMaterials()),
       viewportHandles: context -> {
-      final scene = context.scene;
-      if (!(scene is CadPartSceneSurface)) return null;
+      final scene = CadSceneSurfaces.of(context.scene);
+      if (scene == null) return null;
       final part = scene.activePart();
       return part != null ? PartHandles(part, scene) : null;
     },
@@ -174,8 +174,8 @@ class CadWorkbench {
       host.extensions.get(MechanicalDrawingSession.HOST_KEY)?.invalidate();
     },
       onFrameUpdate: host -> {
-      final scene = host.sceneSurface;
-      if (scene is DrawingSceneSource) {
+      final scene = CadSceneSurfaces.of(host.sceneSurface);
+      if (scene != null) {
         MechanicalDrawingPanel.update(host, MechanicalDrawingSession.of(host), scene,
           host.extensions.get(CadHostServices.HOST)?.drawingAssembly());
       }

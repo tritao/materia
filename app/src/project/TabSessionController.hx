@@ -39,7 +39,7 @@ class TabSessionController {
         app.documentChanged();
         app.commands.execute("scene.fit-all");
       }, () -> tabDocuments.blocked() || app.kinematicPreview != null, () -> app.hostContext?.events);
-    final tabMission = MissionController(tabSession, app.simulation, app.invalidateView, id -> {
+    final tabMission = MissionController(tabSession.surfaces.machine, app.simulation, app.invalidateView, id -> {
       app.scene.selectTreeKey(tabSession.assemblySceneId(id));
       app.invalidateView();
     }, CncJobCapability.of);

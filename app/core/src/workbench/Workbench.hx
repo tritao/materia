@@ -54,11 +54,15 @@ interface WorkbenchHost {
   public final extensions:ExtensionMap;
   public final workspace:DockWorkspaceModel;
   public final commands:CommandRegistry;
-  public private(set) var preferences:AppPreferences;
+  public var preferences:AppPreferences {
+    get;
+  }
   /** Null without a window. */
   @:borrowed public final files:Null<SceneFileDialogs>;
   /** The open Editor Settings dialog. */
-  public private(set) var settingsPanel:Null<SettingsPanelController>;
+  public var settingsPanel:Null<SettingsPanelController> {
+    get;
+  }
 
   /** Current UI theme tokens. */
   public function themeTokens():ThemeTokens;

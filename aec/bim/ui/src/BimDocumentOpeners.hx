@@ -1,5 +1,6 @@
 package materia.bim.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.HxonDocumentOpener;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
@@ -11,7 +12,11 @@ import materia.project.scene.SceneObjectData;
  * Narrow session surface implemented by `ProjectDocumentSession` for opening BIM building and
  * multi-building site `.hxon` documents without coupling `materia.bim.ui` to `app`.
  */
-interface BimOpenHost extends DocumentSessionSurface {
+interface BimOpenHost {
+  /** The document this opens into. */
+  public var session:DocumentSessionSurface {
+    get;
+  }
   @:borrowed public function blueprintCache():CompiledBlueprintCache;
   public function installSceneRecords(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>,
       absolute:Null<String>, viewOnly:Bool = false):Void;
@@ -31,7 +36,7 @@ class BimDocumentOpeners {
   /** Open a building `.hxon` source directly on `host`. */
   public static function openBuilding(host:BimOpenHost, absolute:Null<String>, source:String,
       ?importBase:String):Void {
-    final editing = ArchitectureSession(host, source, importBase ?? absolute, host.blueprintCache());
+    final editing = ArchitectureSession(host.session, source, importBase ?? absolute, host.blueprintCache());
     try {
       final data = editing.geometry.prepare(editing.live, editing.live.building,
         services: editing.shownServices());
@@ -40,12 +45,12 @@ class BimDocumentOpeners {
       editing.dispose();
       throw error;
     }
-    host.extensions.set(ArchitectureSession.DOC_KEY, editing);
+    host.session.extensions.set(ArchitectureSession.DOC_KEY, editing);
   }
 
   /** Open a multi-building `.site.hxon` source directly on `host`. */
   public static function openSite(host:BimOpenHost, absolute:Null<String>, source:String):Void {
-    final siteSession = SiteSession(source, absolute, host.blueprintCache(), host.plugins);
+    final siteSession = SiteSession(source, absolute, host.blueprintCache(), host.session.plugins);
     try {
       final prepared = siteSession.prepareScene();
       host.installSceneRecords(prepared.records, prepared.meshes, absolute, true);
@@ -53,7 +58,7 @@ class BimDocumentOpeners {
       siteSession.dispose();
       throw error;
     }
-    host.extensions.set(SiteSession.DOC_KEY, siteSession);
+    host.session.extensions.set(SiteSession.DOC_KEY, siteSession);
   }
 }
 
@@ -62,8 +67,9 @@ private class BuildingDocumentOpener implements HxonDocumentOpener {
   public function id():String return "building";
   public function matches(context:HxonOpenContext):Bool return context.rootKind == "Building";
   public function open(context:HxonOpenContext):Void {
-    if (!(context.session is BimOpenHost)) throw Exception("Session does not support building documents");
-    BimDocumentOpeners.openBuilding(context.session, context.absolute, context.source, context.importBase);
+    final host = BimOpenHosts.of(context.session);
+    if (host == null) throw Exception("Session does not support building documents");
+    BimDocumentOpeners.openBuilding(host, context.absolute, context.source, context.importBase);
   }
 }
 
@@ -72,7 +78,18 @@ private class SiteDocumentOpener implements HxonDocumentOpener {
   public function id():String return "site";
   public function matches(context:HxonOpenContext):Bool return context.rootKind == "Site";
   public function open(context:HxonOpenContext):Void {
-    if (!(context.session is BimOpenHost)) throw Exception("Session does not support site documents");
-    BimDocumentOpeners.openSite(context.session, context.absolute, context.source);
+    final host = BimOpenHosts.of(context.session);
+    if (host == null) throw Exception("Session does not support site documents");
+    BimDocumentOpeners.openSite(host, context.absolute, context.source);
+  }
+}
+
+/** The building and site opening surface of a session. */
+class BimOpenHosts {
+  public static final KEY = ExtensionKey<BimOpenHost>("bim.open-host", raw -> raw as? BimOpenHost);
+
+  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  @:borrowed public static function of(owner:Null<DocumentSessionSurface>):Null<BimOpenHost> {
+    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? BimOpenHost);
   }
 }

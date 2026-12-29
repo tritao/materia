@@ -50,9 +50,18 @@ class StubScene implements CadPartSceneSurface {
   public var selectedId:String {
     get return selected;
   }
-  public private(set) var highlightedObjects:Null<Array<String>> = null;
-  public private(set) var diagnosticHighlights:Null<Map<String, String>> = null;
-  public private(set) var partEdgeSegments:Null<Array<Array<Float>>> = null;
+  public var highlightedObjects:Null<Array<String>> {
+    get return highlightedObjectsValue;
+  }
+  var highlightedObjectsValue:Null<Array<String>> = null;
+  public var diagnosticHighlights:Null<Map<String, String>> {
+    get return diagnosticHighlightsValue;
+  }
+  var diagnosticHighlightsValue:Null<Map<String, String>> = null;
+  public var partEdgeSegments:Null<Array<Array<Float>>> {
+    get return partEdgeSegmentsValue;
+  }
+  var partEdgeSegmentsValue:Null<Array<Array<Float>>> = null;
   public var selectedCadEdgeIndex:Int {
     get return -1;
   }
@@ -79,8 +88,9 @@ class StubScene implements CadPartSceneSurface {
 
   public function sceneItems():Array<SceneItemView> return shownItems;
   public function records():Array<SceneObjectData> return [];
-  public function highlightObjects(ids:Null<Array<String>>):Void highlightedObjects = ids;
-  public function setDiagnosticHighlights(highlights:Null<Map<String, String>>):Void diagnosticHighlights = highlights;
+  public function highlightObjects(ids:Null<Array<String>>):Void highlightedObjectsValue = ids;
+  public function setDiagnosticHighlights(highlights:Null<Map<String, String>>):Void diagnosticHighlightsValue =
+    highlights;
   public function replaceGeneratedGeometry(_data:Array<SceneObjectData>, _geometry:Map<String, GeometryData>):Void {}
   public function commonProperties(_id:String, _prefix:String,
       _kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> return [];

@@ -49,7 +49,7 @@ class StockSimulationTests {
   public static function main():Int {
     final scene = EditorScene([]);
     try {
-      check(scene.createStockSimulation(), "editor adds a stock simulation");
+      check(scene.stock.createStockSimulation(), "editor adds a stock simulation");
       final id = scene.selectedId;
       final created = scene.object(id);
       check(created != null && created.kind == StockSimulationSession.KIND, "the new object is a stock simulation");

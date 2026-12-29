@@ -95,7 +95,7 @@ class BlueprintAssemblyController {
         throw Exception(reason);
       }
       if (absolute != null) bpSession.attachPath(absolute, projectPath == null ? null : [projectPath]);
-      resources.sceneRevision = host.generation + 1;
+      resources.sceneRevision = host.session.generation + 1;
       final prepared = BlueprintSimulationBridge.prepare(bpSession, resources.sceneRevision, geomCache);
       final target = host.installBlueprintScene({
         document: document,
@@ -109,13 +109,13 @@ class BlueprintAssemblyController {
       resources.simModel = prepared.simModel;
       resources.syncedRevision = bpSession.revision;
       resources.syncedParameterPreviewRevision = bpSession.parameterPreviewRevision;
-      host.extensions.set(BlueprintAssemblySession.DOC_KEY, bpSession);
-      host.extensions.set(BlueprintSessionResources.DOC_KEY, resources);
+      host.session.extensions.set(BlueprintAssemblySession.DOC_KEY, bpSession);
+      host.session.extensions.set(BlueprintSessionResources.DOC_KEY, resources);
       // After the session is set, which is what makes the host name the occurrences as blueprint objects.
       applyAssembly(host, prepared);
       bpSession.onChanged = () -> syncBlueprintScene(host, bpSession, target);
       bpSession.onIntegrityOverlayChanged = () -> {
-        if (host.extensions.get(BlueprintAssemblySession.DOC_KEY) == bpSession && !bpSession.closed) {
+        if (host.session.extensions.get(BlueprintAssemblySession.DOC_KEY) == bpSession && !bpSession.closed) {
           BlueprintScene.applySessionHighlights(target.sceneSurface, bpSession);
         }
       };
@@ -135,8 +135,8 @@ class BlueprintAssemblyController {
 
   public static function syncBlueprintScene(host:BlueprintOpenHost, bpSession:BlueprintAssemblySession,
       target:BlueprintSceneTarget):Void {
-    if (host.extensions.get(BlueprintAssemblySession.DOC_KEY) != bpSession || bpSession.closed) return;
-    final resources = host.extensions.get(BlueprintSessionResources.DOC_KEY);
+    if (host.session.extensions.get(BlueprintAssemblySession.DOC_KEY) != bpSession || bpSession.closed) return;
+    final resources = host.session.extensions.get(BlueprintSessionResources.DOC_KEY);
     if (resources == null) return;
     final geomCache = resources.geometryCache;
 
@@ -206,11 +206,11 @@ class BlueprintAssemblyController {
   }
 
   public static function retryBlueprintRegistry(host:BlueprintOpenHost):Result<EvaluatedAssembly, String> {
-    final bp = host.extensions.get(BlueprintAssemblySession.DOC_KEY);
+    final bp = host.session.extensions.get(BlueprintAssemblySession.DOC_KEY);
     if (bp == null) return Err("No open blueprint assembly");
-    final built = try buildBlueprintRegistry(host.path, host.openProjectPath(), bp.source);
+    final built = try buildBlueprintRegistry(host.session.path, host.openProjectPath(), bp.source);
     final res = bp.retryWithRegistry(built.registry, built.assetStore);
-    if (res.isOk()) setAssetStore(host, built.assetStore)
+    if (res.isOk()) setAssetStore(host.session, built.assetStore)
     else built.assetStore.close();
     return res;
   }

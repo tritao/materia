@@ -637,3 +637,14 @@ class MachineControlPanel implements Observable {
     return Column(sections, fill);
   }
 }
+
+/** What the machine control panel needs of a host. */
+class MachineControlHosts {
+  public static final KEY = ExtensionKey<MachineControlHost>("sim.machine-control-host",
+    raw -> raw as? MachineControlHost);
+
+  /** The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise. */
+  @:borrowed public static function of(owner:Null<WorkbenchHost>):Null<MachineControlHost> {
+    return owner == null ? null : owner.extensions.get(KEY) ?? (owner as? MachineControlHost);
+  }
+}

@@ -337,7 +337,7 @@ class ViewportNavigationController {
   }
 
   public static function visibilityKey(vp:EditorPerspectiveViewport, event:UiEvent):Bool {
-    if (event.key != UiKey.Space || !event.modifiers.isEmpty() || flying(vp) || vp.scene.hasActiveSketchEdit())
+    if (event.key != UiKey.Space || !event.modifiers.isEmpty() || flying(vp) || vp.scene.cad.hasActiveSketchEdit())
       return false;
     event.preventDefault();
     event.stopPropagation();

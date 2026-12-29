@@ -7,6 +7,7 @@ import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiKey;
 import materia.cad.sketch.edit.SketchConstrainer;
 import materia.cad.sketch.edit.SketchKeymap;
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 
 /** The sketch tool, constraint and repair commands: what the sketch panel's buttons run (and what a command palette lists). */
@@ -87,7 +88,7 @@ class SketchCommands {
   }
 
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
-    final partScene = () -> host.sceneSurface as? CadPartSceneSurface;
+    final partScene = () -> CadSceneSurfaces.of(host.sceneSurface);
     final controller = () -> partScene()?.sketchControllerRef();
     final canEditDraft = (scene:CadPartSceneSurface) -> scene.activePart() == null ? host.canEditObjects()
       : !host.isDocumentBlocked() && !host.isSimulationActive();

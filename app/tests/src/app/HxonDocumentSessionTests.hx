@@ -328,62 +328,65 @@ part "Mini Block" #c001 {
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
-    final part = scene.part ?? throw Exception("Missing cm part");
+    final part = scene.cad.part ?? throw Exception("Missing cm part");
     function type(id:String, keys:Array<String>):Void {
-      check(scene.sketchBeginDimensionEdit(id), "open shared dimension " + id);
-      for (key in keys) check(scene.sketchKey(key), "type " + key);
+      check(scene.cad.sketchBeginDimensionEdit(id), "open shared dimension " + id);
+      for (key in keys) check(scene.cad.sketchKey(key), "type " + key);
     }
     type("41", ["7", ".", "5", "Enter"]);
     check(part.editingSketch && session.isDirty() && !session.document.canUndo, "only draft has history");
-    near(scene.sketchDraftSolution()?.x("11") ?? 0, -7.5, "solved reach preview");
+    near(scene.cad.sketchDraftSolution()?.x("11") ?? 0, -7.5, "solved reach preview");
     check(part.current.source == source && part.edit("41", "length", Units.lengthMm(85), 0).isErr(),
       "isolate draft from inspector");
     var refused = false;
     try session.save() catch (_:Exception) refused = true;
     check(refused && Files.readText(path).unwrap() == source, "save cannot lose the draft");
     type("42", ["0", "Enter"]);
-    check(scene.sketchDimensionError() != "" && part.applySketch().isErr(), "invalid input keeps editor open");
-    check(scene.sketchKey("Escape") && scene.sketchEditingDimension() == null, "escape only cancels typing");
+    check(scene.cad.sketchDimensionError() != "" && part.applySketch().isErr(), "invalid input keeps editor open");
+    check(scene.cad.sketchKey("Escape") && scene.cad.sketchEditingDimension() == null, "escape only cancels typing");
     part.cancelSketch();
-    check(!session.isDirty() && scene.sketchEditor() == null && part.current.source == source, "discard entire draft");
+    check(!session.isDirty() && scene.cad.sketchEditor() == null && part.current.source == source,
+      "discard entire draft");
     type("41", ["7", ".", "5", "Enter"]);
     type("42", ["0", ".", "9", "Enter"]);
-    check(scene.sketchUndo() && scene.sketchRedo() && !session.document.canUndo, "undo and redo locally");
-    check(scene.canApplySelectedSketchEdit() && scene.applySelectedSketchEdit(), "apply both dimensions");
+    check(scene.cad.sketchUndo() && scene.cad.sketchRedo() && !session.document.canUndo, "undo and redo locally");
+    check(scene.cad.canApplySelectedSketchEdit() && scene.cad.applySelectedSketchEdit(), "apply both dimensions");
     final after = source.replace("60mm", "75mm").replace("8mm", "9mm");
-    check(part.current.source == after && scene.sketchEditor() == null, "preserve units, comment and seeds");
+    check(part.current.source == after && scene.cad.sketchEditor() == null, "preserve units, comment and seeds");
     check(session.document.undo() && part.current.source == source && !session.document.canUndo, "one project undo");
     check(session.document.redo() && part.current.source == after, "redo both dimensions");
     type("41", ["8", "Enter"]);
-    check(scene.sketchUndo() && !part.applySketch().unwrap() && part.current.source == after, "no-op apply");
+    check(scene.cad.sketchUndo() && !part.applySketch().unwrap() && part.current.source == after, "no-op apply");
     type("41", ["8", "Enter"]);
     part.current.editField("41", "length", Units.lengthMm(77)).unwrap();
     check(part.applySketch().isErr() && part.editingSketch, "reject stale source and retain draft");
     part.cancelSketch();
     Files.writeText(path, source.replace("60mm", "30mm + 30mm")).unwrap();
     session.open(path);
-    check(!session.scene.sketchBeginDimensionEdit("41") && !session.isDirty(), "formula cannot open for typing");
+    check(!session.scene.cad.sketchBeginDimensionEdit("41") && !session.isDirty(), "formula cannot open for typing");
     final dependent = source.replace("amount = 12mm", "amount = 75mm - distance.reach.length");
     Files.writeText(path, dependent).unwrap();
     session.open(path);
-    final driven = session.scene.part ?? throw Exception("Missing dependent part");
+    final driven = session.scene.cad.part ?? throw Exception("Missing dependent part");
     final mesh = session.scene.records()[0].meshSnapshot;
-    check(session.scene.sketchBeginDimensionEdit("41"), "open dependent reach");
-    for (key in ["7", ".", "5", "Enter"]) session.scene.sketchKey(key);
-    check(!session.scene.applySelectedSketchEdit() && driven.editingSketch && driven.sketchMessage != ""
+    check(session.scene.cad.sketchBeginDimensionEdit("41"), "open dependent reach");
+    for (key in ["7", ".", "5", "Enter"]) session.scene.cad.sketchKey(key);
+    check(!session.scene.cad.applySelectedSketchEdit() && driven.editingSketch && driven.sketchMessage != ""
       && driven.current.source == dependent && session.scene.records()[0].meshSnapshot == mesh
       && !session.document.canUndo,
       "failed zero-depth extrusion keeps draft, source and mesh");
-    check(!driven.sketchMessage.contains("unwrap()") && session.scene.sketchUndo()
-      && session.scene.sketchBeginDimensionEdit("41"), "failed Apply keeps an editable draft with a clean diagnostic");
-    for (key in ["7", "Enter"]) session.scene.sketchKey(key);
-    check(session.scene.applySelectedSketchEdit() && driven.current.source == dependent.replace("60mm", "70mm"),
+    check(!driven.sketchMessage.contains("unwrap()") && session.scene.cad.sketchUndo()
+      && session.scene.cad.sketchBeginDimensionEdit("41"),
+      "failed Apply keeps an editable draft with a clean diagnostic");
+    for (key in ["7", "Enter"]) session.scene.cad.sketchKey(key);
+    check(session.scene.cad.applySelectedSketchEdit() && driven.current.source == dependent.replace("60mm", "70mm"),
       "correct the draft and preserve the dependent formula");
     session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
-    final multi = session.scene.part ?? throw Exception("Missing two-sketch part");
-    check(session.scene.sketchBeginDimensionEdit("41") && !multi.selectSketch("a2"), "protect target while editing");
-    check(session.scene.cancelSelectedSketchEdit(), "shared cancel command");
-    check(multi.selectSketch("a2") && !session.scene.sketchBeginDimensionEdit("41"), "reject foreign dimension");
+    final multi = session.scene.cad.part ?? throw Exception("Missing two-sketch part");
+    check(session.scene.cad.sketchBeginDimensionEdit("41") && !multi.selectSketch("a2"),
+      "protect target while editing");
+    check(session.scene.cad.cancelSelectedSketchEdit(), "shared cancel command");
+    check(multi.selectSketch("a2") && !session.scene.cad.sketchBeginDimensionEdit("41"), "reject foreign dimension");
   }
 
   static function desktopPart(root:String):Void {
@@ -396,14 +399,14 @@ part "Mini Block" #c001 {
       () -> {}, () -> {}, () -> {});
     controller.requestOpen();
     check(!controller.needsTrustConfirmation() && controller.error == null, "open a data-only HXON part");
-    final part = session.scene.part ?? throw Exception("Missing part host");
+    final part = session.scene.cad.part ?? throw Exception("Missing part host");
     final source = part.current.source;
     final initial = session.scene.records()[0];
     near(initial.width, 0.080, "initial viewport metres", 0.00001);
     check(!session.isDirty() && !session.scene.canMoveObject(initial.id), "source owns part placement");
     final dims = part.activeSketch ?? throw Exception("Missing dimensions");
-    check(dims.annotations(0.1).length == 2 && session.scene.sketchBeginDimensionEdit("41"), "reach annotation");
-    for (key in ["7", "5", "Enter"]) check(session.scene.sketchKey(key), "dimension key " + key);
+    check(dims.annotations(0.1).length == 2 && session.scene.cad.sketchBeginDimensionEdit("41"), "reach annotation");
+    for (key in ["7", "5", "Enter"]) check(session.scene.cad.sketchKey(key), "dimension key " + key);
     check(part.current.source == source && session.scene.records()[0].meshSnapshot == initial.meshSnapshot,
       "typing leaves published source and viewport mesh untouched");
     check(part.applySketch().unwrap(), "apply reach");
@@ -436,28 +439,29 @@ part "Mini Block" #c001 {
     defer Files.delete(path).unwrap();
     check(!session.isDirty() && Files.readText(path).unwrap() == edited, "save exact HXON");
     session.open(path);
-    check(part.current.isDisposed && Present.of(session.scene.part?.current).source == edited, "release and reopen");
+    check(part.current.isDisposed && Present.of(session.scene.cad.part?.current).source == edited,
+      "release and reopen");
     near(session.scene.records()[0].width, 0.095, "reopened geometry", 0.00001);
     final reopened = session.scene;
     Files.writeText(path, "part {").unwrap();
     controller.requestOpenPath(path);
     check(controller.error != null && !controller.needsTrustConfirmation()
-      && session.scene == reopened && Present.of(reopened.part?.current).source == edited,
+      && session.scene == reopened && Present.of(reopened.cad.part?.current).source == edited,
       "bad part keeps live document");
     session.newDocument();
-    check(session.scene.part == null, "normal scene restored");
+    check(session.scene.cad.part == null, "normal scene restored");
   }
 
   static function editorScene(part:HxonPartProject):app.scene.EditorScene
-    return part.scene as? app.scene.EditorScene ?? throw Exception("Expected EditorScene");
+    return (part.scene as? app.workbench.SceneCadAdapter)?.scene ?? throw Exception("Expected EditorScene");
 
   public static function pickTool(part:HxonPartProject, name:String):Void {
-    check(part.beginSketch() && editorScene(part).sketchSetTool("tool:" + name), "pick " + name);
+    check(part.beginSketch() && editorScene(part).cad.sketchSetTool("tool:" + name), "pick " + name);
   }
 
   public static function sketchClick(part:HxonPartProject, x:Float, y:Float, pixel:Float, ctrl:Bool = false):Void {
-    check(editorScene(part).sketchPointer(0, x, y, pixel, false, ctrl)
-      && editorScene(part).sketchPointer(2, x, y, pixel), "click");
+    check(editorScene(part).cad.sketchPointer(0, x, y, pixel, false, ctrl)
+      && editorScene(part).cad.sketchPointer(2, x, y, pixel), "click");
   }
 
   public static function drawProfile(part:HxonPartProject, tool:String, x:Float, y:Float, u:Float, v:Float,
@@ -470,7 +474,7 @@ part "Mini Block" #c001 {
   }
 
   public static function publishSketch(part:HxonPartProject):Void {
-    check(editorScene(part).applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
+    check(editorScene(part).cad.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
   }
 
   /** A two-storey building with a roof option, a wall option, and the option that combines both. */
@@ -647,7 +651,7 @@ part "Mini Block" #c001 {
     defer session.dispose();
     session.open(long);
     near(session.scene.records()[0].width, 0.095, "the composed part is shown", 0.00001);
-    final part = session.scene.part ?? throw Exception("Missing part");
+    final part = session.scene.cad.part ?? throw Exception("Missing part");
     part.edit("41", "length", Units.lengthMm(80), part.revision).unwrap();
     session.save();
     check(Files.readText(base).unwrap() == lug && Files.readText(long).unwrap().contains("80mm")

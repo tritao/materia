@@ -67,14 +67,31 @@ interface JointEditHandle {
  * Implemented directly by `app.project.ProjectDocumentSession` without adapter wrappers.
  */
 interface MachineDocumentSurface {
-  public private(set) var generation:Int;
-  public private(set) var missions:Null<Array<SceneArtifactMission>>;
-  public private(set) var machineMotion:Null<SceneArtifactMachineMotion>;
-  public private(set) var robotSensors:Array<SceneArtifactRobotSensor>;
-  public private(set) var controllers:Array<SceneArtifactCellController>;
-  public var hobbingScenario:Null<String>;
-  public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
-  public private(set) var projectAssemblyState:Null<AssemblyStateRecord>;
+  public var generation:Int {
+    get;
+  }
+  public var missions:Null<Array<SceneArtifactMission>> {
+    get;
+  }
+  public var machineMotion:Null<SceneArtifactMachineMotion> {
+    get;
+  }
+  public var robotSensors:Array<SceneArtifactRobotSensor> {
+    get;
+  }
+  public var controllers:Array<SceneArtifactCellController> {
+    get;
+  }
+  public var hobbingScenario:Null<String> {
+    get;
+    set;
+  }
+  public var projectAssemblyDefinition:Null<AssemblyDefinition> {
+    get;
+  }
+  public var projectAssemblyState:Null<AssemblyStateRecord> {
+    get;
+  }
   public var liveAssemblyState:Null<AssemblyStateRecord> {
     get;
   }

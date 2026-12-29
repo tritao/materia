@@ -1,5 +1,6 @@
 package materia.sim.blueprint.ui;
 
+import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
@@ -15,7 +16,6 @@ import haxeon.ui.core.UiKey;
 import materia.sim.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 import materia.sim.blueprint.ui.BlueprintMateTool.MateKindOption;
 import materia.sim.blueprint.ui.BlueprintMaterialDropper.BlueprintPaintMode;
-import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessionSurface;
 import std.fs.Path;
 
 /** Blueprint assembly export and project-variant commands owned by `materia.sim.blueprint.ui`. */
@@ -127,7 +127,7 @@ class BlueprintAssemblyCommands {
   }
 
   static function hasVariants(host:WorkbenchHost):Bool {
-    final session = host.documentSession as? ProjectVariantSessionSurface;
+    final session = ProjectVariantSessions.of(host.documentSession);
     return session != null && session.availableVariants.length > 0;
   }
 

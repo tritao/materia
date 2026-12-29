@@ -115,8 +115,8 @@ internal class EditorSceneRenderBridge {
     } catch (error:Exception) {
       owner.renderContributors.disposeAll(owner);
       owner.extensions.dispose();
-      for (session in owner.cadSessions) session.close();
-      owner.cadSessions = Map();
+      for (session in owner.cad.cadSessions) session.close();
+      owner.cad.cadSessions = Map();
       owner.presentation.spatial.dispose();
       owner.presentation.snapshot.dispose();
       owner.bridge.dispose();
@@ -347,7 +347,7 @@ internal class EditorSceneRenderBridge {
       revision: owner.revision,
       canUndo: owner.document.canUndo,
       canRedo: owner.document.canRedo,
-      dirty: owner.document.isDirty || owner.hasUnsavedSketchDraftChanges()
+      dirty: owner.document.isDirty || owner.cad.hasUnsavedSketchDraftChanges()
     });
   }
 

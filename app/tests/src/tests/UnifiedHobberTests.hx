@@ -60,7 +60,8 @@ class UnifiedHobberTests {
       simulation.dispose();
       project.dispose();
     }
-    check(simulation.rebuild(project.sensors, project.scene, project), "Build unified scene: " + simulation.error);
+    check(simulation.rebuild(project.sensors, project.scene, project.surfaces.simulation),
+      "Build unified scene: " + simulation.error);
     final player = hobber.session.HobbingSessionProvider.player(simulation);
     final guard = materia.machine.process.guard.EnclosureGuardSessionProvider.player(simulation);
     if (player == null || guard == null) throw "Missing shared process/guard";
@@ -152,11 +153,11 @@ class UnifiedHobberTests {
     check(stages.exists("securing") && stages.exists("cutting"),
       "Automatic cut closes the initial open door before cutting");
     if (!cuttingOnly) {
-      hobber.ui.HobbingScenarioControl.select(simulation, project, "idle");
+      hobber.ui.HobbingScenarioControl.select(simulation, project.surfaces.machine, "idle");
       for (_ in 0...3000) simulation.step();
       check(!player.cutStarted && player.stock.stream.passes == 0, "Idle never executes the cutting program");
       check(!guard.status().canStart, "Idle disables manual cutting");
-      hobber.ui.HobbingScenarioControl.select(simulation, project, "loading");
+      hobber.ui.HobbingScenarioControl.select(simulation, project.surfaces.machine, "loading");
       stages.clear();
       complete("Load, cut and unload");
       for (stage in ["parking", "loading", "cutting", "unloading"]) {
@@ -166,7 +167,7 @@ class UnifiedHobberTests {
       check(player.headRetracted && player.cutCompleted && guard.status().open,
         "Full cycle retracts and opens before unloading");
       check(player.sleeveMeshUploads == 1, "Both scenarios share one cached sleeve mesh");
-      hobber.ui.HobbingScenarioControl.select(simulation, project, "cutting");
+      hobber.ui.HobbingScenarioControl.select(simulation, project.surfaces.machine, "cutting");
       guard.setBoundaryClear(false);
       for (_ in 0...2000) simulation.step();
       check(guard.status().fault && !player.cutStarted, "Scenario cannot bypass a guard boundary fault");

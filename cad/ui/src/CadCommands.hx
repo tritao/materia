@@ -10,6 +10,7 @@ import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiKey;
 import materia.cad.ui.CadFeatureEditing.CadFeatureSceneSurface;
+import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import materia.cad.ui.CadHostService.CadHostServices;
 import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 
@@ -65,7 +66,7 @@ class CadCommands {
   ];
 
   static function registerDirect(commands:CommandRegistry, host:WorkbenchHost):Void {
-    function scene():Null<CadPartSceneSurface> return host.sceneSurface as? CadPartSceneSurface;
+    function scene():Null<CadPartSceneSurface> return CadSceneSurfaces.of(host.sceneSurface);
     function editable():Bool return !host.isDocumentBlocked() && !host.isSimulationActive();
     function facePicked():Bool return editable() && scene()?.activePart()?.flatFacePicked == true;
     function tape():Null<PartTapeMeasureTool> {
@@ -206,7 +207,7 @@ class CadCommands {
 
   static function registerDrawing(commands:CommandRegistry, host:WorkbenchHost):Void {
     // Reading does not make a controller: enabled states are asked for in every frame, for every scene.
-    function scene():Null<CadPartSceneSurface> return host.sceneSurface as? CadPartSceneSurface;
+    function scene():Null<CadPartSceneSurface> return CadSceneSurfaces.of(host.sceneSurface);
     function current():Null<ModelessFaceSketchController>
       return scene()?.extensions?.get(ModelessFaceSketchController.KEY);
     function editable():Bool return !host.isDocumentBlocked() && !host.isSimulationActive();
@@ -232,7 +233,7 @@ class CadCommands {
 
   public static function register(commands:CommandRegistry, host:WorkbenchHost, ?options:CadCommandOptions):Void {
     // Asked again each time: a new document replaces the scene and keeps the commands.
-    function cadScene():Null<CadFeatureSceneSurface> return host.sceneSurface as? CadFeatureSceneSurface;
+    function cadScene():Null<CadFeatureSceneSurface> return CadSceneSurfaces.of(host.sceneSurface) as? CadFeatureSceneSurface;
     if (cadScene() == null) return;
     registerDrawing(commands, host);
     registerDirect(commands, host);

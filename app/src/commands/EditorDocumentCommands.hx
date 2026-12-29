@@ -11,13 +11,13 @@ import materia.sim.ui.SimulationWorkbench;
 class EditorDocumentCommands {
   /** While a sketch is open, undo and redo step through its own history; the document's would drop the draft. */
   static function sketching(app:EditorApp):Bool {
-    final part = app.scene.part;
-    return part?.editingSketch ?? app.scene.hasActiveSketchEdit();
+    final part = app.scene.cad.part;
+    return part?.editingSketch ?? app.scene.cad.hasActiveSketchEdit();
   }
 
   /** Why the document's undo and redo are off although it may have history: a feature draft is open. */
   public static function historyBlock(app:EditorApp):Null<String> {
-    final part = app.scene.part;
+    final part = app.scene.cad.part;
     return part == null || part.featureDraft == null ? null
       : "Apply or Cancel " + (part.draftLabel() ?? "the open feature") + " first";
   }
@@ -25,7 +25,7 @@ class EditorDocumentCommands {
   public static function install(app:EditorApp):Void {
     app.commands.register(Command("editor.undo", "Undo", () -> {
       if (sketching(app)) {
-        app.scene.sketchUndo();
+        app.scene.cad.sketchUndo();
         app.invalidateView();
         return;
       }
@@ -38,11 +38,11 @@ class EditorDocumentCommands {
       app.runSceneEdit("Could not undo", () -> app.session.undo());
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
     }, Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
-      && (sketching(app) ? app.scene.sketchEditor()?.canUndo() == true
+      && (sketching(app) ? app.scene.cad.sketchEditor()?.canUndo() == true
       : app.session.canUndo() || SimulationWorkbench.existingMachineControlPanel(app)?.dragging() == true)));
     app.commands.register(Command("editor.redo", "Redo", () -> {
       if (sketching(app)) {
-        app.scene.sketchRedo();
+        app.scene.cad.sketchRedo();
         app.invalidateView();
         return;
       }
@@ -51,7 +51,7 @@ class EditorDocumentCommands {
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
     }, Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
       () -> !app.documents.blocked() && historyBlock(app) == null && (sketching(app)
-      ? app.scene.sketchEditor()?.canRedo() == true : app.session.canRedo())));
+      ? app.scene.cad.sketchEditor()?.canRedo() == true : app.session.canRedo())));
     app.commands.register(Command("editor.new",
       "New",
       () -> app.project.TabSessionController.requestNewInTab(app),

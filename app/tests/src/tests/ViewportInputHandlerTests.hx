@@ -243,8 +243,14 @@ class ViewportInputHandlerTests {
 }
 
 private class HeadlessCollisionScene implements SceneCollisionSource {
-  public private(set) var revision:Int = 0;
-  public private(set) var contentRevision:Int = 0;
+  public var revision:Int {
+    get return revisionValue;
+  }
+  public var contentRevision:Int {
+    get return contentRevisionValue;
+  }
+  var revisionValue:Int = 0;
+  var contentRevisionValue:Int = 0;
 
   public function new(final items:Array<SceneObjectData>) {}
 
@@ -252,15 +258,15 @@ private class HeadlessCollisionScene implements SceneCollisionSource {
     for (item in items) {
       if (item.id == id) item.x = x;
     }
-    revision++;
+    revisionValue++;
   }
 
   public function setCollision(id:String, enabled:Bool):Void {
     for (item in items) {
       if (item.id == id) item.collisionEnabled = enabled;
     }
-    contentRevision++;
-    revision++;
+    contentRevisionValue++;
+    revisionValue++;
   }
 
   public function records():Array<SceneObjectData> return items;

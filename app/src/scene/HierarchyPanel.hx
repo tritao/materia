@@ -90,8 +90,8 @@ class HierarchyPanel {
     final item = scene.object(key);
     if (item != null) {
       if (has(tree.visibilityLabel(key)) || has(item.kind) || has(scene.objectDetail(key))) return true;
-      for (index in 0...scene.cadFeatureCount(key)) {
-        if (has(scene.cadFeatureNameAt(key, index))) return true;
+      for (index in 0...scene.cad.cadFeatureCount(key)) {
+        if (has(scene.cad.cadFeatureNameAt(key, index))) return true;
       }
       final map = scene.sourceMap;
       if (map != null) {
@@ -108,7 +108,7 @@ class HierarchyPanel {
 
   static function buildTreeView(app:EditorApp, search:String):TreeView {
     final treeViewport = EditorStyles.fillStyle();
-    if (app.scene.part != null) treeViewport.height = LayoutAxis.grow(PART_TREE_MIN_HEIGHT);
+    if (app.scene.cad.part != null) treeViewport.height = LayoutAxis.grow(PART_TREE_MIN_HEIGHT);
     // A search shows its own selection and expansion, as a tree of its own.
     final treeController = search != "" ? app.treeModel.filteredTreeController : app.treeModel.treeController;
     final tree = TreeView(app.treeModel, treeViewport, app.treeModel.scrollController, 420.0, null, ["scene"], id -> {
@@ -433,7 +433,8 @@ class HierarchyPanel {
       }
       else {
         rows.push(keyedText("draft", if (part.editingOnlyDimension) "Enter to apply · Esc to cancel" else if (app.scene
-          .sketchEditingDimension() != null) "Enter to preview · Esc to stop typing" else "Apply to update the solid"));
+          .cad.sketchEditingDimension() != null) "Enter to preview · Esc to stop typing"
+          else "Apply to update the solid"));
       }
     }
   }
@@ -487,10 +488,10 @@ class HierarchyPanel {
         Keyed("sheet-export-svg", app.sceneAction("scene.export-sheet-svg", "Export SVG", null))
       ], EditorStyles.actionRowStyle())));
     }
-    final ready = app.scene.canCreateFaceSketch();
+    final ready = app.scene.cad.canCreateFaceSketch();
     function faceTools():Void {
       rows.push(Keyed("face-tools", Row([keyedButton("sketch-on-face", "Sketch on face", () -> {
-        app.scene.createFaceSketch();
+        app.scene.cad.createFaceSketch();
         app.invalidateView();
       }, enabled && ready),
         keyedButton("hole", "Hole", () -> {
@@ -665,7 +666,7 @@ class HierarchyPanel {
     treeStyle.background = app.appearance.theme.tokens.surface;
     treeStyle.childGap = 6.0;
     final tree = buildTreeView(app, search);
-    final part = app.scene.part;
+    final part = app.scene.cad.part;
     if (part != null) return buildPartPanel(app, context, part, tree, treeStyle);
     return buildScenePanel(app, context, search, tree, treeStyle);
   }

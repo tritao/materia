@@ -34,7 +34,7 @@ class ExtrusionLibraryTests {
   }
 
   static function length(scene:EditorScene, id:String):Float {
-    final model = cast(scene.cadSession(id).model, CadExtrusionModel);
+    final model = cast(scene.cad.cadSession(id).model, CadExtrusionModel);
     final result = model.length();
     if (result == null) throw "Missing cut length";
     return result;
@@ -174,7 +174,7 @@ class ExtrusionLibraryTests {
     final session = app.project.ProjectDocumentSession(false);
     try {
       session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(bytes), source);
-      var settings = session.extrusionFrameSettings();
+      var settings = session.surfaces.extrusionFrame.extrusionFrameSettings();
       check(settings != null && settings.width == 400 && settings.depth == 300,
         "Frame carries whole-design settings");
       session.scene.setName("project:rail-0-0-0", "Named rail");
@@ -184,7 +184,7 @@ class ExtrusionLibraryTests {
         slot: 0,
         distance: 150
       };
-      ExtrusionEditing.insertExtrusion(session.scene, "nut:I5:M4", 100, mount);
+      ExtrusionEditing.insertExtrusion(session.scene.extrusion, "nut:I5:M4", 100, mount);
       final child = session.scene.selectedId;
       final capMount:materia.machine.extrusion.ExtrusionMount.ExtrusionSlotMate = {
         parent: "project:post-1-1",
@@ -193,16 +193,18 @@ class ExtrusionLibraryTests {
         distance: 0,
         end: 1
       };
-      ExtrusionEditing.insertExtrusion(session.scene, "cap:I5-1x1", 100, capMount);
+      ExtrusionEditing.insertExtrusion(session.scene.extrusion, "cap:I5-1x1", 100, capMount);
       final cap = session.scene.selectedId;
       final proposed = materia.machine.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 350);
-      check(session.extrusionFrameProblems(proposed).length == 0, "Resize preview validates preserved accessories");
-      check(session.resizeExtrusionFrame(proposed), "Frame dimensions change as one project edit");
-      settings = session.extrusionFrameSettings();
+      check(session.surfaces.extrusionFrame.extrusionFrameProblems(proposed).length == 0,
+        "Resize preview validates preserved accessories");
+      check(session.surfaces.extrusionFrame.resizeExtrusionFrame(proposed),
+        "Frame dimensions change as one project edit");
+      settings = session.surfaces.extrusionFrame.extrusionFrameSettings();
       check(settings != null && settings.width == 500 && settings.height == 350,
         "Resize installs the new parameter set");
       check(session.scene.items().length == 102, "Resize preserves authored accessories");
-      final target = session.scene.extrusionPlacement.target("project:post-1-1");
+      final target = session.scene.extrusion.extrusionPlacement.target("project:post-1-1");
       near(target.pose.x, 490, "Post follows the new outside width");
       near(target.pose.y, 390, "Post follows the new outside depth");
       final attached = session.scene.object(child);
@@ -216,38 +218,39 @@ class ExtrusionLibraryTests {
       check(namedRail != null && namedRail.label == "Named rail",
         "Resize preserves generated naming overrides");
       check(session.document.undo(), "Whole-frame resize supports undo");
-      settings = session.extrusionFrameSettings();
+      settings = session.surfaces.extrusionFrame.extrusionFrameSettings();
       check(settings != null && settings.width == 400, "Undo restores design parameters");
-      near(session.scene.extrusionPlacement.target("project:post-1-1").pose.x, 390,
+      near(session.scene.extrusion.extrusionPlacement.target("project:post-1-1").pose.x, 390,
         "Undo restores geometry and assembly");
       check(session.document.redo(), "Whole-frame resize supports redo");
       final file = TestPaths.of("build/editable-frame-test/resized.materia");
       session.save(file);
       final restored = app.project.ProjectDocumentSession(false);
       restored.open(file);
-      settings = restored.extrusionFrameSettings();
+      settings = restored.surfaces.extrusionFrame.extrusionFrameSettings();
       check(settings != null && settings.width == 500 && settings.height == 350,
         "Save/reopen regenerates the resized frame rather than the original artifact");
-      near(restored.scene.extrusionPlacement.target("project:post-1-1").pose.x, 490,
+      near(restored.scene.extrusion.extrusionPlacement.target("project:post-1-1").pose.x, 490,
         "Reopened frame keeps resized poses");
-      check(restored.scene.extrusionPlacement.diagnostics.length == 0,
+      check(restored.scene.extrusion.extrusionPlacement.diagnostics.length == 0,
         "Reopened attachments resolve to the resized frame");
       restored.dispose();
       final revision = session.document.revision;
       final tooShort = materia.machine.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 120);
-      check(session.extrusionFrameProblems(tooShort).length == 1,
+      check(session.surfaces.extrusionFrame.extrusionFrameProblems(tooShort).length == 1,
         "Preview identifies an accessory stranded by a shorter post");
       reject(() -> {
-        session.resizeExtrusionFrame(tooShort);
+        session.surfaces.extrusionFrame.resizeExtrusionFrame(tooShort);
       });
       check(session.document.revision == revision, "Invalid resize leaves history untouched");
       final wrongSeries = materia.machine.extrusion.ExtrusionFrameBuilder("I6-1x1", 500, 400, 350);
-      check(session.extrusionFrameProblems(wrongSeries).length == 2,
+      check(session.surfaces.extrusionFrame.extrusionFrameProblems(wrongSeries).length == 2,
         "Profile change previews incompatible nuts and caps");
-      check(session.extrusionFrameProblems(materia.machine.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5", 500,
+      check(session.surfaces.extrusionFrame
+        .extrusionFrameProblems(materia.machine.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5", 500,
         400, 350)).length == 0, "Equivalent supplier sections preserve compatible generic nuts and caps");
-      session.scene.detachExtrusion(child);
-      session.scene.detachExtrusion(cap);
+      session.scene.extrusion.detachExtrusion(child);
+      session.scene.extrusion.detachExtrusion(cap);
       final runtime = session.assemblyRuntime;
       if (runtime == null) throw "Missing frame state";
       final tilted = runtime.record();
@@ -258,18 +261,18 @@ class ExtrusionLibraryTests {
         }
       }
       session.applyAssemblyStateRecord(tilted);
-      final oldRoot = session.scene.extrusionPlacement.target("project:post-0-0").pose;
+      final oldRoot = session.scene.extrusion.extrusionPlacement.target("project:post-0-0").pose;
       final origin = materia.assembly.AssemblyFrames.transformPoint(oldRoot, -10, -10, 0);
-      check(session.resizeExtrusionFrame(wrongSeries),
+      check(session.surfaces.extrusionFrame.resizeExtrusionFrame(wrongSeries),
         "Profile change rebuilds matching hardware after incompatible accessories detach");
-      final newRoot = session.scene.extrusionPlacement.target("project:post-0-0").pose;
+      final newRoot = session.scene.extrusion.extrusionPlacement.target("project:post-0-0").pose;
       final movedOrigin = materia.assembly.AssemblyFrames.transformPoint(newRoot, -15, -15, 0);
       near(movedOrigin.x, origin.x, "Profile change preserves the rotated frame origin X");
       near(movedOrigin.y, origin.y, "Profile change preserves the rotated frame origin Y");
       near(movedOrigin.z, origin.z, "Profile change preserves the rotated frame origin Z");
       check(session.document.undo() && session.document.undo() && session.document.undo() && session.document.undo(),
         "Undo traverses multiple resize operations and attachment edits");
-      settings = session.extrusionFrameSettings();
+      settings = session.surfaces.extrusionFrame.extrusionFrameSettings();
       check(settings != null && settings.width == 400,
         "Earlier frame recipe remains usable through project history");
       check(session.document.redo(), "An earlier frame resize can redo after later resizes are undone");
@@ -309,24 +312,24 @@ class ExtrusionLibraryTests {
       source);
     editor.documentChanged();
     editor.commands.execute("extrusion.browse");
-    editor.extrusionBrowser.frameEnabled = true;
+    editor.panels.extrusion.extrusionBrowser.frameEnabled = true;
     editor.invalidateView();
     final frame = LayoutFrame(1600, 1000);
     clickButton(editor, frame, "Load current frame dimensions");
-    ExtrusionEditing.insertExtrusion(editor.scene, "nut:I5:M4", 100,
+    ExtrusionEditing.insertExtrusion(editor.scene.extrusion, "nut:I5:M4", 100,
       {parent: "project:post-0-0", face: 0, slot: 0, distance: 250});
-    editor.extrusionBrowser.frameHeight = "120";
+    editor.panels.extrusion.extrusionBrowser.frameHeight = "120";
     editor.invalidateView();
     final apply = UiQuery.find(editor.submit(frame), "Apply to current frame", AccessibilityRole.Button);
     check(apply != null && !apply.enabled, "Resize UI blocks an incompatible attachment before changing the scene");
-    editor.extrusionBrowser.frameHeight = "350";
-    editor.extrusionBrowser.frameWidth = "500";
+    editor.panels.extrusion.extrusionBrowser.frameHeight = "350";
+    editor.panels.extrusion.extrusionBrowser.frameWidth = "500";
     editor.invalidateView();
     clickButton(editor, frame, "Apply to current frame");
-    var settings = editor.session.extrusionFrameSettings();
+    var settings = editor.session.surfaces.extrusionFrame.extrusionFrameSettings();
     check(settings != null && settings.width == 500, "Apply button resizes the current frame");
     editor.commands.execute("editor.undo");
-    settings = editor.session.extrusionFrameSettings();
+    settings = editor.session.surfaces.extrusionFrame.extrusionFrameSettings();
     check(settings != null && settings.width == 400 && settings.height == 300,
       "Toolbar undo restores whole-frame dimensions");
     editor.scene.select("project:post-0-0");
@@ -334,10 +337,10 @@ class ExtrusionLibraryTests {
       [for (property in editor.scene.properties()) if (property.label == "Frame width") property][0];
     check(PropertyBinding(widthProperty, editor.scene.context()).apply(PropertyValue.Float(550))
       == PropertyEditResult.Applied, "Inspector dimensions resize the whole frame through project history");
-    settings = editor.session.extrusionFrameSettings();
+    settings = editor.session.surfaces.extrusionFrame.extrusionFrameSettings();
     check(settings != null && settings.width == 550, "Inspector edit changes design parameters");
     editor.commands.execute("editor.undo");
-    settings = editor.session.extrusionFrameSettings();
+    settings = editor.session.surfaces.extrusionFrame.extrusionFrameSettings();
     check(settings != null && settings.width == 400, "Inspector resize uses one undo step");
   }
 
@@ -370,17 +373,17 @@ class ExtrusionLibraryTests {
     fixture.close();
     final session = app.project.ProjectDocumentSession(false);
     defer session.dispose();
-    check(session.scene.importStep(step, product.id), "User-selected STEP imports with explicit supplier identity");
+    check(session.scene.cad.importStep(step, product.id), "User-selected STEP imports with explicit supplier identity");
     final id = session.scene.selectedId;
     check([for (p in session.scene.properties()) if (p.label == "Motedis SKU"
       || p.label == "CAD correspondence") p].length == 2,
       "Inspector exposes supplier identity and unverified STEP correspondence");
     final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene)));
-    final model = cast(saved.cadSession(id).model, materia.cad.ui.CadImportedModel);
+    final model = cast(saved.cad.cadSession(id).model, materia.cad.ui.CadImportedModel);
     final retained = CadExtrusionModel.readSupplierProduct(model);
     check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
     saved.dispose();
-    final report = ExtrusionProjectSchedule(session.scene, session.recipeDocument);
+    final report = ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument);
     check(report.schedule.componentCount == 1 && report.unitemized == 0,
       "Supplier STEP is itemized in the project BOM");
     check(report.schedule.bomCsv().contains('"Motedis","1076","20x20 I-Typ Nut 5"'),
@@ -388,8 +391,8 @@ class ExtrusionLibraryTests {
     check(session.document.undo() && session.scene.object(id) == null, "Supplier import is one undoable edit");
     check(session.document.redo() && session.scene.object(id) != null,
       "Supplier import redo restores geometry and identity");
-    ExtrusionEditing.insertExtrusion(session.scene, "profile:MOTEDIS-20x20-I5", 100);
-    final nativeModel = cast(session.scene.cadSession(session.scene.selectedId).model, CadExtrusionModel);
+    ExtrusionEditing.insertExtrusion(session.scene.extrusion, "profile:MOTEDIS-20x20-I5", 100);
+    final nativeModel = cast(session.scene.cad.cadSession(session.scene.selectedId).model, CadExtrusionModel);
     final nativeProduct = nativeModel.supplierProduct();
     check(nativeProduct != null && nativeProduct.sku == "1076",
       "Native supplier profile also carries real SKU metadata");
@@ -406,15 +409,15 @@ class ExtrusionLibraryTests {
       browser.lengthText = "175";
       final preview = browser.preview();
       check(preview != null && preview.vertexCount > 0, "Supplier section previews in the browser");
-      check(browser.insert(scene), "Supplier section inserts as an editable recipe");
+      check(browser.insert(scene.extrusion), "Supplier section inserts as an editable recipe");
       final id = scene.selectedId;
       check([for (p in scene.properties()) if (p.label == "Geometry source" || p.label == "Verification") p].length
         == 2,
         "Supplier Inspector exposes provenance and verification limits");
-      scene.setExtrusionLength(id, 250);
+      scene.extrusion.setExtrusionLength(id, 250);
       near(length(scene, id), 250, "Supplier cut length stays editable");
       final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      final model = reopened.extrusionPlacement.model(id);
+      final model = reopened.extrusion.extrusionPlacement.model(id);
       if (model == null) throw "Missing supplier model";
       final member = cast(model.component(), materia.machine.extrusion.ExtrusionMember);
       check(member.section.spec.designation == "MOTEDIS-20x40-I5", "Save/reopen keeps supplier identity");
@@ -451,18 +454,18 @@ class ExtrusionLibraryTests {
       "CSV quotes commas, quotes and embedded newlines");
     final session = app.project.ProjectDocumentSession(false);
     defer session.dispose();
-    ExtrusionEditing.insertExtrusion(session.scene, "profile:I5-1x1", 123.5);
+    ExtrusionEditing.insertExtrusion(session.scene.extrusion, "profile:I5-1x1", 123.5);
     final id = session.scene.selectedId;
-    ExtrusionEditing.insertExtrusion(session.scene, "nut:I5:M4", 100);
+    ExtrusionEditing.insertExtrusion(session.scene.extrusion, "nut:I5:M4", 100);
     session.scene.createRectangle();
-    final live = ExtrusionProjectSchedule(session.scene, session.recipeDocument);
+    final live = ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument);
     check(live.schedule.componentCount == 2 && live.unitemized == 1, "Export reports objects without recipes");
     near(live.schedule.totalLength, 123.5, "Fractional cut length is preserved");
-    session.scene.setExtrusionLength(id, 200);
-    near(ExtrusionProjectSchedule(session.scene, session.recipeDocument).schedule.totalLength, 200,
+    session.scene.extrusion.setExtrusionLength(id, 200);
+    near(ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument).schedule.totalLength, 200,
       "Export reads current edited recipes");
     session.scene.document.undo();
-    near(ExtrusionProjectSchedule(session.scene, session.recipeDocument).schedule.totalLength, 123.5,
+    near(ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument).schedule.totalLength, 123.5,
       "Export follows recipe undo");
   }
 
@@ -543,11 +546,11 @@ class ExtrusionLibraryTests {
     defer session.dispose();
     session.openGeneratedProject(app.headless.ProjectArtifactLoader().load(bytes), path);
     check(session.scene.items().length == 100, "Generated frame opens all parts in the editor");
-    final report = ExtrusionProjectSchedule(session.scene, session.recipeDocument);
+    final report = ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument);
     check(report.schedule.componentCount == 100 && report.unitemized == 0,
       "Generated frame BOM includes all recipes once");
     near(report.schedule.totalLength, 3680, "Generated frame cut list matches the source plan");
-    check(session.scene.extrusionPlacement.target("project:post-0-0").member.length == 300,
+    check(session.scene.extrusion.extrusionPlacement.target("project:post-0-0").member.length == 300,
       "Generated frame retains profile recipes for mounting");
     final saved = TestPaths.of("build/extrusion-frame-builder-test/frame.materia");
     session.save(saved);
@@ -575,12 +578,12 @@ class ExtrusionLibraryTests {
     browser.lengthText = "125";
     final preview = browser.preview();
     check(preview != null && preview.vertexCount > 0, "Preview uses actual generated geometry");
-    check(browser.insert(scene), "Library inserts a scene object");
+    check(browser.insert(scene.extrusion), "Library inserts a scene object");
     final first = scene.selectedId;
     final created = scene.object(first);
     check(created != null && created.kind == ExtrusionObjectKind.KIND && length(scene, first) == 125,
       "Authored part retains a recipe");
-    check(browser.insert(scene, true), "Repeat inserts the last part");
+    check(browser.insert(scene.extrusion, true), "Repeat inserts the last part");
     final second = scene.selectedId;
     check(first != second && length(scene, second) == 125, "Repeated part has its own identity");
     final property = [for (p in scene.properties()) if (p.label == "Cut length") p][0];
@@ -594,8 +597,8 @@ class ExtrusionLibraryTests {
     final changed = scene.object(second);
     check(changed != null && Math.abs(changed.depth - 0.25) < 0.001,
       "Published scene bounds follow length: " + (changed == null ? "missing" : '${changed.depth}') + " / "
-      + scene.cadSession(second).model.sceneDimensions().depth);
-    reject(() -> scene.setExtrusionLength(second, Math.NaN));
+      + scene.cad.cadSession(second).model.sceneDimensions().depth);
+    reject(() -> scene.extrusion.setExtrusionLength(second, Math.NaN));
     check(length(scene, second) == 250, "Failed edit preserves geometry");
     final encoded = SceneCodec.encode(scene);
     final reopened = EditorScene(SceneCodec.decode(encoded));
@@ -611,10 +614,10 @@ class ExtrusionLibraryTests {
     browser.kind = "";
     browser.select("cap:I5-1x1");
     browser.lengthText = "invalid";
-    check(browser.canInsert() && browser.insert(scene), "Accessories do not require a length");
+    check(browser.canInsert() && browser.insert(scene.extrusion), "Accessories do not require a length");
     check([for (p in scene.properties()) if (p.label == "Cut length") p].length == 0,
       "Accessory Inspector omits length");
-    reject(() -> scene.setExtrusionLength(scene.selectedId, 100));
+    reject(() -> scene.extrusion.setExtrusionLength(scene.selectedId, 100));
   }
 
   static function near(actual:Float, expected:Float, message:String):Void
@@ -624,23 +627,23 @@ class ExtrusionLibraryTests {
     final scene = EditorScene([]);
     final browser = ExtrusionBrowser();
     defer scene.dispose();
-    ExtrusionEditing.insertExtrusion(scene, "profile:I5-1x2", 200);
+    ExtrusionEditing.insertExtrusion(scene.extrusion, "profile:I5-1x2", 200);
     final parent = scene.selectedId;
     browser.select("cap:I5-1x2");
     browser.mountEnabled = true;
     browser.mountEnd = 1;
-    browser.useTarget(scene, parent);
-    final preview = browser.preview(scene);
+    browser.useTarget(scene.extrusion, parent);
+    final preview = browser.preview(scene.extrusion);
     check(preview != null && preview.vertexCount > 0, "End fit preview includes cap and section");
-    browser.insert(scene);
+    browser.insert(scene.extrusion);
     final child = scene.selectedId;
     var finishCap = scene.object(child);
     if (finishCap == null) throw "Missing finish cap";
     near(finishCap.z, 0.2, "Finish cap is at the cut end");
-    var pose = scene.extrusionPlacement.assembly().pose(child);
+    var pose = scene.extrusion.extrusionPlacement.assembly().pose(child);
     var peg = materia.assembly.AssemblyFrames.transformVector(pose, 0, 0, 1);
     near(peg.z, -1, "Finish cap pegs point into the stock");
-    scene.setExtrusionLength(parent, 300);
+    scene.extrusion.setExtrusionLength(parent, 300);
     finishCap = scene.object(child);
     if (finishCap == null) throw "Missing resized finish cap";
     near(finishCap.z, 0.3, "Finish cap follows length changes");
@@ -649,51 +652,51 @@ class ExtrusionLibraryTests {
     if (finishCap == null) throw "Missing undone finish cap";
     near(finishCap.z, 0.2, "Undo length moves cap back");
     final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-    check(saved.extrusionPlacement.mate(child)?.end == 1,
+    check(saved.extrusion.extrusionPlacement.mate(child)?.end == 1,
       "Save/reopen preserves selected end");
     saved.dispose();
-    var spec = scene.extrusionPlacement.pick(parent, [0.005, 0.005, 0], browser.accessory());
+    var spec = scene.extrusion.extrusionPlacement.pick(parent, [0.005, 0.005, 0], browser.accessory());
     check(spec.end == 0, "Cut-end hit chooses start");
-    spec = scene.extrusionPlacement.pick(parent, [0.005, 0.005, 0.2], browser.accessory());
+    spec = scene.extrusion.extrusionPlacement.pick(parent, [0.005, 0.005, 0.2], browser.accessory());
     check(spec.end == 1, "Cut-end hit chooses finish");
     reject(() -> {
-      scene.extrusionPlacement.pick(parent, [0.01, 0.005, 0.1], browser.accessory());
+      scene.extrusion.extrusionPlacement.pick(parent, [0.01, 0.005, 0.1], browser.accessory());
     });
     browser.mountEnd = 0;
-    browser.useTarget(scene, parent);
-    browser.insert(scene);
+    browser.useTarget(scene.extrusion, parent);
+    browser.insert(scene.extrusion);
     final startCap = scene.object(scene.selectedId);
     if (startCap == null) throw "Missing start cap";
     near(startCap.z, 0, "Start cap stays at origin");
-    pose = scene.extrusionPlacement.assembly().pose(scene.selectedId);
+    pose = scene.extrusion.extrusionPlacement.assembly().pose(scene.selectedId);
     peg = materia.assembly.AssemblyFrames.transformVector(pose, 0, 0, 1);
     near(peg.z, 1, "Start pegs point inward");
     check(scene.document.undo() && scene.document.redo(), "End cap insertion supports undo/redo");
-    check(scene.detachExtrusion(child) && scene.canMoveObject(child), "End cap can detach");
+    check(scene.extrusion.detachExtrusion(child) && scene.canMoveObject(child), "End cap can detach");
     browser.select("cap:I5-1x1");
-    reject(() -> browser.useTarget(scene, parent));
-    check(!browser.canInsert(scene), "Wrong cap section cannot confirm");
+    reject(() -> browser.useTarget(scene.extrusion, parent));
+    check(!browser.canInsert(scene.extrusion), "Wrong cap section cannot confirm");
   }
 
   static function slotMates():Void {
     final scene = EditorScene([]);
     final browser = ExtrusionBrowser();
     defer scene.dispose();
-    ExtrusionEditing.insertExtrusion(scene, "profile:I5-1x2", 200);
+    ExtrusionEditing.insertExtrusion(scene.extrusion, "profile:I5-1x2", 200);
     final parent = scene.selectedId;
     browser.select("nut:I5:M4");
     browser.mountEnabled = true;
-    browser.useTarget(scene, parent);
+    browser.useTarget(scene.extrusion, parent);
     browser.mountFace = 0;
     browser.mountSlot = 1;
     browser.mountDistance = "100";
     final before = scene.items().length;
     final revision = scene.document.revision;
-    final mesh = browser.preview(scene);
+    final mesh = browser.preview(scene.extrusion);
     check(mesh != null && mesh.vertexCount > 0, "Fit preview contains the actual section and accessory");
     check(scene.items().length == before && scene.document.revision == revision,
       "Preview does not author an object or history entry");
-    check(browser.canInsert(scene) && browser.insert(scene), "Confirm inserts a mounted accessory");
+    check(browser.canInsert(scene.extrusion) && browser.insert(scene.extrusion), "Confirm inserts a mounted accessory");
     final child = scene.selectedId;
     var item = scene.object(child);
     if (item == null) throw "Mounted child missing";
@@ -701,29 +704,30 @@ class ExtrusionLibraryTests {
     near(item.y, -0.01, "Mount chooses the second face slot");
     near(item.z, 0.1, "Distance is in millimetres");
     check(!scene.canMoveObject(child), "Fixed mate owns the accessory's pose");
-    final definition = scene.extrusionPlacement.assembly().definition("slot-test");
+    final definition = scene.extrusion.extrusionPlacement.assembly().definition("slot-test");
     check(definition.joints.length == 1 && '${definition.joints[0].type}' == "fixed",
       "Placement is an actual fixed assembly joint");
     check(scene.document.undo() && scene.object(child) == null, "One undo removes accessory and its mate");
-    check(scene.document.redo() && scene.extrusionPlacement.isMounted(child), "Redo restores the persistent mate");
+    check(scene.document.redo() && scene.extrusion.extrusionPlacement.isMounted(child),
+      "Redo restores the persistent mate");
     scene.setPositionXY(parent, 0.2, 0.3);
     item = scene.object(child);
     if (item == null) throw "Missing child";
     near(item.x, 0.21, "Accessory follows parent movement");
     near(item.y, 0.29, "Rotated slot axis stays attached");
-    scene.setExtrusionLength(parent, 250);
-    reject(() -> scene.setExtrusionLength(parent, 90));
+    scene.extrusion.setExtrusionLength(parent, 250);
+    reject(() -> scene.extrusion.setExtrusionLength(parent, 90));
     near(length(scene, parent), 250, "A cut that strands an accessory is rejected atomically");
-    scene.setExtrusionSlotDistance(child, 150);
-    var mount = scene.extrusionPlacement.mate(child);
+    scene.extrusion.setExtrusionSlotDistance(child, 150);
+    var mount = scene.extrusion.extrusionPlacement.mate(child);
     check(mount != null && mount.distance == 150, "Inspector position changes the mate");
     final undone = scene.document.undo();
-    mount = scene.extrusionPlacement.mate(child);
+    mount = scene.extrusion.extrusionPlacement.mate(child);
     check(undone && mount != null && mount.distance == 100, "Slot position supports undo");
     check(scene.document.redo(), "Slot position supports redo");
     final saved = SceneCodec.encode(scene);
     final reopened = EditorScene(SceneCodec.decode(saved));
-    check(reopened.extrusionPlacement.isMounted(child), "Save/reopen retains slot-mate metadata");
+    check(reopened.extrusion.extrusionPlacement.isMounted(child), "Save/reopen retains slot-mate metadata");
     reopened.setPositionXY(parent, 0.4, 0.5);
     final followed = reopened.object(child);
     if (followed == null) throw "Missing reopened child";
@@ -733,7 +737,7 @@ class ExtrusionLibraryTests {
     reject(() -> {
       scene.deleteSelected();
     });
-    check(scene.detachExtrusion(child) && scene.canMoveObject(child), "Detach restores free placement");
+    check(scene.extrusion.detachExtrusion(child) && scene.canMoveObject(child), "Detach restores free placement");
     item = scene.object(child);
     if (item == null) throw "Missing child";
     final x = item.x;
@@ -743,25 +747,25 @@ class ExtrusionLibraryTests {
     near(item.x, x, "Detaching preserves the world pose");
     check(scene.document.undo() && !scene.canMoveObject(child), "Undo detach reattaches to the current parent pose");
     final accessory = materia.machine.extrusion.ExtrusionAccessory.nut();
-    final picked = scene.extrusionPlacement.pick(parent, [0.51, 0.59, 0.12], accessory);
+    final picked = scene.extrusion.extrusionPlacement.pick(parent, [0.51, 0.59, 0.12], accessory);
     check(picked.face == 0 && picked.slot == 1, "A surface hit selects the nearest slot");
     near(picked.distance, 120, "A hit measures distance along the stock");
     reject(() -> {
-      scene.extrusionPlacement.frame(materia.machine.extrusion.ExtrusionAccessory.nut("B6", "M4"), picked);
+      scene.extrusion.extrusionPlacement.frame(materia.machine.extrusion.ExtrusionAccessory.nut("B6", "M4"), picked);
     });
     picked.distance = 0;
     reject(() -> {
-      scene.extrusionPlacement.frame(accessory, picked);
+      scene.extrusion.extrusionPlacement.frame(accessory, picked);
     });
     browser.select("bracket:I5:2");
-    browser.useTarget(scene, parent);
+    browser.useTarget(scene.extrusion, parent);
     browser.mountFace = 1;
-    check(!browser.canInsert(scene), "A double bracket requires adjacent slots on the selected face");
+    check(!browser.canInsert(scene.extrusion), "A double bracket requires adjacent slots on the selected face");
     browser.mountFace = 0;
     browser.mountSlot = 0;
     browser.mountDistance = "100";
-    check(browser.canInsert(scene), "Double bracket fits a two-slot face");
-    check(browser.insert(scene), "Double-width bracket inserts with its midpoint aligned");
+    check(browser.canInsert(scene.extrusion), "Double bracket fits a two-slot face");
+    check(browser.insert(scene.extrusion), "Double-width bracket inserts with its midpoint aligned");
     final bracket = scene.object(scene.selectedId);
     if (bracket == null) throw "Missing bracket";
     near(bracket.y, 0.6, "Double-width bracket is centred between the slots");
@@ -792,7 +796,7 @@ class ExtrusionLibraryTests {
     final session = app.project.ProjectDocumentSession();
     defer session.dispose();
     session.openGeneratedProject(generated, source);
-    final target = session.scene.extrusionPlacement.target("project:profile");
+    final target = session.scene.extrusion.extrusionPlacement.target("project:profile");
     near(target.pose.x, 100, "Generated target uses its CAD origin, not the centred preview origin");
     final spec:materia.machine.extrusion.ExtrusionMount.ExtrusionSlotMate = {
       parent: "project:profile",
@@ -800,7 +804,7 @@ class ExtrusionLibraryTests {
       slot: 0,
       distance: 100
     };
-    check(ExtrusionEditing.insertExtrusion(session.scene, "nut:I5:M4", 100, spec),
+    check(ExtrusionEditing.insertExtrusion(session.scene.extrusion, "nut:I5:M4", 100, spec),
       "Accessories attach to generated project profiles");
     final child = session.scene.object(session.scene.selectedId);
     if (child == null) throw "Missing child";
@@ -814,9 +818,10 @@ class ExtrusionLibraryTests {
     reopened.open(file);
     final restored = reopened.scene.object(id);
     if (restored == null) throw "Missing restored project accessory";
-    check(reopened.scene.extrusionPlacement.isMounted(id), "A saved generated project restores its slot mate");
+    check(reopened.scene.extrusion.extrusionPlacement.isMounted(id),
+      "A saved generated project restores its slot mate");
     near(restored.z, 0.4, "Generated-project reopen resolves the mounting origin again");
-    check(reopened.scene.extrusionPlacement.diagnostics.length == 0,
+    check(reopened.scene.extrusion.extrusionPlacement.diagnostics.length == 0,
       "Loaded generated mate has no unresolved target");
     reopened.dispose();
   }
@@ -869,23 +874,25 @@ class ExtrusionLibraryTests {
       editor.dispose();
       fonts.dispose();
     }
-    check(ExtrusionLibraryPanel.lockReason(editor) == null, "An empty scene takes extrusions");
+    check(ExtrusionLibraryPanel.lockReason(editor.panels.extrusion) == null, "An empty scene takes extrusions");
     check(editor.scene.createRectangle(), "The open scene has unsaved work");
     final open = editor.session;
     final tabs = editor.openTabs.length;
     final objects = editor.scene.objects.length;
     final path = folder + "/frame.mtrg";
-    ExtrusionLibraryPanel.saveFrameProject(editor, editor.extrusionBrowser.frame(), path);
+    ExtrusionLibraryPanel.saveFrameProject(editor.panels.extrusion, editor.panels.extrusion.extrusionBrowser.frame(),
+      path);
     check(editor.openTabs.length == tabs + 1 && editor.session != open,
       "A new frame opens beside an unsaved document");
     check(open.isDirty() && open.scene.objects.length == objects, "The unsaved document keeps its work");
-    reject(() -> ExtrusionLibraryPanel.saveFrameProject(editor, editor.extrusionBrowser.frame(), path));
+    reject(() -> ExtrusionLibraryPanel.saveFrameProject(editor.panels.extrusion,
+      editor.panels.extrusion.extrusionBrowser.frame(), path));
 
     final house = folder + "/house.hxon";
     Files.writeText(house, Files.readText(TestPaths.of("aec/arch/examples/house.hxon")).unwrap()).unwrap();
     editor.openPathInNewTab(house);
     check(editor.session.architecture != null, "The building opened");
-    final reason = ExtrusionLibraryPanel.lockReason(editor);
+    final reason = ExtrusionLibraryPanel.lockReason(editor.panels.extrusion);
     check(reason != null && reason.contains("building"), "The lock names the document type: " + reason);
   }
 
@@ -921,12 +928,13 @@ class ExtrusionLibraryTests {
     editor.commands.execute("editor.undo");
     check(editor.scene.objects.length == before + 1, "Toolbar history owns insertion undo");
     final profile = editor.scene.selectedId;
-    editor.extrusionBrowser.select("nut:I5:M4");
+    editor.panels.extrusion.extrusionBrowser.select("nut:I5:M4");
     editor.invalidateView();
     final count = editor.scene.items().length;
     final revision = editor.scene.document.revision;
     clickButton(editor, frame, "Mount to slot…");
-    check(editor.extrusionBrowser.mountEnabled && editor.extrusionBrowser.mountTarget == profile,
+    check(editor.panels.extrusion.extrusionBrowser.mountEnabled
+      && editor.panels.extrusion.extrusionBrowser.mountTarget == profile,
       "Mount mode uses the selected profile");
     root = editor.submit(frame);
     final fit = UiQuery.find(root, "Mount fit preview");
@@ -946,7 +954,7 @@ class ExtrusionLibraryTests {
       viewport.frameSelected();
       editor.invalidateView();
       clickButton(editor, frame, "Pick profile slot in viewport");
-      check(editor.extrusionBrowser.picking, "Pick button starts viewport slot picking");
+      check(editor.panels.extrusion.extrusionBrowser.picking, "Pick button starts viewport slot picking");
       final viewportNode = UiQuery.find(editor.submit(frame), "Scene perspective GPU view", AccessibilityRole.Image);
       if (viewportNode == null) throw "Missing viewport node";
       final bounds = viewportNode.globalBounds();
@@ -959,46 +967,51 @@ class ExtrusionLibraryTests {
       editor.ui.pointerDown(bounds.x + projected.x, bounds.y + projected.y, 0);
       editor.ui.pointerUp(bounds.x + projected.x, bounds.y + projected.y, 0);
       editor.submit(frame);
-      check(!editor.extrusionBrowser.picking && editor.extrusionBrowser.mountTarget == profile,
-        "Viewport click resolves a profile slot and ends picking: " + editor.extrusionBrowser.error + " picking="
-        + editor.extrusionBrowser.picking + " target=" + editor.extrusionBrowser.mountTarget + " expected="
+      check(!editor.panels.extrusion.extrusionBrowser.picking
+        && editor.panels.extrusion.extrusionBrowser.mountTarget == profile,
+        "Viewport click resolves a profile slot and ends picking: " + editor.panels.extrusion.extrusionBrowser.error
+        + " picking="
+        + editor.panels.extrusion.extrusionBrowser.picking + " target="
+        + editor.panels.extrusion.extrusionBrowser.mountTarget + " expected="
         + profile);
       clickButton(editor, frame, "Pick profile slot in viewport");
       editor.commands.execute("scene.cancel-drag");
-      check(!editor.extrusionBrowser.picking, "Cancelling the picker resets browser state");
+      check(!editor.panels.extrusion.extrusionBrowser.picking, "Cancelling the picker resets browser state");
       viewport.dispose();
       editor.setPerspectiveViewport(null);
       return null;
     });
-    editor.extrusionBrowser.mountDistance = "0";
+    editor.panels.extrusion.extrusionBrowser.mountDistance = "0";
     editor.invalidateView();
     final confirm = UiQuery.find(editor.submit(frame), "Confirm fixed slot mate", AccessibilityRole.Button);
     check(confirm != null && !confirm.enabled, "Invalid end clearance disables confirmation");
-    editor.extrusionBrowser.mountDistance = "50";
+    editor.panels.extrusion.extrusionBrowser.mountDistance = "50";
     editor.invalidateView();
     clickButton(editor, frame, "Confirm fixed slot mate");
     final mounted = editor.scene.selectedId;
-    check(editor.scene.extrusionPlacement.isMounted(mounted), "Confirm button authors a persistent slot mate");
+    check(editor.scene.extrusion.extrusionPlacement.isMounted(mounted),
+      "Confirm button authors a persistent slot mate");
     editor.commands.execute("extrusion.detach");
-    check(!editor.scene.extrusionPlacement.isMounted(mounted), "Inspector detach command removes the mate");
+    check(!editor.scene.extrusion.extrusionPlacement.isMounted(mounted), "Inspector detach command removes the mate");
     editor.commands.execute("editor.undo");
-    check(editor.scene.extrusionPlacement.isMounted(mounted), "Detach command participates in editor history");
-    editor.extrusionBrowser.mountEnabled = false;
+    check(editor.scene.extrusion.extrusionPlacement.isMounted(mounted),
+      "Detach command participates in editor history");
+    editor.panels.extrusion.extrusionBrowser.mountEnabled = false;
     editor.scene.select(profile);
-    editor.extrusionBrowser.select("cap:I5-1x1");
+    editor.panels.extrusion.extrusionBrowser.select("cap:I5-1x1");
     editor.invalidateView();
     clickButton(editor, frame, "Mount to end…");
     check(UiQuery.find(editor.submit(frame), "Profile end") != null, "Cap panel exposes the end selector");
     check(UiQuery.find(editor.submit(frame), "Distance from profile start in mm", AccessibilityRole.TextField)
       == null,
       "Cap panel omits slot distance");
-    editor.extrusionBrowser.mountEnd = 1;
+    editor.panels.extrusion.extrusionBrowser.mountEnd = 1;
     editor.invalidateView();
     clickButton(editor, frame, "Confirm fixed end mate");
-    check(editor.scene.extrusionPlacement.mate(editor.scene.selectedId)?.end == 1,
+    check(editor.scene.extrusion.extrusionPlacement.mate(editor.scene.selectedId)?.end == 1,
       "Cap confirm saves the chosen end");
-    editor.extrusionBrowser.mountEnabled = false;
-    editor.extrusionBrowser.select("profile:I5-1x1");
+    editor.panels.extrusion.extrusionBrowser.mountEnabled = false;
+    editor.panels.extrusion.extrusionBrowser.select("profile:I5-1x1");
     editor.invalidateView();
     clickButton(editor, frame, "Motedis product catalog…");
     check(UiQuery.find(editor.submit(frame), "Motedis category") != null,
@@ -1028,9 +1041,9 @@ class ExtrusionLibraryTests {
       "Frame builder exposes dimensions and profile");
     check(UiQuery.find(editor.submit(frame), "Create new frame project…", AccessibilityRole.Button) != null,
       "Frame builder has a project creation action");
-    editor.extrusionBrowser.frameWidth = "2";
+    editor.panels.extrusion.extrusionBrowser.frameWidth = "2";
     reject(() -> {
-      editor.extrusionBrowser.frame();
+      editor.panels.extrusion.extrusionBrowser.frame();
     });
     clickButton(editor, frame, "Back to library");
     clickButton(editor, frame, "Cut list & BOM…");
@@ -1042,12 +1055,12 @@ class ExtrusionLibraryTests {
       && UiQuery.find(editor.submit(frame), "Export stock cutting plan CSV…", AccessibilityRole.Button) != null,
       "Schedule panel exposes stock inputs and a plan export");
     clickButton(editor, frame, "Back to library");
-    editor.extrusionBrowser.query = "no matching part";
+    editor.panels.extrusion.extrusionBrowser.query = "no matching part";
     editor.invalidateView();
     root = editor.submit(frame);
     check(UiQuery.find(root, "Selected component preview") == null, "Empty results remove the stale preview");
     for (width in [1024, 800]) {
-      editor.extrusionBrowser.query = "";
+      editor.panels.extrusion.extrusionBrowser.query = "";
       editor.invalidateView();
       final narrow = editor.submit(LayoutFrame(width, 768));
       final narrowHeading = UiQuery.find(narrow, "EXTRUSION LIBRARY", AccessibilityRole.Text);
@@ -1070,14 +1083,14 @@ class ExtrusionLibraryTests {
         }
       }
     }
-    check(editor.extrusionBrowser.last != null, "Browser retains the last library insertion");
-    editor.extrusionBrowser.mountEnabled = true;
-    editor.extrusionBrowser.mountTarget = "old-profile";
+    check(editor.panels.extrusion.extrusionBrowser.last != null, "Browser retains the last library insertion");
+    editor.panels.extrusion.extrusionBrowser.mountEnabled = true;
+    editor.panels.extrusion.extrusionBrowser.mountTarget = "old-profile";
     editor.session.newDocument();
     editor.documentChanged();
-    final last = editor.extrusionBrowser.last;
-    check(last != null && last.mate == null && !editor.extrusionBrowser.mountEnabled
-      && editor.extrusionBrowser.mountTarget == "",
+    final last = editor.panels.extrusion.extrusionBrowser.last;
+    check(last != null && last.mate == null && !editor.panels.extrusion.extrusionBrowser.mountEnabled
+      && editor.panels.extrusion.extrusionBrowser.mountTarget == "",
       "Document replacement keeps the part choice but drops old assembly references");
   }
 
