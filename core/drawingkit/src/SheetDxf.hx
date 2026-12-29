@@ -21,6 +21,7 @@ class SheetDxf {
   static inline final LAYER_DIMENSION = "DIMENSION";
   static inline final LAYER_CALLOUTS = "CALLOUTS";
   static inline final LAYER_TEXT = "TEXT";
+  static inline final LAYER_EXPLODE_TRAILS = "EXPLODE_TRAILS";
 
   /** Render a validated `drawingkit.Sheet` to R12 ASCII DXF text. */
   public static function render(sheet:Sheet):Result<String, String> {
@@ -44,15 +45,16 @@ class SheetDxf {
 
     DxfR12.pair(out, 0, "TABLE");
     DxfR12.pair(out, 2, "LTYPE");
-    DxfR12.pair(out, 70, "3");
+    DxfR12.pair(out, 70, "4");
     DxfR12.ltype(out, "CONTINUOUS", "Solid line", []);
     DxfR12.ltype(out, "DASHED", "Hidden dashed line", [1.5, -1.0]);
     DxfR12.ltype(out, "CENTER", "Center chain line", [4.0, -1.0, 0.8, -1.0]);
+    DxfR12.ltype(out, "PHANTOM", "Explosion trail phantom line", [6.0, -1.5, 1.5, -1.5]);
     DxfR12.pair(out, 0, "ENDTAB");
 
     DxfR12.pair(out, 0, "TABLE");
     DxfR12.pair(out, 2, "LAYER");
-    DxfR12.pair(out, 70, "8");
+    DxfR12.pair(out, 70, "9");
     DxfR12.layer(out, LAYER_VISIBLE, 7, "CONTINUOUS");
     DxfR12.layer(out, LAYER_HIDDEN, 8, "DASHED");
     DxfR12.layer(out, LAYER_CENTER, 4, "CENTER");
@@ -61,6 +63,7 @@ class SheetDxf {
     DxfR12.layer(out, LAYER_DIMENSION, 3, "CONTINUOUS");
     DxfR12.layer(out, LAYER_CALLOUTS, 2, "CONTINUOUS");
     DxfR12.layer(out, LAYER_TEXT, 7, "CONTINUOUS");
+    DxfR12.layer(out, LAYER_EXPLODE_TRAILS, 8, "PHANTOM");
     DxfR12.pair(out, 0, "ENDTAB");
 
     DxfR12.pair(out, 0, "ENDSEC");
@@ -130,17 +133,25 @@ class SheetDxf {
       DxfR12.rounded(out, 51, dxfEnd);
     }
 
-    function emitText(layer:String, x:Float, y:Float, size:Float, raw:String, rotationDeg:Float):Void {
+    function emitText(layer:String, x:Float, y:Float, size:Float, raw:String, rotationDeg:Float,
+        endAnchored:Bool = false):Void {
       final ascii = toR12Ascii(raw);
       if (ascii == "" || !Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(size) || size <= 0.1) return;
       DxfR12.pair(out, 0, "TEXT");
       DxfR12.pair(out, 8, layer);
-      DxfR12.rounded(out, 10, x);
+      // Right-justified text is placed by its second alignment point; the first estimates where it starts.
+      DxfR12.rounded(out, 10, endAnchored ? x - ascii.codePointCount() * size * 0.65 : x);
       DxfR12.rounded(out, 20, h - y);
       DxfR12.rounded(out, 30, 0.0);
       DxfR12.rounded(out, 40, size);
       if (Math.abs(rotationDeg) > 1e-3) DxfR12.rounded(out, 50, rotationDeg);
       DxfR12.pair(out, 1, ascii);
+      if (endAnchored) {
+        DxfR12.pair(out, 72, "2");
+        DxfR12.rounded(out, 11, x);
+        DxfR12.rounded(out, 21, h - y);
+        DxfR12.rounded(out, 31, 0.0);
+      }
     }
 
     function emitMarks(marks:Array<Mark>, styles:Map<Int, MarkStyle>, ox:Float, oy:Float):Void {
@@ -172,7 +183,7 @@ class SheetDxf {
               }
             }
           case Label(x, y, text, size, _):
-            emitText(LAYER_TEXT, ox + x, oy + y, size, text, 0.0);
+            emitText(LAYER_TEXT, ox + x, oy + y, size, text, 0.0, style?.textAnchor == "end");
           case VerticalLabel(x, y, text, size, _):
             emitText(LAYER_TEXT, ox + x, oy + y, size, text, 90.0);
         }
@@ -244,6 +255,7 @@ class SheetDxf {
       case "hidden" | "thread-minor" | "detail-ring": LAYER_HIDDEN;
       case "centre" | "center" | "centreline" | "centerline" | "centermark" | "pitch-circle"
         | "section-cut": LAYER_CENTER;
+      case "explode-trail": LAYER_EXPLODE_TRAILS;
       case "section": LAYER_SECTION;
       case "section-hatch" | "hatch": LAYER_HATCH;
       case "dimension" | "dimension-arrow" | "pitch-dimension" | "dim-dot" | "note-dot" | "elevation-marker"

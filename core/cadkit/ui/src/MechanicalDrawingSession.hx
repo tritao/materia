@@ -29,6 +29,8 @@ import drawingkit.ui.SheetAnnotationDrag;
 import drawingkit.ui.SheetToolController;
 import drawingkit.ui.SheetToolController.SheetAnnotationTool;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.drawing.AssemblyExplodePlanner.ExplodeMode;
+import projectkit.drawing.AssemblyExplodePlanner.ExplodeStep;
 import projectkit.drawing.DrawingCamera;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
@@ -163,6 +165,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   // Sheet layout & view options
   public var sourcePath:String = "";
   public var explodeFactor:Float = 0.0;
+  public var explodeMode:Null<ExplodeMode> = null;
+  public var explodeSteps:Array<ExplodeStep> = [];
   public var format:String = "A3";
   public var portrait:Bool = false;
   /** `0.0` = automatic best-fit scale; otherwise explicit factor (e.g. `1.0` = 1:1, `0.5` = 1:2). */
@@ -1257,6 +1261,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       sheetNumber: sheetNumber,
       source: sourcePath,
       explodeFactor: explodeFactor,
+      explodeMode: explodeMode,
+      explodeSteps: explodeSteps.copy(),
       format: format,
       portrait: portrait,
       scaleFactor: scaleFactor,
@@ -1292,6 +1298,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     sheetNumber = s.sheetNumber;
     sourcePath = s.source;
     explodeFactor = s.explodeFactor;
+    explodeMode = s.explodeMode;
+    explodeSteps = (s.explodeSteps ?? []).copy();
     format = s.format;
     portrait = s.portrait;
     scaleFactor = s.scaleFactor;

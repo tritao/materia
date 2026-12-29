@@ -10,6 +10,8 @@ import projectkit.commands.DrawingCommandService.ExportDrawingResult;
 import projectkit.commands.DrawingCommandService.ValidateDrawingRequest;
 import projectkit.drawing.AssemblyDrawingMerge;
 import projectkit.drawing.AssemblyDrawingMerge.AssemblyOccurrenceAnchor;
+import projectkit.drawing.AssemblyExplodePlanner.AssemblyExplodeOptions;
+import projectkit.drawing.AssemblyExplodePlanner.ExplosionTrailSegment;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
@@ -164,6 +166,7 @@ class DrawingCommandHandler implements DrawingCommandService {
 
     final partInput = reqSource == "assembly" ? null : provider.resolvePart();
     var occurrenceAnchors:Array<AssemblyOccurrenceAnchor> = [];
+    var explosionTrails:Array<ExplosionTrailSegment> = [];
     if (partInput != null) {
       sourceKind = "part";
       artifact = partInput.artifact;
@@ -179,11 +182,17 @@ class DrawingCommandHandler implements DrawingCommandService {
         sourceKind = "assembly";
         metresPerUnit = asm.metresPerUnit;
         title = asm.title;
-        final merged = AssemblyDrawingMerge.mergeSceneParts(asm.title, asm.items, effectiveExplode);
+        final baseExplode = MechanicalDrawingDocument.explodeOptions(sheetState, null,
+          metresPerUnit > 0 ? 0.001 / metresPerUnit : 1.0);
+        final explodeOpts = request.explodeFactor > 1e-6
+          ? AssemblyExplodeOptions(baseExplode.mode, effectiveExplode, baseExplode.steps, baseExplode.mates,
+          baseExplode.unitsPerMm) : baseExplode;
+        final merged = AssemblyDrawingMerge.mergeSceneParts(asm.title, asm.items, effectiveExplode, explodeOpts);
         artifact = merged.artifact;
         boundsCenter = merged.center;
         bomRows = merged.bomRows;
         occurrenceAnchors = merged.occurrenceAnchors;
+        explosionTrails = merged.explosionTrails;
       }
     }
 
@@ -204,9 +213,12 @@ class DrawingCommandHandler implements DrawingCommandService {
     if (occurrenceAnchors.length > 0) {
       AssemblyDrawingMerge.attachComponentAnchors(views, specs, metresPerUnit, occurrenceAnchors);
     }
+    if (explosionTrails.length > 0) {
+      AssemblyDrawingMerge.attachExplosionTrails(views, specs, metresPerUnit, explosionTrails);
+    }
 
-    final suffix = sourceKind == "assembly" && effectiveExplode > 0.01
-      ? " · Exploded Assembly Drawing" : " · Engineering Drawing";
+    final isExploded = sourceKind == "assembly" && (effectiveExplode > 0.01 || explosionTrails.length > 0);
+    final suffix = isExploded ? " · Exploded Assembly Drawing" : " · Engineering Drawing";
     final composed = switch MechanicalDrawingDocument.composeSheetWithFallback(sheetState, views, boundsCenter, title,
       bomRows, suffix, "Headless drawing export") {
         case Ok(res): res;

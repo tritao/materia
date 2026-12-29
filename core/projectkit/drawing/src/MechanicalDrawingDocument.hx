@@ -19,6 +19,10 @@ import drawingkit.SheetAnnotations.SurfaceFinishSpec;
 import drawingkit.SheetSnap;
 import drawingkit.SheetSnap.SheetSnapTarget;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.drawing.AssemblyExplodePlanner.AssemblyExplodeOptions;
+import projectkit.drawing.AssemblyExplodePlanner.ExplodeMode;
+import projectkit.drawing.AssemblyExplodePlanner.ExplodeStep;
+import projectkit.drawing.AssemblyExplodePlanner.MateExplodeHint;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingProjection.DrawingViewSpec;
@@ -31,6 +35,7 @@ import std.document.Block as DocumentBlock;
 import std.document.Document;
 import std.expression.Context;
 import std.fs.Files;
+import std.json.JsonValue;
 import std.schema.BlockHeader;
 import std.schema.Hxon;
 import std.schema.Schema;
@@ -263,6 +268,21 @@ struct DrawingDetailInput {
   public final mag:Float = 2.5;
 }
 
+/** Typed schema contract for one `explode_step` child block inside `.drawing.hxon`. */
+struct DrawingExplodeStepInput {
+  public final header:BlockHeader;
+  @:Doc("Occurrence (or component) ID this step moves.")
+  public final occurrence:String = "";
+  @:Doc("Further occurrence IDs moved by the same step.")
+  public final occurrences:Null<Array<String>>;
+  @:Doc("\"X\", \"-X\", \"Y\", \"-Y\", \"Z\", \"-Z\" or a vector [dx, dy, dz].")
+  public final direction:Null<JsonValue>;
+  @:Quantity("length", "mm")
+  public final distance:Float = 0.0;
+  @:Doc("Sequence index; lower steps move first.")
+  public final step:Int = 1;
+}
+
 /** Root typed schema contract for `.drawing.hxon` mechanical engineering drawing sheets. */
 @:Block("drawing")
 struct MechanicalDrawingInput {
@@ -272,6 +292,11 @@ struct MechanicalDrawingInput {
   @:Range(0.0, 1.0)
   @:Doc("Optional radial explode factor (0.0 .. 1.0) for assembly drawings.")
   public final explode:Float = 0.0;
+  @:rename("explode_mode")
+  @:Doc("radial, mate_axis or steps; empty picks steps when explode_step blocks exist, else radial.")
+  public final explodeMode:String = "";
+  @:rename("explode_step")
+  public final explodeStep:Array<DrawingExplodeStepInput>;
   @:Choice("A0,A1,A2,A3,A4,A5")
   @:Doc("ISO 216 paper format.")
   public final format:String = "A3";
@@ -337,6 +362,8 @@ typedef MechanicalDrawingState = {
   final sheetNumber:String;
   final source:String;
   final explodeFactor:Float;
+  @:optional final explodeMode:ExplodeMode;
+  @:optional final explodeSteps:Array<ExplodeStep>;
   final format:String;
   final portrait:Bool;
   final scaleFactor:Float;
@@ -390,6 +417,75 @@ class MechanicalDrawingDocument {
   /** Struct-derived HXON schema for `.drawing.hxon` files (supports `HxonAssist` completion & hover). */
   public static function schema():Schema return parsedSchema;
 
+  /**
+   * How to explode the assembly `state` draws, for `AssemblyDrawingMerge.mergeSceneParts`. Mate hints come from the
+   * assembly; `unitsPerMm` converts step distances to its model units.
+   */
+  public static function explodeOptions(state:MechanicalDrawingState, ?mates:Array<MateExplodeHint>,
+      unitsPerMm:Float = 1.0):AssemblyExplodeOptions {
+    final steps = state.explodeSteps ?? [];
+    return AssemblyExplodeOptions(defaultExplodeMode(state.explodeMode, steps), state.explodeFactor, steps,
+      mates ?? [], unitsPerMm);
+  }
+
+  static function defaultExplodeMode(mode:Null<ExplodeMode>, steps:Array<ExplodeStep>):ExplodeMode {
+    if (mode != null) return mode;
+    return steps.length > 0 ? ExplodeMode.Steps : ExplodeMode.Radial;
+  }
+
+  static function explodeStepFrom(input:DrawingExplodeStepInput):Result<ExplodeStep, String> {
+    final label = input.header.labels.length > 0 ? input.header.labels[0] : "";
+    final targets = input.occurrence == "" ? [] : [input.occurrence];
+    for (id in input.occurrences ?? []) targets.push(id);
+    if (targets.length == 0) return Err('explode_step "$label": name an occurrence or occurrences');
+    if (!Math.isFinite(input.distance)) return Err('explode_step "$label": distance must be finite');
+    final direction = input.direction;
+    final vector = direction == null ? null : stepDirection(direction);
+    if (vector == null) {
+      return Err('explode_step "$label": direction must be X, -X, Y, -Y, Z, -Z or a non-zero [dx, dy, dz]');
+    }
+    return Ok(ExplodeStep(label, targets, vector[0], vector[1], vector[2], input.distance, input.step));
+  }
+
+  static function stepDirection(value:JsonValue):Null<Array<Float>> {
+    final name = value.asText();
+    if (name != null) {
+      return switch name.trim().toUpperCase() {
+        case "X": [1.0, 0.0, 0.0];
+        case "-X": [-1.0, 0.0, 0.0];
+        case "Y": [0.0, 1.0, 0.0];
+        case "-Y": [0.0, -1.0, 0.0];
+        case "Z": [0.0, 0.0, 1.0];
+        case "-Z": [0.0, 0.0, -1.0];
+        default: null;
+      };
+    }
+    switch value {
+      case List(items) if (items.length == 3):
+        final out:Array<Float> = [];
+        for (item in items) {
+          final number = item.asNumber();
+          if (number == null || !Math.isFinite(number)) return null;
+          out.push(number);
+        }
+        return out[0] * out[0] + out[1] * out[1] + out[2] * out[2] > 1e-12 ? out : null;
+      default:
+        return null;
+    }
+  }
+
+  static function directionText(step:ExplodeStep):String {
+    final vector = [step.directionX, step.directionY, step.directionZ];
+    for (axis in 0...3) {
+      if (Math.abs(vector[axis]) != 1.0) continue;
+      if (vector[(axis + 1) % 3] != 0.0 || vector[(axis + 2) % 3] != 0.0) continue;
+      final sign = vector[axis] < 0.0 ? "-" : "";
+      final names = ["X", "Y", "Z"];
+      return quote(sign + names[axis]);
+    }
+    return exactList(vector);
+  }
+
   /** Enabled standard view names for a parsed drawing state. */
   public static function enabledViews(s:MechanicalDrawingState):Array<String> {
     final views:Array<String> = [];
@@ -424,6 +520,16 @@ class MechanicalDrawingDocument {
     out.append('drawing ${quote(s.sheetNumber)} {\n');
     if (s.source != "") out.append('  source = ${quote(s.source)}\n');
     if (s.explodeFactor > 1e-6) out.append('  explode = ${fmt(s.explodeFactor)}\n');
+    final steps = s.explodeSteps ?? [];
+    final mode = defaultExplodeMode(s.explodeMode, steps);
+    if (mode != defaultExplodeMode(null, steps)) out.append('  explode_mode = ${quote(mode.rawValue)}\n');
+    for (step in steps) {
+      final targets = step.occurrences.length == 1
+        ? 'occurrence = ${quote(step.occurrences[0])}'
+        : 'occurrences = [${[for (id in step.occurrences) quote(id)].join(", ")}]';
+      out.append('  explode_step ${quote(step.label)} { $targets direction = ${directionText(step)} '
+        + 'distance = ${exact(step.distanceMm)}mm step = ${step.step} }\n');
+    }
     out.append('  format = ${quote(s.format)}\n');
     out.append('  portrait = ${s.portrait}\n');
     out.append('  scale = ${fmt(s.scaleFactor)}\n');
@@ -592,11 +698,21 @@ class MechanicalDrawingDocument {
         Math.max(1.5, dv.mag)));
     }
 
+    final explodeSteps:Array<ExplodeStep> = [];
+    for (entry in input.explodeStep) explodeSteps.push(try explodeStepFrom(entry));
+    var explodeMode:Null<ExplodeMode> = null;
+    if (input.explodeMode != "") {
+      explodeMode = ExplodeMode.fromRaw(input.explodeMode);
+      if (explodeMode == null) return Err('explode_mode must be radial, mate_axis or steps');
+    }
+
     final axis = if (input.sectionAxis < 0) 0 else if (input.sectionAxis > 2) 2 else input.sectionAxis;
     return Ok({
       sheetNumber: sheetNumber,
       source: input.source,
       explodeFactor: Math.max(0.0, Math.min(1.0, input.explode)),
+      explodeMode: defaultExplodeMode(explodeMode, explodeSteps),
+      explodeSteps: explodeSteps,
       format: input.format,
       portrait: input.portrait,
       scaleFactor: Math.max(0.0, input.scale),
@@ -756,6 +872,8 @@ class MechanicalDrawingDocument {
       sheetNumber: state.sheetNumber,
       source: state.source,
       explodeFactor: state.explodeFactor,
+      explodeMode: defaultExplodeMode(state.explodeMode, state.explodeSteps ?? []),
+      explodeSteps: state.explodeSteps ?? [],
       format: format,
       portrait: state.portrait,
       scaleFactor: state.scaleFactor,
@@ -831,7 +949,8 @@ class MechanicalDrawingDocument {
       bomRows: state.showBom ? bomRows : null,
       showDimensions: state.showDimensions,
       showCenterlines: state.showCenterlines ?? true,
-      showCallouts: state.showCallouts ?? true);
+      showCallouts: state.showCallouts ?? true,
+      balloonViewId: balloonViewId(state, views, bomRows));
 
     final built = try DrawingSvgExporter.toSheetWithScale(DrawingAnnotationGenerator.onceEachThreadNote(views), opts);
     final sheet = built.sheet;
@@ -866,7 +985,10 @@ class MechanicalDrawingDocument {
 
     final snapTargets = SheetSnap.extract(sheet);
 
-    if (state.showBalloons && bomRows.length > 0 && sheet.views.length > 0) {
+    if (balloonViewId(state, views, bomRows) != null) {
+      final missing = DrawingSvgExporter.appendPerimeterBalloons(sheet, views, bomRows, state.balloons);
+      if (missing > 0) return Err('No room on the sheet for $missing BOM balloon(s)');
+    } else if (state.showBalloons && bomRows.length > 0 && sheet.views.length > 0) {
       final primary = pickBalloonTargetViewport(sheet);
       if (primary != null) {
         final primaryProj = views.find(v -> v.viewId == primary.id);
@@ -912,6 +1034,15 @@ class MechanicalDrawingDocument {
       sectionCutParentViewId: sectionCutParentViewId,
       snapTargets: snapTargets
     });
+  }
+
+  /** The view that takes perimeter balloons, when balloons are on and the views carry component anchors. */
+  static function balloonViewId(state:MechanicalDrawingState, views:Array<ProjectedDrawingView>,
+      bomRows:Array<DrawingBomRow>):Null<String> {
+    if (!state.showBalloons || bomRows.length == 0) return null;
+    final id = DrawingSvgExporter.balloonViewId([for (v in views) v.viewId]);
+    final anchors = views.find(v -> v.viewId == id)?.componentAnchors;
+    return anchors != null && anchors.length > 0 ? id : null;
   }
 
   static function pickBalloonTargetViewport(sheet:Sheet):Null<Viewport> {

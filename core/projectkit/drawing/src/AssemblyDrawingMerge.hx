@@ -4,10 +4,15 @@ import drawingkit.Sheet;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.drawing.AssemblyExplodePlanner;
+import projectkit.drawing.AssemblyExplodePlanner.AssemblyExplodeOptions;
+import projectkit.drawing.AssemblyExplodePlanner.ExplodeSubject;
+import projectkit.drawing.AssemblyExplodePlanner.ExplosionTrailSegment;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingProjection.DrawingComponentAnchor;
 import projectkit.drawing.DrawingProjection.DrawingViewSpec;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
+import projectkit.drawing.DrawingProjection.ProjectedTrailLine;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
 import projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
@@ -36,6 +41,8 @@ typedef MergedAssemblyDrawing = {
   final center:Array<Float>;
   final bomRows:Array<DrawingBomRow>;
   final occurrenceAnchors:Array<AssemblyOccurrenceAnchor>;
+  /** World-space paths of exploded parts; empty when assembled. */
+  final explosionTrails:Array<ExplosionTrailSegment>;
 }
 
 /** Optional project metadata, sheet number, analytical circles, and feature metadata for `AssemblyDrawingMerge.composeAutoSheet`. */
@@ -43,7 +50,11 @@ typedef AutoSheetOptions = {
   ?project:String,
   ?sheetNumber:String,
   ?analyticalCircles:Array<DrawingAnalyticalCircle>,
-  ?features:DrawingFeatureMetadata
+  ?features:DrawingFeatureMetadata,
+  ?explosionTrails:Array<ExplosionTrailSegment>,
+  ?occurrenceAnchors:Array<AssemblyOccurrenceAnchor>,
+  /** Balloon the views' occurrence anchors; defaults to true when `occurrenceAnchors` are given. */
+  ?autoBalloons:Bool
 }
 
 /** Auto-fitted standard engineering drawing sheet composed by `AssemblyDrawingMerge.composeAutoSheet`. */
@@ -56,7 +67,7 @@ typedef AutoComposedDrawingSheet = {
 
 /**
  * Shared Layer-2 assembly drawing helpers:
- * - merges posed `SceneArtifactPart` streams (with optional radial `explodeFactor`) and BOM counts;
+ * - merges posed `SceneArtifactPart` streams (optionally exploded by `AssemblyExplodePlanner`) and BOM counts;
  * - projects standard multi-view engineering drawings (`Front`, `Top`, `Right`, `Isometric`) with
  *   canonical A3 -> ortho-only A3 -> A2 auto-fit sheet composition.
  *
@@ -64,38 +75,17 @@ typedef AutoComposedDrawingSheet = {
  * and `app.blueprint.BlueprintAssemblyExporter` so app, CLI, and MCP drawings stay identical.
  */
 class AssemblyDrawingMerge {
-  /** Merge posed assembly `SceneArtifactPart` streams (with optional radial `explodeFactor`) and build BOM rows. */
+  /**
+   * Merge posed assembly `SceneArtifactPart` streams and build BOM rows. `explode` selects a step or mate-axis
+   * explosion; without it a positive `explodeFactor` explodes radially. `occurrenceIds`, parallel to `items`, names
+   * the parts for explode steps and mate hints; without it they go by component ID.
+   */
   public static function mergeSceneParts(title:String, items:Array<MergeAssemblyItem>,
-      explodeFactor:Float = 0.0):MergedAssemblyDrawing {
+      explodeFactor:Float = 0.0, ?explode:AssemblyExplodeOptions,
+      ?occurrenceIds:Array<String>):MergedAssemblyDrawing {
     final n = items.length;
-    var cx = 0.0;
-    var cy = 0.0;
-    var cz = 0.0;
-    var minOx = Math.POSITIVE_INFINITY;
-    var minOy = Math.POSITIVE_INFINITY;
-    var minOz = Math.POSITIVE_INFINITY;
-    var maxOx = Math.NEGATIVE_INFINITY;
-    var maxOy = Math.NEGATIVE_INFINITY;
-    var maxOz = Math.NEGATIVE_INFINITY;
-    for (item in items) {
-      final f = item.frame;
-      cx += f.x;
-      cy += f.y;
-      cz += f.z;
-      minOx = Math.min(minOx, f.x);
-      minOy = Math.min(minOy, f.y);
-      minOz = Math.min(minOz, f.z);
-      maxOx = Math.max(maxOx, f.x);
-      maxOy = Math.max(maxOy, f.y);
-      maxOz = Math.max(maxOz, f.z);
-    }
-    if (n > 0) {
-      cx /= n;
-      cy /= n;
-      cz /= n;
-    }
-    final span = Math.max(40.0, Math.sqrt((maxOx - minOx) * (maxOx - minOx)
-      + (maxOy - minOy) * (maxOy - minOy) + (maxOz - minOz) * (maxOz - minOz)));
+    final subjects = explodeSubjects(items, occurrenceIds);
+    final planned = AssemblyExplodePlanner.plan(subjects, explode ?? AssemblyExplodeOptions(factor: explodeFactor));
 
     var totalVerts = 0;
     var totalIndices = 0;
@@ -128,27 +118,7 @@ class AssemblyDrawingMerge {
 
     for (idx in 0...n) {
       final item = items[idx];
-      var frame = item.frame;
-      if (explodeFactor > 1e-6 && n > 1) {
-        var dx = frame.x - cx;
-        var dy = frame.y - cy;
-        var dz = frame.z - cz;
-        final d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (d < 1e-4) {
-          dx = 0.0;
-          dy = 0.0;
-          dz = (idx - (n - 1) * 0.5) * (span * 0.35);
-        } else {
-          final push = (d * 0.65 + span * 0.15) / d;
-          dx *= push;
-          dy *= push;
-          dz *= push;
-        }
-        frame = AssemblyFrames.withTranslation(frame,
-          frame.x + dx * explodeFactor,
-          frame.y + dy * explodeFactor,
-          frame.z + dz * explodeFactor);
-      }
+      final frame = planned.frames[idx];
 
       final part = item.part;
       var pMinX = Math.POSITIVE_INFINITY;
@@ -255,8 +225,84 @@ class AssemblyDrawingMerge {
       artifact: mergedArtifact,
       center: n == 0 ? [0.0, 0.0, 0.0] : [(minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5],
       bomRows: bomRows,
-      occurrenceAnchors: occurrenceAnchors
+      occurrenceAnchors: occurrenceAnchors,
+      explosionTrails: planned.trails
     };
+  }
+
+  /** The planner's view of merge items: item numbers follow BOM order, anchors are world bounding-box centres. */
+  public static function explodeSubjects(items:Array<MergeAssemblyItem>,
+      ?occurrenceIds:Array<String>):Array<ExplodeSubject> {
+    final numbers = Map<String, String>();
+    var next = 1;
+    final out:Array<ExplodeSubject> = [];
+    for (index in 0...items.length) {
+      final item = items[index];
+      var number = numbers.get(item.componentId);
+      if (number == null) {
+        number = '${next++}';
+        numbers.set(item.componentId, number);
+      }
+      out.push(explodeSubject(occurrenceIds == null ? item.componentId : occurrenceIds[index], item.componentId, number,
+        item.frame,
+        item.part.vertices, item.part.vertexCount));
+    }
+    return out;
+  }
+
+  /** One planner subject from a part's local vertex stream (24-byte XYZ doubles) posed by `frame`. */
+  public static function explodeSubject(occurrenceId:String, componentId:String, itemNumber:String,
+      frame:AssemblyFrame, vertices:Bytes, vertexCount:Int):ExplodeSubject {
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
+    var maxZ = Math.NEGATIVE_INFINITY;
+    for (v in 0...vertexCount) {
+      final w = AssemblyFrames.transformPoint(frame, vertices.getDouble(v * 24), vertices.getDouble(v * 24 + 8),
+        vertices.getDouble(v * 24 + 16));
+      minX = Math.min(minX, w.x);
+      minY = Math.min(minY, w.y);
+      minZ = Math.min(minZ, w.z);
+      maxX = Math.max(maxX, w.x);
+      maxY = Math.max(maxY, w.y);
+      maxZ = Math.max(maxZ, w.z);
+    }
+    if (vertexCount <= 0) {
+      minX = frame.x;
+      maxX = frame.x;
+      minY = frame.y;
+      maxY = frame.y;
+      minZ = frame.z;
+      maxZ = frame.z;
+    }
+    return ExplodeSubject(occurrenceId, componentId, itemNumber, frame, (minX + maxX) * 0.5, (minY + maxY) * 0.5,
+      (minZ + maxZ) * 0.5, minX, minY, minZ, maxX, maxY, maxZ);
+  }
+
+  /**
+   * Project explosion trails through the same view cameras as the linework. Section views carry none, and a trail
+   * seen end-on is dropped.
+   */
+  public static function attachExplosionTrails(views:Array<ProjectedDrawingView>, specs:Array<DrawingViewSpec>,
+      metresPerUnit:Float, trails:Array<ExplosionTrailSegment>):Void {
+    if (trails.length == 0) return;
+    final specById = Map<String, DrawingViewSpec>();
+    for (spec in specs) specById.set(spec.id, spec);
+    for (index in 0...views.length) {
+      final view = views[index];
+      final spec = specById.get(view.viewId);
+      if (spec == null || spec.section != null) continue;
+      final projected:Array<ProjectedTrailLine> = [];
+      for (t in trails) {
+        final a = DrawingProjection.projectWorldPoint(spec, metresPerUnit, t.fromX, t.fromY, t.fromZ);
+        final b = DrawingProjection.projectWorldPoint(spec, metresPerUnit, t.toX, t.toY, t.toZ);
+        if (Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6) continue;
+        projected.push(ProjectedTrailLine(a.x, a.y, b.x, b.y, t.occurrenceId, t.itemNumber));
+      }
+      views[index] = DrawingProjection.withAssembly(view, view.componentAnchors, projected);
+    }
   }
 
   /** Project world-space assembly occurrence anchors onto each projected view for accurate BOM balloons. */
@@ -265,7 +311,8 @@ class AssemblyDrawingMerge {
     if (anchors.length == 0) return;
     final specById = Map<String, DrawingViewSpec>();
     for (spec in specs) specById.set(spec.id, spec);
-    for (view in views) {
+    for (index in 0...views.length) {
+      final view = views[index];
       final spec = specById.get(view.viewId);
       if (spec == null) continue;
       final projected:Array<DrawingComponentAnchor> = [];
@@ -273,7 +320,7 @@ class AssemblyDrawingMerge {
         final pt = DrawingProjection.projectWorldPoint(spec, metresPerUnit, a.worldX, a.worldY, a.worldZ);
         projected.push(DrawingComponentAnchor(a.componentId, pt.x, pt.y));
       }
-      view.componentAnchors = projected;
+      views[index] = DrawingProjection.withAssembly(view, projected, view.explosionTrails);
     }
   }
 
@@ -312,6 +359,12 @@ class AssemblyDrawingMerge {
       return Err('Drawing HLR projection failed: ${firstError ?? "no projected views"}');
     }
 
+    final trails = options?.explosionTrails;
+    if (trails != null) attachExplosionTrails(allViews, specs, metresPerUnit, trails);
+    final anchors = options?.occurrenceAnchors;
+    if (anchors != null) attachComponentAnchors(allViews, specs, metresPerUnit, anchors);
+    final balloons = anchors != null && anchors.length > 0 && bomRows.length > 0 && (options?.autoBalloons ?? true);
+
     final attempts:Array<{views:Array<ProjectedDrawingView>, format:String}> = [{views: allViews, format: "A3"}];
     if (orthoViews.length > 0 && orthoViews.length < allViews.length) {
       attempts.push({views: orthoViews, format: "A3"});
@@ -330,9 +383,17 @@ class AssemblyDrawingMerge {
         portrait: false,
         bomTitle: "PARTS LIST",
         bomRows: bomRows.length > 0 ? bomRows : null,
-        showDimensions: true);
+        showDimensions: true,
+        balloonViewId: balloons ? DrawingSvgExporter.balloonViewId([for (v in attempt.views) v.viewId]) : null);
       switch DrawingSvgExporter.toSheetWithScale(attempt.views, opts) {
         case Ok(res):
+          if (balloons) {
+            final missing = DrawingSvgExporter.appendPerimeterBalloons(res.sheet, attempt.views, bomRows);
+            if (missing > 0) {
+              lastErr = 'no room for $missing BOM balloon(s)';
+              continue;
+            }
+          }
           return Ok({
             sheet: res.sheet,
             scale: res.scale,

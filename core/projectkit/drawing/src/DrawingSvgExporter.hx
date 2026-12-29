@@ -9,11 +9,17 @@ import drawingkit.Sheet.SheetDetails;
 import drawingkit.Sheet.TitleBlock;
 import drawingkit.Sheet.Viewport;
 import drawingkit.Sheet.ViewportTransform;
+import drawingkit.SheetAnnotations;
+import drawingkit.SheetAnnotations.BalloonSpec;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import drawingkit.Table;
 import projectkit.drawing.DrawingAnnotationGenerator.DrawingLinearDimension;
+import projectkit.drawing.DrawingBalloonLayout;
+import projectkit.drawing.DrawingBalloonLayout.BalloonLayoutArea;
+import projectkit.drawing.DrawingBalloonLayout.BalloonRect;
+import projectkit.drawing.DrawingBalloonLayout.BalloonTarget;
 import projectkit.drawing.DrawingProjection.DrawingCallout;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import std.bytes.Bytes;
@@ -25,6 +31,8 @@ struct DrawingBomRow {
   public final description:String;
   public final quantity:String;
   public final material:String = "";
+  /** Mass of one unit in kg, already formatted; the column appears when any row has one. */
+  public final massKg:String = "";
 }
 
 /** Options for composing one or more projected mechanical views onto a DrawingKit Sheet. */
@@ -44,6 +52,8 @@ struct MechanicalSheetOptions {
   public final showDimensions:Bool = false;
   public final showCenterlines:Bool = true;
   public final showCallouts:Bool = true;
+  /** The view that gets room around it for perimeter balloons. */
+  public final balloonViewId:Null<String> = null;
 }
 
 /** Optional display and naming settings for `DrawingSvgExporter.toViewport`. */
@@ -52,7 +62,9 @@ typedef ViewportOptions = {
   ?showDimensions:Bool,
   ?viewportId:String,
   ?showCenterlines:Bool,
-  ?showCallouts:Bool
+  ?showCallouts:Bool,
+  /** Blank paper kept around the view for perimeter balloons. */
+  ?balloonMarginMm:Float
 }
 
 private typedef GeometryFrame = {
@@ -84,6 +96,11 @@ class DrawingSvgExporter {
   static inline final DIM_TOP_PITCH_EXTRA_MM:Float = 13.5;
   static inline final DIM_LEFT_EXTRA_MM:Float = 8.5;
   static inline final DIM_LEFT_PITCH_EXTRA_MM:Float = 14.5;
+  static inline final BALLOON_MARGIN_MM:Float = 12.0;
+  static inline final BALLOON_WIDE_MARGIN_MM:Float = 21.0;
+  /** More balloons than this need a second ring around the view. */
+  static inline final BALLOONS_PER_RING:Int = 16;
+  static inline final EXPLODE_TRAIL_STYLE = "explode-trail";
 
   /** Converts a projected mechanical view into a DrawingKit Viewport in paper millimetres. */
   public static function toViewport(drawing:ProjectedDrawingView, x:Float, y:Float, scaleFactor:Float = 1.0,
@@ -109,9 +126,10 @@ class DrawingSvgExporter {
     final vPitches = [for (d in pitchDims) if (!d.horizontal) d];
 
     final frame = geometryFrame(drawing);
-    final padLeft = PAD_X_MM
+    final margin = options?.balloonMarginMm ?? 0.0;
+    final padLeft = margin + PAD_X_MM
       + (if (emitDims)(if (vPitches.length > 0) DIM_LEFT_PITCH_EXTRA_MM else DIM_LEFT_EXTRA_MM) else 0.0);
-    final padTop = PAD_TOP_MM
+    final padTop = margin + PAD_TOP_MM
       + (if (emitDims)(if (hPitches.length > 0) DIM_TOP_PITCH_EXTRA_MM else DIM_TOP_EXTRA_MM) else 0.0);
     final drawnWidth = frame.spanX * scaleFactor;
     final drawnHeight = frame.spanY * scaleFactor;
@@ -126,9 +144,10 @@ class DrawingSvgExporter {
     final bodyHeight = Math.max(drawnHeight, calloutMinHeight);
     final geomOffsetY = (bodyHeight - drawnHeight) / 2.0;
 
-    final rawContentWidth = padLeft + drawnWidth + (hasCallouts ? CALLOUT_GAP_MM + maxCalloutWidth : 0.0) + PAD_X_MM;
+    final rawContentWidth = padLeft + drawnWidth + (hasCallouts ? CALLOUT_GAP_MM + maxCalloutWidth : 0.0) + PAD_X_MM
+      + margin;
     final vpWidth = Math.max(55.0, rawContentWidth);
-    final vpHeight = padTop + bodyHeight + PAD_BOTTOM_MM + CAPTION_HEIGHT_MM;
+    final vpHeight = padTop + bodyHeight + PAD_BOTTOM_MM + margin + CAPTION_HEIGHT_MM;
     final geomOffsetX = rawContentWidth < vpWidth ? (vpWidth - rawContentWidth) / 2.0 : 0.0;
 
     final marks:Array<Mark> = [];
@@ -140,6 +159,16 @@ class DrawingSvgExporter {
     }
     function px(modelX:Float):Float return round3(padLeft + geomOffsetX + (modelX - frame.minX) * scaleFactor);
     function py(modelY:Float):Float return round3(padTop + geomOffsetY + (frame.maxY - modelY) * scaleFactor);
+
+    // Trails go first so the parts are drawn over them.
+    final trails = drawing.explosionTrails;
+    if (trails != null) {
+      final appearance = styleForLine(EXPLODE_TRAIL_STYLE);
+      for (trail in trails) {
+        push(Line(px(trail.x1), py(trail.y1), px(trail.x2), py(trail.y2), appearance.ink, appearance.stroke),
+          MarkStyle(dashArray: appearance.dashArray, lineCap: "round", styleName: EXPLODE_TRAIL_STYLE));
+      }
+    }
 
     for (line in drawing.lines) {
       final appearance = styleForLine(line.style);
@@ -209,7 +238,9 @@ class DrawingSvgExporter {
     }
 
     if (emitDims) {
-      appendOverallDimensions(push, frame, px, py, drawing.lengthUnit, hPitches.length > 0, vPitches.length > 0);
+      // Dimensions measure the parts, not the trails between them.
+      appendOverallDimensions(push, geometryFrame(drawing, includeTrails: false), px, py, drawing.lengthUnit,
+        hPitches.length > 0, vPitches.length > 0);
       if (hPitches.length > 0 || vPitches.length > 0) {
         appendPitchDimensions(push, frame, hPitches, vPitches, px, py);
       }
@@ -344,6 +375,122 @@ class DrawingSvgExporter {
     return Err('Unsupported drawing export extension for "$destination" (use .pdf, .svg, or .dxf)');
   }
 
+  /** Right-align the headings and values of a table's last column. */
+  static function rightAlignLastColumn(table:PaperContent):PaperContent {
+    var column = 0.0;
+    for (mark in table.marks) {
+      if (mark is Label(x, _, _, _, _)) column = Math.max(column, x);
+    }
+    final styles:Map<Int, MarkStyle> = [];
+    final marks:Array<Mark> = [];
+    for (mark in table.marks) {
+      switch mark {
+        case Label(x, y, text, size, ink) if (x == column):
+          styles.set(marks.length, MarkStyle(textAnchor: "end"));
+          marks.push(Label(table.width - 1.5, y, text, size, ink));
+        default:
+          marks.push(mark);
+      }
+    }
+    return PaperContent(table.width, table.height, marks, styles);
+  }
+
+  /** The view perimeter balloons go around: the isometric when there is one. */
+  public static function balloonViewId(viewIds:Array<String>):Null<String> {
+    for (preferred in ["Isometric", "Front", "Top", "Right"]) {
+      if (viewIds.contains(preferred)) return preferred;
+    }
+    return viewIds.length > 0 ? viewIds[0] : null;
+  }
+
+  static function balloonMargin(opts:MechanicalSheetOptions, viewId:String):Float {
+    if (opts.balloonViewId != viewId) return 0.0;
+    final rows = opts.bomRows?.length ?? 0;
+    return rows > BALLOONS_PER_RING ? BALLOON_WIDE_MARGIN_MM : BALLOON_MARGIN_MM;
+  }
+
+  /**
+   * Balloon every BOM row that has a component anchor in the balloon view, around that view's content and clear of
+   * other views and of `reserved` balloons. Answers how many found no room.
+   */
+  public static function appendPerimeterBalloons(sheet:Sheet, views:Array<ProjectedDrawingView>,
+      bomRows:Array<DrawingBomRow>, ?reserved:Array<BalloonSpec>):Int {
+    final id = balloonViewId([for (v in views) if (sheet.viewportById(v.viewId) != null) v.viewId]);
+    if (id == null) return 0;
+    final viewport = sheet.viewportById(id);
+    final anchors = views.find(v -> v.viewId == id)?.componentAnchors;
+    if (viewport == null || anchors == null) return 0;
+    final targets:Array<BalloonTarget> = [];
+    for (row in bomRows) {
+      final anchor = anchors.find(a -> a.componentId == row.partId);
+      if (anchor == null) continue;
+      final paper = viewport.modelToPaper(anchor.x, anchor.y);
+      if (paper != null) targets.push(BalloonTarget(row.item, paper.x, paper.y));
+    }
+    if (targets.length == 0) return 0;
+
+    final radius = DrawingBalloonLayout.DEFAULT_RADIUS_MM;
+    final obstacles = [
+      for (other in sheet.views) if (other.id != id)
+        BalloonRect(other.x, other.y, other.x + other.width, other.y + other.height)
+    ];
+    // The view's own caption strip.
+    obstacles.push(BalloonRect(viewport.x, viewport.y + viewport.height - CAPTION_HEIGHT_MM,
+      viewport.x + viewport.width, viewport.y + viewport.height));
+    if (reserved != null) {
+      for (b in reserved) obstacles.push(BalloonRect(b.x - radius, b.y - radius, b.x + radius, b.y + radius));
+    }
+    final area = BalloonLayoutArea(contentBounds(viewport), BalloonRect(9.0, 9.0, sheet.width - 9.0,
+      sheet.height - 32.0), obstacles);
+    final placed = DrawingBalloonLayout.layout(targets, area, radius);
+    for (b in placed) {
+      SheetAnnotations.appendBalloon(sheet,
+        BalloonSpec('auto_balloon_${b.item}', b.item, b.x, b.y, b.targetX, b.targetY));
+    }
+    return targets.length - placed.length;
+  }
+
+  /** Sheet bounds of everything a view draws above its caption. */
+  static function contentBounds(viewport:Viewport):BalloonRect {
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
+    final floor = viewport.height - CAPTION_HEIGHT_MM - 0.01;
+    function cover(x:Float, y:Float):Void {
+      if (y >= floor) return;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+    for (index in 0...viewport.marks.length) {
+      switch viewport.marks[index] {
+        case Line(x, y, u, v, _, _):
+          cover(x, y);
+          cover(u, v);
+        case Circle(cx, cy, r, _, _) | Arc(cx, cy, r, _, _, _, _):
+          cover(cx - r, cy - r);
+          cover(cx + r, cy + r);
+        case Box(x, y, w, h, _, _):
+          cover(x, y);
+          cover(x + w, y + h);
+        case Polygon(points, _, _):
+          for (p in points) cover(p.x, p.y);
+        case Label(x, y, text, size, _):
+          final width = text.codePointCount() * size * 0.65;
+          final left = viewport.markStyles.get(index)?.textAnchor == "start" ? x : x - width * 0.5;
+          cover(left, y - size * 0.6);
+          cover(left + width, y + size * 0.6);
+        case VerticalLabel(x, y, text, size, _):
+          final length = text.codePointCount() * size * 0.65;
+          cover(x - size * 0.6, y - length * 0.5);
+          cover(x + size * 0.6, y + length * 0.5);
+      }
+    }
+    return BalloonRect(viewport.x + minX, viewport.y + minY, viewport.x + maxX, viewport.y + maxY);
+  }
+
   static function buildSheetWithScale(views:Array<ProjectedDrawingView>, opts:MechanicalSheetOptions, format:String,
       customSize:Null<{w:Int, h:Int}>, sheetWidth:Int, sheetHeight:Int):Result<{
         sheet:Sheet,
@@ -354,17 +501,19 @@ class DrawingSvgExporter {
     var bomContent:Null<PaperContent> = null;
     if (bomRows != null && bomRows.length > 0) {
       final hasMaterial = bomRows.any(row -> row.material.trim() != "");
-      final headings = hasMaterial
-        ? ["ITEM", "PART", "DESCRIPTION", "QTY", "MATERIAL"]
-        : ["ITEM", "PART", "DESCRIPTION", "QTY"];
-      final tableRows = [
-        for (row in bomRows) hasMaterial
-          ? [row.item, row.partId, row.description, row.quantity, row.material]
-          : [row.item, row.partId, row.description, row.quantity]
-      ];
+      final hasMass = bomRows.any(row -> row.massKg.trim() != "");
+      final headings = ["ITEM", "PART", "DESCRIPTION", "QTY"];
+      if (hasMaterial) headings.push("MATERIAL");
+      if (hasMass) headings.push("MASS (kg)");
+      final tableRows = [for (row in bomRows) {
+        final cells = [row.item, row.partId, row.description, row.quantity];
+        if (hasMaterial) cells.push(row.material);
+        if (hasMass) cells.push(row.massKg);
+        cells;
+      }];
       final fragments = try Table.layout(opts.bomTitle, headings, tableRows, maxHeight: usableHeight - 4.0,
         compact: true);
-      if (fragments.length > 0) bomContent = fragments[0];
+      if (fragments.length > 0) bomContent = hasMass ? rightAlignLastColumn(fragments[0]) : fragments[0];
     }
 
     final explicitScale = opts.scale;
@@ -375,8 +524,7 @@ class DrawingSvgExporter {
       }
       explicitScale;
     } else {
-      try fitScale(views, sheetWidth, sheetHeight, bomContent, opts.showDimensions, opts.showCenterlines,
-        opts.showCallouts);
+      try fitScale(views, sheetWidth, sheetHeight, bomContent, opts);
     };
 
     final sheet = createSheetShell(views, opts, format, customSize, chosenScale);
@@ -393,14 +541,16 @@ class DrawingSvgExporter {
       final probe = try toViewport(view, 10.0, 10.0, chosenScale, {
         showDimensions: opts.showDimensions,
         showCenterlines: opts.showCenterlines,
-        showCallouts: opts.showCallouts
+        showCallouts: opts.showCallouts,
+        balloonMarginMm: balloonMargin(opts, view.viewId)
       });
       final cx = round3(9.0 + Math.max(0.0, (sheetWidth - 18.0 - probe.width) / 2.0));
       final cy = round3(9.0 + Math.max(0.0, (sheetHeight - 39.0 - probe.height) / 2.0));
       final placed = try toViewport(view, cx, cy, chosenScale, {
         showDimensions: opts.showDimensions,
         showCenterlines: opts.showCenterlines,
-        showCallouts: opts.showCallouts
+        showCallouts: opts.showCallouts,
+        balloonMarginMm: balloonMargin(opts, view.viewId)
       });
       sheet.views.push(placed);
     } else {
@@ -410,7 +560,8 @@ class DrawingSvgExporter {
           showDimensions: opts.showDimensions,
           viewportId: vpId,
           showCenterlines: opts.showCenterlines,
-          showCallouts: opts.showCallouts
+          showCallouts: opts.showCallouts,
+          balloonMarginMm: balloonMargin(opts, view.viewId)
         });
         final pos = sheet.available(probe.width, probe.height);
         if (pos == null) {
@@ -420,7 +571,8 @@ class DrawingSvgExporter {
           showDimensions: opts.showDimensions,
           viewportId: vpId,
           showCenterlines: opts.showCenterlines,
-          showCallouts: opts.showCallouts
+          showCallouts: opts.showCallouts,
+          balloonMarginMm: balloonMargin(opts, view.viewId)
         });
         sheet.views.push(placed);
       }
@@ -466,8 +618,7 @@ class DrawingSvgExporter {
   }
 
   static function fitScale(views:Array<ProjectedDrawingView>, sheetWidth:Int, sheetHeight:Int,
-      bom:Null<PaperContent>, showDimensions:Bool, showCenterlines:Bool,
-      showCallouts:Bool):Result<Float, String> {
+      bom:Null<PaperContent>, opts:MechanicalSheetOptions):Result<Float, String> {
     final availW = sheetWidth - 18.0;
     final availH = sheetHeight - 39.0;
     if (availW <= 10 || availH <= 10) return Err("Drawing sheet area is too small for its margins");
@@ -492,9 +643,10 @@ class DrawingSvgExporter {
       }
       if (views.length == 1 && bom == null) {
         final probe = switch toViewport(views[0], 10.0, 10.0, scale, {
-          showDimensions: showDimensions,
-          showCenterlines: showCenterlines,
-          showCallouts: showCallouts
+          showDimensions: opts.showDimensions,
+          showCenterlines: opts.showCenterlines,
+          showCallouts: opts.showCallouts,
+          balloonMarginMm: balloonMargin(opts, views[0].viewId)
         }) {
           case Ok(v): v;
           case Err(_): return false;
@@ -505,10 +657,11 @@ class DrawingSvgExporter {
       for (view in views) {
         final vpId = uniqueViewportId(view, ids);
         final probe = switch toViewport(view, 12.0, 12.0, scale, {
-          showDimensions: showDimensions,
+          showDimensions: opts.showDimensions,
           viewportId: vpId,
-          showCenterlines: showCenterlines,
-          showCallouts: showCallouts
+          showCenterlines: opts.showCenterlines,
+          showCallouts: opts.showCallouts,
+          balloonMarginMm: balloonMargin(opts, view.viewId)
         }) {
           case Ok(v): v;
           case Err(_): return false;
@@ -741,7 +894,7 @@ class DrawingSvgExporter {
     return "";
   }
 
-  static function geometryFrame(drawing:ProjectedDrawingView):GeometryFrame {
+  static function geometryFrame(drawing:ProjectedDrawingView, includeTrails:Bool = true):GeometryFrame {
     var minX = Math.POSITIVE_INFINITY;
     var minY = Math.POSITIVE_INFINITY;
     var maxX = Math.NEGATIVE_INFINITY;
@@ -752,6 +905,15 @@ class DrawingSvgExporter {
         minY = Math.min(minY, Math.min(line.y1, line.y2));
         maxX = Math.max(maxX, Math.max(line.x1, line.x2));
         maxY = Math.max(maxY, Math.max(line.y1, line.y2));
+      }
+    }
+    final trails = drawing.explosionTrails;
+    if (includeTrails && trails != null) {
+      for (trail in trails) {
+        minX = Math.min(minX, Math.min(trail.x1, trail.x2));
+        minY = Math.min(minY, Math.min(trail.y1, trail.y2));
+        maxX = Math.max(maxX, Math.max(trail.x1, trail.x2));
+        maxY = Math.max(maxY, Math.max(trail.y1, trail.y2));
       }
     }
     final arcs = drawing.arcs;
@@ -786,6 +948,7 @@ class DrawingSvgExporter {
       stroke: 0.15,
       dashArray: "4.0 1.0 0.8 1.0"
     };
+    case "explode-trail": {ink: "#5a6577", stroke: 0.18, dashArray: "6 1.5 1.5 1.5"};
     case "dimension" | "pitch-dimension": {ink: "#3b4856", stroke: 0.15, dashArray: null};
     default: {ink: "#17202a", stroke: 0.3, dashArray: null};
   };

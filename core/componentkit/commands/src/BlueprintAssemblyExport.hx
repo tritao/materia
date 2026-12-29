@@ -8,21 +8,33 @@ import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.PlacementFrames;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
+import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.extensions.ExtensionCapability;
+import materia.assembly.AssemblyFrames;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.authoring.AssemblyMassEvaluator;
+import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.BlueprintBomDocument;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.drawing.AssemblyDrawingMerge;
+import projectkit.drawing.AssemblyDrawingMerge.AssemblyOccurrenceAnchor;
+import projectkit.drawing.AssemblyExplodePlanner;
+import projectkit.drawing.AssemblyExplodePlanner.AssemblyExplodeOptions;
+import projectkit.drawing.AssemblyExplodePlanner.ExplodeMode;
+import projectkit.drawing.AssemblyExplodePlanner.ExplodeStep;
+import projectkit.drawing.AssemblyExplodePlanner.ExplodeSubject;
+import projectkit.drawing.AssemblyExplodePlanner.ExplosionTrailSegment;
+import projectkit.drawing.AssemblyExplodePlanner.MateExplodeHint;
 import projectkit.drawing.AssemblyDrawingMerge.AutoComposedDrawingSheet;
 import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.HoleCalloutExtractor;
 import projectkit.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
+import std.collections.ReadonlyArray;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -52,6 +64,19 @@ typedef BlueprintDrawingArtifact = {
   final boundsCenter:Array<Float>;
   final title:String;
   final bomRows:Array<DrawingBomRow>;
+  final explosionTrails:Array<ExplosionTrailSegment>;
+  /** One anchor per parts-list row that has geometry, keyed by the row's part ID. */
+  final occurrenceAnchors:Array<AssemblyOccurrenceAnchor>;
+}
+
+/** Exploded-view and balloon settings of an assembly drawing; the default is assembled, with balloons. */
+typedef AssemblyDrawingExportOptions = {
+  /** Radial or mate-axis separation, 0 to 1. */
+  ?explode:Float,
+  /** `radial`, `mate_axis` or `steps`; omitted picks `steps` when `explodeSteps` are given, else `radial`. */
+  ?explodeMode:String,
+  ?explodeSteps:Array<ExplodeStep>,
+  ?autoBalloons:Bool
 }
 
 private typedef CachedDrawingPart = {
@@ -461,9 +486,25 @@ class BlueprintAssemblyExport {
   }
 
   /** Build canonical `DrawingBomRow` rows from `assembly.billOfMaterials()` (falling back to occurrences). */
-  public static function buildDrawingBomRows(assembly:EvaluatedAssembly):Array<DrawingBomRow> {
+  public static function buildDrawingBomRows(assembly:EvaluatedAssembly,
+      ?compiledOf:(String) -> Null<CompiledBlueprint>):Array<DrawingBomRow> {
+    final occurrenceMass = Map<String, Float>();
+    if (compiledOf != null) {
+      for (occ in assembly.resolved) {
+        final mass = occurrenceMassKg(occ, lookupCompiled(compiledOf, occ.id));
+        if (mass != null) occurrenceMass.set(occ.id, mass);
+      }
+    }
     final rows:Array<DrawingBomRow> = [];
     final bomLines = assembly.billOfMaterials();
+    // An occurrence counted on several rows has no mass of its own to give any one of them.
+    final counted = Map<String, Bool>();
+    for (line in bomLines) {
+      for (source in line.sources) {
+        if (counted.exists(source)) occurrenceMass.remove(source);
+        counted.set(source, true);
+      }
+    }
     if (bomLines.length > 0) {
       for (i in 0...bomLines.length) {
         final line = bomLines[i];
@@ -471,7 +512,8 @@ class BlueprintAssemblyExport {
         final unitTrim = line.unit.trim();
         final qtyDisplay = (unitTrim != "" && unitTrim != "ea") ? '$qtyStr $unitTrim' : qtyStr;
         rows.push(DrawingBomRow('${i + 1}', line.partNumber,
-          AssemblyDrawingMerge.truncateText(line.description, MAX_DRAWING_BOM_DESC_CHARS), qtyDisplay, ""));
+          AssemblyDrawingMerge.truncateText(line.description, MAX_DRAWING_BOM_DESC_CHARS), qtyDisplay, "",
+          unitMassText(line.sources, line.quantity, occurrenceMass)));
       }
       return rows;
     }
@@ -491,10 +533,138 @@ class BlueprintAssemblyExport {
       final entry = counts.get(order[i]);
       if (entry != null) {
         rows.push(DrawingBomRow('${i + 1}', entry.partId,
-          AssemblyDrawingMerge.truncateText(entry.desc, MAX_DRAWING_BOM_DESC_CHARS), '${entry.qty}', ""));
+          AssemblyDrawingMerge.truncateText(entry.desc, MAX_DRAWING_BOM_DESC_CHARS), '${entry.qty}', "",
+          unitMassText([for (occ in assembly.resolved) if (occ.componentId == entry.partId) occ.id], entry.qty,
+          occurrenceMass)));
       }
     }
     return rows;
+  }
+
+  /**
+   * The mass of one occurrence in kg: what it states, else its exact solid volume at its material's density. A
+   * sub-assembly mixes materials, so only its stated mass counts.
+   */
+  static function occurrenceMassKg(occ:ResolvedOccurrence, compiled:Null<CompiledBlueprint>):Null<Float> {
+    final bp = occ.blueprint;
+    final stated = AssemblyMassEvaluator.statedMassKg(bp, occ.resolvedInputs);
+    if (stated != null) return stated;
+    if (compiled == null || occ.sourceKind == ComponentSourceKind.Assembly) return null;
+    try {
+      final density = AssemblyMassEvaluator.densityKgM3(bp, occ.resolvedInputs, DEFAULT_DENSITY_KG_M3);
+      final mass = compiled.part.shape.volume() * 1e-9 * density;
+      return mass > 0.0 ? mass : null;
+    } catch (_:Exception) {
+      return null;
+    }
+  }
+
+  /** Mass of one unit of a parts-list row, empty unless every source is an occurrence of known mass. */
+  static function unitMassText(sources:ReadonlyArray<String>, quantity:Float,
+      occurrenceMass:Map<String, Float>):String {
+    var total = 0.0;
+    for (source in sources) {
+      final mass = occurrenceMass.get(source);
+      if (mass == null) return "";
+      total += mass;
+    }
+    return total > 0.0 && quantity > 0.0 ? AssemblyDrawingMerge.formatQuantity(total / quantity) : "";
+  }
+
+  /** The occurrences each row of `buildDrawingBomRows` counts, in row order. */
+  static function bomRowSources(assembly:EvaluatedAssembly, rows:Array<DrawingBomRow>):Array<Array<String>> {
+    final lines = assembly.billOfMaterials();
+    if (lines.length > 0) return [for (line in lines) [for (source in line.sources) source]];
+    return [for (row in rows) [for (occ in assembly.resolved) if (occ.componentId == row.partId) occ.id]];
+  }
+
+  /** One hint per mated occurrence: `from` carries `to`, unless only `to` is grounded. */
+  static function mateExplodeHints(assembly:EvaluatedAssembly,
+      poseOf:(String) -> Null<BlueprintPose>):Array<MateExplodeHint> {
+    final parents = Map<String, {parent:String, port:String, mate:AssemblyMate}>();
+    final order:Array<String> = [];
+    for (mate in assembly.mates) {
+      final from = mate.from.splitOnce(".");
+      final to = mate.to.splitOnce(".");
+      if (from == null || to == null) continue;
+      var parent = from;
+      var child = to;
+      if (assembly.occurrence(to.before.trim())?.grounded == true
+        && assembly.occurrence(from.before.trim())?.grounded != true) {
+        parent = to;
+        child = from;
+      }
+      final id = child.before.trim();
+      if (parents.exists(id)) continue;
+      parents.set(id, {parent: parent.before.trim(), port: parent.after.trim(), mate: mate});
+      order.push(id);
+    }
+
+    final hints:Array<MateExplodeHint> = [];
+    for (id in order) {
+      final link = parents.get(id);
+      if (link == null) continue;
+      final parentPose = poseOf(link.parent);
+      if (parentPose == null) continue;
+      final port = assembly.resolvedPortPose(link.parent, link.port);
+      final joint = port == null ? parentPose : parentPose.compose(port);
+      final axis = joint.transformVector(link.mate.axisX, link.mate.axisY, link.mate.axisZ);
+      var depth = 1;
+      var above = link.parent;
+      while (depth <= order.length) {
+        final next = parents.get(above);
+        if (next == null) break;
+        above = next.parent;
+        depth++;
+      }
+      hints.push(MateExplodeHint(id, link.parent, axis.x, axis.y, axis.z, depth));
+    }
+    return hints;
+  }
+
+  static function explodeOptions(assembly:EvaluatedAssembly, options:Null<AssemblyDrawingExportOptions>,
+      poseOf:(String) -> Null<BlueprintPose>):Result<AssemblyExplodeOptions, String> {
+    final steps = options?.explodeSteps ?? [];
+    final factor = options?.explode ?? 0.0;
+    if (!Math.isFinite(factor) || factor < 0.0 || factor > 1.0) return Err('Explode factor must be 0 to 1');
+    final requested = options?.explodeMode;
+    var mode = steps.length > 0 ? ExplodeMode.Steps : ExplodeMode.Radial;
+    if (requested != null && requested != "") {
+      final parsed = ExplodeMode.fromRaw(requested);
+      if (parsed == null) return Err('Unknown explode mode "$requested" (radial, mate_axis or steps)');
+      mode = parsed;
+    }
+    final mates = mode == ExplodeMode.MateAxis ? mateExplodeHints(assembly, poseOf) : [];
+    return Ok(AssemblyExplodeOptions(mode, factor, steps, mates));
+  }
+
+  /** One planner subject from an occurrence's local mesh and its full pose, which may be mirrored. */
+  static function poseSubject(occ:ResolvedOccurrence, itemNumber:String, mesh:Mesh,
+      p:BlueprintPose):ExplodeSubject {
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
+    var maxZ = Math.NEGATIVE_INFINITY;
+    for (v in 0...mesh.vertexCount) {
+      final x = mesh.vertices.getDouble(v * 24);
+      final y = mesh.vertices.getDouble(v * 24 + 8);
+      final z = mesh.vertices.getDouble(v * 24 + 16);
+      final wx = p.ox + p.xx * x + p.yx * y + p.zx * z;
+      final wy = p.oy + p.xy * x + p.yy * y + p.zy * z;
+      final wz = p.oz + p.xz * x + p.yz * y + p.zz * z;
+      minX = Math.min(minX, wx);
+      minY = Math.min(minY, wy);
+      minZ = Math.min(minZ, wz);
+      maxX = Math.max(maxX, wx);
+      maxY = Math.max(maxY, wy);
+      maxZ = Math.max(maxZ, wz);
+    }
+    // Explosion only translates, so the planner's frame carries the position alone.
+    final frame = AssemblyFrames.withTranslation(AssemblyFrames.identity(), p.ox, p.oy, p.oz);
+    return ExplodeSubject(occ.id, occ.componentId, itemNumber, frame, (minX + maxX) * 0.5, (minY + maxY) * 0.5,
+      (minZ + maxZ) * 0.5, minX, minY, minZ, maxX, maxY, maxZ);
   }
 
   /**
@@ -515,7 +685,8 @@ class BlueprintAssemblyExport {
    */
   public static function extractDrawingSource(assembly:EvaluatedAssembly, slug:String,
       compiledOf:(String) -> Null<CompiledBlueprint>,
-      ?poseOf:(ResolvedOccurrence) -> BlueprintPose):Result<BlueprintDrawingArtifact, String> {
+      ?poseOf:(ResolvedOccurrence) -> BlueprintPose,
+      ?options:AssemblyDrawingExportOptions):Result<BlueprintDrawingArtifact, String> {
     if (assembly.resolved.length == 0) {
       return Err('Assembly "${assembly.name}" has no resolved occurrences to project');
     }
@@ -539,8 +710,17 @@ class BlueprintAssemblyExport {
     final worldFeatureGroups:Array<DrawingFeatureMetadata> = [];
     var edgeIdBase = 0;
     try {
+      final bomRows = buildDrawingBomRows(assembly, compiledOf);
+      final rowSources = bomRowSources(assembly, bomRows);
+      final itemNumbers = Map<String, String>();
+      for (i in 0...bomRows.length) {
+        for (source in rowSources[i]) itemNumbers.set(source, bomRows[i].item);
+      }
+      final parts:Array<{cached:CachedDrawingPart, pose:BlueprintPose}> = [];
+      final poses = Map<String, BlueprintPose>();
+      final subjects:Array<ExplodeSubject> = [];
       for (occ in assembly.resolved) {
-        final compiled = compiledOf(occ.id);
+        final compiled = lookupCompiled(compiledOf, occ.id);
         if (compiled == null) {
           return Err('Occurrence #${occ.id} ("${occ.componentId}") has no compiled OCCT shape');
         }
@@ -560,6 +740,21 @@ class BlueprintAssemblyExport {
           cachedByHash.set(compiled.blueprintHash, cached);
         }
         final p = poseOf != null ? poseOf(occ) : occ.pose;
+        parts.push({cached: cached, pose: p});
+        poses.set(occ.id, p);
+        subjects.push(poseSubject(occ, itemNumbers.get(occ.id) ?? "", cached.mesh, p));
+      }
+      final explode = try explodeOptions(assembly, options, id -> poses.get(id));
+      final plan = AssemblyExplodePlanner.plan(subjects, explode);
+      if (plan.unmatched.length > 0) {
+        return Err('Explode steps name unknown occurrences: ${plan.unmatched.join(", ")}');
+      }
+      for (i in 0...parts.length) {
+        final cached = parts[i].cached;
+        final base = parts[i].pose;
+        final offset = plan.offsets[i];
+        final p = BlueprintPose(base.ox + offset[0], base.oy + offset[1], base.oz + offset[2], base.xx, base.xy,
+          base.xz, base.yx, base.yy, base.yz, base.zx, base.zy, base.zz);
         items.push({
           mesh: cached.mesh,
           ox: p.ox,
@@ -599,6 +794,16 @@ class BlueprintAssemblyExport {
       if (items.length == 0) {
         return Err('Assembly "${assembly.name}" has no compiled occurrences to project');
       }
+      final anchors:Array<AssemblyOccurrenceAnchor> = [];
+      for (i in 0...bomRows.length) {
+        final row = bomRows[i];
+        final index = subjects.findIndex(subject -> rowSources[i].contains(subject.occurrenceId));
+        if (index < 0) continue;
+        final subject = subjects[index];
+        final offset = plan.offsets[index];
+        anchors.push(AssemblyOccurrenceAnchor(row.item, row.partId, subject.anchorX + offset[0],
+          subject.anchorY + offset[1], subject.anchorZ + offset[2]));
+      }
       final merged = Mesh.mergeTransformed(items);
       final lo = merged.bounds.get_min();
       final hi = merged.bounds.get_max();
@@ -615,7 +820,9 @@ class BlueprintAssemblyExport {
         metresPerUnit: 0.001,
         boundsCenter: center,
         title: assembly.name,
-        bomRows: buildDrawingBomRows(assembly)
+        bomRows: bomRows,
+        explosionTrails: plan.trails,
+        occurrenceAnchors: anchors
       });
     } catch (error:Exception) {
       return Err('Drawing tessellation failed: ${error.message}');
@@ -625,12 +832,16 @@ class BlueprintAssemblyExport {
   /** Compose a multi-view 2D engineering drawing sheet with auto-fit A3/A2 fallback and BOM table. */
   public static function composeDrawingSheet(assembly:EvaluatedAssembly, slug:String,
       compiledOf:(String) -> Null<CompiledBlueprint>,
-      ?poseOf:(ResolvedOccurrence) -> BlueprintPose):Result<AutoComposedDrawingSheet, String> {
-    final extracted = try extractDrawingSource(assembly, slug, compiledOf, poseOf);
+      ?poseOf:(ResolvedOccurrence) -> BlueprintPose,
+      ?options:AssemblyDrawingExportOptions):Result<AutoComposedDrawingSheet, String> {
+    final extracted = try extractDrawingSource(assembly, slug, compiledOf, poseOf, options);
     return AssemblyDrawingMerge.composeAutoSheet(extracted.part, extracted.metresPerUnit, extracted.boundsCenter,
       assembly.name, extracted.bomRows, {
         analyticalCircles: extracted.analyticalCircles,
-        features: extracted.features
+        features: extracted.features,
+        explosionTrails: extracted.explosionTrails,
+        occurrenceAnchors: extracted.occurrenceAnchors,
+        autoBalloons: options?.autoBalloons ?? true
       });
   }
 

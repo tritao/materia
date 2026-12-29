@@ -104,6 +104,16 @@ struct DrawingBounds {
   public final maxY:Float;
 }
 
+/** One explosion trail projected into view millimetres (+Y up). */
+struct ProjectedTrailLine {
+  public final x1:Float;
+  public final y1:Float;
+  public final x2:Float;
+  public final y2:Float;
+  public final occurrenceId:String;
+  public final itemNumber:String;
+}
+
 typedef ProjectedDrawingView = {
   var partId:String;
   var viewId:String;
@@ -114,6 +124,7 @@ typedef ProjectedDrawingView = {
   var bounds:DrawingBounds;
   @:optional var annotations:DrawingViewAnnotations;
   @:optional var componentAnchors:Array<DrawingComponentAnchor>;
+  @:optional var explosionTrails:Array<ProjectedTrailLine>;
 }
 
 /** Optional view selection, section plane, and hidden-line flags for `DrawingProjection.standardViewSpecs`. */
@@ -480,6 +491,23 @@ class DrawingProjection {
       callouts: notes,
       bounds: DrawingBounds(minX:, minY:, maxX:, maxY:),
       annotations: viewAnnotations
+    };
+  }
+
+  /** A copy of `view` carrying the given component anchors and explosion trails. */
+  internal static function withAssembly(view:ProjectedDrawingView, anchors:Null<Array<DrawingComponentAnchor>>,
+      trails:Null<Array<ProjectedTrailLine>>):ProjectedDrawingView {
+    return {
+      partId: view.partId,
+      viewId: view.viewId,
+      lengthUnit: view.lengthUnit,
+      lines: view.lines,
+      arcs: view.arcs,
+      callouts: view.callouts,
+      bounds: view.bounds,
+      annotations: view.annotations,
+      componentAnchors: anchors,
+      explosionTrails: trails
     };
   }
 

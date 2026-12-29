@@ -146,7 +146,8 @@ class DrawingAnnotationGenerator {
         holeCallouts: kept,
         pitchDimensions: annotations.pitchDimensions
       },
-      componentAnchors: view.componentAnchors
+      componentAnchors: view.componentAnchors,
+      explosionTrails: view.explosionTrails
     };
   }
 
