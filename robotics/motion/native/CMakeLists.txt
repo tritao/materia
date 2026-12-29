@@ -7,6 +7,7 @@ if(NOT DEFINED MATERIA_ROOT)
 endif()
 
 include(CTest)
+option(MK_BUILD_TESTS "Build MotionKit native tests" ${BUILD_TESTING})
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
 # Embedded browser hosts may select native Wasm exceptions globally. Match that
 # model for MotionKit and EAIK rather than overriding it with JS exceptions.
@@ -172,7 +173,8 @@ set_target_properties(motionkit_core PROPERTIES
     VERSION ${PROJECT_VERSION}
     SOVERSION 0)
 
-if(BUILD_TESTING AND NOT DEFINED HAXEON_NATIVE_OUTPUT_DIR)
+if(MK_BUILD_TESTS)
+    enable_testing()
     add_executable(motionkit_path_clock_filter_tests tests/path_clock_filter.cpp)
     target_compile_features(motionkit_path_clock_filter_tests PRIVATE cxx_std_17)
     target_include_directories(motionkit_path_clock_filter_tests PRIVATE "${MATERIA_ROOT}/robotics/trajectory/native/include")
@@ -192,11 +194,16 @@ if(BUILD_TESTING AND NOT DEFINED HAXEON_NATIVE_OUTPUT_DIR)
     add_executable(motionkit_affine_piece_bounds_tests tests/affine_piece_bounds.cpp)
     target_compile_features(motionkit_affine_piece_bounds_tests PRIVATE cxx_std_17)
     add_test(NAME motionkit_affine_piece_bounds COMMAND motionkit_affine_piece_bounds_tests)
-    add_executable(motionkit_polynomial_time_law_tests tests/polynomial_time_law.cpp)
-    # Header-only high-precision arithmetic for the independent composition oracle.
-    find_package(Boost CONFIG REQUIRED)
-    target_link_libraries(motionkit_polynomial_time_law_tests PRIVATE motionkit_core Boost::headers)
-    add_test(NAME motionkit_polynomial_time_law COMMAND motionkit_polynomial_time_law_tests)
+    # Header-only high-precision arithmetic for the independent composition oracle. Only that test needs Boost, and a
+    # Haxeon package build configures the tests too, so a machine without Boost goes without this one.
+    find_package(Boost CONFIG QUIET)
+    if(Boost_FOUND)
+        add_executable(motionkit_polynomial_time_law_tests tests/polynomial_time_law.cpp)
+        target_link_libraries(motionkit_polynomial_time_law_tests PRIVATE motionkit_core Boost::headers)
+        add_test(NAME motionkit_polynomial_time_law COMMAND motionkit_polynomial_time_law_tests)
+    else()
+        message(WARNING "Boost not found; motionkit_polynomial_time_law test unavailable")
+    endif()
     add_executable(motionkit_scurve_profile_tests tests/scurve_profile.cpp)
     target_link_libraries(motionkit_scurve_profile_tests PRIVATE ruckig::ruckig)
     target_compile_features(motionkit_scurve_profile_tests PRIVATE cxx_std_17)

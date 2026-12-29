@@ -69,10 +69,8 @@ if(MATERIA_ENABLE_MUJOCO)
 endif()
 add_subdirectory("${MATERIA_ROOT}/robotics/robot" robotkit)
 if(NOT TARGET motionkit_core)
-    set(MATERIA_MOTIONKIT_BUILD_TESTING ${BUILD_TESTING})
-    set(BUILD_TESTING OFF)
+    set(MK_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     add_subdirectory("${MATERIA_ROOT}/robotics/motion/native" motionkit)
-    set(BUILD_TESTING ${MATERIA_MOTIONKIT_BUILD_TESTING})
 endif()
 
 # SensorKit models the cell's cameras: a ray-traced camera over the simulation's SceneKit scene.

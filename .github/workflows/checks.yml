@@ -867,7 +867,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.native.outputs.occt }}
-          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cad/scripts/build-occt-prefix.sh') }}-${{ steps.native.outputs.occt }}
+          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cad/scripts/build-occt-prefix.py') }}-${{ steps.native.outputs.occt }}
       - name: Build CadKit's OCCT
         if: steps.cadkit-occt.outputs.cache-hit != 'true'
         run: cad/scripts/build-occt-prefix.sh
@@ -1156,7 +1156,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.native.outputs.occt }}
-          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cad/scripts/build-occt-prefix.sh') }}-${{ steps.native.outputs.occt }}
+          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cad/scripts/build-occt-prefix.py') }}-${{ steps.native.outputs.occt }}
       - name: Build CadKit's OCCT
         if: steps.cadkit-occt.outputs.cache-hit != 'true'
         run: cad/scripts/build-occt-prefix.sh

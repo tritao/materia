@@ -122,6 +122,12 @@ if(RK_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/../schema/device_frame6_vectors.tsv)
     set_tests_properties(robotkit_device_wire6 PROPERTIES LABELS "robot;wire;codegen" TIMEOUT 30)
 
+    add_executable(robotkit_u128_math_tests tests/u128_math.cpp)
+    target_compile_features(robotkit_u128_math_tests PRIVATE cxx_std_20)
+    target_include_directories(robotkit_u128_math_tests PRIVATE src)
+    add_test(NAME robotkit_u128_math_tests COMMAND robotkit_u128_math_tests)
+    set_tests_properties(robotkit_u128_math_tests PROPERTIES LABELS "robot;runtime" TIMEOUT 30)
+
     add_executable(robotkit_clock_estimator6_tests tests/clock_estimator6.cpp src/clock_estimator6.cpp)
     target_compile_features(robotkit_clock_estimator6_tests PRIVATE cxx_std_20)
     target_include_directories(robotkit_clock_estimator6_tests PRIVATE src)

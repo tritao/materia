@@ -1,0 +1,14 @@
+LIBRARY machinekit_pendant
+EXPORTS
+    pendant_virtual_create
+    pendant_virtual_destroy
+    pendant_virtual_tick
+    pendant_virtual_frame
+    pendant_virtual_attach_controller
+    pendant_virtual_set_conditions
+    pendant_virtual_take_jog
+    pendant_virtual_on_frame
+    pendant_virtual_leds
+    pendant_virtual_display_power
+    pendant_virtual_pixels
+    pendant_virtual_checksum

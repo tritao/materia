@@ -33,11 +33,7 @@ add_library(kinematicskit_core ${KK_LIBRARY_TYPE}
     src/model.cpp
     src/qp.cpp
 )
-if(MSVC)
-    target_compile_features(kinematicskit_core PUBLIC c_std_11 PRIVATE cxx_std_20)
-else()
-    target_compile_features(kinematicskit_core PUBLIC c_std_11 PRIVATE cxx_std_17)
-endif()
+target_compile_features(kinematicskit_core PUBLIC c_std_11 PRIVATE cxx_std_20)
 target_include_directories(kinematicskit_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(kinematicskit_core PRIVATE Eigen3::Eigen)
 target_include_directories(kinematicskit_core SYSTEM PRIVATE
@@ -57,9 +53,12 @@ materia_target_warnings(kinematicskit_core)
 if(MSVC)
     target_compile_options(kinematicskit_core PRIVATE /permissive- /bigobj)
     target_compile_definitions(kinematicskit_core PRIVATE NOMINMAX)
+endif()
+# No fused multiply-add contraction or value-changing optimisation: the native
+# arithmetic must match the Haxe kit operation for operation.
+if(MSVC)
+    target_compile_options(kinematicskit_core PRIVATE /fp:precise)
 else()
-    # No fused multiply-add contraction: the native arithmetic must match the
-    # Haxe kit operation for operation.
     target_compile_options(kinematicskit_core PRIVATE -ffp-contract=off)
 endif()
 add_library(kinematicskit::core ALIAS kinematicskit_core)

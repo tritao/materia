@@ -35,7 +35,8 @@ target_link_libraries(machinekit_pendant PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,m
 if(UNIX AND NOT APPLE)
     target_link_libraries(machinekit_pendant PRIVATE dl pthread m)
 elseif(WIN32)
-    set_target_properties(machinekit_pendant PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+    # The exports come from the Rust archive, which declares no dllexport of its own.
+    target_sources(machinekit_pendant PRIVATE src/pendant_virtual.def)
     target_link_libraries(machinekit_pendant PRIVATE ws2_32 userenv bcrypt ntdll advapi32)
 endif()
 

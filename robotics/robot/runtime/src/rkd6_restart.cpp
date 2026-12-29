@@ -63,6 +63,8 @@ std::optional<DeviceSourceClockObservation> Rkd6Endpoint::device_source_clock() 
         fraction+=std::bit_cast<double>(clock.fraction_bits)*
             static_cast<long double>(piece->host_duration_ns)/piece->device_duration_ticks;
     const auto carry=std::floor(fraction);
+    // Rejects NaN too. The bound is 2^64 exactly: where long double is double (MSVC), UINT64_MAX rounds up to it.
+    if(!(carry>=0.0L) || !(carry<0x1p64L))return std::nullopt;
     const auto carry_u64=static_cast<std::uint64_t>(carry);
     if(whole>UINT64_MAX-piece->host_path_start_ns)return std::nullopt;
     const auto base=whole+piece->host_path_start_ns;

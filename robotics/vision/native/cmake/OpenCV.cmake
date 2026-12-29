@@ -20,6 +20,14 @@ else()
     set(_vk_opencv_lib_suffix ".a")
 endif()
 
+# OpenCV is linked as a Release (/MD) build, which a Debug (/MDd) consumer cannot link (LNK2038).
+if(MSVC AND NOT CMAKE_CONFIGURATION_TYPES AND CMAKE_BUILD_TYPE STREQUAL "Debug"
+        AND NOT CMAKE_MSVC_RUNTIME_LIBRARY STREQUAL "MultiThreadedDLL")
+    message(FATAL_ERROR
+        "VisionKit links a Release OpenCV (/MD), which does not match a Debug build's CRT (/MDd).\n"
+        "  Configure with -DCMAKE_BUILD_TYPE=RelWithDebInfo, or with -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL.")
+endif()
+
 if(VISIONKIT_OPENCV_DIR)
     set(_vk_opencv_prefix "${VISIONKIT_OPENCV_DIR}")
     if(NOT EXISTS "${_vk_opencv_prefix}/include/opencv4/opencv2/core.hpp")
@@ -109,6 +117,19 @@ if(VISIONKIT_OPENCV_DIR)
         _vk_opencv_exports)
     if(_vk_opencv_exports MATCHES "Eigen3::Eigen")
         find_package(Eigen3 REQUIRED)
+    endif()
+    # A static OpenCV needs zlib: from the system, from the prefix's own zlib.lib, or through a `zlib` target that
+    # OpenCV's exports define.
+    if(MSVC AND NOT TARGET ZLIB::ZLIB)
+        if(EXISTS "${_vk_opencv_prefix}/lib/zlib.lib")
+            add_library(VisionKit::opencv_zlib STATIC IMPORTED GLOBAL)
+            set_target_properties(VisionKit::opencv_zlib PROPERTIES
+                IMPORTED_LOCATION "${_vk_opencv_prefix}/lib/zlib.lib")
+        elseif(NOT _vk_opencv_exports MATCHES "add_library\\(zlib ")
+            message(FATAL_ERROR
+                "VISIONKIT_OPENCV_DIR has no zlib: ${_vk_opencv_prefix}/lib/zlib.lib is missing, OpenCV's exports "
+                "define no zlib target and no system ZLIB was found. Build OpenCV with BUILD_ZLIB=ON or set ZLIB_ROOT.")
+        endif()
     endif()
     find_package(OpenCV ${VK_OPENCV_VERSION} EXACT CONFIG REQUIRED
         COMPONENTS ${VK_OPENCV_MODULES}

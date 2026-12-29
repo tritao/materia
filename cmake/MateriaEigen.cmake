@@ -15,7 +15,10 @@ function(materia_find_eigen)
     set(_me_vendored "${_me_root}/robotics/motion/native/vendor/eigen")
     if(EXISTS "${_me_vendored}/Eigen/Core")
         add_library(Eigen3::Eigen INTERFACE IMPORTED GLOBAL)
-        set_target_properties(Eigen3::Eigen PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_me_vendored}")
+        # SYSTEM, so the third-party headers raise no warnings in Materia's targets.
+        set_target_properties(Eigen3::Eigen PROPERTIES
+            INTERFACE_INCLUDE_DIRECTORIES "${_me_vendored}"
+            INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_me_vendored}")
     else()
         find_package(Eigen3 3.3 REQUIRED NO_MODULE)
     endif()
