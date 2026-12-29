@@ -15,9 +15,10 @@ import materia.machine.process.screwdriving.ScrewdrivingScene;
 import materia.machine.robot.RobotScene;
 import materia.machine.screwdriving.ScrewPresenter;
 import materia.machine.testing.RobotArmFixture.ArmBlock;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import materia.project.SceneScrewDefinition.SceneScrew;
 import std.bytes.Bytes;
 
 /** CAD design and qualification before free-body staging; derived afresh for each rebuild. */
@@ -231,7 +232,7 @@ class ScrewdrivingAssemblyPreviewFixture {
         pickup.y * scene.metresPerUnit,
         pickup.z * scene.metresPerUnit);
       final spare = 'replacement/screw${index + 1}';
-      final recovery:materia.project.SceneScrewDefinition.ScrewRecovery = {
+      final recovery:materia.process.screwdriving.SceneScrewDefinition.ScrewRecovery = {
         replacement: {
           screw: spare,
           presenter: reserve + "/nest",
@@ -286,7 +287,7 @@ class ScrewdrivingAssemblyPreviewFixture {
     final found = design.found;
     final robotTools = scene.robotTools;
     if (robotTools == null) throw "Whole screw access lost its robot tools";
-    final tools = [for (tool in robotTools) if (tool.screwdriver != null) tool];
+    final tools = [for (tool in robotTools) if (ScrewdrivingArtifact.screwdriver(tool) != null) tool];
     if (tools.length != 1) throw "Whole screw access lost its feed capability";
     final parts = materia.machine.assembly.PosedParts();
     final access = ScrewdrivingAccessFixture(cell, state, jobs, staging, parts, scene.metresPerUnit, tools[0]);
@@ -302,8 +303,8 @@ class ScrewdrivingAssemblyPreviewFixture {
     }
     scene = ScrewdrivingExecutionFixture.stage(scene, staging);
     var primaryMission:materia.project.SceneArtifact.SceneArtifactMission = {steps: mission.require()};
-    var screwFeeders:Null<Array<materia.project.SceneScrewFeeder>> = null;
-    var blowFeeds:Null<Array<materia.project.SceneBlowFeed>> = null;
+    var screwFeeders:Null<Array<materia.process.screwdriving.SceneScrewFeeder>> = null;
+    var blowFeeds:Null<Array<materia.process.screwdriving.SceneBlowFeed>> = null;
     if (bowlFed || blowFed) {
       final metres = scene.metresPerUnit;
       var deposit = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose("presenter/nest")),
@@ -416,7 +417,7 @@ class ScrewdrivingAssemblyPreviewFixture {
       if (owners.length != 1) throw "Whole screw cell lost its arm controller";
       controllerId = owners[0].id;
     }
-    var screwEntrySearch:Null<materia.project.SceneArtifact.SceneArtifactScrewEntrySearch> = null;
+    var screwEntrySearch:Null<materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEntrySearch> = null;
     if (forceSearch) {
       if (scene.robotSensors == null) throw "Force-search example lost its screwdriver, sensors or mission";
       final drivers = [for (tool in robotTools) if (tool.kind == "screwdriver") tool];
@@ -427,11 +428,15 @@ class ScrewdrivingAssemblyPreviewFixture {
       screwEntrySearch = forceSearchProfile(sensorId);
     }
     primaryMission = {
-      screwFeeders: screwFeeders,
-      blowFeeds: blowFeeds,
-      screwEngagement: primaryMission.screwEngagement,
+      extensions: [
+        ScrewdrivingArtifact.missionExtension({
+          screwFeeders: screwFeeders,
+          blowFeeds: blowFeeds,
+          screwEngagement: ScrewdrivingArtifact.settings(primaryMission).screwEngagement,
+          screwEntrySearch: screwEntrySearch
+        })
+      ],
       toolChanger: primaryMission.toolChanger,
-      screwEntrySearch: screwEntrySearch,
       steps: primaryMission.steps,
       loop: primaryMission.loop,
       powerUpOffsets: primaryMission.powerUpOffsets,
@@ -475,7 +480,8 @@ class ScrewdrivingAssemblyPreviewFixture {
     true));
   public static function forceSearch():Bytes return SceneArtifact.encode(scene(false, false, false, false, true));
 
-  static function forceSearchProfile(sensor:String):materia.project.SceneArtifact.SceneArtifactScrewEntrySearch {
+  static function forceSearchProfile(sensor:String):materia.process
+    .screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEntrySearch {
     final axial = 400.0;
     final lateral = 4000.0;
     final relaxationSeconds = 0.02;

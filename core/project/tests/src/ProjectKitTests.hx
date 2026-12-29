@@ -9,9 +9,6 @@ class ProjectKitTests {
     ProjectKitTestSupport.assertions += ShadedMeshRendererTests.run();
     ProjectKitTestSupport.assertions += CanonicalJsonTests.run(ProjectKitTestSupport.sceneData());
     ProjectKitTestSupport.assertions += CommandTests.run(ProjectKitTestSupport.sceneData());
-    SceneScrewTests.run();
-    SceneScrewFeederTests.run();
-    SceneBlowFeedTests.run();
     MaterialLibraryTests.lengthUnits();
     AssemblyDefinitionTests.assembly();
     AssemblyDefinitionTests.hydraulic();
@@ -19,7 +16,7 @@ class ProjectKitTests {
     AssemblyDefinitionTests.frames();
     SceneArtifactTests.sourceLinks();
     SceneArtifactTests.scene();
-    SceneProcessToolTests.screwEntrySearchProfile();
+    SceneProcessToolTests.toolChangerWire();
     SceneMachineTests.machineMetadata();
     SceneMachineTests.machining();
     SceneMachineTests.printing();

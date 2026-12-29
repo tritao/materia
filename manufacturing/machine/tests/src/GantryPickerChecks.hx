@@ -78,7 +78,6 @@ class GantryPickerChecks {
       toolYaw: firstStep.toolYaw,
       grasp: firstStep.grasp,
       weld: firstStep.weld,
-      screw: firstStep.screw,
       joints: firstStep.joints,
       contactWork: firstStep.contactWork,
       signal: firstStep.signal,
@@ -95,11 +94,8 @@ class GantryPickerChecks {
     };
     final badYawMissions = yawMissions.copy();
     badYawMissions[0] = {
-      screwFeeders: yawMission.screwFeeders,
-      blowFeeds: yawMission.blowFeeds,
-      screwEngagement: yawMission.screwEngagement,
+      extensions: yawMission.extensions,
       toolChanger: yawMission.toolChanger,
-      screwEntrySearch: yawMission.screwEntrySearch,
       steps: yawSteps,
       loop: yawMission.loop,
       powerUpOffsets: yawMission.powerUpOffsets,

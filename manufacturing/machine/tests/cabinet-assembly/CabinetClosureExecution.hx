@@ -1,6 +1,7 @@
 import CabinetHarnessPlan.CabinetHarnessObservation;
 import CabinetPanelTransfer.CabinetPanelPickup;
 import CabinetProcessProgram.CabinetProcessSample;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 
 typedef CabinetClosureInputs = {
   poses:CabinetPoseInput, harness:(String) -> CabinetHarnessObservation,
@@ -66,7 +67,7 @@ class CabinetClosureExecution {
     final missions = assembly.owner.assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Closure fastening needs its authored mission";
     final jobs = [for (step in missions[0].steps)
-      materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps)];
+      materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step), missions[0].steps)];
     assembly.fastenJobs([for (job in jobs) if (job != null && job.clamped == "work/" + panel) job.screw]);
   }
   public function close():Void {

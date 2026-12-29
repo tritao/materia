@@ -1,5 +1,6 @@
 package materia.process.session;
 
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import materia.process.session.MissionCellServices.MissionPower;
 import materia.process.session.SessionClaim.SessionClaimKind;
@@ -180,7 +181,8 @@ class MissionSessionProvider implements SessionProvider {
       if (context == null || services == null) throw "Mission session requires project context and services";
       final feeders:Array<SimulatedScrewFeeder> = [];
       final deliveries:Array<SimulatedBlowFeed> = [];
-      final screwFeeders = work.screwFeeders;
+      final screwdriving = ScrewdrivingArtifact.settings(work);
+      final screwFeeders = screwdriving.screwFeeders;
       if (screwFeeders != null) {
         if (drivers.length != 1) throw "Screw feeding needs the program's one mounted screwdriver";
         final feederParts = SimulationAssemblyParts(build.simulation,
@@ -195,7 +197,7 @@ class MissionSessionProvider implements SessionProvider {
           build.simulation.addStepObserver(feeder);
         }
       }
-      final blowFeeds = work.blowFeeds;
+      final blowFeeds = screwdriving.blowFeeds;
       if (blowFeeds != null) {
         if (drivers.length != 1) throw "Blow feed needs the program's one mounted screwdriver";
         final parts = SimulationAssemblyParts(build.simulation, build.assemblyRobots(), tools.objectsByScene(),
@@ -210,7 +212,8 @@ class MissionSessionProvider implements SessionProvider {
       final pairedScrews:Map<String, Bool> = [];
       for (step in work.steps) {
         if (step.kind == "screw") {
-          final job = materia.project.SceneScrewInvocation.job(step.screw, work.steps);
+          final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+            work.steps);
           if (job == null
             || drivers.length != 1) {
             throw "A screw mission needs its named screw and one declared screwdriver";

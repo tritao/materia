@@ -1,7 +1,10 @@
-package materia.project;
+package materia.process.screwdriving;
 
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.screwdriving.SceneScrewInvocation;
+import materia.project.JsonText;
+import materia.project.JsonWireNumbers;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import std.json.Json;
@@ -74,10 +77,10 @@ class SceneScrewFeeders {
         throw "Screw feeder needs bounded identified inventory and buffering";
       }
       if (mission == null) throw "Screw feeder needs its authored fastening mission";
-      final jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
+      final jobs:Array<materia.process.screwdriving.SceneScrewDefinition.SceneScrew> = [];
       for (step in mission.steps) {
         if (step.kind == "screw") {
-          final job = SceneScrewInvocation.job(step.screw, mission.steps);
+          final job = SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step), mission.steps);
           if (job != null && job.presenter == feeder.presenter) jobs.push(job);
         }
       }

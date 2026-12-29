@@ -12,6 +12,7 @@ import materia.machine.screwdriving.ScrewPresenter;
 import materia.machine.screwdriving.ScrewdriverBit;
 import materia.machine.screwdriving.TighteningController;
 import materia.machine.standard.SocketHeadCapScrew;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 
@@ -249,8 +250,8 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     // Cabinet planning uses the shared process owner after geometric engagement.
     // Planning pickup and entry use canonical attachment events; no parallel
     // physics session or helical/clamp-force dynamics belongs to that gate.
-    final engagement:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
-      mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel
+    final engagement:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEngagement = {
+      mode: materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEngagementMode.ProcessModel
     };
     return {
       extensions: stagedScene.extensions,
@@ -268,9 +269,12 @@ class CabinetScrewdrivingCell extends MachineAssembly {
         controllerId: "robotController",
         steps: [for (planned in jobs) {
           kind: "screw",
-          screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(planned)
+          extensions: [
+            ScrewdrivingArtifact.screwExtension(materia.process
+              .screwdriving.SceneScrewInvocation.ScrewInvocation.Single(planned))
+          ]
         }],
-        screwEngagement: engagement
+        extensions: [ScrewdrivingArtifact.missionExtension({screwEngagement: engagement})]
       }],
       robotTools: stagedScene.robotTools,
       robotSensors: stagedScene.robotSensors,

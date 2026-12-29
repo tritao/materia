@@ -1,3 +1,5 @@
+import materia.process.screwdriving.ScrewdrivingArtifact;
+
 class BackplateAssemblyTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -32,7 +34,8 @@ class BackplateAssemblyTests {
     final missions = assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Missing backplate mission";
     for (step in missions[0].steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps);
       if (job == null) throw "Lost declared fastener";
       check(assembly.owner.cell.parent(job.screw) == job.frame && sequence.attached(job),
         "Every screw must retain its accepted canonical attachment");

@@ -271,11 +271,6 @@ class SceneArtifactTests {
       [{signal: "axis", joint: ""}])), "a binding needs a joint");
     rejects(() -> SceneArtifact.encode(withDetail(display, null, null, null, null, 0)),
       "a display needs a positive size");
-    SceneScrewTests.namedFace(withData(data, {parts: [withPart(data.parts[0], null, [{
-      faceIndex: 7,
-      firstIndex: 0,
-      indexCount: 12
-    }], [thread], [])]}), thread);
     final bundledData = withData(data, {project: {variant: "fixture", dynamicParts: ["part"], motions: []}});
     final bundled = SceneArtifact.decode(SceneArtifact.encode(bundledData));
     check(bundled.project != null && bundled.project.variant == "fixture" && bundled.project.dynamicParts[0] == "part",

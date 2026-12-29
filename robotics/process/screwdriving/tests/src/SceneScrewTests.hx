@@ -2,13 +2,14 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.screwdriving.SceneScrewDefinition;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.SceneScrewInvocation;
+import materia.process.screwdriving.SceneScrewInvocation.ScrewInvocation;
+import materia.process.screwdriving.ScrewdrivingArtifact;
+import materia.project.JsonWireNumbers;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import materia.project.SceneScrewDefinition;
-import materia.project.SceneScrewDefinition.SceneScrew;
-import materia.project.SceneScrewInvocation;
-import materia.project.SceneScrewInvocation.ScrewInvocation;
-import materia.project.JsonWireNumbers;
 import materia.project.ThreadRenderData;
 
 /** Saved screw missions keep identity and qualified units at the boundary. */
@@ -160,13 +161,52 @@ class SceneScrewTests {
         printing: d.printing
       };
 
+  static function part(threads:Array<ThreadRenderData>):materia.project.SceneArtifact.SceneArtifactPart return {
+    id: "part",
+    name: "Part",
+    red: 0.2,
+    green: 0.3,
+    blue: 0.4,
+    vertexCount: 0,
+    indexCount: 0,
+    vertices: std.bytes.Bytes.alloc(0),
+    normals: std.bytes.Bytes.alloc(0),
+    indices: std.bytes.Bytes.alloc(0),
+    faceRanges: [],
+    threads: threads
+  };
+
+  static function same(job:Null<SceneScrew>, expected:SceneScrew):Bool
+    return job != null && std.wire.JsonWire.encode(job) == std.wire.JsonWire.encode(expected);
+
   static function bad(candidate:SceneScrew, diagnostic:String):Void {
     var error = "";
     try SceneScrewDefinition.validate(candidate,
       ["screw1", "work", "clamp", "nest"]) catch (value:Exception) error = '$value';
     check(error.contains(diagnostic), 'Expected "$diagnostic", got "$error"');
   }
-  public static function namedFace(data:SceneArtifactData, thread:ThreadRenderData):Void {
+  static function namedFace():Void {
+    final thread:ThreadRenderData = {
+      faceName: "bore:cyl.side",
+      faceIndex: 7,
+      origin: [4.0, 5.0, 6.0],
+      xDirection: [1.0, 0.0, 0.0],
+      direction: [0.0, 0.0, -1.0],
+      spec: {
+        designation: "M6x1 2-start LH",
+        majorDiameter: 6.0,
+        pitch: 1.0,
+        starts: 2,
+        hand: LeftHand,
+        internal: true,
+        toleranceClass: "6H",
+        profile: Metric
+      },
+      length: 10.0,
+      ringAtStart: true,
+      ringAtEnd: true
+    };
+    final data:SceneArtifactData = {metresPerUnit: 0.001, parts: [part([thread])]};
     final occs:Array<materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence> = [for (id in [
       "screw1",
       "work",
@@ -336,6 +376,7 @@ class SceneScrewTests {
     check(rejected, "Reject frames require a unit rotation");
     println('Scene screw definitions: $checks checks passed');
     runInvocations();
+    namedFace();
   }
   static function runInvocations():Void {
     checks = 0;
@@ -350,8 +391,8 @@ class SceneScrewTests {
       }
     });
     final staged:Array<SceneArtifactMissionStep> = [
-      {kind: "screw", screw: Snug(qualified, 2)},
-      {kind: "screw", screw: Final(qualified.fastening)}
+      {kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Snug(qualified, 2))]},
+      {kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Final(qualified.fastening))]}
     ];
     SceneScrewInvocation.validate(staged);
     final invocation:ScrewInvocation = Snug(qualified, 2);
@@ -363,7 +404,7 @@ class SceneScrewTests {
       case _:
         false;
     }, "Wire IDs retain distinct snug/final slots and one replacement definition");
-    check(SceneScrewInvocation.job(staged[1].screw, staged) == qualified,
+    check(same(SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(staged[1]), staged), qualified),
       "Final resolves the exact canonical snug job without another geometry or supply copy");
     final required:ScrewInvocation = Required(qualified);
     restored = SceneScrewInvocation.decode(std.wire.JsonWire.encode(required));
@@ -373,9 +414,12 @@ class SceneScrewTests {
       case _:
         false;
     }, "Required fastening success has its own wire constructor and retains the exact recovery supply");
-    final requiredSteps:Array<SceneArtifactMissionStep> = [{kind: "screw", screw: required}];
+    final requiredSteps:Array<SceneArtifactMissionStep> = [{
+      kind: "screw",
+      extensions: [ScrewdrivingArtifact.screwExtension(required)]
+    }];
     SceneScrewInvocation.validate(requiredSteps);
-    check(SceneScrewInvocation.job(required, requiredSteps) == qualified,
+    check(same(SceneScrewInvocation.job(required, requiredSteps), qualified),
       "A required single pass resolves its original CAD job");
     function refused(steps:Array<SceneArtifactMissionStep>):Void {
       var failed = false;
@@ -383,21 +427,31 @@ class SceneScrewTests {
       check(failed, "Invalid stage or supply ownership must be rejected");
     }
     refused([staged[1]]);
-    refused([requiredSteps[0], {kind: "screw", screw: Single(qualified)}]);
+    refused([requiredSteps[0], {kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Single(qualified))]}]);
     refused([staged[0]]);
     refused([staged[0], staged[1], staged[1]]);
     refused([staged[1], staged[0]]);
-    refused([{kind: "screw", screw: Snug(qualified, 1)}, staged[1]]);
-    refused([{kind: "screw", screw: Single(qualified)}, staged[0], staged[1]]);
+    refused([{kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Snug(qualified, 1))]}, staged[1]]);
+    refused([
+      {kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Single(qualified))]},
+      staged[0],
+      staged[1]
+    ]);
     final other = withJob(job(), {fastening: "second-connection"});
-    refused([{kind: "screw", screw: Single(qualified)}, {kind: "screw", screw: Single(other)}]);
+    refused([
+      {kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Single(qualified))]},
+      {kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Single(other))]}
+    ]);
     final unqualified = job();
-    refused([{kind: "screw", screw: Snug(unqualified, 2)}, {kind: "screw", screw: Final(unqualified.fastening)}]);
+    refused([
+      {kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Snug(unqualified, 2))]},
+      {kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Final(unqualified.fastening))]}
+    ]);
     refused([{kind: "screw"}]);
     final unnamed = withJob(job(), {fastening: ""});
-    refused([{kind: "screw", screw: Single(unnamed)}]);
+    refused([{kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Single(unnamed))]}]);
     final missingSupply = withJob(job(), {screw: ""});
-    refused([{kind: "screw", screw: Single(missingSupply)}]);
+    refused([{kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Single(missingSupply))]}]);
     println('Scene screw invocation: $checks checks passed');
     runWireNumbers(qualified);
   }
@@ -449,10 +503,14 @@ class SceneScrewTests {
     if (basePickup == null) throw "Fixture lost its presented pickup";
     final largePickup = withFrame(basePickup, 2147483648.0);
     final large = withJob(largeBase, {pickup: largePickup});
-    final mission:materia.project.SceneArtifact.SceneArtifactMission = {steps: [{kind: "screw", screw: Single(large)}]};
+    final mission:materia.project.SceneArtifact.SceneArtifactMission = {steps: [{
+      kind: "screw",
+      extensions: [ScrewdrivingArtifact.screwExtension(Single(large))]
+    }]};
     final encodedMission = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
     final decodedMission = @:privateAccess materia.project.SceneArtifact.decodeMission(encodedMission);
-    final decodedJob = SceneScrewInvocation.job(decodedMission.steps[0].screw, decodedMission.steps);
+    final decodedJob = SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(decodedMission.steps[0]),
+      decodedMission.steps);
     if (decodedJob == null) throw "Decoded mission lost its fastening";
     final decodedPickup = decodedJob.pickup;
     if (decodedPickup == null) throw "Decoded presenter lost its pickup frame";

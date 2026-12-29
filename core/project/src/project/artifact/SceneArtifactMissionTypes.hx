@@ -1,11 +1,7 @@
 package materia.project.artifact;
 
-import materia.project.SceneArtifact.SceneArtifactScrewEngagementMode;
 import materia.project.SceneArtifactExtension;
-import materia.project.SceneBlowFeed;
 import materia.project.SceneContactRegistration;
-import materia.project.SceneScrewFeeder;
-import materia.project.SceneScrewInvocation;
 import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactFloorPose;
 
 @:wire typedef SceneArtifactPowerUpOffset = {
@@ -20,15 +16,8 @@ import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactFloorPose;
 }
 
 @:wire typedef SceneArtifactMission = {
-  /** Optional replenishing screw supplies, each declared once for its pickup nest. */
-  @:id(1) @:optional var screwFeeders:Array<SceneScrewFeeder>;
-  @:id(2) @:optional var blowFeeds:Array<SceneBlowFeed>;
-  /** Optional simulated screw/thread reaction; absence keeps the qualified process model. */
-  @:id(3) @:optional var screwEngagement:SceneArtifactScrewEngagement;
   /** Physical changer identity, dock and feedback contract for missions that swap tools. */
   @:id(4) @:optional var toolChanger:SceneArtifactToolChanger;
-  /** Explicit commissioned force/spiral profile shared by the mission's CAD fastenings. */
-  @:id(5) @:optional var screwEntrySearch:SceneArtifactScrewEntrySearch;
   @:id(6) var steps:Array<SceneArtifactMissionStep>;
   @:id(7) @:optional var loop:Bool;
   @:id(8) @:optional var powerUpOffsets:Array<SceneArtifactPowerUpOffset>;
@@ -36,6 +25,8 @@ import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactFloorPose;
   @:id(10) @:optional var controllerId:String;
   /** Nominal execution seconds predicted before running the mission. */
   @:id(11) @:optional var expectedDurationSeconds:Float;
+  /** Process data for this program owned by a vertical package, such as screw supplies. */
+  @:id(12) @:optional var extensions:Array<SceneArtifactExtension>;
 }
 
 /** One interchangeable physical end effector and its CAD docking interface. */
@@ -66,57 +57,6 @@ import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactFloorPose;
   /** Maximum age of lock and identity feedback, in seconds. */
   @:id(6) var maximumObservationAgeSeconds:Float;
   @:id(7) var tools:Array<SceneArtifactToolChangerTool>;
-}
-
-/** Mission-level thread-reaction selection, independent of hole-search sensing. */
-@:wire typedef SceneArtifactScrewEngagement = {
-  @:id(1) var mode:SceneArtifactScrewEngagementMode;
-  /** Required axial constraint-force cap for the physical simulation mode. */
-  @:id(2) @:optional var maximumAxialForceN:Float;
-  /** Required axial stiffness of the engaged thread for the physical simulation mode, in N/m. */
-  @:id(3) @:optional var threadStiffnessNPerM:Float;
-}
-
-/**
- * Commissioning of a force-guided screw entry (`ScrewEntryController`). Axes are the fastening's: u and v span the
- * hole plane and n advances into the hole; `virtualMass` and `damping` give u, v, n and the rotations about them.
- * Lengths are metres, speeds m/s, forces N.
- */
-@:wire typedef SceneArtifactScrewEntrySearch = {
-  @:id(1) var sensor:String;
-  @:id(2) var maximumAgeSeconds:Float;
-  /** Axial force regulated while the screw touches a surface. */
-  @:id(3) var contactForceN:Float;
-  /** Compression that, held for `confirmationSamples`, confirms contact. */
-  @:id(4) var contactThresholdN:Float;
-  @:id(5) var confirmationSamples:Int;
-  @:id(6) var virtualMass:Array<Float>;
-  @:id(7) var damping:Array<Float>;
-  @:id(8) var maximumLinearSpeed:Float;
-  @:id(9) var maximumAngularSpeed:Float;
-  @:id(10) var maximumStepSeconds:Float;
-  /** Free-space descent speed before and between contacts. */
-  @:id(11) var approachSpeed:Float;
-  /** Hard stops; the regulation never uses them. */
-  @:id(12) var maximumForceN:Float;
-  @:id(13) var maximumTorqueNm:Float;
-  /** Maximum TCP displacement from the approach pose. */
-  @:id(14) var maximumTravelMeters:Float;
-  @:id(15) var maximumTravelRadians:Float;
-  @:id(16) var maximumRunSeconds:Float;
-  @:id(17) var regionHalfUMeters:Float;
-  @:id(18) var regionHalfVMeters:Float;
-  @:id(19) var spiralRadiusMeters:Float;
-  /** Radial spacing of spiral turns, below the hole's capture diameter. */
-  @:id(20) var spiralPitchMeters:Float;
-  @:id(21) var spiralSpeed:Float;
-  @:id(22) var spiralTrackingGainPerSecond:Float;
-  /** Lag beyond the commanded compliance inside which the spiral advances. */
-  @:id(23) var spiralTrackingToleranceMeters:Float;
-  /** Depth past a touched surface, or past the CAD entry plane, that shows the screw is in a hole. */
-  @:id(24) var entryAdvanceMeters:Float;
-  /** Time the spiral may make no progress before the search fails. */
-  @:id(25) var stallSeconds:Float;
 }
 
 /** Generic geometric labels, with optional physical arm turn counts. */
@@ -183,7 +123,6 @@ import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactFloorPose;
   /** The grasp an offline study certified this pick with; the player refuses a grasp of its own that differs. */
   @:id(7) @:optional var grasp:SceneArtifactGrasp;
   @:id(8) @:optional var weld:SceneArtifactWeld;
-  @:id(9) @:optional var screw:SceneScrewInvocation.ScrewInvocation;
   @:id(10) @:optional var joints:Array<SceneArtifactJointTarget>;
   @:id(11) @:optional var contactWork:SceneContactRegistration.SceneContactWork;
   @:id(12) @:optional var signal:SceneArtifactMissionSignal;

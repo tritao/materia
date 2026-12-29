@@ -9,7 +9,7 @@ import materia.process.screwdriving.ScrewStartBinding.ScrewStartObservation;
 import materia.process.screwdriving.TighteningModel;
 import materia.process.screwdriving.TighteningProgram;
 import materia.process.screwdriving.simulation.ClockedTighteningProcess;
-import materia.project.SceneScrewDefinition.TighteningSettings;
+import materia.process.screwdriving.SceneScrewDefinition.TighteningSettings;
 import materia.robot.manipulation.FasteningEvidence;
 import materia.robot.manipulation.FasteningEvidence.FasteningAcquisition;
 import materia.robot.manipulation.FasteningPolicy;

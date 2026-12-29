@@ -7,6 +7,7 @@ import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.AssemblyRobot;
 import materia.project.SceneArtifact;
 import materia.robot.execution.ProcessEventValue;
@@ -33,9 +34,9 @@ class ScrewdrivingProjectTests {
       steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep>,
       context:String):Void {
     for (result in results) {
-      final matches:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
+      final matches:Array<materia.process.screwdriving.SceneScrewDefinition.SceneScrew> = [];
       for (step in steps) {
-        final job = materia.project.SceneScrewInvocation.job(step.screw, steps);
+        final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step), steps);
         if (job != null && job.fastening == result.fastening) matches.push(job);
       }
       check(matches.length == 1, context + ": result must identify one authored fastening: " + result.fastening);
@@ -56,7 +57,7 @@ class ScrewdrivingProjectTests {
       throw "Equipment project must carry one screwdriver";
     }
     final tool = tools[0];
-    final driver = tool.screwdriver;
+    final driver = ScrewdrivingArtifact.screwdriver(tool);
     if (driver == null) throw "Equipment project lost its screwdriver description";
     check(generated.missions == null, "The equipment preview has no tightening mission yet");
     final session = ProjectDocumentSession(false);
@@ -94,7 +95,8 @@ class ScrewdrivingProjectTests {
         final generated = ScrewdrivingSceneFixture.loadAssembly();
         final definition = Present.of(generated.missions)[0];
         if (definition == null || definition.steps.length != 4) throw "Transport-loss cell lost its CAD mission";
-        final job = materia.project.SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);
+        final job = materia.process.screwdriving.SceneScrewInvocation
+          .job(ScrewdrivingArtifact.invocation(definition.steps[0]), definition.steps);
         if (job == null) throw "Transport-loss cell lost its first fastening";
         definition.steps = [definition.steps[0]];
         final session = ProjectDocumentSession(false);
@@ -187,9 +189,10 @@ class ScrewdrivingProjectTests {
         final generated = ScrewdrivingSceneFixture.loadAssembly();
         final definition = Present.of(generated.missions)[0];
         if (definition == null || definition.steps.length != 4) throw "Whole screw cell lost its mission";
-        final jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
+        final jobs:Array<materia.process.screwdriving.SceneScrewDefinition.SceneScrew> = [];
         for (step in definition.steps) {
-          final job = materia.project.SceneScrewInvocation.job(step.screw, definition.steps);
+          final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+            definition.steps);
           if (job == null) throw "Whole cell lost a fastening";
           jobs.push(job);
         }
@@ -293,7 +296,8 @@ class ScrewdrivingProjectTests {
       "Portable assembly retains all eight identified screw supplies and four CAD fastenings");
     if (mission == null) throw "Portable assembly lost its mission";
     for (step in mission.steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, mission.steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        mission.steps);
       check(job != null && job.recovery != null, "Portable assembly preserves each exact replacement and reject frame");
     }
     println("Screwdriving CAD: end whole portable export");
@@ -310,12 +314,17 @@ class ScrewdrivingProjectTests {
     final generated = ScrewdrivingSceneFixture.loadAssembly();
     final definition = Present.of(generated.missions)[0];
     if (definition == null || definition.steps.length != 4) throw "Whole screw cell lost its mission";
-    definition.screwEngagement = {
-      mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
-      maximumAxialForceN: 200,
-      threadStiffnessNPerM: 1.0e7
-    };
-    final jobs = [for (step in definition.steps) materia.project.SceneScrewInvocation.job(step.screw,
+    definition.extensions = [
+      ScrewdrivingArtifact.missionExtension({
+        screwEngagement: {
+          mode: materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEngagementMode.PhysicalThread,
+          maximumAxialForceN: 200,
+          threadStiffnessNPerM: 1.0e7
+        }
+      })
+    ];
+    final jobs = [for (step in definition.steps)
+      materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
       definition.steps)];
     final session = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
@@ -491,7 +500,8 @@ class ScrewdrivingProjectTests {
       check(evidence.world.translation().sub(knownWork.translation()).norm() < 0.0005
         && evidence.world.rotation().angularDistance(knownWork.rotation()) < 0.002,
         "Registration follows the known translated and rotated fixture without editing nominal CAD");
-      final firstJob = materia.project.SceneScrewInvocation.job(missionDefinition.steps[1].screw,
+      final firstJob = materia.process.screwdriving.SceneScrewInvocation
+        .job(ScrewdrivingArtifact.invocation(missionDefinition.steps[1]),
         missionDefinition.steps);
       if (firstJob == null) throw "Touch-registration mission lost its first canonical fastening";
       check(mission.screwRuns.length == 4 && mission.screwRuns[0].fastening == firstJob.fastening,
@@ -515,13 +525,14 @@ class ScrewdrivingProjectTests {
         println('Screw feeder CAD: begin backend $backend, jam $jam');
         final generated = ScrewdrivingSceneFixture.loadFed();
         final definition = Present.of(generated.missions)[0];
-        if (definition == null || definition.screwFeeders == null
-          || definition.screwFeeders.length != 1) {
+        final feeders = definition == null ? null : ScrewdrivingArtifact.settings(definition).screwFeeders;
+        if (definition == null || feeders == null || feeders.length != 1) {
           throw "Fed flange lost its one replenishing material path";
         }
-        final jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
+        final jobs:Array<materia.process.screwdriving.SceneScrewDefinition.SceneScrew> = [];
         for (step in definition.steps) {
-          final job = materia.project.SceneScrewInvocation.job(step.screw, definition.steps);
+          final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+            definition.steps);
           if (job == null) throw "Fed flange lost its CAD fastening";
           jobs.push(job);
         }
@@ -593,8 +604,8 @@ class ScrewdrivingProjectTests {
     }
     final portable = SceneArtifact.decode(ScrewdrivingSceneFixture.exportFed());
     final work = Present.of(portable.missions)[0];
-    check(work != null
-      && work.screwFeeders != null && work.screwFeeders.length == 1 && work.screwFeeders[0].inventory.length == 4,
+    final portableFeeders = work == null ? null : ScrewdrivingArtifact.settings(work).screwFeeders;
+    check(portableFeeders != null && portableFeeders.length == 1 && portableFeeders[0].inventory.length == 4,
       "Portable fed flange retains one material path and all four inventory identities");
     if (backendFilter == null && failureFilter
       == null) {
@@ -619,12 +630,13 @@ class ScrewdrivingProjectTests {
         println('Blow-feed CAD: begin backend $backend, $failure');
         final generated = ScrewdrivingSceneFixture.loadBlown();
         final work = Present.of(generated.missions)[0];
-        if (work == null
-          || work.blowFeeds == null || work.blowFeeds.length != 1) {
+        final blowPaths = work == null ? null : ScrewdrivingArtifact.settings(work).blowFeeds;
+        if (work == null || blowPaths == null || blowPaths.length != 1) {
           throw "Blown flange lost its receiving path";
         }
         for (step in work.steps) {
-          final job = materia.project.SceneScrewInvocation.job(step.screw, work.steps);
+          final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+            work.steps);
           check(job != null && job.presenter == null && job.pickup == null,
             "Blown CAD jobs contain no remote presenter pose");
         }
@@ -646,7 +658,8 @@ class ScrewdrivingProjectTests {
           throw "Blown flange lost its live device";
         }
         final feeder = tools.blowFeeds[0];
-        final firstJob = materia.project.SceneScrewInvocation.job(work.steps[0].screw, work.steps);
+        final firstJob = materia.process.screwdriving.SceneScrewInvocation
+          .job(ScrewdrivingArtifact.invocation(work.steps[0]), work.steps);
         if (firstJob == null) throw "Blown flange lost its first CAD fastening";
         final original = simulation.environmentObject("project:" + firstJob.screw);
         if (original == null) throw "Blown flange lost its first physical screw";
@@ -726,8 +739,8 @@ class ScrewdrivingProjectTests {
       }
     }
     final portable = SceneArtifact.decode(ScrewdrivingSceneFixture.exportBlown());
-    check(portable.missions != null && portable.missions[0].blowFeeds != null
-      && portable.missions[0].blowFeeds.length == 1,
+    final portablePaths = ScrewdrivingArtifact.settings(Present.of(portable.missions)[0]).blowFeeds;
+    check(portablePaths != null && portablePaths.length == 1,
       "Portable CAD retains the receiving path");
     println("Blow-feed CAD passed on both backends with measured receipt, faults and explicit stop recovery");
   }
@@ -768,7 +781,8 @@ class ScrewdrivingProjectTests {
       final stateRecord = generated.assemblyState;
       if (missionDefinition == null || missionDefinition.steps.length != 5
         || missionDefinition.steps[0].kind != "findWork" || missionDefinition.steps[0].contactWork == null
-        || forceMission == null || forceMission.screwEntrySearch == null || definition == null || stateRecord
+        || forceMission == null || ScrewdrivingArtifact.settings(forceMission).screwEntrySearch == null
+        || definition == null || stateRecord
         == null) {
         throw "Force-search cell lost its profile, registration step, four named fastenings or CAD assembly";
       }
@@ -785,11 +799,14 @@ class ScrewdrivingProjectTests {
           == 1 ? '${carrierTcp[0].frame.z}' : "missing") + " mm; expected 100 mm to clear the robot wrist";
       }
       missionDefinition.steps = [missionDefinition.steps[0], missionDefinition.steps[1]];
-      final candidateProfile = forceMission.screwEntrySearch;
+      final candidateProfile = ScrewdrivingArtifact.settings(forceMission).screwEntrySearch;
       if (candidateProfile == null) throw "Force-search project lost its commissioned search profile";
-      final profile:materia.project.SceneArtifact.SceneArtifactScrewEntrySearch = candidateProfile;
+      final profile:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEntrySearch =
+        candidateProfile;
       println('Force-search commissioned run bound: ${profile.maximumRunSeconds} s');
-      missionDefinition.screwEntrySearch = profile;
+      final commissioned = ScrewdrivingArtifact.settings(missionDefinition);
+      commissioned.screwEntrySearch = profile;
+      missionDefinition.extensions = [ScrewdrivingArtifact.missionExtension(commissioned)];
       final forceSensors = forceProject.robotSensors
         == null ? [] : [for (sensor in forceProject.robotSensors) if (sensor.id == profile.sensor
         && sensor.kind == "force_torque") sensor];
@@ -1024,9 +1041,10 @@ class ScrewdrivingProjectTests {
           || definition.steps.length != 8) {
           throw "Staged CAD cell needs four snug and four final passes";
         }
-        final jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
+        final jobs:Array<materia.process.screwdriving.SceneScrewDefinition.SceneScrew> = [];
         for (index in 0...4) {
-          final job = materia.project.SceneScrewInvocation.job(definition.steps[index].screw, definition.steps);
+          final job = materia.process.screwdriving.SceneScrewInvocation
+            .job(ScrewdrivingArtifact.invocation(definition.steps[index]), definition.steps);
           if (job == null) throw "Staged CAD cell lost a canonical job";
           jobs.push(job);
         }
@@ -1186,7 +1204,8 @@ class ScrewdrivingProjectTests {
         if (work == null || work.steps.length != 1) throw "Drive-one CAD must publish one mission step";
         final authoredMission = virtualNutrunner ? materia.project.CanonicalJson.write(work) : null;
         final step = work.steps[0];
-        final job = materia.project.SceneScrewInvocation.job(step.screw, work.steps);
+        final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+          work.steps);
         if (job == null) throw "Drive-one CAD lost its named screw packet";
         final assembly = requiredAssemblyDefinition(generated.assemblyDefinition);
         final screws = [for (item in assembly.occurrences) if (item.id == job.screw) item];
@@ -1384,7 +1403,7 @@ class ScrewdrivingProjectTests {
     final flags = portable.project;
     final task = Present.of(portable.missions)[0];
     check(flags != null && flags.dynamicParts.length == 1 && flags.dynamicParts[0] == "work/flange/screw1"
-      && task != null && task.steps.length == 1 && task.steps[0].screw != null,
+      && task != null && task.steps.length == 1 && ScrewdrivingArtifact.invocation(task.steps[0]) != null,
       "The portable artifact retains the identified free screw and its CAD mission");
     if (virtualNutrunner) println("Virtual nutrunner CAD: end portable export");
     else println("Screwdriving CAD: end portable export");

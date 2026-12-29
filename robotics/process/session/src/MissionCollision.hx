@@ -9,10 +9,12 @@ import materia.motion.planner.RrtConnect;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.motion.robot.ManipulatorKinematics;
 import materia.motion.robot.ManipulatorPlannerSpace;
+import materia.process.SuctionArtifact;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.SimulatedTools.GripObject;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.collision.CollisionSceneBuilder;
 import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
@@ -238,11 +240,11 @@ internal class MissionCollision {
       var bitMember:Null<String> = null;
       if (contactScrew != null) {
         final driverTools = [for (tool in ownTools) if (tool.kind == "screwdriver") tool];
-        if (driverTools.length != 1 || driverTools[0].screwdriver
-          == null) {
+        final driver = driverTools.length == 1 ? ScrewdrivingArtifact.screwdriver(driverTools[0]) : null;
+        if (driver == null) {
           throw 'Fastening collision for "$contactScrew" needs exactly one screwdriver with CAD bit identity';
         }
-        bitMember = driverTools[0].screwdriver.bitMember;
+        bitMember = driver.bitMember;
       }
       materia.process.screwdriving.ScrewCollisionPolicy.apply(scene,
         screwConnections,
@@ -256,7 +258,7 @@ internal class MissionCollision {
         if (held == null || tool == null) throw "Confirmed payload lost its named tool or workpiece";
         final gripper = tool.gripper;
         if (tool.kind == "gripper" && gripper == null) throw "Held stock lost its typed gripper contact members";
-        final cups = tool.suctionContacts;
+        final cups = SuctionArtifact.suction(tool)?.contacts;
         if (tool.kind == "suction" && (cups == null || cups.length == 0))
           throw "Held stock lost its typed suction contacts";
         final contacts = if (gripper == null)
@@ -366,8 +368,9 @@ internal class MissionCollision {
     }
     final jobs:Array<SceneScrew> = [], seenJobs = Map<String, Bool>();
     for (step in mission.steps) {
-      if (step.screw != null) {
-        final job = materia.project.SceneScrewInvocation.job(step.screw, mission.steps);
+      if (ScrewdrivingArtifact.invocation(step) != null) {
+        final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+          mission.steps);
         if (job != null && !seenJobs.exists(job.fastening)) {
           seenJobs.set(job.fastening, true);
           jobs.push(job);

@@ -1,6 +1,7 @@
 import materia.cad.modeling.AssemblyState;
 import materia.process.screwdriving.ScrewPlan;
 import materia.process.screwdriving.ScrewScenePlan;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 
 /** Actual driver/CAD endpoint checks in the prepared twelve-job scene.
  * This is preflight only: no path, pickup or completed assembly is inferred.
@@ -28,7 +29,8 @@ class BackplateEndpointTests {
     var count = 0;
     planner.withCollisionChecks(() -> {
       for (step in missions[0].steps) {
-        final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+        final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+          missions[0].steps);
         if (job == null) throw "Missing backplate fastening";
         final presenter = job.presenter;
         if (presenter == null) throw "Missing backplate presenter";

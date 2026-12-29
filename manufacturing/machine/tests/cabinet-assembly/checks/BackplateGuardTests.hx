@@ -1,3 +1,5 @@
+import materia.process.screwdriving.ScrewdrivingArtifact;
+
 class BackplateGuardTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -37,7 +39,8 @@ class BackplateGuardTests {
       ]));
       final missions = assets.scene.missions;
       if (missions == null || missions.length == 0) throw "Missing backplate mission";
-      final foundJob = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
+      final foundJob = materia.process.screwdriving.SceneScrewInvocation
+        .job(ScrewdrivingArtifact.invocation(missions[0].steps[0]), missions[0].steps);
       if (foundJob == null) throw "Missing controller job";
       final job = foundJob;
       refuses(() -> assembly.recipe.fastened({
@@ -54,7 +57,7 @@ class BackplateGuardTests {
       }, book.generation));
       check(book.completed().length == 8 && assembly.owner.cell.parent(job.screw) == null,
         "An OK result without the actual screw attachment must leave recipe completion pending");
-      final alteredProgram:materia.project.SceneScrewDefinition.TighteningSettings = {
+      final alteredProgram:materia.process.screwdriving.SceneScrewDefinition.TighteningSettings = {
         runDownSpeed: job.program.runDownSpeed,
         finalSpeed: job.program.finalSpeed,
         targetTorque: job.program.targetTorque + 0.01,
@@ -67,7 +70,7 @@ class BackplateGuardTests {
         maximumStroke: job.program.maximumStroke,
         targetTorqueSource: job.program.targetTorqueSource
       };
-      final alteredJob:materia.project.SceneScrewDefinition.SceneScrew = {
+      final alteredJob:materia.process.screwdriving.SceneScrewDefinition.SceneScrew = {
         fastening: job.fastening,
         screw: job.screw,
         frame: job.frame,

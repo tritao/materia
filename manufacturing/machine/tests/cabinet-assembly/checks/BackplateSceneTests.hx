@@ -1,5 +1,6 @@
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.cad.modeling.AssemblyState;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 
 class BackplateSceneTests {
   static function check(ok:Bool, message:String):Void {
@@ -15,13 +16,15 @@ class BackplateSceneTests {
     final state = AssemblyState(def, scene.assemblyState);
     final flat = AssemblyDefinitionFlattener.flatten(def);
     check(missions[0].steps.length == 12, "Every module fastener must have its own real screw job");
-    final engagement = missions[0].screwEngagement;
+    final engagement = ScrewdrivingArtifact.settings(missions[0]).screwEngagement;
     if (engagement == null) throw "Prepared backplate needs an explicit process fidelity";
-    check(engagement.mode == materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
+    check(engagement.mode
+      == materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEngagementMode.ProcessModel,
       "Backplate fastening must remain at shared process fidelity");
     final seen:Map<String, Bool> = [];
     for (step in missions[0].steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps);
       if (job == null) throw "Prepared backplate lost a named screw job";
       check(!seen.exists(job.screw), "Fastener jobs must retain unique actual part identities");
       seen.set(job.screw, true);

@@ -58,6 +58,7 @@ dependencies = [
   "materia-material",
   "materia-motion-robot",
   "materia-process",
+  "materia-process-screwdriving",
   "materia-project",
   "materia-robot",
   "materia-robot-autonomy",

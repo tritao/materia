@@ -3,6 +3,8 @@ package materia.process.session;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.SuctionArtifact;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.SessionCapabilities.SessionStopSafety;
 import materia.process.session.SessionCapabilities.SessionVirtualDevices;
@@ -50,7 +52,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
   public static function suctionContactFrames(robot:AssemblyRobot,
       tool:SceneArtifactRobotTool,
       project:SessionBuildContext):Null<Array<materia.robot.simulation.SimulatedSuctionTool.SuctionContactFrame>> {
-    final references = tool.suctionContacts;
+    final references = SuctionArtifact.suction(tool)?.contacts;
     if (references == null) return null;
     final definition = project.assemblyDefinition();
     final physical = project.physical();
@@ -185,7 +187,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       robotIndex:Int,
       tool:SceneArtifactRobotTool,
       project:SessionBuildContext):materia.process.screwdriving.simulation.SimulatedScrewdriver {
-    final driver = tool.screwdriver;
+    final driver = ScrewdrivingArtifact.screwdriver(tool);
     final sensor = tool.sensor;
     final definition = project.assemblyDefinition();
     if (driver == null

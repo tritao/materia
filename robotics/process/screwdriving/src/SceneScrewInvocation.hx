@@ -1,7 +1,10 @@
-package materia.project;
+package materia.process.screwdriving;
 
+import materia.project.JsonText;
+import materia.project.JsonWireNumbers;
+import materia.process.screwdriving.SceneScrewDefinition;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import materia.project.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
 import std.json.Json;
 import std.wire.WireFailure;
 
@@ -24,8 +27,9 @@ class SceneScrewInvocation {
       case Final(name):
         var found:Null<SceneScrew> = null;
         for (step in steps) {
-          if (step.screw != null) {
-            switch step.screw {
+          final other = ScrewdrivingArtifact.invocation(step);
+          if (other != null) {
+            switch other {
               case Snug(job, _) if (job.fastening == name):
                 if (found != null) throw 'Final fastening "$name" has more than one snug definition';
                 found = job;
@@ -66,7 +70,7 @@ class SceneScrewInvocation {
       final step = steps[index];
       if (step == null) throw 'Scene artifact mission step $index is empty';
       if (step.kind != "screw") continue;
-      final value = step.screw;
+      final value = ScrewdrivingArtifact.invocation(step);
       if (value == null) throw "Screw mission step has no invocation";
       switch value {
         case Final(name):

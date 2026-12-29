@@ -6,6 +6,7 @@ import app.simulation.ApplicationSimulation;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cnc.controller.RobotCellAlarm;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.MissionPlayer;
 import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.robot.world.RobotWorld;
@@ -98,7 +99,8 @@ import materia.robot.world.RobotWorld;
           if (handling == null || fastening == null || clock == null)
             throw "Assembly cell lost its controller programs";
           if (supplyFailure) {
-            final first = materia.project.SceneScrewInvocation.job(fastening.mission.steps[1].screw,
+            final first = materia.process.screwdriving.SceneScrewInvocation
+              .job(ScrewdrivingArtifact.invocation(fastening.mission.steps[1]),
               fastening.mission.steps);
             final reserve = first?.recovery;
             if (first == null
@@ -329,7 +331,8 @@ import materia.robot.world.RobotWorld;
       [for (program in Present.of(programs)) if (program.controllerId == "handlingController") program][0];
     final fastener = [for (program in programs) if (program.controllerId == "fasteningController") program][0];
     final jobs =
-      [for (step in fastener.steps) if (step.screw != null) materia.project.SceneScrewInvocation.job(step.screw,
+      [for (step in fastener.steps) if (ScrewdrivingArtifact.invocation(step) != null)
+      materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
       fastener.steps)];
     var unload = -1;
     for (index in 0...handler.steps.length) {

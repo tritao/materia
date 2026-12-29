@@ -141,7 +141,6 @@ class TendingMissionChecks {
             toolYaw: s.toolYaw,
             grasp: s.grasp,
             weld: s.weld,
-            screw: s.screw,
             joints: s.joints,
             contactWork: s.contactWork,
             signal: s.signal,

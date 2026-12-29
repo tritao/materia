@@ -388,9 +388,7 @@ class SceneArtifactValidator {
         sensor: tool.sensor,
         gripper: tool.gripper,
         torch: tool.torch,
-        screwdriver: tool.screwdriver,
-        suction: tool.suction,
-        suctionContacts: tool.suctionContacts
+        extensions: tool.extensions
       };
     }
   }

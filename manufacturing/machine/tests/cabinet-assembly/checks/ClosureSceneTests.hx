@@ -1,6 +1,7 @@
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 
 class ClosureSceneTests {
   static function check(ok:Bool, message:String):Void {
@@ -18,13 +19,15 @@ class ClosureSceneTests {
     final flat = AssemblyDefinitionFlattener.flatten(def);
     final product = CabinetProduct();
     final seen:Map<String, Bool> = [];
-    final engagement = missions[0].screwEngagement;
+    final engagement = ScrewdrivingArtifact.settings(missions[0]).screwEngagement;
     if (engagement == null) throw "Missing closure fidelity";
     check(missions[0].steps.length == 20
-      && engagement.mode == materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
+      && engagement.mode
+      == materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEngagementMode.ProcessModel,
       "Whole cabinet needs twenty actual shared process jobs");
     for (step in missions[0].steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps);
       if (job == null) throw "Missing actual fastening";
       check(!seen.exists(job.screw), "Every actual product screw needs one independent packet/presenter");
       seen.set(job.screw, true);
@@ -35,7 +38,8 @@ class ClosureSceneTests {
     final robot = CabinetPlanningRobot(scene);
     var reached = 0;
     for (step in missions[0].steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps);
       if (job == null) throw "Missing closure job";
       if (job.clamped != "work/backplate" && job.clamped != "work/cover") continue;
       final entry = CabinetToolExchange.metric(state.worldPose(job.frame))

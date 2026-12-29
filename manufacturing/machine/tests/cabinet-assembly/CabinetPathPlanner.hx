@@ -9,8 +9,9 @@ import materia.collision.CollisionPairStatus;
 import materia.collision.native.NativeCollisionWorld;
 import materia.motion.robot.CollisionPlannerSpace;
 import materia.motion.robot.ManipulatorPlannerSpace;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact;
-import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.Frame;
 import materia.spatial.Quat;
@@ -67,14 +68,15 @@ class CabinetPathPlanner {
     final tools = scene.robotTools;
     if (tools == null || tools.length == 0) throw "Cabinet planning lost the robot tool";
     final tool = tools[0];
-    final capacity = tool.screwdriver;
+    final capacity = ScrewdrivingArtifact.screwdriver(tool);
     if (capacity == null) throw "Cabinet planning lost the fitted screwdriver";
     bit = capacity.bitMember;
     jobs = [];
     final missions = scene.missions;
     if (missions == null || missions.length == 0) throw "Cabinet planning needs its authored fastening mission";
     for (step in missions[0].steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps);
       if (job != null) jobs.push(job);
     }
     final owned = [for (i in 1...7) 'arm/j$i'];

@@ -110,6 +110,13 @@ whoever loads an artifact passes the validators of the owners it serves, and
 without them those records are not checked. A part marked `comparisonTarget`
 (schema 55) is reference geometry, never rendered or simulated as a body.
 
+Screwdriving (schema 56) is owned by
+`materia.process.screwdriving.ScrewdrivingArtifact`: the screwdriver on its robot
+tool, screw supplies, thread engagement and entry search on the mission, and each
+fastening on its `screw` step. Suction tools carry their seal model and cup
+contacts in the `materia.process.SuctionArtifact` tool extension. The core only
+knows these tools and steps by their `kind`.
+
 A hot-wire job is the `materia.process.wire-cutting` extension, owned by
 `materia.toolpath.foam.WireCuttingArtifact` in `materia-toolpath`. Its Mach3 source has four explicitly linear
 axis letters, a declared voltage/power S mapping, configured G4 P units and

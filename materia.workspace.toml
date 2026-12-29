@@ -471,6 +471,10 @@ name = "materia-process-moonraker-web"
 tags = ["native", "web"]
 
 [[projects]]
+path = "robotics/process/screwdriving/tests/haxeon.toml"
+name = "materia-process-screwdriving"
+
+[[projects]]
 path = "core/project/authoring/tests/haxeon.toml"
 name = "materia-project-authoring"
 

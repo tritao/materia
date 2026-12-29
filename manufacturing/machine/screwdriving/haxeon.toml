@@ -8,6 +8,7 @@ dependencies = [
   "materia-machine-fluid",
   "materia-machine-robotics",
   "materia-machine-standard",
+  "materia-process-screwdriving",
   "materia-project",
 ]
 

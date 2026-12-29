@@ -3,7 +3,6 @@ package materia.project;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.CabinetKind;
-import materia.project.SceneArtifact.SceneArtifactScrewEngagementMode;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.project.artifact.SceneArtifactMissionTypes;
 import materia.project.artifact.SceneArtifactMotionTypes;
@@ -13,137 +12,6 @@ import std.json.JsonValue;
 
 /** Validation routines for `SceneArtifact` robot missions, welds, tool changers, and cameras. */
 class SceneArtifactMissionValidator {
-  internal static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySearch>,
-      hasScrews:Bool,
-      maximumApproachMeters:Float,
-      data:SceneArtifactData,
-      fail:(String) -> Void):Void {
-    if (search == null) return;
-    if (!hasScrews) fail("has a screw entry-search profile but no screw steps");
-    if (search.sensor == null || search.sensor == "") fail("entry search needs a force/torque sensor ID");
-    final drivers = data.robotTools == null ? [] : [for (tool in data.robotTools) if (tool.kind == "screwdriver") tool];
-    if (drivers.length != 1) fail("entry search needs exactly one screwdriver tool");
-    final sensor = data.robotSensors == null ? [] : [for (item in data.robotSensors) if (item.id == search.sensor
-      && item.kind == "force_torque") item];
-    if (sensor.length != 1) fail('entry search sensor "${search.sensor}" must name one force/torque sensor');
-    if (drivers.length == 1 && sensor.length == 1 && sensor[0].mount.occurrence != drivers[0]
-      .contact.occurrence) {
-      fail("entry search force/torque sensor must be mounted on the screwdriver tool occurrence");
-    }
-    for (value in [
-      search.maximumAgeSeconds,
-      search.contactForceN,
-      search.contactThresholdN,
-      search.maximumLinearSpeed,
-      search.maximumAngularSpeed,
-      search.maximumStepSeconds,
-      search.approachSpeed,
-      search.maximumForceN,
-      search.maximumTorqueNm,
-      search.maximumTravelMeters,
-      search.maximumTravelRadians,
-      search.maximumRunSeconds,
-      search.regionHalfUMeters,
-      search.regionHalfVMeters,
-      search.spiralRadiusMeters,
-      search.spiralPitchMeters,
-      search.spiralSpeed,
-      search.spiralTrackingGainPerSecond,
-      search.spiralTrackingToleranceMeters,
-      search.entryAdvanceMeters,
-      search.stallSeconds
-    ]) {
-      if (!SceneArtifactValidator.finite(value)
-        || value <= 0) {
-        fail("entry search needs finite positive commissioned limits and thresholds");
-      }
-    }
-    if (search.maximumAgeSeconds > 3600
-      || search.maximumRunSeconds > 3600) {
-      fail("entry-search freshness and run bounds cannot exceed one hour");
-    }
-    if (search.confirmationSamples < 1
-      || search.confirmationSamples > 1000) {
-      fail("entry search needs between one and 1000 confirming samples");
-    }
-    if (search.virtualMass == null || search.virtualMass.length != 6 || search.damping == null
-      || search.damping.length != 6) {
-      fail("entry search needs six virtual masses and dampings in its search axes");
-    }
-    else {
-      for (axis in 0...6) {
-        final mass = search.virtualMass[axis];
-        final damping = search.damping[axis];
-        if (!SceneArtifactValidator.finite(mass) || mass <= 0 || !SceneArtifactValidator.finite(damping)
-          || damping <= 0) {
-          fail('entry-search axis $axis needs positive finite virtual mass and damping');
-        }
-        else if (search.maximumStepSeconds * damping / mass
-          > 1.0) {
-          fail('entry-search timestep is unstable on axis $axis');
-        }
-      }
-    }
-    if (!(search.contactThresholdN < search.contactForceN && search.contactForceN < search.maximumForceN))
-      fail("entry search needs its contact threshold below its contact force, and that below the force bound");
-    if (search.approachSpeed > search.maximumLinearSpeed || search.spiralSpeed
-      > search.maximumLinearSpeed) {
-      fail("entry-search approach and spiral speeds must fit the linear speed bound");
-    }
-    if (search.spiralPitchMeters > search.spiralRadiusMeters
-      || search.spiralRadiusMeters + search.spiralTrackingToleranceMeters > Math.min(search.regionHalfUMeters,
-      search.regionHalfVMeters)) {
-      fail("entry-search spiral must fit inside the registered region with a pitch below its radius");
-    }
-    if (search.maximumTravelMeters < ScrewEntrySearchBounds.requiredTravelMeters(maximumApproachMeters,
-      search.entryAdvanceMeters,
-      search.regionHalfUMeters,
-      search.regionHalfVMeters,
-      search.maximumLinearSpeed * search.maximumStepSeconds)
-      || search.maximumRunSeconds < ScrewEntrySearchBounds.minimumRunSeconds(maximumApproachMeters,
-      search.entryAdvanceMeters,
-      search.approachSpeed,
-      search.spiralRadiusMeters,
-      search.spiralPitchMeters,
-      search.spiralSpeed) || search.maximumAngularSpeed * search.maximumRunSeconds > search.maximumTravelRadians
-      + 1e-12) {
-      fail("entry-search travel, rotation and run bounds cannot cover the CAD approach and one full spiral");
-    }
-  }
-
-  internal static function validateScrewEngagement(engagement:Null<SceneArtifactScrewEngagement>,
-      hasScrews:Bool,
-      fail:(String) -> Void):Void {
-    if (engagement == null) return;
-    if (engagement.mode == SceneArtifactScrewEngagementMode.ProcessModel) {
-      if (engagement.maximumAxialForceN != null || engagement.threadStiffnessNPerM
-        != null) {
-        fail("process-model screw engagement cannot declare a physical axial-force cap or thread stiffness");
-      }
-      return;
-    }
-    if (engagement.mode != SceneArtifactScrewEngagementMode.PhysicalThread) {
-      fail("screw engagement needs a supported simulation mode");
-      return;
-    }
-    if (!hasScrews) fail("physical screw engagement needs screw steps");
-    final force = engagement.maximumAxialForceN;
-    if (force == null) {
-      fail("physical screw engagement needs an explicit positive axial-force cap");
-      return;
-    }
-    final forceN:Float = force;
-    if (!SceneArtifactValidator.finite(forceN)
-      || forceN <= 0) {
-      fail("physical screw engagement needs an explicit positive axial-force cap");
-    }
-    final stiffness = engagement.threadStiffnessNPerM;
-    if (stiffness == null || !SceneArtifactValidator.finite(stiffness)
-      || stiffness <= 0) {
-      fail("physical screw engagement needs an explicit positive thread stiffness");
-    }
-  }
-
   /** Check joint via-points of mission step `index` against the mission's controller and the joint limits. */
   public static function validateJointTargets(mission:SceneArtifactMission, data:SceneArtifactData, index:Int,
       targets:Null<Array<SceneArtifactJointTarget>>):Void {
@@ -190,16 +58,6 @@ class SceneArtifactMissionValidator {
   }
 
   internal static function validateMission(mission:SceneArtifactMission, data:SceneArtifactData):Void {
-    if (mission.screwFeeders != null) {
-      materia.project.SceneScrewFeeder.SceneScrewFeeders.validate(mission.screwFeeders,
-        mission,
-        data);
-    }
-    if (mission.blowFeeds != null) {
-      materia.project.SceneBlowFeed.SceneBlowFeeds.validate(mission.blowFeeds,
-        mission,
-        data);
-    }
     function fail(detail:String):Void throw 'Scene artifact mission $detail';
     // A program works only with its own controller's tools.
     final ownedTools = data.robotTools
@@ -207,7 +65,7 @@ class SceneArtifactMissionValidator {
     SceneArtifactValidator.validatePowerUpOffsets(mission.powerUpOffsets, data.assemblyDefinition);
     SceneArtifactValidator.validatePowerUpSideOffsets(mission.powerUpSideOffsets, data.assemblyDefinition);
     if (mission.steps == null || mission.steps.length == 0) fail("has no steps");
-    SceneScrewInvocation.validate(mission.steps);
+    SceneArtifactExtensions.validate(mission.extensions, "Scene artifact mission");
     final expectedDuration = mission.expectedDurationSeconds;
     if (expectedDuration != null && (!SceneArtifactValidator.finite(expectedDuration) || expectedDuration <= 0))
       fail("expected duration must be finite positive seconds");
@@ -280,8 +138,6 @@ class SceneArtifactMissionValidator {
       return false;
     }
     final changer = mission.toolChanger;
-    var changerHasHandlingTool = false;
-    var changerHasScrewdriverTool = false;
     if (changer != null) {
       if (!exists(changer.master)) fail("tool changer names no CAD master connector");
       if (changer.lockOutput == null || changer.lockOutput == "" || !hasSignal(changer.lockOutput,
@@ -362,8 +218,6 @@ class SceneArtifactMissionValidator {
               != "screwdriver") {
               fail('tool changer tool "${tool.id}" has unsupported robot tool kind "${robotTool.kind}"');
             }
-            if (robotTool.kind == "gripper" || robotTool.kind == "suction") changerHasHandlingTool = true;
-            if (robotTool.kind == "screwdriver") changerHasScrewdriverTool = true;
             if (robotTool.contact == null) fail('tool changer tool "${tool.id}" has no robot working contact');
             else if (tool.occurrence != null
               && robotTool.contact.occurrence != tool.occurrence
@@ -395,11 +249,8 @@ class SceneArtifactMissionValidator {
     }
     var handles = false;
     var welds = false;
-    var screws = false;
     var registrations = false;
-    var screwdriverRegistrations = false;
     var activeToolId:Null<String> = changer?.initialToolId;
-    var hasToolChanges = false;
     var registrationOccurrence:Null<String> = null;
     var registrationConnector:Null<String> = null;
     var registrationToolKind:Null<String> = null;
@@ -645,20 +496,8 @@ class SceneArtifactMissionValidator {
             }
           }
         case "screw":
-          screws = true;
-          if (changer != null) {
-            final selected = changerRobotTool(activeToolId);
-            if (selected == null
-              || selected.kind != "screwdriver") {
-              fail('step $index needs the active changer tool to be a screwdriver');
-            }
-          }
-          final screw = SceneScrewInvocation.job(step.screw, mission.steps);
-          if (screw == null || flat == null) fail('step $index needs a screw definition and assembly');
-          else SceneScrewDefinition.validateScene(screw, flat, data);
-
+        // The screwdriving extension owner checks the fastening, its tool and its supplies.
         case "changeTool":
-          hasToolChanges = true;
           requiresRobotController(index);
           if (step.timeoutSeconds == null) fail('step $index needs a finite timeout for physical tool exchange');
           if (changer == null) fail('step $index changes a tool, but the mission has no commissioned changer');
@@ -711,16 +550,6 @@ class SceneArtifactMissionValidator {
               if (selectedChangerTool == null || selectedChangerTool.channel != selected.channel)
                 fail('step $index probes with a tool that is not the measured active changer identity');
             }
-            if (selected.kind == "screwdriver") {
-              screwdriverRegistrations = true;
-              final sensor = (data.robotSensors == null
-                || step.at == null) ? [] : [for (item in data.robotSensors) if (item.kind == "tool_contact"
-                && item.mount.occurrence == step.at.occurrence && item.mount.connector == step.at.connector) item];
-              if (sensor.length
-                != 1) {
-                fail('step $index needs one digital tool-contact sensor mounted at the screwdriver TCP');
-              }
-            }
           }
           final contactWork = step.contactWork;
           if (contactWork == null) fail('step $index needs contactWork registration data');
@@ -761,56 +590,9 @@ class SceneArtifactMissionValidator {
         }
       }
     }
-    var maximumApproachMeters = 0.0;
-    for (step in mission.steps) {
-      if (step.kind == "screw") {
-        final job = SceneScrewInvocation.job(step.screw, mission.steps);
-        if (job != null) maximumApproachMeters = Math.max(maximumApproachMeters, job.approach);
-      }
-    }
-    final drivers = ownedTools == null ? [] : [for (tool in ownedTools) if (tool.kind == "screwdriver") tool];
-    if (screws && (drivers.length != 1 || (handles && changer == null)
-      || welds)) {
-      fail("screwdriving needs one screwdriver and a commissioned changer to share a handling mission");
-    }
-    if (handles && screws && changer != null
-      && !hasToolChanges) {
-      fail("a mission that alternates handling and screwdriving needs an explicit changeTool step");
-    }
-    if (handles && screws && changer != null && (!changerHasHandlingTool
-      || !changerHasScrewdriverTool)) {
-      fail("combined handling and screwdriving changer must declare both tool capabilities");
-    }
-    validateScrewEntrySearch(mission.screwEntrySearch, screws, maximumApproachMeters, data, fail);
-    validateScrewEngagement(mission.screwEngagement, screws, fail);
-    if ((screws || screwdriverRegistrations) && torches
-      > 0) {
-      fail("screwdriving registration and torch work need an automatic tool change before they can share a mission");
-    }
-    if (screws && registrations && registrationToolKind
-      != "screwdriver") {
-      fail("a named screw mission needs screwdriver touch registration at its selected tool TCP");
-    }
-    if (screws && drivers.length == 1) {
-      final capacity = drivers[0].screwdriver;
-      if (capacity == null) fail("screwdriver capacity is missing");
-      else for (step in mission.steps) {
-        final screw = SceneScrewInvocation.job(step.screw, mission.steps);
-        if (screw != null && (screw.program.finalTorqueLimit > capacity.maxTorque || screw.program.runDownSpeed
-          > capacity.maxSpeed || screw.program.finalSpeed > capacity.maxSpeed || screw.program.maximumStroke
-          > capacity.strokeMm)) {
-          fail('fastening "${screw.fastening}" program exceeds the screwdriver capacity');
-        }
-      }
-    }
-
     if (handles && (welds
       || registrations)) {
       fail("picks and places and probes or welds: the robot's arm carries one tool at a time");
-    }
-    if (welds
-      && screwdriverRegistrations) {
-      fail("a mission cannot weld and probe with a screwdriver before automatic tool change is commissioned");
     }
   }
 

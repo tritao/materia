@@ -1,3 +1,4 @@
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
@@ -84,7 +85,8 @@ class CabinetProcessExecutionTests {
     check(owner.cell.timeSeconds == clock, "Stale generation must not complete renewed inspection");
     final missions = assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Missing backplate mission";
-    final job = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
+    final job = materia.process.screwdriving.SceneScrewInvocation
+      .job(ScrewdrivingArtifact.invocation(missions[0].steps[0]), missions[0].steps);
     if (job == null) throw "Missing retained fixture screw";
     final retained = owner.worldPose(job.screw);
     owner.cell.detach(job.screw);

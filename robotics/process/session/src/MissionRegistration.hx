@@ -8,6 +8,7 @@ import materia.motion.robot.ManipulatorMotion;
 import materia.process.WeldingPlanRunner;
 import materia.process.perception.ContactMeasurement;
 import materia.process.perception.ContactPoseEnvelope;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.MissionCellServices.MissionContactSelection;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
@@ -142,7 +143,7 @@ internal class MissionRegistration {
       sensorKind = materia.process.tool.WeldSensor.KIND;
       channels = {arc: tool.channel, wireSpeed: tool.torch.wireSpeedChannel, voltage: tool.torch.voltageChannel};
     } else {
-      final capability = tool.screwdriver;
+      final capability = ScrewdrivingArtifact.screwdriver(tool);
       if (capability == null) throw "Contact registration lost its screwdriver capability";
       final contacts = [for (sensor in project.robotSensors()) if (sensor.kind == "tool_contact"
         && sensor.mount.occurrence == at.occurrence && sensor.mount.connector == at.connector) sensor];
@@ -180,7 +181,7 @@ internal class MissionRegistration {
     final selectedKinematics = handling.kinematics.get(tool.channel);
     if (selectedKinematics == null) throw "Contact registration lost the selected tool's link and TCP";
     if (tool.kind == "screwdriver") {
-      final capability = tool.screwdriver;
+      final capability = ScrewdrivingArtifact.screwdriver(tool);
       if (capability == null) throw "Contact registration lost its screwdriver capability";
       arm = fastening.armAtSpindle(tool,
         capability,
@@ -191,7 +192,7 @@ internal class MissionRegistration {
     final selectedSensor = sensorId;
     final selectedKind = sensorKind;
     final selectedArm = arm;
-    final selectedScrewdriver = tool.screwdriver;
+    final selectedScrewdriver = ScrewdrivingArtifact.screwdriver(tool);
     final selectedChannels = channels;
     final selectedSafe = safeOutputs.copy();
     var contactMember:Null<String> = null;

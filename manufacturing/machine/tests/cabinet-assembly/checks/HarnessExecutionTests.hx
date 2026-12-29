@@ -1,4 +1,5 @@
 import materia.process.screwdriving.ScrewScenePlan;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.screwdriving.TighteningModel;
 import materia.process.screwdriving.TighteningProgram;
 import materia.process.screwdriving.simulation.ClockedTighteningProcess;
@@ -34,7 +35,8 @@ class HarnessExecutionTests {
     final missions = scene.missions;
     if (missions == null || missions.length == 0) throw "Missing fixture mission";
     for (step in missions[0].steps) {
-      final foundJob = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final foundJob = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps);
       if (foundJob == null) throw "Missing fixture fastening";
       final job = foundJob;
       if (!assembly.layout.product.modules.contains(job.clamped.removePrefix("work/"))) continue;

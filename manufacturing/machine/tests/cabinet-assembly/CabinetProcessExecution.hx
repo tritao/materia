@@ -1,5 +1,6 @@
 import CabinetProcessProgram.CabinetProcessSample;
 import CabinetProcessProgram.CabinetProcessValue;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 
 typedef CabinetProcessReceipt = {
   unit:String, source:String, operation:String, generation:Int, startedAt:Float, finishedAt:Float,
@@ -34,7 +35,8 @@ class CabinetProcessExecution {
     final missions = owner.assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Inspection needs its authored fastening mission";
     for (step in missions[0].steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps);
       if (job != null && job.clamped == "work/" + module && owner.cell.parent(job.screw) != job.frame)
         throw "Inspection needs every actual named screw attachment";
     }

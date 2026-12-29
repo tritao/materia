@@ -5,6 +5,7 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
+import materia.process.SuctionArtifact;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.robot.world.RobotWorld;
@@ -139,7 +140,7 @@ class BendingHandlingTests {
     check(!SimulatedToolsSessionProvider.heldIds(simulation).contains(stock.id)
       && active.objectCarrier(rootObject).rawValue == 0,
       "The grouped tool releases the same authored sheet root onto the outfeed");
-    final model:Null<materia.project.SceneArtifactSuction> = record.suction;
+    final model:Null<materia.process.SceneArtifactSuction> = SuctionArtifact.suction(record)?.model;
     if (record.sensor == null || model == null) throw "Bending handling lost its pressure model";
     var pressure:Null<Float> = null;
     final measured = robot.runtime.snapshot();

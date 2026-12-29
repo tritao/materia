@@ -73,6 +73,7 @@ dependencies = [
   "materia-machine-welding",
   "materia-material",
   "materia-motion-robot",
+  "materia-process",
   "materia-process-pressbrake",
   "materia-project",
   "materia-project-presentation",

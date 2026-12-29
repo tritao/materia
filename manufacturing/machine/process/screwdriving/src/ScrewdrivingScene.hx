@@ -9,9 +9,9 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
-import materia.project.SceneScrewDefinition;
-import materia.project.SceneScrewDefinition.SceneScrew;
-import materia.project.SceneScrewDefinition.ScrewSimulationSettings;
+import materia.process.screwdriving.SceneScrewDefinition;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.SceneScrewDefinition.ScrewSimulationSettings;
 import materia.project.ThreadRenderData;
 
 /** Presented screw supply source for `ScrewdrivingScene.fromFastening`. */

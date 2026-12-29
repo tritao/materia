@@ -17,6 +17,7 @@ import materia.process.screwdriving.ScrewPlan;
 import materia.process.screwdriving.ScrewScenePlan;
 import materia.process.screwdriving.ScrewdriverArmKinematics;
 import materia.process.screwdriving.ScrewdrivingArmMotion;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.screwdriving.ScrewdrivingRunner;
 import materia.process.screwdriving.ScrewdrivingRunner.TighteningResult;
 import materia.process.screwdriving.TighteningProgram;
@@ -29,11 +30,11 @@ import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneArtifact.SceneArtifactScrewEntrySearch;
-import materia.project.SceneArtifact.SceneArtifactScrewdriver;
-import materia.project.SceneScrewDefinition;
-import materia.project.SceneScrewDefinition.SceneScrew;
-import materia.project.SceneScrewInvocation.ScrewInvocation;
+import materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEntrySearch;
+import materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver;
+import materia.process.screwdriving.SceneScrewDefinition;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.SceneScrewInvocation.ScrewInvocation;
 import materia.robot.localization.Localization;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.model.Frame;
@@ -144,7 +145,7 @@ internal class MissionFastening {
     final tools = [for (tool in ownTools) if (tool.kind == "screwdriver") tool];
     if (tools.length != 1) throw "Screw mission needs exactly one screwdriver";
     final tool = tools[0];
-    final capacity = tool.screwdriver;
+    final capacity = ScrewdrivingArtifact.screwdriver(tool);
     final tcp = robot.toolFrames.get(tool.contact.occurrence);
     if (capacity == null || tcp == null) throw "Screw mission lost its declared tool joints or TCP";
     return ScrewdriverArmKinematics.create(robot.model,
@@ -241,7 +242,7 @@ internal class MissionFastening {
   public function screwSkill(invocation:ScrewInvocation,
       configuration:Null<materia.motion.kinematics.SixAxisConfiguration>):Skill {
     screwRun = null;
-    final job = materia.project.SceneScrewInvocation.job(invocation, mission.steps);
+    final job = materia.process.screwdriving.SceneScrewInvocation.job(invocation, mission.steps);
     if (job == null) throw "Screw invocation lost its qualified CAD job";
     final pass:FasteningPass = switch invocation {
       case Single(_), Required(_):
@@ -315,7 +316,7 @@ internal class MissionFastening {
 
   function screwEntrySearchFactory(job:SceneScrew,
       arm:Manipulator, tool:SceneArtifactRobotTool):Null<(ScrewPlan) -> Null<ScrewEntrySearch>> {
-    final profile:Null<SceneArtifactScrewEntrySearch> = mission.screwEntrySearch;
+    final profile:Null<SceneArtifactScrewEntrySearch> = ScrewdrivingArtifact.settings(mission).screwEntrySearch;
     if (profile == null) return null;
     if (project.robotSensors() == null)
       throw 'Fastening "${job.fastening}" force search has no declared robot sensors';
@@ -344,7 +345,7 @@ internal class MissionFastening {
       Quat(tcp.rotation[0], tcp.rotation[1], tcp.rotation[2], tcp.rotation[3]));
     final tcpFromSensor = ForceGuidedScrewEntry.sensorTransformAtTcp(sensorPose, tcpPose);
     // The feed slide is a spring while the arm searches; the controller measures the tip through it.
-    final capacity = tool.screwdriver;
+    final capacity = ScrewdrivingArtifact.screwdriver(tool);
     if (capacity == null) throw 'Fastening "${job.fastening}" force search lost its screwdriver capability';
     var feedJoint = -1;
     for (index in 0...robot.model.joints.length) {
@@ -365,12 +366,12 @@ internal class MissionFastening {
         || plan.fastening != job.fastening) {
         throw "Force search received a different CAD fastening plan";
       }
-      final requiredTravel = materia.project.ScrewEntrySearchBounds.requiredTravelMeters(plan.approach,
+      final requiredTravel = materia.process.screwdriving.ScrewEntrySearchBounds.requiredTravelMeters(plan.approach,
         activeProfile.entryAdvanceMeters,
         activeProfile.regionHalfUMeters,
         activeProfile.regionHalfVMeters,
         activeProfile.maximumLinearSpeed * activeProfile.maximumStepSeconds);
-      final minimumRunSeconds = materia.project.ScrewEntrySearchBounds.minimumRunSeconds(plan.approach,
+      final minimumRunSeconds = materia.process.screwdriving.ScrewEntrySearchBounds.minimumRunSeconds(plan.approach,
         activeProfile.entryAdvanceMeters,
         activeProfile.approachSpeed,
         activeProfile.spiralRadiusMeters,
@@ -474,7 +475,7 @@ internal class MissionFastening {
     var arm = screwArm;
     if (tools.length != 1 || arm == null) throw 'Fastening "${job.fastening}" has no configured screwdriver arm';
     final tool = tools[0];
-    final capacity = tool.screwdriver;
+    final capacity = ScrewdrivingArtifact.screwdriver(tool);
     final sensor = tool.sensor;
     if (capacity == null || sensor == null) throw 'Fastening "${job.fastening}" lost its screwdriver capability';
     final driver = mountedDriver(tool, 'Fastening "${job.fastening}" has no unique mounted screwdriver observer');
@@ -504,9 +505,10 @@ internal class MissionFastening {
     };
     final qualifiedSlot = slot == 0 ? job.slot : slot;
     final screwJoint = ScrewScenePlan.joint(job, capacity.springRate);
-    final threadEngagement = mission.screwEngagement;
+    final threadEngagement = ScrewdrivingArtifact.settings(mission).screwEngagement;
     final physicalThread = threadEngagement != null
-      && threadEngagement.mode == materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread;
+      && threadEngagement.mode
+      == materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEngagementMode.PhysicalThread;
     final finalContact = driver.configure(qualifiedSlot, {program: TighteningProgram(job.program,
       stopAtSeat), joint: screwJoint, screw: screw.freeBody(), hand: job.hand, fixture: work,
       retightening: retightening, clamped: clampedBody, physicalThread: physicalThread, threadLeadMm: job.leadMm,

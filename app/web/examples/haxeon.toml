@@ -1,6 +1,16 @@
 entry = "WebExampleExport"
 sourceRoots = ["."]
-dependencies = ["app-headless", "app-persistence", "materia-cad-sheetmetal-ir", "materia-machine-catalog", "materia-project", "materia-project-scene", "materia-toolpath"]
+dependencies = [
+  "app-headless",
+  "app-persistence",
+  "materia-cad-sheetmetal-ir",
+  "materia-machine-catalog",
+  "materia-process",
+  "materia-process-screwdriving",
+  "materia-project",
+  "materia-project-scene",
+  "materia-toolpath",
+]
 
 [package]
 name = "materia-web-examples"

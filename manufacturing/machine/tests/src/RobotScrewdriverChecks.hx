@@ -8,6 +8,7 @@ import materia.machine.testing.ScrewdrivingOnePreviewFixture;
 import materia.machine.testing.ScrewdrivingPreviewFixture;
 import materia.machine.testing.ThreadDrawingPreviewFixture;
 import materia.machine.testing.ThreadPreviewFixture;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact;
 
 /** CAD, access, thread, and drawing checks migrated from the retired robot-screwdriver example. */
@@ -36,7 +37,7 @@ class RobotScrewdriverChecks {
       throw "Touch-registration project lost its CAD references, typed sensor or four named fastenings";
     }
     final forceSearch = SceneArtifact.decode(ScrewdrivingAssemblyPreviewFixture.forceSearch());
-    if (forceSearch.missions == null || forceSearch.missions[0].screwEntrySearch == null
+    if (forceSearch.missions == null || ScrewdrivingArtifact.settings(forceSearch.missions[0]).screwEntrySearch == null
       || forceSearch.robotSensors == null || [for (sensor in forceSearch.robotSensors) if (sensor.id
       == "arm/tool/force-torque" && sensor.kind == "force_torque") sensor].length
       != 1) {
@@ -49,11 +50,11 @@ class RobotScrewdriverChecks {
     final design = ScrewdrivingAssemblyPreviewFixture.design();
     final robotTools = design.scene.robotTools;
     if (robotTools == null) throw "Access test lost its robot tools";
-    final tools = [for (tool in robotTools) if (tool.screwdriver != null) tool];
+    final tools = [for (tool in robotTools) if (ScrewdrivingArtifact.screwdriver(tool) != null) tool];
     if (tools.length != 1) throw "Access test lost its screwdriver";
     final tool = tools[0];
     final state = design.state;
-    final capacity = tool.screwdriver;
+    final capacity = ScrewdrivingArtifact.screwdriver(tool);
     if (capacity == null) throw "Access test lost its feed capability";
     final feedJoint = capacity.feedJoint;
     final fastening = design.found.require()[0];
@@ -77,7 +78,7 @@ class RobotScrewdriverChecks {
       final origPickup = replacement.pickup;
       final badPickup:AssemblyFrame = AssemblyFrame(x + 10, origPickup.y,
         origPickup.z, origPickup.qx, origPickup.qy, origPickup.qz, origPickup.qw);
-      final badJob:materia.project.SceneScrewDefinition.SceneScrew = {
+      final badJob:materia.process.screwdriving.SceneScrewDefinition.SceneScrew = {
         fastening: selected.fastening,
         screw: selected.screw,
         frame: selected.frame,

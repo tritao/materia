@@ -6,6 +6,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.motion.kinematics.SixAxisConfiguration;
 import materia.motion.robot.HandlingPlanRunner;
 import materia.motion.robot.PlanningLimits;
+import materia.process.SuctionArtifact;
 import materia.project.SceneArtifact.SceneArtifactGrasp;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactPlace;
@@ -310,14 +311,14 @@ class MissionHandling {
   }
 
   static function suctionPickupDepth(tool:SceneArtifactRobotTool):Float {
-    final model = tool.suction;
+    final model = SuctionArtifact.suction(tool)?.model;
     if (model == null) throw 'Suction tool "${tool.channel}" has no pickup penetration assumption';
     return model.pickupPressDepthMetres;
   }
 
   public static function graspThreshold(tool:SceneArtifactRobotTool):Float {
     if (tool.kind == "gripper") return 0.5;
-    final model = tool.suction;
+    final model = SuctionArtifact.suction(tool)?.model;
     if (model == null) throw 'Suction tool "${tool.channel}" has no grasp pressure assumption';
     return model.graspThresholdKpa;
   }

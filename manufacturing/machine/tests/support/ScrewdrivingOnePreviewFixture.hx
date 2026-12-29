@@ -5,6 +5,7 @@ import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.process.screwdriving.ScrewdrivingScene;
 import materia.machine.robot.RobotScene;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import std.bytes.Bytes;
@@ -161,12 +162,18 @@ class ScrewdrivingOnePreviewFixture {
     final primaryMission:materia.project.SceneArtifact.SceneArtifactMission = controllerId == null ? {
       steps: [{
         kind: "screw",
-        screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)
+        extensions: [
+          ScrewdrivingArtifact.screwExtension(materia.process
+            .screwdriving.SceneScrewInvocation.ScrewInvocation.Single(job))
+        ]
       }]
     } : {
       steps: [{
         kind: "screw",
-        screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)
+        extensions: [
+          ScrewdrivingArtifact.screwExtension(materia.process
+            .screwdriving.SceneScrewInvocation.ScrewInvocation.Single(job))
+        ]
       }],
       controllerId: controllerId
     };
@@ -199,7 +206,7 @@ class ScrewdrivingOnePreviewFixture {
   public static function check():Void {
     final restored = SceneArtifact.decode(ScrewdrivingOnePreviewFixture.one());
     if (restored.missions == null
-      || restored.missions[0].steps[0].screw == null) {
+      || ScrewdrivingArtifact.invocation(restored.missions[0].steps[0]) == null) {
       throw "Drive-one scene lost its fastening";
     }
     println("Screwdriving one-screw CAD mission passed");

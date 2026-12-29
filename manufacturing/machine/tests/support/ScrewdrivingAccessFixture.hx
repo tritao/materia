@@ -7,8 +7,9 @@ import materia.machine.assembly.PosedParts;
 import materia.machine.process.screwdriving.ScrewdrivingMission.ScrewAccess;
 import materia.machine.screwdriving.Fastening;
 import materia.machine.standard.ScrewFastener;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneScrewDefinition.SceneScrew;
 
 private typedef AccessPose = {
   var label:String;
@@ -40,7 +41,7 @@ class ScrewdrivingAccessFixture implements ScrewAccess {
       final parts:PosedParts,
       final metres:Float,
       tool:SceneArtifactRobotTool) {
-    final capacity = tool.screwdriver;
+    final capacity = ScrewdrivingArtifact.screwdriver(tool);
     if (capacity == null) throw "Access needs a declared screwdriver capability";
     feed = capacity.feedJoint;
     tcpMember = tool.contact.occurrence;

@@ -1,3 +1,5 @@
+import materia.process.screwdriving.ScrewdrivingArtifact;
+
 /** Exercise a later module's missing fastener against the complete prepared
  * twelve-job scene; preceding accepted attachments must survive the refusal.
  */
@@ -12,7 +14,7 @@ class BackplateFasteningFaultTests {
     if (missions == null || missions.length == 0) throw "Missing backplate mission";
     final steps = missions[0].steps;
     final jobs = [for (step in steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step), steps);
       if (job == null) throw "Backplate lost a declared fastener";
       job;
     }];

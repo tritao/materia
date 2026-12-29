@@ -1,7 +1,7 @@
 package materia.process.screwdriving;
 
-import materia.project.SceneScrewDefinition;
-import materia.project.SceneScrewDefinition.TighteningSettings;
+import materia.process.screwdriving.SceneScrewDefinition;
+import materia.process.screwdriving.SceneScrewDefinition.TighteningSettings;
 
 /** A qualified program. A torque table alone cannot supply its angle or stroke windows. */
 class TighteningProgram {

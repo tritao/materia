@@ -218,7 +218,6 @@ class WeldingRecipe {
         legSize: leg * 0.001,
         passes: [for (pass in schedule) savedPass(pass)]
       },
-      screw: step.screw,
       joints: step.joints,
       contactWork: step.contactWork,
       signal: step.signal,

@@ -1,13 +1,14 @@
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
 import materia.process.screwdriving.ScrewPlan;
 import materia.process.screwdriving.ScrewScenePlan;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.screwdriving.ScrewdrivingMotion;
 import materia.process.screwdriving.ScrewdrivingRunner;
 import materia.process.screwdriving.TighteningModel.TighteningInput;
 import materia.process.screwdriving.simulation.KinematicScrewdrivingMotion;
 import materia.process.screwdriving.simulation.PlanningScrewdriver;
 import materia.project.SceneArtifact;
-import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.spatial.Transform3;
 
 typedef CabinetCompletedFastening = {
@@ -84,7 +85,7 @@ class CabinetControllerSequence implements std.Disposable {
   var motion:Null<CabinetControllerMotion>;
   var plan:ScrewPlan;
   final process:PlanningScrewdriver;
-  final rated:SceneArtifact.SceneArtifactScrewdriver;
+  final rated:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver;
   var runner:Null<ScrewdrivingRunner>;
   final onCompleted:Null<(CabinetCompletedFastening) -> Void>;
   final jobs:Map<String, SceneScrew> = [];
@@ -101,7 +102,8 @@ class CabinetControllerSequence implements std.Disposable {
     if (missions == null || missions.length == 0) throw "Cabinet fastening needs its authored mission";
     final all:Array<String> = [];
     for (step in missions[0].steps) {
-      final selected = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final selected = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps);
       if (selected == null || jobs.exists(selected.screw)) throw "Cabinet fastening needs distinct actual screw jobs";
       jobs.set(selected.screw, selected);
       all.push(selected.screw);
@@ -127,7 +129,7 @@ class CabinetControllerSequence implements std.Disposable {
     flangeTtcp = flange.inverse().compose(exchange.toolFrame());
     final tools = scene.robotTools;
     if (tools == null || tools.length == 0) throw "Cabinet fastening needs its robot tool";
-    final screwdriver = tools[0].screwdriver;
+    final screwdriver = ScrewdrivingArtifact.screwdriver(tools[0]);
     if (screwdriver == null) throw "Cabinet fastening needs its screwdriver capacity";
     rated = screwdriver;
     job = initialSelected[0];

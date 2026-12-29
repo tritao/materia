@@ -3,6 +3,7 @@ import materia.machine.process.assembly.AssemblyRecipe;
 import materia.machine.process.assembly.AssemblyRecipe.AssemblyRun;
 import materia.machine.process.assembly.PlanningFasteningEvidence;
 import materia.machine.process.assembly.PlanningFasteningEvidence.PlanningFasteningReceipt;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 
 /** Recipe bookkeeping from the executed planning scene and shared driver.
  * Prepared fixture/supports and seated controller are explicit reference inputs.
@@ -18,7 +19,8 @@ class CabinetRecipeExecution {
     final recipe = product.recipe();
     final seen:Map<String, Bool> = [];
     for (step in missions[0].steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps);
       if (job == null) throw "Planning recipe needs actual screw jobs";
       final screw = productId(job.screw);
       final member = productId(job.frame);
@@ -51,7 +53,7 @@ class CabinetRecipeExecution {
         planningFastening: {
           fastening: job.fastening,
           member: member,
-          program: materia.project.SceneScrewDefinition.copyProgram(job.program),
+          program: materia.process.screwdriving.SceneScrewDefinition.copyProgram(job.program),
           maximumSeconds: 120
         }
       };
@@ -78,7 +80,7 @@ class CabinetRecipeExecution {
     if ([for (op in run.ready()) if (op.id == operation) op].length != 1)
       throw 'Cabinet recipe operation $operation is not ready';
   }
-  public function requireJob(job:materia.project.SceneScrewDefinition.SceneScrew, generation:Int):Void {
+  public function requireJob(job:materia.process.screwdriving.SceneScrewDefinition.SceneScrew, generation:Int):Void {
     final module = productId(job.clamped);
     final screw = productId(job.screw);
     requireReady('fasten-$module');

@@ -19,6 +19,7 @@ import materia.machine.testing.ScrewdrivingCellFixture;
 import materia.machine.testing.ScrewdrivingPreviewFixture;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
@@ -345,33 +346,14 @@ class PickPlaceFastenSceneFixture {
     final steps = fastening.steps;
     for (i in 0...steps.length) {
       final step = steps[i];
-      if (step.screw != null) {
-        switch step.screw {
+      final invocation = ScrewdrivingArtifact.invocation(step);
+      if (invocation != null) {
+        switch invocation {
           case Single(job):
-            steps[i] = {
-              kind: step.kind,
-              configuration: step.configuration,
-              pose: step.pose,
-              at: step.at,
-              yaw: step.yaw,
-              toolYaw: step.toolYaw,
-              grasp: step.grasp,
-              weld: step.weld,
-              screw: materia.project.SceneScrewInvocation.ScrewInvocation.Required(job),
-              joints: step.joints,
-              contactWork: step.contactWork,
-              signal: step.signal,
-              waitFor: step.waitFor,
-              poses: step.poses,
-              timeoutSeconds: step.timeoutSeconds,
-              approachDistance: step.approachDistance,
-              tool: step.tool,
-              targetToolId: step.targetToolId,
-              look: step.look,
-              toolRotation: step.toolRotation,
-              approachAxis: step.approachAxis,
-              extensions: step.extensions
-            };
+            step.extensions = [
+              ScrewdrivingArtifact.screwExtension(materia.process
+                .screwdriving.SceneScrewInvocation.ScrewInvocation.Required(job))
+            ];
           case Snug(_, _), Final(_), Required(_):
             throw "Assembly cycle expects independently qualified single-pass fastenings";
         }
@@ -392,16 +374,21 @@ class PickPlaceFastenSceneFixture {
     steps.push({kind: "waitFor",
       waitFor: {name: PickPlaceFastenCellFixture.PART_READY, value: false, timeout: 180}});
     steps.push({kind: "signal", signal: {name: PickPlaceFastenCellFixture.FASTENED, value: false}});
+    final supplies = ScrewdrivingArtifact.settings(fastening);
     missions[0] = {
-      screwFeeders: fastening.screwFeeders,
-      blowFeeds: fastening.blowFeeds,
-      screwEngagement: {
-        mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
-        maximumAxialForceN: 200,
-        threadStiffnessNPerM: 1.0e7
-      },
+      extensions: [
+        ScrewdrivingArtifact.missionExtension({
+          screwFeeders: supplies.screwFeeders,
+          blowFeeds: supplies.blowFeeds,
+          screwEngagement: {
+            mode: materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewEngagementMode.PhysicalThread,
+            maximumAxialForceN: 200,
+            threadStiffnessNPerM: 1.0e7
+          },
+          screwEntrySearch: supplies.screwEntrySearch
+        })
+      ],
       toolChanger: fastening.toolChanger,
-      screwEntrySearch: fastening.screwEntrySearch,
       steps: steps,
       loop: fastening.loop,
       powerUpOffsets: fastening.powerUpOffsets,

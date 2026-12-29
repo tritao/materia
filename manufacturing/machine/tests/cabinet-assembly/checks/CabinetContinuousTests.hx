@@ -1,3 +1,4 @@
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -132,7 +133,8 @@ class CabinetContinuousTests {
       final missions = assets.scene.missions;
       if (missions == null || missions.length == 0) throw "Continuous cabinet lost its mission";
       for (step in missions[0].steps) {
-        final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+        final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+          missions[0].steps);
         if (job == null) throw "Continuous cabinet lost a bound job";
         final socket =
           owner.worldPose(job.screw).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.socket));

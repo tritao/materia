@@ -1,3 +1,5 @@
+import materia.process.screwdriving.ScrewdrivingArtifact;
+
 /** Full closure input, executing controller screws in two phases while later
  * modules/panels remain unseated. Uses the actual shared pickup/entry/process
  * runner. The optional observed relocation isolates canonical fixture following;
@@ -23,7 +25,8 @@ class FasteningPhaseTests {
       owner.approachFastening();
       final missions = assets.scene.missions;
       if (missions == null || missions.length == 0) throw "Fixture lost its mission";
-      final jobs = [for (step in missions[0].steps) materia.project.SceneScrewInvocation.job(step.screw,
+      final jobs = [for (step in missions[0].steps)
+        materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
         missions[0].steps)];
       final controller = [for (job in jobs) if (job != null && job.clamped == "work/controller") job];
       final cover = [for (job in jobs) if (job != null && job.clamped == "work/cover") job];

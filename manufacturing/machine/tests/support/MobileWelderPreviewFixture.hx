@@ -42,7 +42,6 @@ class MobileWelderPreviewFixture {
               legSize: weld.legSize,
               passes: weld.passes
             },
-            screw: step.screw,
             joints: step.joints,
             contactWork: step.contactWork,
             signal: step.signal,

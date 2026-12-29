@@ -36,9 +36,9 @@ class ScrewRetighteningTests {
     axialErrorMm: axialErrorMm ?? s.axialErrorMm,
     axisAngle: s.axisAngle,
     damagedLeadIn: damagedLeadIn ?? s.damagedLeadIn);
-  static function withSettings(s:materia.project.SceneScrewDefinition.TighteningSettings,
+  static function withSettings(s:materia.process.screwdriving.SceneScrewDefinition.TighteningSettings,
       ?targetTorque:Float, ?minimumAngle:Float, ?maximumAngle:Float,
-      ?maximumRunDownAngle:Float):materia.project.SceneScrewDefinition.TighteningSettings return {
+      ?maximumRunDownAngle:Float):materia.process.screwdriving.SceneScrewDefinition.TighteningSettings return {
         runDownSpeed: s.runDownSpeed,
         finalSpeed: s.finalSpeed,
         targetTorque: targetTorque ?? s.targetTorque,

@@ -21,7 +21,6 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyJointStop;
 import materia.project.CabinetKind;
 import materia.project.SceneArtifact;
-import materia.project.SceneArtifactSuction.SuctionModels;
 import std.bytes.Bytes;
 
 /** Missions of robots and mobile bases, and the controllers that run them. */
@@ -202,28 +201,17 @@ class SceneMissionTests {
           waitFor: s.waitFor,
           signal: s.signal,
           weld: s.weld,
-          screw: s.screw,
           contactWork: s.contactWork,
           targetToolId: s.targetToolId,
           timeoutSeconds: s.timeoutSeconds
         };
-    function withSuctionTool(t:SceneArtifactRobotTool, ?connector:String,
-        ?s:materia.project.SceneArtifactSuction):SceneArtifactRobotTool return {
-          kind: t.kind,
-          members: t.members,
-          suction: s ?? t.suction,
-          contact: {occurrence: t.contact.occurrence, connector: connector ?? t.contact.connector},
-          suctionContacts: t.suctionContacts,
-          channel: t.channel,
-          sensor: t.sensor
-        };
-    function withSuction(s:materia.project.SceneArtifactSuction, ?sealedVacuumKpa:Float,
-        ?graspThresholdKpa:Float,
-        ?pickupPressDepthMetres:Float):materia.project.SceneArtifactSuction return {
-          sealedVacuumKpa: sealedVacuumKpa ?? s.sealedVacuumKpa,
-          graspThresholdKpa: graspThresholdKpa ?? s.graspThresholdKpa,
-          pickupPressDepthMetres: pickupPressDepthMetres ?? s.pickupPressDepthMetres
-        };
+    function withSuctionTool(t:SceneArtifactRobotTool, ?connector:String):SceneArtifactRobotTool return {
+      kind: t.kind,
+      members: t.members,
+      contact: {occurrence: t.contact.occurrence, connector: connector ?? t.contact.connector},
+      channel: t.channel,
+      sensor: t.sensor
+    };
     final energyBase = withBase(base, null, null, null, false, null, false, null, energy);
     final energyData = withData(data, {mobileBase: energyBase});
     final energyRestored = SceneArtifact.decode(SceneArtifact.encode(energyData)).mobileBase;
@@ -365,9 +353,7 @@ class SceneMissionTests {
     final baseSuctionTool:materia.project.SceneArtifact.SceneArtifactRobotTool = {
       kind: "suction",
       members: ["chassis"],
-      suction: SuctionModels.standard(),
       contact: {occurrence: "chassis", connector: "pin"},
-      suctionContacts: [{occurrence: "chassis", connector: "pin"}],
       channel: "tool/cup.enable",
       sensor: "tool/sensor.pressureSignal"
     };
@@ -383,28 +369,20 @@ class SceneMissionTests {
       && picking.steps[2].toolYaw == Math.PI / 2 && tools.length == 1 && tools[0].channel == "tool/cup.enable"
       && tools[0].contact.connector == "pin" && tools[0].sensor == "tool/sensor.pressureSignal",
       "picking mission and tool round trip");
-    final baseSuction = baseSuctionTool.suction;
-    if (baseSuction == null) throw "suction fixture lost its ideal pressure model";
-    final model = withSuction(baseSuction, 60.0, null, 0.0);
-    final orientedTool = withSuctionTool(baseSuctionTool, null, model);
     final orientedStep = withStep(pickStep, null, null, true, null, true, [1.0, 0.0, 0.0, 0.0], false,
       [0.0, 0.0, -1.0]);
     final orientedData = withData(pickData, {
       missions: [{loop: true, steps: [mission.steps[0], mission.steps[1], orientedStep]}],
-      robotTools: [orientedTool]
+      robotTools: [baseSuctionTool]
     });
     final oriented = SceneArtifact.decode(SceneArtifact.encode(orientedData));
     final orientedMissions = oriented.missions;
     final orientedTools = oriented.robotTools;
-    if (orientedMissions == null || orientedTools == null || orientedTools[0].suction == null)
-      throw "oriented handling round trip lost its model";
+    if (orientedMissions == null || orientedTools == null) throw "oriented handling round trip lost its tool";
     final orientedRot = orientedMissions[0].steps[2].toolRotation;
     final orientedAxis = orientedMissions[0].steps[2].approachAxis;
-    final orientedSuction = orientedTools[0].suction;
-    check(orientedRot != null && orientedRot[0] == 1.0 && orientedAxis != null && orientedAxis[2] == -1.0
-      && orientedSuction != null && orientedSuction.sealedVacuumKpa == 60.0
-      && orientedSuction.pickupPressDepthMetres == 0.0,
-      "oriented handling retains its explicit seal model and approach");
+    check(orientedRot != null && orientedRot[0] == 1.0 && orientedAxis != null && orientedAxis[2] == -1.0,
+      "oriented handling retains its explicit approach");
     rejects(() -> SceneArtifact.encode(withData(orientedData, {missions: [{
       loop: true,
       steps: [mission.steps[0], mission.steps[1], withStep(orientedStep, null, null, false,
@@ -428,18 +406,10 @@ class SceneMissionTests {
           null, false, null, false, [0.0, 0.0, 0.0])
       ]
     }]})), "handling approach must be unit length");
-    rejects(() -> SceneArtifact.encode(withData(orientedData,
-      {robotTools: [withSuctionTool(orientedTool, null, withSuction(model, null, 60.0))]})),
-      "grasp threshold must be below sealed pressure");
-    rejects(() -> SceneArtifact.encode(withData(orientedData,
-      {robotTools: [withSuctionTool(orientedTool, null, withSuction(model, null, null, -0.001))]})),
-      "pickup penetration cannot be negative");
     final secondCup:SceneArtifactRobotTool = {
       kind: "suction",
       members: ["mast"],
-      suction: SuctionModels.standard(),
       contact: {occurrence: "mast", connector: "pin"},
-      suctionContacts: [{occurrence: "mast", connector: "pin"}],
       channel: "tool/cup2.enable"
     };
     final selectedData = withData(pickData, {
@@ -490,9 +460,7 @@ class SceneMissionTests {
       {
         kind: "suction",
         members: ["mast"],
-        suction: SuctionModels.standard(),
         contact: {occurrence: "mast", connector: "pin"},
-        suctionContacts: [{occurrence: "mast", connector: "pin"}],
         channel: "tool/cup.enable"
       }
     ]})), "two tools on one channel");
@@ -752,17 +720,13 @@ class SceneMissionTests {
       {
         kind: "suction",
         members: ["toolA"],
-        suction: SuctionModels.standard(),
         contact: {occurrence: "toolA", connector: "pin"},
-        suctionContacts: [{occurrence: "toolA", connector: "pin"}],
         channel: "grip-a"
       },
       {
         kind: "suction",
         members: ["toolB"],
-        suction: SuctionModels.standard(),
         contact: {occurrence: "toolB", connector: "pin"},
-        suctionContacts: [{occurrence: "toolB", connector: "pin"}],
         channel: "grip-b"
       }
     ];
@@ -827,9 +791,7 @@ class SceneMissionTests {
       kind: programTools[1].kind,
       controller: "handler",
       members: programTools[1].members,
-      suction: programTools[1].suction,
       contact: programTools[1].contact,
-      suctionContacts: programTools[1].suctionContacts,
       channel: programTools[1].channel
     };
     rejects(() -> SceneArtifact.encode(withData(pairData, {robotTools: [programTools[0], badToolB]})),
@@ -837,9 +799,7 @@ class SceneMissionTests {
     final bareTools:Array<SceneArtifactRobotTool> = [for (t in programTools) {
       kind: t.kind,
       members: t.members,
-      suction: t.suction,
       contact: t.contact,
-      suctionContacts: t.suctionContacts,
       channel: t.channel
     }];
     rejects(() -> SceneArtifact.encode(withData(pairData, {
@@ -893,18 +853,14 @@ class SceneMissionTests {
           kind: "suction",
           controller: "robotController",
           members: ["toolA"],
-          suction: SuctionModels.standard(),
           contact: {occurrence: "toolA", connector: "pin"},
-          suctionContacts: [{occurrence: "toolA", connector: "pin"}],
           channel: "grip-a"
         },
         {
           kind: "suction",
           controller: "robotController",
           members: ["toolB"],
-          suction: SuctionModels.standard(),
           contact: {occurrence: "toolB", connector: "pin"},
-          suctionContacts: [{occurrence: "toolB", connector: "pin"}],
           channel: "grip-b"
         }
       ],
@@ -997,9 +953,7 @@ class SceneMissionTests {
         kind: tools[1].kind,
         controller: tools[1].controller,
         members: tools[1].members.concat(["toolB/tip"]),
-        suction: tools[1].suction,
         contact: {occurrence: "toolB/tip", connector: "pin"},
-        suctionContacts: tools[1].suctionContacts,
         channel: tools[1].channel
       }
     ];

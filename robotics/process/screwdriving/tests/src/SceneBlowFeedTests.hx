@@ -1,8 +1,9 @@
 import materia.assembly.AssemblyFrames;
-import materia.project.SceneBlowFeed;
-import materia.project.SceneBlowFeed.SceneBlowFeeds;
-import materia.project.SceneScrewDefinition;
-import materia.project.SceneScrewInvocation.ScrewInvocation;
+import materia.process.screwdriving.SceneBlowFeed;
+import materia.process.screwdriving.SceneBlowFeed.SceneBlowFeeds;
+import materia.process.screwdriving.SceneScrewDefinition;
+import materia.process.screwdriving.SceneScrewInvocation.ScrewInvocation;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 
 /** Explicit acquisition modes and one receiver packet survive the current wire format. */
 class SceneBlowFeedTests {
@@ -17,7 +18,7 @@ class SceneBlowFeedTests {
     check(failed, label);
   }
   static function withJob(j:SceneScrewDefinition.SceneScrew,
-      ?delivery:materia.project.SceneScrewDefinition.ScrewDeliveryMode,
+      ?delivery:materia.process.screwdriving.SceneScrewDefinition.ScrewDeliveryMode,
       ?pickup:materia.assembly.AssemblyRecord.AssemblyFrame,
       clearPresenter:Bool = false):SceneScrewDefinition.SceneScrew return {
         fastening: j.fastening,
@@ -111,8 +112,8 @@ class SceneBlowFeedTests {
       sensors: [{id: "nose/present", kind: "presence", occurrence: "nose", connector: "receipt", range: 10}]
     };
     final mission:materia.project.SceneArtifact.SceneArtifactMission = {
-      steps: [{kind: "screw", screw: Single(job)}],
-      blowFeeds: [path]
+      steps: [{kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Single(job))]}],
+      extensions: [ScrewdrivingArtifact.missionExtension({blowFeeds: [path]})]
     };
     final scene:materia.project.SceneArtifact.SceneArtifactData = {
       metresPerUnit: 0.001,
@@ -124,10 +125,11 @@ class SceneBlowFeedTests {
     check(true, "Named tube/receiver, actual sensor and owned inventory qualify");
     final source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
     final decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(source);
-    final paths = decoded.blowFeeds;
+    final paths = ScrewdrivingArtifact.settings(decoded).blowFeeds;
     check(paths != null && paths.length == 1 && paths[0].inventory[0] == "screw1" && paths[0].airPulse == 0.2,
       "Mission wire retains inventory and air timing");
-    final again = materia.project.SceneScrewInvocation.job(decoded.steps[0].screw, decoded.steps);
+    final again = materia.process.screwdriving.SceneScrewInvocation
+      .job(ScrewdrivingArtifact.invocation(decoded.steps[0]), decoded.steps);
     check(again != null && again.presenter == null && again.pickup == null,
       "Saved blow delivery never grows presenter fields");
     rejects(() -> SceneBlowFeeds.validate([], mission, scene), "Blow job cannot lose its delivery path");

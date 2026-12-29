@@ -1,6 +1,6 @@
 package materia.project.artifact;
 
-import materia.project.SceneArtifactSuction;
+import materia.project.SceneArtifactExtension;
 import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
 
 @:wire typedef SceneArtifactRobotSensor = {
@@ -63,7 +63,8 @@ import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
  * A `torch` tool is a MIG/MAG welding torch: `contact` is the connector at its wire tip (the tool point),
  * `channel` is the digital channel that lights its arc, `sensor` is its `tool_weld` sensor, and `torch`
  * describes the welder behind it. A `screwdriver` carries its bit, capacities and named tool joints;
- * its process sensor and tightening observer are supplied by the driving process. Tool data requires
+ * its process sensor and tightening observer are supplied by the driving process. Screwdriver and
+ * suction data ride in `extensions`, encoded and checked by the packages that own them. Tool data requires
  * the current scene schema; older versions are rejected.
  */
 @:wire typedef SceneArtifactRobotTool = {
@@ -80,31 +81,8 @@ import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
   @:id(6) @:optional var sensor:String;
   @:id(7) @:optional var gripper:SceneArtifactGripper;
   @:id(8) @:optional var torch:SceneArtifactTorch;
-  @:id(9) @:optional var screwdriver:SceneArtifactScrewdriver;
-  @:id(10) @:optional var suction:SceneArtifactSuction;
-  @:id(11) @:optional var suctionContacts:Array<SceneArtifactPlace>;
-}
-
-/** Nominal bit identity, portable without a dependency on MachineKit. */
-@:wire typedef SceneArtifactScrewdriverBit = {
-  @:id(1) var kind:String;
-  @:id(2) var size:String;
-}
-/** Tool capacity in Nm and rad/s, travel in mm, spring rate in N/mm. Joint names identify real tool motion. */
-@:wire typedef SceneArtifactScrewdriver = {
-  @:id(1) var bit:SceneArtifactScrewdriverBit;
-  /** Exact CAD occurrence of the replaceable bit, derived from the mounted spindle assembly. */
-  @:id(2) var bitMember:String;
-  @:id(3) var directionChannel:String;
-  @:id(4) var programChannel:String;
-  @:id(5) var vacuumChannel:String;
-  @:id(6) var feedJoint:String;
-  @:id(7) var spindleJoint:String;
-  @:id(8) var strokeEncoder:String;
-  @:id(9) var maxTorque:Float;
-  @:id(10) var maxSpeed:Float;
-  @:id(11) var strokeMm:Float;
-  @:id(12) var springRate:Float;
+  /** Process data for this tool owned by a vertical package, such as a screwdriver or a suction head. */
+  @:id(12) @:optional var extensions:Array<SceneArtifactExtension>;
 }
 
 /** Assumed physical limits used to choose and orient a grasp from the blank's planar faces. */

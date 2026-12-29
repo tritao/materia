@@ -8,6 +8,7 @@ import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
 import materia.hardware.CylinderDriveSpec.CylinderControlSpec;
 import materia.process.screwdriving.ChannelScrewdriverOutputs;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.screwdriving.TighteningProgram;
 import materia.process.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
 import materia.process.session.SimulatedToolsSessionProvider;
@@ -169,7 +170,7 @@ class ToolProcessRuntimeTests {
           contact: {occurrence: "driver/bit", connector: "tip"},
           channel: "start",
           sensor: "driver-feedback",
-          screwdriver: {
+          extensions: [ScrewdrivingArtifact.screwdriverExtension({
             bit: {kind: "hex", size: "4"},
             bitMember: "driver/bit",
             directionChannel: "reverse",
@@ -182,7 +183,7 @@ class ToolProcessRuntimeTests {
             maxSpeed: 60,
             strokeMm: 20,
             springRate: 2
-          }
+          })]
         }
       ],
       missions = [{

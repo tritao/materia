@@ -10,6 +10,7 @@ import materia.motion.event.EventValue;
 import materia.motion.robot.JointMotionPolicy;
 import materia.motion.robot.MotionSystem;
 import materia.process.screwdriving.FasteningRunReport;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.screwdriving.ScrewdrivingRunner;
 import materia.process.screwdriving.ScrewdrivingRunner.TighteningResult;
 import materia.process.screwdriving.simulation.SimulatedScrewdriver;
@@ -871,8 +872,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       fastening.record(mission.steps[stepIndex]);
       final completedStep = mission.steps[stepIndex];
       if (completedStep.kind == "weld" && welding != null) welding.releaseLaser();
-      if (completedStep.kind == "screw" && completedStep.screw != null) {
-        switch completedStep.screw {
+      final completedScrew = completedStep.kind == "screw" ? ScrewdrivingArtifact.invocation(completedStep) : null;
+      if (completedScrew != null) {
+        switch completedScrew {
           case Required(job):
             if (!fastening.accepted()) {
               failMission('Required fastening "${job.fastening}" failed after its qualified recovery attempts',
@@ -966,7 +968,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
           for (pass in activeWeld.passes)() -> welder.pass(activeWeld, pass, configurationFor(step))
         ], [for (pass in activeWeld.passes) pass.interpassDwell]);
       case "screw":
-        final job = step.screw;
+        final job = ScrewdrivingArtifact.invocation(step);
         if (job == null) throw "Screw mission step has no fastening definition";
         return withTimeout(step, fastening.screwSkill(job, configurationFor(step)));
       case "findWork":

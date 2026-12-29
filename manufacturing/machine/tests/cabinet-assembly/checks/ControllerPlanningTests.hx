@@ -1,6 +1,7 @@
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cadbridge.CadKinematicCell;
 import materia.collision.native.NativeCollisionWorld;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
@@ -82,7 +83,8 @@ class ControllerPlanningTests {
       final missions = scene.missions;
       if (missions == null || missions.length == 0) throw "Sequence lost its mission";
       for (step in missions[0].steps) {
-        final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+        final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+          missions[0].steps);
         if (job == null) throw "Sequence lost its screw packet";
         final work = owner.worldPose(job.frame);
         final seat = work.compose(materia.process.screwdriving.ScrewScenePlan.frame(job.seat));
@@ -98,8 +100,10 @@ class ControllerPlanningTests {
     }
     final missions = scene.missions;
     if (missions == null || missions.length == 0) throw "Fault sequence lost its mission";
-    final first = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
-    final second = materia.project.SceneScrewInvocation.job(missions[0].steps[1].screw, missions[0].steps);
+    final first = materia.process.screwdriving.SceneScrewInvocation
+      .job(ScrewdrivingArtifact.invocation(missions[0].steps[0]), missions[0].steps);
+    final second = materia.process.screwdriving.SceneScrewInvocation
+      .job(ScrewdrivingArtifact.invocation(missions[0].steps[1]), missions[0].steps);
     if (first == null || second == null) throw "Fault sequence lost its real screw identities";
     final faultOwner = CabinetToolExchange(assets);
     faultOwner.run();
@@ -163,7 +167,8 @@ class ControllerPlanningTests {
     final state = materia.cad.modeling.AssemblyState(def, scene.assemblyState);
     final start = [for (i in 1...7) state.joint('arm/j$i')];
     check(planner.certify(start, start), 'Initial robot clearance: ${planner.failure}');
-    final foundJob = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
+    final foundJob = materia.process.screwdriving.SceneScrewInvocation
+      .job(ScrewdrivingArtifact.invocation(missions[0].steps[0]), missions[0].steps);
     if (foundJob == null) throw "Cabinet path test lost its actual job";
     final job = foundJob;
     final pick = job.pickup;
@@ -223,7 +228,8 @@ class ControllerPlanningTests {
     final completedPose = planner.state.worldPose(job.screw);
     final firstClock = planner.timeSeconds;
     check(planner.certify(atWork, atWork), "Updated first-screw geometry must preserve work-approach clearance");
-    final second = materia.project.SceneScrewInvocation.job(missions[0].steps[1].screw, missions[0].steps);
+    final second = materia.process.screwdriving.SceneScrewInvocation
+      .job(ScrewdrivingArtifact.invocation(missions[0].steps[1]), missions[0].steps);
     if (second == null) throw "Cabinet path lost the second actual screw";
     final pick2 = second.pickup;
     if (pick2 == null) throw "Second screw lost its pickup frame";

@@ -1,9 +1,12 @@
-package materia.project;
+package materia.process.screwdriving;
 
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.SceneScrewInvocation;
+import materia.project.JsonText;
+import materia.project.JsonWireNumbers;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactMission;
-import materia.project.SceneScrewDefinition.SceneScrew;
 import std.json.Json;
 import std.json.JsonValue;
 import std.wire.JsonWire;
@@ -43,16 +46,17 @@ class SceneBlowFeeds {
     for (i in 0...result.length) JsonWireNumbers.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
     return result;
   }
-  public static function validate(paths:Array<SceneBlowFeed>,
+  public static function validate(paths:Null<Array<SceneBlowFeed>>,
       mission:SceneArtifactMission, scene:SceneArtifactData):Void {
     if (mission == null) return;
-    final jobs = [for (step in mission.steps) if (step.kind == "screw") SceneScrewInvocation.job(step.screw,
-      mission.steps)];
+    final jobs = [for (step in mission.steps) if (step.kind == "screw")
+      SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step), mission.steps)];
     final ids:Map<String, Bool> = [];
     final bodies:Map<String, Bool> = [];
     final receivers:Map<String, Bool> = [];
-    if (mission.screwFeeders != null) {
-      for (feeder in mission.screwFeeders) {
+    final feeders = ScrewdrivingArtifact.settings(mission).screwFeeders;
+    if (feeders != null) {
+      for (feeder in feeders) {
         for (id in feeder.inventory) {
           bodies.set(id,
             true);

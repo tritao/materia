@@ -2,10 +2,9 @@ package materia.project;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
-import materia.project.SceneArtifactSuction.SuctionModels;
+import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.project.artifact.SceneArtifactToolTypes;
 import materia.project.artifact.SceneArtifactTypes;
-import materia.spatial.LengthUnit;
 
 /** Validation routines for `SceneArtifact` robot tools, sensors, and mobile bases. */
 class SceneArtifactRobotValidator {
@@ -27,7 +26,6 @@ class SceneArtifactRobotValidator {
     final flat = AssemblyDefinitionFlattener.flattenView(definition);
     final channels = Map<String, Bool>();
     final torches = Map<String, Int>();
-    final drivers = Map<String, Int>();
     function count(counts:Map<String, Int>, owner:String):Int {
       final next = (counts.exists(owner) ? counts.get(owner) : 0) + 1;
       counts.set(owner, next);
@@ -88,123 +86,9 @@ class SceneArtifactRobotValidator {
           fail('"${contact.occurrence}" is not carried by an arm of controller "${tool.controller}"');
       }
       if (tool.sensor != null && tool.sensor == "") fail("has an empty sensor name");
-      if (tool.kind != "screwdriver" && tool.screwdriver != null) fail("has screwdriver data on another tool kind");
-      if (tool.kind == "screwdriver") {
-        function driverProblem(detail:String):Void fail('"${contact.occurrence}" $detail');
-        if (count(drivers,
-          tool.controller ?? "") > 1 || tool.torch != null || tool.gripper != null
-          || tool.sensor == null) {
-          driverProblem("needs one screwdriver, a sensor and no other process description");
-        }
-        final driver = tool.screwdriver;
-        if (driver == null) {
-          driverProblem("has no screwdriver description");
-          return;
-        }
-        if (driver.bitMember == null || !memberIds.exists(driver.bitMember))
-          driverProblem('needs its exact screwdriver bit member, "${driver.bitMember}"');
-        final bitMounts = [for (joint in flat.joints) if (joint.type == "fixed"
-          && ((joint.parent == contact.occurrence && joint.child == driver.bitMember)
-          || (joint.child == contact.occurrence && joint.parent == driver.bitMember))) joint];
-        if (bitMounts.length
-          != 1) {
-          driverProblem('needs its bit member "${driver.bitMember}" fixed directly to the spindle');
-        }
-        if (driver.bit == null || (switch driver.bit.kind {
-          case "hex-socket" | "hexalobular" | "cross" | "hex-head" | "slot": false;
-          default: true;
-        }) || driver.bit.size == null || driver.bit.size == "") {
-          driverProblem("has an invalid bit drive");
-        }
-        if (driver.bit.kind != "hexalobular") {
-          final size = Float.parse(driver.bit.size.trim()).unwrapOr(Float.NaN);
-          if (!SceneArtifactValidator.finite(size) || '$size' != driver.bit.size
-            || (driver.bit.kind == "cross" ? size < 0
-            || size != Math.floor(size) : size <= 0)) {
-            driverProblem("has an invalid numeric bit size");
-          }
-        }
-        for (value in [driver.maxTorque, driver.maxSpeed, driver.strokeMm, driver.springRate]) {
-          if (!SceneArtifactValidator.finite(value)
-            || value <= 0) {
-            driverProblem("needs finite positive capacity, stroke and spring rate");
-          }
-        }
-        for (name in [driver.directionChannel, driver.programChannel, driver.vacuumChannel]) {
-          if (name == null
-            || name == "" || channels.exists(name)) {
-            driverProblem("needs distinct driver channels");
-          }
-          channels.set(name, true);
-        }
-        final feed = [for (joint in flat.joints) if (joint.id == driver.feedJoint && joint.type == "prismatic") joint];
-        final spindle = [for (joint in flat.joints) if (joint.id == driver.spindleJoint
-          && joint.type == "continuous") joint];
-        if (feed.length != 1 || spindle.length != 1 || spindle[0].child != contact.occurrence || spindle[0].parent
-          != feed[0].child) {
-          driverProblem("needs its real feed and spindle joints on the contact chain");
-        }
-        final limits = feed[0].limits;
-        final millimetresPerUnit = LengthUnit.metresPerUnit(flat.lengthUnit ?? "mm") * 1000;
-        if (limits == null || limits.lower == null || limits.upper == null
-          || Math.abs((limits.upper - limits.lower) * millimetresPerUnit - driver.strokeMm)
-          > 1e-6) {
-          driverProblem("feed limits disagree with its stated stroke");
-        }
-        final rotation = spindle[0].limits;
-        if (rotation == null || rotation.velocity == null || rotation.effort == null
-          || Math.abs(rotation.velocity - driver.maxSpeed) > 1e-6 || Math.abs(rotation.effort
-          - driver.maxTorque) > 1e-6) {
-          driverProblem("spindle limits disagree with its stated capacity");
-        }
-        if (limits.effort == null || Math.abs(limits.effort - driver.springRate * driver.strokeMm)
-          > 1e-6) {
-          driverProblem("feed effort disagrees with its spring at full stroke");
-        }
-        final encoders = flat.encoders ?? [];
-        if ([for (encoder in encoders) if (encoder.id == driver.strokeEncoder
-          && encoder.joint == driver.feedJoint) encoder].length != 1) {
-          driverProblem("needs its feed stroke encoder");
-        }
-        continue;
-      }
-      if (tool.kind == "suction") {
-        if (tool.torch != null || tool.gripper != null) fail("is a suction tool with another tool description");
-        SuctionModels.validate(tool.suction);
-        final cups = tool.suctionContacts;
-        if (cups == null || cups.length == 0) {
-          fail("needs its actual suction cup contacts");
-        }
-        else {
-          final cupIds = Map<String, Bool>();
-          for (cup in cups) {
-            if (cup == null || !memberIds.exists(cup.occurrence)) {
-              fail("has a cup outside its mounted tool");
-            }
-            else {
-              final key = cup.occurrence + "/" + cup.connector;
-              if (cupIds.exists(key)) fail("repeats a suction cup contact");
-              cupIds.set(key, true);
-              final cupOccurrence = [for (item in flat.occurrences) if (item.id == cup.occurrence) item];
-              var connected = false;
-              for (component in flat.definitions) {
-                if (component.id
-                  == cupOccurrence[0].definition) {
-                  for (connector in component.connectors) {
-                    if (connector.name
-                      == cup.connector) {
-                      connected = true;
-                    }
-                  }
-                }
-              }
-              if (!connected) fail("has a cup without its CAD contact connector");
-            }
-          }
-        }
-        continue;
-      }
-      if (tool.suction != null || tool.suctionContacts != null) fail("has suction assumptions on another tool kind");
+      SceneArtifactExtensions.validate(tool.extensions, 'Scene artifact robot tool "${contact.occurrence}"');
+      // Screwdriver and suction data belong to the packages that own their extensions.
+      if (tool.kind == "screwdriver" || tool.kind == "suction") continue;
       if (tool.kind == "gripper") {
         if (tool.torch != null) fail("is a gripper with a torch description");
         if (tool.sensor == null) fail("has no jaw-state sensor");

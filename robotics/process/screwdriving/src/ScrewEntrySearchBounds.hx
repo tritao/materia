@@ -1,4 +1,4 @@
-package materia.project;
+package materia.process.screwdriving;
 
 /** What a force-guided screw entry's travel and run bounds must cover. Lengths are metres, speeds m/s. */
 class ScrewEntrySearchBounds {

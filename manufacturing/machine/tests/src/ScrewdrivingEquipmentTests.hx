@@ -11,6 +11,7 @@ import materia.machine.screwdriving.TighteningSupplyFacet;
 import materia.machine.testing.ScrewdrivingCellFixture;
 import materia.machine.testing.ScrewdrivingChecksFixture;
 import materia.machine.testing.ScrewdrivingPreviewFixture;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact;
 
 /** Equipment identity, real joints and rejected cell designs; no tightening outcomes yet. */
@@ -99,7 +100,7 @@ class ScrewdrivingEquipmentTests {
           printing: s.printing
         };
     function withDriver(t:materia.project.SceneArtifact.SceneArtifactRobotTool,
-        d:materia.project.SceneArtifact.SceneArtifactScrewdriver,
+        d:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver,
         keepSensor:Bool = true):materia.project.SceneArtifact.SceneArtifactRobotTool return {
           kind: t.kind,
           controller: t.controller,
@@ -109,13 +110,12 @@ class ScrewdrivingEquipmentTests {
           sensor: keepSensor ? t.sensor : null,
           gripper: t.gripper,
           torch: t.torch,
-          screwdriver: d,
-          suction: t.suction,
-          suctionContacts: t.suctionContacts
+          extensions: [ScrewdrivingArtifact.screwdriverExtension(d)]
         };
-    function patchDriver(d:materia.project.SceneArtifact.SceneArtifactScrewdriver, ?bitSize:String, ?bitMember:String,
+    function patchDriver(d:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver,
+        ?bitSize:String, ?bitMember:String,
         ?directionChannel:String, ?feedJoint:String, ?strokeEncoder:String, ?maxTorque:Float, ?strokeMm:Float,
-        ?springRate:Float):materia.project.SceneArtifact.SceneArtifactScrewdriver return {
+        ?springRate:Float):materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver return {
           bit: bitSize != null ? {kind: d.bit.kind, size: bitSize} : d.bit,
           bitMember: bitMember ?? d.bitMember,
           directionChannel: directionChannel ?? d.directionChannel,
@@ -136,7 +136,7 @@ class ScrewdrivingEquipmentTests {
     final tools = restored.robotTools;
     if (tools == null || tools.length != 1) throw "Missing driver after artifact round trip";
     final tool = tools[0];
-    final data = tool.screwdriver;
+    final data = ScrewdrivingArtifact.screwdriver(tool);
     if (data == null) throw "Missing driver capability after artifact round trip";
     check(tool.kind == "screwdriver" && tool.sensor == driver.sensor
       && data.springRate == driver.springRate && data.strokeMm == driver.strokeMm && data.bit.kind == driver.bit.kind
@@ -199,7 +199,7 @@ class ScrewdrivingEquipmentTests {
     final metricCopy = SceneArtifact.decode(SceneArtifact.encode(metric));
     final metricTools = metricCopy.robotTools;
     if (metricTools == null || metricTools.length != 1) throw "Missing metre fixture tool";
-    final metricDriver = metricTools[0].screwdriver;
+    final metricDriver = ScrewdrivingArtifact.screwdriver(metricTools[0]);
     if (metricDriver == null) throw "Missing metre fixture driver";
     check(metricDriver.strokeMm == driver.strokeMm,
       "Feed limits use the assembly's length unit while the capability retains mm");
@@ -211,42 +211,44 @@ class ScrewdrivingEquipmentTests {
     final robotTools = scene.robotTools;
     if (robotTools == null) throw "Missing fixture robot tools";
     final badTool = robotTools[0];
-    final rawBad = badTool.screwdriver;
+    final rawBad = ScrewdrivingArtifact.screwdriver(badTool);
     if (rawBad == null) throw "Missing fixture driver";
-    final bad:materia.project.SceneArtifact.SceneArtifactScrewdriver = rawBad;
-    final refData:materia.project.SceneArtifact.SceneArtifactScrewdriver = data;
-    function sceneWith(d:materia.project.SceneArtifact.SceneArtifactScrewdriver, keepSensor:Bool = true)
+    final bad:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver = rawBad;
+    final refData:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver = data;
+    function sceneWith(d:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver,
+        keepSensor:Bool = true)
       return withRobotTools(scene, [withDriver(badTool, d, keepSensor)]);
     rejects(() -> {
-      SceneArtifact.encode(sceneWith(patchDriver(bad, null, "arm/tool/driver/carrier")));
+      ScrewdrivingArtifact.validate(sceneWith(patchDriver(bad, null, "arm/tool/driver/carrier")));
     }, "fixed directly to the spindle");
     rejects(() -> {
-      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, null, null, null, null, 0)));
+      ScrewdrivingArtifact.validate(sceneWith(patchDriver(bad, null, null, null, null, null, null, null, 0)));
     }, "finite positive");
     rejects(() -> {
-      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, null, null, refData.maxTorque + 1)));
+      ScrewdrivingArtifact.validate(sceneWith(patchDriver(bad, null, null, null, null, null, refData.maxTorque + 1)));
     }, "spindle limits");
     rejects(() -> {
-      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, null, null, null, null,
+      ScrewdrivingArtifact.validate(sceneWith(patchDriver(bad, null, null, null, null, null, null, null,
         refData.springRate + 1)));
     }, "feed effort");
     rejects(() -> {
-      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, null, null, null, refData.strokeMm + 1)));
+      ScrewdrivingArtifact.validate(sceneWith(patchDriver(bad, null, null, null, null, null, null,
+        refData.strokeMm + 1)));
     }, "feed limits");
     rejects(() -> {
-      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, "arm/j1")));
+      ScrewdrivingArtifact.validate(sceneWith(patchDriver(bad, null, null, null, "arm/j1")));
     }, "real feed");
     rejects(() -> {
-      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, null, "missing")));
+      ScrewdrivingArtifact.validate(sceneWith(patchDriver(bad, null, null, null, null, "missing")));
     }, "stroke encoder");
     rejects(() -> {
-      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, badTool.channel)));
+      ScrewdrivingArtifact.validate(sceneWith(patchDriver(bad, null, null, badTool.channel)));
     }, "distinct driver channels");
     rejects(() -> {
-      SceneArtifact.encode(sceneWith(patchDriver(bad, "-1")));
+      ScrewdrivingArtifact.validate(sceneWith(patchDriver(bad, "-1")));
     }, "numeric bit size");
     rejects(() -> {
-      SceneArtifact.encode(sceneWith(bad, false));
+      ScrewdrivingArtifact.validate(sceneWith(bad, false));
     }, "needs one screwdriver");
     final supply = TighteningSupplyFacet.of(cell.controller);
     check(supply != null && supply.programs.length == 4, "Controller supplies four named program slots");

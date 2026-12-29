@@ -6,7 +6,8 @@ import materia.machine.process.screwdriving.ScrewdrivingScene;
 import materia.machine.screwdriving.Fastening;
 import materia.machine.screwdriving.Fastenings.FasteningsResult;
 import materia.machine.testing.ScrewdrivingCellFixture;
-import materia.project.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 
 private class BlockedScrewAccess implements ScrewAccess {
   public var visited:Array<String> = [];
@@ -27,7 +28,8 @@ class ScrewdrivingMissionTests {
   static function jobs(mission:ScrewdrivingMission):Array<SceneScrew> {
     final result:Array<SceneScrew> = [];
     for (step in mission.steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, mission.steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        mission.steps);
       if (job == null) throw "Generated step lost its screw job";
       result.push(job);
     }
@@ -121,7 +123,7 @@ class ScrewdrivingMissionTests {
     check(wrong.steps.length == 0 && wrong.diagnostics.hasErrors(),
       "A job author cannot substitute another source fastening");
     function withRecovery(selected:SceneScrew,
-        recovery:materia.project.SceneScrewDefinition.ScrewRecovery):SceneScrew return {
+        recovery:materia.process.screwdriving.SceneScrewDefinition.ScrewRecovery):SceneScrew return {
           fastening: selected.fastening,
           screw: selected.screw,
           frame: selected.frame,
@@ -195,10 +197,10 @@ class ScrewdrivingMissionTests {
       });
     }, null, (_) -> 2);
     check(staged.require().length == 8, "A staged mission runs four snug passes then four final passes");
-    materia.project.SceneScrewInvocation.validate(staged.steps);
+    materia.process.screwdriving.SceneScrewInvocation.validate(staged.steps);
     for (index in 0...4) {
-      final first = staged.steps[index].screw;
-      final finalPass = staged.steps[index + 4].screw;
+      final first = ScrewdrivingArtifact.invocation(staged.steps[index]);
+      final finalPass = ScrewdrivingArtifact.invocation(staged.steps[index + 4]);
       if (first == null || finalPass == null) throw "Staged generator lost an invocation";
       check(switch first {
         case Snug(snugJob, slot):

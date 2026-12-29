@@ -1,5 +1,6 @@
 package materia.process.session;
 
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 
 /** Shared user-facing labels and scene targets for mission views. */
@@ -51,7 +52,7 @@ class MissionStepPresentation {
       case "stow":
         "Return arm";
       case "screw":
-        step.screw == null ? "Drive screw" : switch step.screw {
+        ScrewdrivingArtifact.invocation(step) == null ? "Drive screw" : switch ScrewdrivingArtifact.invocation(step) {
           case Single(_):
             "Drive screw";
           case Required(_):

@@ -2,8 +2,8 @@ package materia.machine.process.assembly;
 
 import materia.process.screwdriving.ScrewdrivingRunner.TighteningResult;
 import materia.project.CanonicalJson;
-import materia.project.SceneScrewDefinition;
-import materia.project.SceneScrewDefinition.TighteningSettings;
+import materia.process.screwdriving.SceneScrewDefinition;
+import materia.process.screwdriving.SceneScrewDefinition.TighteningSettings;
 import materia.robot.tool.ScrewdriverContract;
 
 typedef PlanningFasteningPolicy = {

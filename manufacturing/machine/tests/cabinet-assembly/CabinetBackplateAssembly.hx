@@ -1,4 +1,5 @@
 import CabinetToolExchange.CabinetExchangeAssets;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 
@@ -133,7 +134,7 @@ class CabinetBackplateAssembly implements std.Disposable {
     final missions = owner.assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Backplate sequence needs its authored fastening mission";
     final jobs = [for (step in missions[0].steps)
-      materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps)];
+      materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step), missions[0].steps)];
     fastenJobs([for (job in jobs) if (job != null
       && layout.product.modules.contains(job.clamped.removePrefix("work/"))) job.screw], absentScrew);
   }
@@ -145,7 +146,8 @@ class CabinetBackplateAssembly implements std.Disposable {
     final generation = recipe.run.generation;
     for (id in screws) {
       final jobs = [for (step in missions[0].steps)
-        materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps)];
+        materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps)];
       final selected = [for (job in jobs) if (job != null && job.screw == id) job];
       if (selected.length != 1) throw "Unknown phase screw";
       recipe.requireJob(selected[0], generation);

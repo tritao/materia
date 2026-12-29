@@ -3,8 +3,9 @@ package app;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import materia.cnc.controller.RobotCellAlarm;
-import materia.project.SceneScrewInvocation;
-import materia.project.SceneScrewInvocation.ScrewInvocation;
+import materia.process.screwdriving.SceneScrewInvocation;
+import materia.process.screwdriving.SceneScrewInvocation.ScrewInvocation;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.robot.tool.ScrewdriverContract;
 import materia.robot.world.RobotWorld;
 
@@ -14,10 +15,13 @@ class RequiredFasteningTests {
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       final generated = ScrewdrivingSceneFixture.loadAssembly();
       final definition = Present.of(generated.missions)[0];
-      final first = SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);
+      final first = SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(definition.steps[0]), definition.steps);
       final recovery = first?.recovery;
       if (first == null || recovery == null) throw "Required-fastening check needs two distinct qualified supplies";
-      definition.steps = [{kind: "screw", screw: Required(first)}, definition.steps[1]];
+      definition.steps = [
+        {kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Required(first))]},
+        definition.steps[1]
+      ];
       final session = ProjectDocumentSession(false);
       final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);

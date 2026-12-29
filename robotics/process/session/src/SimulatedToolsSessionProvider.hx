@@ -1,5 +1,6 @@
 package materia.process.session;
 
+import materia.process.SuctionArtifact;
 import materia.process.screwdriving.simulation.SimulatedScrewdriver;
 import materia.process.simulation.SimulatedWelder;
 
@@ -158,7 +159,7 @@ class SimulatedToolsSessionProvider implements SessionProvider {
           final custom = overrides?.get(entry.id);
           custom ?? materia.robot.simulation.SimulatedSuctionPayload.RigidSuctionPayload(entry.object);
         }];
-        final suction = tool.suction;
+        final suction = SuctionArtifact.suction(tool)?.model;
         final sealedKpa = suction == null ? 80.0 : suction.sealedVacuumKpa;
         build.simulation.addStepObserver(tools.add(materia.robot.simulation.SimulatedSuctionTool(build.simulation,
           toolRobot.runtime,

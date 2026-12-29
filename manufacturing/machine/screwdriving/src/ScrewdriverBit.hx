@@ -175,18 +175,19 @@ class ScrewdriverBit extends MachineComponent {
       }
   };
 
-  public function driveData():materia.project.SceneArtifact.SceneArtifactScrewdriverBit return switch drive {
-    case HexSocket(size):
-      {kind: "hex-socket", size: '$size'};
-    case Hexalobular(size):
-      {kind: "hexalobular", size: size};
-    case Cross(size):
-      {kind: "cross", size: '$size'};
-    case HexHead(size):
-      {kind: "hex-head", size: '$size'};
-    case Slot(size):
-      {kind: "slot", size: '$size'};
-  };
+  public function driveData():materia.process
+    .screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriverBit return switch drive {
+      case HexSocket(size):
+        {kind: "hex-socket", size: '$size'};
+      case Hexalobular(size):
+        {kind: "hexalobular", size: size};
+      case Cross(size):
+        {kind: "cross", size: '$size'};
+      case HexHead(size):
+        {kind: "hex-head", size: '$size'};
+      case Slot(size):
+        {kind: "slot", size: '$size'};
+    };
   function driveNumber(exact:Bool):String return switch drive {
     case HexSocket(size): "HX"
       + (exact

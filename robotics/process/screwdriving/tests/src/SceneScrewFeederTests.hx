@@ -1,9 +1,10 @@
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.process.screwdriving.SceneScrewFeeder;
+import materia.process.screwdriving.SceneScrewFeeder.SceneScrewFeeders;
+import materia.process.screwdriving.SceneScrewInvocation.ScrewInvocation;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact.SceneArtifactMission;
-import materia.project.SceneScrewFeeder;
-import materia.project.SceneScrewFeeder.SceneScrewFeeders;
-import materia.project.SceneScrewInvocation.ScrewInvocation;
 
 /** Wire identity and numeric fields must survive the mission envelope without coercion. */
 class SceneScrewFeederTests {
@@ -32,10 +33,13 @@ class SceneScrewFeederTests {
       deliveryDelay: 0.2,
       deliveryTimeout: 2
     };
-    final mission:SceneArtifactMission = {steps: [], screwFeeders: [feeder]};
+    final mission:SceneArtifactMission = {
+      steps: [],
+      extensions: [ScrewdrivingArtifact.missionExtension({screwFeeders: [feeder]})]
+    };
     final source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
     final decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(source);
-    final paths = decoded.screwFeeders;
+    final paths = ScrewdrivingArtifact.settings(decoded).screwFeeders;
     check(paths != null && paths.length == 1 && paths[0].inventory.join(",") == "a,b",
       "Mission wire retains inventory identity/order");
     check(paths != null && paths[0].deposit.z == 0.03 && paths[0].bufferCapacity == 2,
@@ -105,7 +109,10 @@ class SceneScrewFeederTests {
       }],
       sensors: [{id: "nest/present", kind: "presence", occurrence: "nest", connector: "sense", range: 8}]
     };
-    final feedMission:SceneArtifactMission = {steps: [{kind: "screw", screw: Single(job)}], screwFeeders: [feed]};
+    final feedMission:SceneArtifactMission = {
+      steps: [{kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Single(job))]}],
+      extensions: [ScrewdrivingArtifact.missionExtension({screwFeeders: [feed]})]
+    };
     final scene:materia.project.SceneArtifact.SceneArtifactData = {
       metresPerUnit: 0.001,
       parts: [],

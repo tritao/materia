@@ -1,4 +1,4 @@
-package materia.project;
+package materia.process;
 
 /** Explicit ideal-seal assumptions in kPa below ambient; neither value is a cup holding rating. */
 @:wire typedef SceneArtifactSuction = {

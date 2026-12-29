@@ -3,6 +3,7 @@ import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.PosedParts;
 import materia.machine.screwdriving.ScrewdriverBit;
 import materia.machine.standard.SocketHeadCapScrew;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 
 /** Native B-rep checks of the selected tool, not a vacuum performance claim. */
 class CabinetScrewToolChecks {
@@ -115,9 +116,9 @@ class CabinetScrewToolChecks {
     final robotTools = scene.robotTools;
     if (robotTools == null || robotTools.length == 0) throw "Tool binding test needs its actual robot tools";
     final firstTool = robotTools[0];
-    final capacity = firstTool.screwdriver;
+    final capacity = ScrewdrivingArtifact.screwdriver(firstTool);
     if (capacity == null) throw "Tool binding test needs its actual screwdriver packet";
-    final badScrewdriver:materia.project.SceneArtifact.SceneArtifactScrewdriver = {
+    final badScrewdriver:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver = {
       bit: capacity.bit,
       bitMember: capacity.bitMember,
       directionChannel: capacity.directionChannel,
@@ -141,9 +142,7 @@ class CabinetScrewToolChecks {
       sensor: firstTool.sensor,
       gripper: firstTool.gripper,
       torch: firstTool.torch,
-      screwdriver: badScrewdriver,
-      suction: firstTool.suction,
-      suctionContacts: firstTool.suctionContacts
+      extensions: [ScrewdrivingArtifact.screwdriverExtension(badScrewdriver)]
     };
     final badScene:materia.project.SceneArtifact.SceneArtifactData = {
       extensions: scene.extensions,
@@ -167,7 +166,7 @@ class CabinetScrewToolChecks {
       printing: scene.printing
     };
     rejects(() -> {
-      materia.project.SceneArtifact.encode(badScene);
+      ScrewdrivingArtifact.validate(badScene);
     },
       "Exported screwdriver binding must reject an absent process joint");
     println("Screwdriver process ownership: actual mounting chain and wired presence passed.");

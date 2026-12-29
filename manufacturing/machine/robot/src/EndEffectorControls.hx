@@ -79,7 +79,7 @@ typedef ScrewdriverControl = {
   feedJoint:String,
   spindleJoint:String,
   strokeEncoder:String,
-  bit:materia.project.SceneArtifact.SceneArtifactScrewdriverBit,
+  bit:materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriverBit,
   maxTorque:Float,
   maxSpeed:Float,
   strokeMm:Float,

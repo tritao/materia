@@ -1,6 +1,7 @@
 package materia.sim.runtime;
 
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import RobotKitRuntime;
@@ -643,7 +644,7 @@ class AssemblyRobotBuilder {
     // go off on any stop. A declaration made above that disagrees with the tool is refused.
     for (tool in session.robotTools) {
       if (localToolsOnly && converted.partLinks.get(tool.contact.occurrence) == null) continue;
-      final driver = tool.screwdriver;
+      final driver = ScrewdrivingArtifact.screwdriver(tool);
       if (driver != null) {
         for (name in [driver.feedJoint, driver.spindleJoint]) {
           var index = -1;
@@ -709,14 +710,15 @@ class AssemblyRobotBuilder {
         {arc: torch.channel, wireSpeed: welding.wireSpeedChannel, voltage: welding.voltageChannel},
         welding.efficiency);
     }
-    if (virtualNutrunner && (!localToolsOnly || [for (tool in session.robotTools) if (tool.screwdriver != null
+    if (virtualNutrunner
+      && (!localToolsOnly || [for (tool in session.robotTools) if (ScrewdrivingArtifact.screwdriver(tool) != null
       && converted.partLinks.exists(tool.contact.occurrence)) tool].length > 0)) {
       if (virtualWelder) throw "One virtual controller cannot have welding and nutrunner profiles together";
-      final drivers = [for (tool in session.robotTools) if (tool.screwdriver != null
+      final drivers = [for (tool in session.robotTools) if (ScrewdrivingArtifact.screwdriver(tool) != null
         && (!localToolsOnly || converted.partLinks.exists(tool.contact.occurrence))) tool];
       if (drivers.length != 1 || device == null) throw "A virtual nutrunner needs exactly one screwdriver";
       final tool = drivers[0];
-      final driver = tool.screwdriver;
+      final driver = ScrewdrivingArtifact.screwdriver(tool);
       if (driver == null) throw "Virtual nutrunner capability is missing";
       // Process-owned axes are measured in the physical load, not emulated arm servo commands.
       device.actuators = [for (actuator in device.actuators)

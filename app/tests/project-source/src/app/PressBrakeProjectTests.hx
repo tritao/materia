@@ -15,6 +15,7 @@ import materia.machine.process.pressbrake.PressCarrier;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
 import materia.machine.process.pressbrake.SimulatedSheetStock.SheetStockCarrier;
 import materia.machine.process.program.MachineDigitalProgramPlayer;
+import materia.process.SuctionArtifact;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.process.session.SimulationAssemblyParts;
@@ -444,11 +445,11 @@ class PressBrakeProjectTests {
     }, "Native startup keeps the robot's press safety request unarmed");
     final description = session.robotTools;
     if (description == null || description.length != 1 || description[0].sensor == null
-      || description[0].suction == null) {
+      || SuctionArtifact.suction(description[0]) == null) {
       throw "Bending controller source lost its pressure sensor or ideal seal assumptions";
     }
     final sensor = description[0].sensor;
-    final suction = description[0].suction;
+    final suction = SuctionArtifact.suction(description[0])?.model;
     if (sensor == null
       || suction == null) {
       throw "Bending controller source lost its pressure sensor or suction model";

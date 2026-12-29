@@ -1,3 +1,5 @@
+import materia.process.screwdriving.ScrewdrivingArtifact;
+
 /** Continuous seated boundary -> actual tool exchange -> shared two-screw runner. */
 class ContinuousControllerTests {
   static function check(ok:Bool, message:String):Void {
@@ -24,8 +26,10 @@ class ContinuousControllerTests {
       final gripper = exchange.cell.pose("gripper/half");
       final missions = assets.scene.missions;
       if (missions == null || missions.length == 0) throw "Missing controller mission";
-      final first = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
-      final second = materia.project.SceneScrewInvocation.job(missions[0].steps[1].screw, missions[0].steps);
+      final first = materia.process.screwdriving.SceneScrewInvocation
+        .job(ScrewdrivingArtifact.invocation(missions[0].steps[0]), missions[0].steps);
+      final second = materia.process.screwdriving.SceneScrewInvocation
+        .job(ScrewdrivingArtifact.invocation(missions[0].steps[1]), missions[0].steps);
       if (first == null || second == null) throw "Missing actual screw jobs";
       sequence = CabinetControllerSequence(exchange, missingSecond ? second.screw : null);
       check(sequence.planner == exchange.planner && sequence.planner.timeSeconds == time,
@@ -49,7 +53,8 @@ class ContinuousControllerTests {
       check(sequence.results.length == (missingSecond ? 1 : 2) && sequence.modeledSeconds > 0,
         "Both actual screws must complete the shared runner/process");
       for (step in missions[0].steps.slice(0, missingSecond ? 1 : 2)) {
-        final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+        final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+          missions[0].steps);
         if (job == null) throw "Missing declared screw job";
         check(exchange.cell.parent(job.screw) == job.frame && sequence.attached(job),
           "Accepted screws must retain their canonical support");

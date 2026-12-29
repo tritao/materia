@@ -3,6 +3,8 @@ package materia.machine.robot;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.robotics.EndEffector;
 import materia.machine.welding.WeldingEquipment.WeldingEquipmentData;
+import materia.process.SuctionArtifact;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 
@@ -20,7 +22,7 @@ class RobotScene {
   public static function robotTools(tool:EndEffector,
       prefix:String,
       ?welding:WeldingEquipmentData,
-      ?suction:materia.project.SceneArtifactSuction):Array<SceneArtifactRobotTool> {
+      ?suction:materia.process.SceneArtifactSuction):Array<SceneArtifactRobotTool> {
     final controls = EndEffectorControls.derive(tool, prefix);
     final members = [for (member in tool.components()) prefix + "/" + member.id];
     if (controls.drivers.length > 0) {
@@ -28,7 +30,7 @@ class RobotScene {
         kind: "screwdriver", members: members.copy(), contact: {
           occurrence: prefix + "/" + driver.member,
           connector: driver.tcpConnector
-        }, channel: driver.channel, sensor: driver.sensor, screwdriver: {
+        }, channel: driver.channel, sensor: driver.sensor, extensions: [ScrewdrivingArtifact.screwdriverExtension({
           bit: driver.bit,
           bitMember: prefix + "/" + driver.bitMember,
           directionChannel: driver.directionChannel,
@@ -41,7 +43,7 @@ class RobotScene {
           maxSpeed: driver.maxSpeed,
           strokeMm: driver.strokeMm,
           springRate: driver.springRate
-        }
+        })]
       }];
     }
     if (controls.arcs.length > 0) return torchTools(controls, prefix, welding, members);
@@ -73,7 +75,7 @@ class RobotScene {
     final cupContacts = [
       for (cup in controls.suctions) {occurrence: prefix + "/" + cup.member, connector: cup.connector}
     ];
-    final model = suction ?? materia.project.SceneArtifactSuction.SuctionModels.standard();
+    final model = suction ?? materia.process.SceneArtifactSuction.SuctionModels.standard();
     final channel = controls.vacuumChannel();
     if (channel == null) throw "The suction tool has no vacuum control";
     if (controls.suctions.length > 1) {
@@ -83,18 +85,16 @@ class RobotScene {
       final group:SceneArtifactRobotTool = controls.vacuumSensor != null ? {
         kind: "suction",
         members: members.copy(),
-        suctionContacts: cupContacts,
         contact: {occurrence: prefix + "/" + contact.instanceId, connector: contact.connectorName},
         channel: channel,
         sensor: controls.vacuumSensor,
-        suction: model
+        extensions: [SuctionArtifact.toolExtension(model, cupContacts)]
       } : {
         kind: "suction",
         members: members.copy(),
-        suctionContacts: cupContacts,
         contact: {occurrence: prefix + "/" + contact.instanceId, connector: contact.connectorName},
         channel: channel,
-        suction: model
+        extensions: [SuctionArtifact.toolExtension(model, cupContacts)]
       };
       return [group];
     }
@@ -102,18 +102,16 @@ class RobotScene {
       final entry:SceneArtifactRobotTool = controls.vacuumSensor != null ? {
         kind: "suction",
         members: members.copy(),
-        suctionContacts: cupContacts,
         contact: {occurrence: prefix + "/" + cup.member, connector: cup.connector},
         channel: channel,
         sensor: controls.vacuumSensor,
-        suction: model
+        extensions: [SuctionArtifact.toolExtension(model, cupContacts)]
       } : {
         kind: "suction",
         members: members.copy(),
-        suctionContacts: cupContacts,
         contact: {occurrence: prefix + "/" + cup.member, connector: cup.connector},
         channel: channel,
-        suction: model
+        extensions: [SuctionArtifact.toolExtension(model, cupContacts)]
       };
       entry;
     }];

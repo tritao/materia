@@ -21,12 +21,10 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyJointStop;
 import materia.project.CabinetKind;
 import materia.project.SceneArtifact;
-import materia.project.SceneArtifactSuction.SuctionModels;
-import materia.project.ScrewEntrySearchBounds;
 import std.bytes.Bytes;
 import std.wire.JsonWire;
 
-/** Process tools in a scene artifact: the welding torch and force-guided screw entry. */
+/** Process tools in a scene artifact: the welding torch and the tool changer. */
 class SceneProcessToolTests {
   /** A torch tool carries its welder with it, and names only what the assembly has. */
   public static function torchTool():Void {
@@ -113,9 +111,7 @@ class SceneProcessToolTests {
       {
         kind: "suction",
         members: ["plate"],
-        suction: SuctionModels.standard(),
         contact: {occurrence: "plate", connector: "tcp"},
-        suctionContacts: [{occurrence: "plate", connector: "tcp"}],
         channel: "cup.enable"
       }
     ]});
@@ -190,15 +186,6 @@ class SceneProcessToolTests {
       }
     };
     rejects(() -> SceneArtifact.encode(withData(data, {robotTools: [torch(), secondTorch]})), "a second torch");
-    rejects(() -> SceneArtifact.encode(withData(data, {robotTools: [{
-      kind: "suction",
-      members: ["plate"],
-      suction: SuctionModels.standard(),
-      contact: {occurrence: "plate", connector: "tcp"},
-      suctionContacts: [{occurrence: "plate", connector: "tcp"}],
-      channel: "cup.enable",
-      torch: welder()
-    }]})), "a suction tool with a welder");
     ContactWorkTests.run(data, torch());
     weldMission(data, torch);
   }
@@ -371,11 +358,12 @@ class SceneProcessToolTests {
       '{"seam":"plate:f3|upright:f7","joint":"fillet","metal":"plate","start":{"position":[0,0,0.01],"rotation":[0.96593,0,0,-0.25882]},'
       + '"stop":{"position":[0.18,0,0.01],"rotation":[0.96593,0,0,-0.25882]},"normals":[[0,0,1],[0,-1,0]],"legSize":0.005,'
       + '"process":{"wireSpeed":8,"voltage":24,"travelSpeed":0.01,"approach":0.05,"startDwell":0.2,"craterDwell":0.3,"burnback":0.1}}';
-    rejects(() -> {
-      JsonWire.decode<materia.project.SceneArtifact.SceneArtifactMission>('{"version":1,"value":[["1:steps",[{"version":1,"value":[["1:kind","weld"],["7:weld",'
-        + legacy + ']]}]]]}')
-        .unwrap();
-    }, "a weld without a path");
+    final pathless =
+      JsonWire.decode<materia.project.SceneArtifact.SceneArtifactMission>('{"version":1,"value":[["6:steps",[{"version":1,"value":[["1:kind","weld"],["8:weld",'
+      + legacy + ']]}]]]}')
+      .unwrap();
+    rejects(() -> SceneArtifact.encode(withData(baseData, {missions: [pathless], robotTools: [torch()]})),
+      "a weld without a path");
     final bw = seam();
     final bg = bw.path[0];
     final bp = bw.passes[0];
@@ -464,9 +452,7 @@ class SceneProcessToolTests {
         {
           kind: "suction",
           members: ["upright"],
-          suction: SuctionModels.standard(),
           contact: {occurrence: "upright", connector: "tcp"},
-          suctionContacts: [{occurrence: "upright", connector: "tcp"}],
           channel: "cup.enable"
         }
       ]
@@ -475,172 +461,8 @@ class SceneProcessToolTests {
       "weld mission without a torch");
   }
 
-  /** Force-search commissioning data is explicit, sensor-bound and stable before it reaches a mission. */
-  public static function screwEntrySearchProfile():Void {
-    final profile:materia.project.SceneArtifact.SceneArtifactScrewEntrySearch = {
-      sensor: "tool/force-torque",
-      maximumAgeSeconds: 0.02,
-      contactForceN: 5,
-      contactThresholdN: 2,
-      confirmationSamples: 2,
-      virtualMass: [80, 80, 80, 1, 1, 1],
-      damping: [4000, 4000, 4000, 20, 20, 20],
-      maximumLinearSpeed: 0.004,
-      maximumAngularSpeed: 0.0008,
-      maximumStepSeconds: 0.01,
-      approachSpeed: 0.002,
-      maximumForceN: 25,
-      maximumTorqueNm: 2,
-      maximumTravelMeters: 0.045,
-      maximumTravelRadians: 0.06,
-      maximumRunSeconds: 60,
-      regionHalfUMeters: 0.0021,
-      regionHalfVMeters: 0.0021,
-      spiralRadiusMeters: 0.0016,
-      spiralPitchMeters: 0.0004,
-      spiralSpeed: 0.002,
-      spiralTrackingGainPerSecond: 10,
-      spiralTrackingToleranceMeters: 0.00015,
-      entryAdvanceMeters: 0.0003,
-      stallSeconds: 5
-    };
-    final sensor:materia.project.SceneArtifact.SceneArtifactRobotSensor = {
-      kind: "force_torque",
-      id: "tool/force-torque",
-      mount: {occurrence: "tool", connector: "tcp"}
-    };
-    final tool:materia.project.SceneArtifact.SceneArtifactRobotTool = {
-      kind: "screwdriver",
-      members: ["tool"],
-      contact: {occurrence: "tool", connector: "tcp"},
-      channel: "tool/start",
-      screwdriver: {
-        bit: {kind: "hex", size: "5"},
-        bitMember: "tool",
-        directionChannel: "tool/direction",
-        programChannel: "tool/program",
-        vacuumChannel: "tool/vacuum",
-        feedJoint: "tool/feed",
-        spindleJoint: "tool/spindle",
-        strokeEncoder: "tool/stroke",
-        maxTorque: 20,
-        maxSpeed: 1,
-        strokeMm: 20,
-        springRate: 10
-      }
-    };
-    final data:materia.project.SceneArtifact.SceneArtifactData = {
-      metresPerUnit: 0.001,
-      lengthUnit: "mm",
-      parts: [],
-      robotTools: [tool],
-      robotSensors: [sensor]
-    };
-    function withProfile(p:materia.project.SceneArtifact.SceneArtifactScrewEntrySearch,
-        ?maximumAngularSpeed:Float, ?maximumStepSeconds:Float, ?approachSpeed:Float, ?maximumForceN:Float,
-        ?contactThresholdN:Float, ?maximumRunSeconds:Float, ?spiralRadiusMeters:Float, ?spiralPitchMeters:Float,
-        ?spiralSpeed:Float):materia.project.SceneArtifact.SceneArtifactScrewEntrySearch return {
-          sensor: p.sensor,
-          maximumAgeSeconds: p.maximumAgeSeconds,
-          contactForceN: p.contactForceN,
-          contactThresholdN: contactThresholdN ?? p.contactThresholdN,
-          confirmationSamples: p.confirmationSamples,
-          virtualMass: p.virtualMass,
-          damping: p.damping,
-          maximumLinearSpeed: p.maximumLinearSpeed,
-          maximumAngularSpeed: maximumAngularSpeed ?? p.maximumAngularSpeed,
-          maximumStepSeconds: maximumStepSeconds ?? p.maximumStepSeconds,
-          approachSpeed: approachSpeed ?? p.approachSpeed,
-          maximumForceN: maximumForceN ?? p.maximumForceN,
-          maximumTorqueNm: p.maximumTorqueNm,
-          maximumTravelMeters: p.maximumTravelMeters,
-          maximumTravelRadians: p.maximumTravelRadians,
-          maximumRunSeconds: maximumRunSeconds ?? p.maximumRunSeconds,
-          regionHalfUMeters: p.regionHalfUMeters,
-          regionHalfVMeters: p.regionHalfVMeters,
-          spiralRadiusMeters: spiralRadiusMeters ?? p.spiralRadiusMeters,
-          spiralPitchMeters: spiralPitchMeters ?? p.spiralPitchMeters,
-          spiralSpeed: spiralSpeed ?? p.spiralSpeed,
-          spiralTrackingGainPerSecond: p.spiralTrackingGainPerSecond,
-          spiralTrackingToleranceMeters: p.spiralTrackingToleranceMeters,
-          entryAdvanceMeters: p.entryAdvanceMeters,
-          stallSeconds: p.stallSeconds
-        };
-    function accepted(hasScrews:Bool, approachMeters:Float = 0.04,
-        ?p:materia.project.SceneArtifact.SceneArtifactScrewEntrySearch,
-        ?d:materia.project.SceneArtifact.SceneArtifactData):Bool {
-      try {
-        @:privateAccess SceneArtifact.validateScrewEntrySearch(p ?? profile,
-          hasScrews,
-          approachMeters,
-          d ?? data,
-          function(detail:String):Void throw detail);
-        return true;
-      } catch (_:Exception) return false;
-    }
-    final spiral = ScrewEntrySearchBounds.spiralLengthMeters(0.0016, 0.0004);
-    check(Math.abs(spiral - Math.PI * 0.0016 * 0.0016 / 0.0004) < 0.0004,
-      "an Archimedean spiral's length is close to the area it covers over its pitch");
-    check(Math.abs(ScrewEntrySearchBounds.minimumRunSeconds(0.04,
-      0.0003, 0.002, 0.0016, 0.0004, 0.002) - (20.15 + spiral / 0.002)) < 1e-9,
-      "the run bound covers the guarded descent and one full spiral");
-    check(accepted(true), "a bounded force-search profile matches one mounted screwdriver sensor");
-    check(!accepted(false), "force-search profile requires a screw step");
-    check(!accepted(true, 0.045), "force-search travel covers the authored approach, entry advance and region");
-    check(!accepted(true, 0.04, withProfile(profile, null, null, null, null, null, 30)),
-      "force-search time covers the guarded descent and one full spiral");
-    check(accepted(true, 0.04, withProfile(profile, null, null, null, null, null, 32)),
-      "a run bound just above the descent and spiral is accepted");
-    check(!accepted(true, 0.04, withProfile(profile, 0.002)),
-      "angular speed over the run cannot exceed the commissioned angular travel bound");
-    check(!accepted(true, 0.04, withProfile(profile, null, null, 0.005)),
-      "the guarded descent cannot exceed the linear speed bound");
-    check(!accepted(true, 0.04, withProfile(profile, null, null, null, null, null, null, null, null, 0.005)),
-      "spiral speed must fit the linear speed bound");
-    check(!accepted(true, 0.04, profile, withData(data, {robotSensors: [{
-      kind: sensor.kind,
-      id: "other-sensor",
-      mount: sensor.mount
-    }]})),
-      "force-search profile rejects a missing named sensor");
-    check(!accepted(true, 0.04, profile, withData(data, {robotSensors: [{
-      kind: sensor.kind,
-      id: profile.sensor,
-      mount: {occurrence: "other-tool", connector: sensor.mount.connector}
-    }]})),
-      "force-search profile rejects a sensor mounted off the screwdriver");
-    check(!accepted(true, 0.04, withProfile(profile, null, null, null, 4)),
-      "the regulated contact force stays below the hard force bound");
-    check(!accepted(true, 0.04, withProfile(profile, null, null, null, null, 5)),
-      "contact is confirmed below the force the regulation holds");
-    check(!accepted(true, 0.04, withProfile(profile, null, 0.1)),
-      "force-search profile rejects an unstable admittance step");
-    check(!accepted(true, 0.04, withProfile(profile, null, null, null, null, null, null, 0.002)),
-      "the spiral and its tracking tolerance fit the registered region");
-    check(!accepted(true, 0.04, withProfile(profile, null, null, null, null, null, null, null, 0.002)),
-      "the spiral pitch is below its radius");
-    check(accepted(true), "the restored profile is accepted again");
-    final engagement:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
-      mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
-      maximumAxialForceN: 25,
-      threadStiffnessNPerM: 1.0e7
-    };
-    final mission:materia.project.SceneArtifact.SceneArtifactMission = {
-      steps: [{kind: "screw"}],
-      screwEntrySearch: profile,
-      screwEngagement: engagement
-    };
-    final serialized = @:privateAccess SceneArtifact.encodeMission(mission);
-    final decoded:materia.project.SceneArtifact.SceneArtifactMission =
-      @:privateAccess SceneArtifact.decodeMission(serialized);
-    check(decoded.screwEntrySearch != null && decoded.screwEntrySearch.sensor == profile.sensor
-      && decoded.screwEntrySearch.contactForceN == 5 && decoded.screwEntrySearch.spiralPitchMeters == 0.0004
-      && decoded.screwEntrySearch.entryAdvanceMeters == profile.entryAdvanceMeters
-      && decoded.screwEntrySearch.stallSeconds == profile.stallSeconds && decoded.screwEntrySearch.damping[2] == 4000
-      && decoded.screwEntrySearch.confirmationSamples == 2 && decoded.screwEngagement != null
-      && decoded.screwEngagement.mode == engagement.mode && decoded.screwEngagement.maximumAxialForceN
-      == engagement.maximumAxialForceN && decoded.screwEngagement.threadStiffnessNPerM == 1.0e7,
-      "mission force-search and physical-thread selections survive their independent JSON fields");
+  /** A tool changer's CAD interfaces and measured identities are plain mission data. */
+  public static function toolChangerWire():Void {
     final toolChanger:materia.project.SceneArtifact.SceneArtifactToolChanger = {
       master: {occurrence: "robot/master", connector: "tool"},
       lockOutput: "changer.lock",
@@ -682,35 +504,5 @@ class SceneProcessToolTests {
     rejects(() -> JsonWire.decode<materia.project.SceneArtifact.SceneArtifactMission>(changerJson.replace('"6:identityCode",2',
       '"6:identityCode",2.5')).unwrap(),
       "tool changer decoder rejects fractional physical identity codes");
-    final noThreadForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement =
-      {mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread};
-    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(noThreadForce,
-      true,
-      function(detail:String):Void throw detail),
-      "Physical thread mode requires an explicit force cap");
-    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement({
-      mode: engagement.mode,
-      maximumAxialForceN: 0,
-      threadStiffnessNPerM: engagement.threadStiffnessNPerM
-    }, true, function(detail:String):Void throw detail),
-      "Physical thread mode rejects a non-positive force cap");
-    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement({
-      mode: engagement.mode,
-      maximumAxialForceN: 25,
-      threadStiffnessNPerM: null
-    }, true, function(detail:String):Void throw detail),
-      "Physical thread mode requires an explicit thread stiffness");
-    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(engagement,
-      false,
-      function(detail:String):Void throw detail),
-      "Physical thread mode requires a screw mission");
-    final processWithForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
-      mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
-      maximumAxialForceN: 25
-    };
-    rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(processWithForce,
-      true,
-      function(detail:String):Void throw detail),
-      "Process-model mode cannot declare a physical thread force cap");
   }
 }

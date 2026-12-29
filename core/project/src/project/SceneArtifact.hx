@@ -43,8 +43,6 @@ typedef SceneArtifactLaser = SceneArtifactToolTypes.SceneArtifactLaser;
 typedef SceneArtifactLidarModel = SceneArtifactToolTypes.SceneArtifactLidarModel;
 typedef SceneArtifactCameraModel = SceneArtifactToolTypes.SceneArtifactCameraModel;
 typedef SceneArtifactRobotTool = SceneArtifactToolTypes.SceneArtifactRobotTool;
-typedef SceneArtifactScrewdriverBit = SceneArtifactToolTypes.SceneArtifactScrewdriverBit;
-typedef SceneArtifactScrewdriver = SceneArtifactToolTypes.SceneArtifactScrewdriver;
 typedef SceneArtifactGripper = SceneArtifactToolTypes.SceneArtifactGripper;
 typedef SceneArtifactTorch = SceneArtifactToolTypes.SceneArtifactTorch;
 typedef SceneArtifactMobileBase = SceneArtifactToolTypes.SceneArtifactMobileBase;
@@ -56,8 +54,6 @@ typedef SceneArtifactPowerUpSideOffset = SceneArtifactMissionTypes.SceneArtifact
 typedef SceneArtifactMission = SceneArtifactMissionTypes.SceneArtifactMission;
 typedef SceneArtifactToolChangerTool = SceneArtifactMissionTypes.SceneArtifactToolChangerTool;
 typedef SceneArtifactToolChanger = SceneArtifactMissionTypes.SceneArtifactToolChanger;
-typedef SceneArtifactScrewEngagement = SceneArtifactMissionTypes.SceneArtifactScrewEngagement;
-typedef SceneArtifactScrewEntrySearch = SceneArtifactMissionTypes.SceneArtifactScrewEntrySearch;
 typedef SceneArtifactArmConfiguration = SceneArtifactMissionTypes.SceneArtifactArmConfiguration;
 typedef SceneArtifactMissionSignal = SceneArtifactMissionTypes.SceneArtifactMissionSignal;
 typedef SceneArtifactMissionWait = SceneArtifactMissionTypes.SceneArtifactMissionWait;
@@ -88,15 +84,9 @@ typedef SceneArtifactPrinting = SceneArtifactProcessTypes.SceneArtifactPrinting;
 typedef SceneArtifactShaper = SceneArtifactProcessTypes.SceneArtifactShaper;
 typedef SceneArtifactHeater = SceneArtifactProcessTypes.SceneArtifactHeater;
 
-/** Selects whether thread reaction comes from the qualified process model or a physical coupled screw joint. */
-enum abstract SceneArtifactScrewEngagementMode(String) from String to String {
-  var ProcessModel = "process_model";
-  var PhysicalThread = "physical_thread";
-}
-
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-  public static inline final VERSION:Int = 55;
+  public static inline final VERSION:Int = 56;
   public static inline final MAX_BYTES:Int = 150000000;
   /**
    * Assembly definition and state records grow with the assembly, about 1.8 kB per occurrence (a 2000-part sheet router
@@ -144,16 +134,4 @@ class SceneArtifact {
 
   static function decodeMission(bytes:Bytes):SceneArtifactMission
     return SceneArtifactCodec.decodeMission(bytes);
-
-  static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySearch>,
-      hasScrews:Bool,
-      maximumApproachMeters:Float,
-      data:SceneArtifactData,
-      fail:(String) -> Void):Void
-    SceneArtifactMissionValidator.validateScrewEntrySearch(search, hasScrews, maximumApproachMeters, data, fail);
-
-  static function validateScrewEngagement(engagement:Null<SceneArtifactScrewEngagement>,
-      hasScrews:Bool,
-      fail:(String) -> Void):Void
-    SceneArtifactMissionValidator.validateScrewEngagement(engagement, hasScrews, fail);
 }

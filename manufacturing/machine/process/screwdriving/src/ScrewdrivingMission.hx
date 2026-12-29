@@ -5,9 +5,10 @@ import materia.machine.assembly.Diagnostics;
 import materia.machine.screwdriving.Fastening;
 import materia.machine.screwdriving.Fastenings;
 import materia.machine.screwdriving.Fastenings.FasteningsResult;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import materia.project.SceneScrewDefinition.SceneScrew;
-import materia.project.SceneScrewInvocation.ScrewInvocation;
+import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
+import materia.process.screwdriving.SceneScrewInvocation.ScrewInvocation;
 
 /** The cell owns reach and clearance; the generator asks about every named connection. */
 interface ScrewAccess {
@@ -66,13 +67,13 @@ class ScrewdrivingMission {
           screws.set(body, true);
         }
         if (snugSlot == null) {
-          steps.push({kind: "screw", screw: Single(request)});
+          steps.push({kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Single(request))]});
         }
         else {
           if (recovery == null) throw "Staged fastening needs an explicit replacement and reject policy";
           final slot = snugSlot(fastening);
           if (slot <= 0 || slot == request.slot) throw "Snug and final need distinct positive program slots";
-          steps.push({kind: "screw", screw: Snug(request, slot)});
+          steps.push({kind: "screw", extensions: [ScrewdrivingArtifact.screwExtension(Snug(request, slot))]});
         }
       } catch (error:Exception) diagnostics.error("screw.qualification",
         name,
@@ -87,7 +88,7 @@ class ScrewdrivingMission {
       for (fastening in ordered) {
         steps.push({
           kind: "screw",
-          screw: Final(fastening.name())
+          extensions: [ScrewdrivingArtifact.screwExtension(Final(fastening.name()))]
         });
       }
     }

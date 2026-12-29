@@ -8,6 +8,7 @@ import materia.cadbridge.CellCollisionSnapshot;
 import materia.collision.CollisionPairRule;
 import materia.collision.CollisionPairStatus;
 import materia.collision.native.NativeCollisionWorld;
+import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.project.SceneArtifact;
 import materia.robot.planning.KinematicCell;
 import materia.robot.tool.SimulatedChangerLock;
@@ -59,8 +60,8 @@ class CabinetToolExchange implements std.Disposable {
   final flangeTcoupling:Transform3;
   final halfMate:Transform3;
   var docking:Null<String>;
-  var pickupContact:Null<materia.project.SceneScrewDefinition.SceneScrew>;
-  var threadContact:Null<materia.project.SceneScrewDefinition.SceneScrew>;
+  var pickupContact:Null<materia.process.screwdriving.SceneScrewDefinition.SceneScrew>;
+  var threadContact:Null<materia.process.screwdriving.SceneScrewDefinition.SceneScrew>;
   var payload:Null<String>;
   var gripContact:Null<String>;
   var closedOn:Null<String>;
@@ -191,7 +192,8 @@ class CabinetToolExchange implements std.Disposable {
     final missions = assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Cabinet tool exchange needs its authored fastening mission";
     for (step in missions[0].steps) {
-      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
+        missions[0].steps);
       if (job != null) screws.push(job.screw);
     }
     final state = planner.state;
@@ -410,7 +412,7 @@ class CabinetToolExchange implements std.Disposable {
   function policy(scene:materia.robot.collision.CollisionSceneBuilder):Void {
     final interfaces = materia.collision.UniformContactPolicy(scene.description);
     if (pickupContact != null) {
-      final pickup:materia.project.SceneScrewDefinition.SceneScrew = pickupContact;
+      final pickup:materia.process.screwdriving.SceneScrewDefinition.SceneScrew = pickupContact;
       final presenter = pickup.presenter;
       if (presenter != null) {
         for (a in scene.contacts([pickup.screw])) {
@@ -420,7 +422,7 @@ class CabinetToolExchange implements std.Disposable {
       }
     }
     if (threadContact != null) {
-      final thread:materia.project.SceneScrewDefinition.SceneScrew = threadContact;
+      final thread:materia.process.screwdriving.SceneScrewDefinition.SceneScrew = threadContact;
       // The head/mating face has a bounded CAD seating tolerance. Its shank
       // remains checked against the exact through-bore throughout the process.
       for (a in scene.memberObjects([thread.screw])) {
@@ -834,14 +836,14 @@ class CabinetToolExchange implements std.Disposable {
     if (active != "driver" || cell.parent(driverRoot) != master) throw "Fastening requires the picked driver";
     return activeToolFrame();
   }
-  function driverCapacity():SceneArtifact.SceneArtifactScrewdriver {
+  function driverCapacity():materia.process.screwdriving.ScrewdrivingSceneTypes.SceneArtifactScrewdriver {
     final tools = assets.scene.robotTools;
     if (tools == null || tools.length == 0) throw "Cabinet tool exchange lost its robot tool";
-    final capacity = tools[0].screwdriver;
+    final capacity = ScrewdrivingArtifact.screwdriver(tools[0]);
     if (capacity == null) throw "Cabinet tool exchange lost its screwdriver capacity";
     return capacity;
   }
-  public function prepareScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+  public function prepareScrew(job:materia.process.screwdriving.SceneScrewDefinition.SceneScrew):Void {
     if (pickupContact != null || threadContact != null
       || cell.parent(job.screw) != null) {
       throw "Screw phase needs a fresh supplied job";
@@ -858,7 +860,7 @@ class CabinetToolExchange implements std.Disposable {
     pickupContact = job;
     planner.observationsChanged();
   }
-  public function leavePickup(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+  public function leavePickup(job:materia.process.screwdriving.SceneScrewDefinition.SceneScrew):Void {
     if (pickupContact == null) return;
     if (pickupContact != job
       || cell.parent(job.screw) != driverCapacity().bitMember) {
@@ -876,7 +878,7 @@ class CabinetToolExchange implements std.Disposable {
     pickupContact = null;
     planner.observationsChanged();
   }
-  public function pickupScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+  public function pickupScrew(job:materia.process.screwdriving.SceneScrewDefinition.SceneScrew):Void {
     if (!screws.contains(job.screw) || cell.parent(job.screw) != null || active != "driver")
       throw "Pickup needs a new supplied screw and the mounted driver";
     final bit = driverCapacity().bitMember;
@@ -886,7 +888,7 @@ class CabinetToolExchange implements std.Disposable {
   }
   /** Prepare a single identified entry at its actual approach frame. This
    * changes contact policy, not any body pose or clock. */
-  public function engageScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+  public function engageScrew(job:materia.process.screwdriving.SceneScrewDefinition.SceneScrew):Void {
     if (threadContact != null || cell.parent(job.screw) != driverCapacity().bitMember)
       throw "Entry requires its retained screw and no other active thread";
     final presenter = job.presenter;
@@ -901,7 +903,7 @@ class CabinetToolExchange implements std.Disposable {
     planner.observationsChanged();
     planner.requireExact([job.screw, job.clamped, job.frame, driverCapacity().bitMember]);
   }
-  public function requireEngagedScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+  public function requireEngagedScrew(job:materia.process.screwdriving.SceneScrewDefinition.SceneScrew):Void {
     if (threadContact != job || cell.parent(job.screw) != driverCapacity().bitMember)
       throw "Modeled start requires its identified canonical engagement";
     final entry = worldPose(job.frame).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.entry));
@@ -911,7 +913,7 @@ class CabinetToolExchange implements std.Disposable {
       throw "Modeled start is outside its actual CAD entry";
     }
   }
-  public function attachScrew(job:materia.project.SceneScrewDefinition.SceneScrew, pose:Transform3):Void {
+  public function attachScrew(job:materia.process.screwdriving.SceneScrewDefinition.SceneScrew, pose:Transform3):Void {
     if (threadContact != job || cell.parent(job.screw) != driverCapacity().bitMember)
       throw "Accepted retention needs its actually carried engaged screw";
     final seat = worldPose(job.frame).compose(materia.process.screwdriving.ScrewScenePlan.frame(job.seat));
@@ -924,7 +926,7 @@ class CabinetToolExchange implements std.Disposable {
       0.0001);
     planner.observationsChanged();
   }
-  public function finishScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
+  public function finishScrew(job:materia.process.screwdriving.SceneScrewDefinition.SceneScrew):Void {
     if (threadContact != job
       || cell.parent(job.screw) != job.frame) {
       throw "Finishing needs its accepted support attachment";
