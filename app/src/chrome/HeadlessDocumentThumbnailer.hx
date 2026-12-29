@@ -152,7 +152,7 @@ class HeadlessDocumentThumbnailer {
     #end
   }
 
-  /** Stop queuing new work and discard pending thumbnail jobs. */
+  /** Stop queuing new work, discard pending thumbnail jobs, and release the headless GPU renderer. */
   public function close():Void {
     #if !wasm
     state.withVoid(s -> {
@@ -160,6 +160,7 @@ class HeadlessDocumentThumbnailer {
       s.pending.truncate(0);
       s.ready.truncate(0);
     });
+    renderer.dispose();
     #end
   }
 

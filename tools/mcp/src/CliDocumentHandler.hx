@@ -6,7 +6,6 @@ import materia.image.ShadedMeshRenderer;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.jobs.CamPostProcessor;
 import materia.project.commands.DrawingCommandService.ExportDrawingRequest;
-import materia.scene.HeadlessSceneRenderer;
 import std.bytes.Bytes;
 import std.document.Document;
 import std.fs.Files;
@@ -120,7 +119,7 @@ class DocumentKindCliAdapter implements CliDocumentHandler {
     final includeRapids = args.flags.exists("rapids");
     final built = try CamJobSceneRender.buildItems(args.path, source, session.catalog.partExtensions(),
       includeRapids);
-    final rendered = try ShadedMeshRenderer.renderWithBackend(built.items, opts, HeadlessSceneRenderer());
+    final rendered = try ShadedMeshRenderer.renderWithBackend(built.items, opts, session.renderBackend);
     try CliJson.writeBytesFile(outPath, rendered.png);
     return Ok(Json.print(CliJson.obj([
       JsonField("kind", Text("machining-job")),

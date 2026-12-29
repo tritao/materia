@@ -24,7 +24,6 @@ import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ProjectModel.ProjectLink;
 import materia.project.authoring.ProjectModel.ProjectVariant;
 import materia.project.authoring.ProjectReader;
-import materia.scene.HeadlessSceneRenderer;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -690,14 +689,14 @@ class SceneCliHandler implements CliDocumentHandler {
 
   public function matches(path:String):Bool return path.toLowerCase().endsWith(".mtrg");
 
-  public function render(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
+  public function render(args:CliDocumentArgs, session:McpSession):Result<String, String> {
     final outPath = args.flags.get("out") ?? args.flags.get("output");
     if (outPath == null || outPath == "") return Err("render requires --out <preview.png>");
     final opts = try CliJson.parseShadedRenderOptions(args.flags);
     final bytes = try Files.read(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
     final scene = try SceneArtifact.tryDecode(bytes).mapErr(SceneArtifactErrors.format);
     final items = SceneArtifactShadedItems.fromSceneArtifact(scene);
-    final rendered = try ShadedMeshRenderer.renderWithBackend(items, opts, HeadlessSceneRenderer());
+    final rendered = try ShadedMeshRenderer.renderWithBackend(items, opts, session.renderBackend);
     try CliJson.writeBytesFile(outPath, rendered.png);
     return Ok(Json.print(CliJson.obj([
       JsonField("kind", Text("scene")),

@@ -31,10 +31,51 @@ typedef HeadlessSceneBounds = {
  * analytic GPU B-Rep strokes, MSAA, GPU section caps/contours, orthographic or perspective
  * cameras, and optional z=0 workplane grids — with zero OS window or display server required.
  */
-class HeadlessSceneRenderer implements ShadedMeshRenderBackend {
+class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Disposable {
   static inline final PERSPECTIVE_FOV_DEG:Float = 35.0;
 
+  var gpu:Null<Renderer> = null;
+  var sceneRenderer:Null<SceneRenderer> = null;
+  var disposed:Bool = false;
+
   public function new() {}
+
+  /** Release the persistent headless GPU context and scene renderer (idempotent). */
+  public function dispose():Void {
+    if (disposed) return;
+    disposed = true;
+    resetRenderer();
+  }
+
+  function ensureRenderer():Result<SceneRenderer, String> {
+    if (disposed) return Err("HeadlessSceneRenderer has been disposed");
+    final existing = sceneRenderer;
+    if (existing != null) return Ok(existing);
+    final r = switch Renderer.createHeadless() {
+      case Ok(created): created;
+      case Err(err): return Err('Headless GPU renderer unavailable: $err');
+    };
+    try {
+      final sr = SceneRenderer.create(r.nativeHandle());
+      gpu = r;
+      sceneRenderer = sr;
+      return Ok(sr);
+    } catch (error:Exception) {
+      r.dispose();
+      return Err('Headless GPU renderer unavailable: ${error.message}');
+    }
+  }
+
+  function resetRenderer():Void {
+    final sr = sceneRenderer;
+    final r = gpu;
+    sceneRenderer = null;
+    gpu = null;
+    defer {
+      r?.dispose();
+    }
+    sr?.dispose();
+  }
 
   public function renderPng(items:Array<ShadedMeshItem>,
       ?options:ShadedRenderOptions):Result<ShadedRenderResult, String> {
@@ -84,16 +125,9 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend {
     return renderSnapshotWithPlan(snapshot, plan);
   }
 
-  static function renderSnapshotWithPlan(snapshot:SceneSnapshot,
+  function renderSnapshotWithPlan(snapshot:SceneSnapshot,
       plan:ShadedRenderPlan):Result<ShadedRenderResult, String> {
-    final gpu = switch Renderer.createHeadless() {
-      case Ok(r): r;
-      case Err(err): return Err('Headless GPU renderer unavailable: $err');
-    };
-    defer gpu.dispose();
-
-    final sceneRenderer = SceneRenderer.create(gpu.nativeHandle());
-    defer sceneRenderer.dispose();
+    final sr = try ensureRenderer();
 
     try {
       final dx = plan.maxX - plan.minX;
@@ -104,7 +138,7 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend {
       final tiles:Array<Bytes> = [];
       for (panel in plan.panels) {
         final view = buildSceneView(plan, panel, sceneDiag);
-        final rgba = sceneRenderer.captureRgba8(snapshot, view, panel.w, panel.h, {
+        final rgba = sr.captureRgba8(snapshot, view, panel.w, panel.h, {
           red: 0.0,
           green: 0.0,
           blue: 0.0,
@@ -123,6 +157,7 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend {
         bodyCount: plan.bodyCount
       });
     } catch (error:Exception) {
+      resetRenderer();
       return Err('Headless GPU render failed: ${error.message}');
     }
   }

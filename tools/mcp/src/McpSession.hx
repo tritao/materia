@@ -68,6 +68,7 @@ class McpSession implements std.Disposable {
   public final drawing:DrawingCommandHandler;
 
   public final catalog:ExtensionCatalog;
+  public final renderBackend:HeadlessSceneRenderer = HeadlessSceneRenderer();
   final domainContributors:Array<{name:String, build:() -> Array<ServiceMethodInfo>}> = [];
 
   /**
@@ -77,7 +78,6 @@ class McpSession implements std.Disposable {
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
       ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
     this.catalog = catalog ?? MateriaExtensions.createBuiltin();
-    final renderBackend = HeadlessSceneRenderer();
     aec = AecCommandHandler(renderBackend);
     blueprint = BlueprintCommandHandler(this.catalog, renderBackend);
     verifier = ProjectVerificationGate(this.catalog);
@@ -154,6 +154,7 @@ class McpSession implements std.Disposable {
     stock.dispose();
     direct.dispose();
     cad.dispose();
+    renderBackend.dispose();
   }
 }
 
