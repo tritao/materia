@@ -6,16 +6,59 @@ import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
+import haxeon.ui.docking.DockNode.DockDropZone;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import std.collections.ReadonlyArray;
+
+/** A tab group of the default layout, around the 3D view. */
+enum DockRegion {
+  /** With the hierarchy. */
+  Left;
+  /** With the inspector. */
+  Right;
+  /** With the console. */
+  Bottom;
+}
+
+/**
+ * Where a dock panel goes in the editor's layouts, which know only the panels of the editor itself. Panels with the
+ * same order keep the order their workbenches were registered in. The defaults are for a panel that stays closed
+ * until something opens it.
+ */
+struct PanelDockPlacement {
+  /** The tab group the default layout opens the panel in, or null to leave it closed. */
+  public final defaultRegion:Null<DockRegion> = null;
+  /** Its place among the panels extensions add to that group, which follow the editor's own. */
+  public final defaultOrder:Int = 100;
+  /**
+   * Its place in the control strip of the Simulate layout, or null to leave it out. The layout also keeps the `Bottom`
+   * panels that are not in the strip.
+   */
+  public final simulateOrder:Null<Int> = null;
+  /** The panels to open it beside, as a tab of the first one that is open. */
+  public final showNeighbours:ReadonlyArray<String> = [];
+  /** The edge of the 3D view it opens along when no neighbour is open. */
+  public final fallbackEdge:DockDropZone = DockDropZone.Right;
+  /** What its `workspace.show.` command ends in; null for a panel without a command and an entry in the Panels menu. */
+  public final menuCommandName:Null<String> = null;
+  public final menuOrder:Int = 100;
+}
+
+/** The placement of the dock panel `id`. */
+struct RegisteredPanelPlacement {
+  public final id:String;
+  public final placement:PanelDockPlacement;
+}
 
 /** A dock panel and what it shows on a host. */
 struct WorkbenchPanel {
   public final descriptor:DockPanelDescriptor;
   /** Null for a host that cannot show the panel. */
   public final content:(WorkbenchHost) -> Null<DockPanelContent>;
+  /** Null for a panel that no layout or menu has. */
+  public final placement:Null<PanelDockPlacement> = null;
 }
 
 /**

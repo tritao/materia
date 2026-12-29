@@ -9,6 +9,7 @@ import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
 import cadkit.ui.CadHostService.CadHostServices;
@@ -102,6 +103,9 @@ class CadWorkbench {
       }, {contributed: contributed,
         kinds: CadObjectKinds.all([for (properties in stepProperties) properties.append]),
         panels: [DockPanelDescriptor("drawing", "2D Drawing", true, true, IconName.Grid)],
+        placements: [
+          "drawing" => PanelDockPlacement(showNeighbours: ["perspective"], menuCommandName: "drawing", menuOrder: 40)
+        ],
         registerPanels: (_workspace, contents, host) -> {
           contents.push(DockPanelContent.observing("drawing", context -> {
             final scene = host.sceneSurface;

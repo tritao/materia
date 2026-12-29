@@ -4,6 +4,7 @@ import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.WorkbenchContribution;
+import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchPanel;
 import cadkit.ui.CadWorkbench.CuttingPlanCapability;
 import cadkit.ui.CadWorkbench.StepPropertyCapability;
@@ -41,7 +42,8 @@ class MachineEditorExtension implements EditorExtension {
   ],
     panels: [
       WorkbenchPanel(DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid),
-        host -> DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)))
+        host -> DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)),
+        PanelDockPlacement(showNeighbours: ["inspector", "sensors"], menuCommandName: "cutting-plan", menuOrder: 50))
     ],
     inspectorFooterSections: host -> {
       final sheetWorkflow = SheetWorkflowPanel.inspectorSection(host);

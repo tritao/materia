@@ -4,6 +4,8 @@ import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution.DockRegion;
+import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
 import haxeon.ui.Insets;
@@ -11,6 +13,7 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
+import haxeon.ui.docking.DockNode.DockDropZone;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
@@ -90,6 +93,24 @@ class SimulationWorkbench {
         DockPanelDescriptor("sensors", "Sensors", false, true, IconName.Radar),
         DockPanelDescriptor("telemetry", "Telemetry", true, true, IconName.Activity),
         DockPanelDescriptor("mission", "Mission", true, true, IconName.Activity)
+      ],
+      placements: [
+        "machine-control" => PanelDockPlacement(defaultRegion: DockRegion.Right, defaultOrder: 10, simulateOrder: 40,
+          showNeighbours: [
+            "inspector",
+            "sensors"
+          ],
+          menuCommandName: "machine", menuOrder: 70),
+        "sensors" => PanelDockPlacement(defaultRegion: DockRegion.Left, defaultOrder: 20, simulateOrder: 20,
+          showNeighbours: [
+            "hierarchy",
+            "inspector",
+            "machine-control"
+          ], fallbackEdge: DockDropZone.Left, menuCommandName: "sensors", menuOrder: 60),
+        "telemetry" => PanelDockPlacement(defaultRegion: DockRegion.Bottom, defaultOrder: 10,
+          showNeighbours: ["console"],
+          fallbackEdge: DockDropZone.Bottom, menuCommandName: "telemetry", menuOrder: 100),
+        "mission" => PanelDockPlacement(simulateOrder: 10, showNeighbours: ["sensors", "inspector"])
       ],
       registerPanels: (_workspace, contents, host) -> {
         contents.push(DockPanelContent.observing("machine-control", context -> {

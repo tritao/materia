@@ -6,6 +6,7 @@ import app.core.ui.SceneSurface.SceneItemView;
 import app.core.ui.ViewportParameters;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution.RegisteredPanelPlacement;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
@@ -118,6 +119,10 @@ class WorkbenchRegistry {
       for (descriptor in w.panelDescriptors()) workspace.register(descriptor);
     }
   }
+
+  /** Where the panels of every workbench go in the editor's layouts, whether the workbench is active or not. */
+  public function collectPanelPlacements():Array<RegisteredPanelPlacement>
+    return [for (w in workbenches) for (entry in w.panelPlacements()) entry];
 
   /** Registers every workbench's dock panels and live contents on `workspace`. */
   public function registerPanels(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,

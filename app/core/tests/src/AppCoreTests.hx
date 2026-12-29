@@ -39,7 +39,7 @@ class AppCoreTests {
     EditorExtensionTests.run(check);
     check(AppPreferencesTests.main() == 0, "AppPreferencesTests");
     check(EditorToolbarLayoutTests.main() == 0, "EditorToolbarLayoutTests");
-    check(EditorWorkspaceLayoutTests.main() == 0, "EditorWorkspaceLayoutTests");
+    EditorWorkspaceLayoutTests.run(check);
     InsetsEscapeTests.main();
     println('AppCore tests passed ($assertions assertions)');
   }
@@ -200,19 +200,22 @@ class AppCoreTests {
     ws.register(DockPanelDescriptor("inspector", "Inspector", false, true));
     ws.register(DockPanelDescriptor("console", "Console", true, true));
 
-    final prunedDefault = EditorWorkspaceLayout.layoutForWorkspace(ws, EditorWorkspaceLayout.defaultLayout());
+    final placements = EditorWorkspaceLayoutTests.PLACEMENTS;
+    final prunedDefault = EditorWorkspaceLayout.layoutForWorkspace(ws,
+      EditorWorkspaceLayout.buildDefaultLayout(placements));
     ws.setDefaultLayout(prunedDefault);
     final openDefault = ws.panelIds();
     check(openDefault.join(",") == "hierarchy,perspective,inspector,console",
       'Pruned default layout panels: ${openDefault.join(",")}');
 
-    final prunedSim = EditorWorkspaceLayout.layoutForWorkspace(ws, EditorWorkspaceLayout.simulateLayout(true, true));
+    final prunedSim = EditorWorkspaceLayout.layoutForWorkspace(ws,
+      EditorWorkspaceLayout.buildSimulateLayout(placements));
     ws.setDefaultLayout(prunedSim);
     final openSim = ws.panelIds();
     check(openSim.join(",") == "perspective,console,inspector,hierarchy",
       'Pruned simulate layout panels: ${openSim.join(",")}');
 
-    EditorWorkspaceLayout.showPanel(ws, "bim");
+    EditorWorkspaceLayout.showPanel(ws, "bim", placements);
     check(!ws.isOpen("bim"), "showPanel ignores unregistered extension panels");
 
     final fallback = EditorWorkspaceLayout.pruneUnregistered(DockNode.Tabs(["missing", "inspector", "hierarchy"],

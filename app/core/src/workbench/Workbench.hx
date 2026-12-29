@@ -9,6 +9,7 @@ import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.ui.ViewportParameters;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
+import app.core.workbench.WorkbenchContribution.RegisteredPanelPlacement;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.BuildContext;
@@ -209,6 +210,9 @@ interface Workbench {
 
   /** The dock panels this workbench declares so workspace layouts know them up front. */
   public function panelDescriptors():Array<DockPanelDescriptor> return [];
+
+  /** Where the panels of `panelDescriptors` go in the editor's layouts and menu. One left out opens only on request. */
+  public function panelPlacements():ReadonlyArray<RegisteredPanelPlacement> return [];
 
   /** Registers this workbench's dock panel descriptors and live contents on the host workspace. */
   public function registerPanels(_workspace:DockWorkspaceModel, _contents:Array<DockPanelContent>,

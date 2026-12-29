@@ -4,6 +4,7 @@ import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
@@ -222,6 +223,10 @@ class CncWorkbench {
       // The guard follows every process it may guard, so that they have registered their state.
       closingCapabilities: [SessionProviderCapability([EnclosureGuardSessionProvider()])],
       panels: [DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)],
+      placements: [
+        "cnc" => PanelDockPlacement(simulateOrder: 30,
+          showNeighbours: ["mission", "machine-control", "inspector", "sensors"], menuCommandName: "cnc", menuOrder: 80)
+      ],
       registerPanels: (_workspace, contents, host) -> {
         contents.push(DockPanelContent.observing("cnc", _ -> {
           final simulation = host.extensions.get(SimulationHostServices.HOST)?.simulation;

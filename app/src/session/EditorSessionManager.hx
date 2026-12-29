@@ -14,9 +14,11 @@ import app.commands.SceneViewCommands;
 import app.core.ui.AppPreferences;
 import app.core.ui.AppSettings;
 import app.core.ui.EditorAppearance;
+import app.core.ui.EditorDockWorkspace;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
 import app.core.ui.EditorWorkspaceLayout;
+import app.core.ui.EditorWorkspaceLayout.SimulateLayoutOptions;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.core.workbench.EditorPluginBundle;
 import app.persistence.DesignProject;
@@ -352,7 +354,9 @@ class EditorSessionManager {
     }
   }
   public static function createWorkspaceModel(?plugins:EditorPluginBundle):DockWorkspaceModel {
-    final result = DockWorkspaceModel();
+    final workbenches = (plugins ?? BuiltinWorkbenches.defaultBundle()).createWorkbenches();
+    final placements = workbenches.collectPanelPlacements();
+    final result = EditorDockWorkspace(placements);
     result.register(DockPanelDescriptor("start", "Start", true, true, IconName.Grid));
     result.register(DockPanelDescriptor("design-documents", "Documents", true, true, IconName.Hierarchy));
     result.register(DockPanelDescriptor("hierarchy", "Hierarchy", false, true, IconName.Hierarchy));
@@ -360,8 +364,9 @@ class EditorSessionManager {
     result.register(DockPanelDescriptor("inspector", "Inspector", false, true, IconName.Sliders));
     result.register(DockPanelDescriptor("console", "Console", true, true, IconName.Terminal));
     result.register(DockPanelDescriptor("project", "Project", true, true, IconName.Activity));
-    (plugins ?? BuiltinWorkbenches.defaultBundle()).createWorkbenches().registerPanelDescriptors(result);
-    result.setDefaultLayout(EditorWorkspaceLayout.layoutForWorkspace(result, EditorWorkspaceLayout.defaultLayout()));
+    workbenches.registerPanelDescriptors(result);
+    result.setDefaultLayout(EditorWorkspaceLayout.layoutForWorkspace(result,
+      EditorWorkspaceLayout.buildDefaultLayout(placements)));
     return result;
   }
 
@@ -446,7 +451,7 @@ class EditorSessionManager {
   /** Registers the commands of the editor itself, then those of the open document's workbenches. */
   public static function installCommands(app:EditorApp):Void {
     DockWorkspaceCommands.install(app.workspace, app.commands, "workspace");
-    for (entry in EditorWorkspaceLayout.GENERAL_PANELS) {
+    for (entry in EditorWorkspaceLayout.generalPanels(EditorWorkspaceLayout.placementsOf(app.workspace))) {
       final panel = entry.panel;
       app.commands.register(Command("workspace.show." + entry.name,
         "Show " + (app.workspace.get(panel)?.title ?? panel),
@@ -597,9 +602,9 @@ class EditorSessionManager {
     app.setMode(next);
     // The mode's default layout backs "Reset workspace" while it is active.
     app.workspace.setDefaultLayout(EditorWorkspaceLayout.layoutForWorkspace(app.workspace,
-      next == EditorMode.Simulate
-      ? EditorWorkspaceLayout.simulateLayout(app.session.missions != null,
-      MachineControlModel.axes(app.session).length > 0) : next.layout()));
+      next.layout(EditorWorkspaceLayout.placementsOf(app.workspace),
+      SimulateLayoutOptions(app.session.missions == null ? ["mission"] : [],
+      MachineControlModel.axes(app.session).length > 0 ? "machine-control" : null))));
     final saved = app.modeSnapshots.get(next.id);
     if (saved != null) app.workspace.restorePersisted(saved);
     if (next != EditorMode.Simulate) app.workspace.close("inspection-camera");

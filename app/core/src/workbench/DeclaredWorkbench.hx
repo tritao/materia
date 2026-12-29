@@ -8,6 +8,8 @@ import app.core.ui.ViewportParameters;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
+import app.core.workbench.WorkbenchContribution.RegisteredPanelPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -32,6 +34,8 @@ typedef DeclaredWorkbenchContributions = {
   /** Capabilities that must follow the contributed ones, such as a guard over every machining process. */
   ?closingCapabilities:Array<WorkbenchCapability>,
   ?panels:Array<DockPanelDescriptor>,
+  /** Where `panels` go in the editor's layouts, by panel id. */
+  ?placements:Map<String, PanelDockPlacement>,
   ?registerPanels:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
   ?viewportOverlays:(WorkbenchContext) -> Array<ViewportOverlayLayer>,
   ?viewportHeader:(WorkbenchHost, Float) -> Null<View>,
@@ -61,6 +65,7 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   final kinds:Array<ObjectKindProvider>;
   final capabilityList:Array<WorkbenchCapability>;
   final panels:Array<DockPanelDescriptor>;
+  final placements:Array<RegisteredPanelPlacement>;
   final registerPanelsFn:Null<(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void>;
   final viewportOverlaysFn:Null<(WorkbenchContext) -> Array<ViewportOverlayLayer>>;
   final viewportHeaderFn:Null<(WorkbenchHost, Float) -> Null<View>>;
@@ -77,6 +82,7 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   final onDisposeFn:Null<(WorkbenchHost) -> Void>;
   var enabled:Bool;
 
+  /** Throws when `contributions` places a panel it does not declare. */
   public function new(own:WorkbenchDescriptor, escaping register:(CommandRegistry, WorkbenchHost) -> Void,
       ?contributions:DeclaredWorkbenchContributions) {
     final added = contributions?.contributed?.all ?? [];
@@ -86,7 +92,15 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
     kinds = (contributions?.kinds ?? []).concat([for (c in added) for (kind in c.kinds) kind]);
     capabilityList = (contributions?.capabilities ?? []).concat([for (c in added) for (cap in c.capabilities) cap])
       .concat(contributions?.closingCapabilities ?? []);
-    panels = (contributions?.panels ?? []).concat([for (c in added) for (panel in c.panels) panel.descriptor]);
+    final ownPanels = contributions?.panels ?? [];
+    panels = ownPanels.concat([for (c in added) for (panel in c.panels) panel.descriptor]);
+    placements = placed(own.id, ownPanels, contributions?.placements ?? []);
+    for (c in added) {
+      for (panel in c.panels) {
+        final placement = panel.placement;
+        if (placement != null) placements.push(RegisteredPanelPlacement(panel.descriptor.id, placement));
+      }
+    }
     this.registerPanelsFn = contributions?.registerPanels;
     this.viewportOverlaysFn = contributions?.viewportOverlays;
     this.viewportHeaderFn = contributions?.viewportHeader;
@@ -102,6 +116,21 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
     this.onPresentationTickFn = contributions?.onPresentationTick;
     this.onDisposeFn = contributions?.onDispose;
     enabled = description.defaultEnabled;
+  }
+
+  /** `placements` in the order of `panels`. */
+  static function placed(workbench:String, panels:Array<DockPanelDescriptor>,
+      placements:Map<String, PanelDockPlacement>):Array<RegisteredPanelPlacement> {
+    for (id in placements.keys()) {
+      if (!panels.exists(panel -> panel.id == id))
+        throw Exception('Workbench "$workbench" places a panel it does not declare: "$id"');
+    }
+    final out:Array<RegisteredPanelPlacement> = [];
+    for (panel in panels) {
+      final placement = placements.get(panel.id);
+      if (placement != null) out.push(RegisteredPanelPlacement(panel.id, placement));
+    }
+    return out;
   }
 
   public function descriptor():WorkbenchDescriptor return description;
@@ -121,6 +150,8 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   }
 
   public function panelDescriptors():Array<DockPanelDescriptor> return panels.copy();
+
+  public function panelPlacements():ReadonlyArray<RegisteredPanelPlacement> return placements;
 
   public function registerPanels(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
       host:WorkbenchHost):Void {

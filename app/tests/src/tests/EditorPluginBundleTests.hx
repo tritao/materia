@@ -9,6 +9,9 @@ import app.core.project.FileDocumentOpener;
 import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.project.HxonDocumentOpener;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
+import app.core.ui.EditorMode;
+import app.core.ui.EditorWorkspaceLayout;
+import app.core.ui.EditorWorkspaceLayout.SimulateLayoutOptions;
 import app.core.ui.LaunchContributor;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneGeometrySpec;
@@ -21,11 +24,14 @@ import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
+import app.session.EditorSessionManager;
 import app.workbench.BuiltinWorkbenches;
 import bimkit.ui.IfcDocumentDomain.IfcFileOpener;
 import cadkit.ui.CadEditorExtension;
 import cadkit.ui.CadRenderContributor;
 import cadkit.ui.SketchLaunchContributor;
+import haxeon.ui.docking.DockNode;
+import haxeon.ui.docking.DockNode.DockSplitAxis;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
@@ -53,6 +59,8 @@ class EditorPluginBundleTests {
     testBundleIsolationAndFactories();
     testDefaultBundleCompleteness();
     testDefaultBundleExtensions();
+    testDefaultBundleLayouts();
+    testMinimalBundleLayouts();
     testHostIntegrationWithoutGlobalLeakage();
   }
 
@@ -310,6 +318,69 @@ class EditorPluginBundleTests {
     check(settings.get(MachiningCommands.PRINTER_ENDPOINT) != null
       && settings.get(MachiningCommands.PRINTER_CONFIG) != null,
       "Default bundle missing contributed printer settings");
+  }
+
+  static function around(left:DockNode, right:DockNode, bottom:DockNode):DockNode
+    return DockNode.Split(DockSplitAxis.Horizontal, 0.20, left,
+      DockNode.Split(DockSplitAxis.Vertical, 0.76,
+      DockNode.Split(DockSplitAxis.Horizontal, 0.725, DockNode.Panel("perspective"), right), bottom));
+
+  static function beside(bottom:DockNode, strip:DockNode):DockNode
+    return DockNode.Split(DockSplitAxis.Horizontal, 0.74,
+      DockNode.Split(DockSplitAxis.Vertical, 0.68, DockNode.Panel("perspective"), bottom), strip);
+
+  /** The standard editor, put together from where each kit says its panels go. */
+  static function testDefaultBundleLayouts():Void {
+    final placements = BuiltinWorkbenches.standard().collectPanelPlacements();
+    final standard = around(DockNode.Tabs(["hierarchy", "bim", "sensors"], "hierarchy"),
+      DockNode.Tabs(["inspector", "machine-control"], "inspector"), DockNode.Tabs(["console", "telemetry"], "console"));
+    final built = EditorWorkspaceLayout.buildDefaultLayout(placements);
+    check(built.same(standard), 'Default layout of the built-in extensions: $built');
+    final workspace = EditorSessionManager.createWorkspaceModel();
+    check(workspace.root.same(standard), 'Layout of a new workspace: ${workspace.root}');
+
+    final bottom = DockNode.Tabs(["console", "telemetry"], "console");
+    final strip = ["sensors", "cnc", "machine-control", "inspector", "hierarchy"];
+    for (front in [null, "machine-control"]) {
+      final idle = EditorWorkspaceLayout.buildSimulateLayout(placements, SimulateLayoutOptions(["mission"], front));
+      check(idle.same(beside(bottom, DockNode.Tabs(strip, front ?? "sensors"))),
+        'Simulate layout without missions: $idle');
+      final mission = EditorWorkspaceLayout.buildSimulateLayout(placements, SimulateLayoutOptions([], front));
+      check(mission.same(beside(bottom, DockNode.Tabs(["mission"].concat(strip), front ?? "mission"))),
+        'Simulate layout with missions: $mission');
+    }
+
+    final menu = [for (entry in EditorWorkspaceLayout.generalPanels(placements)) entry.name + ":" + entry.panel];
+    check(menu.join(",") == "hierarchy:hierarchy,inspector:inspector,project-variants:project-variants,drawing:drawing,"
+      + "cutting-plan:cutting-plan,sensors:sensors,machine:machine-control,cnc:cnc,console:console,telemetry:telemetry",
+      'Panels menu: ${menu.join(",")}');
+
+    // A placement may name panels of kits that are left out, but in the whole editor a name nobody has is a typo.
+    for (entry in placements) {
+      for (neighbour in entry.placement.showNeighbours)
+        check(workspace.get(neighbour) != null, '${entry.id} opens beside an unknown panel $neighbour');
+    }
+  }
+
+  /** Without the kits, the editor has only its own panels. */
+  static function testMinimalBundleLayouts():Void {
+    final bundle = EditorPluginBundle.empty().withWorkbench(() -> StubWorkbench("host.minimal"));
+    final workspace = EditorSessionManager.createWorkspaceModel(bundle);
+    check(workspace.root.same(around(DockNode.Panel("hierarchy"), DockNode.Panel("inspector"),
+      DockNode.Panel("console"))), 'Layout of a minimal workspace: ${workspace.root}');
+    final placements = EditorWorkspaceLayout.placementsOf(workspace);
+    check(placements.length == 0, "A workbench without panels has placements");
+    check([for (entry in EditorWorkspaceLayout.generalPanels(placements)) entry.name].join(",")
+      == "hierarchy,inspector,console", "The Panels menu of a minimal editor lists panels it does not have");
+
+    final app = EditorApp(null, null, null, {plugins: bundle});
+    defer app.dispose();
+    check(app.commands.get("workspace.show.console") != null && app.commands.get("workspace.show.telemetry") == null,
+      "A minimal editor has commands for panels it does not have");
+    app.switchMode(EditorMode.Simulate);
+    check(app.workspace.defaultRoot.same(beside(DockNode.Panel("console"),
+      DockNode.Tabs(["inspector", "hierarchy"], "inspector"))),
+      'Simulate layout of a minimal editor: ${app.workspace.defaultRoot}');
   }
 
   /** Each kit is one extension, composed after those it builds on. */

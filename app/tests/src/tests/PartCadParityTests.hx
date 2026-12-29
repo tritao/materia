@@ -593,9 +593,9 @@ class PartCadParityTests {
 
   static function mechanicalDrawingWorkspaceTrack():Void {
     // 1. Workspace panel & menu registration.
-    check(EditorWorkspaceLayout.GENERAL_PANELS.exists(e -> e.name == "drawing" && e.panel == "drawing"),
-      "GENERAL_PANELS exposes workspace.show.drawing");
     final ws = EditorSessionManager.createWorkspaceModel();
+    check(EditorWorkspaceLayout.generalPanels(EditorWorkspaceLayout.placementsOf(ws))
+      .exists(e -> e.name == "drawing" && e.panel == "drawing"), "The CAD workbench exposes workspace.show.drawing");
     check(ws.get("drawing") != null, "DockWorkspaceModel registers 2D Drawing panel");
 
     // 2. Compose associative multi-view engineering drawing (Front/Top/Right/Iso + Section A-A + BOM) from .part.hxon.

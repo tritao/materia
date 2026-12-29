@@ -10,12 +10,12 @@ import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.WorkbenchContribution;
+import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchContribution.WorkbenchPanel;
 import app.core.workbench.WorkbenchDescriptor;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Command;
-import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
@@ -33,6 +33,7 @@ class EditorExtensionTests {
     contributions(check);
     contributedOrder(check);
     contributionTargets(check);
+    placements(check);
     freshness(check);
   }
 
@@ -219,6 +220,36 @@ class EditorExtensionTests {
       .createWorkbenches()).contains('"wrong"'), "A workbench was added under another id than its own");
   }
 
+  /** A workbench places its own panels, and an extension those it adds. */
+  static function placements(check:(Bool, String) -> Void):Void {
+    final registry = EditorPluginBundle.empty()
+      .withExtensibleWorkbench("host", added -> DeclaredWorkbench(WorkbenchDescriptor("host", "Host", Cad, "", true,
+      []), (_, _) -> {}, {
+        contributed: added,
+        panels: [
+          DockPanelDescriptor("first", "First"),
+          DockPanelDescriptor("closed", "Closed"),
+          DockPanelDescriptor("second", "Second")
+        ],
+        placements: ["second" => PanelDockPlacement(menuOrder: 2), "first" => PanelDockPlacement(menuOrder: 1)]
+      }))
+      .withWorkbench(() -> StubWorkbench())
+      .withWorkbenchContribution("host", () -> WorkbenchContribution(panels: [
+        WorkbenchPanel(DockPanelDescriptor("added", "Added"), _ -> null, PanelDockPlacement(menuOrder: 3)),
+        WorkbenchPanel(DockPanelDescriptor("unplaced", "Unplaced"), _ -> null)
+      ]))
+      .createWorkbenches();
+    final all = registry.collectPanelPlacements();
+    check([for (entry in all) entry.id + ":" + entry.placement.menuOrder].join(",") == "first:1,second:2,added:3",
+      'Placements follow the panels: ${[for (entry in all) entry.id]}');
+    registry.byId("host")?.setActive(false);
+    check(registry.collectPanelPlacements().length == 3, "Turning a workbench off moved its panels");
+
+    final unknown = failure(() -> _ = DeclaredWorkbench(WorkbenchDescriptor("host", "Host", Cad, "", true, []),
+      (_, _) -> {}, {panels: [DockPanelDescriptor("own", "Own")], placements: ["onw" => PanelDockPlacement()]}));
+    check(unknown.contains('"host"') && unknown.contains('"onw"'), 'A misspelt placement was accepted: $unknown');
+  }
+
   /** Editors that share a bundle must not share what it makes. */
   static function freshness(check:(Bool, String) -> Void):Void {
     var made = 0;
@@ -251,6 +282,15 @@ class EditorExtensionTests {
           view: Text("own")
         }],
         onDocumentChanged: _ -> log?.push("own.document")});
+}
+
+/** Implements only what a workbench must, so it places no panels. */
+private class StubWorkbench implements Workbench {
+  public function new() {}
+  public function descriptor():WorkbenchDescriptor
+    return WorkbenchDescriptor("stub", "Stub", Cad, "", true, []);
+  public function active():Bool return true;
+  public function setActive(_enabled:Bool):Void {}
 }
 
 /** Adds a workbench under its own id unless told what to contribute. */

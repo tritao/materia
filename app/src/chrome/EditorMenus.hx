@@ -84,7 +84,7 @@ class EditorMenus {
     }
     final items = [for (id in ids) commandItem(app, id)];
     items.push(MenuItem.section("panels-heading", "Panels", true));
-    for (entry in EditorWorkspaceLayout.GENERAL_PANELS)
+    for (entry in EditorWorkspaceLayout.generalPanels(EditorWorkspaceLayout.placementsOf(app.workspace)))
       items.push(commandItem(app, "workspace.show." + entry.name, app.workspace.get(entry.panel)?.title));
     items.push(commandItem(app, "workspace.reset", null, true));
     final toolbarMenu = Menu(items, Math.max(8.0, app.viewportWidth - 228.0), EditorChrome.FILE_BAR_HEIGHT, () -> {

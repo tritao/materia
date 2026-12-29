@@ -1,7 +1,10 @@
 package app.core.ui;
 
+import app.core.ui.EditorWorkspaceLayout.SimulateLayoutOptions;
+import app.core.workbench.WorkbenchContribution.RegisteredPanelPlacement;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.icons.IconName;
+import std.collections.ReadonlyArray;
 
 /** Task-focused presets for the editor's dock layout and command surface. */
 class EditorMode {
@@ -12,6 +15,8 @@ class EditorMode {
 
   function new(public final id:String, public final label:String, public final icon:IconName) {}
 
-  public function layout():DockNode return this
-    == Simulate ? EditorWorkspaceLayout.simulateLayout() : EditorWorkspaceLayout.defaultLayout();
+  /** The mode's default layout. `simulate` applies only to Simulate mode. */
+  public function layout(placements:ReadonlyArray<RegisteredPanelPlacement>, ?simulate:SimulateLayoutOptions):DockNode
+    return this == Simulate ? EditorWorkspaceLayout.buildSimulateLayout(placements, simulate)
+      : EditorWorkspaceLayout.buildDefaultLayout(placements);
 }

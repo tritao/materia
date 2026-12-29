@@ -4,7 +4,6 @@ import app.core.editor.ProjectBrowserTypes.ProjectBrowserItem;
 import app.core.editor.ProjectBrowserTypes.ProjectBrowserSection;
 import app.core.editor.SceneHierarchyProvider;
 import app.core.project.DocumentSessionSurface;
-import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneSurface;
 import app.core.ui.ViewportSurface;
 import app.core.workbench.DocumentDomain.DocumentDomainHandler;
@@ -26,7 +25,7 @@ class BimDocumentDomain implements DocumentDomainHandler {
       floatingHierarchy:Bool,
       hasViewport:Bool):Void {
     final active = isActive(session);
-    EditorWorkspaceLayout.syncDrawingPanels(workspace, active && designMode);
+    BimWorkspaceLayout.syncDrawingPanels(workspace, active && designMode);
     if (active && hasViewport) {
       // Reclaim left and bottom space in Architecture mode; panels stay toggleable from the top bar.
       if (floatingHierarchy) {
@@ -87,7 +86,7 @@ class BimDocumentDomain implements DocumentDomainHandler {
     final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing == null) return;
     editing.openCodePanel = () -> {
-      EditorWorkspaceLayout.syncDrawingPanels(workspace, true);
+      BimWorkspaceLayout.syncDrawingPanels(workspace, true);
       workspace.open("hxon-source", "floor-plan");
     };
     workspace.activate(editing.tool == "Room" ? "floor-plan" : "perspective");
@@ -106,7 +105,7 @@ class BimDocumentDomain implements DocumentDomainHandler {
 
   public function showPanel(workspace:DockWorkspaceModel, session:DocumentSessionSurface, id:String):Bool {
     if (session.extensions.get(ArchitectureSession.DOC_KEY) == null) return false;
-    EditorWorkspaceLayout.syncDrawingPanels(workspace, true);
+    BimWorkspaceLayout.syncDrawingPanels(workspace, true);
     workspace.open(id, "floor-plan");
     return true;
   }

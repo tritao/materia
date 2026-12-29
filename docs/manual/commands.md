@@ -47,8 +47,10 @@ through the sketch's own changes.
 
 Defined in `installCommands` in `app/src/Main.hx`, except `workspace.close`
 and `workspace.reset`, which come from `DockWorkspaceCommands` in
-`haxeon/packages/ui/src/docking/DockWorkspaceModel.hx`. The panels that have a
-`workspace.show.` command are listed in `app/src/EditorWorkspaceLayout.hx`.
+`haxeon/packages/ui/src/docking/DockWorkspaceModel.hx`. The editor's own panels
+that have a `workspace.show.` command are listed in
+`app/core/src/ui/EditorWorkspaceLayout.hx`; other panels get one from the
+`PanelDockPlacement` their workbench declares.
 
 | ID | Label | Shortcut | Where |
 |---|---|---|---|

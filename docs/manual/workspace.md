@@ -372,7 +372,7 @@ is in and its distance from each robot. See [Telemetry](simulate.md#telemetry).
 
 - **The Project panel is unreachable.** A `project` panel is registered
   (`createWorkspaceModel` in `app/src/Main.hx`) but is in neither default layout
-  nor the **Panels** menu (`app/src/EditorWorkspaceLayout.hx`), and nothing
+  nor the **Panels** menu (`app/core/src/ui/EditorWorkspaceLayout.hx`), and nothing
   opens it; variants are reachable only from the card in the 3D view.
 - **Add menu sections.** `app/README.md` ("Workers in scene documents") says
   **Worker** is under **People** in the **+** menu; the menu has no People

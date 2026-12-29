@@ -4,11 +4,14 @@ import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
+import app.core.workbench.WorkbenchContribution.DockRegion;
+import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiKey;
+import haxeon.ui.docking.DockNode.DockDropZone;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
@@ -46,6 +49,14 @@ class BimWorkbench {
           DockPanelDescriptor("bim", "BIM", false, true, IconName.Building),
           DockPanelDescriptor("floor-plan", "2D Plan", true, true, IconName.Grid),
           DockPanelDescriptor("hxon-source", "Code", true, true, IconName.Terminal)
+        ],
+        // The plan and its code open with a building: see `BimWorkspaceLayout`.
+        placements: [
+          "bim" => PanelDockPlacement(defaultRegion: DockRegion.Left, defaultOrder: 10, showNeighbours: [
+            "hierarchy",
+            "sensors"
+          ],
+            fallbackEdge: DockDropZone.Left)
         ],
         registerPanels: (_workspace, contents, host) -> {
           contents.push(DockPanelContent.observingWithWidth("bim", (context, _width) -> {

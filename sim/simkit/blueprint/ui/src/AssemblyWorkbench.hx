@@ -7,6 +7,7 @@ import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
@@ -64,6 +65,10 @@ class AssemblyWorkbench {
       panels: [
         DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube),
         DockPanelDescriptor("project-variants", "Variants & Jobs", true, true, IconName.Sliders)
+      ],
+      placements: [
+        "project-variants" => PanelDockPlacement(showNeighbours: ["inspector", "machine-control", "design-documents"],
+          menuCommandName: "project-variants", menuOrder: 30)
       ],
       registerPanels: (_workspace, contents, host) -> {
         final catalog = host.extensions.get(HostServices.CATALOG);
