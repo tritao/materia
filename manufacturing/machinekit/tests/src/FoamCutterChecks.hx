@@ -13,7 +13,7 @@ import machinekit.testing.FoamCutterJobsFixture;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.project.SceneArtifact;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
-import toolpathkit.path.HeatSetpoint;
+import materia.toolpath.path.HeatSetpoint;
 
 /** What `FoamCutterChecks.frameStudy` found: the cut's worst movement under the wires' pull and its parts, mm, and the column's first mode. */
 typedef FrameStudy = {

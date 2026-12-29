@@ -7,27 +7,27 @@ import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Vector;
-import camkit.CamContour;
-import camkit.CamJob;
-import camkit.CamSurface;
-import camkit.CamWaterline;
-import camkit.CamWaterline.CamWaterlineTool;
-import cnckit.CncCompiler;
-import cnckit.CncController;
-import cnckit.CncWriter;
+import materia.cam.CamContour;
+import materia.cam.CamJob;
+import materia.cam.CamSurface;
+import materia.cam.CamWaterline;
+import materia.cam.CamWaterline.CamWaterlineTool;
+import materia.cnc.CncCompiler;
+import materia.cnc.CncController;
+import materia.cnc.CncWriter;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.spatial.Vec3;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.motion.MachineBinding;
-import toolpathkit.motion.ToolpathChannels;
-import toolpathkit.motion.ToolpathMotion;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.setup.Setup;
-import toolpathkit.setup.TravelEnvelope;
-import toolpathkit.tool.Tool;
+import materia.toolpath.geometry.GeometryTools;
+import materia.toolpath.motion.MachineBinding;
+import materia.toolpath.motion.ToolpathChannels;
+import materia.toolpath.motion.ToolpathMotion;
+import materia.toolpath.path.ToolpathOp;
+import materia.toolpath.path.ToolpathProgram;
+import materia.toolpath.setup.Setup;
+import materia.toolpath.setup.TravelEnvelope;
+import materia.toolpath.tool.Tool;
 
 /** One operation's program: its work offset (machine millimetres), the toolpath and the G-code written from it. */
 typedef HousingProgram = {setup:String, code:Int, workOffset:Array<Float>, program:ToolpathProgram, source:String};
@@ -585,7 +585,7 @@ class DrillTapHousingProgram {
     return out;
   }
 
-  static function end(g:toolpathkit.geometry.PathGeometry):Vec3
+  static function end(g:materia.toolpath.geometry.PathGeometry):Vec3
     return GeometryTools.pointAt(g, GeometryTools.length(g));
 
   /**

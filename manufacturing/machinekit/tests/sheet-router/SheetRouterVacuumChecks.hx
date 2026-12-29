@@ -1,10 +1,10 @@
 import materia.spatial.Vec3;
-import stockkit.CutMove;
-import stockkit.Stock;
-import stockkit.StockLattice;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.path.Provenance;
-import toolpathkit.tool.Tool;
+import materia.stock.CutMove;
+import materia.stock.Stock;
+import materia.stock.StockLattice;
+import materia.toolpath.geometry.PathGeometry;
+import materia.toolpath.path.Provenance;
+import materia.toolpath.tool.Tool;
 class SheetRouterVacuumChecks {
   static var assertions = 0;
   static function check(ok:Bool, label:String):Void {

@@ -1,6 +1,6 @@
 package materia.process.session;
 
-import cnckit.controller.RobotCellAlarm;
+import materia.cnc.controller.RobotCellAlarm;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 
 /** Maps a failed mission step and its retained physical state to an operator alarm. */

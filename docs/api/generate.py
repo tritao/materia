@@ -39,7 +39,7 @@ SOURCE = os.path.abspath(os.environ.get("MATERIA_API_SOURCE", REPO))
 
 # Packages the editor depends on that are not a public API.
 EXCLUDED = {"app"}
-# Within a kit, a package with an `internal` segment (stockkit.internal) is implementation detail.
+# Within a kit, a package with an `internal` segment (materia.stock.internal) is implementation detail.
 INTERNAL_SEGMENT = "internal"
 
 

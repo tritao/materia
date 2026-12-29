@@ -22,7 +22,7 @@ for router_mode in compact dense; do
   router_uniform=ON
   [[ "$router_mode" != dense ]] || router_uniform=OFF
   run_heavy --mem 3G --need 1G --label "router-sheet-$router_mode" bash -c '
-    cmake -S manufacturing/stockkit/native -B "$1" -DCMAKE_BUILD_TYPE=Release -DSK_UNIFORM_TILES="$2" &&
+    cmake -S manufacturing/stock/native -B "$1" -DCMAKE_BUILD_TYPE=Release -DSK_UNIFORM_TILES="$2" &&
     cmake --build "$1" --parallel 2 &&
     ctest --test-dir "$1" -E stockkit_sheet_tests --output-on-failure
   ' bash "$router_output/$router_mode" "$router_uniform"
@@ -38,9 +38,9 @@ fixtures=lambda p:[line for line in p.read_text().splitlines() if line.startswit
 assert fixtures(root/'compact-results.log')==fixtures(root/'dense-results.log'),'dense/compact fixture mismatch'
 PY
 run_heavy --mem 3G --need 1G --label router-sheet-program-build haxeon/scripts/haxeon build --compiler-only --project core/project/tests/haxeon.toml
-run_heavy --mem 3G --need 1G --label router-sheet-preview-build haxeon/scripts/haxeon build --compiler-only --project manufacturing/stockkit/tests/haxeon.core.toml --output "$router_output/preview/host/main.hl"
+run_heavy --mem 3G --need 1G --label router-sheet-preview-build haxeon/scripts/haxeon build --compiler-only --project manufacturing/stock/tests/haxeon.core.toml --output "$router_output/preview/host/main.hl"
 run_heavy --mem 6G --need 1G --label router-sheet-app-build haxeon/scripts/haxeon build --compiler-only --project app/tests/haxeon.toml --output "$router_output/artifact-app/host/main.hl"
-export LD_LIBRARY_PATH="$router_repo/haxeon/out:$router_output/compact:$router_repo/manufacturing/stockkit/tests/build/host/native/stockkit${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$router_repo/haxeon/out:$router_output/compact:$router_repo/manufacturing/stock/tests/build/host/native/materia-stock${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 for router_provider in "$router_repo/manufacturing/machinekit/tests/build/host/native"/*; do
   [[ ! -d "$router_provider" ]] || LD_LIBRARY_PATH+=":$router_provider"
 done

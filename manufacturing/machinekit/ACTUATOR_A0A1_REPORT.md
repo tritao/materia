@@ -17,7 +17,7 @@ and weakest-input basis propagation.
   implementation formulas.
 - `haxeon/.tools/haxe/haxe -cp machinekit/haxe/src -cp machinekit/tests/actuator/src --run ActuatorTests`:
   passed, **99 assertions** (standard Haxe 4.3.7 parity).
-- `haxeon/scripts/haxeon run --project gearkit/tests/haxeon.json`: passed;
+- `haxeon/scripts/haxeon run --project gear/tests/haxeon.json`: passed;
   GeometryTests **1,034,568**, MetrologyTests **246**, GearKitTests **18**
   assertions, unchanged from the baseline.
 

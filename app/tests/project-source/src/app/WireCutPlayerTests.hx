@@ -24,6 +24,9 @@ import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.ProjectSessionBuildContext;
 import materia.sim.runtime.ProjectWireCutSource;
+import materia.stock.StockAxis;
+import materia.toolpath.foam.HotWireMaterial;
+import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
 import std.fs.Files;
 import std.json.Json;
@@ -32,9 +35,6 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 import std.process.Environment;
 import std.time.Clock;
-import stockkit.StockAxis;
-import toolpathkit.foam.HotWireMaterial;
-import toolpathkit.motion.CncSessionProvider;
 
 class WireCutPlayerTests {
   static function check(ok:Bool, message:String):Void {

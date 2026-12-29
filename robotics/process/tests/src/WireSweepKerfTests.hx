@@ -1,6 +1,6 @@
 import materia.process.foam.WireSweepKerf;
-import toolpathkit.foam.HotWireMaterial;
-import toolpathkit.foam.WireKerf;
+import materia.toolpath.foam.HotWireMaterial;
+import materia.toolpath.foam.WireKerf;
 
 class WireSweepKerfTests {
   static var checks = 0;

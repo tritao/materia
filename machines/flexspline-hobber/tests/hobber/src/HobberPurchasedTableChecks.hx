@@ -10,9 +10,9 @@ import machinekit.motion.EncoderPart;
 import machinekit.motion.PurchasedRotaryPart;
 import machinekit.motion.TorqueMotor;
 import materia.assembly.AssemblyFrames as F;
-import stockkit.hobbing.HobbingAxes;
-import stockkit.hobbing.errors.HobbingErrorSource;
-import stockkit.hobbing.errors.RingCompliance;
+import materia.stock.hobbing.HobbingAxes;
+import materia.stock.hobbing.errors.HobbingErrorSource;
+import materia.stock.hobbing.errors.RingCompliance;
 
 /** Interface/persistence, services and conditional analytic pitch screening; not a full HB11 cut. */
 class HobberPurchasedTableChecks {
@@ -22,7 +22,7 @@ class HobberPurchasedTableChecks {
     if (!ok) throw label;
   }
   static function near(a:Float, b:Float, tol:Float, label:String):Void check(Math.abs(a - b) <= tol, '$label: $a / $b');
-  public static function screen(axis:PrecisionRotaryAxis, s:gearkit.GearSpec):std.json.JsonValue {
+  public static function screen(axis:PrecisionRotaryAxis, s:materia.gear.GearSpec):std.json.JsonValue {
     final data = axis.specification();
     final r = s.pitchRadius();
     final angular:Array<{id:String, amplitude:Float, order:Float}> = [
@@ -54,23 +54,23 @@ class HobberPurchasedTableChecks {
       {key: "fp", value: pitch + radial * 1000 * Math.sin(Math.PI / s.teeth)},
       {key: "Fr", value: radial * 1000}
     ]) {
-      final grade = gearkit.Iso1328.grade(s, pair.key, pair.value);
+      final grade = materia.gear.Iso1328.grade(s, pair.key, pair.value);
       if (grade == null) worst = 12;
       else worst = Math.max(worst, grade).toInt();
       rows.push(materia.project.CanonicalJson.toJsonValue({
         parameter: pair.key,
         boundUm: pair.value,
         extrapolatedGrade: grade,
-        class6LimitUm: gearkit.Iso1328.tolerance(s, pair.key, 6)
+        class6LimitUm: materia.gear.Iso1328.tolerance(s, pair.key, 6)
       }));
     }
-    final available = gearkit.Iso1328.tolerance(s,
+    final available = materia.gear.Iso1328.tolerance(s,
       "Fp", 6) / (2 * r * 1000) - sum + data.number("speedRipple") - radial / (2 * r);
     return materia.project.CanonicalJson.toJsonValue({
       scope: "Conditional analytic table-only pitch/runout bound, not a cut-derived or overall gear grade. Harmonics/phases/compliance assumed. Full source/combined HB11 cut remains open.",
       conditionalWorstPitchGrade: worst > 11 ? null : worst,
       isoClass: null,
-      outsideIsoScope: gearkit.Iso1328.outsideScope(s),
+      outsideIsoScope: materia.gear.Iso1328.outsideScope(s),
       rows: rows,
       harmonicPhaseBounds: angular,
       sealMeanPhaseOffsetRad: data.number("sealDrag") / data.number("servoTorsionalStiffness"),

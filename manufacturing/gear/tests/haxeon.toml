@@ -1,0 +1,5 @@
+entry = "GearKitTests"
+dependencies = ["materia-gear"]
+
+[package]
+name = "materia-gear-tests"

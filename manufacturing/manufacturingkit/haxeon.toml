@@ -1,5 +1,0 @@
-rootPackage = "materia"
-dependencies = ["manufacturingkit.sheet", "materia-material", "materia-project"]
-
-[package]
-name = "manufacturingkit"

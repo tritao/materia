@@ -27,20 +27,20 @@ import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionTool;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.SessionBuild;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
-import toolpathkit.motion.CncSessionProvider;
-import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncAxis;
-import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncJob;
-import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncOperation;
-import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncStock;
-import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncTool;
-import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintAxis;
-import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintBed;
-import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintExtruder;
-import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintFilament;
-import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintJob;
-import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintMove;
-import toolpathkit.motion.DeclarativePrintPlayer.DeclarativePrintRegion;
-import toolpathkit.motion.PrintSessionProvider;
+import materia.toolpath.motion.CncSessionProvider;
+import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncAxis;
+import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncJob;
+import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncOperation;
+import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncStock;
+import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncTool;
+import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintAxis;
+import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintBed;
+import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintExtruder;
+import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintFilament;
+import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintJob;
+import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintMove;
+import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintRegion;
+import materia.toolpath.motion.PrintSessionProvider;
 
 /** Translates attached runtime capabilities (declarative `.job.hxon` and programmatic jobs) into Play Mode session keys. */
 class DeclarativeJobBridge {

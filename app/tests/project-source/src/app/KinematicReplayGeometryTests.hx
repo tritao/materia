@@ -31,16 +31,16 @@ import materia.robot.simulation.KinematicGeometry;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 import std.Int64;
-import toolpathkit.motion.KinematicDeposition;
-import toolpathkit.motion.MachiningStock;
-import toolpathkit.motion.PrintingStock;
-import toolpathkit.path.MoveKind;
-import toolpathkit.path.Provenance;
-import toolpathkit.tool.Tool;
+import materia.toolpath.motion.KinematicDeposition;
+import materia.toolpath.motion.MachiningStock;
+import materia.toolpath.motion.PrintingStock;
+import materia.toolpath.path.MoveKind;
+import materia.toolpath.path.Provenance;
+import materia.toolpath.tool.Tool;
 
 /** Commanded-plan geometry exercises real stock and collision consumers without
  * creating a Simulation, device, heater or native physics world. */
-@:access(toolpathkit.motion.PrintingStock)
+@:access(materia.toolpath.motion.PrintingStock)
 class KinematicReplayGeometryTests {
   static var assertions = 0;
 
@@ -123,11 +123,11 @@ class KinematicReplayGeometryTests {
     if (scale != 1 && scale != 4 && scale != 8) throw "Replay scale must be 1, 4 or 8";
     final f = fixture();
     final initial = [0.0, 0.0, 0.001, 0.0];
-    final channels = toolpathkit.motion.ToolpathChannels("");
-    final machine = toolpathkit.motion.MachineBinding("stock", "x", "y", "z", 0.1, channels,
+    final channels = materia.toolpath.motion.ToolpathChannels("");
+    final machine = materia.toolpath.motion.MachineBinding("stock", "x", "y", "z", 0.1, channels,
       {positionTolerance: 1e-4});
-    machine.setPrinter(toolpathkit.motion.PrinterBinding("e", 0.00175, 0.004, 1e-8));
-    final binding = toolpathkit.motion.ToolpathMotionBinding(machine, f.blueprint);
+    machine.setPrinter(materia.toolpath.motion.PrinterBinding("e", 0.00175, 0.004, 1e-8));
+    final binding = materia.toolpath.motion.ToolpathMotionBinding(machine, f.blueprint);
     binding.compiler.maximumPathPlanSeconds = 0.25;
     final source:Array<String> = ["G21\nG90\nM82\nG92 E0\n"];
     var e = 0.0;
@@ -137,15 +137,15 @@ class KinematicReplayGeometryTests {
         source.push('G1 X${point[0]} Y${point[1]} E$e F3000\n');
       }
     }
-    final parsed = cnckit.CncCompiler.compileDetailed(source.join(""),
-      cnckit.CncController(Printer, null, cnckit.PrinterSettings(0.00175)),
+    final parsed = materia.cnc.CncCompiler.compileDetailed(source.join(""),
+      materia.cnc.CncController(Printer, null, materia.cnc.PrinterSettings(0.00175)),
       Vec3(0, 0, 0.001),
       machine.travel);
     for (diagnostic in parsed.diagnostics) {
-      if (diagnostic.severity == cnckit.CncDiagnostic.CncSeverity.Error)
+      if (diagnostic.severity == materia.cnc.CncDiagnostic.CncSeverity.Error)
         throw diagnostic.toString();
     }
-    final lowered = toolpathkit.motion.ToolpathMotion.lower(parsed.program, machine);
+    final lowered = materia.toolpath.motion.ToolpathMotion.lower(parsed.program, machine);
     final program = lowered.program;
     if (program == null) throw "Scaled print did not lower";
     var clock = Int64.ofInt(0);

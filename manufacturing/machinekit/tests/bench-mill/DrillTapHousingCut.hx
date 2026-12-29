@@ -3,11 +3,11 @@ import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Vector;
 import materia.spatial.Vec3;
-import stockkit.CutFrame;
-import stockkit.CutMoves;
-import stockkit.Stock;
-import stockkit.StockAxis;
-import stockkit.StockLattice;
+import materia.stock.CutFrame;
+import materia.stock.CutMoves;
+import materia.stock.Stock;
+import materia.stock.StockAxis;
+import materia.stock.StockLattice;
 
 /** A precision bore as measured on the cut stock: its size and centre at each measured depth (part frame, mm). */
 typedef BoreMeasure = {
@@ -80,14 +80,14 @@ class DrillTapHousingCut {
   static function transfer(stock:Stock):Float {
     final reach = ReferenceHousing.partingReach() / 1000;
     final c = ReferenceHousing.BAR_CENTRE;
-    final wide = toolpathkit.tool.Tool(99, 0.4, 0.4);
-    final span = toolpathkit.path.Provenance.cam(0, "transfer");
+    final wide = materia.toolpath.tool.Tool(99, 0.4, 0.4);
+    final span = materia.toolpath.path.Provenance.cam(0, "transfer");
     final moves = [for (side in [1.0, -1.0]) {
       // The cutter's axis along the end, outwards: frame x = y × z.
       final frame = CutFrame(Vec3(side * reach, c.y / 1000, c.z / 1000), Vec3(0, side, 0),
         Vec3(0, 0, 1),
         Vec3(side, 0, 0));
-      stockkit.CutMove(wide, Framed(Line(Vec3(0, 0, 0), Vec3(0, 0, 0.001)), frame), Cut, 0, span);
+      materia.stock.CutMove(wide, Framed(Line(Vec3(0, 0, 0), Vec3(0, 0, 0.001)), frame), Cut, 0, span);
     }];
     return stock.cut(moves).removedVolume();
   }
@@ -106,7 +106,7 @@ class DrillTapHousingCut {
     final gx = lattice.grid(X), gy = lattice.grid(Y), gz = lattice.grid(Z);
     final alongX = goal.rays(0, 0, gx.countU, gx.countV, X), alongY = goal.rays(0, 0, gy.countU, gy.countV, Y);
     final alongZ = goal.rays(0, 0, gz.countU, gz.countV, Z), cut = stock.rays(0, 0, gz.countU, gz.countV, Z);
-    function reach(ray:Array<stockkit.StockInterval>, c:Float):Float {
+    function reach(ray:Array<materia.stock.StockInterval>, c:Float):Float {
       var best = Math.POSITIVE_INFINITY;
       for (p in ray) best = Math.min(best, if (c < p.lo) p.lo - c else if (c > p.hi) c - p.hi else 0.0);
       return best;
@@ -209,8 +209,9 @@ class DrillTapHousingCut {
         var to = "";
         if (p.program.ops[o.move.opIndex] is Move(_, g, _, _, _)) {
           function mm(q:Vec3):String return '(${round(q.x * 1000, 2)}, ${round(q.y * 1000, 2)}, ${round(q.z * 1000, 2)})';
-          from = mm(toolpathkit.geometry.GeometryTools.pointAt(g, 0));
-          to = mm(toolpathkit.geometry.GeometryTools.pointAt(g, toolpathkit.geometry.GeometryTools.length(g)));
+          from = mm(materia.toolpath.geometry.GeometryTools.pointAt(g, 0));
+          to = mm(materia.toolpath.geometry.GeometryTools.pointAt(g,
+            materia.toolpath.geometry.GeometryTools.length(g)));
         }
         println('  ${o.move.kind} at op ${o.move.opIndex} (${o.move.provenance.featureRef}) $from to $to work mm: '
           + 'cut ${round(o.removed * 1e9, 3)} mm³, holder ${round(o.holderContact * 1e9, 3)} mm³');
@@ -373,7 +374,7 @@ class DrillTapHousingCut {
 
   /** The ray along `axis` nearest the line at `fixed` across it and `level` along the bore axis; its fixed coordinate. */
   static function rayAt(stock:Stock, lattice:StockLattice, axis:StockAxis, front:Bool, fixed:Float, level:Float):Null<{
-    intervals:Array<stockkit.StockInterval>,
+    intervals:Array<materia.stock.StockInterval>,
     fixed:Float
   }> {
     final grid = lattice.grid(axis);

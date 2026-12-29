@@ -277,7 +277,7 @@ Leftover: Emergency Stop is still only in the command palette.
 
 `restartToolpath` returns false if the job cannot restart, the robot's safety cannot be
 reset, or no later line moves (`src/ApplicationSimulation.hx:1064-1068`,
-`manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx:457-466`).
+`manufacturing/toolpath/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx:457-466`).
 The panel ignores the result (`CncPanel.hx:183-188`). Choosing a trailing comment or
 `M30` and pressing the button has no visible effect. If the line chosen does not move,
 the restart uses a later line, also without saying so. Print jobs never support restart

@@ -182,7 +182,7 @@ reads `FlexsplineHobber` (read-only), prints the budget and gates on it. Run: `h
 (about 1 min; argument `report` prints without failing, `uncompensated` adds the budget before the tilt-compensation step).
 
 - **Target.** PLAN.md HB12: "the reference flexspline grades ISO 5-6 on every parameter" (prototype target class 5-6). The gate is **class 6**; class 5 is the stretch.
-  Class limits come from `gearkit.Iso1328` (ISO 1328-1:2013 tolerance formulas, class 5 base from module and reference diameter, times 2^(1/2) per class; fp = 0.001 d + 0.4 m + 5,
+  Class limits come from `materia.gear.Iso1328` (ISO 1328-1:2013 tolerance formulas, class 5 base from module and reference diameter, times 2^(1/2) per class; fp = 0.001 d + 0.4 m + 5,
   Fp = 0.002 d + 0.55 sqrt(d) + 0.7 m + 12, Fr = 0.9 Fp, profile and helix terms from the standard). m 0.3 is below the standard's range (m >= 0.5), so every class here is extrapolated.
   Class 6 limits at d 60, b 8: fp 7.5, Fp 23, Fr 21, F-alpha 9.5, F-beta 11 um (rounded as the standard rounds; unrounded fp 7.3, Fp 23.5).
 - **Rows.** Each error source has a value, a basis (Catalog, Model, Stated, Derived, Assumed), a sensitivity and a bound on fp, Fp, Fr, F-alpha, F-beta (and tooth thickness, which ISO 1328 does not
@@ -215,7 +215,7 @@ reads `FlexsplineHobber` (read-only), prints the budget and gates on it. Run: `h
   2. hob chain radial runout (five 2 um sources, assumed) 1.5 um on F-alpha, 16 %; 3. mandrel eccentricity 3 um on Fr and Fp, 14 %. Outside the class: X thermal growth 6.1 um per K is the largest tooth-thickness term.
   Not budgeted: hob lead and pitch errors, hob wear, flexspline wall compliance (HB10/HB11 simulate it), structural modes and delay of the C loop.
 - **Limits of the budget.** It is analytic and untrimmed; static terms (thickness, a constant helix error from A or deflection) can be trimmed from a first article. Most rows are assumptions until a bench measurement; the ranking
-  is robust, the absolute numbers are not (the C figures assume an ideal PI/P loop with no delay or resonance and typical, unmeasured smoothness). The full-cut error budget (`stockkit.hobbing.errors`) remains the simulation; this one ranks the machine's parts.
+  is robust, the absolute numbers are not (the C figures assume an ideal PI/P loop with no delay or resonance and typical, unmeasured smoothness). The full-cut error budget (`materia.stock.hobbing.errors`) remains the simulation; this one ranks the machine's parts.
 
 ## Feedback and drive requirements (open, 2026-11-01)
 

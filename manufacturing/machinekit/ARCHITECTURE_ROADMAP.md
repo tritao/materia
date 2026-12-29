@@ -29,8 +29,8 @@ Workspace `[layering]` orders packages strictly bottom-up (dependencies may only
 | Layer | MachineKit / Adjacent Packages | Role |
 |---:|---|---|
 | 0 | `core/*` (`materia-component`, `materia-material`, `materia-spatial`, `materia-supply`, …) | Pure-data contracts, materials, math, ADR-006 `Blueprint` / `ComponentDescriptor` |
-| 1 | `materia-project`, `gearkit`, `machinekit-actuator`, `machinekit-core` | Pure-data schemas, actuator data, ADR-006 MachineKit blueprints (`ServoBlueprint`, `XyzStageBlueprint`, `GantryWelderBlueprint`) |
-| 2 | `manufacturing/*` (`manufacturingkit`), `machinekit-operator` *(1,388 LOC)*, `machinekit-panels`, `materia-collision` | Kernel-free manufacturing/tooling data, operator profiles/wire protocol, panel layouts |
+| 1 | `materia-project`, `materia-gear`, `machinekit-actuator`, `machinekit-core` | Pure-data schemas, actuator data, ADR-006 MachineKit blueprints (`ServoBlueprint`, `XyzStageBlueprint`, `GantryWelderBlueprint`) |
+| 2 | `manufacturing/*` (`materia-fabrication`), `machinekit-operator` *(1,388 LOC)*, `machinekit-panels`, `materia-collision` | Kernel-free manufacturing/tooling data, operator profiles/wire protocol, panel layouts |
 | 3 | `materia-cad`, `materia-collision-native` | OCCT B-Rep modeling, Coal/V-HACD collision |
 | 4 | **`machinekit-catalog`** *(1,792 LOC)* | Shared caches (`Memo`/`Memos`), supplier catalogs, `MetricThreadCatalog`, `HzMotionCatalog`/`RbkMountData`, `BomSchema` |
 | 5 | **`machinekit-component`** *(6,515 LOC)* | `MachineComponent`, `ComponentRegistry`, `Bom`, `ManufacturingRoute`, `GroundStock`, `BlockBracket`, `MachinedPlate`, `MountingFace`, `BoltedFace`, `machinekit.contracts` (`Diagnostics`, `AxisDriveBuilder`, …), `sensing` facets |
@@ -130,7 +130,7 @@ ADR-006 introduces kernel-free component descriptors (`materia-component`), pure
 
 ### Shift 2 — Pure Machining Overlay
 - **Today:** Machined modifications (drilled mount holes, tapped patterns, bearing bores, counterbores, frame cutouts) are frequently baked into ad-hoc component subclasses (`MillPanel`, `MountDrilledPlate`, `EnclosureCutPanel`, `BoltedFace`) or imperative CAD mutation helpers.
-- **Target:** Represent secondary machining (holes, pockets, threads, datum faces, fastener cutouts) as a pure-data overlay attached to a base stock/part `Blueprint` or assembly interface. The base part keeps its stock identity and BOM provenance, while the machining overlay drives both B-Rep subtraction (via CadKit) and CAM/process planning (`manufacturingkit`, `camkit`, `toolpathkit`) without coupling base component libraries to fabrication domains.
+- **Target:** Represent secondary machining (holes, pockets, threads, datum faces, fastener cutouts) as a pure-data overlay attached to a base stock/part `Blueprint` or assembly interface. The base part keeps its stock identity and BOM provenance, while the machining overlay drives both B-Rep subtraction (via CadKit) and CAM/process planning (`materia-fabrication`, `materia-cam`, `materia-toolpath`) without coupling base component libraries to fabrication domains.
 
 ### Shift 3 — Package Decomposition (Monolith → Layered Zero-Cycle Kits)
 - **Today:** Core `machinekit` still holds 98.3k LOC across 36 subdirectories (down from 111.7k LOC after MK3's extraction of `machinekit-milling` and `machinekit-pressbrake`). Any edit in a leaf domain triggers wide rebuilds across unrelated machines and tests.

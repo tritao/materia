@@ -461,7 +461,7 @@ fixture and the gripper. Recapture See inside and Jaw detail and update
 AP0 → AP1 → AP2 → AP3 → AP4 → AP5 → AP6 → AP7 → AP8 → AP9. AP5 comes before AP6 on purpose,
 so the format is proven general before the mould planner shapes it. AP6 depends on
 the casting tooling slices that own `SweptRemoval` and `SocketFixturePlanner`
-(`manufacturingkit/TOOLING_PLAN.md`), and only reads their output.
+(`fabrication/TOOLING_PLAN.md`), and only reads their output.
 
 ## Out of scope
 

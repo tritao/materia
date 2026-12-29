@@ -1,20 +1,20 @@
 rootPackage = "materia.mcp.tests"
 dependencies = [
-  "camkit-commands",
-  "cnckit.commands",
   "haxeon-mcp",
   "machinekit-catalog",
   "materia-arch",
   "materia-cad",
   "materia-cad-commands",
+  "materia-cam-commands",
+  "materia-cnc-commands",
   "materia-component",
   "materia-component-extensions",
   "materia-jobs",
   "materia-mcp",
   "materia-project",
   "materia-sim-commands",
-  "stockkit.commands",
-  "toolpathkit",
+  "materia-stock-commands",
+  "materia-toolpath",
 ]
 
 [package]

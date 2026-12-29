@@ -10697,7 +10697,7 @@
      "name": "XyzStageBlueprint",
      "kind": "class",
      "file": "manufacturing/machinekit/core/src/blueprints/XyzStageBlueprint.hx",
-     "doc": "ADR-006 Order of Work #3: Coded Assembly as a pure-data `SubAssembly` Blueprint.\n\nModeled on `XyzStage.hx` (`travelX`, `travelY`, `travelZ`, `servoSeries`, `brake`), with\nZERO CadKit or collisionkit imports. Emits a `BlueprintBody.SubAssembly` placing X, Y, Z\n`ServoBlueprint` child occurrences at calculated poses, promoted named `BlueprintPort`s\n(`base_mount`, `tool_head`, `power_in`), and typed envelope/BOM/mounting facets so the entire\ngenerated stage can be placed as ONE occurrence inside a fixed-grammar `.assembly.hxon`\nwith zero overlay reconciliation.",
+     "doc": "ADR-006 Order of Work #3: Coded Assembly as a pure-data `SubAssembly` Blueprint.\n\nModeled on `XyzStage.hx` (`travelX`, `travelY`, `travelZ`, `servoSeries`, `brake`), with\nZERO CadKit or materia-collision imports. Emits a `BlueprintBody.SubAssembly` placing X, Y, Z\n`ServoBlueprint` child occurrences at calculated poses, promoted named `BlueprintPort`s\n(`base_mount`, `tool_head`, `power_in`), and typed envelope/BOM/mounting facets so the entire\ngenerated stage can be placed as ONE occurrence inside a fixed-grammar `.assembly.hxon`\nwith zero overlay reconciliation.",
      "fields": [
       {
        "name": "ID",
@@ -48230,7 +48230,14 @@
        "kind": "var",
        "signature": ":Null<MachiningJobAttachment>",
        "final": true,
-       "doc": "The job being simulated; null for the demo."
+       "doc": "The job being simulated; null for the demo or a standalone `ToolpathProgram`."
+      },
+      {
+       "name": "customProgram",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when the session simulates an explicit job or `ToolpathProgram` rather than the built-in demo."
       },
       {
        "name": "colorBy",
@@ -48272,6 +48279,13 @@
        "signature": "(jobSource:String, ?options:CamJobCompileOptions, ?spacing:Float):Result<StockSimulationSession, String>",
        "static": true,
        "doc": "The simulation of a `.job.hxon`, its block the job's stock. A relative\n`part` needs `options.baseDir`. Without `spacing` the rays are `SPACING`\napart, or farther for a stock too large for that."
+      },
+      {
+       "name": "fromToolpathProgram",
+       "kind": "method",
+       "signature": "(program:ToolpathProgram, ?spacing:Float, ?targetMesh:{indices:Array<Int>, positions:Array<Float>}):Result<StockSimulationSession, String>",
+       "static": true,
+       "doc": "Simulate any `ToolpathProgram` whose first setup declares a `SetupStock` (for example a CabinetryKit nested\npanel sheet, foam board, or custom milling program). Posts to LinuxCNC G-code and compiles back through CncKit so\nevery simulated surface traces to a real G-code line. Optional `targetMesh` (closed outward-CCW triangles in\nmetres, centred in the stock frame) enables deviation colouring and gouge measurement."
       },
       {
        "name": "fromAttachment",
@@ -48354,10 +48368,72 @@
        "doc": "Deepest gouge into the finished part at the current position, in metres."
       },
       {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(gougeToleranceMm:Float = 0.5):StockSimulationVerification",
+       "doc": "Run the full program through StockKit and return structured contact, removal, and gouge verification metrics."
+      },
+      {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "StockSimulationVerification",
+     "kind": "class",
+     "file": "manufacturing/machinekit/process/cnc/src/StockSimulationSession.hx",
+     "doc": "Result of verifying a `StockSimulationSession` by 3D StockKit ray-dexel simulation.",
+     "fields": [
+      {
+       "name": "moveCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rapidContacts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "collisions",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "removedVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "remainingVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "deepestGougeMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(moveCount:Int, rapidContacts:Int, collisions:Int, removedVolumeMm3:Float, remainingVolumeMm3:Float, deepestGougeMm:Float, passed:Bool)",
+       "doc": "Result of verifying a `StockSimulationSession` by 3D StockKit ray-dexel simulation."
       }
      ]
     }
@@ -48481,7 +48557,7 @@
      "implements": [
       "SessionMember"
      ],
-     "doc": "Live Play Mode & MuJoCo executor for declarative 4-axis `wireCutJob` overlays on ADR-006 foam cutters.\n\nAdvances synchronized left `(X, Y)` and right `(U, V)` tower coordinates along every declared cut path,\nsweeps a real ruled `stockkit.WireSweep` surface with kerf radius through a `stockkit.Stock` EPS foam\nblock on every simulation tick, and actuates any bound kinematic tower joints on the `AssemblyRobot`.",
+     "doc": "Live Play Mode & MuJoCo executor for declarative 4-axis `wireCutJob` overlays on ADR-006 foam cutters.\n\nAdvances synchronized left `(X, Y)` and right `(U, V)` tower coordinates along every declared cut path,\nsweeps a real ruled `materia.stock.WireSweep` surface with kerf radius through a `materia.stock.Stock` EPS foam\nblock on every simulation tick, and actuates any bound kinematic tower joints on the `AssemblyRobot`.",
      "fields": [
       {
        "name": "stock",
@@ -72754,6 +72830,59 @@
      ]
     },
     {
+     "name": "StockSimulationOverlay",
+     "kind": "class",
+     "file": "manufacturing/machinekit/ui/src/StockSimulationKind.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "The nodes showing a session's toolpath and clamps under its object's node,\nwith the geometry and material they own. The scene destroys the nodes with\ntheir object; `dispose` releases the rest.",
+     "fields": [
+      {
+       "name": "nodes",
+       "kind": "var",
+       "signature": ":Array<NodeId>",
+       "final": true
+      },
+      {
+       "name": "geometries",
+       "kind": "var",
+       "signature": ":Array<Geometry>",
+       "final": true
+      },
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": ":StockSimulationSession",
+       "final": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":NodeId",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":Material",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:StockSimulationSession, parent:NodeId, material:Material)",
+       "doc": "The store owns the session; this only records which one is shown."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
      "name": "StockSimulationRenderContributor",
      "kind": "class",
      "file": "manufacturing/machinekit/ui/src/StockSimulationRenderContributor.hx",
@@ -72790,7 +72919,7 @@
        "kind": "method",
        "signature": "(host:SceneRenderHost, id:String, session:StockSimulationSession):Void",
        "static": true,
-       "doc": "Shows `session`, which the scene takes over, as stock-simulation object `id`. It is not saved with the scene."
+       "doc": "Shows `session`, which the scene takes over, as stock-simulation object `id`."
       },
       {
        "name": "setPosition",
@@ -72817,6 +72946,12 @@
        "doc": "Synchronizes contributor-owned runtime visuals and prunes stale per-scene caches."
       },
       {
+       "name": "childNodesFor",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String):Array<NodeId>",
+       "doc": "Extra child nodes owned beneath object `id` that must be destroyed with `id` during reconciliation."
+      },
+      {
        "name": "onObjectPicked",
        "kind": "method",
        "signature": "(host:SceneRenderHost, id:String, subelement:Int):Void",
@@ -72839,6 +72974,12 @@
        "kind": "method",
        "signature": "(host:SceneRenderHost):Void",
        "doc": "Called when reconciliation clears all objects from the scene."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Void",
+       "doc": "Releases contributor-managed resources tied to `host` when the scene disposes."
       }
      ]
     },
@@ -72860,7 +73001,8 @@
       {
        "name": "createStockSimulation",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "(?jobPath:String):Bool",
+       "doc": "Adds a stock simulation, of the `.job.hxon` at `jobPath` or of the built-in demo."
       },
       {
        "name": "setStockSimulationPosition",
@@ -72897,6 +73039,13 @@
        "final": true
       },
       {
+       "name": "overlays",
+       "kind": "var",
+       "signature": ":Map<String, StockSimulationOverlay>",
+       "final": true,
+       "doc": "The overlay nodes' resources by object, for the sessions shown."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -72910,13 +73059,31 @@
       {
        "name": "attach",
        "kind": "method",
-       "signature": "(id:String, session:StockSimulationSession):Void",
+       "signature": "(id:String, session:StockSimulationSession, ?jobPath:String):Void",
        "doc": "Makes `session` object `id`'s simulation and takes it over; a job's stays whatever the object's size."
+      },
+      {
+       "name": "offer",
+       "kind": "method",
+       "signature": "(jobPath:String, session:StockSimulationSession):Void",
+       "doc": "Takes `session` over until an object asks for `jobPath`, so the job is not compiled twice."
+      },
+      {
+       "name": "withdraw",
+       "kind": "method",
+       "signature": "(jobPath:String):Void",
+       "doc": "Disposes the offered session no object took."
       },
       {
        "name": "getOrCreate",
        "kind": "method",
-       "signature": "(id:String, width:Float, height:Float, depth:Float):StockSimulationSession"
+       "signature": "(id:String, width:Float, height:Float, depth:Float, ?jobPath:String, ?load:(String) -> Null<StockSimulationSession>):StockSimulationSession",
+       "doc": "Object `id`'s simulation. With a `jobPath`, `load` reads it; when it gives\nnone, the object shows the demo until its path or size changes."
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(id:String):Void"
       },
       {
        "name": "prune",

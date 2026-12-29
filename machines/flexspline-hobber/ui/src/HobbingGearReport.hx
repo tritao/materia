@@ -1,7 +1,5 @@
 package hobber.ui;
 
-import gearkit.GearMeasurement;
-import gearkit.GearTrace;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -27,6 +25,8 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
+import materia.gear.GearMeasurement;
+import materia.gear.GearTrace;
 import std.Observable;
 
 /** What a mounted report remembers: its width class, the details that are open, and the raw-sample view. */

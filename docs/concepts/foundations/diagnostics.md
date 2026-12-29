@@ -88,8 +88,8 @@ same shape (severity, code, subject, message), but not the same class.
 
 | Piece | Where |
 |---|---|
-| G-code diagnostics: `CncDiagnostic` (`Error`/`Warning`, `CNC_*` code, `Provenance` span); `CncCompiler.compileDetailed` returns them sorted by line with the program | `cnckit` |
-| Lowering warnings tied to an operation | `toolpathkit.motion.ToolpathDiagnostic` |
+| G-code diagnostics: `CncDiagnostic` (`Error`/`Warning`, `CNC_*` code, `Provenance` span); `CncCompiler.compileDetailed` returns them sorted by line with the program | `materia-cnc` |
+| Lowering warnings tied to an operation | `materia.toolpath.motion.ToolpathDiagnostic` |
 | Sketch solve result: status (under-, fully-constrained, redundant, conflicting), DOF, constraint ids; thrown as `SketchSolveError` | `materia.cad.sketch.SolveDiagnostic` |
 | Constraint diagnosis: subsystems, dependency groups, unsatisfied rows, `suggestedRemovals` (a suggestion, not the result) | `cadkit.solve.ConstraintDiagnosis`, `DiagnosisReport` |
 | Recompute failure: the failing `FeatureId` and its `ReferenceState` | `materia.cad.parametric.RecomputeError`, `ParametricError` |

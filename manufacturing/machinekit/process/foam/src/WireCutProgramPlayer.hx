@@ -1,7 +1,7 @@
 package machinekit.process.foam;
 
 import materia.cad.modeling.AssemblyState;
-import cnckit.CncCompiler;
+import materia.cnc.CncCompiler;
 import machinekit.process.foam.WireCuttingStock.WireStockPose;
 import materia.project.SceneWireCutting;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
@@ -30,21 +30,21 @@ import materia.robot.simulation.SimulationPresentationSnapshot;
 import materia.spatial.Vec3;
 import std.Int64;
 import std.time.Clock;
-import toolpathkit.motion.ToolpathLoweringResult;
-import toolpathkit.motion.ToolpathMotion;
-import toolpathkit.motion.ToolpathMotionBinding;
-import toolpathkit.motion.ToolpathPlayer;
-import toolpathkit.motion.ToolpathSourceMap;
-import toolpathkit.motion.WireCompiledClearance;
-import toolpathkit.motion.WireCutConfiguration;
-import toolpathkit.motion.WireProcessChecks;
-import toolpathkit.motion.WireTrajectoryChecks;
-import toolpathkit.path.MoveKind;
-import toolpathkit.path.Provenance;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.setup.Fixture;
-import toolpathkit.setup.Setup;
+import materia.toolpath.motion.ToolpathLoweringResult;
+import materia.toolpath.motion.ToolpathMotion;
+import materia.toolpath.motion.ToolpathMotionBinding;
+import materia.toolpath.motion.ToolpathPlayer;
+import materia.toolpath.motion.ToolpathSourceMap;
+import materia.toolpath.motion.WireCompiledClearance;
+import materia.toolpath.motion.WireCutConfiguration;
+import materia.toolpath.motion.WireProcessChecks;
+import materia.toolpath.motion.WireTrajectoryChecks;
+import materia.toolpath.path.MoveKind;
+import materia.toolpath.path.Provenance;
+import materia.toolpath.path.ToolpathOp;
+import materia.toolpath.path.ToolpathProgram;
+import materia.toolpath.setup.Fixture;
+import materia.toolpath.setup.Setup;
 
 /**
  * Executes the same complete timed plans certified against installed springs,

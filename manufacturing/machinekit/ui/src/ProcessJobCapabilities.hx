@@ -8,7 +8,7 @@ import materia.sim.runtime.SimulationHostSurface.CncJobCarrier;
 import materia.sim.runtime.SimulationHostSurface.PrintJobCarrier;
 import materia.sim.runtime.SimulationHostSurface.WireCutJobCarrier;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import toolpathkit.motion.CncJob;
+import materia.toolpath.motion.CncJob;
 
 /** Helpers for attaching generated manufacturing process job capabilities to a document session. */
 class ProcessJobCapabilities {

@@ -64,7 +64,7 @@ G-code and consumes no sheet inventory.
 Focused checks:
 
 ```sh
-./haxeon/scripts/haxeon run --project=manufacturingkit/tests/tooling/haxeon.json
+./haxeon/scripts/haxeon run --project=fabrication/tests/tooling/haxeon.json
 ./haxeon/scripts/haxeon run --project=machinekit/tests/tooling/haxeon.json
 ./haxeon/scripts/haxeon run --project=cadkit/haxe/tests/haxeon-drawing.json
 ```

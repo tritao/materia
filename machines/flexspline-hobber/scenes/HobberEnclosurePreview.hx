@@ -3,7 +3,7 @@ import materia.project.SceneArtifact;
 
 /** Scene configuration and entry points; physical cell and presentation have their own owners. */
 class HobberEnclosurePreview {
-  public static function machine(?spec:gearkit.GearSpec, gashes:Int = 12, detailedHob:Bool = false,
+  public static function machine(?spec:materia.gear.GearSpec, gashes:Int = 12, detailedHob:Bool = false,
       ?skeleton:hobber.HobberSkeleton):FlexsplineHobber
     return FlexsplineHobber(spec, gashes, detailedHob, null, skeleton);
 
@@ -43,7 +43,7 @@ class HobberEnclosurePreview {
         inputs.setNumber(input.name,
           instance.resolved(input.name));
       }
-      final source = machine(gearkit.GearSpec(1, 40, 4, gearkit.Involute(20 * Math.PI / 180)), 4, true,
+      final source = machine(materia.gear.GearSpec(1, 40, 4, materia.gear.Involute(20 * Math.PI / 180)), 4, true,
         hobber.HobberSkeleton.withInputs(inputs));
       t1 = std.time.Clock.unixTime();
       final installed = cell(source);

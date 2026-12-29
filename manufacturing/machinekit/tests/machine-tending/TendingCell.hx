@@ -1,7 +1,7 @@
-import cnckit.controller.RobotInterface;
-import cnckit.controller.RobotInterfaceChannels;
 import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cnc.controller.RobotInterface;
+import materia.cnc.controller.RobotInterfaceChannels;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

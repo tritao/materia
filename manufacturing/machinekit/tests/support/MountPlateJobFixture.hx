@@ -1,17 +1,17 @@
 package machinekit.testing;
 
 import CadKit;
-import camkit.CamContour;
-import camkit.CamJob;
-import cnckit.CncController;
-import cnckit.CncWriter;
 import machinekit.testing.CncRouterFixture.TwistDrill;
 import materia.cad.Face;
 import materia.cad.modeling.Part;
+import materia.cam.CamContour;
+import materia.cam.CamJob;
+import materia.cnc.CncController;
+import materia.cnc.CncWriter;
 import materia.spatial.Vec3;
-import toolpathkit.setup.Fixture;
-import toolpathkit.setup.Setup;
-import toolpathkit.setup.SetupStock;
+import materia.toolpath.setup.Fixture;
+import materia.toolpath.setup.Setup;
+import materia.toolpath.setup.SetupStock;
 
 /**
  * Programs the router's job from the part it makes. The motor plate is modelled in the stock block's

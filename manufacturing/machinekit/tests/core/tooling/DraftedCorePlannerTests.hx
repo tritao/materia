@@ -1,5 +1,5 @@
-import manufacturingkit.testing.SpecFixtures;
 import materia.casting.CastingRegion;
+import materia.fabrication.testing.SpecFixtures;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus as Status;
 import materia.tooling.casting.MoldCores;

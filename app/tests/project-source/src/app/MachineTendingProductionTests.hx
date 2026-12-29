@@ -11,14 +11,14 @@ import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cnckit.controller.RobotCellAlarm;
-import cnckit.controller.RobotInterfaceAlarm;
-import cnckit.controller.RobotInterfaceChannels;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.cnc.controller.RobotCellAlarm;
+import materia.cnc.controller.RobotInterfaceAlarm;
+import materia.cnc.controller.RobotInterfaceChannels;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.CellSignals;
 import materia.process.session.MissionHandling;
@@ -28,9 +28,9 @@ import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.scene.ProjectSceneId;
 import materia.robot.core.Robot;
 import materia.robot.execution.ProcessEventValue;
+import materia.toolpath.motion.CncProgramPlayer;
+import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
-import toolpathkit.motion.CncProgramPlayer;
-import toolpathkit.motion.CncSessionProvider;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -42,8 +42,8 @@ import toolpathkit.motion.CncSessionProvider;
 @:access(materia.robot.control.CellSignalBus)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 /** Full physical production, route, vise, exchange, and offset-tray checks for the machine-tending cell. */
 class MachineTendingProductionTests {
   /** MT14 C6: measured first clamp to fourth outfeed of the four-part job, seconds (machine-tending PLAN). */

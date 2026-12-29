@@ -115,7 +115,7 @@ class TendingElectricSimCell implements std.Disposable {
   public final driver:TendingElectricSimDriver;
   final doorStroke:Float;
   public final viseClosedPositionMm:Float;
-  final plc = cnckit.controller.RobotInterface();
+  final plc = materia.cnc.controller.RobotInterface();
   final zone:TendingElectricZone;
   final doorClosedFrame:AssemblyFrame;
   final doorOpenFrame:AssemblyFrame;
@@ -144,7 +144,7 @@ class TendingElectricSimCell implements std.Disposable {
   public private(set) var plcAlarm = 0;
   var request = 0;
   var completePulse = false;
-  var lastOutput:Null<cnckit.controller.RobotInterfaceOutputs> = null;
+  var lastOutput:Null<materia.cnc.controller.RobotInterfaceOutputs> = null;
   var tickCount = 0;
   var releasing:Null<String> = null;
   public function new(public final scene:TendingElectricSimScene,
@@ -1116,7 +1116,7 @@ class TendingElectricSimCell implements std.Disposable {
     for (object in stock) {
       if (object.overlapsVolume(stockField, [0.025, 0.025, 0.0125])) present = true;
     }
-    final output = plc.update(cnckit.controller.RobotInterfaceInput({
+    final output = plc.update(materia.cnc.controller.RobotInterfaceInput({
       requestDoorOpen: request == 1,
       requestDoorClose: request == 2,
       requestClamp: request == 3,
@@ -1145,7 +1145,7 @@ class TendingElectricSimCell implements std.Disposable {
   public function startCycle():Void {
     request = 5;
     tick();
-    final output:cnckit.controller.RobotInterfaceOutputs = lastOutput ?? throw Exception("Missing last output");
+    final output:materia.cnc.controller.RobotInterfaceOutputs = lastOutput ?? throw Exception("Missing last output");
     if (!output.startCycle) throw "Physical PLC refused cycle start";
     running = true;
     request = 0;
@@ -1158,7 +1158,7 @@ class TendingElectricSimCell implements std.Disposable {
     tick();
     completePulse = false;
     tick();
-    final output:cnckit.controller.RobotInterfaceOutputs = lastOutput ?? throw Exception("Missing last output");
+    final output:materia.cnc.controller.RobotInterfaceOutputs = lastOutput ?? throw Exception("Missing last output");
     if (!output.cycleComplete) throw "Physical PLC did not acknowledge cycle completion";
   }
   public function seatingTarget(station:String, slot:Int, datum:String = "seat"):AssemblyFrame {

@@ -12,8 +12,8 @@ import std.Int64;
 /** Full-size geometry through the same editor adapter and the unchanged physical
  * cube oracle. Input assumptions have zero elapsed time and are reported. */
 @:access(app.scene.EditorScene)
-@:access(toolpathkit.motion.PrintingStock)
-@:access(toolpathkit.motion.StockMeshes)
+@:access(materia.toolpath.motion.PrintingStock)
+@:access(materia.toolpath.motion.StockMeshes)
 class KinematicCubeAcceptanceTests {
   public static function run(_root:String):Void {
     final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.cube());

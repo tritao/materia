@@ -1,0 +1,6 @@
+sourceRoots = ["."]
+rootPackage = "materia.fabrication.testing"
+dependencies = ["materia-fabrication", "materia-project"]
+
+[package]
+name = "materia-fabrication-testing"

@@ -129,9 +129,9 @@ class HobberAccuracyChecks {
   /** Unit checks on the formulas and mappings, against hand values. */
   static function selfTest(i:HobberAccuracyInputs):Void {
     final s = i.spec;
-    near(gearkit.Iso1328.tolerance(s, "fp", 6, false), 7.3, 0.1,
+    near(materia.gear.Iso1328.tolerance(s, "fp", 6, false), 7.3, 0.1,
       "class 6 fp at d 60 m 0.3 (PLAN.md reference numbers)");
-    near(gearkit.Iso1328.tolerance(s, "Fp", 6, false), 23.5, 0.5, "class 6 Fp at d 60 m 0.3");
+    near(materia.gear.Iso1328.tolerance(s, "Fp", 6, false), 23.5, 0.5, "class 6 Fp at d 60 m 0.3");
     near(2 * Math.tan(i.pressureAngle), 0.7279, 0.001, "radial error to tooth thickness 2 tan(alpha)");
     check(i.axes.length == 3, "scales X, Y, Z");
     check(i.runouts.length >= 3, "hob chain runouts read from the machine");
@@ -187,7 +187,7 @@ class HobberAccuracyChecks {
     final i = inputs(machine);
     selfTest(i);
     println('self test ok ($assertions assertions)');
-    println("ISO 1328-1:2013 class limits from the standard's formulas (gearkit.Iso1328: fp = 0.001 d + 0.4 m + 5, Fp = 0.002 d + 0.55 sqrt(d) + 0.7 m + 12, Fr = 0.9 Fp, "
+    println("ISO 1328-1:2013 class limits from the standard's formulas (materia.gear.Iso1328: fp = 0.001 d + 0.4 m + 5, Fp = 0.002 d + 0.55 sqrt(d) + 0.7 m + 12, Fr = 0.9 Fp, "
       + "profile and helix terms from the standard, class 5 base times 2^((class-5)/2)). m 0.3 is below the standard's module range (m >= 0.5): extrapolated classes.");
     println('part errors read from the machine: ${[for (u in i.runouts) u.part + "." + u.quantity + "=" + u.micrometres + "um(" + u.basis + ")"].join(", ")}');
     if (args.contains("uncompensated")) {

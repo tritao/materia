@@ -1,10 +1,10 @@
 import materia.assembly.AssemblyFrames as F;
-import stockkit.hobbing.GashPass;
-import stockkit.hobbing.HobbingAxes;
-import stockkit.hobbing.HobbingSweep;
-import stockkit.hobbing.forces.HobbingForces;
-import stockkit.ring.RingGrid;
-import stockkit.ring.RingStock;
+import materia.stock.hobbing.GashPass;
+import materia.stock.hobbing.HobbingAxes;
+import materia.stock.hobbing.HobbingSweep;
+import materia.stock.hobbing.forces.HobbingForces;
+import materia.stock.ring.RingGrid;
+import materia.stock.ring.RingStock;
 
 function frameValues(frame:materia.assembly.AssemblyRecord.AssemblyFrame):Array<Float> {
   final values = [for (_ in 0...12) 0.0];

@@ -1,8 +1,8 @@
 rootPackage = "hobber.session"
 dependencies = [
-  "camkit",
-  "gearkit",
   "machinekit-process-session",
+  "materia-cam",
+  "materia-gear",
   "materia-motion",
   "materia-motion-robot",
   "materia-process-session",
@@ -12,9 +12,9 @@ dependencies = [
   "materia-scene",
   "materia-sim",
   "materia-spatial",
-  "stockkit",
-  "toolpathkit",
-  "toolpathkit-motion",
+  "materia-stock",
+  "materia-toolpath",
+  "materia-toolpath-motion",
 ]
 
 [package]

@@ -1,7 +1,5 @@
 entry = "MateriaMcpMain"
 dependencies = [
-  "camkit-commands",
-  "cnckit.commands",
   "haxeon-document",
   "haxeon-gpu",
   "haxeon-mcp",
@@ -12,6 +10,8 @@ dependencies = [
   "materia-cad",
   "materia-cad-commands",
   "materia-cad-sheetmetal-commands",
+  "materia-cam-commands",
+  "materia-cnc-commands",
   "materia-component-commands",
   "materia-component-extensions",
   "materia-extensions",
@@ -23,8 +23,8 @@ dependencies = [
   "materia-scene",
   "materia-sim-commands",
   "materia-spatial",
-  "stockkit.commands",
-  "toolpathkit",
+  "materia-stock-commands",
+  "materia-toolpath",
 ]
 
 [package]

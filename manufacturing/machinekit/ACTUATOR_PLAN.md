@@ -25,9 +25,9 @@ on it.
 
 ## What exists (to verify)
 
-- `gearkit`: involute `GearSpec`/`ToothProfile`, `ConjugateRack`, `HobDesign`, ISO 1328 numerical
+- `materia-gear`: involute `GearSpec`/`ToothProfile`, `ConjugateRack`, `HobDesign`, ISO 1328 numerical
   inspection, `ErrorBudget`. No strain-wave or cycloidal tooth code.
-- `gearkit/TOOTH_DESIGN_PLAN.md`: plan for flexspline deformation, circular-spline envelope, meshing
+- `gear/TOOTH_DESIGN_PLAN.md`: plan for flexspline deformation, circular-spline envelope, meshing
   analysis and a `StrainWaveDesign` output. Not implemented as far as the plan says.
 - `machines/flexspline-hobber`: hobber design and simulation, target ISO 1328 class 5-6
   at module 0.2-0.5. `examples/circular-spline-skiver/PLAN.md`: sibling skiving machine, plan only.
@@ -80,7 +80,7 @@ source tree:
   cleats, a `haxeon` submodule change). `machine-tending` had unmerged MachineKit changes. This
   plan adds files only; confirm with the owners before touching `ServoMotor`, `Gearbox`,
   `CobotJoint` or `MachineKitComponents`.
-- **Gearkit.** Involute behaviour must stay bit-compatible: `stockkit`, `camkit` and `app` hobbing
+- **Gearkit.** Involute behaviour must stay bit-compatible: `materia-stock`, `materia-cam` and `app` hobbing
   code and the ISO 1328 grading depend on `GearSpec`/`ToothProfile`. The tooth-form abstraction
   (A3) is an addition behind the existing classes, guarded by the current gearkit, stockkit hobbing
   and metrology tests.
@@ -393,7 +393,7 @@ Each phase ends with something that runs and a stated check.
 
 ## References
 
-- `machinekit/STRAIN_WAVE_RESEARCH.md`, `gearkit/TOOTH_DESIGN_PLAN.md`, `gearkit/METROLOGY.md`
+- `machinekit/STRAIN_WAVE_RESEARCH.md`, `gear/TOOTH_DESIGN_PLAN.md`, `gear/METROLOGY.md`
 - `machinekit/PRECISION_ROTARY_PLAN.md`, `machinekit/TRANSMISSION_PLAN.md`
 - `machines/flexspline-hobber/`, `examples/circular-spline-skiver/PLAN.md`
 - `machinekit/examples/cobot-arm/` (`README.md`, `actuator-selection.json`, `reference-sources.json`)

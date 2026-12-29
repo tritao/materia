@@ -82,18 +82,18 @@ are proposed pages; the [site map](#site-map) lists them.
 | plans/SHEET_METAL.md | internal | Plan (SM0–SM20). |
 | plans/TOPOLOGICAL_NAMING.md | internal | Plan (TN0–TN9 done). |
 
-## camkit
+## cam
 
 | File | Tag | Notes |
 |---|---|---|
 | HOBBING.md | merge | → `docs/guides/hobbing-cam.md`. |
 | README.md | merge | 2.5D CAM API → `docs/guides/cam-2.5d.md`; concepts already in `concepts/process/toolpaths.md`. |
 
-## cnckit
+## cnc
 
 | File | Tag | Notes |
 |---|---|---|
-| PLAN.md | deleted | Self-described "historical CNC roadmap"; every phase checked. Superseded by `manufacturing/cnckit/README.md` and `manufacturing/toolpathkit/docs/ADR-001-toolpath-ir.md`. |
+| PLAN.md | deleted | Self-described "historical CNC roadmap"; every phase checked. Superseded by `manufacturing/cnc/README.md` and `manufacturing/toolpath/docs/ADR-001-toolpath-ir.md`. |
 | README.md | merge | G-code import/export → `docs/guides/gcode.md`; printer dialect → `docs/guides/printer-gcode.md`. |
 | tests/fixtures/README.md | internal | Fixture provenance. |
 
@@ -153,7 +153,7 @@ are proposed pages; the [site map](#site-map) lists them.
 | tutorials/README.md | keep | |
 | tutorials/gantry-picker.md | keep | draft |
 
-## gearkit
+## gear
 
 | File | Tag | Notes |
 |---|---|---|
@@ -352,7 +352,7 @@ section; it does not copy them.
 | examples/zeroerr-arm/REFERENCE-RECONCILIATION.md | internal | Current authority for the arm. |
 | haxe/src/machinekit/design/README.md | merge | `DesignInterfaces` checks → `concepts/modelling/machine-components.md`. |
 
-## manufacturingkit
+## fabrication
 
 | File | Tag | Notes |
 |---|---|---|
@@ -445,7 +445,7 @@ section; it does not copy them.
 | sim_core/README.md | merge | Titled "NativeKit simulation core". Host modes and ownership → `concepts/execution/simulation-worlds.md`. |
 | sim_mujoco/README.md | merge | Backend behaviour → `concepts/execution/simulation-worlds.md`; build flags stay. |
 
-## stockkit
+## stock
 
 | File | Tag | Notes |
 |---|---|---|
@@ -458,7 +458,7 @@ section; it does not copy them.
 | docs/REFERENCES.md | internal | Research notes. |
 | tests/components/README.md | internal | Test notes. |
 
-## toolpathkit
+## toolpath
 
 | File | Tag | Notes |
 |---|---|---|
@@ -509,14 +509,14 @@ in the Haxeon repo). "Workspace" means a test project in
 | automationkit | experimental | 25 commits; one facility used, hard-coded in the app; workspace tests. |
 | materia-bim | experimental | 14 commits; "deliberately narrow" (straight walls only); no workspace test project. |
 | cadkit | unstable | 320 commits; native ctest + Haxe smoke; core of the editor; ABI additive but Haxe layer churning (TN, sketcher). |
-| camkit | experimental | 51 commits; workspace tests; 2.5D only plus hobbing. |
-| cnckit | unstable | 43 commits; workspace tests; used by the editor's CNC players. |
+| cam | experimental | 51 commits; workspace tests; 2.5D only plus hobbing. |
+| cnc | unstable | 43 commits; workspace tests; used by the editor's CNC players. |
 | materia-collision | experimental | 37 commits; CL9 shape vocabulary redesign planned; coal fork with unpushed fixes; tests not in the workspace. |
-| gearkit | experimental | 6 commits; tooth-design plan not started; no README. |
+| gear | experimental | 6 commits; tooth-design plan not started; no README. |
 | humankit | experimental | 75 commits; workspace + MuJoCo tests; open IK and motion bugs in TODO. |
 | materia-kinematics | unstable | 52 commits; used by MotionKit, RobotKit, CadKit; tests not in the workspace. |
 | machinekit | unstable | 1,185 commits; 4-shard workspace suite; every example machine depends on it; MK6/8/9 restructure pending. |
-| manufacturingkit | experimental | 49 commits; casting tooling mid-plan (phases 6–9 open), codecs at version 2. |
+| fabrication | experimental | 49 commits; casting tooling mid-plan (phases 6–9 open), codecs at version 2. |
 | motionkit | unstable | 583 commits; workspace + planner tests; OM-R1 jerk timing in progress. |
 | processkit | unstable | 178 commits; workspace tests; split out of RobotKit in R0–R6. |
 | materia-project | unstable | 179 commits; MTRG went 29 → 41 since its README was written (97 commits to SceneArtifact.hx alone). |
@@ -524,8 +524,8 @@ in the Haxeon repo). "Workspace" means a test project in
 | materia-scene | unstable | 85 commits; native tests; the editor's renderer. |
 | sensorkit | experimental | 25 commits; README untouched since 2026-09-25; editor does not use it. |
 | simkit | unstable | 142 commits; native ctest; MuJoCo backend used by every Play; fidelity levels planned. |
-| stockkit | experimental | 55 commits; workspace tests; phase 7 (multi-axis) and tiling open. |
-| toolpathkit | experimental | 79 commits; workspace tests; NATIVE_PROGRAM_PLAN NP-D2 would change tool identity in the format. |
+| stock | experimental | 55 commits; workspace tests; phase 7 (multi-axis) and tiling open. |
+| toolpath | experimental | 79 commits; workspace tests; NATIVE_PROGRAM_PLAN NP-D2 would change tool identity in the format. |
 | trajectorykit | experimental | 13 commits; new split from MotionKit/RobotKit; native tests in `robotics/trajectory/native/tests`. |
 | visionkit | experimental | 11 commits; only RobotKit autonomy uses it; plan status stale. |
 | haxeon-platform | unstable | 14 commits; every native app depends on it. |

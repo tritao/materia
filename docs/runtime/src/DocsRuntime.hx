@@ -1,6 +1,6 @@
-import cnckit.CncCompiler;
-import cnckit.CncController;
-import cnckit.CncDiagnostic;
+import materia.cnc.CncCompiler;
+import materia.cnc.CncController;
+import materia.cnc.CncDiagnostic;
 import materia.robot.model.Actuator;
 import materia.robot.model.ActuatorDrive.StepperDrive;
 import materia.robot.model.Joint;
@@ -12,15 +12,15 @@ import materia.robot.model.RobotModel;
 import materia.robot.model.SteadyLoads;
 import materia.robot.model.TorqueSpeedCurve;
 import materia.robot.model.Transmission;
+import materia.toolpath.geometry.GeometryTools;
+import materia.toolpath.geometry.PathGeometry;
+import materia.toolpath.path.ToolpathOp;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 import std.text.StringBuilder;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.path.ToolpathOp;
 
 typedef DiagnosticJson = {severity:String, code:String, line:Int, column:Int, message:String};
 typedef MoveJson = {kind:String, line:Int, points:Array<Array<Float>>};

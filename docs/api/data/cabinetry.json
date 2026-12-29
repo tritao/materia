@@ -2268,14 +2268,14 @@
      "name": "PanelCnc",
      "kind": "class",
      "file": "aec/cabinetry/src/PanelCnc.hx",
-     "doc": "Pure-data CNC router toolpath generator and G-code post bridge for nested cabinetry panels.\n\nBuilds validated `toolpathkit.path.ToolpathProgram` instances (metres, SI speeds, spoilboard\nclearance checks) and posts G-code exclusively through `cnckit.CncPost`.\nZero CAD/OCCT dependencies; portable across `host`, `wasm32`, and `wasm-gc`.",
+     "doc": "Pure-data CNC router toolpath generator and G-code post bridge for nested cabinetry panels.\n\nBuilds validated `materia.toolpath.path.ToolpathProgram` instances (metres, SI speeds, spoilboard\nclearance checks) and posts G-code exclusively through `materia.cnc.CncPost`.\nZero CAD/OCCT dependencies; portable across `host`, `wasm32`, and `wasm-gc`.",
      "fields": [
       {
        "name": "parseDialect",
        "kind": "method",
        "signature": "(raw:String):Result<CncPostDialect, String>",
        "static": true,
-       "doc": "Parse a case-insensitive router post dialect (`\"grbl\"`, `\"linuxcnc\"`, `\"fanuc\"`) via `cnckit.CncPost`."
+       "doc": "Parse a case-insensitive router post dialect (`\"grbl\"`, `\"linuxcnc\"`, `\"fanuc\"`) via `materia.cnc.CncPost`."
       },
       {
        "name": "dialectName",
@@ -2297,6 +2297,13 @@
        "signature": "(sheet:NestedSheet, ?profile:RouterProfile):SheetCncProgram",
        "static": true,
        "doc": "Generate a validated `ToolpathProgram` and posted G-code for one nested cutting sheet.\n\n- Orders panels smallest-first to preserve vacuum hold-down.\n- Optionally runs System-32 vertical shelf-pin bores on side/gable panels before profiling.\n- Offsets each outer perimeter outward by `toolDiameterMm / 2`, stepping down across passes to\n`-(sheet.thicknessMm + spoilboardClearanceMm)` with optional holding tabs on the final pass."
+      },
+      {
+       "name": "targetPanelMesh",
+       "kind": "method",
+       "signature": "(sheet:NestedSheet):TargetTriangleMesh",
+       "static": true,
+       "doc": "Build a closed outward-CCW triangle mesh (in metres, centred in the sheet's stock frame) representing every\nplaced panel on `sheet`, subtracting any internal rectangular `cutouts`. Suitable for `materia.stock.Stock.fromTriangles`\ndeviation and gouge verification without any CAD/OCCT dependency."
       }
      ]
     },
@@ -3038,6 +3045,32 @@
        "kind": "method",
        "signature": "(id:String, label:String = \"Tall Cabinet\", widthMm:Float = 600.0, depthMm:Float = 580.0, heightMm:Float = 2100.0, plinthHeightMm:Float = 150.0, panelThicknessMm:Float = 18.0, backThicknessMm:Float = 8.0, adjustableShelfCount:Int = 4, niches:Array<ApplianceNicheSpec>, doorCountPerZone:Int = 0, carcassMaterial:String = \"melamine-white\", frontMaterial:String = \"front-slab\", backMaterial:String = \"mdf-back\", grain:GrainDirection = AlongLength)",
        "doc": "Specification for a full-height pantry or built-in appliance tower cabinet."
+      }
+     ]
+    },
+    {
+     "name": "TargetTriangleMesh",
+     "kind": "class",
+     "file": "aec/cabinetry/src/PanelCnc.hx",
+     "doc": "Closed outward-CCW triangle mesh in metres (stock-centred frame) representing expected finished panels.",
+     "fields": [
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(positions:Array<Float>, indices:Array<Int>)",
+       "doc": "Closed outward-CCW triangle mesh in metres (stock-centred frame) representing expected finished panels."
       }
      ]
     },

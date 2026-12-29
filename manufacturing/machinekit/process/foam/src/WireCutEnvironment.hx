@@ -7,8 +7,8 @@ import materia.assembly.AssemblyPhysical;
 import materia.cad.modeling.AssemblyState;
 import materia.process.session.AssemblyRobot;
 import materia.project.SceneWireCutting;
-import toolpathkit.setup.Fixture;
-import toolpathkit.setup.SetupStock;
+import materia.toolpath.setup.Fixture;
+import materia.toolpath.setup.SetupStock;
 
 /**
  * Conservative envelopes of fixed CAD stock and stationary collision pieces,

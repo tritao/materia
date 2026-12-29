@@ -19,12 +19,12 @@ import materia.robot.model.RobotModel;
 import materia.robot.model.SteadyLoads;
 import materia.robot.model.Transmission;
 import materia.robot.model.ActuatorDrive.ServoDrive;
-import toolpathkit.motion.GearBinding;
-import toolpathkit.motion.MachineBinding;
-import toolpathkit.motion.ToolpathChannels;
-import toolpathkit.motion.ToolpathLowering;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.Provenance;
+import materia.toolpath.motion.GearBinding;
+import materia.toolpath.motion.MachineBinding;
+import materia.toolpath.motion.ToolpathChannels;
+import materia.toolpath.motion.ToolpathLowering;
+import materia.toolpath.path.ToolpathOp;
+import materia.toolpath.path.Provenance;
 
 class GearChecks {
   static var assertions = 0;
@@ -164,7 +164,7 @@ class GearChecks {
     near(timing.loopHz, 4000, 1e-9, "driver and owner provide loop rate");
     final span = Provenance.cam(0);
     final lowered = ToolpathLowering(binding).lower([
-      ToolpathOp.ElectronicGear("table/C", [toolpathkit.path.GearTerm("spindle/B", 1 / 200)], span),
+      ToolpathOp.ElectronicGear("table/C", [materia.toolpath.path.GearTerm("spindle/B", 1 / 200)], span),
       ToolpathOp.ReleaseGear("table/C", span)
     ]);
     final program = lowered.program;

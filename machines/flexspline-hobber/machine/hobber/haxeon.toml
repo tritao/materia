@@ -1,7 +1,6 @@
 sourceRoots = ["."]
 rootPackage = "hobber"
 dependencies = [
-  "gearkit",
   "machinekit",
   "machinekit-catalog",
   "machinekit-component",
@@ -12,9 +11,10 @@ dependencies = [
   "machinekit-hobbing",
   "machinekit-standard",
   "machinekit-structural",
-  "manufacturingkit",
   "materia-cad",
   "materia-cad-sheetmetal",
+  "materia-fabrication",
+  "materia-gear",
   "materia-material",
   "materia-project",
   "materia-spatial",

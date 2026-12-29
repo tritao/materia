@@ -1,4 +1,4 @@
-import camkit.CamToolingPanels.PanelCamSettings;
+import materia.cam.CamToolingPanels.PanelCamSettings;
 import materia.spatial.Vec3;
 import materia.tooling.ToolingRecipe;
 import materia.tooling.ToolingRecipe.CoreWireAxis;
@@ -6,8 +6,8 @@ import materia.tooling.ToolingRecipe.FixtureReceiver;
 import materia.tooling.export.FabricationSpec;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan;
-import toolpathkit.setup.TravelEnvelope;
-import toolpathkit.tool.Tool;
+import materia.toolpath.setup.TravelEnvelope;
+import materia.toolpath.tool.Tool;
 
 /** Shared workshop declaration. Values remain study inputs until qualified.
  * Casting-specific geometry, allocation priorities and orientations belong to setups.

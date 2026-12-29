@@ -1,9 +1,9 @@
 package materia.process.foam;
 
 import materia.robot.simulation.VirtualHeaters;
-import stockkit.CutMove;
-import stockkit.CutReport;
-import stockkit.Stock;
+import materia.stock.CutMove;
+import materia.stock.CutReport;
+import materia.stock.Stock;
 
 /** Runtime glue: board output duty drives simulation truth; an explicit foam
     boundary admits intact wires with cutting heat, including residual heat.

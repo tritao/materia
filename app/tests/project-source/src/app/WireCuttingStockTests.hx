@@ -12,13 +12,13 @@ import materia.process.session.AssemblyRobot;
 import materia.project.SceneWireCutting;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import materia.spatial.Vec3;
-import stockkit.CutMove;
-import stockkit.StockAxis;
-import stockkit.StockInterval;
-import stockkit.WireSweep;
-import toolpathkit.motion.WireCutConfiguration;
-import toolpathkit.path.Provenance;
-import toolpathkit.tool.Tool;
+import materia.stock.CutMove;
+import materia.stock.StockAxis;
+import materia.stock.StockInterval;
+import materia.stock.WireSweep;
+import materia.toolpath.motion.WireCutConfiguration;
+import materia.toolpath.path.Provenance;
+import materia.toolpath.tool.Tool;
 
 /** Native removal tests, independent of planning/controller position targets. */
 class WireCuttingStockTests {

@@ -1,8 +1,8 @@
-import manufacturingkit.testing.SpecFixtures;
-import manufacturingkit.testing.ToolingTestRules;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingFeature.CastingGeometrySolid;
 import materia.casting.CastingProfiles as Profiles;
+import materia.fabrication.testing.SpecFixtures;
+import materia.fabrication.testing.ToolingTestRules;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus as Status;
 import materia.tooling.casting.CastingMoldPlan;

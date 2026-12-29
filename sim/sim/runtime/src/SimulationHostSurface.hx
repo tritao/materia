@@ -28,11 +28,11 @@ import materia.robot.model.RobotModel;
 import materia.robot.profile.RobotProfile;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.spatial.ConvexHullVertices.CollisionHullResult;
+import materia.toolpath.motion.CncJob;
 import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.SceneSnapshot;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
-import toolpathkit.motion.CncJob;
 
 /** Pre-resolved robot configuration passed into a simulation rebuild. */
 typedef PreparedRobotModel = {

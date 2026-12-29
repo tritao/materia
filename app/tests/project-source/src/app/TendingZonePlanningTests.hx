@@ -1,18 +1,18 @@
 package app;
 
-import cnckit.controller.RobotInterfaceChannels;
+import materia.cnc.controller.RobotInterfaceChannels;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.simulation.SimulatedRobotZoneAdapter;
 import materia.robot.simulation.Simulation;
+import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
-import toolpathkit.motion.CncSessionProvider;
 
 /** Closed/cutting protection and partially open recovery use distinct collision states. */
 @:access(app.simulation.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
 @:access(materia.robot.simulation.Simulation)
 @:access(materia.process.session.MissionPlayer)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 class TendingZonePlanningTests {
   public static function run(root:String):Void {
     final cell = MachineTendingProjectTests.openTendingCell(root);
@@ -112,7 +112,7 @@ class TendingZonePlanningTests {
       app.step();
       least = Math.min(least, position());
     }
-    ProjectSourceTestSupport.check(cnc.interfaceAlarm == cnckit.controller.RobotInterfaceAlarm.RobotInZone,
+    ProjectSourceTestSupport.check(cnc.interfaceAlarm == materia.cnc.controller.RobotInterfaceAlarm.RobotInZone,
       "A scanner intrusion raises the typed closing-door alarm");
     final velocity = cnc.robot.robot.snapshot().velocities.get(door);
     ProjectSourceTestSupport.check(velocity > 0.0 && position() > least,
@@ -120,7 +120,7 @@ class TendingZonePlanningTests {
     wait("The physical door reopens while the zone remains occupied",
       () -> doorReportsOpen(),
       5);
-    ProjectSourceTestSupport.check(cnc.interfaceAlarm == cnckit.controller.RobotInterfaceAlarm.RobotInZone,
+    ProjectSourceTestSupport.check(cnc.interfaceAlarm == materia.cnc.controller.RobotInterfaceAlarm.RobotInZone,
       "Reopening does not clear the intrusion alarm or restart closing");
     println('tending door intrusion: reversed in <=0.1 s, additional closure ${(entered - least) * 1000} mm, reopened with alarm latched');
   }

@@ -1,5 +1,5 @@
 entry = "GearChecks"
-dependencies = ["toolpathkit-motion"]
+dependencies = ["materia-toolpath-motion"]
 
 [package]
 name = "hobber-gearing-checks"

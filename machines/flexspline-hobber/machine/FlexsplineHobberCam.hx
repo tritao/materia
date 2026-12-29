@@ -1,6 +1,6 @@
-import camkit.HobbingJob;
-import camkit.HobbingLimits;
-import camkit.HobbingSettings;
+import materia.cam.HobbingJob;
+import materia.cam.HobbingLimits;
+import materia.cam.HobbingSettings;
 import materia.spatial.Vec3;
 
 /** HB8 adapter: CAM dimensions/limits come from the assembled HB6 reference machine. */

@@ -1,7 +1,7 @@
 package hobber;
 
-import gearkit.GearSpec;
-import gearkit.Iso1328;
+import materia.gear.GearSpec;
+import materia.gear.Iso1328;
 import materia.spatial.LengthUnit;
 import std.collections.ReadonlyArray;
 
@@ -295,12 +295,12 @@ class AccuracyResult {
  * Every error source is a row with its value, basis, sensitivity to the gear parameters and the bound it puts on each. A bound is the
  * largest value of the parameter that source alone can produce (peak to peak for Fp, Fr and the form parameters, as the standard defines
  * them). Totals are the root sum of squares (expected, independent sources) and the plain sum (every source at its bound at once).
- * The class is read against `gearkit.Iso1328`, which implements the tolerance formulas of ISO 1328-1:2013 (class 5 base values from the
+ * The class is read against `materia.gear.Iso1328`, which implements the tolerance formulas of ISO 1328-1:2013 (class 5 base values from the
  * module and reference diameter, times the square root of 2 per class step). The reference part (m 0.3) is below the standard's module
  * range (m >= 0.5), so those classes are extrapolated, as everywhere in this repository.
  *
  * The budget is untrimmed: static offsets (size, a constant helix error) can be cut by a first-article trim; they are listed as bounds.
- * Nothing here is a simulation of a cut. The hobbing error budget (`stockkit.hobbing.errors`) runs the cut; this one ranks the machine.
+ * Nothing here is a simulation of a cut. The hobbing error budget (`materia.stock.hobbing.errors`) runs the cut; this one ranks the machine.
  */
 class HobberAccuracyBudget {
   public static final PARAMETERS:ReadonlyArray<String> = ["fp", "Fp", "Fr", "Falpha", "Fbeta"];

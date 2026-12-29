@@ -1,12 +1,12 @@
-import gearkit.GearSpec;
-import gearkit.Involute;
 import machinekit.assembly.PosedParts;
 import machinekit.hobbing.ExpandingMandrel;
 import machinekit.hobbing.MandrelRadialSupport;
 import machinekit.structural.FoundationIntegrity;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.AssemblyModel;
-import stockkit.hobbing.HobbingAxes;
+import materia.gear.GearSpec;
+import materia.gear.Involute;
+import materia.stock.hobbing.HobbingAxes;
 
 private typedef SupportSensitivityInput = {
   final meanForceBound:Float;
@@ -208,13 +208,13 @@ class FlexsplineHobberChecks {
       2 * support.uniformOilStiffness,
       1e-6,
       "uniform oil compression scales with bulk modulus");
-    final ring = stockkit.hobbing.errors.RingCompliance(machine.spec.rootRadius() - 0.3,
+    final ring = materia.stock.hobbing.errors.RingCompliance(machine.spec.rootRadius() - 0.3,
       0.6,
       machine.spec.faceWidth,
       210000,
       1000,
       "explicit test fixture stiffness");
-    final sync = stockkit.hobbing.errors.HobbingErrorSource("sync",
+    final sync = materia.stock.hobbing.errors.HobbingErrorSource("sync",
       "runtime observations",
       "test zero measured following error",
       (t, a) -> a);
@@ -227,15 +227,15 @@ class FlexsplineHobberChecks {
       "part eccentricity controls physical work offset");
     check(errors.filter(e -> e.id == "wall")[0].basis.contains("explicit test fixture stiffness"),
       "wall support assumption stays in budget provenance");
-    final forceStock = stockkit.ring.RingStock.annulus(stockkit.ring.RingGrid(29, 30, 0, 1, 1, 1));
-    final forces = stockkit.hobbing.forces.HobbingForces(forceStock, 30, 20 * Math.PI / 180, 1);
+    final forceStock = materia.stock.ring.RingStock.annulus(materia.stock.ring.RingGrid(29, 30, 0, 1, 1, 1));
+    final forces = materia.stock.hobbing.forces.HobbingForces(forceStock, 30, 20 * Math.PI / 180, 1);
     {
       defer {
         forces.dispose();
         forceStock.dispose();
       }
-      forceStock.cutRegion([stockkit.ring.RingCut(0, 0, 1, 0, 0.001, 0, 0)]);
-      forces.afterPass(stockkit.hobbing.GashPass(0, 0, 0, 0.5, 1),
+      forceStock.cutRegion([materia.stock.ring.RingCut(0, 0, 1, 0, 0.001, 0, 0)]);
+      forces.afterPass(materia.stock.hobbing.GashPass(0, 0, 0, 0.5, 1),
         HobbingAxes(46, 0, 0, 0, 0, 0),
         HobbingAxes(46, 0, 0, 0, 0.625, 0),
         16);
@@ -245,8 +245,8 @@ class FlexsplineHobberChecks {
       check(options.resistingEfforts.get("X") == forces.maxRadial, "radial load reaches PlanCheck");
       check(options.resistingEfforts.get(FlexsplineHobber.C) == forces.maxTableTorqueBound,
         "table reaction reaches PlanCheck");
-      forceStock.cutRegion([stockkit.ring.RingCut(0, 0, 1, 0.001, 1, 0, 1)]);
-      forces.afterPass(stockkit.hobbing.GashPass(0, 1, 1, 1.5, 2),
+      forceStock.cutRegion([materia.stock.ring.RingCut(0, 0, 1, 0.001, 1, 0, 1)]);
+      forces.afterPass(materia.stock.hobbing.GashPass(0, 1, 1, 1.5, 2),
         HobbingAxes(46, 0, 0, 0, 0, 0),
         HobbingAxes(46, 0, 0, 0, 0.625, 0),
         16);
@@ -355,15 +355,15 @@ class FlexsplineHobberChecks {
     final machine = FlexsplineHobber();
     final support = MandrelRadialSupport(machine.mandrel, machine.spec.faceWidth);
     final spec = GearSpec(1, 20, 2, Involute(20 * Math.PI / 180));
-    final hob = gearkit.HobDesign(gearkit.ConjugateRack.of(spec.profile()), 1, 32, 4);
-    final motion = stockkit.hobbing.IdealHobbingJob(spec, hob, 3000, 1.1, 0, 1);
-    final grid = stockkit.ring.RingStock.fromGearBlank(spec, 0.6, 0.1, 0.2);
+    final hob = materia.gear.HobDesign(materia.gear.ConjugateRack.of(spec.profile()), 1, 32, 4);
+    final motion = materia.stock.hobbing.IdealHobbingJob(spec, hob, 3000, 1.1, 0, 1);
+    final grid = materia.stock.ring.RingStock.fromGearBlank(spec, 0.6, 0.1, 0.2);
     final passes = motion.schedule(grid.grid);
     grid.dispose();
     final force = 100 * Math.tan(spec.form.pressureAngle());
     final rows:Array<{factor:Float, thicknessChangeUm:Float, profileUm:Float}> = [];
-    final inspection = gearkit.GearInspection(spec, spec.pitchRadius());
-    final baseline = stockkit.hobbing.errors.HobbingErrorJob({
+    final inspection = materia.gear.GearInspection(spec, spec.pitchRadius());
+    final baseline = materia.stock.hobbing.errors.HobbingErrorJob({
       spec: spec,
       hob: hob,
       at: motion.axesAt,
@@ -378,13 +378,13 @@ class FlexsplineHobberChecks {
       inspection: inspection
     }).run([]);
     for (factor in [0.3, 1.0, 3.0]) {
-      final ring = stockkit.hobbing.errors.RingCompliance(machine.spec.rootRadius() - 0.3,
+      final ring = materia.stock.hobbing.errors.RingCompliance(machine.spec.rootRadius() - 0.3,
         0.6,
         machine.spec.faceWidth,
         210000,
         support.stiffness * factor,
         support.basis);
-      final job = stockkit.hobbing.errors.HobbingErrorJob({
+      final job = materia.stock.hobbing.errors.HobbingErrorJob({
         spec: spec,
         hob: hob,
         at: motion.axesAt,
@@ -440,15 +440,15 @@ class FlexsplineHobberChecks {
     final machine = FlexsplineHobber();
     final estimate = installedSupport(machine);
     final s = machine.spec;
-    final profileLimit = gearkit.Iso1328.tolerance(s, "Falpha", 6);
-    final pitchLimit = gearkit.Iso1328.tolerance(s,
+    final profileLimit = materia.gear.Iso1328.tolerance(s, "Falpha", 6);
+    final pitchLimit = materia.gear.Iso1328.tolerance(s,
       "fp",
       6);
     // Explicit physical design allocations. Numerical HB3 tolerance is unrelated.
     final profileBudget = profileLimit * 0.2;
     final pitchBudget = pitchLimit * 0.2;
     final thicknessTolerance = 5.0;
-    final bare = stockkit.hobbing.errors.RingCompliance(s.rootRadius() - 0.3,
+    final bare = materia.stock.hobbing.errors.RingCompliance(s.rootRadius() - 0.3,
       0.6,
       s.faceWidth,
       210000,
@@ -459,7 +459,7 @@ class FlexsplineHobberChecks {
     final rows = [];
     for (factor in [0.3, 1.0, 3.0]) {
       final support = seated ? estimate.stiffness * factor : 0;
-      final ring = stockkit.hobbing.errors.RingCompliance(bare.radius,
+      final ring = materia.stock.hobbing.errors.RingCompliance(bare.radius,
         0.6,
         s.faceWidth,
         210000,
@@ -519,7 +519,7 @@ class FlexsplineHobberChecks {
       toothThicknessTolerancePlusMinusUm: thicknessTolerance,
       thicknessBasis: "Assumed physical flexspline tolerance +/-5 um; mean compensable by X infeed; no ISO thickness class",
       varyingBasis: "geometry bounds on the load range about its time mean, in the 20 percent wall share of HB11 class-6 profile and single-pitch limits",
-      outsideIsoScope: gearkit.Iso1328.outsideScope(s),
+      outsideIsoScope: materia.gear.Iso1328.outsideScope(s),
       rows: rows,
       sufficientEffectiveSupportNPerMm: required,
       sufficientNominalFor03RangeNPerMm: required / 0.3,

@@ -52,6 +52,7 @@ import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationRobotSource;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.toolpath.motion.CncSessionProvider;
 import nativekit.scene.SceneRenderer;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
@@ -62,7 +63,6 @@ import std.Observable;
 import std.collections.ReadonlyArray;
 import std.thread.Guarded;
 import std.time.Clock;
-import toolpathkit.motion.CncSessionProvider;
 #if !wasm
 import std.thread.Semaphore;
 import std.thread.Thread;

@@ -75,7 +75,7 @@ set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 set(AK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_ROOT}/haxeon/packages/animation/native" haxeon-animation)
 set(SK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_ROOT}/manufacturing/stockkit/native" stockkit)
+add_subdirectory("${MATERIA_ROOT}/manufacturing/stock/native" stockkit)
 
 # CollisionKit: the collision world on coal and convex decomposition (V-HACD, single-threaded here), which
 # process planning's clearance checks use (core/collision/plans/COLLISION.md CL-D2, CL8).

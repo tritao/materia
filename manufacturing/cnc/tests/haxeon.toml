@@ -1,0 +1,5 @@
+entry = "CncKitTests"
+dependencies = ["materia-cnc", "materia-spatial", "materia-toolpath-motion"]
+
+[package]
+name = "materia-cnc-tests"

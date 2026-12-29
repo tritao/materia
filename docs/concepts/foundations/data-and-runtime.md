@@ -104,7 +104,7 @@ string and never interprets it.
 | Running a project, loading its artifact | `MateriaProjectRunner`, `ProjectArtifactLoader` (`app-headless`), `PreparedProjectCache` (`materia.project.scene`) |
 | Compiled models | `materia.cad.modeling.CompiledAssembly`; `cadbridge.AssemblySimulationBridge.toRobotModel`; `materia.robot.model.RobotModel`; `RobotRuntimeCompiler.compile` → `RobotRuntimeBlueprint` |
 | Robot model format | `RobotModelCodec` (`robotkit`), version `RobotModel.CURRENT_VERSION` |
-| Manufacturing records | `manufacturing/manufacturingkit/` (depends only on ProjectKit): `SheetProjectCodec`, `ToolingCodec`, `BoxMoldCodec` |
+| Manufacturing records | `manufacturing/fabrication/` (depends only on ProjectKit): `SheetProjectCodec`, `ToolingCodec`, `BoxMoldCodec` |
 
 ManufacturingKit follows the same split one level up. Its sheet and tooling
 records and codecs need no CAD; MachineKit adapters such as

@@ -1,9 +1,9 @@
 import machinekit.tooling.NativeCastingMoldKernel;
-import manufacturingkit.testing.TestInsertHoles;
-import manufacturingkit.testing.ToolingTestRules;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.BoxAlgebra;
 import materia.casting.CastingRegion;
+import materia.fabrication.testing.TestInsertHoles;
+import materia.fabrication.testing.ToolingTestRules;
 import materia.tooling.casting.MoldCoreLayers;
 import materia.tooling.casting.MoldCores;
 import materia.tooling.casting.MoldRegions;

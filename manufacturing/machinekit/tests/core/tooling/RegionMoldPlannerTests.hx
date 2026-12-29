@@ -1,6 +1,6 @@
-import manufacturingkit.testing.SpecFixtures;
-import manufacturingkit.testing.ToolingTestRules;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.fabrication.testing.SpecFixtures;
+import materia.fabrication.testing.ToolingTestRules;
 import materia.tooling.casting.CastingMoldPlanner as P;
 
 import materia.assembly.AssemblyFrames as F;

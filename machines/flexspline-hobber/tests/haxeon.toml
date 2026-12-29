@@ -7,7 +7,6 @@ dependencies = [
   "flexspline-hobber",
   "flexspline-hobber-session",
   "flexspline-hobber-ui",
-  "gearkit",
   "haxeon-platform",
   "haxeon-ui",
   "machinekit",
@@ -18,12 +17,13 @@ dependencies = [
   "machinekit-enclosure",
   "machinekit-hobbing",
   "machinekit-structural",
+  "materia-gear",
   "materia-material",
   "materia-process",
   "materia-project",
   "materia-project-presentation",
   "materia-project-scene",
-  "stockkit",
+  "materia-stock",
 ]
 
 [package]

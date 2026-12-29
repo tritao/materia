@@ -61,8 +61,8 @@ import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
 import std.json.Json;
-import toolpathkit.motion.CncSessionProvider;
-import toolpathkit.motion.PrintSessionProvider;
+import materia.toolpath.motion.CncSessionProvider;
+import materia.toolpath.motion.PrintSessionProvider;
 
 /**
  * End-to-end headless editor tests for ADR-006 Track M3 (`BlueprintAssemblySession` + `BlueprintInspectorPanel`).
@@ -3422,7 +3422,7 @@ assembly "Locked Drive Cell" {
     {
       final session = ProjectDocumentSession(false);
       defer session.dispose();
-      final cncJob:toolpathkit.motion.CncJob = {
+      final cncJob:materia.toolpath.motion.CncJob = {
         source: "G21 G90\nM2",
         axes: ["x", "y", "z"],
         spindle: "z",

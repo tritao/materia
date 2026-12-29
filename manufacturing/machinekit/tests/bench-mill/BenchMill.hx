@@ -52,8 +52,8 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.collections.ReadonlyArray;
-import toolpathkit.setup.Fixture;
-import toolpathkit.tool.Tool;
+import materia.toolpath.setup.Fixture;
+import materia.toolpath.tool.Tool;
 
 /** Machine coordinates, mm. */
 typedef MillAxisSpec = {

@@ -12,7 +12,7 @@ import std.bytes.Bytes;
 
 /** Runtime geometry shown in parts, such as stock a simulated machine is cutting, and how it ends. */
 @:access(app.scene.EditorScene)
-@:access(toolpathkit.motion.StockMeshes)
+@:access(materia.toolpath.motion.StockMeshes)
 class RuntimeGeometryTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
@@ -125,15 +125,15 @@ class RuntimeGeometryTests {
       positions.setFloat(i * 12, i);
       indices.setInt32(i * 4, i);
     }
-    final mesh = stockkit.StockMesh(3, 1, positions, normals, indices, colors, Bytes.alloc(4));
-    final borrowed = toolpathkit.motion.StockMeshes.meshGeometry([mesh]);
+    final mesh = materia.stock.StockMesh(3, 1, positions, normals, indices, colors, Bytes.alloc(4));
+    final borrowed = materia.toolpath.motion.StockMeshes.meshGeometry([mesh]);
     final p = borrowed.stream(NksceneVertexSemantic.Position);
     final n = borrowed.stream(NksceneVertexSemantic.Normal);
     final c = borrowed.stream(NksceneVertexSemantic.Color0);
     if (p == null || n == null || c == null) throw "stock chunk streams missing";
     check(p.bytes == positions && n.bytes == normals && c.bytes == colors,
       "single stock chunk publication borrows its immutable streams");
-    final joined = toolpathkit.motion.StockMeshes.meshGeometry([mesh, mesh]);
+    final joined = materia.toolpath.motion.StockMeshes.meshGeometry([mesh, mesh]);
     final jp = joined.stream(NksceneVertexSemantic.Position);
     if (jp == null) throw "joined stock positions missing";
     check(joined.vertexCount() == 6 && joined.triangleCount() == 2 && joined.indexAt(3) == 3 && joined.indexAt(5) == 5

@@ -1,4 +1,3 @@
-import gearkit.GearSpec;
 import hobber.HobberChipTray;
 import hobber.HobberSkeleton;
 import machinekit.assembly.MachineAssembly;
@@ -12,6 +11,7 @@ import machinekit.motion.RotaryAxisSpec;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.gear.GearSpec;
 
 class HobberTableWork extends HobberUnit {
   public final table:MachineAssembly;

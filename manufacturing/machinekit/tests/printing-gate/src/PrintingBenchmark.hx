@@ -1,15 +1,15 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import camkit.additive.PrinterProfile;
-import camkit.additive.Slicer;
-import camkit.additive.SlicerSettings;
-import camkit.additive.TestParts;
-import cnckit.CncCompiler;
-import cnckit.CncController;
-import cnckit.printer.PrinterFlavour;
-import cnckit.printer.PrinterWriter;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.transmission.SpurGear;
+import materia.cam.additive.PrinterProfile;
+import materia.cam.additive.Slicer;
+import materia.cam.additive.SlicerSettings;
+import materia.cam.additive.TestParts;
+import materia.cnc.CncCompiler;
+import materia.cnc.CncController;
+import materia.cnc.printer.PrinterFlavour;
+import materia.cnc.printer.PrinterWriter;
 import materia.motion.robot.MotionSystemBlueprint;
 import materia.motion.robot.ProgramBarrier;
 import materia.motion.robot.ProgramBlocks;
@@ -19,12 +19,12 @@ import materia.motion.trajectory.InputShaper;
 import materia.project.SceneArtifact;
 import materia.robot.device.DeviceBinding;
 import materia.robot.model.SteadyLoads;
+import materia.toolpath.motion.PrinterBinding;
+import materia.toolpath.motion.ToolpathMotion;
+import materia.toolpath.motion.ToolpathMotionBinding;
+import materia.toolpath.path.ToolpathOp;
+import materia.toolpath.path.ToolpathProgram;
 import std.Int64;
-import toolpathkit.motion.PrinterBinding;
-import toolpathkit.motion.ToolpathMotion;
-import toolpathkit.motion.ToolpathMotionBinding;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
 
 /** The CoreXY printer's three axes as the planner sees them. */
 class PrinterAxes {
@@ -54,7 +54,7 @@ class PrinterAxes {
     final model = AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
     final planning = DeviceBinding.planningModel(model, job.controller.stepTickHz);
     final runtime = materia.robot.runtime.RobotRuntimeCompiler.compile(planning, materia.robot.profile.RobotProfile());
-    final configured = toolpathkit.motion.PrintingMotionBinding(job,
+    final configured = materia.toolpath.motion.PrintingMotionBinding(job,
       {
         definition: definition,
         initialPositions: [for (id in job.axes) placement.joint(id)],
@@ -62,7 +62,7 @@ class PrinterAxes {
         model: planning,
         runtime: runtime,
         fixedTimestepSeconds: 0.01,
-        channels: toolpathkit.motion.ToolpathChannels(""),
+        channels: materia.toolpath.motion.ToolpathChannels(""),
         steady: SteadyLoads()
       },
       pressureAdvance,
@@ -468,20 +468,20 @@ class PrintingBenchmark {
 
   /** Filtering a job for timing must retain its selected work-coordinate frame. */
   static function setupChecks(machine:PrinterAxes):Void {
-    final tag = toolpathkit.path.Provenance(1, 1, 0);
+    final tag = materia.toolpath.path.Provenance(1, 1, 0);
     final source = ToolpathProgram([
       ToolpathOp.SetSetup("offset", tag),
       ToolpathOp.Move(Cut,
-        toolpathkit.geometry.PathGeometry.Line(materia.spatial.Vec3(0.01, 0.01, 0.01),
+        materia.toolpath.geometry.PathGeometry.Line(materia.spatial.Vec3(0.01, 0.01, 0.01),
         materia.spatial.Vec3(0.02, 0.01, 0.01)),
         0.02,
         0,
         tag)
     ],
-      toolpathkit.tool.ToolLibrary(),
+      materia.toolpath.tool.ToolLibrary(),
       [
-        toolpathkit.setup.Setup("1", materia.spatial.Vec3(0, 0, 0)),
-        toolpathkit.setup.Setup("offset", materia.spatial.Vec3(0.1, 0.1, 0))
+        materia.toolpath.setup.Setup("1", materia.spatial.Vec3(0, 0, 0)),
+        materia.toolpath.setup.Setup("offset", materia.spatial.Vec3(0.1, 0.1, 0))
       ]);
     final lowered = ToolpathMotion.lower(motionOnly(source), machine.binding.machine);
     final motion = lowered.program;
@@ -518,12 +518,12 @@ class PrintingBenchmark {
       final from = materia.spatial.Vec3(0.11 - 0.05 * move.dx / length, 0.11 - 0.05 * move.dy / length, 0.01);
       final to = materia.spatial.Vec3(0.11 + 0.05 * move.dx / length, 0.11 + 0.05 * move.dy / length, 0.01);
       final program = ToolpathProgram([ToolpathOp.Move(Cut,
-        toolpathkit.geometry.PathGeometry.Line(from, to),
+        materia.toolpath.geometry.PathGeometry.Line(from, to),
         1.0,
         0.0001,
-        toolpathkit.path.Provenance(1, 1, 0))],
-        toolpathkit.tool.ToolLibrary(),
-        [toolpathkit.setup.Setup("1", origin)]);
+        materia.toolpath.path.Provenance(1, 1, 0))],
+        materia.toolpath.tool.ToolLibrary(),
+        [materia.toolpath.setup.Setup("1", origin)]);
       final lowered = ToolpathMotion.lower(program, machine.binding.machine);
       final motion = lowered.program;
       if (motion == null) throw "the diagonal move lowers to nothing";
@@ -645,12 +645,12 @@ class PrintingBenchmark {
       final to = materia.spatial.Vec3(0.11 + 0.025 * move.dx / length, 0.11 + 0.025 * move.dy / length, 0.01);
       function plans(axes:PrinterAxes):ExecutionPlan {
         final program = ToolpathProgram([ToolpathOp.Move(Cut,
-          toolpathkit.geometry.PathGeometry.Line(from, to),
+          materia.toolpath.geometry.PathGeometry.Line(from, to),
           1.0,
           0.0001,
-          toolpathkit.path.Provenance(1, 1, 0))],
-          toolpathkit.tool.ToolLibrary(),
-          [toolpathkit.setup.Setup("1", origin)]);
+          materia.toolpath.path.Provenance(1, 1, 0))],
+          materia.toolpath.tool.ToolLibrary(),
+          [materia.toolpath.setup.Setup("1", origin)]);
         final lowered = ToolpathMotion.lower(program, axes.binding.machine);
         if (lowered.program == null) throw "the step move lowers to nothing";
         final compiled = axes.binding.compiler.compile(lowered.program,
@@ -756,7 +756,7 @@ class PrintingBenchmark {
     for (op in moves.ops) {
       switch op {
         case Move(_, geometry, _, _, _), MachineMove(_, geometry, _, _, _):
-          final length = toolpathkit.geometry.GeometryTools.length(geometry);
+          final length = materia.toolpath.geometry.GeometryTools.length(geometry);
           for (bin in 0...3) {
             if (length < [0.0001, 0.00025, 0.0005][bin]) authored[bin]++;
           }
@@ -1147,7 +1147,7 @@ class PrintingBenchmark {
       return;
     }
     final dump = std.process.Environment.variable("PRINTING_BENCHMARK_DUMP");
-    function sliceNamed(name:String, part:materia.cad.modeling.Part):camkit.additive.Slicer.SliceResult {
+    function sliceNamed(name:String, part:materia.cad.modeling.Part):materia.cam.additive.Slicer.SliceResult {
       final sliced = Slicer.slice(part, settings, profile, name);
       part.close();
       if (dump != null) {
@@ -1165,7 +1165,7 @@ class PrintingBenchmark {
         materia.spatial.Vec3(0.0, 0.0, 0.01));
       for (item in read.diagnostics) {
         if (item.severity
-          == cnckit.CncDiagnostic.CncSeverity.Error) {
+          == materia.cnc.CncDiagnostic.CncSeverity.Error) {
           throw "G-code: " + item.message;
         }
       }
@@ -1188,7 +1188,7 @@ class PrintingBenchmark {
       final read = CncCompiler.compileDetailed(text, machine.controller, materia.spatial.Vec3(0.0, 0.0, 0.01));
       for (item in read.diagnostics) {
         if (item.severity
-          == cnckit.CncDiagnostic.CncSeverity.Error) {
+          == materia.cnc.CncDiagnostic.CncSeverity.Error) {
           throw "G-code round trip: " + item.message;
         }
       }

@@ -1,23 +1,23 @@
 package hobber.session;
 
 import NativeKitScene;
-import gearkit.ConjugateRack;
-import gearkit.GearInspection;
-import gearkit.GearMeasurement;
-import gearkit.GearSpec;
-import gearkit.GearTrace;
-import gearkit.HobDesign;
-import gearkit.Involute;
+import materia.gear.ConjugateRack;
+import materia.gear.GearInspection;
+import materia.gear.GearMeasurement;
+import materia.gear.GearSpec;
+import materia.gear.GearTrace;
+import materia.gear.HobDesign;
+import materia.gear.Involute;
 import materia.project.SceneArtifact.SceneArtifactHobbing;
 import materia.spatial.LengthUnit;
+import materia.stock.hobbing.HobbingAxes;
+import materia.stock.hobbing.HobbingStream;
+import materia.stock.hobbing.HobbingSweep;
+import materia.stock.hobbing.forces.HobbingForces;
+import materia.stock.ring.RingPreviewWorker;
+import materia.stock.ring.RingStock;
 import nativekit.scene.GeometryData;
 import std.bytes.Bytes;
-import stockkit.hobbing.HobbingAxes;
-import stockkit.hobbing.HobbingStream;
-import stockkit.hobbing.HobbingSweep;
-import stockkit.hobbing.forces.HobbingForces;
-import stockkit.ring.RingPreviewWorker;
-import stockkit.ring.RingStock;
 
 /** Actual measured six-axis stock removal, with a worker-owned display snapshot. */
 class HobbingStock implements std.Disposable {
@@ -196,9 +196,9 @@ class HobbingStock implements std.Disposable {
     displayMeshUpdates++;
     return blank ? blankGeometry : cutGeometry;
   }
-  function ringGeometry(mesh:stockkit.StockMesh):GeometryData
+  function ringGeometry(mesh:materia.stock.StockMesh):GeometryData
     return buildRingGeometry(mesh, stock, centerMetres);
-  static function buildRingGeometry(mesh:stockkit.StockMesh,
+  static function buildRingGeometry(mesh:materia.stock.StockMesh,
       stock:RingStock,
       centerMetres:Array<Float>):GeometryData {
     final positions = Bytes.alloc(mesh.vertexCount * 12);

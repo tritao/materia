@@ -1,13 +1,13 @@
 # Physical gear inspection
 
-How the hobber's parts are measured. `gearkit/METROLOGY.md` grades sampled numerical geometry; this note
+How the hobber's parts are measured. `gear/METROLOGY.md` grades sampled numerical geometry; this note
 covers the physical instruments, what each can certify, and the order to build or buy them.
 Prices are estimates unless marked as quotes. Decided 2026-11-04; nothing here is bought yet.
 
 ## Tolerance budget
 
 ISO 1328-1:2013 formulas for the reference flexspline (m 0.3, z 200, d 60 mm, b 8 mm; see `PLAN.md`).
-Module 0.3 is below the standard's range (m ≥ 0.5), so these are extrapolated values, as in `gearkit`.
+Module 0.3 is below the standard's range (m ≥ 0.5), so these are extrapolated values, as in `materia-gear`.
 Values in µm.
 
 | Parameter | Class 6 | Class 5 | Class 3 |
@@ -93,7 +93,7 @@ tooth profile. The part stands on a precision rotary table and is indexed a few 
 - Subpixel edge extraction per image; pixel-to-mm and lens distortion from a chrome-on-glass grid.
 - Transform to part polar coordinates using the calibrated image position of the table axis and the
   table angle; stitch the overlapping images.
-- Feed `gearkit`: implement `GearRings` from the silhouette, giving the material angular intervals at
+- Feed `materia-gear`: implement `GearRings` from the silhouette, giving the material angular intervals at
   each radius for one axial position. `GearMeasurement.fromRings` then evaluates fp, Fp, Fr, profile and
   thickness. Helix fields must report as not measured (never zero), with a warning.
 - Non-involute teeth (commercial S-tooth, later double-arc) need a custom nominal profile; until then

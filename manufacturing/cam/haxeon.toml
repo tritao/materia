@@ -1,0 +1,17 @@
+rootPackage = "materia.cam"
+dependencies = [
+  "haxeon-schema",
+  "materia-cad",
+  "materia-cad-sheetmetal",
+  "materia-drawing",
+  "materia-fabrication",
+  "materia-gear",
+  "materia-jobs",
+  "materia-material",
+  "materia-sheet",
+  "materia-spatial",
+  "materia-toolpath",
+]
+
+[package]
+name = "materia-cam"

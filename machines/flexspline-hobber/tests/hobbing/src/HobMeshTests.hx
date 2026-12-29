@@ -1,12 +1,12 @@
 import CadKit;
-import gearkit.ConjugateRack;
-import gearkit.GearSpec;
-import gearkit.HobDesign;
-import gearkit.Involute;
 import machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData;
 import machinekit.hobbing.Hob;
 import machinekit.hobbing.HobMesh;
 import machinekit.hobbing.HobSolid;
+import materia.gear.ConjugateRack;
+import materia.gear.GearSpec;
+import materia.gear.HobDesign;
+import materia.gear.Involute;
 
 class HobMeshTests {
   static var checks = 0;

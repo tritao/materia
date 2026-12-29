@@ -1,6 +1,6 @@
 package materia.process.foam;
 
-import toolpathkit.foam.HotWireMaterial;
+import materia.toolpath.foam.HotWireMaterial;
 
 struct WireKerfPiece {
   public final from:Float;

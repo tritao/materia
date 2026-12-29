@@ -19,8 +19,8 @@ import machinekit.power.PowerSwitch;
 import machinekit.power.PowerSwitch.PowerSwitchKind;
 import machinekit.testing.FoamCutterFixture;
 import materia.spatial.Vec3;
-import toolpathkit.motion.WireBinding;
-import toolpathkit.setup.WireFrame;
+import materia.toolpath.motion.WireBinding;
+import materia.toolpath.setup.WireFrame;
 
 /** Unit tests for foam-cutting parts, power switchgear/cables, cable chain folds/troughs, and machine-level wire binding. */
 class FoamComponentsTests {

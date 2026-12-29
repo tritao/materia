@@ -2,19 +2,19 @@ package app;
 
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import cnckit.CncCompiler;
 import machinekit.process.foam.WireCutEnvironment;
 import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterJobsFixture;
 import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.cnc.CncCompiler;
 import materia.project.scene.ProjectVariants;
 import materia.sim.runtime.ProjectWireCutSource;
 import materia.spatial.Vec3;
-import toolpathkit.motion.ToolpathMotion;
-import toolpathkit.motion.WireCutConfiguration;
-import toolpathkit.motion.WireProcessChecks;
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.setup.Setup;
+import materia.toolpath.motion.ToolpathMotion;
+import materia.toolpath.motion.WireCutConfiguration;
+import materia.toolpath.motion.WireProcessChecks;
+import materia.toolpath.path.ToolpathProgram;
+import materia.toolpath.setup.Setup;
 
 /**
  * Generated CAD -> CAM -> Mach3 -> portable app job. These checks establish

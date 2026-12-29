@@ -12,7 +12,7 @@ mkdir -p "$out"
 # The compiler runs as HashLink bytecode, built once per content of its sources.
 compiler=$("$haxeon/scripts/haxeon" dev tool-path compiler.driver.CompilerMain)
 hashlink=$("$haxeon/scripts/hashlink-path.sh")
-scoped_kits=("cnckit=$repo/manufacturing/cnckit/src" "toolpathkit=$repo/manufacturing/toolpathkit/src")
+scoped_kits=("materia.cnc=$repo/manufacturing/cnc/src" "materia.toolpath=$repo/manufacturing/toolpath/src")
 # RobotKit's model is reached through its imports alone; its runtime needs the native core, which the docs
 # runtime does not link.
 libraries=("$repo/robotics/trajectory/src")

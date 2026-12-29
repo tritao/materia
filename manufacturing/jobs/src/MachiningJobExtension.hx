@@ -220,7 +220,7 @@ class MachiningJobAttachment implements ExtensionCapability {
       final flutes = t.flutes;
       final rpm = t.rpm;
       if (diameter == null || flutes == null || rpm == null) {
-        return Err('Job "$label": tool #${t.id} leaves cutting values to CAM; compile the job with camkit.CamJobCompiler');
+        return Err('Job "$label": tool #${t.id} leaves cutting values to CAM; compile the job with materia.cam.CamJobCompiler');
       }
       resolved.push(MachiningJobExplicitTool(t.id, t.label, diameter, flutes, rpm));
     }
@@ -229,7 +229,7 @@ class MachiningJobAttachment implements ExtensionCapability {
       final feedrate = op.feedrate;
       final depth = op.depth;
       if (feedrate == null || depth == null || MachiningJobDocumentKind.isTurningKind(op.kind)) {
-        return Err('Job "$label": operation "${op.id}" leaves values to CAM; compile the job with camkit.CamJobCompiler');
+        return Err('Job "$label": operation "${op.id}" leaves values to CAM; compile the job with materia.cam.CamJobCompiler');
       }
       cuts.push(MachiningJobExplicitOperation(op.id, op.label, op.kind, op.toolId, feedrate, depth, op.stepdown,
         op.boundsX, op.boundsY));

@@ -2,9 +2,9 @@ package hobber.session;
 
 import NativeKitScene;
 import materia.spatial.LengthUnit;
+import materia.toolpath.motion.CutterGeometry;
 import nativekit.scene.GeometryData;
 import std.bytes.Bytes;
-import toolpathkit.motion.CutterGeometry;
 
 /** Analytical uncut cup wall/end, combined with the actual cut tooth-band mesh.
     Internal joining faces are omitted; handling offsets never mutate RingStock. */

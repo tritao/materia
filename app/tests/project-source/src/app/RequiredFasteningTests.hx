@@ -2,7 +2,7 @@ package app;
 
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cnckit.controller.RobotCellAlarm;
+import materia.cnc.controller.RobotCellAlarm;
 import materia.project.SceneScrewInvocation;
 import materia.project.SceneScrewInvocation.ScrewInvocation;
 import materia.robot.tool.ScrewdriverContract;

@@ -22,8 +22,8 @@ import materia.sim.ui.MissionOverlayView;
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 class MobileBaseProjectTests {
   public static function checkMobileBase(_root:String):Void {
     final generated = MobileBaseSceneFixture.loadCell();

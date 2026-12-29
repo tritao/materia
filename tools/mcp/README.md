@@ -10,9 +10,9 @@ Offers the commands of these services to an MCP client over standard input and o
 | `blueprint.*` | `materia.component.commands.BlueprintCommandService` | `blueprint.check`, `blueprint.inspect`, `blueprint.edit`, `blueprint.export`, `blueprint.sweep_motion` |
 | `cad.*` | `materia.cad.commands.CadCommandService`, `materia.cad.commands.CadDirectCommandService`, `materia.project.commands.DrawingCommandService` | `cad.inspect` (`path`/`source` or the open part), `cad.edit_face` (`push_pull`, `offset_sketch`, `offset_brep`, `delete_face`), `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export` (`step`, `stl`, `flat_dxf`, `svg_views`, `png_views`; `path`/`source` or the open part), `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `materia.cad.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
-| `cam.*` | `camkit.commands.CamCommandService` | `cam.list_tools`, `cam.compile_job`, `cam.verify_job`, `cam.export_gcode`, `cam.nest_sheet` |
-| `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
-| `stock.*` | `stockkit.commands.StockCommandService` | `stock.inspect` |
+| `cam.*` | `materia.cam.commands.CamCommandService` | `cam.list_tools`, `cam.compile_job`, `cam.verify_job`, `cam.export_gcode`, `cam.nest_sheet` |
+| `cnc.*` | `materia.cnc.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
+| `stock.*` | `materia.stock.commands.StockCommandService` | `stock.inspect` |
 | `simulation.*` | `materia.sim.commands.SimulationCommandService` | `simulation.list_bodies` |
 
 One session (`McpSession`) holds each document once: the project, the CAD part, the building plan, the CNC program with the

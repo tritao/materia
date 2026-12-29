@@ -12,10 +12,10 @@ import materia.cad.commands.CadDrawingSourceProvider;
 import materia.cad.parametric.Document;
 import materia.cad.parametric.DocumentHxon;
 import materia.cad.sheetmetal.commands.SheetCommandHandler;
-import camkit.commands.CamCommandHandler;
-import camkit.commands.CamCommandService.camCommands;
-import cnckit.commands.CncCommandHandler;
-import cnckit.commands.CncCommandService.cncCommands;
+import materia.cam.commands.CamCommandHandler;
+import materia.cam.commands.CamCommandService.camCommands;
+import materia.cnc.commands.CncCommandHandler;
+import materia.cnc.commands.CncCommandService.cncCommands;
 import materia.component.commands.BlueprintCommandHandler;
 import materia.component.commands.BlueprintCommandService.blueprintCommands;
 import materia.component.commands.ExtensionCatalog;
@@ -37,9 +37,9 @@ import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import std.document.DocumentVariant;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
-import stockkit.commands.StockCommandHandler;
-import stockkit.commands.StockCommandService.stockCommands;
-import toolpathkit.path.ToolpathProgram;
+import materia.stock.commands.StockCommandHandler;
+import materia.stock.commands.StockCommandService.stockCommands;
+import materia.toolpath.path.ToolpathProgram;
 
 /**
  * The documents one client works on, each held once: the project, the CAD part, the building plan,

@@ -1,19 +1,19 @@
 import CadKit;
-import camkit.CamContour;
-import camkit.CamJob;
-import camkit.MillingForces;
-import cnckit.CncController;
-import cnckit.CncWriter;
 import materia.cad.Face;
 import materia.cad.modeling.Part;
+import materia.cam.CamContour;
+import materia.cam.CamJob;
+import materia.cam.MillingForces;
+import materia.cnc.CncController;
+import materia.cnc.CncWriter;
 import materia.material.MaterialLibrary;
 import materia.spatial.Vec3;
-import toolpathkit.setup.Setup;
-import toolpathkit.setup.SetupStock;
+import materia.toolpath.setup.Setup;
+import materia.toolpath.setup.SetupStock;
 
 typedef BearingBlockSetup = {
-  var tools:Array<toolpathkit.tool.Tool>;
-  var fixtures:Array<toolpathkit.setup.Fixture>;
+  var tools:Array<materia.toolpath.tool.Tool>;
+  var fixtures:Array<materia.toolpath.setup.Fixture>;
   /** Machine coordinates in millimetres; work origin is the blank's front-left top corner. */
   var workOffset:Array<Float>;
   var start:Array<Float>;

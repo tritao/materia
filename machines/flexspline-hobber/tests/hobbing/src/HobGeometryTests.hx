@@ -1,9 +1,9 @@
-import gearkit.ConjugateRack;
-import gearkit.GearSpec;
-import gearkit.HobDesign;
-import gearkit.Involute;
 import machinekit.component.PartRecordings;
 import machinekit.hobbing.Hob;
+import materia.gear.ConjugateRack;
+import materia.gear.GearSpec;
+import materia.gear.HobDesign;
+import materia.gear.Involute;
 
 class HobGeometryTests {
   static var checks = 0;

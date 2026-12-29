@@ -39,8 +39,8 @@ import materia.sim.runtime.AssemblyRobotBuilder;
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 class ManipulatorProjectTests {
   /**
    * The arm's hierarchy is its authored assembly: functional groups (the base, one group per joint, the tool, the cell's

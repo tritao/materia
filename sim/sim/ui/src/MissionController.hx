@@ -2,8 +2,8 @@ package materia.sim.ui;
 
 import materia.process.session.MissionStepPresentation;
 
-import toolpathkit.motion.CncJob;
-import toolpathkit.motion.CncSessionProvider;
+import materia.toolpath.motion.CncJob;
+import materia.toolpath.motion.CncSessionProvider;
 
 import materia.project.scene.ProgramErrorMessage;
 import std.Observable;

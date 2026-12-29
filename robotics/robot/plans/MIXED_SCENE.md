@@ -235,10 +235,10 @@ All on this branch, with `CADKIT_OCCT_DIR` pointing at the prebuilt OCCT:
 - `check-conformance.sh` with G1: pass, unchanged.
 - `haxeon run` of `robot/tests` (the default-backend wall-finishing
   scenario among them): pass; `robot/tests/mujoco` (wall finishing on
-  MuJoCo, tracking max 5.4e-8): pass; `cnckit/tests`: 304 assertions pass.
+  MuJoCo, tracking max 5.4e-8): pass; `cnc/tests`: 304 assertions pass.
   (The first `robot/tests` run exited 1 at the wall-finishing scenario
   while the disk was full and passed on rerun.)
-- `toolpathkit/motion/tests` (ToolpathKit motion tests, the "Machining run"
+- `toolpath/motion/tests` (ToolpathKit motion tests, the "Machining run"
   CAM pocket with feed hold, restart and spindle fault at 10 ms, and the toolpath
   scenarios): pass. `motion/tests`: 6693 assertions pass.
 - `app/tests` (scene editing, stock, human simulation, scene documents, CAD

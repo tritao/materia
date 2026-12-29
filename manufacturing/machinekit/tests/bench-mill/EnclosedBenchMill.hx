@@ -1,6 +1,6 @@
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
-import cnckit.controller.RobotInterfaceRole;
+import materia.cnc.controller.RobotInterfaceRole;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.RobotZoneBox;
 import machinekit.component.BomItem;

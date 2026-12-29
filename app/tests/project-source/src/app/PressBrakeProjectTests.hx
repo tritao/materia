@@ -43,8 +43,8 @@ import std.fs.TempDir;
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 class PressBrakeProjectTests {
   /** Unloaded flow reference with the backend's declared finite velocity response. */
   public static function checkPressController(root:String):Void {

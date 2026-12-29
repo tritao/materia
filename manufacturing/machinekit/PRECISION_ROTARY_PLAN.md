@@ -46,8 +46,8 @@ The work spans:
 - `machinekit.motion` (bearing, motor, encoder, seal, union, cooling parts) and
   `machinekit.hobbing.RotaryTable`, generalised to `machinekit.rotary` if other machines adopt it;
 - `machinekit/examples/precision-rotary/` (the table as its own example and its test bench);
-- `gearkit.ErrorBudget`, or a shared error-budget module;
-- `processkit` / `manufacturingkit` for the procedures and inspection records;
+- `materia.gear.ErrorBudget`, or a shared error-budget module;
+- `processkit` / `materia-fabrication` for the procedures and inspection records;
 - the RKD6 device core (encoder interface, shared with the device gearbox: skiver PS-D4).
 
 ## What exists

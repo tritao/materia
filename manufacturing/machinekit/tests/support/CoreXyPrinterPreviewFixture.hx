@@ -1,14 +1,14 @@
 package machinekit.testing;
 
-import camkit.additive.Slicer;
-import camkit.additive.SlicerSettings;
-import camkit.additive.TestParts;
-import cnckit.CncController;
-import cnckit.printer.PrinterFlavour;
-import cnckit.printer.PrinterWriter;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.motion.NemaStepper;
 import machinekit.printing.Thermistor.ThermistorSpec;
+import materia.cam.additive.Slicer;
+import materia.cam.additive.SlicerSettings;
+import materia.cam.additive.TestParts;
+import materia.cnc.CncController;
+import materia.cnc.printer.PrinterFlavour;
+import materia.cnc.printer.PrinterWriter;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 
@@ -150,7 +150,7 @@ class CoreXyPrinterJobFixture {
   /** G-code E distances are lengths of the selected feedstock. */
   static function gcodeController(printer:CoreXyPrinterFixture):CncController return CncController(Printer,
     null,
-    cnckit.PrinterSettings(printer.printMaterial.filamentDiameter));
+    materia.cnc.PrinterSettings(printer.printMaterial.filamentDiameter));
 
   /** The slicer's `SmallTab` (10 x 10 x 1.2 mm, six layers) with its default settings. */
   public static function smallTab(printer:CoreXyPrinterFixture):SceneArtifactPrinting {

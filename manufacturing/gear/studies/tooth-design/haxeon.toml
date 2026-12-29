@@ -1,0 +1,5 @@
+entry = "ToothStudy"
+dependencies = ["materia-gear"]
+
+[package]
+name = "materia-gear-tooth-design-study"

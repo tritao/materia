@@ -26,16 +26,16 @@ flexspline the way the real machine would, and grades the result like a gear lab
 `machinekit/STRAIN_WAVE_RESEARCH.md`.
 
 The work spans kits:
-- `gearkit` (new): tooth profiles, conjugate rack, hob design, gear metrology, ISO 1328 grading;
-- `stockkit`: the ring stock (`RingStock`) and the hob-edge sweep;
+- `materia-gear` (new): tooth profiles, conjugate rack, hob design, gear metrology, ISO 1328 grading;
+- `materia-stock`: the ring stock (`RingStock`) and the hob-edge sweep;
 - `machinekit/haxe/src/machinekit/hobbing/` and `machinekit.motion`: torque motor, rotary table,
   hob spindle, bearings, mandrel, hob part;
 - `machines/flexspline-hobber/`: the `FlexsplineHobber` assembly, checks, preview,
   project;
 - `robotkit` runtime and `motionkit`: the electronic gearbox (a follow relation on measured
   master positions), table limits derived through the gear;
-- `toolpathkit`: `ElectronicGear` / `ReleaseGear` ops and per-revolution feeds;
-- `camkit`: `HobbingJob`;
+- `materia-toolpath`: `ElectronicGear` / `ReleaseGear` ops and per-revolution feeds;
+- `materia-cam`: `HobbingJob`;
 - `app`: real-time ring-stock cutting, gear report panel.
 
 ## What exists
@@ -248,7 +248,7 @@ chains, and geometric errors are not modelled anywhere. SimKit fidelity levels
   interpolated. At 3000 rpm with 12 gashes, a gash passes every 1.7 ms, which is comparable to the
   control tick.
 
-**HB-D5. Gear geometry and metrology live in a new pure-Haxe `gearkit`.**
+**HB-D5. Gear geometry and metrology live in a new pure-Haxe `materia-gear`.**
 - Contents: tooth profiles (involute first, double-circular-arc and S-tooth later), conjugate rack
   and envelope, hob design, flexspline deformation kinematics, metrology, ISO 1328 grading.
 - CamKit (`HobbingJob`), MachineKit (`Hob` part, later `SpurGear`), StockKit tests and the app
@@ -298,7 +298,7 @@ chains, and geometric errors are not modelled anywhere. SimKit fidelity levels
   - new `ElectronicGear(follower, terms)` and `ReleaseGear`;
   - feeds stated per work revolution (`mm/rev`), converted by the compiler from the active gear
     and spindle speed.
-- CAM: `camkit` `HobbingJob(target gear, hob, machine, stock)` gives the approach, infeed passes
+- CAM: `materia-cam` `HobbingJob(target gear, hob, machine, stock)` gives the approach, infeed passes
   (rough then finish), climb or conventional feed, axial overrun from hob and blank geometry, the
   shift schedule, and crowning `X(Z)`.
 - G-code (a Fanuc-style EGB dialect, `G81 T… L…`) is later. The IR is what the machine and the
@@ -366,11 +366,11 @@ r 30 mm. HB7 and HB11 must show this.
 
 **HB0. Baseline and test parts.**
 - Run the gate on the starting commit and record failures that come from main, not from us.
-- Scaffold `gearkit` (haxeon.json, tests).
+- Scaffold `materia-gear` (haxeon.json, tests).
 - Tests: the gate's numbers recorded in Progress.
 
 **HB1. Tooth, rack and hob geometry (HB-D5, HB-D9).**
-- `gearkit`:
+- `materia-gear`:
   - `ToothProfile`: involute external and internal, profile shift, tip and root fillets (a real
     trochoid fillet, not a radial step).
   - `ConjugateRack.of(profile)`: numerical envelope.
@@ -397,7 +397,7 @@ r 30 mm. HB7 and HB11 must show this.
   - bit-identical results across thread counts.
 
 **HB3. Ideal hobbing (HB-D4).**
-- `stockkit` (or `gearkit` + StockKit adapter): `HobbingSweep` takes a hob, the machine's
+- `materia-stock` (or `materia-gear` + StockKit adapter): `HobbingSweep` takes a hob, the machine's
   hob-to-work frame chain (X, Y, Z, A and table angle as functions of time), and a gash-pass
   schedule. It subtracts each gash's swept rake region from the ring stock.
 - Geometric error sources (HB-D7) enter here as frame perturbations, all zero for now.
@@ -412,7 +412,7 @@ r 30 mm. HB7 and HB11 must show this.
   - doubling gashes cuts flat depth about 4×.
 
 **HB4. Gear metrology and grading (HB-D6).**
-- `gearkit`: `GearMeasurement.fromRings(ringStock, spec)` gives every HB-D6 parameter, with traces
+- `materia-gear`: `GearMeasurement.fromRings(ringStock, spec)` gives every HB-D6 parameter, with traces
   (profile and helix charts, pitch deviation per tooth).
 - `Iso1328`: tolerance per parameter and class, and the grade per parameter.
 - A report object the app and the tests share.
@@ -459,7 +459,7 @@ r 30 mm. HB7 and HB11 must show this.
     by repository convention. The bought form is now the default; see the installed-table progress entry below.
   - `HobSpindle`: motorised direct drive, angular-contact pair, HSK-E interface.
   - `HobArbor` + `OutboardSupport`.
-  - `Hob`: the part from a `gearkit.HobDesign`.
+  - `Hob`: the part from a `materia.gear.HobDesign`.
   - `ExpandingMandrel`: hydraulic, runout, clamping pressure.
   - `SwivelHead`: servo with worm or direct drive, plus a clamp.
   - `mineral-cast` material in `materia-project` `MaterialLibrary`: density ≈ 2400 kg/m³,
@@ -521,7 +521,7 @@ r 30 mm. HB7 and HB11 must show this.
   - a gear ratio that would overspeed the table is rejected by PlanCheck, naming the table joint.
 
 **HB8. Hobbing CAM (HB-D8).**
-- `camkit` `HobbingJob`: speeds from cutting speed and hob OD; axial feed per revolution; infeed
+- `materia-cam` `HobbingJob`: speeds from cutting speed and hob OD; axial feed per revolution; infeed
   passes; climb or conventional; overrun from hob and blank geometry; shift schedule; optional
   crowning `X(Z)`. It emits ToolpathKit ops.
 - Tests:
@@ -747,10 +747,10 @@ HB5 ── HB6 ── HB7 ── HB8 ──────────────�
 ### HB0 start (2026-10-17)
 
 - Starting commit: `8c70c2190` (plan on top of local main `4a18a19b7`).
-- Added dependency-free `gearkit`, its workspace test entry and nominal `GearSpec` dimensions.
+- Added dependency-free `materia-gear`, its workspace test entry and nominal `GearSpec` dimensions.
   The three plan parts have pitch diameters 40, 60 and 50 mm. Detailed profile geometry and
   evaluation ranges remain HB1 work.
-- `./haxeon/scripts/haxeon run --project=gearkit/tests/haxeon.json`: **18 assertions passed**.
+- `./haxeon/scripts/haxeon run --project=gear/tests/haxeon.json`: **18 assertions passed**.
 - Baseline workspace gate: **pending**, waiting for a shared heavy-run slot. No baseline
   pass/failure counts are available yet. The starting workspace manifest is pinned under
   `build/flexspline-hb0/baseline.workspace.json`, with absolute project paths and a separate
@@ -763,7 +763,7 @@ HB5 ── HB6 ── HB7 ── HB8 ──────────────�
 
 ### HB1 geometry (2026-10-17)
 
-Implemented in dependency-free `gearkit/haxe/gearkit/`:
+Implemented in dependency-free `gear/haxe/gearkit/`:
 
 - `GearSpec`: external/internal normal-system spur gears, profile shift, explicit cutter-tip
   and tooth-tip radii, and geometric evaluation windows. Defaults are a 0.38-module cutter
@@ -813,7 +813,7 @@ Validation:
 - Checked root/flank/root-circle and tip/flank/tip-circle tangency, independent finite-difference
   root derivatives, external/internal and shifted gears, cross-gear rack generation, sharp tips,
   explicit evaluation windows, positive/negative rake, multi-start phase and rake-plane membership.
-- `haxeon package check --project=gearkit/tests/haxeon.json`: dependency graph valid, no native deps.
+- `haxeon package check --project=gear/tests/haxeon.json`: dependency graph valid, no native deps.
 - Local formatter diagnosis: directory inputs crash its HashLink file reader; with explicit
   files it splits scientific literals (`1e-12` into `1 e - 12`) and the shift operator (`>>`).
   Those rewrites were repaired and both compiler runs above were repeated successfully. No
@@ -824,9 +824,9 @@ Validation:
 Reproduce the focused checks:
 
 ```sh
-./haxeon/scripts/haxeon run --project=gearkit/tests/haxeon.json
-./haxeon/.tools/haxe/haxe -cp gearkit/haxe -cp gearkit/tests/src --run GearKitTests
-./haxeon/scripts/haxeon package check --project=gearkit/tests/haxeon.json
+./haxeon/scripts/haxeon run --project=gear/tests/haxeon.json
+./haxeon/.tools/haxe/haxe -cp gear/haxe -cp gear/tests/src --run GearKitTests
+./haxeon/scripts/haxeon package check --project=gear/tests/haxeon.json
 ```
 
 ### HB2 ring stock (2026-10-17)
@@ -892,7 +892,7 @@ Validation results:
 Reproduce the focused native build and checks (no CAD dependency):
 
 ```sh
-cmake -S stockkit/native -B build/flexspline-hb2/native -DCMAKE_BUILD_TYPE=Release
+cmake -S stock/native -B build/flexspline-hb2/native -DCMAKE_BUILD_TYPE=Release
 cmake --build build/flexspline-hb2/native -j 2
 ctest --test-dir build/flexspline-hb2/native --output-on-failure
 ```
@@ -901,14 +901,14 @@ The Haxe FFI suite was compiled with the existing pinned Haxeon and run against 
 build, without rebuilding unrelated CAD libraries:
 
 ```sh
-./haxeon/scripts/haxeon build --compiler-only --project=stockkit/tests/ring/haxeon.json
+./haxeon/scripts/haxeon build --compiler-only --project=stock/tests/ring/haxeon.json
 LD_LIBRARY_PATH="$PWD/build/flexspline-hb2/native:$PWD/haxeon/out/sdk/bin:$PWD/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-  ./haxeon/out/sdk/bin/hl stockkit/tests/ring/build/host/main.hl
+  ./haxeon/out/sdk/bin/hl stock/tests/ring/build/host/main.hl
 ```
 
 ### HB3 ideal hobbing (2026-10-17)
 
-Implemented `stockkit.hobbing`, backed by the native rake-region sweep (C ABI **5**):
+Implemented `materia.stock.hobbing`, backed by the native rake-region sweep (C ABI **5**):
 
 - `HobbingAxes`: an explicit proper rigid chain from hob coordinates through X/Y/Z/A/B into
   the inverse work-table C frame. Units are mm, radians and seconds; B/C are unwrapped.
@@ -999,12 +999,12 @@ Validation results (Release native core, pinned Haxeon host):
 Reproduce the focused checks:
 
 ```sh
-cmake -S stockkit/native -B build/flexspline-hb3/native -DCMAKE_BUILD_TYPE=Release
+cmake -S stock/native -B build/flexspline-hb3/native -DCMAKE_BUILD_TYPE=Release
 cmake --build build/flexspline-hb3/native -j 2
 ctest --test-dir build/flexspline-hb3/native --output-on-failure
-./haxeon/scripts/haxeon build --compiler-only --project=stockkit/tests/hobbing/haxeon.json
+./haxeon/scripts/haxeon build --compiler-only --project=stock/tests/hobbing/haxeon.json
 LD_LIBRARY_PATH="$PWD/build/flexspline-hb3/native:$PWD/haxeon/out/sdk/bin:$PWD/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-  ./haxeon/out/sdk/bin/hl stockkit/tests/hobbing/build/host/main.hl
+  ./haxeon/out/sdk/bin/hl stock/tests/hobbing/build/host/main.hl
 ```
 
 
@@ -1029,7 +1029,7 @@ LD_LIBRARY_PATH="$PWD/build/flexspline-hb3/native:$PWD/haxeon/out/sdk/bin:$PWD/h
 - Pinned 2013 formulas (including unrounded total-deviation combination), class steps,
   rounding and Annex E virtual-ball construction against ISO-authored primary text.
   References, units, candidate-grade semantics and limits are in
-  `gearkit/METROLOGY.md`. Tooth size has no ISO flank grade. Over/under-balls
+  `gear/METROLOGY.md`. Tooth size has no ISO flank grade. Over/under-balls
   equivalents use reconstructed involutes rather than physical probe simulation.
   Helix trace slope signs are material-positive
   by flank; the aggregate grading uses magnitude, not a signed helix-angle claim.
@@ -1252,7 +1252,7 @@ LD_LIBRARY_PATH="$PWD/build/flexspline-hb3/native:$PWD/haxeon/out/sdk/bin:$PWD/h
 
 ### HB8 — hobbing CAM
 
-- `camkit.HobbingJob` produces ToolpathKit operations from GearSpec, HobDesign,
+- `materia.cam.HobbingJob` produces ToolpathKit operations from GearSpec, HobDesign,
   usable hob length, settings and optional installed limits. It derives hob rpm
   from cutting speed/OD and work rpm from starts/teeth, uses axial feed per work
   revolution, validates increasing radial passes through final tooth depth,
@@ -1295,8 +1295,8 @@ LD_LIBRARY_PATH="$PWD/build/flexspline-hb3/native:$PWD/haxeon/out/sdk/bin:$PWD/h
   rejection. **244 mechanical/CAM adapter checks**, **149 ToolpathKit core checks**
   and **16 existing gearbox checks** pass. The broader ToolpathMotion project
   compiles; no full CAD/workspace/app run is claimed.
-- The standalone manifest `camkit/tests/hobbing/haxeon.json` is registered as
-  `hobbing-cam` in the workspace. Details: `camkit/HOBBING.md`. Logs:
+- The standalone manifest `cam/tests/hobbing/haxeon.json` is registered as
+  `hobbing-cam` in the workspace. Details: `cam/HOBBING.md`. Logs:
   `/tmp/flexspline-hb8-{tests,build,machine,machine-build,core,gearing,motion-build}.log`.
   The cycle test reused the existing native MotionKit library read-only from the
   machine-tending worktree; native MotionKit sources were unchanged here.
@@ -1334,7 +1334,7 @@ LD_LIBRARY_PATH="$PWD/build/flexspline-hb3/native:$PWD/haxeon/out/sdk/bin:$PWD/h
 
 ### HB10 implementation — full reference force and static ratings passed
 
-- `stockkit.hobbing.forces.HobbingForces` derives chip volume from native removed ring
+- `materia.stock.hobbing.forces.HobbingForces` derives chip volume from native removed ring
   intervals after each gash; chip area is volume / peripheral cutter travel.
   Effective edge width is explicit (app: 1 mm assumed). `KienzleMaterial` marks
   40CrNiMo at 38–42 HRC kc1.1=2400 N/mm² and mc=0.25 as uncalibrated assumptions.
@@ -1355,7 +1355,7 @@ LD_LIBRARY_PATH="$PWD/build/flexspline-hb3/native:$PWD/haxeon/out/sdk/bin:$PWD/h
 - Full HB8 reference entry/feed validation passed with the threaded force runner
   (results below). HB9's archived source remains unchanged. Loaded app acceptance
   remains separate from these static process-load checks.
-- Details and assumptions: `stockkit/docs/HOBBING_FORCES.md`. Logs:
+- Details and assumptions: `stock/docs/HOBBING_FORCES.md`. Logs:
   `/tmp/flexspline-hb10-{tests,gearing,machine,stream,app-build,reference}.log`.
 
 - Validation: **18 force checks**, **19 gearbox/PlanCheck checks** and **248 machine
@@ -1373,7 +1373,7 @@ LD_LIBRARY_PATH="$PWD/build/flexspline-hb3/native:$PWD/haxeon/out/sdk/bin:$PWD/h
   an assumed 1 µm peak profile-error field; its sample waveform is zero-rake only.
 - `HobbingErrorJob` repeats fresh-blank rake sweeps and HB4 inspection per source
   and all sources. Motion knots and independent measured C are preserved.
-  `gearkit.ErrorBudget` reports signed parameter deltas and dominant parts, and
+  `materia.gear.ErrorBudget` reports signed parameter deltas and dominant parts, and
   checks trace superposition (0.1 µm + 25% of summed absolute trace envelope per
   channel), rather than adding ISO grades or peak-to-peak scalar metrics.
 - Sync accepts HB7 measured C-minus-baseline error. Runtime source-disable studies
@@ -1389,7 +1389,7 @@ LD_LIBRARY_PATH="$PWD/build/flexspline-hb3/native:$PWD/haxeon/out/sdk/bin:$PWD/h
   construction is checked. The coarse physical source-cut mode is separate and
   pending; full reference-budget signatures, HB7 source studies and supported-wall
   calibration remain required before HB12. No physical ISO budget is claimed.
-- Details: `stockkit/docs/HOBBING_ERRORS.md`. Logs:
+- Details: `stock/docs/HOBBING_ERRORS.md`. Logs:
   `/tmp/flexspline-hb11-{tests,machine,stream,app-build,physical}.log`.
   HB9/HB10 acceptance artifacts are left unchanged.
 
@@ -1755,7 +1755,7 @@ machines/flexspline-hobber/checks/check-quick.sh
   and their hashes are retained. The new end-inclusive traces are used for the
   complete per-source superposition check, not just baseline/combined grading.
 - The Python assembler applies the same pointwise **0.1 um + 25% summed trace
-  envelope** criterion and source-order scalar ranking as `gearkit.ErrorBudget`.
+  envelope** criterion and source-order scalar ranking as `materia.gear.ErrorBudget`.
   It rejects inconsistent traces or missing end coverage. All case files and a
   successful assembly are needed before the review can pass. Fingerprints bind
   resumes to the frozen executable, native library, inputs and settings; a
@@ -1902,7 +1902,7 @@ batch after saving that case. Do not start a second batch beside the live one.
   and 111 passes. Both retain the full original tool and motion sampler and match
   both endpoints and source passes **exactly** against full-stroke levels 0/1.
   The six-level studies take about **88 s** and **72 s**. Their recorded fixtures
-  are in `stockkit/tests/metrology/fixtures/`; run the lead study with
+  are in `stock/tests/metrology/fixtures/`; run the lead study with
   `check-hb4-boundary.sh`, using `HB4_BOUNDARY_INPUT`/`HB4_BOUNDARY_EVIDENCE` for
   the companion profile study.
 - Cause supported by these diagnostics: the default refinement cap of three is

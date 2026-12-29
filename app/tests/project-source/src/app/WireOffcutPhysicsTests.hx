@@ -13,11 +13,11 @@ import nativekit.sim.SimShape;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 import std.Int64;
-import stockkit.CutMove;
-import stockkit.WireSweep;
-import toolpathkit.motion.WireCutConfiguration;
-import toolpathkit.path.Provenance;
-import toolpathkit.tool.Tool;
+import materia.stock.CutMove;
+import materia.stock.WireSweep;
+import materia.toolpath.motion.WireCutConfiguration;
+import materia.toolpath.path.Provenance;
+import materia.toolpath.tool.Tool;
 
 /** Actual MuJoCo topology, gravity, twist inheritance and rejected publication. */
 class WireOffcutPhysicsTests {

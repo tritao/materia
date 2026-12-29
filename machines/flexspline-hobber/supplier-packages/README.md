@@ -1,10 +1,10 @@
 # Supplier packages
 
 Builds the files sent to suppliers for the reference flexspline, from the same
-`gearkit` rack and `HobDesign` that `FlexsplineHobber` cuts with (m 0.3, z 200,
+`materia-gear` rack and `HobDesign` that `FlexsplineHobber` cuts with (m 0.3, z 200,
 20°, single start, Ø32 × 40 mm hob, 12 gashes, Ø16 bore), and the workholding
 derived from the same gear the way `FlexsplineHobber` builds it. The exporter
-depends on `gearkit` and `camkit`.
+depends on `materia-gear` and `materia-cam`.
 
 ```sh
 # Run from the repository root
@@ -23,7 +23,7 @@ Mandrel package: `mandrel-datasheet.pdf`, `mandrel-section.dxf` (half section,
 r = x, z = y, mm; datum A and B on separate layers: CUP, SLEEVE_A, MANDREL_A,
 DATUM_A_PADS, SLEEVE_B, MANDREL_B, DATUM_B_LAND, HOB_KEEPOUT, MANDREL_MAX_ENVELOPE, AXIS, SEAT) and `hob-keepout.csv`. The keep-out is the swept
 hob body at full depth over the hob centre heights of the real CAM job
-(`camkit.HobbingJob` with the cup blank: engagement overrun plus axial clearance,
+(`materia.cam.HobbingJob` with the cup blank: engagement overrun plus axial clearance,
 7.49 mm below the seat for the reference), swivel over the exported range, with
 0.3 mm minimum clearance. It is sampled and checked against the closed-form in-plane
 envelope (agreement better than 0.001 mm). It covers the hob only; check a supplier's

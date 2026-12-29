@@ -3,8 +3,8 @@ package hobber.ui;
 import std.Observable;
 import std.text.StringBuilder;
 
-import gearkit.GearMeasurement;
-import gearkit.GearTrace;
+import materia.gear.GearMeasurement;
+import materia.gear.GearTrace;
 import std.Diffable;
 import std.Hashable;
 

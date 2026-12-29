@@ -6,10 +6,10 @@ import materia.process.foam.WireThermalSpec;
 import materia.robot.simulation.VirtualHeaters.HeaterSetup;
 import materia.robot.simulation.VirtualHeaters.HeaterTuning;
 import materia.robot.tool.HeaterChannels;
-import toolpathkit.foam.HotWireMaterial;
-import toolpathkit.motion.HeaterBinding;
-import toolpathkit.motion.ToolpathChannels;
-import toolpathkit.path.HeatSetpoint;
+import materia.toolpath.foam.HotWireMaterial;
+import materia.toolpath.motion.HeaterBinding;
+import materia.toolpath.motion.ToolpathChannels;
+import materia.toolpath.path.HeatSetpoint;
 
 /** Optional target, foam material and path tolerance overrides for `FoamCutterHeatingFixture.sceneJob`. */
 typedef WireSceneJobOptions = {

@@ -1,0 +1,6 @@
+entry = "StockKitTests"
+sourceRoots = ["src", "ring/src", "hobbing/src", "hobbing-forces/src", "metrology/src"]
+dependencies = ["materia-cam", "materia-stock", "materia-stock-cad"]
+
+[package]
+name = "materia-stock-tests"

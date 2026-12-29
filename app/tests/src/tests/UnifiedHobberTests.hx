@@ -37,7 +37,7 @@ class UnifiedHobberTests {
     final cuttingOnly = args.length > 2;
 
     final data = args.length > 0 ? SceneArtifact.decode(std.fs.Files.read(args[0]).unwrap()) : {final machine =
-      FlexsplineHobber(gearkit.GearSpec(1, 40, 4, gearkit.Involute(20 * Math.PI / 180)), 4);
+      FlexsplineHobber(materia.gear.GearSpec(1, 40, 4, materia.gear.Involute(20 * Math.PI / 180)), 4);
     final fit = HobberCell.build(machine);
     HobberScenePresentation.build(fit.assembly, machine, fit.shell.layout.stroke, true);
     };
@@ -66,7 +66,7 @@ class UnifiedHobberTests {
     if (player == null || guard == null) throw "Missing shared process/guard";
     final robot = @:privateAccess player.robot;
     final hobJoint = (@:privateAccess player.indices)[4];
-    final spindle = toolpathkit.motion.SpindleDriveBinding.resolve(robot.blueprint, hobJoint);
+    final spindle = materia.toolpath.motion.SpindleDriveBinding.resolve(robot.blueprint, hobJoint);
     check(spindle.drive.joint != hobJoint,
       "Playback regression uses a belt-coupled spindle, with no velocity drive on B");
     println("HOBBER_SPINDLE_BINDING " + CanonicalJson.write({

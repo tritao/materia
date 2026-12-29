@@ -23,8 +23,8 @@ import materia.robot.world.RobotWorld;
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 class WelderProjectTests {
   public static function checkRobotWelder(root:String):Void {
     checkWholeWeldment(root, ApplicationSimulation.MUJOCO, "MuJoCo");

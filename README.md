@@ -22,7 +22,7 @@ start.
 | [`aec/`](aec) | AEC kits: `materia-arch`, `materia-bim`, `materia-cabinetry`, `codes-pt`, `materia-framing`, `materia-terrain` |
 | [`robotics/`](robotics) | Robotics kits: `automationkit`, `motionkit`, `processkit`, `robotkit`, `sensorkit`, `trajectorykit`, `visionkit` |
 | [`sim/`](sim) | Simulation kits: `animkit`, `humankit`, `simkit` |
-| [`manufacturing/`](manufacturing) | Manufacturing kits: `camkit`, `cnckit`, `gearkit`, `machinekit`, `manufacturingkit`, `pcbkit`, `stockkit`, `toolpathkit` |
+| [`manufacturing/`](manufacturing) | Manufacturing kits: `materia-cam`, `materia-cnc`, `materia-gear`, `machinekit`, `materia-fabrication`, `pcbkit`, `materia-stock`, `materia-toolpath` |
 | [`machines/`](machines) | Complete machine definitions |
 | [`docs/`](docs) | Concepts, manual, tutorials, API reference generator, and docs site |
 | [`tools/`](tools) | Verification scripts, wire codegen, supplier tooling, and checks |

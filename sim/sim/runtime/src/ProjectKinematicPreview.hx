@@ -11,14 +11,14 @@ import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.spatial.Vec3;
+import materia.toolpath.motion.KinematicDeposition;
+import materia.toolpath.motion.PrintMotionDefinition;
+import materia.toolpath.motion.PrintProgramGeometry;
+import materia.toolpath.motion.PrintingMotionBinding;
+import materia.toolpath.motion.PrintingStock;
+import materia.toolpath.motion.ToolpathChannels;
 import std.Int64;
 import std.Observable;
-import toolpathkit.motion.KinematicDeposition;
-import toolpathkit.motion.PrintMotionDefinition;
-import toolpathkit.motion.PrintProgramGeometry;
-import toolpathkit.motion.PrintingMotionBinding;
-import toolpathkit.motion.PrintingStock;
-import toolpathkit.motion.ToolpathChannels;
 
 /** CAD poses from the project's normal certified print stream. Owns no device,
  * dynamics world, heater or contact observations. Other process kinds must have
@@ -178,7 +178,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
       final material = deposition;
       if (material == null) return;
       var provenance = sample.opIndex < 0 ? null : compiled.sourceMap.provenanceAt(sample.opIndex, sample.distance);
-      if (provenance == null) provenance = toolpathkit.path.Provenance(0, 0, 0);
+      if (provenance == null) provenance = materia.toolpath.path.Provenance(0, 0, 0);
       material.follow(sample, printGeometry.heightAt(provenance.line), provenance);
       stockTime = Int64.toFloat(sample.timeNs) * 1e-9;
     }

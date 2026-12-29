@@ -43,10 +43,10 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
+import materia.toolpath.motion.CncProgramPlayer;
+import materia.toolpath.motion.CncSessionProvider;
+import materia.toolpath.motion.MachiningStock;
 import std.Int64;
-import toolpathkit.motion.CncProgramPlayer;
-import toolpathkit.motion.CncSessionProvider;
-import toolpathkit.motion.MachiningStock;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -59,8 +59,8 @@ import toolpathkit.motion.MachiningStock;
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 class MachiningProjectTests {
   /** The screw router's cycle time and worst drive deviation, for the belt router to be compared with. */
   static var screwRouterSeconds = 0.0;

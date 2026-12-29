@@ -14,7 +14,7 @@ dependencies = [
   "materia-robot-remote",
   "materia-sim",
   "materia-spatial",
-  "toolpathkit-motion",
+  "materia-toolpath-motion",
 ]
 
 [package]

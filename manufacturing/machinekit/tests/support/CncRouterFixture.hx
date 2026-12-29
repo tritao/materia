@@ -30,8 +30,8 @@ import machinekit.transmission.TimingPulley;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import toolpathkit.tool.CutterProfile;
-import toolpathkit.tool.Tool;
+import materia.toolpath.tool.CutterProfile;
+import materia.toolpath.tool.Tool;
 
 private typedef FoldedZDriveSpec = {
   axis:RouterAxisSpec,

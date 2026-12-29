@@ -27,10 +27,10 @@ import materia.sim.ui.SessionProviderCapability;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.sim.ui.SimulationHostService;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
+import materia.toolpath.motion.CncSessionProvider;
+import materia.toolpath.motion.PrintSessionProvider;
 import std.Disposable;
 import std.Observable;
-import toolpathkit.motion.CncSessionProvider;
-import toolpathkit.motion.PrintSessionProvider;
 
 /** Per-host live Moonraker printer connection and digital-twin mirror state, stored in `WorkbenchHost.extensions`. */
 class PrinterHostState implements Observable implements Disposable {

@@ -11,7 +11,7 @@ import materia.project.scene.RepositoryFiles;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.MissionController;
 import materia.sim.ui.MissionPanel;
-import toolpathkit.motion.CncSessionProvider;
+import materia.toolpath.motion.CncSessionProvider;
 
 /** Execute the shared setup on both actual machine configurations, not a substitute axis fixture. */
 class MillMissionTests {

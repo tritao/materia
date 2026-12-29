@@ -25,8 +25,8 @@ import std.Int64;
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 class ScrewdrivingProjectTests {
   /** Supply/entry adapters must preserve each named authored joint program. */
   static function checkReferenceTighteningResults(results:Array<materia.process.screwdriving.ScrewdrivingRunner.TighteningResult>,

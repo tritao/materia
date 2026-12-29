@@ -1,10 +1,10 @@
 package materia.process.session;
 
-import cnckit.controller.RobotCellAlarm;
-import cnckit.controller.RobotInterfaceAlarm;
-import cnckit.controller.RobotInterfaceAlarm.RobotInterfaceAlarms;
-import cnckit.controller.RobotInterfaceChannels;
-import cnckit.controller.RobotInterfaceClient;
+import materia.cnc.controller.RobotCellAlarm;
+import materia.cnc.controller.RobotInterfaceAlarm;
+import materia.cnc.controller.RobotInterfaceAlarm.RobotInterfaceAlarms;
+import materia.cnc.controller.RobotInterfaceChannels;
+import materia.cnc.controller.RobotInterfaceClient;
 import materia.motion.event.EventValue;
 
 /**

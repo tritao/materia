@@ -25,10 +25,10 @@ import materia.project.scene.ProjectScenePreparation;
 import materia.project.scene.SceneObjectData;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
-import toolpathkit.motion.CncJob;
-import toolpathkit.motion.CncJob.CncJobStock;
-import toolpathkit.tool.CutterProfile;
-import toolpathkit.tool.Tool;
+import materia.toolpath.motion.CncJob;
+import materia.toolpath.motion.CncJob.CncJobStock;
+import materia.toolpath.tool.CutterProfile;
+import materia.toolpath.tool.Tool;
 
 private typedef ArtifactIndexedMesh = {positions:Array<Float>, indices:Array<Int>};
 

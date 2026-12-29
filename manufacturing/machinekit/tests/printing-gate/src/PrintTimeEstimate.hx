@@ -1,7 +1,7 @@
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
+import materia.toolpath.geometry.GeometryTools;
+import materia.toolpath.geometry.PathGeometry;
+import materia.toolpath.path.ToolpathOp;
+import materia.toolpath.path.ToolpathProgram;
 
 private typedef Segment = {
   var length:Float;

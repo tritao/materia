@@ -2,34 +2,34 @@ package machinekit.process.cnc;
 
 import NativeKitScene;
 
-import camkit.CamJob;
-import camkit.CamJobCompiler.CamJobCompileOptions;
-import camkit.commands.CamJobVerifier;
-import cnckit.CncCompiler;
-import cnckit.CncController;
-import cnckit.CncDialect;
-import cnckit.CncWriter;
 import materia.cad.modeling.Curve;
 import materia.cad.modeling.Part;
 import materia.cad.modeling.Sketch;
 import materia.cad.modeling.Vector;
+import materia.cam.CamJob;
+import materia.cam.CamJobCompiler.CamJobCompileOptions;
+import materia.cam.commands.CamJobVerifier;
+import materia.cnc.CncCompiler;
+import materia.cnc.CncController;
+import materia.cnc.CncDialect;
+import materia.cnc.CncWriter;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.spatial.Vec3;
+import materia.stock.CutMove;
+import materia.stock.CutMoves;
+import materia.stock.Stock;
+import materia.stock.StockColoring;
+import materia.stock.StockLattice;
+import materia.stock.StockTimeline;
+import materia.toolpath.geometry.GeometryTools;
+import materia.toolpath.path.ToolpathOp;
+import materia.toolpath.path.ToolpathProgram;
+import materia.toolpath.setup.Setup;
+import materia.toolpath.setup.SetupStock;
+import materia.toolpath.tool.CutterProfile;
+import materia.toolpath.tool.Tool;
 import nativekit.scene.GeometryData;
 import std.collections.ReadonlyArray;
-import stockkit.CutMove;
-import stockkit.CutMoves;
-import stockkit.Stock;
-import stockkit.StockColoring;
-import stockkit.StockLattice;
-import stockkit.StockTimeline;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.setup.Setup;
-import toolpathkit.setup.SetupStock;
-import toolpathkit.tool.CutterProfile;
-import toolpathkit.tool.Tool;
 
 /** A move's straight piece in the object's frame, in metres. */
 struct StockPathSegment {
@@ -246,7 +246,7 @@ class StockSimulationSession implements std.Disposable {
       SPACING);
     final part = finishedPart(width, height, depth, program);
     defer part.close();
-    final target = stockkit.cad.CadStock.fromMesh(lattice, part.shape.tessellate(1e-6, 0.1));
+    final target = materia.stock.cad.CadStock.fromMesh(lattice, part.shape.tessellate(1e-6, 0.1));
     return StockSimulationProgram(text.split("\n"), moves, operations, lattice, target, [], null);
   }
 
@@ -311,7 +311,7 @@ class StockSimulationSession implements std.Disposable {
     lastMesh = mesh;
     return geometry;
   }
-  var lastMesh:Null<stockkit.StockMesh> = null;
+  var lastMesh:Null<materia.stock.StockMesh> = null;
 
   /**
     Picks the surface under triangle `triangle` of the last geometry: the move
@@ -382,7 +382,7 @@ class StockSimulationSession implements std.Disposable {
     target?.dispose();
   }
 
-  static function provenanceOf(op:ToolpathOp):toolpathkit.path.Provenance return switch op {
+  static function provenanceOf(op:ToolpathOp):materia.toolpath.path.Provenance return switch op {
     case SetSetup(_, provenance), Move(_, _, _, _, provenance), MachineMove(_, _, _, _, provenance), PositionJoint(_,
       _,
       provenance), WaitSignal(_,

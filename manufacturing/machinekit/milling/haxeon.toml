@@ -12,8 +12,8 @@ dependencies = [
   "machinekit-standard",
   "machinekit-structural",
   "machinekit-transmission",
-  "manufacturingkit",
   "materia-cad",
+  "materia-fabrication",
   "materia-material",
   "materia-project",
 ]

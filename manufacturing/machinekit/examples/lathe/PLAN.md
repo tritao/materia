@@ -38,16 +38,16 @@ Background on the parts and their process chains is in `machinekit/STRAIN_WAVE_R
 ("Manufacturing").
 
 The work spans kits:
-- `stockkit`: the section stock (`SectionStock`) and the turning sweep;
-- `toolpathkit/tool/`: ISO inserts, holders and the tool table;
+- `materia-stock`: the section stock (`SectionStock`) and the turning sweep;
+- `toolpath/tool/`: ISO inserts, holders and the tool table;
 - `machinekit/haxe/src/machinekit/turning/`: spindle cartridge, power chuck and actuating
   cylinder, turret and its stations, slant bed, door;
 - `machinekit/examples/lathe/`: the `SlantBedLathe` assembly, checks, preview, project;
 - `robotkit` runtime and `motionkit`: path progress geared to the measured spindle (feed per
   revolution, threading), constant surface speed;
-- `toolpathkit`: turning ops (per-revolution feeds, threading passes, turret index, chuck, door);
-- `camkit`: `TurningJob`;
-- `cnckit`: a lathe G-code dialect (later);
+- `materia-toolpath`: turning ops (per-revolution feeds, threading passes, turret index, chuck, door);
+- `materia-cam`: `TurningJob`;
+- `materia-cnc`: a lathe G-code dialect (later);
 - `app`: real-time section-stock cutting, inspection panel.
 
 ## What exists
@@ -90,13 +90,13 @@ separately.
 - `gantry/RotaryHead.hx` is the only rotary-axis precedent (servo plus gearhead).
 
 **Stock (main).**
-- StockKit is tri-dexel only (`stockkit/native/include/stockkit.h`, API v3). Tools are surfaces
-  of revolution about +Z (`toolpathkit/tool/CutterProfile`, `stockkit/native/src/profile.hpp`
+- StockKit is tri-dexel only (`stock/native/include/stockkit.h`, API v3). Tools are surfaces
+  of revolution about +Z (`toolpath/tool/CutterProfile`, `stock/native/src/profile.hpp`
   segments with arcs, `tool.hpp` cutting/shank/holder zones). `CutMotion.Path` only.
 - `StockComparison`, deviation colouring, `StockPreviewWorker`.
 - `app/MachiningStock` cuts the chord the tool tip travelled each tick and throws unless the
   spindle axis is the stock's +Z.
-- `stockkit/docs/DESIGN.md:93,147` and `TODO.md:49` expect turning as new `SweptVolume` kinds in
+- `stock/docs/DESIGN.md:93,147` and `TODO.md:49` expect turning as new `SweptVolume` kinds in
   the rotating workpiece frame on the same stock. TL-D5 departs from that, with reasons.
 
 **Programs (main).**
@@ -104,8 +104,8 @@ separately.
   `Dwell`. Feeds are m/s only; no per-revolution feed, CSS, threading or canned cycles.
   `PathGeometry.Circular` with `ArcPlane.XZ` covers G18 arcs.
 - `MachineBinding` requires exactly three distinct axes.
-- `camkit` is 2.5D milling only (`CamJob`).
-- `cnckit`: LinuxCNC and printer dialects; G95 is explicitly rejected; no G96/G97, G32/G33/G76,
+- `materia-cam` is 2.5D milling only (`CamJob`).
+- `materia-cnc`: LinuxCNC and printer dialects; G95 is explicitly rejected; no G96/G97, G32/G33/G76,
   G70–G72.
 - `PlanCheck`: drive torque, compliance, critical speed and an axial cutting-force allowance; no
   spindle power check.
@@ -114,7 +114,7 @@ separately.
 - `examples/machine-tending/`: `TendingCell`, `TendingMission`, `TendingOperation`
   (`OpenDoor, Unclamp, Clamp, Load, StartCycle, Unload, …`), `PartTray`, reach certificates.
   The `machine-tending` branch has more, unmerged.
-- `cnckit/controller/RobotInterface*`: the PLC state machine and its channels
+- `cnc/controller/RobotInterface*`: the PLC state machine and its channels
   (`robot.request_door_open/close`, `robot.request_clamp/unclamp`, `robot.cycle_start`;
   `cnc.ready`, `cnc.door_open/closed`, `cnc.clamped/unclamped`, `cnc.part_present`,
   `cnc.in_cycle`, `cnc.cycle_complete`, `cnc.alarm`).
@@ -252,7 +252,7 @@ distortion).
   segment form as StockKit's tool half-profiles (`profile.hpp`).
 - A display mesh is lofted around the sections (revolved for N = 1).
 - **Rejected:**
-  - Turning as new `SweptVolume` kinds on the tri-dexel (what `stockkit/docs/DESIGN.md`
+  - Turning as new `SweptVolume` kinds on the tri-dexel (what `stock/docs/DESIGN.md`
     anticipated). In the rotating frame each tool sweep is a helix, and micrometre diameters
     would need micrometre ray spacing in 3D: the hobber measured 244 MB for 200 × 200 mm at
     0.1 mm. TL2 updates DESIGN.md and TODO.md to say so.
@@ -296,7 +296,7 @@ distortion).
   - `TurretIndex(station)`, `Chuck(clamp|release, pressure)`, `Door(open|close)`, `Coolant`;
   - `ProbeDiameter`, `ProbeFace`, `SetTool(station)`: measuring cycles whose results update work
     and tool offsets (TL-D13).
-- CAM: `camkit` `TurningJob(target, stock, toolTable, machine, setups)`.
+- CAM: `materia-cam` `TurningJob(target, stock, toolTable, machine, setups)`.
   - The target is a revolved part: an axis plus a meridian profile, taken from a CadKit solid of
     revolution or stated directly.
   - Features: face; centre drilling and on-centre drilling (peck cycles, chip breaking); OD and
@@ -313,7 +313,7 @@ distortion).
   machine and the sim consume.
 
 **TL-D8. Tools are ISO inserts in holders, with offsets and nose direction.**
-- They live in `toolpathkit/tool/` next to `CutterProfile` (`TurningInsert`, `TurningHolder`,
+- They live in `toolpath/tool/` next to `CutterProfile` (`TurningInsert`, `TurningHolder`,
   `TurningToolTable`), since CAM, the stock and the machine all read them. `CutterProfile`
   stays the rotating-cutter type; inserts are not surfaces of revolution.
 - An insert from its ISO 1832 code: shape (C 80°, D 55°, V 35°, W trigon, grooving, threading
@@ -535,7 +535,7 @@ Y, fewer stations, a smaller envelope, similar precision targets.
   and provenance, snapshots, deterministic multithreading as in the tri-dexel core.
 - Haxe: `SectionStock` (`cylinder`, `tube`, `fromProfile`), `removeRegion(section, region,
   provenance)`, `contour`, display mesh, `compare` against a target revolved profile.
-- Update `stockkit/docs/DESIGN.md` and `TODO.md` (turning now has its own stock, TL-D5).
+- Update `stock/docs/DESIGN.md` and `TODO.md` (turning now has its own stock, TL-D5).
 - Tests:
   - an analytic step cut gives exact endpoints on every ray it crosses;
   - memory and time budgets: the reference blank at 2 µm with N = 1 and at 10 µm with N = 64,
@@ -632,7 +632,7 @@ Y, fewer stations, a smaller envelope, similar precision targets.
   - a pitch too large for Z at the programmed speed is rejected by PlanCheck, naming Z.
 
 **TL8. Turning CAM (TL-D7).**
-- `camkit` `TurningJob`: the TL-D12 stock check; features from the revolved target and the
+- `materia-cam` `TurningJob`: the TL-D12 stock check; features from the revolved target and the
   stock; drilling, roughing, finishing with nose-radius compensation, boring, grooving,
   threading, part-off; setups with workholding; turret indexes at the safe position; feeds and
   speeds from the tool table and material.

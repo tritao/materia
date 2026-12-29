@@ -116,8 +116,8 @@ Three packages had no such reason and were folded:
 | `machinekit-electrical` | `CableHarness` in `power`, `BoardEnvelope` in `document` | The two classes shared no code. Each new home already had every dependency its class needs. `BoardEnvelope` cannot go in `power`: it reads a `MachineAssembly`, and `machinekit` depends on `power`. |
 | `machinekit-guarding` | `cover` (`machinekit.cover`) | Pure bellows/telescopic cover arithmetic (`BellowsCover`, `TelescopicCover`, 2 files / 88 L) with zero production, web, or OCCT-free consumers; its only consumers (`tests/bench-mill`) already depend on `machinekit-cover` and OCCT. |
 
-Outside `machinekit/`, `manufacturing/stockkit/cad` (`stockkit-cad`, 1 file / 14 L) also stays separate on purpose: it
-bridges `stockkit` to `materia.cad.Mesh`, keeping `stockkit` itself free of CadKit/OCCT (verified by `stockkit-core-tests`).
+Outside `machinekit/`, `manufacturing/stock/cad` (`materia-stock-cad`, 1 file / 14 L) also stays separate on purpose: it
+bridges `materia-stock` to `materia.cad.Mesh`, keeping `materia-stock` itself free of CadKit/OCCT (verified by `materia-stock-core-tests`).
 
 ## Adding or folding a package
 

@@ -29,8 +29,8 @@ dependencies = [
   "materia-sim",
   "materia-sim-blueprint",
   "materia-spatial",
-  "toolpathkit",
-  "toolpathkit-motion",
+  "materia-toolpath",
+  "materia-toolpath-motion",
 ]
 
 [package]

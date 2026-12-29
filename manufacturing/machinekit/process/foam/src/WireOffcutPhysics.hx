@@ -13,9 +13,9 @@ import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import materia.project.scene.ProjectSceneId;
 import std.collections.ReadonlyArray;
-import stockkit.StockAxis;
-import stockkit.StockMaterialPrisms;
-import stockkit.StockMaterialPrisms.StockMaterialPrism;
+import materia.stock.StockAxis;
+import materia.stock.StockMaterialPrisms;
+import materia.stock.StockMaterialPrisms.StockMaterialPrism;
 
 private class WireMaterialBody {
 

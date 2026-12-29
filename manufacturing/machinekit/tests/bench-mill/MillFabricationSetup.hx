@@ -1,4 +1,4 @@
-import camkit.CamToolingPanels.PanelCamSettings;
+import materia.cam.CamToolingPanels.PanelCamSettings;
 import materia.tooling.export.FabricationSpec;
 import materia.tooling.panel.PanelPlan;
 

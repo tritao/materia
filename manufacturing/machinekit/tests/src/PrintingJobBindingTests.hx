@@ -6,9 +6,9 @@ import materia.project.SceneArtifact;
 import materia.robot.device.DeviceBinding;
 import materia.robot.model.SteadyLoads;
 import materia.robot.runtime.RobotRuntimeCompiler;
-import toolpathkit.motion.PrintingMotionBinding;
-import toolpathkit.motion.PrintingMotionContext;
-import toolpathkit.motion.ToolpathChannels;
+import materia.toolpath.motion.PrintingMotionBinding;
+import materia.toolpath.motion.PrintingMotionContext;
+import materia.toolpath.motion.ToolpathChannels;
 
 /** Non-default scene placement and job values must reach the shared app/benchmark adapter. */
 class PrintingJobBindingTests {
@@ -84,7 +84,7 @@ class PrintingJobBindingTests {
     near(configured.printer.maxFlow, 2.1e-8, "Adapter replaced the job's melt limit");
     check(configured.printer.shapers.exists(job.axes[0]) && configured.printer.shapers.exists(job.axes[1]),
       "Job shapers were not applied");
-    final decoded = cnckit.CncCompiler.compileDetailed("G21\nG90\nM83\nG1 X10 F600\nG1 X20 E1 F600\n",
+    final decoded = materia.cnc.CncCompiler.compileDetailed("G21\nG90\nM83\nG1 X10 F600\nG1 X20 E1 F600\n",
       configured.gcodeController());
     final expectedVolume = 0.001 * Math.PI * 0.00285 * 0.00285 / 4;
     check(Math.abs(decoded.program.depositedVolume() / expectedVolume - 1) < 1e-12,

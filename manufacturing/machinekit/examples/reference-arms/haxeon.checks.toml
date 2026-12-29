@@ -2,8 +2,6 @@ entry = "ReferenceArmsChecksRunner"
 sourceRoots = [".", "build/assets"]
 dependencies = [
   "cadbridge",
-  "camkit",
-  "cnckit",
   "machinekit",
   "machinekit-bench-mill-testing",
   "machinekit-control",
@@ -11,13 +9,15 @@ dependencies = [
   "machinekit-pneumatic",
   "machinekit-robotics",
   "machinekit-testing",
-  "manufacturingkit",
   "materia-cad",
+  "materia-cam",
+  "materia-cnc",
   "materia-collision-native",
+  "materia-fabrication",
   "materia-motion-robot",
   "materia-project",
   "materia-robot-autonomy",
-  "toolpathkit",
+  "materia-toolpath",
 ]
 
 [package]

@@ -1,5 +1,0 @@
-rootPackage = "stockkit.commands"
-dependencies = ["materia-spatial", "stockkit", "toolpathkit"]
-
-[package]
-name = "stockkit.commands"

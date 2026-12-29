@@ -1,12 +1,12 @@
 import machinekit.structural.CastInsert;
 import machinekit.structural.InsertAnchorGeometry;
 import machinekit.structural.InsertHoles;
-import manufacturingkit.testing.SpecFixtures;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertAnchorage;
 import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
 import materia.casting.InsertSpec;
+import materia.fabrication.testing.SpecFixtures;
 import materia.tooling.process.CastabilityAnalysis.CastabilityAction;
 
 private typedef InsertHolePatch = {

@@ -1,0 +1,22 @@
+rootPackage = "materia.toolpath.motion"
+dependencies = [
+  "materia-cnc",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-process-foam",
+  "materia-process-session",
+  "materia-project",
+  "materia-robot-core",
+  "materia-robot-serial",
+  "materia-robot-sim",
+  "materia-scene",
+  "materia-sim",
+  "materia-spatial",
+  "materia-stock",
+  "materia-toolpath",
+]
+
+[package]
+name = "materia-toolpath-motion"
+friends = ["app-tests", "editor-performance", "project-source-tests"]

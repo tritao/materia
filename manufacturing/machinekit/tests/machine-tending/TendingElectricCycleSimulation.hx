@@ -1,9 +1,9 @@
 import TendingCyclePlan.TendingOperation;
 import TendingElectricRecords;
-import cnckit.controller.RobotInterface;
-import cnckit.controller.RobotInterfaceInput;
-import cnckit.controller.RobotInterfaceOutputs;
 import machinekit.robotics.DualArmGripperTool;
+import materia.cnc.controller.RobotInterface;
+import materia.cnc.controller.RobotInterfaceInput;
+import materia.cnc.controller.RobotInterfaceOutputs;
 import materia.project.CanonicalJson;
 import std.json.JsonValue;
 

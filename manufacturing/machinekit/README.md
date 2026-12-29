@@ -79,7 +79,7 @@ motion-specific engineering assumptions.
 Historical HB5 recipe IDs and old feature encodings are rejected. Saved assemblies
 use the current structural recipes; there is one casting/insert implementation
 and one mineral-cast material entry. Casting/tooling work follows
-[the shared tooling plan](../manufacturingkit/TOOLING_PLAN.md).
+[the shared tooling plan](../fabrication/TOOLING_PLAN.md).
 
 Run the foundation, serialization and new component geometry checks with:
 

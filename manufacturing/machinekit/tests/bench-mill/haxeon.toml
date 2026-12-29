@@ -3,9 +3,7 @@ sources = ["BenchMill.hx", "BenchMillPreview.hx", "BearingBlock.hx", "BearingBlo
 sourceRoots = ["."]
 dependencies = [
   "cadbridge",
-  "camkit",
   "casting-shop",
-  "cnckit",
   "machinekit",
   "machinekit-control",
   "machinekit-cover",
@@ -18,13 +16,15 @@ dependencies = [
   "machinekit-structural",
   "machinekit-testing",
   "machinekit-tooling",
-  "manufacturingkit",
   "materia-cad",
+  "materia-cam",
+  "materia-cnc",
+  "materia-fabrication",
   "materia-material",
   "materia-project",
   "materia-robot-autonomy",
-  "toolpathkit",
-  "toolpathkit-motion",
+  "materia-toolpath",
+  "materia-toolpath-motion",
 ]
 
 [package]

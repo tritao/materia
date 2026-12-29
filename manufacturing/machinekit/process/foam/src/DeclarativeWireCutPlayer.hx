@@ -5,18 +5,18 @@ import materia.process.session.SessionMember;
 import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
 import materia.spatial.Vec3;
+import materia.stock.CutMotion;
+import materia.stock.CutMove;
+import materia.stock.Stock;
+import materia.stock.StockColoring;
+import materia.stock.StockLattice;
+import materia.stock.StockSnapshot;
+import materia.stock.WireSweep;
+import materia.toolpath.motion.StockMeshes;
+import materia.toolpath.path.MoveKind;
+import materia.toolpath.path.Provenance;
+import materia.toolpath.tool.Tool;
 import nativekit.sim.SimSession;
-import stockkit.CutMotion;
-import stockkit.CutMove;
-import stockkit.Stock;
-import stockkit.StockColoring;
-import stockkit.StockLattice;
-import stockkit.StockSnapshot;
-import stockkit.WireSweep;
-import toolpathkit.motion.StockMeshes;
-import toolpathkit.path.MoveKind;
-import toolpathkit.path.Provenance;
-import toolpathkit.tool.Tool;
 
 /** Tower axis-to-joint binding (`x`, `y`, `u`, `v`) for a declarative hot-wire foam cutting job. */
 struct DeclarativeWireCutAxis {
@@ -87,7 +87,7 @@ private typedef BoundWireJoint = {
  * Live Play Mode & MuJoCo executor for declarative 4-axis `wireCutJob` overlays on ADR-006 foam cutters.
  *
  * Advances synchronized left `(X, Y)` and right `(U, V)` tower coordinates along every declared cut path,
- * sweeps a real ruled `stockkit.WireSweep` surface with kerf radius through a `stockkit.Stock` EPS foam
+ * sweeps a real ruled `materia.stock.WireSweep` surface with kerf radius through a `materia.stock.Stock` EPS foam
  * block on every simulation tick, and actuates any bound kinematic tower joints on the `AssemblyRobot`.
  */
 class DeclarativeWireCutPlayer implements SessionMember {

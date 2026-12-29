@@ -1,6 +1,3 @@
-import gearkit.ConjugateRack;
-import gearkit.GearSpec;
-import gearkit.HobDesign;
 import hobber.HobberCoolantPort;
 import hobber.HobberMotorCradle;
 import hobber.HobberOutboardCarrier;
@@ -15,6 +12,9 @@ import machinekit.hobbing.OutboardSupport;
 import machinekit.motion.SpindleBearing;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames as F;
+import materia.gear.ConjugateRack;
+import materia.gear.GearSpec;
+import materia.gear.HobDesign;
 
 class HobberBSpindle extends HobberUnit {
   public final spindle:HobSpindle;

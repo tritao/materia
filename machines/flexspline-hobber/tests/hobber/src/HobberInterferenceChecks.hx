@@ -1,7 +1,7 @@
-import gearkit.GearSpec;
-import gearkit.Involute;
 import machinekit.assembly.PosedParts;
 import materia.cad.modeling.AssemblyModel;
+import materia.gear.GearSpec;
+import materia.gear.Involute;
 
 /** Exact solids, including fixed neighbours and contacts suppressed in the interactive scene. */
 class HobberInterferenceChecks {

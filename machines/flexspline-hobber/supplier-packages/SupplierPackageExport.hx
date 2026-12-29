@@ -1,9 +1,9 @@
-import camkit.HobbingJob;
-import camkit.HobbingSettings;
-import gearkit.ConjugateRack;
-import gearkit.GearSpec;
-import gearkit.HobDesign;
-import gearkit.Involute;
+import materia.cam.HobbingJob;
+import materia.cam.HobbingSettings;
+import materia.gear.ConjugateRack;
+import materia.gear.GearSpec;
+import materia.gear.HobDesign;
+import materia.gear.Involute;
 import materia.project.FileAccess;
 
 /** Writes the data behind the supplier packages for the reference flexspline: the

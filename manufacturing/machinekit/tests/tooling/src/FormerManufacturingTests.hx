@@ -44,7 +44,7 @@ class FormerManufacturingTests {
       recipe.panel,
       6,
       2)]);
-    final programs = camkit.CamToolingFormers.build(record, settings);
+    final programs = materia.cam.CamToolingFormers.build(record, settings);
     check(programs.length == (former.draftDegrees == 0 ? 1 : 2),
       "separate tool touch-offs share the existing contour CAM");
     final cache = machinekit.assembly.PosedParts();
@@ -62,7 +62,7 @@ class FormerManufacturingTests {
     final width = record.widthMm * 0.001 + 2 * settings.blankMargin;
     final depth = record.depthMm * 0.001 + 2 * settings.blankMargin;
     final height = stock.measuredThickness * 0.001;
-    final lattice = stockkit.StockLattice({
+    final lattice = materia.stock.StockLattice({
       originX: pitch * 0.137,
       originY: pitch * 0.293,
       originZ: base + pitch * 0.419,
@@ -71,18 +71,18 @@ class FormerManufacturingTests {
       countY: Math.ceil(depth / pitch),
       countZ: Math.ceil(height / pitch)
     });
-    final target = stockkit.Stock.fromTriangles(lattice, positions, indices);
-    final actual = stockkit.Stock.box(lattice, 0, 0, base, width, depth, base + height);
+    final target = materia.stock.Stock.fromTriangles(lattice, positions, indices);
+    final actual = materia.stock.Stock.box(lattice, 0, 0, base, width, depth, base + height);
     actual.setThreads(1);
     defer {
       target.dispose();
       actual.dispose();
     }
     for (program in programs) {
-      final code = cnckit.CncWriter.write(program.program,
-        cnckit.CncController(cnckit.CncDialect.LinuxCnc, program.program.tools));
+      final code = materia.cnc.CncWriter.write(program.program,
+        materia.cnc.CncController(materia.cnc.CncDialect.LinuxCnc, program.program.tools));
       check(code.contains("G54"), "former programs export with the declared controller work offset");
-      final report = actual.cut(stockkit.CutMoves.fromProgram(program.program));
+      final report = actual.cut(materia.stock.CutMoves.fromProgram(program.program));
       check(report.rapidContacts().length == 0, "former CAM never rapids through uncut material");
       check(report.collisions().length == 0, "former CAM keeps non-cutting tool zones clear");
     }
@@ -387,7 +387,7 @@ class FormerManufacturingTests {
                 recipe.panel,
                 6,
                 2)]);
-              final programs = camkit.CamToolingFormers.build(machining, settings);
+              final programs = materia.cam.CamToolingFormers.build(machining, settings);
               final accepted = programs.length > 0;
               check(accepted,
                 "Every production board passes cutter-fit without changing its source contact: " + board.id);

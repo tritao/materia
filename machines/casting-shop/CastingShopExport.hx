@@ -1,10 +1,10 @@
-import camkit.CamToolingPanels;
-import cnckit.CncController;
-import cnckit.CncWriter;
 import machinekit.tooling.CastingMoldCad;
 import machinekit.tooling.CastingMoldExport;
 import machinekit.tooling.ToolingFabricationExport;
 import machinekit.tooling.ToolingPackageManifest;
+import materia.cam.CamToolingPanels;
+import materia.cnc.CncController;
+import materia.cnc.CncWriter;
 import materia.project.FileAccess;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
@@ -155,12 +155,12 @@ class CastingShopExport {
         final machining = board.machining;
         if (machining == null) continue;
         try {
-          for (setup in camkit.CamToolingFormers.build(machining, settings)) {
+          for (setup in materia.cam.CamToolingFormers.build(machining, settings)) {
             final file = setup.id + ".ngc";
             final plane = settings.spoilboardPlane;
             if (plane == null) throw "Former CAM has no declared spoilboard plane";
             final code = CncWriter.write(setup.program,
-              CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
+              CncController(materia.cnc.CncDialect.LinuxCnc, setup.program.tools),
               settings.travelSpace == MachineCoordinates ? settings.travel : null);
             if (std.fs.Files.writeAtomicText(dir + "/" + file,
               "(REVIEW ONLY - former stock, machine, workholding and sealing qualification pending)\n"
@@ -287,7 +287,7 @@ class CastingShopExport {
         for (setup in setups) {
           final programName = setup.id + ".ngc";
           final code = CncWriter.write(setup.program,
-            CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
+            CncController(materia.cnc.CncDialect.LinuxCnc, setup.program.tools),
             settings.travelSpace == MachineCoordinates ? settings.travel : null);
           if (std.process.Environment.arguments().contains("--checks") && settings.singleToolPrograms) {
             if (!code.contains("touch off Z with this tool; no length offset") || code.contains("G43"))

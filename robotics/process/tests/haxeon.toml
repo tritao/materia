@@ -10,9 +10,9 @@ dependencies = [
   "materia-robot-testing",
   "materia-sensor-laser",
   "materia-spatial",
-  "stockkit",
-  "toolpathkit",
-  "toolpathkit-motion",
+  "materia-stock",
+  "materia-toolpath",
+  "materia-toolpath-motion",
 ]
 
 [package]

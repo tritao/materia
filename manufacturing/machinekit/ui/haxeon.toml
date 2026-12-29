@@ -3,7 +3,6 @@ dependencies = [
   "app-core",
   "app-headless",
   "app-persistence",
-  "camkit-commands",
   "haxeon-platform-core",
   "haxeon-ui",
   "machinekit-catalog",
@@ -16,10 +15,10 @@ dependencies = [
   "machinekit-process-foam",
   "machinekit-process-pressbrake",
   "machinekit-process-session",
-  "manufacturingkit.sheet",
   "materia-cad",
   "materia-cad-scene",
   "materia-cad-ui",
+  "materia-cam-commands",
   "materia-component-extensions",
   "materia-jobs",
   "materia-material",
@@ -28,10 +27,11 @@ dependencies = [
   "materia-project",
   "materia-project-scene",
   "materia-scene",
+  "materia-sheet",
   "materia-sim-runtime",
   "materia-sim-ui",
   "materia-spatial",
-  "toolpathkit-motion",
+  "materia-toolpath-motion",
 ]
 
 [package]

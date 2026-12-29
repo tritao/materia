@@ -30,13 +30,13 @@ Turn-mill skiving cycles are generally medium precision.
 **shaped** (and/or outsourced). This machine is for precision and volume later.
 
 The work spans kits:
-- `gearkit`: skiving tool design (crossed-axis conjugate), internal-gear metrology (exists);
-- `stockkit`: the ring stock and rake sweep (reused) and a skiving driver;
+- `materia-gear`: skiving tool design (crossed-axis conjugate), internal-gear metrology (exists);
+- `materia-stock`: the ring stock and rake sweep (reused) and a skiving driver;
 - `machinekit/haxe/src/machinekit/hobbing/` (or a shared `gearcutting` package): work spindle,
   tool spindle, wide swivel, ring workholding;
 - `machinekit/examples/circular-spline-skiver/`: the machine, checks, preview, project;
 - `robotkit` runtime and device core: the high-speed gearbox (see PS-D4);
-- `toolpathkit`, `camkit`: `SkivingJob`;
+- `materia-toolpath`, `materia-cam`: `SkivingJob`;
 - `app`: cutting and the gear report.
 
 ## What exists
@@ -45,9 +45,9 @@ Surveyed 2026-10-19 on branch `flexspline-hobber` (9bc0a04b8). Nothing is merged
 hobber branch must land first (Working rules).
 
 **From the hobber (reused).**
-- `gearkit`: `GearSpec` (external **and internal**), `ToothProfile`, `ConjugateRack`, metrology
+- `materia-gear`: `GearSpec` (external **and internal**), `ToothProfile`, `ConjugateRack`, metrology
   (`GearMeasurement`, internal dimensions between inward balls, `Iso1328`, `ErrorBudget`).
-- `stockkit`: `RingStock` (designed to handle internal teeth unchanged); the native rake-region
+- `materia-stock`: `RingStock` (designed to handle internal teeth unchanged); the native rake-region
   sweep (`rake.cpp`, rigid poses, exact interval subtraction, threaded, 11× fine-cut speedup);
   `HobbingAxes`/`HobbingMotion` (frame chain, exact pass timing between control ticks);
   Kienzle loads; error-source framework.

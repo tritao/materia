@@ -1,7 +1,7 @@
 package app;
 
-import stockkit.Stock;
-import stockkit.StockAxis;
+import materia.stock.Stock;
+import materia.stock.StockAxis;
 
 private typedef DistanceNode = {
   var low:Array<Float>;
@@ -207,20 +207,20 @@ class GougeDepthEvidence {
     final tiled = GougeSurfaceIndex(tiledPositions, tiledIndices);
     if (Math.abs(tiled.distance([51.1, 0.2, -0.000009]) - 0.000009) > 1e-14) throw "Multi-node BVH control failed";
     // Exercise the full stock-boundary query, including source filtering and units.
-    final lattice = stockkit.StockLattice.covering(-0.005, -0.005, -0.01, 0.005, 0.005, 0.001, 0.001);
-    final tool = toolpathkit.tool.Tool.shaped(1, 0.0, toolpathkit.tool.CutterProfile.flat(0.002, 0.02));
+    final lattice = materia.stock.StockLattice.covering(-0.005, -0.005, -0.01, 0.005, 0.005, 0.001, 0.001);
+    final tool = materia.toolpath.tool.Tool.shaped(1, 0.0, materia.toolpath.tool.CutterProfile.flat(0.002, 0.02));
     final top = [-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0];
     for (depth in [0.000009, 0.000011]) {
       final raw = Stock.box(lattice, -0.005, -0.005, -0.01, 0.005, 0.005, 0.001);
       final goal = Stock.box(lattice, -0.005, -0.005, -0.01, 0.005, 0.005, 0.0);
       raw.cut([
-        stockkit.CutMove(tool,
-          stockkit.CutMotion.Path(toolpathkit.geometry.PathGeometry.Line(materia.spatial.Vec3(-0.003, 0.0,
+        materia.stock.CutMove(tool,
+          materia.stock.CutMotion.Path(materia.toolpath.geometry.PathGeometry.Line(materia.spatial.Vec3(-0.003, 0.0,
           -depth),
           materia.spatial.Vec3(0.003, 0.0, -depth))),
-          toolpathkit.path.MoveKind.Cut,
+          materia.toolpath.path.MoveKind.Cut,
           0,
-          toolpathkit.path.Provenance.cam(0))
+          materia.toolpath.path.Provenance.cam(0))
       ]);
       final measured = measure(raw, goal, top, [0, 1, 2, 0, 2, 3]);
       raw.dispose();

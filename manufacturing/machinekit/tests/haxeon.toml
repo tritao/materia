@@ -12,8 +12,6 @@ sourceRoots = [
 ]
 dependencies = [
   "cadbridge",
-  "camkit",
-  "cnckit",
   "flexspline-hobber",
   "machinekit",
   "machinekit-bench-mill-testing",
@@ -53,11 +51,13 @@ dependencies = [
   "machinekit-tooling",
   "machinekit-vision",
   "machinekit-welding",
-  "manufacturingkit",
   "materia-cabinetry",
   "materia-cad",
   "materia-cad-sheetmetal",
+  "materia-cam",
+  "materia-cnc",
   "materia-collision-native",
+  "materia-fabrication",
   "materia-material",
   "materia-motion-robot",
   "materia-process",
@@ -65,9 +65,9 @@ dependencies = [
   "materia-robot",
   "materia-robot-autonomy",
   "materia-sim",
-  "stockkit",
-  "toolpathkit",
-  "toolpathkit-motion",
+  "materia-stock",
+  "materia-toolpath",
+  "materia-toolpath-motion",
 ]
 
 [package]

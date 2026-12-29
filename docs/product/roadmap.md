@@ -43,7 +43,7 @@ Work that is partly done and still moving.
   machine bases, with a fabrication package that lists what is still
   unresolved. Physical qualification is still open.
   See [Manufacturing outputs](../concepts/process/manufacturing-outputs.md).
-  <!-- manufacturing/manufacturingkit/TOOLING_PLAN.md (phases 1–5 done, 6 mostly, 7 started) -->
+  <!-- manufacturing/fabrication/TOOLING_PLAN.md (phases 1–5 done, 6 mostly, 7 started) -->
 - **Flexspline hobbing machine.** A precision gear hobber for strain-wave
   flexsplines that cuts and grades the teeth in simulation; precision
   acceptance is still open.
@@ -112,7 +112,7 @@ Plans that are accepted but not started, and the commercial products.
 - **Strain-wave tooth design.** A matched flexspline, circular-spline and cam
   design in GearKit, handed to the machines that cut them.
   See [Specialized models](../concepts/modelling/specialized-models.md).
-  <!-- manufacturing/gearkit/TOOTH_DESIGN_PLAN.md (TD0–TD10) -->
+  <!-- manufacturing/gear/TOOTH_DESIGN_PLAN.md (TD0–TD10) -->
 - **An electric parallel gripper.** A gripper whose grip force, holding without
   power and jaw loads come from its motor and drive.
   See [Transmissions](../concepts/modelling/transmissions.md).

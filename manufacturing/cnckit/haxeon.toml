@@ -1,8 +1,0 @@
-rootPackage = "cnckit"
-dependencies = ["materia-spatial", "toolpathkit"]
-
-[package]
-name = "cnckit"
-
-[compatibility]
-targets = ["host", "wasm32", "wasm-gc"]

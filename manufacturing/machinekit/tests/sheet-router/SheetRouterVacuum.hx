@@ -1,5 +1,5 @@
-import stockkit.Stock;
-import stockkit.StockComponents;
+import materia.stock.Stock;
+import materia.stock.StockComponents;
 
 typedef RouterVacuumPoint = {
   var headerPressurePa:Float;

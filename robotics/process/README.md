@@ -32,7 +32,7 @@ beyond the wire's catalog material properties are assumptions until calibrated.
 
 `WireFoamThermalModel` models the lumped wire/foam boundary conductance and
 cutting-onset temperature separately from supply power, while
-`toolpathkit.foam.HotWireMaterial` and `toolpathkit.foam.WireKerf` own the
+`materia.toolpath.foam.HotWireMaterial` and `materia.toolpath.foam.WireKerf` own the
 shared quasi-steady kerf law and instantaneous velocity projection for both CAM
 and simulation. `materia.process.foam.WireSweepKerf` bounds conservative
 perpendicular sweep radii across bilinear wire intervals between observed guide
@@ -54,7 +54,7 @@ or stop carriage motion. `plant.settled()` supplies simulation readiness for
 a heat wait; its temperatures are simulation truth, never physical feedback.
 
 The IR uses `HeatSetpoint.Temperature(celsius)` and `Power(wattsPerWire)`.
-`toolpathkit.motion.HeaterBinding` validates the kind and converts wire power
+`materia.toolpath.motion.HeaterBinding` validates the kind and converts wire power
 to voltage using resistance at the nominal cutting temperature. Supply voltage
 and current ratings are checked before execution.
 

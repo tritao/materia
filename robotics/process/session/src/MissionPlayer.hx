@@ -1,11 +1,11 @@
 package materia.process.session;
 
 import RobotKitRuntime;
-import cnckit.controller.RobotCellAlarm;
-import cnckit.controller.RobotInterfaceChannels;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cnc.controller.RobotCellAlarm;
+import materia.cnc.controller.RobotInterfaceChannels;
 import materia.motion.event.EventValue;
 import materia.motion.robot.JointMotionPolicy;
 import materia.motion.robot.MotionSystem;

@@ -1,0 +1,5 @@
+rootPackage = "materia.stock.commands"
+dependencies = ["materia-spatial", "materia-stock", "materia-toolpath"]
+
+[package]
+name = "materia-stock-commands"

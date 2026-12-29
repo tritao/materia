@@ -1,18 +1,18 @@
 import std.text.StringBuilder;
-import gearkit.ErrorBudget;
-import gearkit.ErrorBudget.BudgetSource;
-import gearkit.GearInspection;
-import gearkit.GearMeasurement;
-import gearkit.Iso1328;
-import stockkit.ring.RingGrid;
-import stockkit.ring.RingStock;
-import stockkit.hobbing.HobbingSweep;
-import stockkit.hobbing.IdealHobbingJob;
-import stockkit.hobbing.errors.FaceEndpointStock;
-import stockkit.hobbing.errors.HobbingErrorJob;
-import stockkit.hobbing.errors.HobbingErrorSource;
-import stockkit.hobbing.errors.InspectionRingStock;
-import stockkit.hobbing.errors.RingCompliance;
+import materia.gear.ErrorBudget;
+import materia.gear.ErrorBudget.BudgetSource;
+import materia.gear.GearInspection;
+import materia.gear.GearMeasurement;
+import materia.gear.Iso1328;
+import materia.stock.ring.RingGrid;
+import materia.stock.ring.RingStock;
+import materia.stock.hobbing.HobbingSweep;
+import materia.stock.hobbing.IdealHobbingJob;
+import materia.stock.hobbing.errors.FaceEndpointStock;
+import materia.stock.hobbing.errors.HobbingErrorJob;
+import materia.stock.hobbing.errors.HobbingErrorSource;
+import materia.stock.hobbing.errors.InspectionRingStock;
+import materia.stock.hobbing.errors.RingCompliance;
 
 /** Reproducible physical source studies. Ideal baseline, independent simulated
     HB7 sync residual, and frozen HB10 radial loads: neither is injected twice. */

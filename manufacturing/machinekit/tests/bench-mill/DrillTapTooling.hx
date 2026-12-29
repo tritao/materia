@@ -9,9 +9,9 @@ import materia.cad.parametric.Feature;
 import materia.cad.parametric.recording.DocumentBuilder;
 import materia.cad.parametric.recording.Outline;
 import materia.material.ValueBasis;
-import toolpathkit.tool.CutterProfile;
-import toolpathkit.tool.CutterSegment;
-import toolpathkit.tool.CutterZone;
+import materia.toolpath.tool.CutterProfile;
+import materia.toolpath.tool.CutterSegment;
+import materia.toolpath.tool.CutterZone;
 
 /** What a tool's cutting end is, for its shape and how it cuts. Angles are included angles in degrees. */
 enum DrillTapCutter {

@@ -1,16 +1,16 @@
 import materia.process.foam.WireSupplyPlant;
 import materia.process.foam.WireThermalSpec;
 import materia.spatial.Vec3;
-import toolpathkit.motion.HeaterBinding;
-import toolpathkit.motion.MachineBinding;
-import toolpathkit.motion.ToolpathChannels;
-import toolpathkit.motion.ToolpathMotion;
-import toolpathkit.path.HeatSetpoint;
-import toolpathkit.path.Provenance;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.setup.Setup;
-import toolpathkit.tool.ToolLibrary;
+import materia.toolpath.motion.HeaterBinding;
+import materia.toolpath.motion.MachineBinding;
+import materia.toolpath.motion.ToolpathChannels;
+import materia.toolpath.motion.ToolpathMotion;
+import materia.toolpath.path.HeatSetpoint;
+import materia.toolpath.path.Provenance;
+import materia.toolpath.path.ToolpathOp;
+import materia.toolpath.path.ToolpathProgram;
+import materia.toolpath.setup.Setup;
+import materia.toolpath.tool.ToolLibrary;
 
 class WireHeatTests {
   static var checks = 0;

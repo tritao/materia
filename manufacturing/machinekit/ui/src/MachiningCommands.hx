@@ -1,8 +1,6 @@
 package machinekit.ui;
 
 import app.core.workbench.Workbench.WorkbenchHost;
-import camkit.commands.CamJobAuthoring;
-import camkit.commands.CamJobVerifier;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.properties.PropertyValue;
@@ -15,6 +13,8 @@ import machinekit.ui.ProcessJobCapabilities.PrintJobCapability;
 import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
 import machinekit.ui.StockSimulationKind.StockSimulationStore;
 import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
+import materia.cam.commands.CamJobAuthoring;
+import materia.cam.commands.CamJobVerifier;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.project.FileAccess;
 import std.bytes.Bytes;

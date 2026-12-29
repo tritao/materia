@@ -192,7 +192,7 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
   (`core/project/src/assembly/AssemblyFrames.hx:43`), against the
   column-major convention.
 - **Work coordinates cannot rotate.** `Setup.workOrigin` is a translation only
-  (`manufacturing/toolpathkit/haxe/toolpathkit/setup/Setup.hx:9`), so a rotated fixture or
+  (`manufacturing/toolpath/haxe/toolpathkit/setup/Setup.hx:9`), so a rotated fixture or
   a tilted setup has no representation in a toolpath program.
 - **Static and moving frames do not meet.** `FrameTree3` is used by BIM and
   ProcessKit only; no code registers a robot's link or tool frames into it, so

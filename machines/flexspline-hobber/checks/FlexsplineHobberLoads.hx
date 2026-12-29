@@ -1,6 +1,6 @@
-import camkit.HobbingJob;
+import materia.cam.HobbingJob;
 import materia.motion.robot.PlanCheck.PlanCheckOptions;
-import stockkit.hobbing.forces.HobbingForces;
+import materia.stock.hobbing.forces.HobbingForces;
 
 /** HB10 load adapter. Uses installed continuous ratings, with a declared reserve.
     Forces are overlapping window means, so passing is not a tooth-peak certification. */

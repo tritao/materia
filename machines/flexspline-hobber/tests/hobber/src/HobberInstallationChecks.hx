@@ -1,8 +1,8 @@
-import gearkit.GearSpec;
-import gearkit.Involute;
 import machinekit.motion.SpindleBearing;
 import materia.assembly.AssemblyFrames as F;
-import stockkit.hobbing.HobbingAxes;
+import materia.gear.GearSpec;
+import materia.gear.Involute;
+import materia.stock.hobbing.HobbingAxes;
 
 /** Nominal installation checks, separate from fits, tool retention and cutting accuracy. */
 class HobberInstallationChecks {

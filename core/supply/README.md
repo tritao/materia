@@ -2,7 +2,7 @@
 
 SupplyKit records what we can buy and works out what to buy for a design. It knows nothing about houses or machines. The design says how much it needs.
 
-It covers what we buy. Labour and whole budgets stay with the design. [StockKit](../../manufacturing/stockkit) is unrelated: it simulates cutting a block of material.
+It covers what we buy. Labour and whole budgets stay with the design. [StockKit](../../manufacturing/stock) is unrelated: it simulates cutting a block of material.
 
 - [`SupplyCatalog`](src/SupplyCatalog.hx) loads and checks suppliers, products with their offers, and a general bill of materials from HXON.
 - [`SupplyPlan`](src/SupplyPlan.hx) applies the bill of materials to one design, chooses the best offers and writes a shopping list.

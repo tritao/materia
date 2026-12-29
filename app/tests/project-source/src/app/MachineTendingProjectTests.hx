@@ -12,9 +12,6 @@ import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cnckit.controller.RobotCellAlarm;
-import cnckit.controller.RobotInterfaceAlarm;
-import cnckit.controller.RobotInterfaceChannels;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Path;
@@ -22,6 +19,9 @@ import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cnc.controller.RobotCellAlarm;
+import materia.cnc.controller.RobotInterfaceAlarm;
+import materia.cnc.controller.RobotInterfaceChannels;
 import materia.process.session.CellSignals;
 import materia.process.session.MissionHandling;
 import materia.process.session.MissionPlayer;
@@ -31,9 +31,9 @@ import materia.project.scene.ProjectLoadControl;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.SimulatedCameras;
+import materia.toolpath.motion.CncProgramPlayer;
+import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
-import toolpathkit.motion.CncProgramPlayer;
-import toolpathkit.motion.CncSessionProvider;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -46,8 +46,8 @@ import toolpathkit.motion.CncSessionProvider;
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 class MachineTendingProjectTests {
   /** One cell assembly produces independent CNC and cobot runtimes. */
   public static function checkTendingControllers(root:String):Void {

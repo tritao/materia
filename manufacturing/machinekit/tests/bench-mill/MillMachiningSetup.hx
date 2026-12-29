@@ -5,8 +5,8 @@ import machinekit.milling.ZppWorkholding;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
-import toolpathkit.setup.Fixture;
-import toolpathkit.tool.Tool;
+import materia.toolpath.setup.Fixture;
+import materia.toolpath.tool.Tool;
 
 /** Shared bearing-block setup, attached to a configuration's real table and spindle datums.
  * Motion limits are explicit kinematic preview assumptions, never motor ratings.

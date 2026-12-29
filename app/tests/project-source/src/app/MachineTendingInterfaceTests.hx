@@ -13,10 +13,6 @@ import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cnckit.controller.RobotCellAlarm;
-import cnckit.controller.RobotInterfaceAlarm;
-import cnckit.controller.RobotInterfaceChannels;
-import cnckit.controller.RobotInterfaceClient;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.pneumatic.AirSupply;
@@ -27,6 +23,10 @@ import machinekit.testing.RobotArmFixture;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.cnc.controller.RobotCellAlarm;
+import materia.cnc.controller.RobotInterfaceAlarm;
+import materia.cnc.controller.RobotInterfaceChannels;
+import materia.cnc.controller.RobotInterfaceClient;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.CellSignals;
 import materia.process.session.MissionAlarmClassifier;
@@ -43,9 +43,9 @@ import materia.robot.execution.TrajectorySegment;
 import materia.robot.model.Joint;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
+import materia.toolpath.motion.CncProgramPlayer;
+import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
-import toolpathkit.motion.CncProgramPlayer;
-import toolpathkit.motion.CncSessionProvider;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -57,8 +57,8 @@ import toolpathkit.motion.CncSessionProvider;
 @:access(materia.robot.control.CellSignalBus)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 /** Controller wiring, parallel gripper, and CNC robot-interface tests for the machine-tending cell. */
 class MachineTendingInterfaceTests {
   public static function checkTendingAlarmClassification():Void {
@@ -389,7 +389,7 @@ class MachineTendingInterfaceTests {
     check(CncSessionProvider.player(simulation) == null, "the controller-only cell has no CNC job player");
     simulation.capturePresentationSnapshot();
     final beltUpdates = simulation.beltDisplayUpdates();
-    final spindleChannels = toolpathkit.motion.ToolpathChannels("mill/mill");
+    final spindleChannels = materia.toolpath.motion.ToolpathChannels("mill/mill");
     for (name in [spindleChannels.spindleDirection, spindleChannels.spindleSpeed]) {
       check([for (channel in target.description().channels) if (channel.id == name) channel].length == 1,
         "the mill controller owns spindle output " + name);

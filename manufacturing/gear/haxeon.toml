@@ -1,0 +1,5 @@
+rootPackage = "materia.gear"
+dependencies = ["materia-spatial"]
+
+[package]
+name = "materia-gear"

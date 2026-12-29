@@ -1,6 +1,6 @@
 rootPackage = "materia.process.session"
 dependencies = [
-  "cnckit",
+  "materia-cnc",
   "materia-collision",
   "materia-collision-native",
   "materia-kinematics",

@@ -1,28 +1,28 @@
 package machinekit.testing;
 
-import camkit.foam.FoamCutSettings;
-import camkit.foam.FoamJob;
-import camkit.foam.FoamKerfField;
-import camkit.hotwire.HotWireTestParts;
-import cnckit.CncController;
-import cnckit.hotwire.HotWirePostSettings;
-import cnckit.hotwire.HotWireSettings;
-import cnckit.hotwire.HotWireWriter;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.motionbridge.MachineKitRobotCompiler;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.Part;
+import materia.cam.foam.FoamCutSettings;
+import materia.cam.foam.FoamJob;
+import materia.cam.foam.FoamKerfField;
+import materia.cam.hotwire.HotWireTestParts;
+import materia.cnc.CncController;
+import materia.cnc.hotwire.HotWirePostSettings;
+import materia.cnc.hotwire.HotWireSettings;
+import materia.cnc.hotwire.HotWireWriter;
 import materia.motion.robot.HomingDatum;
 import materia.process.foam.WireFoamThermalModel;
 import materia.project.SceneArtifact;
 import materia.robot.device.DeviceBinding;
 import materia.spatial.Vec3;
+import materia.toolpath.foam.HotWireMaterial;
+import materia.toolpath.motion.WireBinding;
+import materia.toolpath.setup.Setup;
+import materia.toolpath.setup.SetupStock;
+import materia.toolpath.setup.WireFrame;
 import std.bytes.Bytes;
-import toolpathkit.foam.HotWireMaterial;
-import toolpathkit.motion.WireBinding;
-import toolpathkit.setup.Setup;
-import toolpathkit.setup.SetupStock;
-import toolpathkit.setup.WireFrame;
 
 /** CAD-owned hot-wire examples. The same installed geometry and electrical
     mapping drive CAM, posting and playback. Material/thermal coefficients are

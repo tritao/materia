@@ -24,8 +24,8 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 class ProjectSourceTestSupport {
   /** The CAD bridge snapshot behind a mission's collision capture. */
   public static function heldSnapshot(capture:materia.process

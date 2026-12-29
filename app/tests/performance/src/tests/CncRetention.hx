@@ -10,8 +10,8 @@ import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
+import materia.toolpath.motion.CncSessionProvider;
 import tests.HeadlessEditorProfile.Target;
-import toolpathkit.motion.CncSessionProvider;
 
 /** Three small Cartesian slides run a finite program without CAD, stock or a project generator. */
 @:access(app.EditorApp)

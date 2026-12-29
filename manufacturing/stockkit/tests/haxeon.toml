@@ -1,6 +1,0 @@
-entry = "StockKitTests"
-sourceRoots = ["src", "ring/src", "hobbing/src", "hobbing-forces/src", "metrology/src"]
-dependencies = ["camkit", "stockkit", "stockkit-cad"]
-
-[package]
-name = "stockkit-tests"

@@ -1,0 +1,19 @@
+rootPackage = "materia.cam.commands"
+dependencies = [
+  "haxeon-document",
+  "haxeon-mcp",
+  "materia-cad",
+  "materia-cam",
+  "materia-cnc",
+  "materia-jobs",
+  "materia-material",
+  "materia-project",
+  "materia-sheet",
+  "materia-spatial",
+  "materia-stock",
+  "materia-stock-cad",
+  "materia-toolpath",
+]
+
+[package]
+name = "materia-cam-commands"

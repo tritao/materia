@@ -488,11 +488,11 @@ class BenchMillChecks {
     if (job == null) throw "Mill preview has no job";
     final program = job.program;
     if (program == null) throw "Mill preview job has no program";
-    final controller = cnckit.CncController();
+    final controller = materia.cnc.CncController();
     for (tool in mill.tools()) controller.toolLibrary.set(tool);
     final offset = mill.workOffset();
     controller.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
-    final compiled = cnckit.CncCompiler.compileDetailed(program,
+    final compiled = materia.cnc.CncCompiler.compileDetailed(program,
       controller,
       materia.spatial.Vec3(mill.specs[0].initial / 1000,
       mill.specs[1].initial / 1000,
@@ -792,24 +792,24 @@ class EnclosedMillChecks {
       throw "Datum does not lie on the actual locating faces";
     }
     final offset = cell.mill.workOffset();
-    final probeController = cnckit.CncController();
+    final probeController = materia.cnc.CncController();
     probeController.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
-    final probe = cnckit.CncCompiler.compileDetailed("G21 G90 G54\nG0 X0 Y0 Z0\nM2",
+    final probe = materia.cnc.CncCompiler.compileDetailed("G21 G90 G54\nG0 X0 Y0 Z0\nM2",
       probeController,
       materia.spatial.Vec3(0, 0, 0));
     if (probe.diagnostics.length != 0) throw "G54 datum probe does not compile";
     var commanded:Null<materia.spatial.Vec3> = null;
-    final probeFrame = toolpathkit.path.ToolpathFrame.of(probe.program);
+    final probeFrame = materia.toolpath.path.ToolpathFrame.of(probe.program);
     for (op in probe.program.ops) {
       probeFrame.advance(op);
       switch op {
         case Move(_, geometry, _, _, _):
-          final machineGeometry = toolpathkit.geometry.GeometryOffset.translate(geometry, probeFrame.toMachine());
-          commanded = toolpathkit.geometry.GeometryTools.pointAt(machineGeometry,
-            toolpathkit.geometry.GeometryTools.length(machineGeometry));
+          final machineGeometry = materia.toolpath.geometry.GeometryOffset.translate(geometry, probeFrame.toMachine());
+          commanded = materia.toolpath.geometry.GeometryTools.pointAt(machineGeometry,
+            materia.toolpath.geometry.GeometryTools.length(machineGeometry));
         case MachineMove(_, geometry, _, _, _):
-          commanded = toolpathkit.geometry.GeometryTools.pointAt(geometry,
-            toolpathkit.geometry.GeometryTools.length(geometry));
+          commanded = materia.toolpath.geometry.GeometryTools.pointAt(geometry,
+            materia.toolpath.geometry.GeometryTools.length(geometry));
         case _:
       }
     }
@@ -831,10 +831,10 @@ class EnclosedMillChecks {
     if (job == null) throw "Enclosed mill has no CNC job";
     final program = job.program;
     if (program == null) throw "Enclosed mill CNC job has no program";
-    final controller = cnckit.CncController();
+    final controller = materia.cnc.CncController();
     for (tool in cell.mill.tools()) controller.toolLibrary.set(tool);
     controller.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
-    final compiled = cnckit.CncCompiler.compileDetailed(program,
+    final compiled = materia.cnc.CncCompiler.compileDetailed(program,
       controller,
       materia.spatial.Vec3(cell.mill.specs[0].initial / 1000,
       cell.mill.specs[1].initial / 1000,
@@ -849,8 +849,8 @@ class EnclosedMillChecks {
     var end:Null<materia.spatial.Vec3> = null;
     for (geometry in machineMoves) {
       if (geometry != null) {
-        end = toolpathkit.geometry.GeometryTools.pointAt(geometry,
-          toolpathkit.geometry.GeometryTools.length(geometry));
+        end = materia.toolpath.geometry.GeometryTools.pointAt(geometry,
+          materia.toolpath.geometry.GeometryTools.length(geometry));
       }
     }
     if (end == null || Math.abs(end.x - cell.loadPosition[0] / 1000) > 1e-9

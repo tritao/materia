@@ -1,15 +1,15 @@
 rootPackage = "machinekit.process.cnc"
 dependencies = [
-  "camkit",
-  "camkit-commands",
-  "cnckit",
   "materia-cad",
+  "materia-cam",
+  "materia-cam-commands",
+  "materia-cnc",
   "materia-jobs",
   "materia-scene",
   "materia-spatial",
-  "stockkit",
-  "stockkit-cad",
-  "toolpathkit",
+  "materia-stock",
+  "materia-stock-cad",
+  "materia-toolpath",
 ]
 
 [package]

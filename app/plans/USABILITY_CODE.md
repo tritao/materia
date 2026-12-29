@@ -57,7 +57,7 @@ at the audit.
 
 - **Now:** the Inspector is rebuilt only when an observable field it read changes
   (`Main.hx:2951`). `SheetInventory` is not `Observable`
-  (`manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx:10`), and its
+  (`manufacturing/fabrication/haxe/src/materia/sheet/SheetInventory.hx:10`), and its
   `commit` only replaces `record` (`247-251`). The panel's explicit refresh calls were removed
   in `a2f22325c7`; `button` now runs the action and stops (`editor/SheetWorkflowPanel.hx:390-399`).
 - **Effect:** **Allocate** (`112-116`) succeeds, but **Release** and **Confirm completed

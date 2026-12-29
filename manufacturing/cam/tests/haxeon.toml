@@ -1,0 +1,17 @@
+entry = "CamKitTests"
+sourceRoots = ["src", "hobbing/src", "nesting", "sheets"]
+dependencies = [
+  "materia-cad",
+  "materia-cad-sheetmetal",
+  "materia-cam",
+  "materia-cnc",
+  "materia-drawing",
+  "materia-jobs",
+  "materia-sheet",
+  "materia-stock",
+  "materia-stock-cad",
+  "materia-toolpath-motion",
+]
+
+[package]
+name = "materia-cam-tests"

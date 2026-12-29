@@ -31,8 +31,8 @@ import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationClosure;
-import toolpathkit.motion.PrintProgramPlayer;
-import toolpathkit.motion.WireCutConfiguration;
+import materia.toolpath.motion.PrintProgramPlayer;
+import materia.toolpath.motion.WireCutConfiguration;
 
 /**
  * Builds the project's assembly as one simulated robot: a link per rigid body, with its parts' mass,

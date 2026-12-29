@@ -196,7 +196,7 @@ class FlexsplineHobberBaseReport {
     final newRange:Null<Float> = newI == null
       ? null : Math.sqrt(Math.pow(newHi[0] - newLo[0], 2) + Math.pow(newHi[1] - newLo[1],
       2));
-    final allocation = gearkit.Iso1328.tolerance(machine.spec, "Falpha", 6) * 0.2;
+    final allocation = materia.gear.Iso1328.tolerance(machine.spec, "Falpha", 6) * 0.2;
     if (body.massProperties().mass / moving < 5) throw "Base-to-X moving mass ratio below 5:1";
     if (newRange != null
       && 2 * newRange > allocation) {

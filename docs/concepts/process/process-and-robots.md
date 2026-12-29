@@ -202,7 +202,7 @@ resonance import for printers.
   is in `manufacturing/machinekit/cadbridge/haxe/cadbridge/`.
 - **Two toolpaths and two weld seams.** `materia.process.path.Toolpath` and
   toolpathkit's `ToolpathProgram` are both "toolpaths", and
-  `manufacturing/toolpathkit/motion` depends on ProcessKit for `ProcessPathSlice`.
+  `manufacturing/toolpath/motion` depends on ProcessKit for `ProcessPathSlice`.
   `machinekit.welding.WeldSeam` is a seam of a weldment;
   `materia.process.skill.WeldSeam` is the skill that welds one.
 - **ProcessKit's scope is wider than its README's first line.** The Moonraker

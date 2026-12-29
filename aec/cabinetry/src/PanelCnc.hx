@@ -3,25 +3,25 @@ package materia.cabinetry;
 import materia.cabinetry.PanelNesting.NestedSheet;
 import materia.cabinetry.PanelNesting.NestingResult;
 import materia.cabinetry.PanelNesting.PlacedPanel;
-import cnckit.CncController;
-import cnckit.CncDialect;
-import cnckit.CncPost;
-import cnckit.CncPost.CncPostDialect;
+import materia.cnc.CncController;
+import materia.cnc.CncDialect;
+import materia.cnc.CncPost;
+import materia.cnc.CncPost.CncPostDialect;
 import materia.spatial.Vec3;
 import std.Comparison;
 import std.collections.ReadonlyArray;
 import std.text.Numbers;
 import std.text.StringBuilder;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.path.MoveKind;
-import toolpathkit.path.Provenance;
-import toolpathkit.path.SpindleDirection;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.setup.Setup;
-import toolpathkit.setup.SetupStock;
-import toolpathkit.tool.Tool;
-import toolpathkit.tool.ToolLibrary;
+import materia.toolpath.geometry.PathGeometry;
+import materia.toolpath.path.MoveKind;
+import materia.toolpath.path.Provenance;
+import materia.toolpath.path.SpindleDirection;
+import materia.toolpath.path.ToolpathOp;
+import materia.toolpath.path.ToolpathProgram;
+import materia.toolpath.setup.Setup;
+import materia.toolpath.setup.SetupStock;
+import materia.toolpath.tool.Tool;
+import materia.toolpath.tool.ToolLibrary;
 
 /** Pure-data woodworking CNC router cutting profile (all lengths in mm, feeds in mm/min). */
 struct RouterProfile implements Equatable {
@@ -177,8 +177,8 @@ private class MotionBuilder {
 /**
  * Pure-data CNC router toolpath generator and G-code post bridge for nested cabinetry panels.
  *
- * Builds validated `toolpathkit.path.ToolpathProgram` instances (metres, SI speeds, spoilboard
- * clearance checks) and posts G-code exclusively through `cnckit.CncPost`.
+ * Builds validated `materia.toolpath.path.ToolpathProgram` instances (metres, SI speeds, spoilboard
+ * clearance checks) and posts G-code exclusively through `materia.cnc.CncPost`.
  * Zero CAD/OCCT dependencies; portable across `host`, `wasm32`, and `wasm-gc`.
  */
 class PanelCnc {
@@ -190,7 +190,7 @@ class PanelCnc {
   static inline final ROUTER_TOOL_NUMBER = 1;
   static inline final DRILL_TOOL_NUMBER = 2;
 
-  /** Parse a case-insensitive router post dialect (`"grbl"`, `"linuxcnc"`, `"fanuc"`) via `cnckit.CncPost`. */
+  /** Parse a case-insensitive router post dialect (`"grbl"`, `"linuxcnc"`, `"fanuc"`) via `materia.cnc.CncPost`. */
   public static function parseDialect(raw:String):Result<CncPostDialect, String> {
     final trimmed = raw.trim().toLowerCase();
     if (trimmed == "") {
@@ -644,7 +644,7 @@ class PanelCnc {
 
   /**
    * Build a closed outward-CCW triangle mesh (in metres, centred in the sheet's stock frame) representing every
-   * placed panel on `sheet`, subtracting any internal rectangular `cutouts`. Suitable for `stockkit.Stock.fromTriangles`
+   * placed panel on `sheet`, subtracting any internal rectangular `cutouts`. Suitable for `materia.stock.Stock.fromTriangles`
    * deviation and gouge verification without any CAD/OCCT dependency.
    */
   public static function targetPanelMesh(sheet:NestedSheet):TargetTriangleMesh {

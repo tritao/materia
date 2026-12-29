@@ -1,0 +1,5 @@
+rootPackage = "materia.stock.cad"
+dependencies = ["materia-cad", "materia-stock"]
+
+[package]
+name = "materia-stock-cad"

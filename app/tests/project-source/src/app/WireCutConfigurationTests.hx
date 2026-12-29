@@ -2,16 +2,16 @@ package app;
 
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import cnckit.CncCompiler;
 import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterHeatingFixture;
 import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.cad.modeling.AssemblyState;
+import materia.cnc.CncCompiler;
 import materia.process.foam.WireFoamThermalModel;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import materia.robot.simulation.SimulationSpace;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.motion.WireCutConfiguration;
+import materia.toolpath.geometry.GeometryTools;
+import materia.toolpath.motion.WireCutConfiguration;
 
 /** Portable configuration checked against CAD seats and the machine's own electrical plant. */
 class WireCutConfigurationTests {

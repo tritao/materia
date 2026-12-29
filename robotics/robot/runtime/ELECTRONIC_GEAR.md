@@ -10,9 +10,9 @@ have no mechanical coupling, and masters may themselves be measured followers,
 provided the graph has no cycle. There are at most eight distinct masters per follower; follower indices are within
 the existing 64-joint servo range. Masters can address any observed runtime joint.
 
-`toolpathkit.path.ToolpathOp` has `ElectronicGear(follower, terms, provenance)` and
+`materia.toolpath.path.ToolpathOp` has `ElectronicGear(follower, terms, provenance)` and
 `ReleaseGear(follower, provenance)`. Joint names are resolved against the installed
-RobotModel by `toolpathkit.motion.GearBinding.install`. It reads encoder counts and
+RobotModel by `materia.toolpath.motion.GearBinding.install`. It reads encoder counts and
 driver position-loop rates. The caller supplies the controller owner frequency,
 additional encoder transport delay and an explicit list of independent follower joints. Install the returned safe-release process channel
 declarations when compiling the robot runtime. The owner must run at least as fast

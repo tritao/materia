@@ -1,5 +1,0 @@
-entry = "GearKitTests"
-dependencies = ["gearkit"]
-
-[package]
-name = "gearkit-tests"

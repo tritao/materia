@@ -1,5 +1,5 @@
 import SheetRouterAtc.RouterTool;
-import cnckit.CncController;
+import materia.cnc.CncController;
 
 /** Atomic saved tool inventory and measured H values. The host compiles the next
  * cutting segment after this checkpoint, using the updated controller table.
@@ -10,9 +10,9 @@ class SheetRouterAtcState {
       final length = t.measuredGaugeTipMm;
       if (length == null) continue;
       if (!Math.isFinite(length) || length <= 0) throw "Invalid measured ATC length";
-      final old:Null<toolpathkit.tool.Tool> = try controller.toolLibrary.tool(t.number) catch (_:Exception) null;
+      final old:Null<materia.toolpath.tool.Tool> = try controller.toolLibrary.tool(t.number) catch (_:Exception) null;
       if (old == null) {
-        controller.toolLibrary.set(toolpathkit.tool.Tool(t.number,
+        controller.toolLibrary.set(materia.toolpath.tool.Tool(t.number,
           length / 1000,
           t.diameterMm / 1000));
       }

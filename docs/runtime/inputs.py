@@ -8,7 +8,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-ROOTS = ["docs/runtime/src", "manufacturing/cnckit/src", "manufacturing/toolpathkit/src", "core/spatial/src",
+ROOTS = ["docs/runtime/src", "manufacturing/cnc/src", "manufacturing/toolpath/src", "core/spatial/src",
          "robotics/robot/core/src", "core/project/src", "robotics/trajectory/src", "core/collision/src"]
 
 

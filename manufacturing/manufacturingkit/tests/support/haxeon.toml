@@ -1,6 +1,0 @@
-sourceRoots = ["."]
-rootPackage = "manufacturingkit.testing"
-dependencies = ["manufacturingkit", "materia-project"]
-
-[package]
-name = "manufacturingkit-testing"

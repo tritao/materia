@@ -23,14 +23,14 @@ import materia.robot.simulation.VirtualHeaters.HeaterTuning;
 import materia.robot.tool.HeaterChannels;
 import materia.robot.tool.HeaterSensor;
 import materia.spatial.Vec3;
+import materia.stock.CutMove;
+import materia.stock.Stock;
+import materia.stock.StockLattice;
+import materia.stock.WireSweep;
+import materia.toolpath.path.Provenance;
+import materia.toolpath.tool.CutterProfile;
+import materia.toolpath.tool.Tool;
 import std.Int64;
-import stockkit.CutMove;
-import stockkit.Stock;
-import stockkit.StockLattice;
-import stockkit.WireSweep;
-import toolpathkit.path.Provenance;
-import toolpathkit.tool.CutterProfile;
-import toolpathkit.tool.Tool;
 
 class WireHeatingDeviceTests {
   static function check(ok:Bool, message:String):Void {

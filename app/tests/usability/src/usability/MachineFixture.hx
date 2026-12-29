@@ -76,7 +76,7 @@ class MachineFixture {
       tools: [{
         number: 1,
         length: TOOL_LENGTH,
-        profile: toolpathkit.tool.CutterProfile.flat(0.006, 0.02).encode()
+        profile: materia.toolpath.tool.CutterProfile.flat(0.006, 0.02).encode()
       }],
       stocks: [],
       loadedTool: 1,

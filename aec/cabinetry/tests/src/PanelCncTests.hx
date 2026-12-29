@@ -12,12 +12,12 @@ import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.NestedSheet;
 import materia.cabinetry.PanelNesting.PlacedPanel;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
-import cnckit.CncPost.CncPostDialect;
+import materia.cnc.CncPost.CncPostDialect;
 import std.test.Expect;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.path.MoveKind;
-import toolpathkit.path.SpindleDirection;
-import toolpathkit.path.ToolpathOp;
+import materia.toolpath.geometry.PathGeometry;
+import materia.toolpath.path.MoveKind;
+import materia.toolpath.path.SpindleDirection;
+import materia.toolpath.path.ToolpathOp;
 
 private struct PanelSheetOptions {
   public final x:Float;

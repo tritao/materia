@@ -6,7 +6,7 @@ brake cell that would drive real hardware with the same signals.
 1. A part is designed as sheet metal: base wall, edge flanges, hems, cuts, reliefs. Folded solid
    and flat pattern always agree, because both come from one model.
 2. The flat pattern is exported as DXF with bend lines, checked for manufacturability, and becomes
-   a blank requirement for `manufacturingkit`.
+   a blank requirement for `materia-fabrication`.
 3. A bend process model turns material, thickness, tooling and target angle into ram depth, real
    inner radius, springback, tonnage and bend allowance. It is calibrated from measured angles.
 4. A planner chooses the bend order, tool stations, part orientation, backgauge settings and
@@ -81,7 +81,7 @@ the robot welder (W0–W4); see "On main since the first survey" below.
 **Elsewhere**
 - `materia-project` `MaterialDef`: visual properties plus `physical {density, spec}`. No strength
   or elastic data.
-- `manufacturingkit` `materia.sheet`: rectangular sheet stock, `SheetPartRequirement`
+- `materia-fabrication` `materia.sheet`: rectangular sheet stock, `SheetPartRequirement`
   (thickness ± tolerance, blank size, rotations, grain `directionConstraint`), guillotine cut
   plans, `SheetPlanExporter` (CSV + SVG). No nesting, no free-form outlines.
 - No DXF anywhere. No sheet metal, press brake, bend tooling or bending code anywhere.
@@ -390,7 +390,7 @@ table in `tools/README.md`.
   R12 text accepts printable ASCII only so authored newlines cannot corrupt group records.
   SVG reflects Y and changes arc sweep flags accordingly; circles remain circles, and XML
   annotation text is escaped. Annotations have explicit dimensions for drawing bounds.
-- `manufacturingkit` gets a `SheetPartRequirement` from a flat pattern: blank = bounding box
+- `materia-fabrication` gets a `SheetPartRequirement` from a flat pattern: blank = bounding box
   (rectangular stock only, until nesting exists), grain constraint from the authored rolling
   direction with export X aligned to grain, thickness and material identity from the sheet.
   Bend lines check the authored grain; they cannot determine a stock's rolling direction.
@@ -802,7 +802,7 @@ setbacks; these define new fixtures, with no existing baseline-number changes.
   - a bend ending inside an outline without relief;
   - inner radius below the material minimum;
   - bend line within 15° of the grain direction, when the material has grain.
-- `camkit.SheetBlank.requirement(flat, order)` → `manufacturingkit` `SheetPartRequirement`.
+- `materia.cam.SheetBlank.requirement(flat, order)` → `materia-fabrication` `SheetPartRequirement`.
   Material and thickness come only from the flat snapshot; typed `SheetBlankOrder` supplies
   caller-owned requirement/part identities, revisions, quantity and explicit dimensional tolerances.
   This completes the original signature, which omitted the production context required by the DTO.

@@ -1,5 +1,0 @@
-entry = "CncKitTests"
-dependencies = ["cnckit", "materia-spatial", "toolpathkit-motion"]
-
-[package]
-name = "cnckit-tests"

@@ -35,9 +35,9 @@ import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import std.Int64;
-import toolpathkit.motion.PrintProgramPlayer;
-import toolpathkit.motion.PrintSessionProvider;
-import toolpathkit.motion.PrintingStock;
+import materia.toolpath.motion.PrintProgramPlayer;
+import materia.toolpath.motion.PrintSessionProvider;
+import materia.toolpath.motion.PrintingStock;
 
 /** One printed part, measured: its material, how far the nozzle was from where it was commanded, and what the run cost. */
 typedef PartRun = {
@@ -77,8 +77,8 @@ typedef CubeRun = {
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)
-@:access(toolpathkit.motion.ToolpathPlayer)
-@:access(toolpathkit.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.ToolpathPlayer)
+@:access(materia.toolpath.motion.CncProgramPlayer)
 class PrinterProjectTests {
   /**
    * The CoreXY printer: its motors follow two axes each (belts), its bed follows z through three screws, its extruder
@@ -637,7 +637,7 @@ class PrinterProjectTests {
    * outside (where only the skirt may be). Metres, in the stock's frame shifted to its preview centre: the stock's
    * lattice and the box are both given in the frame of machine coordinates, so the shift is added back.
    */
-  static function measurePrinted(stock:stockkit.Stock,
+  static function measurePrinted(stock:materia.stock.Stock,
       x0:Float,
       x1:Float,
       y0:Float,
@@ -672,7 +672,7 @@ class PrinterProjectTests {
       }
     }
     // The extent in x and y from the rays along them, whose interval ends are exact.
-    final xRays = stock.rays(0, 0, lattice.countY, lattice.countZ, stockkit.StockAxis.X);
+    final xRays = stock.rays(0, 0, lattice.countY, lattice.countZ, materia.stock.StockAxis.X);
     for (k in 0...lattice.countZ) {
       for (j in 0...lattice.countY) {
         final intervals = xRays[k * lattice.countY + j];
@@ -686,7 +686,7 @@ class PrinterProjectTests {
         }
       }
     }
-    final yRays = stock.rays(0, 0, lattice.countX, lattice.countZ, stockkit.StockAxis.Y);
+    final yRays = stock.rays(0, 0, lattice.countX, lattice.countZ, materia.stock.StockAxis.Y);
     for (k in 0...lattice.countZ) {
       for (i in 0...lattice.countX) {
         final intervals = yRays[k * lattice.countX + i];
@@ -746,7 +746,8 @@ class PrinterProjectTests {
     final holeX = 0.112, holeY = 0.109, holeRadius = 0.003;
     final lattice = laid.stock.lattice;
     final holeWall:Array<Array<Float>> = [];
-    function wallOn(across:Array<stockkit.StockInterval>, offset:Float, centre:Float, other:Float, alongX:Bool):Void {
+    function wallOn(across:Array<materia.stock.StockInterval>, offset:Float, centre:Float, other:Float,
+        alongX:Bool):Void {
       for (index in 0...across.length - 1) {
         final from = across[index].hi + offset;
         final to = across[index + 1].lo + offset;
@@ -766,8 +767,8 @@ class PrinterProjectTests {
       for (d in -reach...reach + 1) {
         final y = lattice.originY + (jCentre + d) * lattice.spacing + laid.center[1];
         final x = lattice.originX + (iCentre + d) * lattice.spacing + laid.center[0];
-        wallOn(laid.stock.ray(jCentre + d, k, stockkit.StockAxis.X), laid.center[0], holeX, y, true);
-        wallOn(laid.stock.ray(iCentre + d, k, stockkit.StockAxis.Y), laid.center[1], holeY, x, false);
+        wallOn(laid.stock.ray(jCentre + d, k, materia.stock.StockAxis.X), laid.center[0], holeX, y, true);
+        wallOn(laid.stock.ray(iCentre + d, k, materia.stock.StockAxis.Y), laid.center[1], holeY, x, false);
       }
     }
     // x^2 + y^2 + D x + E y + F = 0 by least squares (Kasa), solved by its normal equations.

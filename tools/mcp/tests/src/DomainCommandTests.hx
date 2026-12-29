@@ -1,9 +1,9 @@
 import materia.cad.commands.CadCommandHandler;
 import materia.cad.commands.CadCommandService;
 import materia.cad.commands.CadCommandService.cadCommands;
-import cnckit.commands.CncCommandHandler;
-import cnckit.commands.CncCommandService;
-import cnckit.commands.CncCommandService.cncCommands;
+import materia.cnc.commands.CncCommandHandler;
+import materia.cnc.commands.CncCommandService;
+import materia.cnc.commands.CncCommandService.cncCommands;
 import haxeon.mcp.CommandRegistry;
 import haxeon.mcp.McpProtocol;
 import materia.sim.commands.SimulationCommandHandler;
@@ -15,10 +15,10 @@ import std.json.Json;
 import std.json.JsonValue;
 import std.rpc.ServiceDispatch;
 import std.test.Expect;
-import stockkit.commands.StockCommandHandler;
-import stockkit.commands.StockCommandService;
-import stockkit.commands.StockCommandService.stockCommands;
-import toolpathkit.path.ToolpathProgram;
+import materia.stock.commands.StockCommandHandler;
+import materia.stock.commands.StockCommandService;
+import materia.stock.commands.StockCommandService.stockCommands;
+import materia.toolpath.path.ToolpathProgram;
 
 /** An MCP client of some commands, which checks how each call ends. */
 private class Client {

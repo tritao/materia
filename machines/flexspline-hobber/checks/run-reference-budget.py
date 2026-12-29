@@ -82,7 +82,7 @@ def trace(raw, channel):
 
 
 def assemble(cases, ids):
-    """Same scalar deltas and pointwise criterion as gearkit.ErrorBudget."""
+    """Same scalar deltas and pointwise criterion as materia.gear.ErrorBudget."""
     baseline, combined = cases['baseline'], cases['combined']
     for raw in cases.values():
         validate(raw)

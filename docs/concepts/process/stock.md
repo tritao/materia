@@ -113,17 +113,17 @@ snapshot and cuts forward.
 
 | Piece | Where |
 |---|---|
-| Cartesian stock: `Stock`, `StockLattice`, `StockGrid`, `StockAxis`, `StockInterval` | `stockkit` (Haxe), over `manufacturing/stockkit/native` (C++17, C ABI, no dependencies) |
-| Moves: `CutMove`, `CutMotion`, `CutMoves.fromProgram` | `stockkit` |
-| Tool shapes and zones: `CutterProfile`, `Tool.shaped` | `toolpathkit.tool` |
-| Results: `CutReport`, `MoveOutcome`, `OperationTotals`, `StockComparison` | `stockkit` |
-| Display: `Stock.contour`, `StockColoring`, `StockPreview`, `StockTimeline`, `StockSnapshot` | `stockkit` |
-| Material pieces: `StockComponents`, `StockComponent` | `stockkit` |
-| Gear stock: `RingStock`, `RingGrid`, `RingComparison` | `stockkit` |
-| Hobbing: `HobbingSweep`, `IdealHobbingJob`, `HobbingForces` | `stockkit.hobbing` |
+| Cartesian stock: `Stock`, `StockLattice`, `StockGrid`, `StockAxis`, `StockInterval` | `materia-stock` (Haxe), over `manufacturing/stock/native` (C++17, C ABI, no dependencies) |
+| Moves: `CutMove`, `CutMotion`, `CutMoves.fromProgram` | `materia-stock` |
+| Tool shapes and zones: `CutterProfile`, `Tool.shaped` | `materia.toolpath.tool` |
+| Results: `CutReport`, `MoveOutcome`, `OperationTotals`, `StockComparison` | `materia-stock` |
+| Display: `Stock.contour`, `StockColoring`, `StockPreview`, `StockTimeline`, `StockSnapshot` | `materia-stock` |
+| Material pieces: `StockComponents`, `StockComponent` | `materia-stock` |
+| Gear stock: `RingStock`, `RingGrid`, `RingComparison` | `materia-stock` |
+| Hobbing: `HobbingSweep`, `IdealHobbingJob`, `HobbingForces` | `materia.stock.hobbing` |
 | Machining in the editor: `MachiningStock`, driven by `CncProgramPlayer` | `app` |
 | Printing and hobbing in the editor: `PrintingStock`, `HobbingStock` | `app` |
-| Design decisions and references | `manufacturing/stockkit/docs/DESIGN.md`, `manufacturing/stockkit/docs/REFERENCES.md` |
+| Design decisions and references | `manufacturing/stock/docs/DESIGN.md`, `manufacturing/stock/docs/REFERENCES.md` |
 
 Two inputs feed the same stock. `CutMoves.fromProgram` replays a
 [toolpath program](toolpaths.md) as written, for CAM tests: CamKit's
@@ -169,21 +169,21 @@ Rays must match the exact reference to 1e-9 m.
 ## Open questions
 
 - **Two unit systems.** `Stock` works in metres, `RingStock` and the hobbing
-  sweep in millimetres to match GearKit (`manufacturing/stockkit/README.md:6`). The
+  sweep in millimetres to match GearKit (`manufacturing/stock/README.md:6`). The
   project convention is metres.
 - **Contact is measured after the move's own cut.** A climbing move whose
   shank meets material its flutes remove later in the same move is not
-  reported (`manufacturing/stockkit/TODO.md`, "Check shank and holder contact during a
+  reported (`manufacturing/stock/TODO.md`, "Check shank and holder contact during a
   move").
-- **Turning has two designs.** `manufacturing/stockkit/docs/DESIGN.md` says turning is a new
+- **Turning has two designs.** `manufacturing/stock/docs/DESIGN.md` says turning is a new
   swept-volume kind on the same stock; the lathe plan defines a separate
   `SectionStock` of meridian sections (`manufacturing/machinekit/examples/lathe/PLAN.md:239-242`).
   Neither exists in code.
 - **Stale status lines.** The README heading still says "phases 0–5, phase 6
-  under way" (`manufacturing/stockkit/README.md:107`), while `manufacturing/stockkit/TODO.md:3-5` says
+  under way" (`manufacturing/stock/README.md:107`), while `manufacturing/stock/TODO.md:3-5` says
   phase 6 is done apart from manifold contouring and STL export. The TODO's
-  "drive the viewer from real programs" (`manufacturing/stockkit/TODO.md:15`) looks done by
+  "drive the viewer from real programs" (`manufacturing/stock/TODO.md:15`) looks done by
   `CncProgramPlayer` and `MachiningStock`.
-- **MotionKit input is claimed but absent.** `manufacturing/stockkit/docs/DESIGN.md:40` says
+- **MotionKit input is claimed but absent.** `manufacturing/stock/docs/DESIGN.md:40` says
   StockKit takes MotionKit motion directly; `CutMotion` has only `Path`, an
   analytic path with a +Z tool axis.

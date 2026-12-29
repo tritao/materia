@@ -4,7 +4,7 @@ import CliDocumentHandler.CliJson;
 import MateriaMcpMain.openProject;
 import materia.cad.commands.CadCommandService.CadHxonInput;
 import materia.cad.sheetmetal.commands.SheetCommandService.ExportSheetFlatRequest;
-import camkit.commands.CamCommandService.CamCompileRequest;
+import materia.cam.commands.CamCommandService.CamCompileRequest;
 import materia.component.commands.BlueprintAssemblyExport;
 import materia.component.commands.BlueprintCommandHandler;
 import materia.component.commands.BlueprintCommandService.BlueprintCheckRequest;

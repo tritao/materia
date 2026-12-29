@@ -47,10 +47,8 @@ sources = [
 sourceRoots = ["machine", "scenes", "checks", "studies"]
 dependencies = [
   "cadbridge",
-  "camkit",
   "casting-shop",
   "flexspline-hobber-parts",
-  "gearkit",
   "machinekit",
   "machinekit-catalog",
   "machinekit-component",
@@ -66,16 +64,18 @@ dependencies = [
   "machinekit-standard",
   "machinekit-structural",
   "machinekit-tooling",
-  "manufacturingkit",
   "materia-cad",
+  "materia-cam",
   "materia-drawing",
+  "materia-fabrication",
+  "materia-gear",
   "materia-motion-robot",
   "materia-process",
   "materia-project",
   "materia-project-presentation",
   "materia-sourcing",
   "materia-spatial",
-  "stockkit",
+  "materia-stock",
 ]
 
 [package]

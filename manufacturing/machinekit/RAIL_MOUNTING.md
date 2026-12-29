@@ -17,7 +17,7 @@ RM2 completion or production mount release.
   master. Both rails of one axis share one pour. The sheet router (SR-D2 in
   `examples/sheet-router/PLAN.md`) follows the same route on a welded frame and names a wire or laser
   for straightness.
-- **Tooling source model (landed).** `manufacturingkit/TOOLING_PLAN.md` phase 7 step 2 provides
+- **Tooling source model (landed).** `fabrication/TOOLING_PLAN.md` phase 7 step 2 provides
   `InterfaceRequirement` (route, allowance, permitted finishes), `InterfaceRelationship` (coplanar,
   parallel, perpendicular, distance, with axis members), replication jigs and metrology with a stated
   uncertainty. `CastInsert` already offers the finish `replicated-after-casting`, and

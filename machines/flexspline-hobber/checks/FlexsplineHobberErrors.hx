@@ -1,11 +1,11 @@
-import stockkit.hobbing.errors.HobbingErrorSource;
-import stockkit.hobbing.errors.RingCompliance;
+import materia.stock.hobbing.errors.HobbingErrorSource;
+import materia.stock.hobbing.errors.RingCompliance;
 
 typedef HobberBudgetOptions = {
   @:optional final radialStep:Float;
   @:optional final axialStep:Float;
   @:optional final tolerance:Float;
-  @:optional final inspection:Null<gearkit.GearInspection>;
+  @:optional final inspection:Null<materia.gear.GearInspection>;
   @:optional final motionKnots:Null<Array<Float>>;
   @:optional final threads:Int;
 }
@@ -87,7 +87,7 @@ class FlexsplineHobberErrors {
         field + "="
         + table.number(field) + " " + table.basis(field) + "; " + table.reason(field) + "; assumed order "
         + order,
-        (t, a) -> stockkit.hobbing.HobbingAxes(a.x,
+        (t, a) -> materia.stock.hobbing.HobbingAxes(a.x,
         a.y,
         a.z,
         a.a,
@@ -107,7 +107,7 @@ class FlexsplineHobberErrors {
       "Assumed closed-loop compliance: mean drag "
       + table.number("sealDrag") + " N m + twice-turn ripple " + table.number("sealDragRipple")
       + " N m, divided by " + table.number("servoTorsionalStiffness") + " N m/rad; " + table.reason("sealDrag"),
-      (t, a) -> stockkit.hobbing.HobbingAxes(a.x,
+      (t, a) -> materia.stock.hobbing.HobbingAxes(a.x,
       a.y,
       a.z,
       a.a,
@@ -119,26 +119,26 @@ class FlexsplineHobberErrors {
       "Assumed non-repeating quasiperiodic bounded radial surrogate; periodic share reduced to retain total TIR; "
       + table.reason("radialNrro"), (t,
       a) -> {
-        final offset = a.offset?.copy() ?? stockkit.hobbing.HobbingPoseOffset();
+        final offset = a.offset?.copy() ?? materia.stock.hobbing.HobbingPoseOffset();
         offset.workX += table.number("radialNrro") * Math.cos(a.c * 1.41421356237);
         offset.workY += table.number("radialNrro") * Math.sin(a.c * 1.41421356237);
-        return stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
+        return materia.stock.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
       }));
     sources.push(HobbingErrorSource("table-nrro-axial",
       tablePart, "Assumed non-repeatable bounded axial sequence; " + table.reason("axialNrro"), (t,
       a) -> {
-        final offset = a.offset?.copy() ?? stockkit.hobbing.HobbingPoseOffset();
+        final offset = a.offset?.copy() ?? materia.stock.hobbing.HobbingPoseOffset();
         offset.workZ += table.number("axialNrro") * Math.sin(a.c * 1.41421356237);
-        return stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
+        return materia.stock.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
       }));
     sources.push(HobbingErrorSource("table-radial-compliance",
       tablePart, "Assumed Fr/radialStiffness; " + table.reason("radialStiffness"), (t,
       a) -> {
-        final offset = a.offset?.copy() ?? stockkit.hobbing.HobbingPoseOffset(),
+        final offset = a.offset?.copy() ?? materia.stock.hobbing.HobbingPoseOffset(),
           d = radialForce(t) / table.number("radialStiffness");
         offset.workX += d * Math.cos(a.c);
         offset.workY -= d * Math.sin(a.c);
-        return stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
+        return materia.stock.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
       }));
     final members = machine.components();
     return [for (source in sources) {
@@ -161,12 +161,12 @@ class FlexsplineHobberErrors {
   /** at() is the baseline motion. Provide measured C-minus-baseline sync once,
       and an explicitly stated HB10 radial-force history / support model. */
   public static function budget(machine:FlexsplineHobber,
-      at:(Float) -> stockkit.hobbing.HobbingAxes,
-      passes:Array<stockkit.hobbing.GashPass>,
+      at:(Float) -> materia.stock.hobbing.HobbingAxes,
+      passes:Array<materia.stock.hobbing.GashPass>,
       radialForce:(Float) -> Float,
       wall:RingCompliance,
       sync:HobbingErrorSource,
-      ?options:HobberBudgetOptions):gearkit.ErrorBudget {
+      ?options:HobberBudgetOptions):materia.gear.ErrorBudget {
     final radialStep = options?.radialStep ?? 0.005;
     final axialStep = options?.axialStep ?? 0.1;
     final tolerance = options?.tolerance ?? 0.000025;
@@ -174,7 +174,7 @@ class FlexsplineHobberErrors {
     final motionKnots = options?.motionKnots;
     final threads = options?.threads ?? 8;
     final span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
-    return stockkit.hobbing.errors.HobbingErrorJob({
+    return materia.stock.hobbing.errors.HobbingErrorJob({
       spec: machine.spec,
       hob: machine.hob.design,
       at: at,

@@ -1,7 +1,6 @@
 import BenchMillPreview;
 import PartTray.PartTrayChecks;
 import TendingReach.TendingReachResult;
-import cnckit.controller.RobotInterfaceChannels;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.control.RobotController;
@@ -13,6 +12,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyModel;
 import materia.cad.modeling.AssemblyState;
+import materia.cnc.controller.RobotInterfaceChannels;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

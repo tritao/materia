@@ -40,9 +40,9 @@ import materia.project.scene.ProgramErrorMessage;
 import std.Diffable;
 import std.Equatable;
 import std.Observable;
-import toolpathkit.motion.CncProgramPlayer;
-import toolpathkit.motion.CncSessionProvider;
-import toolpathkit.motion.ToolpathPlayer;
+import materia.toolpath.motion.CncProgramPlayer;
+import materia.toolpath.motion.CncSessionProvider;
+import materia.toolpath.motion.ToolpathPlayer;
 
 /** The link to the real printer and the commands that steer it, which the panel's buttons run. */
 class PrinterControls {
@@ -222,7 +222,7 @@ class CncPanel implements Observable {
       }
       else {
         items.push(Keyed("status", printSkipped
-          ? Text(toolpathkit.motion.PrintSessionProvider.SKIPPED, null, tokens.danger,
+          ? Text(materia.toolpath.motion.PrintSessionProvider.SKIPPED, null, tokens.danger,
           TextStyleOverride.paragraph(TextWrap.WordCharacter)) : Text("Ready · Play to start")));
         items.push(Keyed("gcode", TrackedScope("preview-list", programList, fill())));
       }

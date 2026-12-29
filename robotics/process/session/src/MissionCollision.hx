@@ -1,6 +1,6 @@
 package materia.process.session;
 
-import cnckit.controller.RobotInterfaceChannels;
+import materia.cnc.controller.RobotInterfaceChannels;
 import materia.collision.CollisionPairRule;
 import materia.collision.CollisionPairStatus;
 import materia.collision.native.NativeCollisionWorld;

@@ -1,7 +1,7 @@
 rootPackage = "machinekit.process.foam"
 dependencies = [
-  "cnckit",
   "materia-cad",
+  "materia-cnc",
   "materia-motion",
   "materia-motion-robot",
   "materia-process-foam",
@@ -14,9 +14,9 @@ dependencies = [
   "materia-scene",
   "materia-sim",
   "materia-spatial",
-  "stockkit",
-  "toolpathkit",
-  "toolpathkit-motion",
+  "materia-stock",
+  "materia-toolpath",
+  "materia-toolpath-motion",
 ]
 
 [package]

@@ -41,7 +41,7 @@ spindle-drive-study.
   design baseline and commercial-reference validation), track-arm and overhead-arm (complete cells) are **machines**; robot-arm
   (the generic six-axis demo built from MachineKit parts) stays a **demo**.
 - pendant: a **product**, moves to `machines/`.
-- casting-shop and box-mold: shared casting tooling, move to a **library home** (`manufacturingkit`, or `machinekit.tooling` where
+- casting-shop and box-mold: shared casting tooling, move to a **library home** (`materia-fabrication`, or `machinekit.tooling` where
   they depend on MachineKit parts), not to `machines/`.
 
 ## Fixtures

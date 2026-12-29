@@ -2,13 +2,13 @@ package app;
 
 import app.GougeDepthEvidence.GougeMeasurement;
 import materia.project.CanonicalJson;
+import materia.toolpath.motion.CncProgramPlayer;
+import materia.toolpath.motion.MachiningStock;
 import std.json.JsonValue;
-import toolpathkit.motion.CncProgramPlayer;
-import toolpathkit.motion.MachiningStock;
 
 /** CAD-surface measurements and optional actual cutter histories for independent replay. */
-@:access(toolpathkit.motion.CncProgramPlayer)
-@:access(toolpathkit.motion.CncStockController)
+@:access(materia.toolpath.motion.CncProgramPlayer)
+@:access(materia.toolpath.motion.CncStockController)
 class StockCutEvidence {
   public static function physicalDepth(cnc:CncProgramPlayer, cut:MachiningStock):GougeMeasurement {
     final target = cnc.job.target;
@@ -45,7 +45,7 @@ class StockCutEvidence {
   public static function write(cnc:CncProgramPlayer,
       cut:MachiningStock,
       occurrence:String,
-      history:Array<stockkit.CutMove>,
+      history:Array<materia.stock.CutMove>,
       phases:Array<JsonValue>,
       path:String):Void {
     final job = cnc.job;

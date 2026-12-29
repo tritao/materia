@@ -1,5 +1,0 @@
-entry = "ToolpathKitTests"
-dependencies = ["toolpathkit"]
-
-[package]
-name = "toolpathkit-tests"

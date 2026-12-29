@@ -42,12 +42,12 @@ class PrinterKlipperTests {
     near(customJob.meltLag, 0.065, "job uses the material/setup response lag");
     near(customJob.pressureAdvance, 0.065, "default advance follows the selected response lag");
     final materialJob = CoreXyPrinterJobFixture.smallTab(customPrinter);
-    final materialController = cnckit.CncController(Printer,
+    final materialController = materia.cnc.CncController(Printer,
       null,
-      cnckit.PrinterSettings(material.filamentDiameter));
-    final materialRead = cnckit.CncCompiler.compileDetailed(materialJob.source, materialController);
-    final materialPart = camkit.additive.TestParts.smallTab();
-    final materialSlice = camkit.additive.Slicer.slice(materialPart, camkit.additive.SlicerSettings());
+      materia.cnc.PrinterSettings(material.filamentDiameter));
+    final materialRead = materia.cnc.CncCompiler.compileDetailed(materialJob.source, materialController);
+    final materialPart = materia.cam.additive.TestParts.smallTab();
+    final materialSlice = materia.cam.additive.Slicer.slice(materialPart, materia.cam.additive.SlicerSettings());
     materialPart.close();
     check(Math.abs(materialRead.program.depositedVolume() / materialSlice.program.depositedVolume() - 1) < 0.001,
       "Material-aware job G-code preserves the sliced volume");
@@ -276,8 +276,8 @@ class PrinterKlipperTests {
     }
     final gcode = std.fs.Files.readText(directory + "/" + CoreXyPrinterExportFixture.BRACKET).unwrap();
     final materialBracket = CoreXyPrinterExportFixture.bracketProgram(customJob);
-    final defaultBracket = cnckit.CncCompiler.compileDetailed(gcode, cnckit.CncController(Printer));
-    final customBracket = cnckit.CncCompiler.compileDetailed(materialBracket, materialController);
+    final defaultBracket = materia.cnc.CncCompiler.compileDetailed(gcode, materia.cnc.CncController(Printer));
+    final customBracket = materia.cnc.CncCompiler.compileDetailed(materialBracket, materialController);
     check(Math.abs(customBracket.program.depositedVolume() / defaultBracket.program.depositedVolume() - 1) < 0.001,
       "Bracket export uses the job material instead of a default filament");
     check(gcode.contains("M83") && gcode.contains("EXCLUDE_OBJECT_DEFINE") && gcode.contains("M109 S210"),

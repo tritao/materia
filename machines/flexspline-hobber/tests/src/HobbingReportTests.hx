@@ -1,9 +1,9 @@
-import gearkit.GearInspection;
+import materia.gear.GearInspection;
 import app.core.testing.UiQuery.PaintMark;
-import gearkit.GearMeasurement;
-import gearkit.GearSpec;
-import gearkit.GearTrace;
-import gearkit.Involute;
+import materia.gear.GearMeasurement;
+import materia.gear.GearSpec;
+import materia.gear.GearTrace;
+import materia.gear.Involute;
 import haxeon.ui.Canvas;
 import haxeon.ui.DisplayList;
 import haxeon.ui.FontCollection;
@@ -21,7 +21,7 @@ import hobber.ui.HobbingReportData;
 import materia.project.scene.RepositoryFiles;
 import std.text.StringBuilder;
 
-@:access(gearkit.GearMeasurement) @:access(haxeon.ui.core.RenderNode) class HobbingReportTests {
+@:access(materia.gear.GearMeasurement) @:access(haxeon.ui.core.RenderNode) class HobbingReportTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;

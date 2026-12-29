@@ -15,7 +15,7 @@ dependencies = [
   "materia-material",
   "materia-motion-robot",
   "materia-project",
-  "toolpathkit",
+  "materia-toolpath",
 ]
 
 [package]

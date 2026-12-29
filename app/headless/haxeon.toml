@@ -11,8 +11,8 @@ dependencies = [
   "materia-project-presentation",
   "materia-project-scene",
   "materia-scene",
-  "toolpathkit",
-  "toolpathkit-motion",
+  "materia-toolpath",
+  "materia-toolpath-motion",
 ]
 
 [package]

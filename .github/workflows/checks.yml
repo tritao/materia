@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'robotics/robot/tools/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematics/native/CMakeLists.txt', 'core/kinematics/native/src/**', 'core/kinematics/native/include/**', 'core/kinematics/native/tests/**', 'core/scene/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'robotics/sensor/**', 'robotics/vision/native/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stock/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'robotics/robot/tools/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematics/native/CMakeLists.txt', 'core/kinematics/native/src/**', 'core/kinematics/native/include/**', 'core/kinematics/native/tests/**', 'core/scene/**', 'sim/sim/CMakeLists.txt', 'sim/sim/sim_core/**', 'sim/sim/sim_mujoco/**', 'robotics/sensor/**', 'robotics/vision/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
       # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
@@ -178,9 +178,9 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/trajectorykit --parallel "$(nproc)"
           ctest --test-dir build/ci/trajectorykit --output-on-failure --parallel "$(nproc)"
-      - name: Build and test stockkit
+      - name: Build and test materia-stock
         run: |
-          cmake -S manufacturing/stockkit/native -B build/ci/stockkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          cmake -S manufacturing/stock/native -B build/ci/stockkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/stockkit --parallel "$(nproc)"
@@ -371,7 +371,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/vision/native/**') }}
+          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stock/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/robot/policy/**', 'robotics/robot/inference/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/vision/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-core-
       - name: Cache ccache (ASan+UBSan, motion)
@@ -437,10 +437,10 @@ jobs:
             -DBUILD_TESTING=ON
           cmake --build build/ci-asan/trajectorykit --parallel "$(nproc)"
           ctest --test-dir build/ci-asan/trajectorykit --output-on-failure --parallel "$(nproc)"
-      - name: Build and test stockkit (ASan+UBSan)
+      - name: Build and test materia-stock (ASan+UBSan)
         if: matrix.shard == 'core'
         run: |
-          cmake -S manufacturing/stockkit/native -B build/ci-asan/stockkit -G Ninja \
+          cmake -S manufacturing/stock/native -B build/ci-asan/stockkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -703,7 +703,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-tsan-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stockkit/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematics/native/CMakeLists.txt', 'core/kinematics/native/src/**', 'core/kinematics/native/include/**', 'core/kinematics/native/tests/**', 'core/scene/**') }}
+          key: ccache-${{ runner.os }}-tsan-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectory/native/**', 'manufacturing/stock/native/**', 'core/collision/native/CMakeLists.txt', 'core/collision/native/src/**', 'core/collision/native/include/**', 'core/collision/native/tests/**', 'robotics/robot/CMakeLists.txt', 'robotics/robot/runtime/**', 'robotics/motion/native/CMakeLists.txt', 'robotics/motion/native/src/**', 'robotics/motion/native/include/**', 'robotics/motion/native/tests/**', 'robotics/motion/native/tools/**', 'core/kinematics/native/CMakeLists.txt', 'core/kinematics/native/src/**', 'core/kinematics/native/include/**', 'core/kinematics/native/tests/**', 'core/scene/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-tsan-
       - name: Check out native submodules (TSan)
@@ -743,9 +743,9 @@ jobs:
             -DBUILD_TESTING=ON
           cmake --build build/ci-tsan/trajectorykit --parallel "$(nproc)"
           setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/trajectorykit --output-on-failure --parallel "$(nproc)"
-      - name: Build and test stockkit (TSan)
+      - name: Build and test materia-stock (TSan)
         run: |
-          cmake -S manufacturing/stockkit/native -B build/ci-tsan/stockkit -G Ninja \
+          cmake -S manufacturing/stock/native -B build/ci-tsan/stockkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -955,7 +955,7 @@ jobs:
             core/scene/haxeon.bindings-test.toml
             machines/flexspline-hobber/haxeon.toml
             machines/flexspline-hobber/haxeon.tools.toml
-            manufacturing/gearkit/studies/tooth-design/haxeon.toml
+            manufacturing/gear/studies/tooth-design/haxeon.toml
             manufacturing/machinekit/tests/bench-mill/haxeon.checks.toml
             manufacturing/machinekit/examples/cable-harness/haxeon.toml
             manufacturing/machinekit/examples/dh-gripper/haxeon.checks.toml

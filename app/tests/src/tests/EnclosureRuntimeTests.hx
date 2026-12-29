@@ -39,7 +39,7 @@ class EnclosureRuntimeTests {
   static function run(events:haxeon.platform.event.EventPump):Void {
     println("Building fitted guarded hobber");
     _ = std.io.Stdio.stdout().flush();
-    final machine = FlexsplineHobber(gearkit.GearSpec(1, 40, 4, gearkit.Involute(20 * Math.PI / 180)), 4);
+    final machine = FlexsplineHobber(materia.gear.GearSpec(1, 40, 4, materia.gear.Involute(20 * Math.PI / 180)), 4);
     final fitted = HobberCell.build(machine);
     final data = HobberScenePresentation.build(fitted.assembly, machine, fitted.shell.layout.stroke);
     final artifact = SceneArtifact.decode(SceneArtifact.encode(data));

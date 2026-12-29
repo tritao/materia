@@ -1,9 +1,9 @@
 import SheetRouterAtc.RouterTool;
 import SheetRouterAtcSimulation.RouterAtcRunResult;
-import cnckit.CncController;
 import machinekit.testing.GantryClearanceChecks;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.modeling.AssemblyState;
+import materia.cnc.CncController;
 
 /** Native cover/setter sweeps; rack transfer checks are added with the ATC policy. */
 class SheetRouterAtcChecks {
@@ -240,12 +240,12 @@ class SheetRouterAtcChecks {
             'Y$bed measured H$number applied in SI before acknowledgement');
           check(Math.abs(controller.toolForH(number).diameter * 1000 - atc.tool(number).diameterMm) < 1e-8,
             "tool diameter applied without inventing flute reach");
-          final compiled = cnckit.CncCompiler.compileDetailed('G21 G90\nT$number M6\nG43 H$number\nG0 Z10\nM2\n',
+          final compiled = materia.cnc.CncCompiler.compileDetailed('G21 G90\nT$number M6\nG43 H$number\nG0 Z10\nM2\n',
             controller);
           check(compiled.diagnostics.length == 0, "next CNC segment compiles without diagnostics");
           var applied = false;
           for (op in compiled.program.ops) {
-            if (op is toolpathkit.path.ToolpathOp.ToolLengthOffset(h, length, _)) {
+            if (op is materia.toolpath.path.ToolpathOp.ToolLengthOffset(h, length, _)) {
               if (h == number && Math.abs(length - expected / 1000) < 1e-9) applied = true;
             }
           }

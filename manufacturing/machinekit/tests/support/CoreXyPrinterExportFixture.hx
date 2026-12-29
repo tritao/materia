@@ -1,13 +1,13 @@
 package machinekit.testing;
 
-import camkit.additive.Slicer;
-import camkit.additive.SlicerSettings;
-import cnckit.CncController;
-import cnckit.printer.PrinterFlavour;
-import cnckit.printer.PrinterWriter;
 import machinekit.motion.NemaStepper;
 import machinekit.printing.KlipperConfig;
 import machinekit.testing.CoreXyPrinterKlipperFixture.PrinterAxisLimit;
+import materia.cam.additive.Slicer;
+import materia.cam.additive.SlicerSettings;
+import materia.cnc.CncController;
+import materia.cnc.printer.PrinterFlavour;
+import materia.cnc.printer.PrinterWriter;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 
 /** Axis and inscribed Cartesian motion limits for exporting a CoreXY printer configuration. */
@@ -36,7 +36,7 @@ class CoreXyPrinterExportFixture {
     part.close();
     final diameter = job?.filamentDiameter ?? machinekit.printing.PrintMaterialSpec.assumedPla175().filamentDiameter;
     return PrinterWriter.write(sliced.program,
-      CncController(Printer, null, cnckit.PrinterSettings(diameter)),
+      CncController(Printer, null, materia.cnc.PrinterSettings(diameter)),
       Klipper);
   }
 

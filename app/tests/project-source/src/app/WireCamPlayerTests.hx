@@ -10,6 +10,8 @@ import machinekit.process.foam.WireCuttingStock.WireStock;
 import machinekit.testing.FoamCutterJobsFixture;
 import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.robot.world.RobotWorld;
+import materia.stock.StockAxis;
+import materia.stock.StockComparison;
 import std.Int64;
 import std.fs.Files;
 import std.json.Json;
@@ -18,8 +20,6 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 import std.process.Environment;
 import std.time.Clock;
-import stockkit.StockAxis;
-import stockkit.StockComparison;
 
 private typedef DeviationMapRecord = {
   var axis:String;

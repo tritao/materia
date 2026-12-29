@@ -1,6 +1,5 @@
 rootPackage = "machinekit.hobbing"
 dependencies = [
-  "gearkit",
   "machinekit",
   "machinekit-catalog",
   "machinekit-component",
@@ -8,6 +7,7 @@ dependencies = [
   "machinekit-standard",
   "machinekit-transmission",
   "materia-cad",
+  "materia-gear",
   "materia-project",
   "materia-spatial",
 ]

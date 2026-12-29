@@ -1,11 +1,11 @@
 package hobber.session;
 
-import camkit.HobbingJob;
-import camkit.HobbingSettings;
-import gearkit.ConjugateRack;
-import gearkit.GearSpec;
-import gearkit.HobDesign;
-import gearkit.Involute;
+import materia.cam.HobbingJob;
+import materia.cam.HobbingSettings;
+import materia.gear.ConjugateRack;
+import materia.gear.GearSpec;
+import materia.gear.HobDesign;
+import materia.gear.Involute;
 import machinekit.process.guard.EnclosureGuardPlayer;
 import machinekit.process.guard.GuardedProcess;
 import machinekit.process.guard.GuardedProcess.GuardedProcessState;
@@ -25,14 +25,14 @@ import materia.robot.simulation.SimulationStepObserver;
 import materia.spatial.LengthUnit;
 import std.Int64;
 import std.Observable;
-import stockkit.hobbing.HobbingAxes;
-import toolpathkit.motion.GearBinding;
-import toolpathkit.motion.MachineBinding;
-import toolpathkit.motion.SpindleDriveBinding;
-import toolpathkit.motion.ToolpathChannels;
-import toolpathkit.motion.ToolpathLowering;
-import toolpathkit.motion.ToolpathMotionBinding;
-import toolpathkit.motion.CutterGeometry;
+import materia.stock.hobbing.HobbingAxes;
+import materia.toolpath.motion.GearBinding;
+import materia.toolpath.motion.MachineBinding;
+import materia.toolpath.motion.SpindleDriveBinding;
+import materia.toolpath.motion.ToolpathChannels;
+import materia.toolpath.motion.ToolpathLowering;
+import materia.toolpath.motion.ToolpathMotionBinding;
+import materia.toolpath.motion.CutterGeometry;
 
 /** HB8 program executed through the ordinary plan runtime; cuts only measured after-step state. */
 class HobbingProgramPlayer implements SessionMember implements SessionWallClock implements SessionPhysicsPresentation implements SimulationStepObserver implements Observable implements GuardedProcess {
@@ -178,22 +178,22 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     final lowered = ToolpathLowering(binding).lower([for (op in job.program.ops) switch op {
       case PositionJoint(id, position, span):
         final at = config.axes.indexOf(id);
-        toolpathkit.path.ToolpathOp.PositionJoint(id, position - (at < 0 ? 0 : offsets[at]), span);
+        materia.toolpath.path.ToolpathOp.PositionJoint(id, position - (at < 0 ? 0 : offsets[at]), span);
       case _:
         op;
     }]);
     if (lowered.program == null) throw "Empty hobbing program";
     program = lowered.program;
     final hc = config.handling;
-    final handlingSpan = toolpathkit.path.Provenance.cam(0, "loading clearance");
+    final handlingSpan = materia.toolpath.path.Provenance.cam(0, "loading clearance");
     withdrawal = hc == null ? null : ToolpathLowering(binding).lower([
-      toolpathkit.path.ToolpathOp.SetSetup("hobber-axes", handlingSpan),
-      toolpathkit.path.ToolpathOp.PositionJoint(config.axes[0],
+      materia.toolpath.path.ToolpathOp.SetSetup("hobber-axes", handlingSpan),
+      materia.toolpath.path.ToolpathOp.PositionJoint(config.axes[0],
         LengthUnit.mmToMetres(hc.retractX) - offsets[0],
         handlingSpan),
-      toolpathkit.path.ToolpathOp.PositionJoint(config.axes[2], -offsets[2], handlingSpan),
-      toolpathkit.path.ToolpathOp.PositionJoint(config.axes[1], -offsets[1], handlingSpan),
-      toolpathkit.path.ToolpathOp.End(handlingSpan)
+      materia.toolpath.path.ToolpathOp.PositionJoint(config.axes[2], -offsets[2], handlingSpan),
+      materia.toolpath.path.ToolpathOp.PositionJoint(config.axes[1], -offsets[1], handlingSpan),
+      materia.toolpath.path.ToolpathOp.End(handlingSpan)
     ]).program;
     if (hc != null) {
       final sleeveId = hc.sleeve;
