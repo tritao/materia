@@ -187,7 +187,7 @@ internal class AecWebExports {
    * and optional pure-data CNC router G-code (`cnc/*.nc` + `cnc/cnc-summary.csv`) when `cncDialect` is set.
    */
   public static function exportMillwork(presetId:String, source:Null<String>,
-      cncDialect:Null<String> = null):JsonValue {
+      cncDialect:Null<String> = null, cncBores:Bool = false):JsonValue {
     final rawDialect = cncDialect?.trim() ?? "";
     final resolvedDialect = if (rawDialect != "") {
       switch BuildingMillwork.validateCncDialect(rawDialect) {
@@ -211,14 +211,22 @@ internal class AecWebExports {
       case Err(e): return errorJson(e);
     };
     final report = BuildingMillwork.analyze(plan);
+    final exported = BuildingMillwork.exportFiles(report, resolvedDialect, null, cncBores);
     final filesJson:Array<JsonValue> = [
-      for (f in BuildingMillwork.exportFiles(report, resolvedDialect)) Object(JsonObject.of([
+      for (f in exported) Object(JsonObject.of([
         JsonField("name", Text(f.name)),
         JsonField("mimeType", Text(f.mimeType)),
         JsonField("encoding", Text("utf-8")),
         JsonField("content", Text(f.content))
       ]))
     ];
+    final sheetCount = if (resolvedDialect != "") {
+      var dxfCount = 0;
+      for (f in exported) if (f.name.endsWith(".dxf")) dxfCount++;
+      dxfCount;
+    } else {
+      report.sheetCount();
+    };
 
     final fields = [
       JsonField("buildingId", Text(plan.building.id)),
@@ -226,7 +234,7 @@ internal class AecWebExports {
       JsonField("hasMillwork", Bool(report.hasMillwork())),
       JsonField("unitCount", Integer(report.units.length)),
       JsonField("panelCount", Integer(report.panelCount())),
-      JsonField("sheetCount", Integer(report.sheetCount())),
+      JsonField("sheetCount", Integer(sheetCount)),
       JsonField("utilizationPercent", Number(round1(report.utilizationPercent()))),
       JsonField("totalEdgeBandingM", Number(round2(report.hardware.totalEdgeBandingM))),
       JsonField("mepErrors", Integer(report.mepErrorCount())),
@@ -235,7 +243,10 @@ internal class AecWebExports {
       JsonField("audit", millworkAuditToJson(report)),
       JsonField("files", List(filesJson))
     ];
-    if (resolvedDialect != "") fields.push(JsonField("cncDialect", Text(resolvedDialect)));
+    if (resolvedDialect != "") {
+      fields.push(JsonField("cncDialect", Text(resolvedDialect)));
+      fields.push(JsonField("cncBores", Bool(cncBores)));
+    }
     return okJson(fields);
   }
 
@@ -246,7 +257,7 @@ internal class AecWebExports {
    * and per-sheet `millwork/cnc/*.nc` CNC G-code programs alongside the standard handover files.
    */
   public static function exportBundle(presetId:String, source:Null<String>,
-      cncDialect:Null<String> = null):JsonValue {
+      cncDialect:Null<String> = null, cncBores:Bool = false):JsonValue {
     final rawDialect = cncDialect?.trim() ?? "";
     final resolvedDialect = if (rawDialect != "") {
       switch BuildingMillwork.validateCncDialect(rawDialect) {
@@ -273,6 +284,7 @@ internal class AecWebExports {
       case Err(e): return errorJson(e);
     };
     final handover = switch BuildingHandover.assemble(plan, HandoverOptions(cncDialect: resolvedDialect,
+      cncBores: resolvedDialect != "" && cncBores,
       includePdf: true, includePerSheetPdf: false, includeSvg: false, includeDxf: true, includeIfc: true,
       includeMillwork: true, includeBudgetCsv: true, includeVerify: true, strictSheets: false)) {
         case Ok(h): h;

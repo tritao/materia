@@ -53,6 +53,8 @@ struct HandoverOptions {
   public final catalog:Null<SupplyCatalog> = null;
   /** Optional CNC router post dialect (`"grbl"`, `"linuxcnc"`, or `"fanuc"`). */
   public final cncDialect:String = "";
+  /** When true (with `cncDialect`), emit full multi-tool shop-floor CNC (`T2` 5 mm drills + `T3` 35 mm hinge cups). */
+  public final cncBores:Bool = false;
   /** Include combined multi-page PDF/A-2b `drawings.pdf`. */
   public final includePdf:Bool = true;
   /** Include individual per-sheet PDF/A-2b files under `sheets/<stem>.pdf`. */
@@ -250,7 +252,7 @@ class BuildingHandover {
         "Materials, waste and labour budget by category"));
     }
     if (opts.includeMillwork && millwork.hasMillwork()) {
-      for (mf in BuildingMillwork.exportFiles(millwork, resolvedDialect)) {
+      for (mf in BuildingMillwork.exportFiles(millwork, resolvedDialect, null, opts.cncBores)) {
         if (!opts.includeDxf && mf.name.endsWith(".dxf")) continue;
         final fullPath = 'millwork/${mf.name}';
         files.push(HandoverFile.ofText(fullPath, mf.content, mf.mimeType, describeMillworkFile(mf.name)));

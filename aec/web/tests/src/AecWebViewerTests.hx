@@ -446,22 +446,40 @@ class AecWebViewerTests {
     Expect.that(mwFiles.exists(f -> getString(asObject(f), "name") == "mep-audit.csv"));
     Expect.that(mwFiles.exists(f -> getString(asObject(f), "name").endsWith(".dxf")));
 
-    // 3b. Optional CNC G-code dialect appends cnc/cnc-summary.csv (with cutout_count) and per-sheet .nc programs.
+    // 3b. Optional CNC G-code dialect appends cnc/cnc-summary.csv (zero kerf warnings) and per-sheet .nc programs.
     final mwGrbl =
       asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2","cncDialect":"grbl"}'));
     Expect.that(getBool(mwGrbl, "ok"), 'exportMillwork grbl failed: ${mwGrbl.string("error") ?? ""}');
     Expect.equal(getString(mwGrbl, "cncDialect"), "grbl");
+    Expect.that(!getBool(mwGrbl, "cncBores"));
     final mwGrblFiles = asList(mwGrbl.field("files") ?? Null);
-    Expect.equal(mwGrblFiles.length, mwFiles.length + 1 + getInt(mwGrbl, "sheetCount"));
+    final grblSheetCount = getInt(mwGrbl, "sheetCount");
+    Expect.equal(mwGrblFiles.length, 3 + grblSheetCount + 1 + grblSheetCount);
     final cncSummary = mwGrblFiles.find(f -> getString(asObject(f), "name") == "cnc/cnc-summary.csv");
     Expect.that(cncSummary != null, "Expected cnc/cnc-summary.csv in GRBL millwork export");
     final cncSummaryText = getString(asObject(cncSummary ?? Null), "content");
     Expect.that(cncSummaryText.startsWith("sheet_index,filename,material,thickness_mm,dialect,panel_count,cutout_count,dado_count,drill_count,"
       + "hinge_bore_count,pass_count,"));
     Expect.that(cncSummaryText.contains(",grbl,"));
+    Expect.that(!cncSummaryText.contains("kerf"), "Expected CNC-safe kerf with zero kerf warnings");
     final firstNc = mwGrblFiles.find(f -> getString(asObject(f), "name").endsWith(".nc"));
     Expect.that(firstNc != null, "Expected at least one .nc G-code file");
     Expect.that(getString(asObject(firstNc ?? Null), "content").contains("G21 G90 G17 G61"));
+
+    // 3c. cncBores=true emits multi-tool T2 (5 mm System-32) and T3 (35 mm hinge cup) G-code.
+    final mwShop =
+      asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2","cncDialect":"linuxcnc","cncBores":true}'));
+    Expect.that(getBool(mwShop, "ok"), 'exportMillwork cncBores failed: ${mwShop.string("error") ?? ""}');
+    Expect.that(getBool(mwShop, "cncBores"));
+    final mwShopFiles = asList(mwShop.field("files") ?? Null);
+    Expect.that(mwShopFiles.exists(f -> {
+      final o = asObject(f);
+      return getString(o, "name").endsWith(".nc") && getString(o, "content").contains("T2 M6");
+    }), "Expected T2 5 mm drill tool change when cncBores=true");
+    Expect.that(mwShopFiles.exists(f -> {
+      final o = asObject(f);
+      return getString(o, "name").endsWith(".nc") && getString(o, "content").contains("T3 M6");
+    }), "Expected T3 35 mm hinge tool change when cncBores=true");
 
     final mwBadDialect =
       asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2","cncDialect":"bogus"}'));

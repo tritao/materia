@@ -22,6 +22,8 @@ export const state = {
   ifcSceneLabel: null,
   /** Optional CNC G-code post dialect selected in the Millwork tab ("" | "grbl" | "linuxcnc" | "fanuc"). */
   cncDialect: "",
+  /** Include multi-tool 5 mm System-32 shelf-pin drills and 35 mm hinge-cup bores in exported G-code. */
+  cncBores: false,
 };
 
 /** Engine request identifying the evaluated document. */

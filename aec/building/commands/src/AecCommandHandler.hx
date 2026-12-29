@@ -362,8 +362,9 @@ class AecCommandHandler implements AecCommandService {
     final outDir = HxonInput.absolutePath(request.output_dir);
     try ensureDir(outDir);
 
+    final cncBores = request.cnc_bores == true;
     final written:Array<String> = [];
-    for (entry in BuildingMillwork.exportFiles(report, cncDialect)) {
+    for (entry in BuildingMillwork.exportFiles(report, cncDialect, null, cncBores)) {
       final dest = Path.of(outDir).join(entry.name).toString();
       try ensureParentDir(dest);
       try Files.writeAtomicText(dest, entry.content)
@@ -409,7 +410,8 @@ class AecCommandHandler implements AecCommandService {
       }
     }
 
-    final pkg = try BuildingPackage.build(plan, "", catalog, includeSvg, includeDxf, includeIfc, cncDialect)
+    final cncBores = request.cnc_bores == true;
+    final pkg = try BuildingPackage.build(plan, "", catalog, includeSvg, includeDxf, includeIfc, cncDialect, cncBores)
       .mapErr(msg -> CommandError("package_failed", msg));
     final outDir = HxonInput.absolutePath(request.output_dir);
     final written = try BuildingPackage.savePackage(pkg, outDir, includePdf)

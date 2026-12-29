@@ -317,6 +317,7 @@ function downloadBundle() {
   const res = state.engine.exportBundle({
     ...currentDocument(),
     cncDialect: state.cncDialect || null,
+    cncBores: Boolean(state.cncDialect && state.cncBores),
   });
   const dt = performance.now() - t0;
   if (!res || !res.ok) {

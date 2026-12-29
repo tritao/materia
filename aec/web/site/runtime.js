@@ -36,10 +36,18 @@ export async function loadAecEngine(source) {
     exportIfc: ({ presetId, source } = {}) => send({ op: "exportIfc", presetId, source }),
     inspectIfc: ({ source, fileName = null, strictWarnings = false } = {}) =>
       send({ op: "inspectIfc", source, fileName, strictWarnings }),
-    exportMillwork: ({ presetId, source, cncDialect = null } = {}) =>
-      send(cncDialect ? { op: "exportMillwork", presetId, source, cncDialect } : { op: "exportMillwork", presetId, source }),
-    exportBundle: ({ presetId, source, cncDialect = null } = {}) =>
-      send(cncDialect ? { op: "exportBundle", presetId, source, cncDialect } : { op: "exportBundle", presetId, source }),
+    exportMillwork: ({ presetId, source, cncDialect = null, cncBores = false } = {}) =>
+      send(
+        cncDialect
+          ? { op: "exportMillwork", presetId, source, cncDialect, cncBores: Boolean(cncBores) }
+          : { op: "exportMillwork", presetId, source }
+      ),
+    exportBundle: ({ presetId, source, cncDialect = null, cncBores = false } = {}) =>
+      send(
+        cncDialect
+          ? { op: "exportBundle", presetId, source, cncDialect, cncBores: Boolean(cncBores) }
+          : { op: "exportBundle", presetId, source }
+      ),
     verify: ({ presetId, source, maxCost = null, maxMass = null, strictWarnings = false } = {}) =>
       send({ op: "verify", presetId, source, maxCost, maxMass, strictWarnings }),
   };

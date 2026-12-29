@@ -15,6 +15,7 @@ import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.NestedSheet;
 import materia.cabinetry.PanelNesting.PlacedPanel;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
+import materia.cabinetry.PanelTargetMesh;
 import materia.cnc.CncPost.CncPostDialect;
 import materia.drawing.dxf.DxfReader;
 import materia.toolpath.geometry.PathGeometry;
@@ -369,7 +370,7 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
     ])).unwrap();
   final nesting = PanelNesting.nest(worktop.panels, SheetBoardSpec(lengthMm: 2800.0, widthMm: 2070.0,
     thicknessMm: 28.0, kerfMm: 8.0, trimMarginMm: 10.0, grainLocked: true)).unwrap();
-  final mesh = PanelCnc.targetPanelMesh(nesting.sheets[0]);
+  final mesh = PanelTargetMesh.build(nesting.sheets[0]);
   Expect.that(mesh.positions.length > 0 && mesh.indices.length > 0);
   Expect.equal(mesh.indices.length % 3, 0);
 
@@ -553,7 +554,7 @@ function signedMeshVolumeMm3(positions:Array<Float>, indices:Array<Int>):Float {
 
   // Target mesh volume for shopFloor profile must equal panel - dado - 24-gon hinge cup - 24-gon shelf pin.
   final profile = RouterProfile.shopFloor("linuxcnc");
-  final mesh = PanelCnc.targetPanelMesh(sheet, profile);
+  final mesh = PanelTargetMesh.build(sheet, profile);
   final volMm3 = signedMeshVolumeMm3(mesh.positions, mesh.indices);
   final grossMm3 = 700.0 * 500.0 * 18.0;
   final dadoMm3 = 700.0 * 8.0 * 8.0;

@@ -231,6 +231,21 @@ body {
   outline: none;
 }
 
+.mw-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.mw-check input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .btn {
   appearance: none;
   background: var(--panel-alt);

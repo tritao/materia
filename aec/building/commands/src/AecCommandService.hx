@@ -200,6 +200,8 @@ import std.rpc.ServiceDispatch;
   public final formats:Null<Array<String>> = null;
   /** Optional CNC G-code post dialect (`"grbl"`, `"linuxcnc"`, or `"fanuc"`). When set, also emits `millwork/cnc/*.nc` and `millwork/cnc/cnc-summary.csv`. */
   @:pattern("^(grbl|linuxcnc|fanuc|GRBL|LINUXCNC|FANUC)$") public final cnc_dialect:Null<String> = null;
+  /** When true (with `cnc_dialect`), emit full multi-tool shop-floor boring (`T2` 5 mm shelf pins + `T3` 35 mm hinge cups). */
+  public final cnc_bores:Null<Bool> = null;
 }
 
 /** Parameters for `aec.export_ifc`. Provide either `path` or `source`, and optionally `output_path`. */
@@ -284,6 +286,8 @@ import std.rpc.ServiceDispatch;
   @:minLength(1) public final output_dir:String;
   /** Optional CNC G-code post dialect (`"grbl"`, `"linuxcnc"`, or `"fanuc"`). When set, also emits `cnc/*.nc` and `cnc/cnc-summary.csv`. */
   @:pattern("^(grbl|linuxcnc|fanuc|GRBL|LINUXCNC|FANUC)$") public final cnc_dialect:Null<String> = null;
+  /** When true (with `cnc_dialect`), emit full multi-tool shop-floor boring (`T2` 5 mm shelf pins + `T3` 35 mm hinge cups). */
+  public final cnc_bores:Null<Bool> = null;
 }
 
 /** Structured result returned by `aec.export_millwork`. */

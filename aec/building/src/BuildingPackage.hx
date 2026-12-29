@@ -52,9 +52,10 @@ class BuildingPackage {
    * and millwork (plus optional CNC G-code when `cncDialect` is set) in memory from `plan`.
    */
   public static function build(plan:Plan, revision:String = "", ?catalog:SupplyCatalog, includeSvg:Bool = true,
-      includeDxf:Bool = true, includeIfc:Bool = true, cncDialect:String = ""):Result<BuildingPackageResult, String> {
+      includeDxf:Bool = true, includeIfc:Bool = true, cncDialect:String = "",
+      cncBores:Bool = false):Result<BuildingPackageResult, String> {
     final handover = try BuildingHandover.assemble(plan, HandoverOptions(revision:, catalog:,
-      cncDialect:, includePdf: false, includePerSheetPdf: false, includeSvg:,
+      cncDialect:, cncBores:, includePdf: false, includePerSheetPdf: false, includeSvg:,
       includeDxf:, includeIfc:, includeMillwork: true, includeBudgetCsv: false,
       includeVerify: false, strictSheets: true));
 
@@ -116,10 +117,11 @@ class BuildingPackage {
       used:Map<String, Bool>):String
     return BuildingHandover.uniqueSheetFileName(number, title, fallbackId, used);
 
-  public static function write(house:String, directory:String, cncDialect:String = ""):Result<String, String> {
+  public static function write(house:String, directory:String, cncDialect:String = "",
+      cncBores:Bool = false):Result<String, String> {
     final plan = try BuildingCli.loadHouse(house);
     final revision = BuildingHandover.computeRevision(plan.binding.document.source);
-    final pkg = try build(plan, revision, null, true, true, true, cncDialect);
+    final pkg = try build(plan, revision, null, true, true, true, cncDialect, cncBores);
     final written = try savePackage(pkg, directory);
     return Ok('$revision: ${pkg.sheets.length} sheets and ${written.length} files in $directory');
   }

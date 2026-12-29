@@ -257,7 +257,10 @@ class BuildingMillwork {
    */
   public static function sheetDxfs(report:BuildingMillworkReport):Array<MillworkSheetDxf> {
     final nesting = report.nesting;
-    if (nesting == null) return [];
+    return nesting == null ? [] : sheetDxfsForNesting(nesting);
+  }
+
+  static function sheetDxfsForNesting(nesting:NestingResult):Array<MillworkSheetDxf> {
     final out:Array<MillworkSheetDxf> = [];
     for (sheet in nesting.sheets) {
       final idx = sheet.sheetIndex < 10 ? '0${sheet.sheetIndex}' : '${sheet.sheetIndex}';
@@ -287,10 +290,43 @@ class BuildingMillwork {
     return PanelCnc.parseDialect(raw).map(PanelCnc.dialectName);
   }
 
-  /** Generate pure-data CNC router toolpath programs and G-code for every nested sheet in `report`. */
+  /**
+   * Return a CNC-safe `NestingResult` for `report` whose kerf clears `profile.toolDiameterMm`
+   * (`kerfMm >= PanelCnc.recommendedKerfMm(profile)`), re-nesting with `SheetBoardSpec.euroCnc`
+   * when `report.nesting` used a narrower panel-saw kerf.
+   */
+  public static function cncNesting(report:BuildingMillworkReport, ?profile:RouterProfile):Null<NestingResult> {
+    final existing = report.nesting;
+    if (existing == null || existing.sheets.length == 0) return existing;
+    final cfg = profile ?? RouterProfile();
+    final minKerf = PanelCnc.recommendedKerfMm(cfg);
+    var kerfOk = true;
+    for (sheet in existing.sheets) {
+      if (sheet.kerfMm + 1e-6 < minKerf) {
+        kerfOk = false;
+        break;
+      }
+    }
+    if (kerfOk) return existing;
+    final nestablePanels:Array<PanelPiece> = [];
+    for (unit in report.units) {
+      if (unit.kind == Countertop) continue;
+      for (panel in unit.panels) nestablePanels.push(panel);
+    }
+    if (nestablePanels.length == 0) return existing;
+    final first = existing.sheets[0];
+    final cncBoard = SheetBoardSpec(first.boardLengthMm, first.boardWidthMm, first.thicknessMm, minKerf,
+      Math.max(first.trimMarginMm, cfg.toolDiameterMm * 0.5 + 2.0), false);
+    return switch PanelNesting.nest(nestablePanels, cncBoard) {
+      case Ok(res): res;
+      case Err(_): existing;
+    };
+  }
+
+  /** Generate pure-data CNC router toolpath programs and G-code for every CNC-nested sheet in `report`. */
   public static function sheetCncPrograms(report:BuildingMillworkReport,
       ?profile:RouterProfile):Array<SheetCncProgram> {
-    final nesting = report.nesting;
+    final nesting = cncNesting(report, profile);
     if (nesting == null) return [];
     return PanelCnc.generateAll(nesting, profile);
   }
@@ -316,27 +352,43 @@ class BuildingMillwork {
    * `mep-audit.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or client-side download.
    *
    * When `cncDialect` is non-empty (`"grbl"`, `"linuxcnc"`, or `"fanuc"`) or `routerProfile` is supplied,
-   * also appends `cnc/cnc-summary.csv` and per-sheet `cnc/<filename>` G-code programs.
+   * uses CNC-safe router kerf spacing so DXFs and `cnc/<filename>` G-code share identical placements, and
+   * appends `cnc/cnc-summary.csv` plus per-sheet `cnc/*.nc` programs (enabling System-32 5 mm drills and
+   * 35 mm hinge cups when `cncBores` is true).
    */
   public static function exportFiles(report:BuildingMillworkReport, cncDialect:String = "",
-      ?routerProfile:RouterProfile):Array<MillworkExportFile> {
+      ?routerProfile:RouterProfile, cncBores:Bool = false):Array<MillworkExportFile> {
     if (!report.hasMillwork()) return [];
     final files:Array<MillworkExportFile> = [
       MillworkExportFile("cut-list.csv", "text/csv", cutListCsv(report)),
       MillworkExportFile("hardware-bom.csv", "text/csv", hardwareBomCsv(report)),
       MillworkExportFile("mep-audit.csv", "text/csv", mepAuditCsv(report))
     ];
-    for (sheet in sheetDxfs(report)) {
-      files.push(MillworkExportFile(sheet.name.removePrefix("millwork/"), "application/dxf", sheet.dxf));
-    }
     final cleanDialect = cncDialect.trim();
-    if (cleanDialect != "" || routerProfile != null) {
-      final effectiveProfile = if (routerProfile != null) {
-        cleanDialect != "" ? routerProfile with {dialect: cleanDialect} : routerProfile;
-      } else {
-        RouterProfile(dialect: cleanDialect);
-      };
-      final programs = sheetCncPrograms(report, effectiveProfile);
+    final hasCnc = cleanDialect != "" || routerProfile != null;
+    if (!hasCnc) {
+      for (sheet in sheetDxfs(report)) {
+        files.push(MillworkExportFile(sheet.name.removePrefix("millwork/"), "application/dxf", sheet.dxf));
+      }
+      return files;
+    }
+
+    final effectiveProfile = if (routerProfile != null) {
+      var p = cleanDialect != "" ? routerProfile with {dialect: cleanDialect} : routerProfile;
+      if (cncBores) p = p with {includeDrilling: true, includeHingeBores: true, includeDados: true};
+      p;
+    } else if (cncBores) {
+      RouterProfile.shopFloor(cleanDialect);
+    } else {
+      RouterProfile(dialect: cleanDialect);
+    };
+
+    final nesting = cncNesting(report, effectiveProfile);
+    if (nesting != null) {
+      for (sheet in sheetDxfsForNesting(nesting)) {
+        files.push(MillworkExportFile(sheet.name.removePrefix("millwork/"), "application/dxf", sheet.dxf));
+      }
+      final programs = PanelCnc.generateAll(nesting, effectiveProfile);
       if (programs.length > 0) {
         files.push(MillworkExportFile("cnc/cnc-summary.csv", "text/csv", cncSummaryCsv(programs)));
         for (prog in programs) {

@@ -363,25 +363,34 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.equal(BuildingMillwork.validateCncDialect("Fanuc").unwrap(), "fanuc");
   Expect.that(BuildingMillwork.validateCncDialect("bad_dialect").isErr());
 
-  // GRBL export appends cnc/cnc-summary.csv + one cnc/sheet-*.nc per nested sheet.
+  // GRBL export uses CNC-safe kerf (no kerf overlap warnings) and appends cnc/cnc-summary.csv + cnc/sheet-*.nc.
   final grblFiles = BuildingMillwork.exportFiles(report, "grbl");
-  Expect.equal(grblFiles.length, baseFiles.length + 1 + sheets);
+  final grblDxfs = [for (f in grblFiles) if (f.name.endsWith(".dxf")) f];
+  final grblNcFiles = [for (f in grblFiles) if (f.name.startsWith("cnc/") && f.name.endsWith(".nc")) f];
+  Expect.equal(grblNcFiles.length, grblDxfs.length);
+  Expect.equal(grblFiles.length, 3 + grblDxfs.length + 1 + grblNcFiles.length);
   final summaryFile = grblFiles.find(f -> f.name == "cnc/cnc-summary.csv")
     ?? throw Exception("Missing cnc/cnc-summary.csv");
   Expect.that(summaryFile.content
     .startsWith("sheet_index,filename,material,thickness_mm,dialect,panel_count,cutout_count,dado_count,drill_count,"
     + "hinge_bore_count,pass_count,"));
   Expect.that(summaryFile.content.contains(",grbl,"));
+  Expect.that(!summaryFile.content.contains("kerf"), "CNC export must use CNC-safe kerf with zero kerf warnings");
   final summaryLines = summaryFile.content.trim().split("\n");
-  Expect.equal(summaryLines.length, 1 + sheets);
+  Expect.equal(summaryLines.length, 1 + grblNcFiles.length);
   Expect.equal(summaryLines[1].split(",").length, 15);
-  final grblNcFiles = [for (f in grblFiles) if (f.name.startsWith("cnc/") && f.name.endsWith(".nc")) f];
-  Expect.equal(grblNcFiles.length, sheets);
   for (nc in grblNcFiles) {
     Expect.that(nc.content.contains("G21 G90 G17 G61"));
     Expect.that(nc.content.contains("M0 (load tool T1)"));
     Expect.that(!nc.content.contains("T1 M6"));
   }
+
+  // cncBores=true enables multi-tool shop-floor T2 (5 mm shelf pins) + T3 (35 mm hinge cups) + T1 dados.
+  final shopFiles = BuildingMillwork.exportFiles(report, "linuxcnc", null, true);
+  final shopNcFiles = [for (f in shopFiles) if (f.name.startsWith("cnc/") && f.name.endsWith(".nc")) f];
+  Expect.that(shopNcFiles.exists(f -> f.content.contains("T2 M6")), "Expected T2 5 mm drill tool change with cncBores");
+  Expect.that(shopNcFiles.exists(f -> f.content.contains("T3 M6")),
+    "Expected T3 35 mm hinge tool change with cncBores");
 
   // Shop-floor CNC profile enables T2 shelf-pin drills, T3 35 mm hinge cups, and T1 back dados.
   final shopPrograms = BuildingMillwork.sheetCncPrograms(report,

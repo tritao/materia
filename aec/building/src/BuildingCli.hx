@@ -395,9 +395,14 @@ class BuildingCli {
     return Ok();
   }
 
-  static function parseCncArgs(args:Array<String>):Result<{positional:Array<String>, cncDialect:String}, String> {
+  static function parseCncArgs(args:Array<String>):Result<{
+    positional:Array<String>,
+    cncDialect:String,
+    cncBores:Bool
+  }, String> {
     final positional:Array<String> = [];
     var cncDialect = "";
+    var cncBores = false;
     var i = 1;
     while (i < args.length) {
       final arg = args[i];
@@ -413,19 +418,24 @@ class BuildingCli {
       } else if (arg.startsWith("--cnc=")) {
         cncDialect = try BuildingMillwork.validateCncDialect(arg.removePrefix("--cnc="));
         i++;
+      } else if (arg == "--cnc-bores") {
+        cncBores = true;
+        i++;
       } else {
         positional.push(arg);
         i++;
       }
     }
-    return Ok({positional: positional, cncDialect: cncDialect});
+    if (cncBores && cncDialect == "") cncDialect = "grbl";
+    return Ok({positional: positional, cncDialect: cncDialect, cncBores: cncBores});
   }
 
   static function exportPackage(args:Array<String>):Result<Void, String> {
     final parsed = try parseCncArgs(args);
     if (parsed.positional.length != 2)
-      return Err("Usage: --package building.hxon output-directory [--cnc[=grbl|linuxcnc|fanuc]]");
-    println(try BuildingPackage.write(parsed.positional[0], parsed.positional[1], parsed.cncDialect));
+      return Err("Usage: --package building.hxon output-directory [--cnc[=grbl|linuxcnc|fanuc]] [--cnc-bores]");
+    println(try BuildingPackage.write(parsed.positional[0], parsed.positional[1], parsed.cncDialect,
+      parsed.cncBores));
     return Ok();
   }
 
@@ -433,8 +443,9 @@ class BuildingCli {
     final parsed = try parseCncArgs(args);
     final positional = parsed.positional;
     final cncDialect = parsed.cncDialect;
+    final cncBores = parsed.cncBores;
     if (positional.length != 1 && positional.length != 2)
-      return Err("Usage: --millwork building.hxon [output-dir] [--cnc[=grbl|linuxcnc|fanuc]]");
+      return Err("Usage: --millwork building.hxon [output-dir] [--cnc[=grbl|linuxcnc|fanuc]] [--cnc-bores]");
     final plan = try loadHouse(positional[0]);
     final report = BuildingMillwork.analyze(plan);
     if (positional.length == 1) {
@@ -444,8 +455,10 @@ class BuildingCli {
         print(BuildingMillwork.hardwareBomCsv(report));
         if (report.mepIssues.length > 0) print(BuildingMillwork.mepAuditCsv(report));
         if (cncDialect != "") {
-          final programs = BuildingMillwork.sheetCncPrograms(report,
-            materia.cabinetry.PanelCnc.RouterProfile(dialect: cncDialect));
+          final profile = cncBores
+            ? materia.cabinetry.PanelCnc.RouterProfile.shopFloor(cncDialect)
+            : materia.cabinetry.PanelCnc.RouterProfile(dialect: cncDialect);
+          final programs = BuildingMillwork.sheetCncPrograms(report, profile);
           if (programs.length > 0) print(BuildingMillwork.cncSummaryCsv(programs));
         }
       }
@@ -453,7 +466,7 @@ class BuildingCli {
     }
     final outDir = Path.of(positional[1]);
     try BuildingHandover.ensureDirectory(outDir);
-    final files = BuildingMillwork.exportFiles(report, cncDialect);
+    final files = BuildingMillwork.exportFiles(report, cncDialect, null, cncBores);
     for (file in files) {
       final dest = outDir.join(file.name);
       final parent = dest.parent();
@@ -461,7 +474,7 @@ class BuildingCli {
       try Files.writeAtomicText(dest, file.content)
         .mapErr(e -> 'Cannot write ${dest.toString()}: ${e.describe()}');
     }
-    final cncTag = cncDialect != "" ? ', CNC=$cncDialect' : "";
+    final cncTag = cncDialect != "" ? (cncBores ? ', CNC=$cncDialect+bores' : ', CNC=$cncDialect') : "";
     println(files.length == 0
       ? "No millwork units found; no files written."
       : 'Wrote ${files.length} millwork files to ${positional[1]} (${report.units.length} units, '

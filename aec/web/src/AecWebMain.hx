@@ -125,12 +125,14 @@ class AecWebMain {
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");
         final cncDialect = obj.string("cncDialect");
-        AecWebConfigurator.exportMillwork(id, source, cncDialect);
+        final cncBores = obj.bool("cncBores") == true;
+        AecWebConfigurator.exportMillwork(id, source, cncDialect, cncBores);
       case "exportBundle":
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");
         final cncDialect = obj.string("cncDialect");
-        AecWebConfigurator.exportBundle(id, source, cncDialect);
+        final cncBores = obj.bool("cncBores") == true;
+        AecWebConfigurator.exportBundle(id, source, cncDialect, cncBores);
       case "verify":
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");

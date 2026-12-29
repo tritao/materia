@@ -35,9 +35,14 @@ struct SheetBoardSpec {
   /** When true, panels with a declared grain direction cannot be rotated across the sheet grain. */
   public final grainLocked:Bool = false;
 
-  /** Standard European/Portuguese melamine board (2800 x 2070 mm). */
+  /** Standard European/Portuguese melamine board for panel saw (2800 x 2070 mm, 4 mm saw kerf). */
   public static function euroStandard(thicknessMm:Float = 18.0, grainLocked:Bool = false):SheetBoardSpec
     return SheetBoardSpec(2800.0, 2070.0, thicknessMm, 4.0, 10.0, grainLocked);
+
+  /** Standard European/Portuguese melamine board spaced for CNC router nesting (2800 x 2070 mm, 8 mm bit kerf). */
+  public static function euroCnc(thicknessMm:Float = 18.0, kerfMm:Float = 8.0,
+      grainLocked:Bool = false):SheetBoardSpec
+    return SheetBoardSpec(2800.0, 2070.0, thicknessMm, kerfMm, 10.0, grainLocked);
 
   /** Standard 8x4 ft sheet board (2440 x 1220 mm). */
   public static function plywoodStandard(thicknessMm:Float = 18.0, grainLocked:Bool = false):SheetBoardSpec

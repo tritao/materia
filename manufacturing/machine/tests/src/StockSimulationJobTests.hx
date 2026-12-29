@@ -5,6 +5,7 @@ import materia.cabinetry.PanelCnc;
 import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
+import materia.cabinetry.PanelTargetMesh;
 import materia.machine.process.cnc.StockSimulationSession;
 import std.fs.Files;
 import std.test.Expect;
@@ -62,7 +63,7 @@ class StockSimulationJobTests {
     final sheet = nesting.sheets[0];
     final prog = PanelCnc.generateSheet(sheet, RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 10.0,
       tabCount: 2, tabWidthMm: 12.0, tabHeightMm: 2.5, spoilboardClearanceMm: 0.2, dialect: "linuxcnc"));
-    final targetMesh = PanelCnc.targetPanelMesh(sheet);
+    final targetMesh = PanelTargetMesh.build(sheet);
 
     final session = switch StockSimulationSession.fromToolpathProgram(prog.program, 0.002, {
       positions: targetMesh.positions,

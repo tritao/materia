@@ -22,6 +22,8 @@ import materia.cabinetry.PanelCnc;
 import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelCnc.SheetCncProgram;
 import materia.cabinetry.PanelNesting.NestedSheet;
+import materia.cabinetry.PanelNesting.SheetBoardSpec;
+import materia.cabinetry.PanelTargetMesh;
 import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.process.cnc.StockSimulationSession.StockSimulationVerification;
 import materia.machine.ui.StockSimulationKind;
@@ -246,11 +248,18 @@ class CabinetryCncExtension implements EditorExtension {
     host.invalidateView();
   }
 
+  /** Default desktop 3D verification profile: full shop-floor LinuxCNC (T2 5 mm pins, T3 35 mm hinges, T1 dados). */
+  public static function defaultProfile():RouterProfile return RouterProfile.shopFloor("linuxcnc");
+
+  static function cncBoardFor(profile:RouterProfile):SheetBoardSpec
+    return SheetBoardSpec.euroCnc(18.0, PanelCnc.recommendedKerfMm(profile));
+
   static function sheetLabel(sheet:NestedSheet):String
     return 'Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm)';
 
-  static function findSheet(plan:Plan, sheetNumber:Int):Null<NestedSheet> {
-    final nesting = BuildingMillwork.analyze(plan).nesting;
+  static function findSheet(plan:Plan, sheetNumber:Int, ?profile:RouterProfile):Null<NestedSheet> {
+    final resolvedProfile = profile ?? defaultProfile();
+    final nesting = BuildingMillwork.analyze(plan, cncBoardFor(resolvedProfile)).nesting;
     if (nesting == null || nesting.sheets.length == 0) return null;
     for (sheet in nesting.sheets) {
       if (sheet.sheetIndex == sheetNumber) return sheet;
@@ -261,9 +270,10 @@ class CabinetryCncExtension implements EditorExtension {
   static function resolveMillworkUri(plan:Null<Plan>, uri:String):Null<StockSimulationSession> {
     final sheetNumber = parseSheetIndex(uri);
     if (sheetNumber == null || plan == null) return null;
-    final sheet = findSheet(plan, sheetNumber);
+    final profile = defaultProfile();
+    final sheet = findSheet(plan, sheetNumber, profile);
     if (sheet == null) return null;
-    return switch verifySheet(sheet) {
+    return switch verifySheet(sheet, profile) {
       case Ok(built): built.session;
       case Err(reason):
         println('Warning: could not rebuild $uri: $reason');
@@ -276,7 +286,7 @@ class CabinetryCncExtension implements EditorExtension {
     final currentSheet = parseSheetIndex(source);
     final plan = planProvider();
     if (currentSheet == null || plan == null) return [];
-    final nesting = BuildingMillwork.analyze(plan).nesting;
+    final nesting = BuildingMillwork.analyze(plan, cncBoardFor(defaultProfile())).nesting;
     if (nesting == null || nesting.sheets.length == 0) return [];
     final sheetCount = nesting.sheets.length;
     final opts = PropertyDescriptorOptions {
@@ -306,9 +316,10 @@ class CabinetryCncExtension implements EditorExtension {
   static function switchToSheet(stockScene:SceneEditSurface, id:String, plan:Null<Plan>,
       sheetNumber:Int):Void {
     if (plan == null) throw "No active building plan for millwork sheet";
-    final sheet = findSheet(plan, sheetNumber);
+    final profile = defaultProfile();
+    final sheet = findSheet(plan, sheetNumber, profile);
     if (sheet == null) throw 'Millwork sheet $sheetNumber is not available';
-    final built = switch verifySheet(sheet) {
+    final built = switch verifySheet(sheet, profile) {
       case Ok(value): value;
       case Err(reason): throw 'Could not build millwork sheet $sheetNumber: $reason';
     };
@@ -335,13 +346,14 @@ class CabinetryCncExtension implements EditorExtension {
         check:CabinetryCncSheetCheck,
         session:StockSimulationSession
       }, String> {
-    final report = BuildingMillwork.analyze(plan);
+    final resolvedProfile = profile ?? defaultProfile();
+    final report = BuildingMillwork.analyze(plan, cncBoardFor(resolvedProfile));
     final nesting = report.nesting;
     if (nesting == null || nesting.sheets.length == 0)
       return Err("No nested millwork sheets found in this building");
     if (sheetIndex < 0 || sheetIndex >= nesting.sheets.length)
       return Err('Sheet index $sheetIndex out of range (0..${nesting.sheets.length - 1})');
-    return verifySheet(nesting.sheets[sheetIndex], profile, spacing);
+    return verifySheet(nesting.sheets[sheetIndex], resolvedProfile, spacing);
   }
 
   /**
@@ -351,8 +363,9 @@ class CabinetryCncExtension implements EditorExtension {
    */
   public static function buildPreviewAndVerifyAll(plan:Plan, previewIndex:Int = 0,
       ?profile:RouterProfile, ?spacing:Float):Result<CabinetryCncPreviewResult, String> {
-    final sheets = try snapshotSheets(plan, previewIndex);
-    return verifySheets(sheets, CabinetryCncVerifyOptions(previewIndex:, profile:, spacing:));
+    final resolvedProfile = profile ?? defaultProfile();
+    final sheets = try snapshotSheets(plan, previewIndex, resolvedProfile);
+    return verifySheets(sheets, CabinetryCncVerifyOptions(previewIndex:, profile: resolvedProfile, spacing:));
   }
 
   /**
@@ -365,7 +378,10 @@ class CabinetryCncExtension implements EditorExtension {
       escaping done:(Result<CabinetryCncPreviewResult, String>) -> Void,
       ?options:CabinetryCncVerifyOptions):Void {
     final resolved = options ?? CabinetryCncVerifyOptions();
-    dispatchSheetsAsync(scheduler, snapshotSheets(plan, resolved.previewIndex), resolved, null, done);
+    final profile = resolved.profile ?? defaultProfile();
+    final effectiveOptions = CabinetryCncVerifyOptions(previewIndex: resolved.previewIndex, profile:,
+      spacing: resolved.spacing);
+    dispatchSheetsAsync(scheduler, snapshotSheets(plan, resolved.previewIndex, profile), effectiveOptions, null, done);
   }
 
   /**
@@ -383,7 +399,10 @@ class CabinetryCncExtension implements EditorExtension {
     final expectedGen = started.generation;
     final cancel = started.cancel;
     final resolved = options ?? CabinetryCncVerifyOptions();
-    final snapshotted = snapshotSheets(plan, resolved.previewIndex);
+    final profile = resolved.profile ?? defaultProfile();
+    final effectiveOptions = CabinetryCncVerifyOptions(previewIndex: resolved.previewIndex, profile:,
+      spacing: resolved.spacing);
+    final snapshotted = snapshotSheets(plan, resolved.previewIndex, profile);
 
     function deliver(result:Result<CabinetryCncPreviewResult, String>):Void {
       final current = jobState.finish(expectedGen);
@@ -404,11 +423,11 @@ class CabinetryCncExtension implements EditorExtension {
 
     if (scheduler == null) {
       deliver(switch snapshotted {
-        case Ok(sheets): verifySheets(sheets, resolved, cancel);
+        case Ok(sheets): verifySheets(sheets, effectiveOptions, cancel);
         case Err(reason): Err(reason);
       });
     } else {
-      dispatchSheetsAsync(scheduler, snapshotted, resolved, cancel, deliver);
+      dispatchSheetsAsync(scheduler, snapshotted, effectiveOptions, cancel, deliver);
     }
     return true;
   }
@@ -431,8 +450,10 @@ class CabinetryCncExtension implements EditorExtension {
       }));
   }
 
-  static function snapshotSheets(plan:Plan, previewIndex:Int):Result<Array<NestedSheet>, String> {
-    final report = BuildingMillwork.analyze(plan);
+  static function snapshotSheets(plan:Plan, previewIndex:Int,
+      ?profile:RouterProfile):Result<Array<NestedSheet>, String> {
+    final resolvedProfile = profile ?? defaultProfile();
+    final report = BuildingMillwork.analyze(plan, cncBoardFor(resolvedProfile));
     final nesting = report.nesting;
     if (nesting == null || nesting.sheets.length == 0)
       return Err("No nested millwork sheets found in this building");
@@ -485,8 +506,9 @@ class CabinetryCncExtension implements EditorExtension {
     check:CabinetryCncSheetCheck,
     session:StockSimulationSession
   }, String> {
-    final prog = PanelCnc.generateSheet(sheet, profile);
-    final targetMesh = PanelCnc.targetPanelMesh(sheet, profile);
+    final resolvedProfile = profile ?? defaultProfile();
+    final prog = PanelCnc.generateSheet(sheet, resolvedProfile);
+    final targetMesh = PanelTargetMesh.build(sheet, resolvedProfile);
     final session = try StockSimulationSession.fromToolpathProgram(prog.program, spacing, {
       positions: targetMesh.positions,
       indices: targetMesh.indices
