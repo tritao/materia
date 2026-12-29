@@ -28,6 +28,11 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/vendor/coal/materia/CMakeLists.txt")
 endif()
 add_subdirectory(vendor/coal/materia coal EXCLUDE_FROM_ALL)
 materia_mark_vendor_target_system(coal::core)
+# MSVC rejects the over-aligned std::aligned_storage that coal's Eigen-bearing
+# types instantiate unless the conforming layout is acknowledged (coal's own
+# build, replaced by vendor/coal/materia, defines this too). PUBLIC so that
+# consumers compiling the same headers agree on it.
+target_compile_definitions(coal_core PUBLIC $<$<CXX_COMPILER_ID:MSVC>:_ENABLE_EXTENDED_ALIGNED_STORAGE>)
 
 # V-HACD 4 (convex decomposition; see THIRD_PARTY.md) is a single header,
 # compiled once in src/decompose.cpp.

@@ -1059,12 +1059,17 @@ mk_result MK_CALL mk_path_stop(mk_path_handle path,mk_time_law_handle law,
             if(candidate.empty())return nullptr;
             if(!stop_source_jerk_probes_fit(*geometry,candidate,envelope.jerk,envelope.tolerances))return nullptr;
             const double begin=candidate.front().start_s,finish=end_s(candidate.back());
-            if(begin<geometry->front().s || finish>geometry->back().s)return nullptr;
+            // A stop requested while already braking to the path end lands on
+            // it again, and the replayed state can round one ulp beyond. Admit
+            // the same arc-length roundoff the time-law evaluator does.
+            const double end=geometry->back().s;
+            const double roundoff=64*std::numeric_limits<double>::epsilon()*std::max(1.0,std::abs(end));
+            if(begin<geometry->front().s || finish>end+roundoff)return nullptr;
             auto first=std::upper_bound(geometry->begin(),geometry->end(),begin,
                 [](double s,const mk_path_sample& point){return s<point.s;});
             if(first!=geometry->begin())--first;
             if(first==std::prev(geometry->end()))--first;
-            auto last=std::lower_bound(first+1,geometry->end(),finish,
+            auto last=std::lower_bound(first+1,geometry->end(),std::min(finish,end),
             [](const mk_path_sample& point,double s){return point.s<s;});
             if(last==geometry->end() || static_cast<size_t>(last-first)>max_path_spans)return nullptr;
             const size_t first_span=first-geometry->begin(),last_span=last-geometry->begin();

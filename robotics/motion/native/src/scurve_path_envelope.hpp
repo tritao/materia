@@ -16,19 +16,26 @@ inline SCurveFrameBounds scurveFrameBounds(const SCurveLimits& limits,long doubl
         throw std::invalid_argument("S-curve state bounds need finite positive limits and nonnegative curvature");
     if(J==0) return {curvature*V*V,curvature*curvature*V*V*V};
     const auto k2=curvature*curvature;
-    const auto begin=std::max(0.5L,1-A*A/(2*J*V));
-    auto a2=[&](long double x) {return std::min(A*A,2*J*V*std::min(x,1-x));};
-    auto squaredJerk=[&](long double x) {
-        const auto v=V*x,tangent=J+k2*v*v*v;
-        return tangent*tangent+9*k2*v*v*a2(x);
+    // The last ramp leaves the plateau at x=v/V=1-u. Keep u itself: recovering
+    // it as 1-begin cancels to a few digits for a short ramp, and the "upper"
+    // bound then falls below the acceleration it encloses (visibly so where
+    // long double is IEEE double: MSVC, ARM macOS).
+    const auto u=std::min(0.5L,A*A/(2*J*V));
+    const auto begin=1-u;
+    auto a2=[&](long double x,long double complement) {
+        return std::min(A*A,2*J*V*std::min(x,complement));
     };
-    auto squaredAcceleration=[&](long double x) {
-        const auto v=V*x;return a2(x)+k2*v*v*v*v;
+    auto squaredJerk=[&](long double x,long double complement) {
+        const auto v=V*x,tangent=J+k2*v*v*v;
+        return tangent*tangent+9*k2*v*v*a2(x,complement);
+    };
+    auto squaredAcceleration=[&](long double x,long double complement) {
+        const auto v=V*x;return a2(x,complement)+k2*v*v*v*v;
     };
     // On the plateau and the first ramp the squared jerk increases with v.
     // On the last ramp its stationary equation, with x=v/V, is
     // (k^2*V^3/J)*x^4 - 8*x + 6 = 0. Its derivative has one turning point.
-    long double maximum=std::max(squaredJerk(begin),squaredJerk(1));
+    long double maximum=std::max(squaredJerk(begin,u),squaredJerk(1,0));
     const auto eta=k2*V*V*V/J;
     auto stationary=[&](long double x) {return eta*x*x*x*x-8*x+6;};
     // If eta>=2, the quartic's minimum is nonnegative: at its
@@ -94,7 +101,7 @@ inline SCurveFrameBounds scurveFrameBounds(const SCurveLimits& limits,long doubl
     }
     // Acceleration squared is convex on the last ramp; earlier values
     // cannot exceed its beginning (the largest v at peak acceleration).
-    const auto acceleration=std::sqrt(std::max(squaredAcceleration(begin),squaredAcceleration(1)));
+    const auto acceleration=std::sqrt(std::max(squaredAcceleration(begin,u),squaredAcceleration(1,0)));
     const auto roundoff=1+64*std::numeric_limits<long double>::epsilon();
     return {acceleration*roundoff,std::sqrt(maximum)*roundoff};
 }

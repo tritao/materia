@@ -67,7 +67,10 @@ static void profile_state_bounds() {
                     const auto state=phase.state.advance(phase.duration*step/100,phase.jerk);
                     const auto v=std::max(0.0L,std::min(velocity,state.velocity)),a=state.acceleration;
                     const auto invariant=2*jerk*std::min(v,velocity-v);
-                    require(a*a<=invariant+1e-11L*std::max(1.0L,acceleration*acceleration));
+                    // V-v carries the integrated state's rounding: a few ulps of
+                    // V move the invariant by that much times 2J.
+                    const auto resolution=8*std::numeric_limits<long double>::epsilon()*jerk*velocity;
+                    require(a*a<=invariant+1e-11L*std::max(1.0L,acceleration*acceleration)+resolution);
                     const auto actualA=std::hypot(a,curvature*v*v);
                     const auto actualJ=std::hypot(phase.jerk-curvature*curvature*v*v*v,3*curvature*v*a);
                     require(actualA<=bound.acceleration*(1+1e-11L)+1e-11L);

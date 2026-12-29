@@ -14,7 +14,12 @@ namespace hermite_error_detail {
 // formed. In particular, subtract the two constant offsets before evaluation.
 struct Value {
     long double center=0,radius=0;
-    static constexpr long double rounding=32*std::numeric_limits<long double>::epsilon();
+    // Each rounded center costs at most epsilon/2 of its magnitude, and each
+    // radius expression takes no more than four rounded positive operations.
+    // A wider reserve is harmless with a 64-bit significand, but where long
+    // double is IEEE double it outgrows nanometre budgets on metre-scale spans
+    // and subdivides exact geometry.
+    static constexpr long double rounding=4*std::numeric_limits<long double>::epsilon();
     static long double outward(long double x) {
         // A normal floor encloses underflow without making every ordinary
         // operation consume a subnormal operand (slow on x87 targets).

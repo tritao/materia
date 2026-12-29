@@ -1,4 +1,5 @@
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaRustStaticlib.cmake")
 
 file(GLOB_RECURSE RK_DEVICE_RUST_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/src/*.rs
@@ -34,6 +35,7 @@ if(RK_BUILD_VIRTUAL_DEVICE)
     add_library(robotkit_device_virtual STATIC IMPORTED GLOBAL)
     set_target_properties(robotkit_device_virtual PROPERTIES IMPORTED_LOCATION ${RK_VIRTUAL_LIB})
     add_dependencies(robotkit_device_virtual robotkit_device_virtual_build)
+    materia_link_rust_staticlib_deps(robotkit_device_virtual)
 endif()
 
 add_library(robotkit_runtime ${RK_LIBRARY_TYPE}
@@ -67,9 +69,6 @@ endif()
 if(RK_BUILD_VIRTUAL_DEVICE)
     target_compile_definitions(robotkit_runtime PRIVATE RK_HAS_VIRTUAL_DEVICE=1)
     target_link_libraries(robotkit_runtime PRIVATE robotkit_device_virtual)
-    if(WIN32)
-        target_link_libraries(robotkit_runtime PRIVATE ws2_32 userenv bcrypt ntdll advapi32)
-    endif()
 else()
     target_sources(robotkit_runtime PRIVATE src/rkd_virtual_unavailable.cpp)
 endif()

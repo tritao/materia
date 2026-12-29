@@ -45,14 +45,17 @@ static void clockProfiles() {
         std::vector<double> result;
         assert(motionkit::clockVelocityProfile(ticks,raw,distance,start,lo,hi,2,1,result));
         assert(result.front()==start && result.back()>=lo && result.back()<=hi);
-        long double area=0;
+        motionkit::CompensatedSum area;
         for (std::size_t i=1;i<result.size();++i) {
             const long double dt=(ticks[i]-ticks[i-1])*1e-9L;
             assert(result[i]>=0 && result[i]<=2);
             assert(std::abs(result[i]-result[i-1])<=static_cast<double>(dt)+2e-16);
-            area+=(result[i]+result[i-1])*dt/2;
+            area.add((result[i]+result[i-1])*dt/2);
         }
-        assert(std::abs(area-distance)<2e-16L);
+        // The stored speeds are doubles: two ulps of them is the finest travel
+        // they can express, where long double carries no more than that.
+        assert(std::abs(area.value()-distance)<
+            std::max(2e-16L,2*std::numeric_limits<long double>::epsilon()));
     };
     verify(0.5,0,0,2,reference);
     std::reverse(reference.begin(),reference.end());

@@ -546,12 +546,19 @@ jobs:
       - name: Build and test scenekit (scene, scene_render, scene_interaction) (ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
+          # The headless GPU tests unload Mesa when they destroy their renderer. LeakSanitizer then no longer
+          # scans the driver's globals, and reports what they still hold (llvmpipe's first-draw state inside
+          # libgallium) as leaked from "<unknown module>", a name no suppression can match. scene_render's own
+          # teardown is clean: the same tests report nothing while the driver stays mapped. So keep it mapped,
+          # with a no-op dlclose in these executables, instead of suppressing anything under our draw calls.
+          echo 'int dlclose(void *handle) { (void)handle; return 0; }' > /tmp/keep_dsos.c
+          cc -c /tmp/keep_dsos.c -o /tmp/keep_dsos.o
           cmake -S core/scene -B build/ci-asan/scenekit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
-            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS /tmp/keep_dsos.o" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DBUILD_TESTING=ON -DNK_BUILD_EXAMPLES=OFF
           cmake --build build/ci-asan/scenekit --parallel "$(nproc)" --target scene/all scene_render/all scene_interaction/all
@@ -610,12 +617,15 @@ jobs:
         run: |
           # robotics/sensor/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
           # simkit and sensorkit stay separate CMake builds; ccache reuses the shared objects.
+          # Keep Mesa mapped for LeakSanitizer, as in the scenekit step.
+          echo 'int dlclose(void *handle) { (void)handle; return 0; }' > /tmp/keep_dsos.c
+          cc -c /tmp/keep_dsos.c -o /tmp/keep_dsos.o
           cmake -S robotics/sensor -B build/ci-asan/sensorkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
-            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS /tmp/keep_dsos.o" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DNK_BUILD_TESTS=ON -DNKSENSOR_BUILD_SIM=ON -DNKSENSOR_BUILD_RENDER=ON
           cmake --build build/ci-asan/sensorkit --parallel "$(nproc)" --target \

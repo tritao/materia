@@ -16,6 +16,11 @@ static void require_at(bool ok,int line) {
     }
 }
 #define require(ok) require_at((ok),__LINE__)
+// Exact-integration residual: the 80-bit bound this suite was written against,
+// but never below a few ulps where long double is IEEE double (MSVC, ARM macOS).
+static long double residual(long double bound) {
+    return std::max(bound,4*std::numeric_limits<long double>::epsilon());
+}
 static void near(long double a,long double b,long double tolerance=1e-11L) {
     if(std::abs(a-b)>tolerance*std::max({1.0L,std::abs(a),std::abs(b)}))
         std::fprintf(stderr,"S-curve near %.20Lg vs %.20Lg tolerance %.20Lg\n",a,b,tolerance);
@@ -100,18 +105,18 @@ static void verify_clock(long double distance,SCurveLimits limits) {
     context_distance=distance;
     const auto profile=makeRestSCurveOnClock(distance,limits);
     require(profile.segments.size()<=7);
-    near(profile.end.position,distance,2e-17L);
-    near(profile.end.velocity,0,2e-17L);near(profile.end.acceleration,0,2e-17L);
+    near(profile.end.position,distance,residual(2e-17L));
+    near(profile.end.velocity,0,residual(2e-17L));near(profile.end.acceleration,0,residual(2e-17L));
     int64_t clock=0;SCurveState previous{};
     for(const auto& segment:profile.segments) {
         require(segment.start_ns==clock && segment.duration_ns>0);
-        near(segment.state.position,previous.position,2e-17L);
-        near(segment.state.velocity,previous.velocity,2e-17L);
-        near(segment.state.acceleration,previous.acceleration,2e-17L);
+        near(segment.state.position,previous.position,residual(2e-17L));
+        near(segment.state.velocity,previous.velocity,residual(2e-17L));
+        near(segment.state.acceleration,previous.acceleration,residual(2e-17L));
         require(std::abs(segment.jerk)<=limits.jerk);
         for(auto time:{0.0L,segment.duration_ns*1e-9L}) {
             const auto state=segment.state.advance(time,segment.jerk);
-            require(state.velocity>=-1e-17L && state.velocity<=limits.velocity);
+            require(state.velocity>=-residual(1e-17L) && state.velocity<=limits.velocity);
             require(std::abs(state.acceleration)<=limits.acceleration);
         }
         previous=segment.state.advance(segment.duration_ns*1e-9L,segment.jerk);
@@ -323,8 +328,13 @@ static void mixed_clock_cell_moments() {
         if(b.start_ns!=196'666'667)continue;
         require(a.duration_ns==1);
         const auto moment=(b.state.acceleration-a.state.acceleration)*1e9L;
-        require(std::abs(moment-66.6L)<1e-6L);
-        require(std::abs(a.jerk-moment)<1e-6L);
+        // A moment over one tick is conditioned by the absolute timestamp: one
+        // rounding of t moves it by jerk*ulp(t)/1ns. That is below 1e-6 with a
+        // 64-bit significand, but not where long double is IEEE double.
+        const auto resolution=std::max(1e-6L,4*std::numeric_limits<long double>::epsilon()*
+            (b.start_ns*1e-9L)*first.jerk*1e9L);
+        require(std::abs(moment-66.6L)<resolution);
+        require(std::abs(a.jerk-moment)<resolution);
         found=true;
     }
     require(found);

@@ -4,6 +4,7 @@ cmake_minimum_required(VERSION 3.24)
 project(machinekit_pendant LANGUAGES C)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaRustStaticlib.cmake")
 
 find_program(MK_PENDANT_CARGO cargo REQUIRED)
 set(MK_PENDANT_RUST_DIR ${CMAKE_CURRENT_SOURCE_DIR})
@@ -26,18 +27,16 @@ add_custom_target(machinekit_pendant_build DEPENDS ${MK_PENDANT_LIB})
 add_library(machinekit_pendant_rust STATIC IMPORTED GLOBAL)
 set_target_properties(machinekit_pendant_rust PROPERTIES IMPORTED_LOCATION ${MK_PENDANT_LIB})
 add_dependencies(machinekit_pendant_rust machinekit_pendant_build)
+materia_link_rust_staticlib_deps(machinekit_pendant_rust)
 
 # The Rust objects go in whole: nothing in the C stub refers to them.
 add_library(machinekit_pendant SHARED src/stub.c)
 materia_target_warnings(machinekit_pendant)
 target_include_directories(machinekit_pendant PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(machinekit_pendant PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,machinekit_pendant_rust>")
-if(UNIX AND NOT APPLE)
-    target_link_libraries(machinekit_pendant PRIVATE dl pthread m)
-elseif(WIN32)
+if(WIN32)
     # The exports come from the Rust archive, which declares no dllexport of its own.
     target_sources(machinekit_pendant PRIVATE src/pendant_virtual.def)
-    target_link_libraries(machinekit_pendant PRIVATE ws2_32 userenv bcrypt ntdll advapi32)
 endif()
 
 option(MK_PENDANT_BUILD_TESTS "Build the test of the library's C interface" OFF)

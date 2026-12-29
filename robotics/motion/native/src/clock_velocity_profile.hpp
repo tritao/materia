@@ -1,6 +1,7 @@
 #ifndef MOTIONKIT_CLOCK_VELOCITY_PROFILE_HPP
 #define MOTIONKIT_CLOCK_VELOCITY_PROFILE_HPP
 
+#include "compensated_sum.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -47,10 +48,12 @@ inline bool clockVelocityProfile(const std::vector<int64_t>& ticks,
         candidate[i-1] = std::min(candidate[i-1], candidate[i] + a*(time[i]-time[i-1]));
     for (std::size_t i = 0; i < n; ++i) candidate[i] = std::max(lower[i], candidate[i]);
     auto area = [&](const std::vector<long double>& values) {
-        long double result = 0;
+        // Weight by the exact integer cell width: differences of the rounded
+        // absolute times would feed their own rounding into the travel.
+        CompensatedSum result;
         for (std::size_t i = 1; i < n; ++i)
-            result += (values[i-1]+values[i]) * (time[i]-time[i-1]) / 2;
-        return result;
+            result.add((values[i-1]+values[i]) * static_cast<long double>(ticks[i]-ticks[i-1]));
+        return result.value() / 2e9L;
     };
     const long double minimum = area(lower), maximum = area(upper);
     // Inputs cross a double-precision boundary. At a saturated stop the
