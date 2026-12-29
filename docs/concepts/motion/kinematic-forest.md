@@ -130,7 +130,7 @@ Indices never appear in RobotKit or CadKit APIs.
 | Moving roots, step limits | `RootMotion`, `StepLimits` |
 | Native core and QP step | `core/kinematicskit/native` (package `kinematicskit-native`): `NativeKinematics`, `DifferentialIk`, over a C ABI with Eigen and ProxQP inside |
 | Motion bounds for collision checks | `KinematicBodyPairs`, `MotionReach`, `ClearanceMotionBounds`, `AvoidanceRows` |
-| CAD compiler and users | `cadkit.modeling.AssemblyKinematics`, `AssemblyState`, `AssemblyLoopSolver`, `AssemblyMateSolver`, `AssemblyDrag` |
+| CAD compiler and users | `materia.cad.modeling.AssemblyKinematics`, `AssemblyState`, `AssemblyLoopSolver`, `AssemblyMateSolver`, `AssemblyDrag` |
 | Robot compiler and IK | `robotkit.kinematics.RobotKinematics`, `robotkit.manipulation.KinematicGroup`, `Manipulator`, `IkOptions` |
 | Planner contract | `motionkit.kinematics.KinematicsSolver`; `ManipulatorKinematics`, `ManipulatorServo`, `RedundancyResolver` in MotionKit |
 | Kit | [`core/kinematicskit/`](../../../core/kinematicskit/README.md) |

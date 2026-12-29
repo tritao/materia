@@ -1,10 +1,10 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Model;
-import cadkit.modeling.Part;
-import cadkit.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Model;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Scope;
 import materia.project.FileAccess;
 import materia.tooling.ReleasePlan;
 import materia.tooling.ReleaseSystem;

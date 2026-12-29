@@ -198,7 +198,7 @@ class BrakedReferencePreview {
     if (Math.abs(mass - 24.827373568836893) > 1e-8) throw "Whole-module mass mismatch: " + mass;
     final out = root + "/arm-design/zeroerr-braked.mtrg";
     std.fs.Files.write(out, bytes).unwrap();
-    final zero = cadkit.modeling.AssemblyState(definition);
+    final zero = materia.cad.modeling.AssemblyState(definition);
     final bodies:Array<JsonObject> = [];
     for (o in definition.occurrences) {
       final part = [for (p in scene.parts) if (p.id == o.definition) p][0];
@@ -216,7 +216,7 @@ class BrakedReferencePreview {
       ]));
     }
     std.fs.Files.writeText(root + "/arm-design/zeroerr-braked-inertials.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({totalMassKg: mass, bodies: bodies}),
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({totalMassKg: mass, bodies: bodies}),
       "  ")).unwrap();
     println("Stationary original preview: "
       + out + "; total mass=" + mass + " kg; brakes=" + converted.model.brakes.length);

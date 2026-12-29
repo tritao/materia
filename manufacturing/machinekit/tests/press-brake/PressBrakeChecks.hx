@@ -1,8 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.process.AirBending;
 import machinekit.assembly.MachineAssembly;
 import machinekit.pressbrake.GaugeFinger;
 import machinekit.pressbrake.ToolLayout;
@@ -14,6 +9,11 @@ import machinekit.pressbrake.ToolingCatalogue;
 import machinekit.pressbrake.planning.PressEnvelope;
 import machinekit.pressbrake.planning.PressGeometry;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.process.AirBending;
 import std.process.Environment;
 
 /** Check the installed press's joint tree, coupled ram and physical tool datums. P1-P5 sequence planning

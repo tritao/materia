@@ -16,7 +16,7 @@ import bimkit.geometry.LiveModel;
 import bimkit.ui.RoomPresets.RoomPreset;
 import buildingkit.BuildingState;
 import buildingkit.BuildingWarnings.BuildingWarning;
-import cadkit.parametric.CompiledBlueprintCache;
+import materia.cad.parametric.CompiledBlueprintCache;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
 import std.collections.ReadonlyArray;

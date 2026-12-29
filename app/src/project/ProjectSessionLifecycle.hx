@@ -7,7 +7,7 @@ import app.persistence.ProjectFamilies;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
 import bimkit.ui.BimDocumentOpeners;
-import cadkit.ui.HxonPartProject;
+import materia.cad.ui.HxonPartProject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.ui.ExtrusionFrameEditing;

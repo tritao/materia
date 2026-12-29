@@ -1,12 +1,12 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Vector;
 import machinekit.pneumatic.PushInFitting;
 import machinekit.pneumatic.RoutedHose;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
 import machinekit.pneumatic.VacuumPressureSensor;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 
 /** Catalog suction tool with a physical flange adapter and inline vacuum sensor. */
 class SuctionTool extends EndEffector {

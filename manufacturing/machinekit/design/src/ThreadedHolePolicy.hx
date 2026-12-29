@@ -1,6 +1,6 @@
 package machinekit.design;
 
-import cadkit.threads.ThreadSpec;
+import materia.cad.threads.ThreadSpec;
 
 typedef InsertMaterial = materia.casting.InsertMaterial;
 

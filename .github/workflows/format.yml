@@ -62,7 +62,7 @@ jobs:
       # unclosed native disposables, disposable fields that dispose() never mentions, discarded Result values, unannotated
       # mutable statics, non-Exception throws, unbound Dynamic locals, and in-place anonymous typedef mutations.
       - run: |
-          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
+          git ls-files -z -- 'aec/*.hx' 'cad/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
               'tools/*.hx' 'app/core/*.hx' 'app/persistence/*.hx' 'app/headless/*.hx' 'app/src/*.hx' 'app/scripted/*.hx' \
               'docs/*.hx' ':!*/tests/*' ':!*/examples/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only unclosed-disposable,undisposed-field,discarded-result,shared-mutable-static,throw-non-exception,unbound-local,no-typedef-mutation --no-server --workspace materia.workspace.toml
@@ -73,7 +73,7 @@ jobs:
       # (app/src, aec/bimkit/ifc, machines/flexspline-hobber/machine top-level preview entry, and
       # robotics/robotkit/robotd) are excluded.
       - run: |
-          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' \
+          git ls-files -z -- 'aec/*.hx' 'cad/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' \
               'machines/casting-shop/*.hx' 'machines/flexspline-hobber/machine/hobber/*.hx' \
               'machines/flexspline-hobber/session/*.hx' 'machines/flexspline-hobber/tools/*.hx' 'tools/*.hx' \
               ':!*/tests/*' ':!*/examples/*' ':!aec/bimkit/ifc/*' ':!robotics/robotkit/robotd/*' \

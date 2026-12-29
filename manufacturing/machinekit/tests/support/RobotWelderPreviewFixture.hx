@@ -1,8 +1,8 @@
 package machinekit.testing;
 
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robot.EndEffectorControls;
 import machinekit.robot.RobotScene;

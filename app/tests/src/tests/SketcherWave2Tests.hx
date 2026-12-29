@@ -4,11 +4,11 @@ import CadKit;
 import app.Present;
 import app.persistence.SceneCodec;
 import app.scene.EditorScene;
-import cadkit.parametric.features.ConstrainedSketchFeature;
+import materia.cad.parametric.features.ConstrainedSketchFeature;
 
 /**
  * Inline dimension editing with `.part.hxon` round-trip sync through the editor, and zero OCCT handle leaks. The sketch
- * tools themselves are covered by `cadkit-ui-tests`.
+ * tools themselves are covered by `materia-cad-ui-tests`.
  */
 class SketcherWave2Tests {
   static function check(condition:Bool, message:String):Void {

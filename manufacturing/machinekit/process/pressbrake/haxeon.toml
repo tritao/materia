@@ -1,9 +1,9 @@
 rootPackage = "machinekit.process.pressbrake"
 dependencies = [
-  "cadkit",
-  "cadkit.sheetmetal",
   "machinekit-pressbrake",
   "machinekit-process-session",
+  "materia-cad",
+  "materia-cad-sheetmetal",
   "materialkit",
   "motionkit",
   "motionkit-robot",

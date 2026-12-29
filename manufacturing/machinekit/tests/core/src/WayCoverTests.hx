@@ -1,4 +1,4 @@
-import cadkit.parametric.HoleSpec.HoleKind;
+import materia.cad.parametric.HoleSpec.HoleKind;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.assembly.AssemblyIntegrity.IntegrityReport;
 import machinekit.assembly.AxisBuilder;

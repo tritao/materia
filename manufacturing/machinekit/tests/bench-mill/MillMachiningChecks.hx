@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyState;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;

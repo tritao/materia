@@ -1,9 +1,9 @@
 package camkit;
 
-import cadkit.modeling.Curve;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import spatialkit.LengthUnit;
 import spatialkit.Vec3;
 import toolpathkit.geometry.PathGeometry;
@@ -60,7 +60,7 @@ class CamExactBoundary {
       for (p in result) {
         final disc = Sketch.circle(LengthUnit.metresToMm(radius),
           Plane(Vector(LengthUnit.metresToMm(p.x), LengthUnit.metresToMm(p.y), 0), Vector.X(), Vector.Z()));
-        var overlap:Null<cadkit.Shape> = null;
+        var overlap:Null<materia.cad.Shape> = null;
         try {
           final hit = outside ? disc.shape.common(face.shape) : disc.shape.cut(face.shape);
           overlap = hit;
@@ -98,7 +98,7 @@ class CamExactBoundary {
     }
     final boundary = wire(contour);
     var shifted:Null<Curve> = null;
-    var owned:Array<cadkit.Edge> = [];
+    var owned:Array<materia.cad.Edge> = [];
     try {
       shifted = boundary.offset((outside ? 1 : -1) * LengthUnit.metresToMm(radius));
       if (shifted.shape.subshapeCount(CadKit.ShapeKind.Wire)

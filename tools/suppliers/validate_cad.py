@@ -29,7 +29,7 @@ def main():
     directory.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     libraries = [ROOT / "haxeon/out", ROOT / "haxeon/out/sdk/bin",
-                 host / "native/cadkit", host / "native/collisionkit-native"]
+                 host / "native/materia-cad", host / "native/collisionkit-native"]
     env["LD_LIBRARY_PATH"] = ":".join(map(str, libraries)) + ":" + env.get("LD_LIBRARY_PATH", "")
     results = []
     for i, (digest, asset) in enumerate(assets.items()):

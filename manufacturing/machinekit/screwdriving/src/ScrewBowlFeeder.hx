@@ -63,8 +63,8 @@ private class FeederSolid extends MachineComponent {
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewFeederInterfaces.control(), required: false});
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Body");
 }
 private class FeederBowl extends MachineComponent {
@@ -83,8 +83,8 @@ private class FeederBowl extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.translation(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.cutAll(b.label(b.cylinderZ(diameter / 2, 0, height), "Bowl"),
       [b.cylinderZ(diameter / 2 - 3, 4, height + 0.1)], ["Hollow"]),
       "Hollow bowl");

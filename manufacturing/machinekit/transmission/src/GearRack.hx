@@ -1,9 +1,5 @@
 package machinekit.transmission;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -16,6 +12,10 @@ import machinekit.component.FrameMath;
 import machinekit.component.MachineComponent;
 import machinekit.transmission.GearRackSpec.GearRackCatalog;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** One catalogue section; the host mount derives its holes from mount1…N.
@@ -97,7 +97,7 @@ class GearRack extends MachineComponent {
     counterboreDepth: spec.counterboreDepthMm,
     reference: GearRackCatalog.SOURCE + "#page=76"
   };
-  public function mountingThread():cadkit.threads.ThreadSpec return machinekit.standard.FastenerThreads.metric(6,
+  public function mountingThread():materia.cad.threads.ThreadSpec return machinekit.standard.FastenerThreads.metric(6,
     1).mating();
   /** Published perfect-condition rating, not automatically admissible for an unverified pinion.
    * ATLANTA materials; case-hardened 16MnCr5 pinion; v=1.5 m/s; Sb=fn=KHb=1;

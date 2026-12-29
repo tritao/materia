@@ -78,15 +78,15 @@ class CrossedRollerBearing extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
   /** Chamfered rings and shields with eight mounting holes through each ring, as RU-type units (`RingParts.bearing`). Envelope detail is the annulus, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final outside = parameterNumber("outside");
     final bore = parameterNumber("bore");
     final height = parameterNumber("height");
     return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.bearing(b, outside, bore,
       height, 8);
   }
-  override public function massGeometry():Null<cadkit.modeling.Part>
+  override public function massGeometry():Null<materia.cad.modeling.Part>
     return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, parameterNumber("outside"),
       parameterNumber("bore"), parameterNumber("height")));
 }

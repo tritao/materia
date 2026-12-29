@@ -17,9 +17,9 @@ import bimkit.geometry.LiveModel;
 import bimkit.ui.ArchitectureFramingGeometry.FramingSceneTarget;
 import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
 import cabinetrykit.BaseCabinets;
-import cadkit.parametric.CompiledBlueprintCache;
-import cadkit.scene.CadSceneGeometry;
-import cadkit.scene.CadSceneGeometry.CenteredSceneMesh;
+import materia.cad.parametric.CompiledBlueprintCache;
+import materia.cad.scene.CadSceneGeometry;
+import materia.cad.scene.CadSceneGeometry.CenteredSceneMesh;
 import framingkit.SteelFraming;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
@@ -82,7 +82,7 @@ class ArchitectureGeometry {
     final element = live.element(opening.id);
     final whole = element.shape();
     final count = whole.subshapeCount(CadKit.ShapeKind.Solid);
-    final inst = element as? cadkit.parametric.InstanceElement;
+    final inst = element as? materia.cad.parametric.InstanceElement;
     final def = inst == null ? null : live.cad.definition(inst.definitionId);
     function countProp(key:String, fallback:Int):Int {
       final p = def?.property(key);
@@ -114,18 +114,18 @@ class ArchitectureGeometry {
       last = threshold;
     }
     if (last <= first) return meshOf(whole, id, shared);
-    final solids:Array<cadkit.Shape> = [];
+    final solids:Array<materia.cad.Shape> = [];
     defer {
       for (solid in solids) solid.close();
     }
     for (i in first...last)
       solids.push(whole.subshape(CadKit.ShapeKind.Solid, i));
-    final group = cadkit.Shape.compound(solids);
+    final group = materia.cad.Shape.compound(solids);
     defer group.close();
     return meshOf(group, id, shared);
   }
 
-  function meshOf(shape:cadkit.Shape, id:String, shared:Null<CenteredSceneMesh>):CenteredSceneMesh {
+  function meshOf(shape:materia.cad.Shape, id:String, shared:Null<CenteredSceneMesh>):CenteredSceneMesh {
     // Geometry is centered in local coordinates. Each instance retains its own world placement.
     if (shared != null) {
       return {

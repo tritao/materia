@@ -94,9 +94,9 @@ class BlockBracket extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final parts:Array<cadkit.parametric.Feature> = [for (k => block in blocks) b.label(b.boxBetween(block.min[0],
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final parts:Array<materia.cad.parametric.Feature> = [for (k => block in blocks) b.label(b.boxBetween(block.min[0],
       block.max[0], block.min[1], block.max[1], block.min[2], block.max[2]),
       'Block ${k + 1}')];
     return parts.length == 1 ? parts[0] : b.label(b.unionAll(parts), "Bracket");

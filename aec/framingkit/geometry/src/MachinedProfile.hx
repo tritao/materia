@@ -1,9 +1,9 @@
 package framingkit.geometry;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import framingkit.FramingMachining.MachiningOperation;
 import framingkit.MemberPose;
 import framingkit.MemberPose.Vec3;

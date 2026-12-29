@@ -1,6 +1,5 @@
 package machinekit.robotics;
 
-import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentRecipeSupport;
@@ -9,8 +8,8 @@ import machinekit.component.ComponentValues;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.ToolSpec;
+import materia.cad.parametric.HoleSpec.HoleKind;
 
-import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
@@ -19,6 +18,7 @@ import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** ISO 9409-1 mechanical interface size: pitch circle d1, bolt count and thread, centring
@@ -155,8 +155,8 @@ class RobotFlange extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The flange disc behind its face and the pilot boss ahead of it; the preview drills the pin and the bolt clearances. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = b.label(b.unionAll([
       b.label(b.cylinderZ(flangeDiameter / 2, -thickness, 0), "Flange"),
       b.label(b.cylinderZ(pilotDiameter / 2, 0,
@@ -165,7 +165,7 @@ class RobotFlange extends MachineComponent {
     if (detail == Envelope) return body;
     final pin = pinPoint();
     final back = AssemblyFrames.translation(0, 0, -thickness);
-    final holes:Array<cadkit.parametric.HoleSpec> = [{
+    final holes:Array<materia.cad.parametric.HoleSpec> = [{
       frame: back,
       x: pin.x,
       y: pin.y,
@@ -211,11 +211,11 @@ class RobotFlange extends MachineComponent {
    * pin's hole and the bolt clearances.
    */
   public function hostHoles(depth:Float, pilotClearance:Float = 0.2,
-      fit:ClearanceFit = Medium):Array<cadkit.parametric.HoleSpec> {
+      fit:ClearanceFit = Medium):Array<materia.cad.parametric.HoleSpec> {
     if (!(depth > pilotRecessDepth(pilotClearance)))
       throw "Robot flange mounting cutout must be deeper than the pilot recess";
     final pin = pinPoint();
-    final holes:Array<cadkit.parametric.HoleSpec> = [
+    final holes:Array<materia.cad.parametric.HoleSpec> = [
       machinekit.component.MountingHoles.bore("pilot", pilotDiameter + pilotClearance, pilotRecessDepth(pilotClearance),
         false),
       {

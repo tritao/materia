@@ -1,9 +1,9 @@
 package machinekit.welding;
 
-import cadkit.modeling.Vector;
 import machinekit.welding.WeldProbeGeometry.WeldProbeFace;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Vector;
 
 /** Conservative plane-intersection uncertainty in the CAD model's length unit. */
 class WeldProbeRegionBounds {

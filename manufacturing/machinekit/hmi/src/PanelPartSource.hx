@@ -1,6 +1,6 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 
 /** How a panel's plate or shell is made: built as a solid each time (`Built`), or recorded (`Recorded`, so it has a history). */
 enum PanelPartSource {

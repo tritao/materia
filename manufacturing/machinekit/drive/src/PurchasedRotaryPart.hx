@@ -1,7 +1,5 @@
 package machinekit.motion;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -12,6 +10,8 @@ import machinekit.component.IncludedInPurchase;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingHoles;
 import materia.assembly.AssemblyFrames;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** One purchased unit, split into fixed/rotating envelopes solely for kinematics.
@@ -99,34 +99,34 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
    * Each envelope turned round the bore: the body's flange and barrel with six bolts through the flange, the rotor's face with its centering
    * recess and six face bolts through it, or the adapter ring. The outside and the bore are named.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final bore = axis.number("bore") / 2;
     if (variant == "body") {
       final h = axis.number("height") - axis.number("faceThickness");
       final flange = axis.number("flangeThickness");
       final r = axis.number("housingDiameter") / 2;
-      final body = cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r,
+      final body = materia.cad.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r,
         flange).line(axis.number("barrelDiameter") / 2, flange)
         .line(axis.number("barrelDiameter") / 2, h).line(bore, h).close("bore").turned(b);
       return b.label(b.holes(b.label(body, "Flange and barrel"),
-        MountingHoles.clearance(cadkit.parametric.HolePattern.polar(6, axis.number("flangePcd"),
+        MountingHoles.clearance(materia.cad.parametric.HolePattern.polar(6, axis.number("flangePcd"),
         Math.PI / 6), 11, flange, "flange-bolt")), "Flange bolts");
     }
     if (variant == "rotor") {
       final h = axis.number("faceThickness");
       final r = axis.number("faceDiameter") / 2;
       final centering = axis.number("centeringDiameter") / 2;
-      final face = cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, h).line(centering,
+      final face = materia.cad.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, h).line(centering,
         h).line(centering, h - 3)
         .line(bore, h - 3).close("bore").turned(b);
       return b.label(b.holes(b.label(face, "Face"),
-        MountingHoles.clearance(cadkit.parametric.HolePattern.polar(6, axis.number("facePcd"), Math.PI / 6), 6.8,
+        MountingHoles.clearance(materia.cad.parametric.HolePattern.polar(6, axis.number("facePcd"), Math.PI / 6), 6.8,
         h, "face-bolt")), "Face bolts");
     }
     final h = parameterNumber("adapterHeight");
     final r = parameterNumber("adapterOutside") / 2;
-    return b.label(cadkit.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, h).line(bore,
+    return b.label(materia.cad.parametric.recording.Outline(bore, 0).line(r, 0).to("outside", r, h).line(bore,
       h).close("bore").turned(b), "Adapter");
   }
   override public function motorDrive():Null<MotorDrive> return variant == "body" ? this : null;

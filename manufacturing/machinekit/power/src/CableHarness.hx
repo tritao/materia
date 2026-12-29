@@ -1,11 +1,11 @@
 package machinekit.power;
 
-import cadkit.Shape;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.features.BlockFeature;
 import machinekit.component.PartRecordings;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.features.BlockFeature;
 import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;

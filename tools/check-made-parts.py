@@ -28,7 +28,7 @@ CONSTRUCTS = re.compile(r'\bnew\s+([A-Z]\w*)\s*\(')
 CLASS = re.compile(r'^\s*(?:@:\w+(?:\([^)]*\))?\s+)*(?:(?:final|abstract|private)\s+)*class\s+(\w+)(?:<[^>]*>)?(?:\s+extends\s+([\w.]+))?',
   re.MULTILINE)
 EXCLUDED_TOP = {'haxeon', 'build', 'docs'}
-EXCLUDED_PREFIXES = ('core/cadkit/',)
+EXCLUDED_PREFIXES = ('cad/',)
 # Test fixtures stand in for parts; they move to recordings when touched. Checks beside an example are tests too.
 EXCLUDED_PARTS = {'build', 'out', 'vendor', 'node_modules', '.git', 'tests'}
 CHECKS = re.compile(r'(?:Checks|Tests)\.hx$')

@@ -1,12 +1,12 @@
 package simkit.blueprint;
 
-import cadkit.Shape;
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
-import cadkit.scene.CadModelDimensions;
-import cadkit.scene.CadSceneGeometry;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.BlueprintCompiler.FastPreviewMesh;
+import materia.cad.scene.CadModelDimensions;
+import materia.cad.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import componentkit.MassBudget.BodyMassProps;

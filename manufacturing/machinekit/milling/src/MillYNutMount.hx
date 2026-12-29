@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -9,6 +8,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.motion.BallNut;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Removable front saddle adapter. Native +Z faces forward, +Y is up.
@@ -106,15 +106,15 @@ class MillYNutMount extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final up = Vector.Z();
-    function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
+    function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):materia.cad.parametric.Feature
       return b.cylinderAlong(Vector(x, y, 0), up, r, z0, z1);
     final nut = BallNut();
     final service = values().boolean("serviceAccess");
     if (!values().boolean("reinforced")) {
-      final tools:Array<cadkit.parametric.Feature> = [post(9, -1, 13)];
+      final tools:Array<materia.cad.parametric.Feature> = [post(9, -1, 13)];
       final labels = ["shaft clearance"];
       for (k => p in nut.boltPattern()) {
         tools.push(post(2.75, -1, 13, p.x, p.y));
@@ -135,12 +135,12 @@ class MillYNutMount extends MachineComponent {
       "register bore",
       "register gap"
     ]), "Flange register");
-    final pieces:Array<cadkit.parametric.Feature> = [
+    final pieces:Array<materia.cad.parametric.Feature> = [
       b.label(b.boxBetween(-50, 50, -28, 64, 0, THICKNESS), "Plate"),
       register
     ];
     for (k => p in pilots()) pieces.push(b.label(post(3, -8, 1, p.x, p.y), 'Pilot ${k + 1}'));
-    var tools:Array<cadkit.parametric.Feature> = [post((nut.screwDiameter + 2) / 2, -1, THICKNESS + 1)];
+    var tools:Array<materia.cad.parametric.Feature> = [post((nut.screwDiameter + 2) / 2, -1, THICKNESS + 1)];
     var labels = ["shaft clearance"];
     if (service) {
       // Open, end-milled service slot, not a drilled hole tangent to an edge.

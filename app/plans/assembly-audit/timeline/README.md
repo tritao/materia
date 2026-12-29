@@ -8,9 +8,9 @@
 
 | Concept | Where | Meaning of order |
 | --- | --- | --- |
-| Part features | H [DocumentHxd](../../../../core/cadkit/haxe/src/cadkit/parametric/DocumentHxon.hx) `timeline`, `moveTargets`, `toggleSource` | Partly semantic. References pull inputs forward. The last solid is the default output. |
+| Part features | H [DocumentHxd](../../../../cad/src/parametric/DocumentHxon.hx) `timeline`, `moveTargets`, `toggleSource` | Partly semantic. References pull inputs forward. The last solid is the default output. |
 | Recipe assembly | H [RecipeAssembly](../../../../manufacturing/machinekit/authoring/src/RecipeAssembly.hx) `build`, [AxisDriver](../../../../manufacturing/machinekit/authoring/src/AxisDriver.hx) `ordered` | None found for poses. Blocks are read by kind, then drivers are sorted by dependency. |
-| Structural assembly | H [AssemblyMateSolver](../../../../core/cadkit/haxe/src/cadkit/modeling/AssemblyMateSolver.hx) `setup` | Semantic by accident. With nothing grounded, the first root holds still. |
+| Structural assembly | H [AssemblyMateSolver](../../../../cad/src/modeling/AssemblyMateSolver.hx) `setup` | Semantic by accident. With nothing grounded, the first root holds still. |
 | Undo | H [ProjectEditCoordinator](../../../../app/src/ProjectEditCoordinator.hx), [RecipeProject](../../../../app/src/RecipeProject.hx) `apply` | Chronological source snapshots. Never saved. |
 | Document variants | U `core/projectkit/authoring/src/DocumentVariant.hx` | File order inside one variant. Unrelated overlays must agree. |
 

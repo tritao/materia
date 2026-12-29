@@ -1,6 +1,5 @@
 package machinekit.foam;
 
-import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -11,6 +10,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import machinekit.component.Procurement.ProcurementCodec;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 typedef WireSupplySpec = {

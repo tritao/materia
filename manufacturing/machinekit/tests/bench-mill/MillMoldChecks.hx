@@ -1,8 +1,8 @@
-import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.tooling.CastingMoldCad;
 import machinekit.tooling.SweptRemoval;
 import machinekit.tooling.ToolingVolume;
+import materia.cad.modeling.Vector;
 import materia.casting.BoxAlgebra;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
@@ -66,7 +66,7 @@ class MillMoldChecks {
       resin,
       boundaries);
     check(report.converged, "actual mill junction diameter reaches its declared numerical tolerance");
-    final owned:Array<cadkit.modeling.Part> = [];
+    final owned:Array<materia.cad.modeling.Part> = [];
     defer {
       for (part in owned) {
         if (!part.shape.isClosed()) part.close();
@@ -86,7 +86,7 @@ class MillMoldChecks {
     check(Math.abs(area - source.shape.area()) < 1e-3,
       "mill exposed rectangles agree with actual foundation BREP area");
     for (extra in [-1e-5, 0.05]) {
-      final ball = cadkit.modeling.Part(cadkit.Shape.sphere((extra
+      final ball = materia.cad.modeling.Part(materia.cad.Shape.sphere((extra
         < 0 ? report.lowerDiameterMm : report.upperDiameterMm) / 2 + extra));
       owned.push(ball);
       final placed = ball.translated(Vector(report.witness.x, report.witness.y, report.witness.z));
@@ -127,8 +127,8 @@ class MillMoldChecks {
       "Column curved step cavities have exact supported tooling");
     final source = CastingMoldCad.source(plan);
     final reconstructed = CastingMoldCad.reconstructed(plan);
-    var missing:Null<cadkit.modeling.Part> = null;
-    var extra:Null<cadkit.modeling.Part> = null;
+    var missing:Null<materia.cad.modeling.Part> = null;
+    var extra:Null<materia.cad.modeling.Part> = null;
     try {
       missing = source.subtract(reconstructed);
       extra = reconstructed.subtract(source);

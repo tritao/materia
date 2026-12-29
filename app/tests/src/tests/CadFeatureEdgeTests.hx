@@ -2,11 +2,11 @@ package tests;
 
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
-import cadkit.modeling.Part;
-import cadkit.scene.CadEdgeMode;
-import cadkit.scene.CadGeometryData;
-import cadkit.scene.CadSceneGeometry;
-import cadkit.ui.CadRenderContributor;
+import materia.cad.modeling.Part;
+import materia.cad.scene.CadEdgeMode;
+import materia.cad.scene.CadGeometryData;
+import materia.cad.scene.CadSceneGeometry;
+import materia.cad.ui.CadRenderContributor;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.bytes.Bytes;
 
@@ -48,7 +48,8 @@ import std.bytes.Bytes;
       faceRanges: []
     };
   }
-  static function classify(part:SceneArtifactPart):Array<Bool> return cadkit.MeshFeatureEdges.classify(part.vertices,
+  static function classify(part:SceneArtifactPart):Array<Bool> return materia.cad.MeshFeatureEdges
+    .classify(part.vertices,
     part.normals,
     part.indices,
     part.vertexCount,
@@ -106,7 +107,7 @@ import std.bytes.Bytes;
     CadRenderContributor.setEdgeMode(loaded, Feature);
     check(data.strokeSegments.length == features, "Feature restores batch-loaded assembly edges");
     CadRenderContributor.setEdgeMode(loaded, Shaded);
-    final later = cast(cadkit.scene.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
+    final later = cast(materia.cad.scene.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
       CadGeometryData);
     generated.set("later", later);
     final first = members[0];
@@ -141,7 +142,7 @@ import std.bytes.Bytes;
     CadRenderContributor.setEdgeMode(loaded, All);
     check(later.strokeSegments.length == 1, "Later batch geometry participates in subsequent mode changes");
     CadRenderContributor.setEdgeMode(loaded, Shaded);
-    final detached = cast(cadkit.scene.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
+    final detached = cast(materia.cad.scene.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
       CadGeometryData);
     loaded.setRuntimeGeometry("post0", detached);
     check(detached.strokeSegments.length == 0, "Runtime CAD replacements inherit Shaded mode");

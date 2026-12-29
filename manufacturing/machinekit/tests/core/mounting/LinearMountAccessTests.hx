@@ -1,4 +1,3 @@
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
@@ -6,6 +5,7 @@ import machinekit.structural.LinearMountNutCassette;
 import machinekit.structural.MountThroughBolts;
 import machinekit.structural.MountedElement;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
 
 /** Review fixture, not an adoption of router CAD or qualification of a compound. */
 class LinearMountAccessTests {
@@ -92,8 +92,8 @@ class LinearMountAccessTests {
         final z0 = bolt.screw.spec.headHeight - bolt.screw.spec.socketDepth + 0.1;
         final z1 = bolt.screw.spec.headHeight + 80;
         final keyBody =
-          own(PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6,
-          4.9), cadkit.modeling.Plane.XY().offset(z0)), z1 - z0), bolt.screwPose)));
+          own(PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon(materia.cad.modeling.Polygon.regular(6,
+          4.9), materia.cad.modeling.Plane.XY().offset(z0)), z1 - z0), bolt.screwPose)));
         clear(keyBody, screwBody, "5 mm hex key enters the head socket from above");
         clear(keyBody, railBody, "key reaches head through the rail counterbore");
         assembly.addComponent(c.name + "-nut", bolt.nut, bolt.nutPose);
@@ -133,7 +133,7 @@ class LinearMountAccessTests {
       check(fullReload.encode() == assembly.encode(),
         "source cassette, cover and every service fastener round trip together");
       final fem = machinekit.structural.fem.AssemblyFemExport.bodies(fullReload,
-        cadkit.modeling.AssemblyState(fullReload.definition()),
+        materia.cad.modeling.AssemblyState(fullReload.definition()),
         ".",
         _ -> false);
       var ownedMass = 0.0;
@@ -167,12 +167,12 @@ class LinearMountAccessTests {
       }, "changed length cannot strand source pockets outside stock");
       if (output != null) {
         std.fs.Files.writeText(output + "/mass.json",
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
         host.shape.exportStep(output + "/host.step");
         cageBody.shape.exportStep(output + "/cassette.step");
         coverBody.shape.exportStep(output + "/cover.step");
         std.fs.Files.writeText(output + "/access.json",
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
             reviewOnly: true,
             railDatumMm: 12,
             tubeMm: {width: 100, height: 100, wall: 6, length: 540},

@@ -25,7 +25,7 @@ Both paths already use CadKit's ConstrainedSketch, solver and geometry. Keep tho
 - **CadKit** owns the sketch model, tools, selection, inference, constraints, drag solving, diagnostics and draft undo. Move useful behavior from the prototype here when it is generic. Keep syntax and file operations outside the solver.
 - **Materia** owns one active editing session, viewport input and drawing, the command registry, panel, focus, shortcuts and project history. Separate the selected sketch and its read-only annotations from an active draft. Merely opening a part must leave project undo available.
 - **Document owners** open a draft and accept a candidate. Start with two concrete owners and extract only the boundary they actually share. Opening supplies a stable target, base revision, authored sketch, SketchSpace, and supported edits including field locks. Applying receives the original and final authored snapshots plus the base revision. It returns success or actionable diagnostics. The owner stages regeneration before publication. Keep the existing CAD new-feature path and HXON existing-feature path distinct inside their owners.
-- **HXON mapping** belongs with [HxonSketch](../../cadkit/haxe/src/cadkit/parametric/HxonSketch.hx). Translate changes to authored IDs, fields and relationships into lossless HXON edits. Allocate persistent IDs once for new draft objects and remap their references together. Preserve unrelated source, comments, units, formulas and unchanged seeds. Validate edits against the owning schema even when invoked by a shortcut. Never serialize a solved sketch wholesale.
+- **HXON mapping** belongs with [HxonSketch](../../cad/src/parametric/HxonSketch.hx). Translate changes to authored IDs, fields and relationships into lossless HXON edits. Allocate persistent IDs once for new draft objects and remap their references together. Preserve unrelated source, comments, units, formulas and unchanged seeds. Validate edits against the owning schema even when invoked by a shortcut. Never serialize a solved sketch wholesale.
 
 ## One editing lifecycle
 
@@ -59,7 +59,7 @@ Both paths already use CadKit's ConstrainedSketch, solver and geometry. Keep tho
 - [x] Run one mixed session with a guide, attached hole, move and dimension change. Compare solved points, hole position, volume and source after reopen. Repeat with centimetres, multiple sketches and a transformed CAD object. Verify cancel, exact undo and redo, rejected deletion and formula protection.
 - [x] Switch HXON to the shared panel. Delete PartSketch's gesture state, hierarchy tool buttons, drawPartProfile, movePartSketch and separate sketch painting and key handling. Keep hierarchy target selection and HXON diagnostics. Verify desktop pointer capture, Escape, label hit testing and rendering.
 
-[HxonSketchPatch](../../cadkit/haxe/src/cadkit/parametric/HxonSketchPatch.hx)
+[HxonSketchPatch](../../cad/src/parametric/HxonSketchPatch.hx)
 compares the opening and final snapshots. It maps temporary IDs together, stages
 structural changes, then resolves literal edits against the updated source.
 The owner checks regenerated points and radii before installing history.
@@ -87,7 +87,7 @@ symbols, degrees of freedom and undoable conflict repair in both draft modes.
 
 ### Remaining HXON coverage
 
-- [x] Extend the [schema](../../cadkit/schemas/parametric.schema.hxon), reader
+- [x] Extend the [schema](../../cad/schemas/parametric.schema.hxon), reader
   and writer together for angle, collinear, concentric and symmetric constraints.
   HXON stores angular quantities with units. CadKit uses radians and the editor
   displays degrees. Line and arc dimensions refer to construction lines by ID.

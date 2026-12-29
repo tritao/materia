@@ -1,6 +1,6 @@
 package simkit.blueprint.ui;
 
-import cadkit.scene.CadSceneGeometry;
+import materia.cad.scene.CadSceneGeometry;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import spatialkit.LengthUnit;
 import spatialkit.SpatialInference3D.SnapFeature;

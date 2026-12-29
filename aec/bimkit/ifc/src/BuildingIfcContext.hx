@@ -5,7 +5,7 @@ import bimkit.IfcExporter;
 import bimkit.IfcWallPart;
 import bimkit.IfcWallPart.IfcPartGeometry;
 import bimkit.core.Building;
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 import framingkit.geometry.SolidInterference;
 
 /** Parts and shared solids gathered during one export, before `IfcExporter` writes them. */

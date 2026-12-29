@@ -1,10 +1,10 @@
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.threads.ThreadSpec;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MountingHoles;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.threads.ThreadSpec;
 
 /** The concept's M3 support, with a named top thread for CAD discovery.
  * This declares design intent; it does not establish installation or torque limits.

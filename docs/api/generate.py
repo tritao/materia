@@ -11,8 +11,8 @@ renders it), writing types as Haxeon's own reference does: by their short names.
 
     docs/api/generate.py                    rewrite docs/api/data/
     docs/api/generate.py --check            fail if docs/api/data/ is stale
-    docs/api/generate.py --kit cadkit       rewrite only docs/api/data/cadkit.json
-    docs/api/generate.py --kit cadkit --check
+    docs/api/generate.py --kit cad          rewrite only docs/api/data/cad.json
+    docs/api/generate.py --kit cad --check
 
 Set HAXEON to another haxeon command than this checkout's haxeon/scripts/haxeon, and
 MATERIA_API_SOURCE to a clean checkout (git worktree add --detach DIR HEAD) to generate from

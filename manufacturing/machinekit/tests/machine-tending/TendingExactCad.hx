@@ -1,12 +1,12 @@
 import TendingElectricRecords;
-import cadkit.Shape;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import std.text.StringBuilder;
 
 typedef TendingExactCadCheck = {

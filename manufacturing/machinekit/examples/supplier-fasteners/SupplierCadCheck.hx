@@ -1,5 +1,5 @@
 import CadKit;
-import cadkit.Shape;
+import materia.cad.Shape;
 
 private typedef SolidPlane = {centre:Array<Float>, normal:Array<Float>, area:Float};
 private typedef SolidCylinder = {
@@ -127,6 +127,6 @@ class SupplierCadCheck {
       massPropertiesStatus: "material_and_density_unverified"
     };
     std.fs.Files.writeText(resultPath,
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
   }
 }

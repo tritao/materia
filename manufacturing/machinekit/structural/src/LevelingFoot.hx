@@ -1,10 +1,10 @@
 package machinekit.structural;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Polygon;
-import cadkit.threads.ThreadSpec;
+import materia.cad.modeling.Polygon;
+import materia.cad.threads.ThreadSpec;
 import machinekit.component.AssumedCatalogComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;

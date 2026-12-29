@@ -1,5 +1,5 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import cnckit.controller.RobotInterfaceRole;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.RobotZoneBox;

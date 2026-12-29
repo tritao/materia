@@ -1,7 +1,7 @@
 package framingkit.geometry;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
 
 private typedef PlacedSolid = {
   id:String,

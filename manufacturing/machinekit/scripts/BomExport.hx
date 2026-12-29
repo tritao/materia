@@ -26,13 +26,13 @@ class BomExport {
     if (args.length == 5 && args[0] == "--blueprint") {
       final document = exportBlueprintDocument(args[1], args[2], args[3]);
       FileAccess.writeText(args[4],
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(document), "  ") + "\n");
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(document), "  ") + "\n");
       return;
     }
     if (args.length != 4) throw "Expected machine, source commit, generation time and output path";
     final document = exportDocument(args[0], args[1], args[2]);
     FileAccess.writeText(args[3],
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(document), "  ") + "\n");
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(document), "  ") + "\n");
   }
 
   /** Builds a schema-v1 BOM document for either a blueprint-only machine or a legacy generator example. */

@@ -6,7 +6,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.ToolSpec;
 import materia.assembly.AssemblyFrames;
 
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
@@ -67,13 +67,14 @@ class FlangeBearingHousing extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The square block bored for the bearing; the preview drills the bolt pattern through it. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return drawing(b, detail);
   }
 
   /** The block, its bore and (outside the envelope) its bolt holes; the constructor's collision hulls come from it too. */
-  function drawing(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):cadkit.parametric.Feature {
+  function drawing(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):materia.cad.parametric.Feature {
     var holes = [machinekit.component.MountingHoles.bore("bore", bearing.outside + allowance, depth)];
     if (detail != Envelope) {
       holes = holes.concat(machinekit.component.MountingHoles.clearance(boltPattern(),

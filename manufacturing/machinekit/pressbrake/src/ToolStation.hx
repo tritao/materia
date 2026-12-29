@@ -1,6 +1,6 @@
 package machinekit.pressbrake;
 
-import cadkit.sheetmetal.process.ProcessTooling;
+import materia.cad.sheetmetal.process.ProcessTooling;
 
 /** Paired punch and die rows at one bed offset. Each row may have its own segmentation and gaps. */
 class ToolStation {

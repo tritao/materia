@@ -22,7 +22,7 @@ class ToolExchangeTests {
     }
     final def = assets.scene.assemblyDefinition;
     if (def == null) throw "Missing tool exchange definition";
-    final nominal = CabinetToolExchange.metric(cadkit.modeling.AssemblyState(def,
+    final nominal = CabinetToolExchange.metric(materia.cad.modeling.AssemblyState(def,
       assets.scene.assemblyState).worldPose("work/controller"));
     var refused = false;
     try CabinetToolExchange(assets,

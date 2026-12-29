@@ -1,4 +1,4 @@
-import cadkit.parametric.DocumentCodec;
+import materia.cad.parametric.DocumentCodec;
 import sourcing.SupplierOffer;
 import std.json.JsonField;
 import std.json.JsonObject;

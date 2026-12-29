@@ -1,7 +1,7 @@
 package hobber;
 
-import cadkit.modeling.Vector;
-import cadkit.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.modeling.Plane;
 import machinekit.component.BoltedFace;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -139,8 +139,8 @@ class HobberDriveBar extends HobberMadePart {
   }
   override public function componentType():Null<ComponentType> return barType();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final axis = barAxis(skeleton, designId);
     final support = barSupport(designId);
     final bounds = HobberDrives.barBounds(axis, support);
@@ -151,7 +151,7 @@ class HobberDriveBar extends HobberMadePart {
       if (Math.abs(axis.axis.direction[i]) > 0.5) ai = i;
     }
     final ci = 3 - ni - ai;
-    var blank:Null<cadkit.parametric.Feature> = null;
+    var blank:Null<materia.cad.parametric.Feature> = null;
     b.group("Stock", () -> {
       final length = b.length("bar.length", bounds[ai + 3] - bounds[ai])
         .derivedBy("tapped seat holes along the screw + 3 diameters, up to 5 mm"
@@ -164,7 +164,7 @@ class HobberDriveBar extends HobberMadePart {
     });
     final resolvedBlank = blank;
     if (resolvedBlank == null) throw "Drive bar stock was not created";
-    var body:Null<cadkit.parametric.Feature> = resolvedBlank;
+    var body:Null<materia.cad.parametric.Feature> = resolvedBlank;
     if (axis.id == "Z" && support == "floating") {
       final tools = runningClearance(axis, support, b);
       body = b.label(b.cutAll(resolvedBlank, tools, [for (i in 0...tools.length) 'swivel head sweep ${i + 1}']),
@@ -185,13 +185,13 @@ class HobberDriveBar extends HobberMadePart {
 
   /** The swivel head's swept envelope over Z's stroke and overtravel, with its running gap, as tools in this bar's frame. */
   function runningClearance(axis:HobberDriveAxis, support:String,
-      b:cadkit.parametric.recording.DocumentBuilder):Array<cadkit.parametric.Feature> {
+      b:materia.cad.parametric.recording.DocumentBuilder):Array<materia.cad.parametric.Feature> {
     final range = HobberScales.stroke(skeleton, "Z");
     final over = skeleton.overtravel;
     final toOwn = F.inverse(frameFor(axis, support));
     final zLow = skeleton.nativeHobCentreZ + range.lower - over;
     final zHigh = skeleton.nativeHobCentreZ + range.upper + over;
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     function own(x:Float, y:Float, z:Float):Vector {
       final p = F.transformPoint(toOwn, x, y, z);
       return Vector(p.x, p.y, p.z);

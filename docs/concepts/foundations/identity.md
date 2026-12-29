@@ -127,7 +127,7 @@ moved (see [Simulation worlds](../execution/simulation-worlds.md#scene-sync)).
 
 | Piece | Where |
 |---|---|
-| Element maps, naming rules, per-operation adapters | `core/cadkit/core/src/naming.cpp`, `naming_adapters.hpp` |
+| Element maps, naming rules, per-operation adapters | `cad/core/src/naming.cpp`, `naming_adapters.hpp` |
 | Names, aliases, stamping, scheme | `Shape.elementNames`, `elementAliases`, `stamped`, `instance`, `namingScheme` |
 | Matching and labels; naming bodies | `ElementNames`, `ElementMatch`; `Part.named`, `Solids.named` (MachineKit) |
 | References and resolution | `TopologyReference`, `TopologyFingerprint`, `ReferenceState`, `TopologyResolver`, `ResolutionMethod`, `TopologyRemapReport` |
@@ -167,12 +167,12 @@ moved (see [Simulation worlds](../execution/simulation-worlds.md#scene-sync)).
 - **`Remapped` does not mean "found by geometry".** The plan (TN-D9) reports a
   whole-shape fingerprint match as `Remapped`, but `prepareRemap` sets
   `Remapped` after any successful remap, by name too; only `resolvedBy()`
-  tells them apart (`core/cadkit/haxe/src/cadkit/parametric/TopologyReference.hx:234`).
+  tells them apart (`cad/src/parametric/TopologyReference.hx:234`).
 - **Stale comment about history.** `TopologyReference.hx:23` says the
   fallback selection is used "when identity/history cannot resolve", though
   cross-recompute history was removed (TN-D2).
 - **Plan layout and scheme storage are out of date.**
-  `core/cadkit/plans/TOPOLOGICAL_NAMING.md` lists a `core/src/naming/` directory (line 300)
+  `cad/plans/TOPOLOGICAL_NAMING.md` lists a `core/src/naming/` directory (line 300)
   (the code is `naming.cpp`, `naming.hpp`, `naming_adapters.hpp`) and says
   documents record the scheme at the root (TN-D13, line 166; TN4.5 moved it onto each name).
   TN-D13/TN-D14 also describe a legacy-document path, while

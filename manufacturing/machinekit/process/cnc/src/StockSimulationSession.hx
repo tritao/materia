@@ -2,10 +2,6 @@ package machinekit.process.cnc;
 
 import NativeKitScene;
 
-import cadkit.modeling.Curve;
-import cadkit.modeling.Part;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
 import camkit.CamJob;
 import camkit.CamJobCompiler.CamJobCompileOptions;
 import camkit.commands.CamJobVerifier;
@@ -13,6 +9,10 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDialect;
 import cnckit.CncWriter;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import nativekit.scene.GeometryData;
 import spatialkit.Vec3;

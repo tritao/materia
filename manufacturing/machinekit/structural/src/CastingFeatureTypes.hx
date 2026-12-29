@@ -1,15 +1,15 @@
 package machinekit.structural;
 
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.EvaluationContext;
-import cadkit.parametric.EvaluationResult;
-import cadkit.parametric.Feature;
-import cadkit.parametric.FeatureCodec;
-import cadkit.parametric.FeatureCodecContext;
-import cadkit.parametric.FeatureId;
-import cadkit.parametric.FeatureTypeRegistry;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.TopologyReference;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.EvaluationContext;
+import materia.cad.parametric.EvaluationResult;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.FeatureCodec;
+import materia.cad.parametric.FeatureCodecContext;
+import materia.cad.parametric.FeatureId;
+import materia.cad.parametric.FeatureTypeRegistry;
+import materia.cad.parametric.ParametricError;
+import materia.cad.parametric.TopologyReference;
 import materia.casting.CastingCavities;
 import materia.casting.CastingCavities.FinishedCastingCavity;
 import materia.casting.CastingFeature;
@@ -70,7 +70,7 @@ class CastingBodyFeature extends Feature {
     defer {
       for (part in parts) part.close();
     }
-    final body = cadkit.modeling.Part.fuseAll(parts);
+    final body = materia.cad.modeling.Part.fuseAll(parts);
     defer body.close();
     return EvaluationResult.fromShape(body.shape.cloneShape());
   }
@@ -120,7 +120,7 @@ class CastingAnchorsFeature extends Feature {
     defer {
       for (part in parts) part.close();
     }
-    final all = cadkit.modeling.Part.fuseAll(parts);
+    final all = materia.cad.modeling.Part.fuseAll(parts);
     defer all.close();
     return EvaluationResult.fromShape(all.shape.cloneShape());
   }

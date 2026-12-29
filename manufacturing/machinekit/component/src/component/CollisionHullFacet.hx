@@ -1,7 +1,7 @@
 package machinekit.component;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 /** Authored convex pieces in the component's local CAD frame, preserving routed gaps. */
 class CollisionHullFacet implements ComponentFacet {

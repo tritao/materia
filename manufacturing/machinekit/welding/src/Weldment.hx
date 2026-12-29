@@ -1,9 +1,5 @@
 package machinekit.welding;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.assembly.Diagnostics;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
@@ -11,6 +7,10 @@ import machinekit.welding.WeldSeam;
 import machinekit.welding.WeldSeams;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 
 /** A joint the weldment says is welded: two members, and how the weld is to be made. */
 typedef WeldJoint = {

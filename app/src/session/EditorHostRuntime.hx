@@ -7,9 +7,6 @@ import app.core.ui.EditorToolbarLayout;
 import app.core.workbench.EditorPluginBundle;
 import app.project.ExampleLoadController;
 import app.simulation.SimulationSessionController;
-import cadkit.CadKitError;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.RecomputeError;
 import haxeon.platform.app.PlatformClock;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
@@ -17,6 +14,9 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.cad.CadKitError;
+import materia.cad.parametric.ParametricError;
+import materia.cad.parametric.RecomputeError;
 
 /** Optional startup parameters for `EditorApp`. */
 typedef EditorAppOptions = {

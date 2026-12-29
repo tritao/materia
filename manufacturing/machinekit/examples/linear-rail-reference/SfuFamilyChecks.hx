@@ -1,6 +1,3 @@
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineKitComponents;
@@ -14,6 +11,9 @@ import machinekit.motion.SfuFamilyData;
 import machinekit.motion.SfuNut;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 
 class SfuFamilyChecks {
@@ -150,7 +150,7 @@ class SfuFamilyChecks {
       "SFU family recipes and engineering BOM survive reload");
     final output = std.process.Environment.variable("MATERIA_ROOT") + "/build/suppliers/vallder/";
     std.fs.Files.writeText(output + "sfu-family-checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         checks: checks,
         models: rows,
         limits: [

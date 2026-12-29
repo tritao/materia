@@ -1,6 +1,5 @@
 package simkit.runtime;
 
-import cadkit.modeling.AssemblyState;
 import componentkit.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.extensions.ExtensionCapability;
 import humankit.sim.WorkerSceneTargets.WorkerTargetBounds;
@@ -8,6 +7,7 @@ import humankit.sim.WorkforceScene;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.cad.modeling.AssemblyState;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;

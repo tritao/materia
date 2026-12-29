@@ -1,8 +1,8 @@
-import cadkit.Geometry;
-import cadkit.Shape;
-import cadkit.parametric.GeometricConnectors;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
+import materia.cad.Geometry;
+import materia.cad.Shape;
+import materia.cad.parametric.GeometricConnectors;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import spatialkit.LengthUnit;

@@ -1,8 +1,8 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.design.DesignRequirement;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 
 /**
  * The chip protection of the bench mill (`new BenchMill(false, false)`): a box cover on both ends of each axis, every one from the
@@ -142,7 +142,8 @@ class MillWayCoverChecks {
     // Freeze the measured covered design's full finding set, including volumes and distances. The default has one design;
     // a second, uncovered machine must not survive just to supply a regression comparison.
     final baseline =
-      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText("cover-integrity-baseline.json").unwrap());
+      materia.cad.parametric.DocumentCodec
+      .parseJsonObject(std.fs.Files.readText("cover-integrity-baseline.json").unwrap());
     final findings = baseline.array("findings");
     final baselineStates = baseline.int("statesChecked");
     if (findings == null || baselineStates == null)

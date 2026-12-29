@@ -1,6 +1,5 @@
 entry = "DocsComponents"
 dependencies = [
-  "cadkit",
   "haxeon-editor",
   "machinekit-catalog",
   "machinekit-component",
@@ -22,6 +21,7 @@ dependencies = [
   "machinekit-structural",
   "machinekit-tooling",
   "machinekit-vision",
+  "materia-cad",
   "materialkit",
   "projectkit",
 ]

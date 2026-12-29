@@ -1,13 +1,13 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentDetail;
 import machinekit.gantry.LinearTrack;
 import machinekit.testing.RobotArmFixture;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Manipulator;

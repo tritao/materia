@@ -5,9 +5,6 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
@@ -15,6 +12,9 @@ import machinekit.component.MountingFace;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 import std.thread.Once;
 
 /** Explicit flange dimensions, mm, for catalogue nuts with independently specified geometry. */
@@ -248,7 +248,7 @@ class LeadScrewNut extends MachineComponent {
    * The holes of a block ahead of the flange face (face frame z = 0..`depth`): the barrel's bore, with `clearance` on its
    * radius, and the tap-drill holes for the flange bolts. The block is cut with them before the nut is bolted on.
    */
-  public function blockHoles(depth:Float, clearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
+  public function blockHoles(depth:Float, clearance:Float = 0.2):Array<materia.cad.parametric.HoleSpec> {
     if (!flanged || !(depth > 0)
       || !(clearance >= 0)) {
       throw "A nut cut-out needs a flanged nut, a positive depth and a non-negative clearance";
@@ -284,16 +284,16 @@ class LeadScrewNut extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The barrel and its flange about the screw axis, with the threaded bore; the preview adds the flange's bolt holes. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final turned = halfSection().turned(b);
     final nut = b.label(b.thread(b.label(turned, flanged ? "Barrel and flange" : "Barrel"),
-      cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "bore"), thread.threadSpec(true), AxisMinimum),
+      materia.cad.parametric.recording.DocumentBuilder.sweptFace(turned, "bore"), thread.threadSpec(true), AxisMinimum),
       "Threaded bore");
     if (!flanged || detail == Envelope) return nut;
     final radius = mountScrewPart(10).clearanceDiameter(Medium) / 2;
     final up = Vector.Z();
-    final holes:Array<cadkit.parametric.Feature> = [for (point in boltPattern())
+    final holes:Array<materia.cad.parametric.Feature> = [for (point in boltPattern())
       b.cylinderAlong(Vector(point.x, point.y, 0), up, radius, flangeOffset - 0.1,
       flangeOffset + flangeThickness + 0.1)];
     return b.label(b.cutAll(nut, holes, [for (k in 0...holes.length) 'bolt ${k + 1}']), "Bolt holes");
@@ -303,11 +303,11 @@ class LeadScrewNut extends MachineComponent {
    * The nut's half-section in (radius, z) from the bore out: the `base` end at z = 0, the `barrel`, the `flange` with its
    * `flange.start` and `flange.end` faces wherever it sits along the barrel, the `top` end, and the threaded `bore`.
    */
-  function halfSection():cadkit.parametric.recording.Outline {
+  function halfSection():materia.cad.parametric.recording.Outline {
     final bore = screwDiameter / 2;
     final barrel = bodyDiameter / 2;
     final top = overallLength;
-    final outline = cadkit.parametric.recording.Outline(bore, 0);
+    final outline = materia.cad.parametric.recording.Outline(bore, 0);
     if (!flanged) return outline.to("base", barrel, 0).to("barrel", barrel, top).to("top", bore, top).close("bore");
     final rim = flangeDiameter / 2;
     final start = flangeOffset;

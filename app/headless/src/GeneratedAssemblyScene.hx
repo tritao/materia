@@ -28,7 +28,7 @@ class GeneratedAssemblyScene {
   public var assemblyDefinition:Null<AssemblyDefinition> = null;
   public var assemblyState:Null<AssemblyStateRecord> = null;
   /** Immutable topology and compiled kinematics reused when installing or reconfiguring the scene. */
-  public var assemblyModel:Null<cadkit.modeling.CompiledAssembly> = null;
+  public var assemblyModel:Null<materia.cad.modeling.CompiledAssembly> = null;
   public var localCentersByDefinition:Map<String, Array<Float>> = Map();
   /** What each definition's faces offer a mate (`GeometricConnectors.describeFaces`), when the project wrote it. */
   public var faceDescriptorsByDefinition:Null<Map<String, String>> = null;

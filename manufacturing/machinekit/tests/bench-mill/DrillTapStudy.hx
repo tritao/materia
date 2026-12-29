@@ -1,5 +1,4 @@
 import DrillTapTooling.DrillTapToolPart;
-import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
@@ -20,6 +19,7 @@ import machinekit.milling.MillingComponents;
 import machinekit.power.AcMains.AcMainsSystem;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 
 /** DT2 checks for the drill-tap configuration: the capacity study's poses, guide margins, swept envelopes, service
  * access and persistence with the 4th axis and Op 1 bar on the table, then every housing feature with its real tools.
@@ -227,9 +227,9 @@ class DrillTapStudy {
 
     final a = build(l);
     a.validate();
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     a.addTo(model, "");
-    final state = cadkit.modeling.AssemblyState(model.definition("drill-tap"));
+    final state = materia.cad.modeling.AssemblyState(model.definition("drill-tap"));
     state.setJoint("spindle/drawbar-release", MillDirectSpindle.DRAWBAR_STROKE);
     state.setJoint("spindle/pistonRod-release", MillDrawbarLayout.RELEASE_STROKE);
     state.forwardKinematics();
@@ -383,7 +383,7 @@ class DrillTapStudy {
     check(pressure <= 0.5,
       'Counterbalance carries ${Math.round(lifted)} kg at ${Math.fround(pressure * 100) / 10} bar (≤ 5)');
     // Compiled, the regulated air is a constant force on Z that leaves the servo only the setting's rounding.
-    final modelled = cadkit.modeling.AssemblyModel("mm");
+    final modelled = materia.cad.modeling.AssemblyModel("mm");
     a.addTo(modelled, "");
     var bias = 0.0;
     for (joint in modelled.initialState().definition.joints) {
@@ -509,7 +509,7 @@ class DrillTapStudy {
       checks: {assertions: assertions, continuousEnvelopePairs: audited}
     };
     std.fs.Files.writeText(dir + "/checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     std.fs.Files.writeText(dir + "/drill-tap.assembly.json", a.encode()).unwrap();
     println('Drill-tap envelope: $assertions assertions, ${reaches.length} tool reaches, $audited continuous envelope pairs passed');
   }

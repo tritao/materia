@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -9,6 +8,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.motion.RoundHousing.HousingStep;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Optional dynamic properties for a `Gearbox`: input inertia and output torsional stiffness. */
@@ -75,8 +75,8 @@ class Gearbox extends MachineComponent {
     final radial = (diameter * diameter + bore * bore) / 4;
     final transverse = this.massKg * (3 * radial + length * length) / 12;
     declareMass(this.massKg,
-      cadkit.modeling.Vector(0, 0, length / 2),
-      cadkit.InertiaTensor(transverse, 0, 0, transverse, 0, this.massKg * radial / 2));
+      materia.cad.modeling.Vector(0, 0, length / 2),
+      materia.cad.InertiaTensor(transverse, 0, 0, transverse, 0, this.massKg * radial / 2));
     addConnector("input", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("output", Mount, AssemblyFrames.axial(0, 0, length));
   }
@@ -146,8 +146,8 @@ class Gearbox extends MachineComponent {
    * The envelope is the bored cylinder. The preview has a bolted output flange at z = 0, the gear housing and an
    * input adapter at the far end, around the bore.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final flange = length * 0.14;
     final adapter = length * 0.22;
     if (detail == Envelope) return RingParts.annulus(b, diameter, bore, length);

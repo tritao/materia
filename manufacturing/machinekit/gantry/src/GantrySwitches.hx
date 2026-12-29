@@ -1,6 +1,6 @@
 package machinekit.gantry;
 
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.AxisBuilder.AxisSpec;
 import machinekit.component.MachineComponent;

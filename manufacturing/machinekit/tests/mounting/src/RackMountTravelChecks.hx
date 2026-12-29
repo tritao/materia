@@ -1,4 +1,4 @@
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.gantry.Gantry;
@@ -57,7 +57,7 @@ class RackMountTravelChecks {
     final lo = [for (a in machine.axes) a.lower - machine.axisOvertravel(a.id)];
     final hi = [for (a in machine.axes) a.upper + machine.axisOvertravel(a.id)];
     final directions = [for (id in axes) machine.axisDirection(id).copy()];
-    final state = cadkit.modeling.AssemblyState(definition);
+    final state = materia.cad.modeling.AssemblyState(definition);
     for (j in definition.joints) {
       if (j.role == AssemblyJointRole.Tree
         && j.type == AssemblyJointType.Prismatic && !axes.contains(j.id)) {
@@ -226,7 +226,7 @@ class RackMountTravelChecks {
               // the gearbox's smaller bore with an imaginary shaft collar.
               final shaft = cast(m.component, machinekit.motion.SteppedShaft);
               posed = machinekit.component.PartRecordings.evaluate(b -> {
-                var segments:Array<cadkit.parametric.Feature> = [], z0 = 0.0;
+                var segments:Array<materia.cad.parametric.Feature> = [], z0 = 0.0;
                 for (section in shaft.sections) {
                   segments.push(b.cylinderZ(section.diameter / 2, z0, z0 + section.length));
                   z0 += section.length;
@@ -349,7 +349,7 @@ class RackMountTravelChecks {
               }
               for (d in 0...3) delta[d] += relative[k][d] * mid[k];
             }
-            final moved = a.shape.translated(cadkit.modeling.Vector(delta[0], delta[1], delta[2]));
+            final moved = a.shape.translated(materia.cad.modeling.Vector(delta[0], delta[1], delta[2]));
             final distance = moved.distance(b.shape);
             moved.close();
             nativeCalls++;
@@ -402,7 +402,7 @@ class RackMountTravelChecks {
         == 0 ? "continuous sweep passes; declared fits and mesh have separate qualifications" : "FAIL"
     };
     std.fs.Files.writeText('build/router-mount-implementation/travel-' + bed.toInt() + '.json',
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(output), "  ")).unwrap();
     println('Mount continuous sweep '
       + bed + ': ' + proofs + ' certified pairs, ' + nativeCalls + ' distances, ' + failures.length + ' failures');
     _ = std.io.Stdio.stdout().flush();

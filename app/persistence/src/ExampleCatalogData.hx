@@ -107,7 +107,7 @@ class ExampleCatalogData {
       description: ["Parametric sketches, extrusions", "and features in CadKit"],
       tag: "Editable project",
       category: ExampleCategory.CadAndDesign,
-      kind: Project("core/cadkit/examples/modeling/materia.project.hxon")
+      kind: Project("cad/examples/modeling/materia.project.hxon")
     },
     {
       id: "two-robot",

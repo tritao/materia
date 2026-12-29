@@ -6,7 +6,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
 
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -83,8 +83,8 @@ class LinearBearing extends MachineComponent {
    * One turned section from the bore out. The preview steps the outside down at both ends (retaining-ring style rims) and
    * recesses a seal track into each end face, all within the catalogue diameter; the envelope is the plain annulus.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (detail == Envelope) return RingParts.annulus(b, outerDiameter, boreDiameter, length);
     final bore = boreDiameter / 2;
     final outer = outerDiameter / 2;
@@ -95,7 +95,7 @@ class LinearBearing extends MachineComponent {
     final sealInner = bore + Math.min(0.6, (outerDiameter - boreDiameter) * 0.2);
     final sealOuter = Math.min(outer - 0.5, sealInner + 0.8);
     final seals = sealOuter > sealInner;
-    final section = cadkit.parametric.recording.Outline(bore, 0);
+    final section = materia.cad.parametric.recording.Outline(bore, 0);
     if (seals) section.line(sealInner, 0).line(sealInner, sealWidth).line(sealOuter, sealWidth).line(sealOuter, 0);
     section.line(rimInner, 0).line(rimInner, rimWidth).line(outer, rimWidth).to("outside", outer,
       l - rimWidth).line(rimInner, l - rimWidth)

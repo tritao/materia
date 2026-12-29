@@ -99,7 +99,7 @@ others). Licenses already recorded in the repo:
 
 | Dependency | License | Constraint |
 |---|---|---|
-| Open CASCADE (`core/cadkit/THIRD_PARTY.md`) | LGPL-2.1 + OCCT exception 1.0 | The only copyleft dependency found so far; see below |
+| Open CASCADE (`cad/THIRD_PARTY.md`) | LGPL-2.1 + OCCT exception 1.0 | The only copyleft dependency found so far; see below |
 | Eigen (`robotics/motionkit/native/THIRD_PARTY.md`) | MPL-2.0 | File-level copyleft; changes to Eigen's own files must be shared |
 | MuJoCo (`sim/simkit/THIRD_PARTY.md`), OpenCV 4.14, Descartes Light | Apache-2.0 | None |
 | Ruckig, TOPP-RA, ozz-animation, cgltf, HashLink, Haxe stdlib, MCAP (`robotics/robotkit/THIRD_PARTY.md`), meshoptimizer (`core/scenekit/THIRD_PARTY.md`), miniz, tinyobjloader | MIT | Keep notices |

@@ -1,6 +1,5 @@
 rootPackage = "machinekit.screwdriving"
 dependencies = [
-  "cadkit",
   "machinekit",
   "machinekit-component",
   "machinekit-control",
@@ -8,6 +7,7 @@ dependencies = [
   "machinekit-pneumatic",
   "machinekit-robotics",
   "machinekit-standard",
+  "materia-cad",
   "projectkit",
 ]
 

@@ -74,8 +74,8 @@ private class PresenterNest extends MachineComponent {
     machinekit.component.ComponentNumberKey.encode(screw.length)
   ].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.cutAll(b.label(b.boxBetween(-25, 25, -25, 25, 0, height), "Nest"),
       [b.cylinderZ(boreRadius(), BORE_FLOOR, height + 0.1)],
       ["Screw bore"]), "Bored nest");
@@ -97,7 +97,7 @@ private class PresenterGate extends MachineComponent {
     "10x20x5"
   ].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.boxBetween(-5, 5, -10, 10, 0, 5), "Gate");
 }

@@ -1,24 +1,24 @@
 package machinekit.standard;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.Token;
 import machinekit.component.ComponentValues;
 import machinekit.component.ToolSpec;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Polygon;
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Polygon;
+import materia.cad.threads.ThreadSpec;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 import std.thread.Once;
 
 /** ISO 4032 hex nut. Threads are semantic (a plain through bore at the nominal diameter).

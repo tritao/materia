@@ -1,13 +1,13 @@
 package machinekit.testing;
 
 import CadKit;
-import cadkit.Face;
-import cadkit.modeling.Part;
 import camkit.CamContour;
 import camkit.CamJob;
 import cnckit.CncController;
 import cnckit.CncWriter;
 import machinekit.testing.CncRouterFixture.TwistDrill;
+import materia.cad.Face;
+import materia.cad.modeling.Part;
 import spatialkit.Vec3;
 import toolpathkit.setup.Fixture;
 import toolpathkit.setup.Setup;

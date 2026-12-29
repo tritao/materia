@@ -5,8 +5,6 @@ import bimkit.core.Building;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.core.WallContribution;
-import cadkit.modeling.Plane;
-import cadkit.scene.CadSceneGeometry;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
@@ -15,6 +13,8 @@ import framingkit.geometry.CassetteGeometry;
 import framingkit.geometry.JointGeometry;
 import framingkit.geometry.MachinedProfile;
 import framingkit.geometry.PurlinGeometry;
+import materia.cad.modeling.Plane;
+import materia.cad.scene.CadSceneGeometry;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 
@@ -79,7 +79,7 @@ internal class ArchitectureFramingGeometry {
       final prefix = "cassette/" + unit.index + "/";
       final orientation = prefix + r.spec.ridge + "/" + r.spec.pitch + "/";
       function show(id:String, label:String, key:String, center:bimkit.core.RoofSurface.RoofVertex,
-          size:cadkit.modeling.Vector, plane:Plane, build:() -> cadkit.modeling.Part, eps:Bool):Void {
+          size:materia.cad.modeling.Vector, plane:Plane, build:() -> materia.cad.modeling.Part, eps:Bool):Void {
         if (!target.nextSections.exists(key)) {
           var mesh = target.sectionCache.get(key);
           if (mesh == null) {
@@ -122,7 +122,7 @@ internal class ArchitectureFramingGeometry {
       for (pin in unit.rivets) {
         final name = ArchitectureGeometry.afterHost(pin.id, unit.id);
         show(name, "Rivet " + name, orientation + pin.key() + "/" + pin.dy + "/" + pin.dz,
-          unit.point(pin.x, pin.y, pin.z - r.spec.thickness), cadkit.modeling.Vector(9, 12, 12),
+          unit.point(pin.x, pin.y, pin.z - r.spec.thickness), materia.cad.modeling.Vector(9, 12, 12),
           CassetteGeometry.rivetAxes(pin), () -> CassetteGeometry.rivet(pin), false);
       }
       for (p in unit.panels) {
@@ -193,7 +193,7 @@ internal class ArchitectureFramingGeometry {
   }
 
   static function appendBaseMesh(target:FramingSceneTarget, id:String, label:String, key:String,
-      part:() -> cadkit.modeling.Part, box:MeshBox):Void {
+      part:() -> materia.cad.modeling.Part, box:MeshBox):Void {
     if (!target.nextSections.exists(key)) {
       var mesh = target.sectionCache.get(key);
       if (mesh == null) {
@@ -398,8 +398,8 @@ internal class ArchitectureFramingGeometry {
     if (run != null) {
       for (pin in run.rivets) {
         final axes = CassetteGeometry.rivetAxes(pin);
-        function rotate(v:cadkit.modeling.Vector):cadkit.modeling.Vector
-          return w.vertical ? cadkit.modeling.Vector(-v.y, v.x, v.z) : v;
+        function rotate(v:materia.cad.modeling.Vector):materia.cad.modeling.Vector
+          return w.vertical ? materia.cad.modeling.Vector(-v.y, v.x, v.z) : v;
         appendBaseMesh(target, "hxon:" + w.id + ":derived:" + ArchitectureGeometry.afterHost(pin.id, w.id),
           if (pin.id.contains("/fastener/opening/")) "Opening rivet" else if (pin.first.startsWith("block/"))
           "Blocking rivet" else if (pin.first.startsWith("wall-strap/")) "Strap rivet" else if (pin.secondHost

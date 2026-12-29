@@ -1,7 +1,7 @@
 package machinekit.hobbing;
 
-import cadkit.Shape;
 import machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData;
+import materia.cad.Shape;
 
 /** Display tessellation of the same fused solid used for CAD export.
     No independent tooth, core or end-cap construction lives in the renderer. */

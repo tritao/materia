@@ -1,6 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentDetail;
@@ -9,6 +6,9 @@ import machinekit.motion.BallNut;
 import machinekit.motion.BallScrewRetainer;
 import machinekit.motion.LeadScrewNut;
 import machinekit.motion.SfuNut;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
 
 /** Check the newly added material at stops and mid-travel, without claiming a full swept-volume audit. */
 class BallScrewDetailChecks {

@@ -1,12 +1,12 @@
 package machinekit.document;
 
-import cadkit.parametric.AssemblyDocuments;
-import cadkit.parametric.Definition;
-import cadkit.parametric.Document;
-import cadkit.parametric.Element;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.TypedProperty;
+import materia.cad.parametric.AssemblyDocuments;
+import materia.cad.parametric.Definition;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.Element;
+import materia.cad.parametric.ElementReference;
+import materia.cad.parametric.InstanceElement;
+import materia.cad.parametric.TypedProperty;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssemblyCodec;
 import machinekit.assembly.MachineAssemblyDescription;
@@ -152,7 +152,7 @@ class MachineAssemblyDocuments {
         for (occurrence in flatTool.occurrences) {
           if (occurrence.id
             == path) {
-            instance.setPlacement(cadkit.parametric.PlacementFrames.fromAssemblyFrame(occurrence.initialPose));
+            instance.setPlacement(materia.cad.parametric.PlacementFrames.fromAssemblyFrame(occurrence.initialPose));
           }
         }
         instance.setProperty(TypedProperty.elementReference(PREFIX + "owner",
@@ -494,17 +494,17 @@ class MachineAssemblyDocuments {
             registry);
       };
 
-  static function put(relationship:cadkit.parametric.Relationship,
+  static function put(relationship:materia.cad.parametric.Relationship,
       name:String, value:String):Void relationship.setProperty(TypedProperty.text(PREFIX + name,
     value));
 
-  static function read(relationship:cadkit.parametric.Relationship, name:String):String {
+  static function read(relationship:materia.cad.parametric.Relationship, name:String):String {
     final property = relationship.property(PREFIX + name);
     if (property == null) throw 'Port connection is missing "$name"';
     return property.value.asString();
   }
 
-  static function propertyTextRelationship(relationship:cadkit.parametric.Relationship, name:String):Null<String> {
+  static function propertyTextRelationship(relationship:materia.cad.parametric.Relationship, name:String):Null<String> {
     final property = relationship.property(PREFIX + name);
     return property?.value?.asString();
   }

@@ -1,7 +1,7 @@
 import machinekit.testing.RobotArmFixture;
 import machinekit.testing.RobotArmFixture.ArmBlock;
 import machinekit.testing.RobotArmFixture.ArmTable;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantryParts.GantryBoredBracket;

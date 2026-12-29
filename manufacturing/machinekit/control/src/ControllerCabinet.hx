@@ -112,8 +112,8 @@ class ControllerCabinet extends MachineComponent {
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.ControlCabinet;
 
   /** A door with its seam and handle, and louvred sides (`DeviceHousing.enclosure`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, WIDTH, DEPTH,
       HEIGHT) : machinekit.power.DeviceHousing.enclosure(b, WIDTH, DEPTH, HEIGHT, {
         door: true,

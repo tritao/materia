@@ -74,7 +74,7 @@ Planned phases that are queued behind the work above.
   simulated press brake, one bend first, then several, then calibration and
   fault recovery.
   See [Specialized models](../concepts/modelling/specialized-models.md).
-  <!-- core/cadkit/plans/SHEET_METAL.md (SM13–SM18) -->
+  <!-- cad/plans/SHEET_METAL.md (SM13–SM18) -->
 - **A pellet printer.** A large-format Cartesian pellet printer that prints
   and then trims. Planned after the fidelity levels.
   See [Toolpaths](../concepts/process/toolpaths.md).

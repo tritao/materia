@@ -91,7 +91,7 @@ sit on the other side of a published interface, never a private hook. See
 | UI and scene | Haxeon UI | Layout, text, widgets, docking | [`haxeon/packages/ui/`](../../../haxeon/packages/ui/README.md) |
 | UI and scene | SceneKit | Retained scene, rendering, picking, selection | [`core/scenekit/`](../../../core/scenekit/README.md) |
 | Shared data | ProjectKit | Scene artifacts, assembly records, units | [`core/projectkit/`](../../../core/projectkit/README.md) |
-| Modelling | CadKit | Headless CAD over Open CASCADE, parametric documents, assemblies | [`core/cadkit/`](../../../core/cadkit/README.md) |
+| Modelling | CadKit | Headless CAD over Open CASCADE, parametric documents, assemblies | [`cad/`](../../../cad/README.md) |
 | Modelling | MachineKit | Machine components, catalogs, transmissions, BOM, examples | [`manufacturing/machinekit/`](../../../manufacturing/machinekit/README.md) |
 | Modelling | CollisionKit | Collision world and distance queries over coal | [`core/collisionkit/`](../../../core/collisionkit/README.md) |
 | Modelling | GearKit | Gear geometry, tooth profiles, inspection | `manufacturing/gearkit/` |
@@ -174,5 +174,5 @@ produce the same assembly.
   RobotKit's tests reach `robotics/sensorkit/sensor_io` by source path
   (`robotics/robotkit/tests/haxeon.toml:9`).
 - **ManufacturingKit sits below CadKit.** CadKit's sheet-metal blanks use
-  `materia.sheet` (`core/cadkit/haxeon.toml:17`), so a process-side kit is a
+  `materia.sheet` (`cad/haxeon.toml:17`), so a process-side kit is a
   dependency of the CAD layer.

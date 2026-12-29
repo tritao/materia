@@ -1,6 +1,6 @@
-import cadkit.commands.CadCommandHandler;
-import cadkit.commands.CadCommandService;
-import cadkit.commands.CadCommandService.cadCommands;
+import materia.cad.commands.CadCommandHandler;
+import materia.cad.commands.CadCommandService;
+import materia.cad.commands.CadCommandService.cadCommands;
 import cnckit.commands.CncCommandHandler;
 import cnckit.commands.CncCommandService;
 import cnckit.commands.CncCommandService.cncCommands;

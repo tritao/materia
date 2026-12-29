@@ -1,10 +1,10 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.Bend;
-import cadkit.sheetmetal.BendSeam;
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.WallEdge;
 import machinekit.pressbrake.ToolStation;
+import materia.cad.sheetmetal.Bend;
+import materia.cad.sheetmetal.BendSeam;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.WallEdge;
 
 /** Finite setup candidates come from authored seams, installed material endpoints and finger datums. */
 class BendCandidates {

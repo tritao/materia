@@ -1,8 +1,8 @@
 package machinekit.welding;
 
-import cadkit.modeling.Vector;
 import machinekit.welding.WeldProbeGeometry.WeldProbeFace;
 import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;
+import materia.cad.modeling.Vector;
 
 /** A CAD-derived stage of a 3–2–1 registration sequence, before arm-motion feasibility checks. */
 class WeldProbeStage {

@@ -29,7 +29,7 @@ pictures in `app/assets/previews/` were added or retaken. Descriptions of a prob
 section 3 say how the code was at the audit.
 
 Paths are relative to `app/src/`. "Sketch core" means
-`core/cadkit/haxe/src/cadkit/sketch/edit/`.
+`cad/src/sketch/edit/`.
 
 **Which code edits a part.** Some similarly named files do not:
 
@@ -174,7 +174,7 @@ constraints that were in the file (`editor/SketchDraft.hx:17-21`). A wrong
 Horizontal, once applied, can only be undone or edited in source.
 
 Writing deletions back is already supported for plain values
-(`core/cadkit/haxe/src/cadkit/parametric/HxonSketchPatch.hx:237-251`), and the shared
+(`cad/src/parametric/HxonSketchPatch.hx:237-251`), and the shared
 editor can delete a selection (`SketchEditor.hx:199-210`).
 
 **Fix.** Allow deleting selected constraints first, then curves. Keep Remove contour
@@ -434,7 +434,7 @@ after the click, and there is no "Suppress with dependents".
 - Recovery opens with "Repair named references to restore the part"
   (`HxonPartProject.hx:193-199`). It gives neither the reason nor the missing name.
   `broken` discards each exception
-  (`core/cadkit/haxe/src/cadkit/parametric/HxonReferenceRepair.hx:107`).
+  (`cad/src/parametric/HxonReferenceRepair.hx:107`).
 - While picking, the help is "Pick a replacement edge"
   (`editor/HierarchyPanel.hx:179`), without the required curve type or what the edge
   is for.

@@ -74,7 +74,7 @@ class CastingShopExport {
     final text = FileAccess.readText(path);
     if (std.bytes.Bytes.ofString(text).length > 2097152) throw "Process shop record exceeds size limit";
     return materia.tooling.process.CastingProcessSpec.ProcessSpecs
-      .fromRecord(cadkit.parametric.DocumentCodec.parseJsonValue(text));
+      .fromRecord(materia.cad.parametric.DocumentCodec.parseJsonValue(text));
   }
 
   public static function write(document:materia.tooling.ToolingDocument,

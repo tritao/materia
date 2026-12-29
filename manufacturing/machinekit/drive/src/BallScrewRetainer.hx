@@ -29,9 +29,10 @@ class BallScrewRetainer extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   /** Turned: the retaining nut and its washer on the bore; the preview cuts the four spanner notches. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final body = b.label(cadkit.parametric.recording.Outline(6.1, 0).line(10, 0).line(10, 4).line(10.5, 4).line(10.5,
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final body = b.label(materia.cad.parametric.recording.Outline(6.1, 0).line(10, 0).line(10, 4).line(10.5,
+      4).line(10.5,
       5).line(6.1, 5).close("bore")
       .turned(b), "Nut and washer");
     if (detail != Preview) return body;

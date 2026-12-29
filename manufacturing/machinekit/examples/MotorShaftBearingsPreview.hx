@@ -1,13 +1,13 @@
-import cadkit.modeling.Part;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.TypedProperty;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.ComponentDetail;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.InstanceElement;
+import materia.cad.parametric.TypedProperty;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import spatialkit.LengthUnit;
@@ -19,7 +19,7 @@ class MotorShaftBearingsPreview {
   public static function document():Document {
     final result = Document();
     final example = MotorShaftBearings();
-    final definitions = Map<String, cadkit.parametric.Definition>();
+    final definitions = Map<String, materia.cad.parametric.Definition>();
     for (entry in example.components()) {
       final recipe = entry.component.type;
       if (recipe == null) continue;

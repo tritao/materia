@@ -27,7 +27,7 @@ class ShopRecipeTests {
     assertions = 0;
     final path = referencePath
       ?? machinekit.catalog.RepositoryRoot.path("manufacturing/machinekit/tests/tooling/shop-recipe-reference.json");
-    final reference = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
+    final reference = materia.cad.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
     var base = CastingShopRecipe.tooling("mill-base-panel-eps-review");
     for (name in ["base", "column"]) {
       final expected = reference.object(name + "Recipe") ?? throw "Shop reference missing " + name + "Recipe";

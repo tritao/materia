@@ -1,6 +1,6 @@
-import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
 
 /** The physical state during an approach; grasp/release are separate transitions. */

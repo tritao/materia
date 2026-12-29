@@ -4,7 +4,7 @@ import app.core.testing.UiQuery;
 import app.Present;
 import app.project.ProjectDocumentSession;
 import app.core.ui.AngleControl;
-import cadkit.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyModel;
 import haxeon.ui.widgets.controls.AngleDial;
 import haxeon.ui.widgets.controls.AngleDial.AngleDialOptions;
 import haxeon.ui.widgets.controls.Slider;
@@ -35,7 +35,7 @@ import simkit.ui.MachineControlPanel;
     try fn() catch (_:Exception) rejected = true;
     check(rejected, message);
   }
-  static function topology(session:ProjectDocumentSession):cadkit.modeling.CompiledAssembly {
+  static function topology(session:ProjectDocumentSession):materia.cad.modeling.CompiledAssembly {
     final state = session.assemblyRuntime;
     if (state == null) throw "Missing assembly runtime";
     return state.model;

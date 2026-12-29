@@ -1,0 +1,32 @@
+entry = "HaxeonSmoke"
+sourceRoots = [".", "dxf-import"]
+outputDir = "build/smoke"
+dependencies = [
+  "app-core",
+  "componentkit",
+  "componentkit.commands",
+  "drawingkit",
+  "haxeon-document",
+  "haxeon-ui",
+  "kinematicskit",
+  "materia-cad",
+  "materia-cad-commands",
+  "materia-cad-ir",
+  "materia-cad-sheetmetal",
+  "materia-cad-ui",
+  "materialkit",
+  "procedural-excavator-example",
+  "projectkit",
+  "projectkit.authoring",
+  "projectkit.drawing",
+  "projectkit.scene",
+  "scenekit",
+  "spatialkit",
+]
+
+[package]
+name = "materia-cad-smoke"
+
+[lint]
+# procedural-excavator-example: provides root-level example modules (ProceduralExcavatorAssembly, MountingPlate, etc.) without rootPackage
+allowUnusedDependencies = ["procedural-excavator-example"]

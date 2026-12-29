@@ -113,6 +113,6 @@ class StructuralFrame extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> return frame.recordMembers(b, members, "Frame");
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> return frame.recordMembers(b, members, "Frame");
 }

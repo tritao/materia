@@ -66,8 +66,8 @@ class HzMotionDrawingScrew extends LeadScrew {
     addConnector("floatingSeat", Axis, AssemblyFrames.axial(0, 0, length - floatingEnd));
   }
   /** The machined ends turned with the race; the M12x1 (M15x1) lock thread is drawn at its root, with no helical thread. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final l = totalLength;
     // HZMotion p10, BK15: F1=20, E1=44, S1=12, bearing 15, M15x1; its floating end follows the SFU20 standard 13 mm end.
     final sections = endProfile == "BK15" ? [

@@ -1,6 +1,6 @@
 import machinekit.testing.CncRouterFixture.RouterPlate;
 import cadbridge.AssemblyPhysicalPartView;
-import cadkit.parametric.GeometricConnectors;
+import materia.cad.parametric.GeometricConnectors;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.pneumatic.AirSupply;
@@ -33,7 +33,7 @@ class FixtureExport {
     final scene = AssemblyPreview.scene(mill, "tending-fixture-reference");
     final sceneDef = scene.assemblyDefinition;
     if (sceneDef == null) throw "Missing mill scene assembly definition";
-    final state = cadkit.modeling.AssemblyState(sceneDef);
+    final state = materia.cad.modeling.AssemblyState(sceneDef);
     for (i in 0...3) state.setJoint("mill/" + mill.mill.specs[i].id, mill.loadPosition[i]);
     state.setJoint("door", mill.doorStroke);
     state.setJoint("mill/vise/jaw", 0);
@@ -62,7 +62,7 @@ class FixtureExport {
     for (holding in ["empty", "A", "B", "AB"]) {
       final toolDef = toolScene.assemblyDefinition;
       if (toolDef == null) throw "Missing tool scene assembly definition";
-      final gripState = cadkit.modeling.AssemblyState(toolDef);
+      final gripState = materia.cad.modeling.AssemblyState(toolDef);
       for (channel in ["A", "B"]) {
         if (holding.contains(channel)) {
           gripState.setJoint('tool/gripper$channel/jaw-left-slide',
@@ -78,7 +78,7 @@ class FixtureExport {
     toolScene.assemblyState = null;
     final toolDef = toolScene.assemblyDefinition;
     if (toolDef == null) throw "Missing tool scene assembly definition";
-    final toolState = cadkit.modeling.AssemblyState(toolDef);
+    final toolState = materia.cad.modeling.AssemblyState(toolDef);
     final mount = toolState.worldConnector("tool/plate", "robot");
     // MachineKit mates use +Y normal; imported URDF flanges use +Z normal.
     final mountZ = AssemblyFrames.compose(mount,
@@ -97,8 +97,8 @@ class FixtureExport {
     final savedMillDef = savedMill.assemblyDefinition;
     final savedToolDef = savedTool.assemblyDefinition;
     if (savedMillDef == null || savedToolDef == null) throw "Saved scene missing assembly definition";
-    final millCheck = cadkit.modeling.AssemblyState(savedMillDef, savedMill.assemblyState);
-    final toolCheck = cadkit.modeling.AssemblyState(savedToolDef, savedTool.assemblyState);
+    final millCheck = materia.cad.modeling.AssemblyState(savedMillDef, savedMill.assemblyState);
+    final toolCheck = materia.cad.modeling.AssemblyState(savedToolDef, savedTool.assemblyState);
     for (name in ["mill/vise/body", "mill/stock"]) {
       final expected = state.worldPose(name);
       final actual = millCheck.worldPose(name);
@@ -209,7 +209,7 @@ class FixtureExport {
       mass.centreOfMass.y,
       mass.centreOfMass.z);
     std.fs.Files.writeText(directory + "/fixtures.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "current_fixture_geometry_not_registered_arm",
         lengthUnit: "mm",
         millArtifactSha256: digest(bytes),

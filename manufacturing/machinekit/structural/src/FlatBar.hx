@@ -1,10 +1,10 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.Dimension;
 import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly.SectionBounds;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 /** Solid rectangular bar, extruded along local +Z from z=0 to z=`length`, cross-section centred
  * on the axis.
@@ -20,7 +20,8 @@ class FlatBar implements FrameAssembly.RecordedProfile {
     description = 'Flat bar $size';
   }
 
-  public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+  public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      length:Float):materia.cad.parametric.Feature {
     if (!(length > 0)) throw "Flat bar needs a positive length";
     return b.label(b.extrude(b.polygon(section()), length), "Flat bar");
   }

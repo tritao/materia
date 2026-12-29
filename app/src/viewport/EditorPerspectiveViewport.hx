@@ -18,7 +18,7 @@ import app.scene.EditorScene.EditorSceneObject;
 import app.viewport.ViewportClipPlane.SectionClipState;
 import app.viewport.ViewportNavigationController.BenchmarkInput;
 import app.workbench.BuiltinWorkbenches;
-import cadkit.ui.ViewportSketchOverlay;
+import materia.cad.ui.ViewportSketchOverlay;
 import haxeon.ui.Canvas;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.ResolvedLayoutItem;
@@ -273,7 +273,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   internal var extrusionPickCancelled:Null<() -> Void> = null;
   internal var pointPickPrompt:String = "Pick a profile mounting surface (Esc cancels)";
   @:unobservable internal var lastPartClick:Null<{
-    step:cadkit.parametric.DocumentHxon.HxonTimelineStep,
+    step:materia.cad.parametric.DocumentHxon.HxonTimelineStep,
     face:Int,
     x:Float,
     y:Float,
@@ -316,7 +316,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
     overlays = ViewportOverlays(scene, camera);
     sketchOverlay = ViewportSketchOverlay(scene, camera, host.fonts);
     this.style = style ?? ViewportRenderSurface.defaultStyle();
-    inputHost.extensions.set(cadkit.ui.SketchViewportInputHandler.OVERLAY_KEY, sketchOverlay);
+    inputHost.extensions.set(materia.cad.ui.SketchViewportInputHandler.OVERLAY_KEY, sketchOverlay);
   }
 
   public function lightingPresetId():Int return lightingPreset;

@@ -1,13 +1,13 @@
 rootPackage = "materia.mcp.tests"
 dependencies = [
   "archkit",
-  "cadkit",
-  "cadkit.commands",
   "camkit-commands",
   "cnckit.commands",
   "componentkit",
   "componentkit.extensions",
   "haxeon-mcp",
+  "materia-cad",
+  "materia-cad-commands",
   "materia-jobs",
   "materia-mcp",
   "projectkit",

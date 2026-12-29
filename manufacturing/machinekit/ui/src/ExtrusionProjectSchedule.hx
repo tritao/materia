@@ -1,9 +1,9 @@
 package machinekit.ui;
 
-import cadkit.parametric.Document;
 import machinekit.document.MachineKitRecipes;
 import machinekit.extrusion.ExtrusionSchedule;
 import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
+import materia.cad.parametric.Document;
 
 /** Live authored extrusion parts plus present generated MachineKit occurrences.
  * Meshes and other objects without a component recipe are counted, never guessed.
@@ -21,7 +21,7 @@ class ExtrusionProjectSchedule {
       if (model == null) {
         if (item.kind == "cad-step") {
           final imported = scene.cadModelFor(item.id);
-          if ((imported is cadkit.ui.CadImportedModel)) {
+          if ((imported is materia.cad.ui.CadImportedModel)) {
             final product = CadExtrusionModel.readSupplierProduct(imported);
             if (product != null) {
               schedule.addSupplierProduct(product);
@@ -36,7 +36,7 @@ class ExtrusionProjectSchedule {
     }
     if (recipe != null) {
       for (element in recipe.allElements()) {
-        if (!(element is cadkit.parametric.InstanceElement)) continue;
+        if (!(element is materia.cad.parametric.InstanceElement)) continue;
         final occurrence = element.property("machinekit.occurrence");
         if (occurrence == null) continue;
         final id = "project:" + '${occurrence.value}';

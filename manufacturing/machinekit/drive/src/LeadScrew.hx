@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -9,6 +8,7 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 import spatialkit.Millimetres;
 import std.thread.Once;
 
@@ -165,8 +165,8 @@ class LeadScrew extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** A plain threaded rod: one section, the race, threaded over its length. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return threadedRace(b, turnedSections([{r: thread.screwDiameter / 2, z1: totalLength, name: "race"}]).turned(b),
       detail);
   }
@@ -176,8 +176,8 @@ class LeadScrew extends MachineComponent {
    * different radii, then back to the axis.
    */
   public static function turnedSections(sections:Array<{r:Float, z1:Float,
-    name:String}>):cadkit.parametric.recording.Outline {
-    var outline = cadkit.parametric.recording.Outline(0, 0), r = 0.0, z = 0.0;
+    name:String}>):materia.cad.parametric.recording.Outline {
+    var outline = materia.cad.parametric.recording.Outline(0, 0), r = 0.0, z = 0.0;
     for (section in sections) {
       if (section.r != r) outline.line(section.r, z);
       outline.to(section.name, section.r, section.z1);
@@ -188,11 +188,11 @@ class LeadScrew extends MachineComponent {
   }
 
   /** The turned screw, with the cosmetic thread over its `race` edge's face except in the envelope. */
-  function threadedRace(b:cadkit.parametric.recording.DocumentBuilder, turned:cadkit.parametric.Feature,
-      detail:ComponentDetail):cadkit.parametric.Feature {
+  function threadedRace(b:materia.cad.parametric.recording.DocumentBuilder, turned:materia.cad.parametric.Feature,
+      detail:ComponentDetail):materia.cad.parametric.Feature {
     final body = b.label(turned, "Turned screw");
     if (detail == Envelope) return body;
-    return b.label(b.thread(body, cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "race"),
+    return b.label(b.thread(body, materia.cad.parametric.recording.DocumentBuilder.sweptFace(turned, "race"),
       thread.threadSpec(), AxisMinimum),
       "Race thread");
   }

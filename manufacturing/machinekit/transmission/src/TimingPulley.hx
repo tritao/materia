@@ -6,12 +6,12 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import materia.assembly.AssemblyFrames;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.features.ProfileFeature.ProfileEdge;
 import std.thread.Once;
 
 /** Timing belt pulley with an explicit belt family and a simplified tooth outline. The
@@ -92,8 +92,8 @@ class TimingPulley extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = b.label(b.extrude(b.profile(edges(), null, [
       {name: "outsideDiameter", value: outsideDiameter},
       {name: "grooveDiameter",

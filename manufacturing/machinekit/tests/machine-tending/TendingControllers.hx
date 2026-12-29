@@ -1,8 +1,6 @@
 import BenchMillPreview;
 import PartTray.PartTrayChecks;
 import TendingReach.TendingReachResult;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import cnckit.controller.RobotInterfaceChannels;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
@@ -13,6 +11,8 @@ import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

@@ -45,8 +45,8 @@ class ProductionAnchorTests {
   }
   static function neighbours(foundation:machinekit.structural.MineralFoundation,
       row:machinekit.structural.MineralFoundation.CastInsertPlacement):Void {
-    final parts:Array<cadkit.modeling.Part> = [];
-    function own(part:cadkit.modeling.Part):cadkit.modeling.Part {
+    final parts:Array<materia.cad.modeling.Part> = [];
+    function own(part:materia.cad.modeling.Part):materia.cad.modeling.Part {
       parts.push(part);
       return part;
     }
@@ -66,7 +66,7 @@ class ProductionAnchorTests {
       final feature = features.filter(f -> f.id == cavity.featureId)[0];
       if (feature.owner == row.id) continue;
       final other = machinekit.structural.CastingCavityCad.part(cavity);
-      var common:Null<cadkit.modeling.Part> = null;
+      var common:Null<materia.cad.modeling.Part> = null;
       defer {
         common?.close();
         other.close();

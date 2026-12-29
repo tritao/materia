@@ -1,9 +1,5 @@
 package machinekit.routing;
 
-import cadkit.modeling.Part;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
 import machinekit.component.AssumedCatalogComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -13,6 +9,10 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 import std.thread.Once;
 
 /** Assumed catalogue-class ISO30 ER32 tool holder. Dimensions mm; SI ratings unless stated.

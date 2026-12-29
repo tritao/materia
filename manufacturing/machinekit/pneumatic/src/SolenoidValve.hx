@@ -1,6 +1,5 @@
 package machinekit.pneumatic;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.fluid.ValveSpec;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Reference 5/2 valve. Exhausts are atmospheric; P supplies A or B, never both.
@@ -77,8 +77,8 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
   override public function valveSpec():Null<ValveSpec> return this;
   override public function hasGeometry():Bool return true;
   /** Spool body, solenoid coils and its P, A and B ports at their connectors (`PneumaticBodies.valve`). The envelope box is also the mass model. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, bodyWidth, bodyDepth, bodyHeight)
       : machinekit.pneumatic.PneumaticBodies.valve(b,
       {

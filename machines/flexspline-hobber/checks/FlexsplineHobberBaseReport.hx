@@ -113,7 +113,7 @@ class FlexsplineHobberBaseReport {
     for (m in machine.components()) {
       if (ids.exists(m.id)) moving += m.component.massProperties().mass;
     }
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     final state = model.initialState();
     final canonical = F.inverse(HobberSkeleton.reference().workFrame());

@@ -1,8 +1,5 @@
 package machinekit.transmission;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -11,6 +8,9 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** Whole sourced sections, never a nominal extrusion with invented drilling.
@@ -68,7 +68,7 @@ class GearRackRun extends MachineComponent {
     final h = section.spec.overallHeightMm;
     declareMass(m,
       Vector(b / 2, -section.spec.pitchHeightMm + h / 2, length / 2),
-      cadkit.InertiaTensor(m * (h * h + length * length) / 12,
+      materia.cad.InertiaTensor(m * (h * h + length * length) / 12,
       0,
       0,
       m * (b * b + length * length) / 12,

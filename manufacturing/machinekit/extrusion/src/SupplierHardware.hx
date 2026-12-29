@@ -1,13 +1,13 @@
 package machinekit.extrusion;
 
-import cadkit.Shape;
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ProcurementIntent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.text.StringBuilder;
@@ -183,8 +183,8 @@ class SupplierHardware extends ExtrusionAccessory {
     [0, 0, -1, 0, 1, 0, 1, 0, 0]);
 
   /** The maker's solid is this part's geometry: it does not record the generic shape it is an `ExtrusionAccessory` for. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> return null;
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> return null;
 
   override public function geometry(detail:ComponentDetail =
     Preview):Part return Part(Shape.importStepText(stepText));

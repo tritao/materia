@@ -1,7 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -11,6 +9,8 @@ import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import machinekit.motion.LinearRailProfile.LinearRailRating;
 import machinekit.motion.MiniatureRailCatalog.MiniatureCarriageBlock;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 

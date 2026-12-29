@@ -53,8 +53,8 @@ class MillCoverOutrigger extends MachineComponent {
   override public function machinable():Bool return true;
   override public function hasGeometry():Bool return true;
   /** The arm along X from the post, toward `side`; derived holes are added to the recording. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final reach = side * 195.0;
     final post = side * 14.0;
     return b.label(b.unionAll([

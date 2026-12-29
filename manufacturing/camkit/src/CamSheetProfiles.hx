@@ -8,7 +8,7 @@ import spatialkit.Vec3;
 /** Rectangular MachineKit sheet blanks as CNC profile inputs. */
 class CamSheetProfiles {
   /** SR10 exact part boundaries are mm; CAM placement and cutting coordinates are metres. */
-  public static function fromDxf(part:cadkit.sheetmetal.DxfContours.DxfPart,
+  public static function fromDxf(part:materia.cad.sheetmetal.DxfContours.DxfPart,
       surfaceZMetres:Float = 0.0,
       chordToleranceMetres:Float = 0.00005):{
         outer:CamContour,

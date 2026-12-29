@@ -1,11 +1,11 @@
 package componentkit.commands;
 
-import cadkit.Mesh;
-import cadkit.Shape;
-import cadkit.commands.CadExportHelpers;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.PlacementFrames;
+import materia.cad.Mesh;
+import materia.cad.Shape;
+import materia.cad.commands.CadExportHelpers;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.PlacementFrames;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import componentkit.ComponentDescriptor.ComponentSourceKind;

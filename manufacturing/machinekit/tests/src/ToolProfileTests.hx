@@ -1,4 +1,3 @@
-import cadkit.modeling.Part;
 import machinekit.component.PartRecordings;
 import machinekit.pressbrake.DieGroove;
 import machinekit.pressbrake.DieProfile;
@@ -10,6 +9,7 @@ import machinekit.pressbrake.ToolProfilePolygon;
 import machinekit.pressbrake.ToolProfilePrism;
 import machinekit.pressbrake.ToolProfiles;
 import machinekit.pressbrake.ToolingCatalogue;
+import materia.cad.modeling.Part;
 import std.collections.ReadonlyArray;
 
 /** Sections retain the empty relief when decomposed for collision queries. */

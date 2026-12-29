@@ -12,7 +12,7 @@ import framingkit.geometry.SolidClashReview.SolidClashOptions;
 import framingkit.geometry.SolidClashReview.WorldBounds;
 import std.test.Expect;
 
-function assertWorldSolidMatchesPose(member:RoofFrameMember, solid:cadkit.modeling.Part):Void {
+function assertWorldSolidMatchesPose(member:RoofFrameMember, solid:materia.cad.modeling.Part):Void {
   Expect.equal(solid.solidCount(), 1);
   final vol = solid.volume();
   Expect.that(vol.isFinite() && vol > 0.0);

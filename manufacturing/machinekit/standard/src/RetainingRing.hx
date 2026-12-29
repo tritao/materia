@@ -7,9 +7,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import materia.assembly.AssemblyFrames;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -17,6 +14,9 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 import std.thread.Once;
 
 /** DIN 471 external retaining ring, sized by the shaft diameter it fits. The installed ring

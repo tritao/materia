@@ -1,8 +1,8 @@
 package camkit.commands;
 
-import cadkit.Shape;
-import cadkit.modeling.Vector;
-import cadkit.parametric.DocumentHxon;
+import materia.cad.Shape;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.DocumentHxon;
 import camkit.CamJobCompiler;
 import camkit.CamJobCompiler.CamCompiledJob;
 import camkit.CamJobCompiler.CamJobCompileOptions;

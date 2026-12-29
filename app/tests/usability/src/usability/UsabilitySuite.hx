@@ -108,7 +108,7 @@ class UsabilitySuite {
    */
   static final SKETCH_PANEL_REPEATS = [for (name in SKETCH_TOOLS.concat(["Undo", "Redo"])) 'button "$name"'];
   /** Where the example parts are, from the repository root. */
-  static inline final PARTS = "core/cadkit/examples/";
+  static inline final PARTS = "cad/examples/";
   /** The window sizes the part, BIM, telemetry, settings and visibility screens are audited at. */
   static final PART_WINDOWS = [[1600.0, 1000.0], [900.0, 720.0]];
 

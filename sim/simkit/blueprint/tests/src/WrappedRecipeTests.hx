@@ -1,4 +1,4 @@
-import cadkit.parametric.CompiledBlueprintCache;
+import materia.cad.parametric.CompiledBlueprintCache;
 import componentkit.ComponentRegistry;
 import machinekit.document.RecipeBlueprintAdapter;
 import machinekit.standard.FlatWasher;

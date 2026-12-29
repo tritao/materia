@@ -2,7 +2,7 @@
 
 ## Reducer
 
-Open the [transition](../../cadkit/examples/transition.part.hxon) and edit step 4.
+Open the [transition](../../cad/examples/transition.part.hxon) and edit step 4.
 The three numbered rows describe inlet, shoulder and outlet in traversal order.
 Removing the shoulder should leave a full-length taper. Removing the outlet
 instead should shorten the part to the shoulder. This distinction was easy to
@@ -16,7 +16,7 @@ feature graph. Use the same undo and preview path as other solids.
 
 ## Tube elbow
 
-Open the [elbow](../../cadkit/examples/tube-elbow.part.hxon). A revolved
+Open the [elbow](../../cad/examples/tube-elbow.part.hxon). A revolved
 rectangle supplies a quarter-circle edge. Two sweeps follow it and a cut
 removes the bore. The radius parameter positions the sketches and the edge.
 Changing the radius from 30 to 40 mm and wall from 1 to 2 mm should leave
@@ -30,7 +30,7 @@ the section's starting position. The elbow remains a useful named-edge repair ca
 
 ## Bent tube
 
-For a new tube, use the [open guide](../../cadkit/examples/bent-tube.part.hxon).
+For a new tube, use the [open guide](../../cad/examples/bent-tube.part.hxon).
 The section has outer and inner radii of 6 and 4 mm. The centreline
 has straight runs of 40 and 50 mm and a quarter-circle bend of radius
 30 mm. The two construction radii stay perpendicular to their respective

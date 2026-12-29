@@ -1,8 +1,5 @@
 package machinekit.pneumatic;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -13,6 +10,9 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** A maker's suction cup: published dimensions, mass, holding force at 60 kPa and vacuum thread. */
@@ -251,8 +251,8 @@ class SuctionCup extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Stem at the mount, flaring to the sealing lip at the contact face (`PneumaticBodies.suctionCup`). The envelope box is also the mass model. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? b.label(b.cylinderZ(outside() / 2, 0, height),
       "Envelope") : machinekit.pneumatic.PneumaticBodies.suctionCup(b, outside(), height);
   }

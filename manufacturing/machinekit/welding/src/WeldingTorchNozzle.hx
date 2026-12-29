@@ -1,12 +1,12 @@
 package machinekit.welding;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /**
  * The gas nozzle and contact tip of a robot MIG torch (`WeldingTorch`), along +Z of its own frame, mated to the end of the

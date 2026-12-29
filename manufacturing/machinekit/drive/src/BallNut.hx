@@ -1,11 +1,11 @@
 package machinekit.motion;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Generic SFU1605 flanged nut. Dimensions, preload drag and zero reversal clearance are assumed;
@@ -64,16 +64,17 @@ class BallNut extends LeadScrewNut {
   /** The nut's furthest reach from the screw axis (mm), on its +Y side: the flange's rim or the grease fitting's tip. */
   public function radialReach():Float return Math.max(flangeDiameter / 2, GREASE_FITTING_TIP);
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final nut = super.record(b, detail);
     final z = bodyLength + flangeThickness / 2;
     if (nut == null) throw "A ball nut records its lead-screw nut";
     final up = Vector.Z();
     final across = Vector.Y();
-    function post(r:Float, z0:Float, z1:Float):cadkit.parametric.Feature return b.cylinderAlong(Vector(0, 0, 0), up,
+    function post(r:Float, z0:Float, z1:Float):materia.cad.parametric.Feature return b.cylinderAlong(Vector(0, 0, 0),
+      up,
       r, z0, z1);
-    function ring(outer:Float, inner:Float, z0:Float, z1:Float, slack:Float):cadkit.parametric.Feature
+    function ring(outer:Float, inner:Float, z0:Float, z1:Float, slack:Float):materia.cad.parametric.Feature
       return b.cutAll(post(outer, z0, z1), [post(inner, z0 - slack, z1 + slack)], ["inside"]);
     // Radial fitting on the flange between the two upper mounting holes.
     final body = b.label(b.unionAll([
@@ -82,7 +83,7 @@ class BallNut extends LeadScrewNut {
       b.label(b.cylinderAlong(Vector(0, 0, z), across, 1.6, 24.8, GREASE_FITTING_TIP), "Grease fitting nipple")
     ]), "Nut with grease fitting");
     if (detail == Envelope) return body;
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     // Two shallow annular seal seats; the screw bore stays at its original diameter.
     for (k => end in [0.0, bodyLength + flangeThickness - 0.45]) {

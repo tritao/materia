@@ -222,7 +222,7 @@ dependency syntax). It converts:
 - the BIM spatial hierarchy into `FrameTree3` edges (`project → building →
   storey`).
 
-Read `cadkit/haxe/src/cadkit/Face.hx`, `Shape.hx`, and
+Read `cad/src/Face.hx`, `Shape.hx`, and
 `bimkit/examples/HostedWall.hx` first; if CadKit does not expose face
 boundary loops, add the smallest accessor needed in CadKit (separate commit)
 rather than re-deriving geometry.
@@ -467,8 +467,8 @@ convention M1 documented. Deviation: the first version of
 matrices with nested array comprehensions (`[for (...) [for (...) ...]]`);
 haxeon's backend rejected this with an opaque
 `CFG array read has the wrong element type` error from `CfgVerifier.hx`.
-`cadkit/haxe/src/cadkit/modeling/AssemblyLoopSolver.hx` and
-`cadkit/haxe/src/cadkit/sketch/SketchSolver.hx` already do the same kind of
+`cad/src/modeling/AssemblyLoopSolver.hx` and
+`cad/src/sketch/SketchSolver.hx` already do the same kind of
 matrix math in this repo and consistently build nested arrays with explicit
 `push` loops instead of nested comprehensions; switching to that pattern
 fixed the compile with no functional change. A fixed zero seed for the "IK
@@ -522,7 +522,7 @@ raster-generated toolpaths keep points close together by construction.
 (`FaceBridge`, `WallBridge`, `BimFrameBridge`) plus
 `machinekit/cadbridge/tests/` (entry `tests.CadBridgeTests`). No CadKit
 change was needed: the plan anticipated possibly adding a face-boundary
-accessor, but `cadkit.Face.cloneShape()` already returns a full `Shape`
+accessor, but `materia.cad.Face.cloneShape()` already returns a full `Shape`
 scoped to just that face, and `Shape`'s existing generic
 `subshapeCount`/`subshape(ShapeKind.Wire | Vertex, ...)` were enough to
 enumerate a face's wires and their vertices without any native or CadKit

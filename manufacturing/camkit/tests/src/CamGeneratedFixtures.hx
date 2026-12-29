@@ -1,9 +1,9 @@
-import cadkit.modeling.Curve;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
 import camkit.CamContour;
 import camkit.CamJob;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.tool.Tool;

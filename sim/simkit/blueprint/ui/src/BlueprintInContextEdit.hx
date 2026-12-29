@@ -2,11 +2,11 @@ package simkit.blueprint.ui;
 
 import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
 import app.core.ui.SceneSurface;
-import cadkit.parametric.FaceTopologyQuery;
-import cadkit.scene.CadSceneGeometry;
-import cadkit.ui.HxonDocumentSession;
-import cadkit.ui.ModelessFaceSketchController.ExternalSnapPoint;
-import cadkit.ui.PartPushPullDraft;
+import materia.cad.parametric.FaceTopologyQuery;
+import materia.cad.scene.CadSceneGeometry;
+import materia.cad.ui.HxonDocumentSession;
+import materia.cad.ui.ModelessFaceSketchController.ExternalSnapPoint;
+import materia.cad.ui.PartPushPullDraft;
 import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import simkit.blueprint.ui.BlueprintMoveCopyController.MoveCopyRay;

@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.component.ComponentDetail;
 import machinekit.process.assembly.AssemblyRecipe;
 import machinekit.process.assembly.AssemblyRecipe.AssemblyRun;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 
 class CabinetChecks {

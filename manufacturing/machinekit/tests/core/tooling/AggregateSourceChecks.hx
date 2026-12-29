@@ -27,7 +27,7 @@ class AggregateSourceChecks {
       ? null : [for (item in items) item.asNumber() ?? throw "Reference holds a non-number in " + name];
   }
   public static function main():Void {
-    final reference = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files
+    final reference = materia.cad.parametric.DocumentCodec.parseJsonObject(std.fs.Files
       .readText(RepositoryRoot.path("manufacturing/machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json"))
       .unwrap());
     check(reference.int("version") == 1, "Functional reference version");

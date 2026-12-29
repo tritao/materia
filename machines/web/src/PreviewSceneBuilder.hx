@@ -1,10 +1,10 @@
 package machines.web;
 
-import cadkit.ir.FeatureGraphProgram;
-import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
-import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
-import cadkit.ir.FeatureGraphProgram.FeatureGraphOpData;
-import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
+import materia.cad.ir.FeatureGraphProgram;
+import materia.cad.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
+import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpCode;
+import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpData;
+import materia.cad.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.Blueprint;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -71,7 +71,7 @@ private typedef CylinderGeom = {
  *
  * Lowers every resolved occurrence (including recursively expanded `SubAssembly` children,
  * `FeatureGraph` blueprints, and `.part.hxon` documents) ONCE into Layer-1
- * `cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData` via `FeatureGraphProgramEncoder`, then derives BOTH:
+ * `materia.cad.ir.FeatureGraphProgram.FeatureGraphProgramData` via `FeatureGraphProgramEncoder`, then derives BOTH:
  * 1. Exact local-space `FeatureGraph` op programs + 2D profile tables (`parts`) for real
  *    Manifold-WASM watertight CSG triangle meshes rendered in WebGL, and
  * 2. Tight world-space `bounds` and lightweight Canvas-2D `primitives` fallback directly from

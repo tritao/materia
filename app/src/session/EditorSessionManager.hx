@@ -28,7 +28,7 @@ import app.project.TabSessionController;
 import app.scene.HierarchyPanel;
 import app.scene.InspectorPanel;
 import app.workbench.BuiltinWorkbenches;
-import cadkit.ui.SketchCommands;
+import materia.cad.ui.SketchCommands;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

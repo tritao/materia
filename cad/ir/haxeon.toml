@@ -1,0 +1,5 @@
+rootPackage = "materia.cad.ir"
+dependencies = ["componentkit", "haxeon-document", "haxeon-expression", "haxeon-schema"]
+
+[package]
+name = "materia-cad-ir"

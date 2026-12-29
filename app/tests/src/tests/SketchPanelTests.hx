@@ -3,14 +3,14 @@ package tests;
 import app.EditorApp;
 import app.Present;
 import app.core.testing.UiQuery;
-import cadkit.sketch.edit.SketchEditor;
-import cadkit.ui.SketchWorkbench.SketchPanelState;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.cad.sketch.edit.SketchEditor;
+import materia.cad.ui.SketchWorkbench.SketchPanelState;
 
 /** The Sketch dock panel and the sketch command scope, in a laid-out keyless Haxeon UI editor. */
 @:access(app.EditorApp) class SketchPanelTests {

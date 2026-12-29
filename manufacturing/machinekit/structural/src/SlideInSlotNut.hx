@@ -1,8 +1,5 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -12,6 +9,9 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** Dimension-driven end-loaded nut. XY is the bearing plane; ridge top Z=0,

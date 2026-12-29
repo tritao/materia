@@ -256,7 +256,7 @@ class ReferenceArmsApplicationTests {
         final upper:Float = Present.of(restricted[0].limits.upper);
         check(Math.abs(lower - range[0] * Math.PI / 180) < 1e-12 && Math.abs(upper - range[1] * Math.PI / 180) < 1e-12,
           "Comparison must preserve reviewed planning window");
-        final state = cadkit.modeling.AssemblyState(definition);
+        final state = materia.cad.modeling.AssemblyState(definition);
         var rejected = false;
         try state.setJoint(restricted[0].id, upper + 1e-4) catch (_:Exception) rejected = true;
         check(rejected, "Imported prototype must reject coordinates beyond the planning window");

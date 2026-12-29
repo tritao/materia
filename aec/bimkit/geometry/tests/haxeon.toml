@@ -6,8 +6,8 @@ dependencies = [
   "bimkit.core",
   "bimkit.geometry",
   "cabinetrykit",
-  "cadkit",
   "componentkit",
+  "materia-cad",
   "terrainkit",
 ]
 

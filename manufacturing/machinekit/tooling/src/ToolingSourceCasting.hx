@@ -73,13 +73,13 @@ class ToolingSourceCasting extends MachineComponent {
   }
 
   /** The source casting as recorded steps, as a `MineralCasting` records: its envelope, one cavity per feature, and its bolted anchors. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final source = input();
     machinekit.structural.CastingFeatureTypes.register();
     final body = b.label(b.addFeature(machinekit.structural.CastingFeatureTypes.CastingBodyFeature(source.envelope,
       source.features)), "Envelope");
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     for (f in source.features) {
       tools.push(b.addFeature(machinekit.structural.CastingFeatureTypes.CastingCavityFeature(body, f.id)));

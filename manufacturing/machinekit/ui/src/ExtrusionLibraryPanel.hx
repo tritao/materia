@@ -5,7 +5,7 @@ import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
 import app.core.ui.CatalogBrowser.CatalogSource;
 import app.core.ui.EditorStyles;
 import app.core.workbench.Workbench.WorkbenchHost;
-import cadkit.parametric.Document;
+import materia.cad.parametric.Document;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -746,7 +746,7 @@ class ExtrusionLibraryPanel {
   }
 
   /** Orthographic shaded projection of the generated tessellation, with no retained CAD handles. */
-  static function preview(mesh:cadkit.Mesh, label:String):View {
+  static function preview(mesh:materia.cad.Mesh, label:String):View {
     final points:Array<{x:Float, y:Float, depth:Float}> = [];
     var minX = Math.POSITIVE_INFINITY;
     var minY = Math.POSITIVE_INFINITY;

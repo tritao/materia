@@ -1,11 +1,11 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly.MachineAssemblyConnector;
 import machinekit.assembly.MachineAssembly.RobotZoneBox;
 import machinekit.assembly.MachineAssembly.TripSwitchOptions;
 import machinekit.assembly.MachineAssemblySnapshot.same;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
+import materia.cad.modeling.AssemblyState;
 
 /** Switch, home prerequisite, and sensor registration helpers for `MachineAssembly`. */
 class MachineAssemblySensors {

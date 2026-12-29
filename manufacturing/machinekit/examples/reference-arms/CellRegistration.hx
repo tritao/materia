@@ -100,7 +100,7 @@ class CellRegistration {
   }
   static function frameOf(source:JsonObject, name:String):AssemblyFrame
     return readFrame(StudyInput.object(source, name));
-  static function json(value:Null<Any>):JsonValue return cadkit.parametric.DocumentCodec.toJsonValue(value);
+  static function json(value:Null<Any>):JsonValue return materia.cad.parametric.DocumentCodec.toJsonValue(value);
   /** Whether a route record holds a continuous proof that found it clear. */
   static function continuouslyClear(route:JsonObject):Bool
     return route.object("continuous")?.bool("clear") == true;
@@ -118,7 +118,7 @@ class CellRegistration {
     f.qy, f.qz, f.qw);
   static function pieces(scene:SceneArtifactData, ?overrideDoor:Bool):Array<RegisteredPiece> {
     final definition:AssemblyDefinition = AssemblyDefinitionFlattener.flatten(SceneDefinitions.of(scene));
-    final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
+    final state = materia.cad.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
     if (overrideDoor != null && !overrideDoor) state.setJoint("door", 0);
     final physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
     final result:Array<RegisteredPiece> = [];
@@ -167,7 +167,7 @@ class CellRegistration {
     for (entry in states) {
       final scene = readScene(StudyInput.text(entry, "file"), StudyInput.text(entry, "sha256"));
       final physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
-      final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
+      final state = materia.cad.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
       final definition = AssemblyDefinitionFlattener.flatten(SceneDefinitions.of(scene));
       final rows:Array<JsonObject> = [];
       for (o in definition.occurrences) {
@@ -208,7 +208,7 @@ class CellRegistration {
         5) * stockMass / geometricMass];
     }
     std.fs.Files.writeText(ROOT + "/tool-properties.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         fixtureSha256: std.crypto.Sha256.digest(Bytes.ofString(raw)).toHex(),
         states: output,
         stock: {
@@ -923,7 +923,7 @@ class CellRegistration {
           ]));
           if (refining) {
             std.fs.Files.writeText(ROOT + "/original-refinement-progress.json",
-              std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+              std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
                 routes: routes,
                 edgeChecks: roadmap.edgeChecks,
                 cacheHits: roadmap.cacheHits
@@ -947,7 +947,7 @@ class CellRegistration {
         std.fs.Files.writeText(ROOT + "/" + id + (refining ? "-refinement" : "") + (numericOnly ? "-numeric" : "")
           + (candidateIndex == null
           ? "" : "-candidate" + candidateIndex) + (planning ? "-planned-progress.json" : "-registration-progress.json"),
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
             model: id,
             sourceFingerprint: sourceHash,
             fixtureSha256: std.crypto.Sha256.digest(Bytes.ofString(rawText)).toHex(),
@@ -1013,7 +1013,7 @@ class CellRegistration {
     }
     std.fs.Files.writeText(ROOT + reportStem + (refining ? "-refinement" : "") + (candidateIndex
       == null ? "" : "-candidate" + candidateIndex) + (planning ? "-planned.json" : "-review.json"),
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "candidate_review_not_cell_certificate",
         fixtureSha256: std.crypto.Sha256.digest(Bytes.ofString(rawText)).toHex(),
         configSha256: std.crypto.Sha256.digest(Bytes.ofString(configText)).toHex(),

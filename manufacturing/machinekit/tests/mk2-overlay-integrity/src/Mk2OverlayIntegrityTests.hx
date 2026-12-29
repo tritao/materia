@@ -1,10 +1,10 @@
 import CadKit;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.BlueprintIntegrity;
-import cadkit.parametric.Feature;
-import cadkit.parametric.PartComponent;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.BlueprintIntegrity;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.PartComponent;
+import materia.cad.parametric.recording.DocumentBuilder;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;

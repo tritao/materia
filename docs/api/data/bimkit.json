@@ -13320,6 +13320,34 @@
      ]
     },
     {
+     "name": "BimEditorExtension",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/BimEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Buildings, sites, and IFC models: the `bim` workbench and their documents.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    },
+    {
      "name": "BimInspectorDescriptors",
      "kind": "class",
      "file": "aec/bimkit/ui/src/BimInspectorDescriptors.hx",
@@ -13397,24 +13425,10 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(?options:BimWorkbenchOptions):Workbench",
+       "signature": "(?contributed:WorkbenchContributions):Workbench",
        "static": true
       }
      ]
-    },
-    {
-     "name": "BimWorkbenchOptions",
-     "kind": "typedef",
-     "file": "aec/bimkit/ui/src/BimWorkbench.hx",
-     "fields": [
-      {
-       "name": "capabilities",
-       "kind": "var",
-       "signature": ":Array<WorkbenchCapability>",
-       "optional": true
-      }
-     ],
-     "doc": "Contributions to `BimWorkbench` from other kits. Host services come from `WorkbenchHost.extensions`."
     },
     {
      "name": "BuildingChecks",
@@ -14482,6 +14496,11 @@
        "signature": "(default, null):Null<SnapTarget>"
       },
       {
+       "name": "snapGuide",
+       "kind": "var",
+       "signature": "(default, null):Null<SnapGuide>"
+      },
+      {
        "name": "target",
        "kind": "var",
        "signature": "(default, null):Int"
@@ -14530,6 +14549,12 @@
        "name": "edge",
        "kind": "method",
        "signature": "(base:Plan, room:Space, frame:PlanFrame, face:Face, pointer:DragPointer, resize:Bool = false):FloorPlanEdit",
+       "static": true
+      },
+      {
+       "name": "partEdge",
+       "kind": "method",
+       "signature": "(base:Plan, room:Space, part:FootprintPart, frame:PlanFrame, face:Face, pointer:DragPointer):FloorPlanEdit",
        "static": true
       },
       {
@@ -14744,6 +14769,18 @@
        "name": "badge",
        "kind": "method",
        "signature": "(x:Float, y:Float):Void"
+      },
+      {
+       "name": "drawSnapGuide",
+       "kind": "method",
+       "signature": "(guide:SnapGuide, width:Float, height:Float):Void",
+       "doc": "Crisp alignment guide line and provenance / lock-reason pill."
+      },
+      {
+       "name": "drawStairHud",
+       "kind": "method",
+       "signature": "(stair:Stair, metrics:StairMetrics, headline:String, problem:String, width:Float, height:Float):Void",
+       "doc": "Floating stair drag HUD with live metrics and compliance tint (green compliant, amber warning, red error)."
       }
      ]
     },
@@ -16276,6 +16313,11 @@
        "signature": "(room:Space, face:Face)"
       },
       {
+       "name": "PartEdge",
+       "kind": "case",
+       "signature": "(room:Space, part:FootprintPart, face:Face)"
+      },
+      {
        "name": "WallBaseline",
        "kind": "case",
        "signature": "(wall:Wall, finish:Null<Bool>)"
@@ -16502,6 +16544,24 @@
        "name": "handle",
        "kind": "method",
        "signature": "(frame:PlanFrame, room:Space, face:Face):Rect",
+       "static": true
+      },
+      {
+       "name": "partHandle",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, part:FootprintPart, face:Face):Rect",
+       "static": true
+      },
+      {
+       "name": "partHandles",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, room:Space):Array<{face:Face, part:FootprintPart, rect:Rect}>",
+       "static": true
+      },
+      {
+       "name": "pickPart",
+       "kind": "method",
+       "signature": "(frame:PlanFrame, room:Space, x:Float, y:Float):Null<{face:Face, part:FootprintPart, rect:Rect}>",
        "static": true
       },
       {
@@ -16959,6 +17019,27 @@
        "kind": "method",
        "signature": "(scale:Float):Float",
        "static": true
+      },
+      {
+       "name": "pickWithGuide",
+       "kind": "method",
+       "signature": "(snaps:DrawingSnap, pointer:SnapPointer, horizontal:Bool, level:Storey, ?reference:Storey, ?guides:Array<PlanGuide>):{guide:Null<SnapGuide>, target:Null<SnapTarget>}",
+       "static": true,
+       "doc": "Resolve a snapped target together with its structured provenance guide."
+      },
+      {
+       "name": "guideFor",
+       "kind": "method",
+       "signature": "(mark:SnapTarget, horizontal:Bool, level:Storey, ?reference:Storey, ?guides:Array<PlanGuide>):SnapGuide",
+       "static": true,
+       "doc": "Classify a `DrawingSnap.SnapTarget` into a structured `SnapGuide` with provenance."
+      },
+      {
+       "name": "lockGuide",
+       "kind": "method",
+       "signature": "(plan:Plan, horizontal:Bool, coordinateMm:Int, problem:String, ?roomId:String):Null<SnapGuide>",
+       "static": true,
+       "doc": "Build a `LockBlocked` guide when a drag hits a `DimensionLock` or formula-constrained face."
       },
       {
        "name": "opening",
@@ -18330,6 +18411,115 @@
      ]
     },
     {
+     "name": "SnapGuide",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/PlanSnaps.hx",
+     "doc": "Structured guide coordinate, provenance kind, and short user-facing reason pill.",
+     "fields": [
+      {
+       "name": "horizontal",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "coordinateMm",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":SnapKind",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(horizontal:Bool, coordinateMm:Int, kind:SnapKind, label:String)",
+       "doc": "Structured guide coordinate, provenance kind, and short user-facing reason pill."
+      }
+     ]
+    },
+    {
+     "name": "SnapKind",
+     "kind": "enum",
+     "file": "aec/bimkit/ui/src/PlanSnaps.hx",
+     "doc": "Semantic provenance of a floor-plan snap guide or lock-blocked edge.",
+     "fields": [
+      {
+       "name": "WallFace",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "RoomEdge",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Opening",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Axis",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Grid",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "LockBlocked",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "SnapPointer",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/PlanSnaps.hx",
+     "fields": [
+      {
+       "name": "across",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "grid",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "raw",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "The pointer along and across the snapped axis, with the zoom, grid interval and reach a pick uses."
+    },
+    {
      "name": "StairGrip",
      "kind": "class",
      "file": "aec/bimkit/ui/src/StairGrip.hx",
@@ -18395,9 +18585,14 @@
        "signature": "(base:Plan, delta:Float):Result<Plan, String>"
       },
       {
+       "name": "liveStair",
+       "kind": "method",
+       "signature": "(?preview:Plan):Stair"
+      },
+      {
        "name": "caption",
        "kind": "method",
-       "signature": "(delta:Float):String"
+       "signature": "(delta:Float, ?preview:Plan):String"
       },
       {
        "name": "new",

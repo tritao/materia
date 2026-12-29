@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyModel;
 import hobber.HobberSkeleton;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyModel;
 class HobberZDriveChecks {
   public static function run():Void {
     var n = 0;

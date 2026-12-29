@@ -2,7 +2,7 @@ package app.scene;
 
 import app.EditorApp;
 import app.core.ui.EditorStyles;
-import cadkit.ui.PartSolidDraft;
+import materia.cad.ui.PartSolidDraft;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -133,7 +133,7 @@ class HierarchyPanel {
     return tree;
   }
 
-  static function appendEdgeSelection(app:EditorApp, part:cadkit.ui.HxonPartProject, enabled:Bool,
+  static function appendEdgeSelection(app:EditorApp, part:materia.cad.ui.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     if (part.editingFeature || part.rolledBack || app.scene.selectedId != part.objectId
       || app.scene.selectedCadEdgeIndex < 0 || !part.hasSolid) {
@@ -150,7 +150,7 @@ class HierarchyPanel {
     ])));
   }
 
-  static function appendReferenceRepairs(app:EditorApp, part:cadkit.ui.HxonPartProject, enabled:Bool,
+  static function appendReferenceRepairs(app:EditorApp, part:materia.cad.ui.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     if (part.recovering) {
       rows.push(Keyed("recovery",
@@ -180,7 +180,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendLoftSections(loft:cadkit.ui.PartLoftSections, enabled:Bool, queue:() -> Void,
+  static function appendLoftSections(loft:materia.cad.ui.PartLoftSections, enabled:Bool, queue:() -> Void,
       rows:Array<Keyed>):Void {
     rows.push(keyedText("section-hint",
       loft.editable ? "Pick a used section to swap" : "Sections driven by HXON"));
@@ -234,7 +234,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendHoleDraft(hole:cadkit.ui.PartHoleDraft, unit:String, enabled:Bool, queue:() -> Void,
+  static function appendHoleDraft(hole:materia.cad.ui.PartHoleDraft, unit:String, enabled:Bool, queue:() -> Void,
       field:(String, String, Bool, String -> Void) -> View, rows:Array<Keyed>):Void {
     final selectStyle = stretchWidthStyle();
     rows.push(Keyed("style", Select<String>([
@@ -264,9 +264,9 @@ class HierarchyPanel {
     }
   }
 
-  static function appendFeatureDraft(app:EditorApp, part:cadkit.ui.HxonPartProject,
-      state:cadkit.ui.PartFeatureDraft,
-      focus:Null<cadkit.parametric.DocumentHxon.HxonTimelineStep>, enabled:Bool, rows:Array<Keyed>):Void {
+  static function appendFeatureDraft(app:EditorApp, part:materia.cad.ui.HxonPartProject,
+      state:materia.cad.ui.PartFeatureDraft,
+      focus:Null<materia.cad.parametric.DocumentHxon.HxonTimelineStep>, enabled:Bool, rows:Array<Keyed>):Void {
     final trialDoc = part.current.partDocument;
     final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;
     rows.push(Keyed("edit-label", EditorStyles.sectionHeading(if (focus == null) "ADD • " + (if (state.solid == null)
@@ -349,8 +349,8 @@ class HierarchyPanel {
     ], EditorStyles.actionRowStyle())));
   }
 
-  static function appendFocusStep(app:EditorApp, part:cadkit.ui.HxonPartProject,
-      step:cadkit.parametric.DocumentHxon.HxonTimelineStep, enabled:Bool, rows:Array<Keyed>):Void {
+  static function appendFocusStep(app:EditorApp, part:materia.cad.ui.HxonPartProject,
+      step:materia.cad.parametric.DocumentHxon.HxonTimelineStep, enabled:Bool, rows:Array<Keyed>):Void {
     final revision = part.revision;
     final index = part.timeline.indexOf(step);
     function perform(result:Result<Bool, String>):Void {
@@ -405,7 +405,7 @@ class HierarchyPanel {
     ], EditorStyles.actionRowStyle())));
   }
 
-  static function appendSketchSection(app:EditorApp, part:cadkit.ui.HxonPartProject, enabled:Bool,
+  static function appendSketchSection(app:EditorApp, part:materia.cad.ui.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     final selectedSketch = part.activeSketch;
     if (part.rolledBack) {
@@ -438,7 +438,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendPartActions(app:EditorApp, part:cadkit.ui.HxonPartProject, enabled:Bool,
+  static function appendPartActions(app:EditorApp, part:materia.cad.ui.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     function extrusion(operation:String, label:String):Keyed {
       final blocked = part.extrusionBlock(operation);
@@ -558,7 +558,7 @@ class HierarchyPanel {
     }
   }
 
-  static function buildPartPanel(app:EditorApp, context:BuildContext, part:cadkit.ui.HxonPartProject,
+  static function buildPartPanel(app:EditorApp, context:BuildContext, part:materia.cad.ui.HxonPartProject,
       tree:TreeView, treeStyle:LayoutStyle):View {
     final rows = [Keyed("tools-heading", EditorStyles.sectionHeading("PART TOOLS", app.appearance.theme.tokens))];
     final enabled = !app.documents.blocked() && !app.simulation.isActive();

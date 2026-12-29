@@ -1,7 +1,7 @@
 class FlexsplineHobberPreview {
   /** Nominal full-depth reference setup, at the middle of the toothed face. */
-  public static function inspectionState(machine:FlexsplineHobber):cadkit.modeling.AssemblyState {
-    final model = cadkit.modeling.AssemblyModel("mm");
+  public static function inspectionState(machine:FlexsplineHobber):materia.cad.modeling.AssemblyState {
+    final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     final state = model.initialState("flexspline-hobber-detailed");
     final job = FlexsplineHobberCam.job(machine);

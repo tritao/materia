@@ -1,6 +1,5 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
 import machinekit.motion.LeadScrew;
@@ -13,6 +12,7 @@ import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 
 typedef AxisClearance = {
   var travel:Float;

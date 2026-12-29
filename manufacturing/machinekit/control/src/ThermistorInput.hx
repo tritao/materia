@@ -1,6 +1,5 @@
 package machinekit.control;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType;
@@ -12,6 +11,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.power.DcVoltage;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Controller ADC front end: NTC to ground, pull-up to an assumed ideal reference.
@@ -93,8 +93,8 @@ class ThermistorInput extends MachineComponent {
     materialSpec());
   override public function hasGeometry():Bool return true;
   /** A module with two screw terminals per channel along one end (`DeviceHousing.panelModule`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, depth,
       height) : machinekit.power.DeviceHousing.panelModule(b, width, depth, height, {
         vents: true,

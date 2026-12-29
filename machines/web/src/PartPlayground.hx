@@ -1,8 +1,8 @@
 package machines.web;
 
-import cadkit.ir.FeatureGraphLowerer;
-import cadkit.ir.FeatureGraphProgram;
-import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
+import materia.cad.ir.FeatureGraphLowerer;
+import materia.cad.ir.FeatureGraphProgram;
+import materia.cad.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.QuantityUnits;
 import std.Int64;
 import std.collections.ReadonlyArray;
@@ -44,7 +44,7 @@ struct PartOpFeature {
  *
  * Parses arbitrary `.part.hxon` source text, extracts driving `param` blocks, applies optional
  * live parameter overrides (supporting typed physical units like `"1.5in"`), lowers directly
- * via `cadkit.ir.FeatureGraphLowerer` into a Manifold-WASM `FeatureGraph` program, and returns
+ * via `materia.cad.ir.FeatureGraphLowerer` into a Manifold-WASM `FeatureGraph` program, and returns
  * structured diagnostics with exact 1-based line/column coordinates on any error.
  */
 class PartPlayground {

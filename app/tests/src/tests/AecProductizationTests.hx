@@ -21,7 +21,7 @@ import bimkit.ui.FloorPlanEdit.PlanFrame;
 import bimkit.ui.FloorPlanRenderer;
 import bimkit.ui.SheetInspector;
 import bimkit.ui.SiteSession;
-import cadkit.ui.HxonDocumentSession;
+import materia.cad.ui.HxonDocumentSession;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.theme.Theme;
@@ -106,7 +106,7 @@ class AecProductizationTests {
     final lugBase = temp.path.join("lug.part.hxon").toString();
     final lugVar = temp.path.join("lug-long.part.hxon").toString();
     final lugResolved = temp.path.join("lug-long-resolved.part.hxon").toString();
-    final lugText = Files.readText(RepositoryFiles.resolve("core/cadkit/examples/lug.part.hxon")).unwrap();
+    final lugText = Files.readText(RepositoryFiles.resolve("cad/examples/lug.part.hxon")).unwrap();
     final varText = 'variant "Long" {\n  base = "lug.part.hxon"\n  set "41" { length = 75mm }\n}\n';
     Files.writeText(lugBase, lugText).unwrap();
     Files.writeText(lugVar, varText).unwrap();

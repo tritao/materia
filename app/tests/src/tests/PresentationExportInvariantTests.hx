@@ -1,9 +1,9 @@
 package tests;
 
 import app.Present;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
 
 /** Compare actual CAD/BOM outputs with fixed export metadata, without normalizing output bytes. */
 class PresentationExportInvariantTests {
@@ -32,7 +32,7 @@ class PresentationExportInvariantTests {
         defer local.close();
         parts.push(PosedParts.moved(local, runtime.worldPose(row.id)));
       }
-      final shape = cadkit.Shape.compound([for (part in parts) part.shape]);
+      final shape = materia.cad.Shape.compound([for (part in parts) part.shape]);
       {
         defer shape.close();
         shape.exportStep(stepPath);
@@ -52,7 +52,7 @@ class PresentationExportInvariantTests {
       final baseline = exportStep();
       final bom = exportBom();
       std.fs.Files.write(directory + "/baseline.step", baseline).unwrap();
-      final imported = cadkit.Shape.importStep(stepPath);
+      final imported = materia.cad.Shape.importStep(stepPath);
       final volume = imported.volume();
       imported.close();
       check(Math.abs(volume - 2000) < 1e-6, "Reproducible STEP retains both engineering solids");

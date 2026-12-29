@@ -48,7 +48,7 @@ class BoxMoldTests {
       entryFace: baseCutting.entryFace,
       exitFace: baseCutting.exitFace
     };
-    final scope = cadkit.modeling.Scope();
+    final scope = materia.cad.modeling.Scope();
     final cache = PosedParts();
     defer {
       scope.close();

@@ -1,6 +1,6 @@
 package machinekit.process.welding;
 
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Vector;
 import machinekit.welding.WeldProbeGeometry;
 import machinekit.welding.WeldProbeGeometry.WeldProbeFace;
 import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;

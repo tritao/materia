@@ -1,6 +1,6 @@
 sourceRoots = ["."]
 rootPackage = "machines.testing.integrity"
-dependencies = ["cadkit", "componentkit", "machinekit-core", "projectkit.authoring"]
+dependencies = ["componentkit", "machinekit-core", "materia-cad", "projectkit.authoring"]
 
 [package]
 name = "machines-tests-integrity"

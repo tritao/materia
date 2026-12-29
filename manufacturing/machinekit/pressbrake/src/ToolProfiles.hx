@@ -1,11 +1,11 @@
 package machinekit.pressbrake;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.features.ProfileFeature.ProfileEdge;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.WallOutline;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.features.ProfileFeature.ProfileEdge;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.sheetmetal.WallOutline;
 
 /** Typed operations shared by tooling segments; no runtime class casts are required. */
 class ToolProfiles {

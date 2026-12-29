@@ -62,8 +62,8 @@ class SfuDrawingScrew extends LeadScrew {
     addConnector("floatingSeat", Axis, AssemblyFrames.axial(0, 0, length - floatingEnd));
     addConnector("outputRing", Mount, AssemblyFrames.axial(0, 0, grooveStart + 1.15 / 2));
   }
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final d = journalDiameter;
     final l = totalLength;
     final floating = floatingJournalDiameter / 2;

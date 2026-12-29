@@ -123,10 +123,10 @@ class RobotArmPhysicalTests {
         }
       }
     }
-    final cadModel = cadkit.modeling.AssemblyModel("mm");
+    final cadModel = materia.cad.modeling.AssemblyModel("mm");
     authored.addTo(cadModel, "");
-    final state = cadkit.modeling.AssemblyState(cadModel.definition("physical"));
-    function placed(id:String):cadkit.modeling.Part {
+    final state = materia.cad.modeling.AssemblyState(cadModel.definition("physical"));
+    function placed(id:String):materia.cad.modeling.Part {
       final component = [for (entry in authored.components()) if (entry.id == id) entry.component][0];
       final frame = state.worldPose(id);
       final x = materia.assembly.AssemblyFrames.transformVector(frame,
@@ -138,10 +138,10 @@ class RobotArmPhysicalTests {
       final source = component.geometry();
       defer source.close();
       final result =
-        source.placed(cadkit.modeling.Location(cadkit.modeling.Plane(cadkit.modeling.Vector(frame.x,
+        source.placed(materia.cad.modeling.Location(materia.cad.modeling.Plane(materia.cad.modeling.Vector(frame.x,
         frame.y, frame.z),
-        cadkit.modeling.Vector(x.x, x.y, x.z),
-        cadkit.modeling.Vector(z.x, z.y, z.z))));
+        materia.cad.modeling.Vector(x.x, x.y, x.z),
+        materia.cad.modeling.Vector(z.x, z.y, z.z))));
       return result;
     }
     final worst = [for (_ in 0...6) 0.0];

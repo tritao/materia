@@ -1,6 +1,5 @@
 package machinekit.transmission;
 
-import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
@@ -8,6 +7,7 @@ import machinekit.component.FrameMath;
 import machinekit.component.MachineComponent;
 import machinekit.component.ProcurementIntent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.parametric.HoleSpec.HoleKind;
 
 /** Machined C45 fixed clevis and closed-section reach arm. Manufacturing stock
  * and machining allowances are separate from this finished load-bearing shape.
@@ -100,11 +100,11 @@ class PinionPivotAnchor extends MachineComponent {
    * The stock blocks with every bore as one holes step, each 0.1 mm past its depth as before. Threaded bores use the
    * major-diameter collision envelope, as do the standard nuts; tap-drill and engagement checks are separate manufacturing data.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final stock = b.label(b.unionAll([for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5])]),
       "Stock");
-    final holes:Array<cadkit.parametric.HoleSpec> = [for (bore in bores) {
+    final holes:Array<materia.cad.parametric.HoleSpec> = [for (bore in bores) {
       frame: bore.frame,
       x: 0,
       y: 0,

@@ -22,7 +22,7 @@ import tests.HeadlessEditorProfile.Target;
   }
 
   static function install(editor:EditorApp):Void {
-    final model = cadkit.modeling.AssemblyModel("m");
+    final model = materia.cad.modeling.AssemblyModel("m");
     model.add("base");
     model.ground("base");
     final centers:Map<String, Array<Float>> = ["base" => [0, 0, 0]];

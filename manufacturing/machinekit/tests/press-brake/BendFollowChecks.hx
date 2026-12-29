@@ -1,14 +1,14 @@
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.WallEdge;
-import cadkit.sheetmetal.process.AirBending;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.BendSetup;
 import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.process.pressbrake.PressBendFollowTarget;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sheetmetal.WallEdge;
+import materia.cad.sheetmetal.process.AirBending;
+import materia.cad.sheetmetal.process.ProcessBendRule;
 import materialkit.sheetmetal.SheetDiagnosis;
 import processkit.pressbrake.BendFollowTarget;
 import spatialkit.Quat;
@@ -93,7 +93,7 @@ class BendFollowChecks {
                 throw "Follow target lost its wall-local grip or explicit metre conversion";
               }
               for (axis in [Vec3(1, 0, 0), Vec3(0, 1, 0), Vec3(0, 0, 1)]) {
-                final expected = grip.frame(sheet, pose).direction(cadkit.modeling.Vector(axis.x, axis.y, axis.z));
+                final expected = grip.frame(sheet, pose).direction(materia.cad.modeling.Vector(axis.x, axis.y, axis.z));
                 if (local.rotation().rotate(axis).sub(Vec3(expected.x, expected.y, expected.z)).norm() > 1e-8)
                   throw "Follow target changed the selected face or tool alignment";
               }

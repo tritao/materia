@@ -13,7 +13,7 @@ triangle meshes in **WebGL 3D** (with automatic Canvas 2D fallback).
 This compiles:
 1. `machines/web/haxeon.toml` with `--target wasm-gc --build-mode release` into
    `machines/web/site/configurator.wasm` (gitignored), and
-2. Vendored `core/cadkit/vendor/manifold` + `core/cadkit/core/src/manifold_feature_graph.cpp`
+2. Vendored `cad/vendor/manifold` + `cad/core/src/manifold_feature_graph.cpp`
    via `machines/web/wasm/manifold_web_entry.cpp` (zero OCCT) into
    `machines/web/site/manifold-preview.wasm` (gitignored),
 

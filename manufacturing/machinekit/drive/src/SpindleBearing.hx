@@ -1,7 +1,5 @@
 package machinekit.motion;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -11,6 +9,8 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.motion.SpindleBearingData.SpindleBearingRow;
 import materia.assembly.AssemblyFrames;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Catalogue angular-contact spindle bearing. Frame: front z0, rear z width.
@@ -50,8 +50,8 @@ class SpindleBearing extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function carriesJournal():Bool return true;
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? RingParts.annulus(b, row.outside, row.bore, row.width) : RingParts.bearing(b,
       row.outside, row.bore, row.width);
   }

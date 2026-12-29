@@ -87,7 +87,7 @@ class CastingPackageExport {
   }
 
   /** Section of the as-cast body, world coordinates, arcs sampled. */
-  static function section(body:cadkit.modeling.Part, name:String, axis:String, offset:Float):Any {
+  static function section(body:materia.cad.modeling.Part, name:String, axis:String, offset:Float):Any {
     final direction = if (axis == "x") {x: 1.0, y: 0.0, z: 0.0} else if (axis == "y") {x: 0.0, y: 1.0, z: 0.0} else {
       x: 0.0,
       y: 0.0,
@@ -148,7 +148,7 @@ class CastingPackageExport {
     final sized = std.time.Clock.unixTime() - began;
     final body = foundation.body;
     final cache = PosedParts();
-    final closers:Array<cadkit.modeling.Part> = [];
+    final closers:Array<materia.cad.modeling.Part> = [];
     final dims = HobberSkeleton.reference().foundationDimensions(kind);
     final asCast = body.asCastGeometry();
     closers.push(asCast);
@@ -184,8 +184,8 @@ class CastingPackageExport {
     }
 
     // Inserts: distinct geometries get one STEP each; every placement is listed.
-    final posed:Array<cadkit.Shape> = [];
-    final posedLight:Array<cadkit.Shape> = [];
+    final posed:Array<materia.cad.Shape> = [];
+    final posedLight:Array<materia.cad.Shape> = [];
     final inserts:Array<Any> = [];
     posed.push(asCast.shape);
     posedLight.push(asCast.shape);
@@ -331,8 +331,8 @@ class CastingPackageExport {
       }
       s.quantity = count;
     }
-    cadkit.Shape.compound(posed).exportStep('$dir/$kind-casting-with-inserts.step');
-    cadkit.Shape.compound(posedLight).exportStep('$dir/$kind-casting-with-inserts-light.step');
+    materia.cad.Shape.compound(posed).exportStep('$dir/$kind-casting-with-inserts.step');
+    materia.cad.Shape.compound(posedLight).exportStep('$dir/$kind-casting-with-inserts-light.step');
 
     // Sections of the as-cast body: the six faces (0.5 mm inside) and internal planes.
     final lo = bounds;
@@ -402,7 +402,7 @@ class CastingPackageExport {
       liftingPoints: lifting,
       sections: sections};
     FileAccess.writeText('$dir/$kind-package.json',
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), " "));
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(data), " "));
     for (p in closers) p.close();
     cache.close();
     println('wrote $dir/$kind: ${mass} kg, ${inserts.length} inserts, ${cavities.length} cavities, ${sections.length} sections');

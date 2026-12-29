@@ -539,6 +539,34 @@
      ]
     },
     {
+     "name": "HobberEditorExtension",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobberEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "The flexspline hobber: gear hobbing in the `cnc` workbench and cup handling among the machine controls.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    },
+    {
      "name": "HobberScenarioSelector",
      "kind": "class",
      "file": "machines/flexspline-hobber/ui/src/HobberScenarioSelector.hx",
@@ -563,20 +591,6 @@
        "name": "build",
        "kind": "method",
        "signature": "(host:WorkbenchHost, simulation:SimulationControlSurface, session:MachineDocumentSurface, availableWidth:Float = 0):Null<View>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "HobberWorkbenchExtensions",
-     "kind": "class",
-     "file": "machines/flexspline-hobber/ui/src/HobberWorkbenchExtensions.hx",
-     "doc": "Workbench extensions contributed by the flexspline hobber UI kit.",
-     "fields": [
-      {
-       "name": "sessionProviders",
-       "kind": "method",
-       "signature": "():Array<SessionProvider>",
        "static": true
       }
      ]

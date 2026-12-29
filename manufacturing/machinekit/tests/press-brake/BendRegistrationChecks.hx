@@ -1,10 +1,3 @@
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetBuilder;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.WallEdge;
-import cadkit.sheetmetal.WallOutline;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import drawingkit.dxf.Segment;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.BendRegistration;
@@ -12,6 +5,13 @@ import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.process.pressbrake.PressGaugeRoute;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetBuilder;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sheetmetal.WallEdge;
+import materia.cad.sheetmetal.WallOutline;
+import materia.cad.sheetmetal.process.ProcessBendRule;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
@@ -135,7 +135,7 @@ class BendRegistrationChecks {
       station: hatStation,
       orientation: BendOrientation(true, false, -25),
       gaugeEdge: GaugeEdge(3, WallEdge(1)),
-      process: cadkit.sheetmetal.process.AirBending()
+      process: materia.cad.sheetmetal.process.AirBending()
     });
     final wall = hat.sheet.wall(3);
     final plane = setup.stroke()[0].wall(3).plane;
@@ -144,7 +144,7 @@ class BendRegistrationChecks {
       for (curve in loop) {
         for (point in curve.extrema()) {
           for (z in [0.0, -hat.sheet.thickness()])
-            rear = Math.max(rear, plane.toWorld(cadkit.modeling.Vector(point.x, point.y, z)).y);
+            rear = Math.max(rear, plane.toWorld(materia.cad.modeling.Vector(point.x, point.y, z)).y);
         }
       }
     }

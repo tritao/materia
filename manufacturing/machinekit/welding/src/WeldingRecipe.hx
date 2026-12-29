@@ -253,7 +253,7 @@ class WeldingRecipe {
         rotation: [tip.qx, tip.qy, tip.qz, tip.qw]
       };
     }
-    function direction(v:cadkit.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
+    function direction(v:materia.cad.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
     for (index in 1...seams.length) {
       if (seams[index].start.subtract(seams[index - 1].stop).length() > WeldSeams.TOUCH)
         throw 'Seam "${seams[index].name()}" does not start where "${seams[index - 1].name()}" ends: weld them as separate steps';

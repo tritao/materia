@@ -63,7 +63,7 @@ class FlexsplineHobberBudget {
   }
   public static function run(args:Array<String>):Void {
     if (args.length != 3) throw "reference-budget INPUTS.json OUTPUT_DIRECTORY pilot|engaged|baseline|SOURCE|all";
-    final inputs = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(args[0]).unwrap());
+    final inputs = materia.cad.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(args[0]).unwrap());
     final output = args[1];
     final mode = args[2];
     final machine = FlexsplineHobber();

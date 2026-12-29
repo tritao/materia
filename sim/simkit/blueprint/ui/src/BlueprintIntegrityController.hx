@@ -1,8 +1,8 @@
 package simkit.blueprint.ui;
 
-import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
-import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
-import cadkit.parametric.BlueprintIntegrity.BlueprintSweepReport;
+import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
+import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
+import materia.cad.parametric.BlueprintIntegrity.BlueprintSweepReport;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.Observable;
 

@@ -1,8 +1,8 @@
-import cadkit.sheetmetal.SheetDefinitionCodec;
 import machinekit.milling.MillPanel;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.sheetmetal.SheetDefinitionCodec;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.project.SceneArtifactBend.SceneArtifactPressBending;
@@ -100,9 +100,9 @@ class BendingCell extends BendingControllers {
 
   /** Source stock is placed from its support connector, retaining its authored graph origin. */
   public function addStock(grip:machinekit.pressbrake.planning.SheetGrip):Void {
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     addTo(model, "");
-    final state = cadkit.modeling.AssemblyState(model.definition("bending-cell"));
+    final state = materia.cad.modeling.AssemblyState(model.definition("bending-cell"));
     final seat = state.worldConnector(stockSeat.occurrence, stockSeat.connector);
     final face = sourceFaceAUp ? Quat.identity() : Quat.fromAxisAngle(Vec3(1, 0, 0), Math.PI);
     final rotation = Quat(seat.qx, seat.qy, seat.qz, seat.qw).multiply(face);

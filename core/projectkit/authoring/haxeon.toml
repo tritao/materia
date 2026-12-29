@@ -1,11 +1,11 @@
 rootPackage = "projectkit.authoring"
 dependencies = [
-  "cadkit.ir",
   "componentkit",
   "haxeon-document",
   "haxeon-expression",
   "haxeon-schema",
   "kinematicskit",
+  "materia-cad-ir",
   "materialkit",
   "spatialkit",
 ]

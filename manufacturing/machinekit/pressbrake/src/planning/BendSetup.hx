@@ -1,14 +1,14 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendSeam;
-import cadkit.sheetmetal.FlangeDepth;
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetBounds;
-import cadkit.sheetmetal.SheetState;
-import cadkit.sheetmetal.process.BendProcess;
 import machinekit.pressbrake.ToolRow;
 import machinekit.pressbrake.ToolStation;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.BendSeam;
+import materia.cad.sheetmetal.FlangeDepth;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetBounds;
+import materia.cad.sheetmetal.SheetState;
+import materia.cad.sheetmetal.process.BendProcess;
 import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Single-bend setup specification against one installed press station. */

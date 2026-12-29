@@ -1,7 +1,7 @@
 package simkit.blueprint.ui;
 
-import cadkit.scene.CadSceneGeometry;
 import componentkit.MassBudget.AssemblyMassSummary;
+import materia.cad.scene.CadSceneGeometry;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;

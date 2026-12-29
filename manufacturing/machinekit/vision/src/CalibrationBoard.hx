@@ -37,8 +37,8 @@ class CalibrationBoard extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final width = columns * squareMm;
     final height = rows * squareMm;
     return b.label(b.boxBetween(-width / 2, width / 2, -height / 2, height / 2, 0, thicknessMm), "Board");

@@ -24,7 +24,7 @@ class VirtualPendantTests {
       for (body in moduleBodies) {
         if (body.id == "glass") {
           final plain = body.solid();
-          check(cadkit.threads.Details.renderData(plain.shape).length == 0, "an undriven module's glass is plain");
+          check(materia.cad.threads.Details.renderData(plain.shape).length == 0, "an undriven module's glass is plain");
           plain.close();
           plainBodies++;
         }
@@ -43,7 +43,7 @@ class VirtualPendantTests {
       for (body in oledBodies) {
         if (body.id != "glass") continue;
         final glass = body.solid();
-        final details = cadkit.threads.Details.renderData(glass.shape);
+        final details = materia.cad.threads.Details.renderData(glass.shape);
         glass.close();
         check(details.length == 1, "the glass has one detail");
         final d = details[0];

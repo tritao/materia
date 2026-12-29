@@ -4,7 +4,6 @@ sourceRoots = [".", "checks"]
 outputDir = "build/checks"
 dependencies = [
   "cadbridge",
-  "cadkit",
   "collisionkit",
   "collisionkit-native",
   "machinekit",
@@ -16,6 +15,7 @@ dependencies = [
   "machinekit-robot",
   "machinekit-robotics",
   "machinekit-screwdriving",
+  "materia-cad",
   "materialkit",
   "motionkit-robot",
   "processkit.screwdriving",

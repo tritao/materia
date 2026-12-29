@@ -1,7 +1,5 @@
 package machinekit.standard;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.Number;
@@ -9,6 +7,8 @@ import machinekit.component.ComponentValue.Token;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;

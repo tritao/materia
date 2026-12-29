@@ -79,13 +79,13 @@ class DriveWheel extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Turned: the hub and the tread, the outer face dished between the hub and the tread ring, on its bore; the envelope is solid. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final outer = hubLength + width;
     final r = diameter / 2;
     final hub = hubDiameter / 2;
     final inner = detail == Envelope ? 0.0 : boreDiameter / 2;
-    final section = cadkit.parametric.recording.Outline(inner, 0);
+    final section = materia.cad.parametric.recording.Outline(inner, 0);
     if (hubLength > 0) section.line(hub, 0).line(hub, hubLength);
     section.line(r, hubLength).to("tread", r, outer);
     if (detail != Envelope) {

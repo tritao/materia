@@ -105,7 +105,7 @@
       {
        "name": "Path",
        "kind": "case",
-       "signature": "(parts:Array<String>)"
+       "signature": "(parts:ReadonlyArray<String>)"
       },
       {
        "name": "Reference",
@@ -116,23 +116,23 @@
       {
        "name": "ReferencePath",
        "kind": "case",
-       "signature": "(id:String, parts:Array<String>)",
+       "signature": "(id:String, parts:ReadonlyArray<String>)",
        "doc": "`#id.field`: a field of the block named by `#id`."
       },
       {
        "name": "Items",
        "kind": "case",
-       "signature": "(values:Array<Expression>)"
+       "signature": "(values:ReadonlyArray<Expression>)"
       },
       {
        "name": "Record",
        "kind": "case",
-       "signature": "(fields:Map<String, Expression>)"
+       "signature": "(fields:ReadonlyMap<String, Expression>)"
       },
       {
        "name": "Call",
        "kind": "case",
-       "signature": "(name:String, arguments:Array<Expression>)"
+       "signature": "(name:String, arguments:ReadonlyArray<Expression>)"
       },
       {
        "name": "Negative",

@@ -1,11 +1,11 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.GeometryNamingMode;
-import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.GeometryNamingMode;
+import materia.cad.modeling.GeometryNamingMode.GeometryNamingPolicy;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.Diagnostics.Diagnostic;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.component.MountingFace;
@@ -483,7 +483,7 @@ class AssemblyIntegrity {
 
   function batchRestGaps(parts:Map<String, Part>, boxes:Map<String, PartBox>, pairs:Array<{a:String, b:String}>):Void {
     final shapeIdx = Map<String, Int>();
-    final shapes:Array<cadkit.Shape> = [];
+    final shapes:Array<materia.cad.Shape> = [];
     final indices:Array<Int> = [];
     final keys:Array<String> = [];
     final seen = Map<String, Bool>();
@@ -512,7 +512,7 @@ class AssemblyIntegrity {
       keys.push(k);
     }
     if (keys.length == 0) return;
-    final dists = cadkit.Shape.distanceBatch(shapes, indices);
+    final dists = materia.cad.Shape.distanceBatch(shapes, indices);
     for (i in 0...keys.length) restGapCache.set(keys[i], dists[i]);
   }
 
@@ -659,7 +659,7 @@ class AssemblyIntegrity {
    * relative to each other, and each pair once.
    */
   function checkInterference(parts:Map<String, Part>, boxes:Map<String, PartBox>, sweep:Null<SweepSample>):Void {
-    final shapes:Array<cadkit.Shape> = [for (id in ids) need(parts, id).shape];
+    final shapes:Array<materia.cad.Shape> = [for (id in ids) need(parts, id).shape];
     final pairIndices:Array<Int> = [];
     final pairMeta:Array<{a:String, b:String}> = [];
     final gapOnly:Array<{a:String, b:String}> = [];
@@ -684,7 +684,7 @@ class AssemblyIntegrity {
         pairMeta.push({a: a, b: b});
       }
     }
-    final volumes = cadkit.Shape.commonVolumeBatch(shapes, pairIndices);
+    final volumes = materia.cad.Shape.commonVolumeBatch(shapes, pairIndices);
     for (idx => pair in pairMeta) {
       final a = pair.a;
       final b = pair.b;
@@ -795,10 +795,10 @@ class AssemblyIntegrity {
       if (joint.role == AssemblyJointRole.Tree) carries.set(joint.parent, true);
     }
 
-    final batchShapes:Array<cadkit.Shape> = [];
+    final batchShapes:Array<materia.cad.Shape> = [];
     final hostSlot = Map<String, Int>();
-    final unnamedCache = Map<String, cadkit.Shape>();
-    final shiftedShapes:Array<cadkit.Shape> = [];
+    final unnamedCache = Map<String, materia.cad.Shape>();
+    final shiftedShapes:Array<materia.cad.Shape> = [];
     final pairIndices:Array<Int> = [];
     final pushScale:Array<Float> = [];
 
@@ -882,7 +882,7 @@ class AssemblyIntegrity {
         });
       }
     }
-    final volumes = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
+    final volumes = materia.cad.Shape.commonVolumeBatch(batchShapes, pairIndices);
     function rangeArea(r:{start:Int, end:Int}):Float {
       var sum = 0.0;
       for (i in r.start...r.end) sum += volumes[i] * pushScale[i];
@@ -1028,7 +1028,7 @@ class AssemblyIntegrity {
       clampedPart:machinekit.component.MachineComponent,
       receivingPart:machinekit.component.MachineComponent
     }> = [];
-    final batchShapes:Array<cadkit.Shape> = [];
+    final batchShapes:Array<materia.cad.Shape> = [];
     final partSlot = Map<String, Int>();
     final toolsOwned:Array<Part> = [];
     final pairIndices:Array<Int> = [];
@@ -1061,7 +1061,7 @@ class AssemblyIntegrity {
         final lo = Math.min(volume.from, volume.to);
         final hi = Math.max(volume.from, volume.to);
         final height = hi - lo;
-        final rawCyl = cadkit.Shape.cylinder(radius, height);
+        final rawCyl = materia.cad.Shape.cylinder(radius, height);
         final baseCyl = GeometryNamingPolicy.applyToShape(rawCyl, DisplayOnly);
         baseCyl.key = null;
         defer baseCyl.close();
@@ -1100,7 +1100,7 @@ class AssemblyIntegrity {
       }
     }
     JointFasteners.checkAllEdgeSupport(edgeEntries, parts, diagnostics);
-    final volumes = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
+    final volumes = materia.cad.Shape.commonVolumeBatch(batchShapes, pairIndices);
     final reported = Map<String, Bool>();
     for (idx => c in checks) {
       final rKey = c.joint.id + "|" + c.volume.name + "|" + c.id;
@@ -1151,7 +1151,7 @@ class AssemblyIntegrity {
         final radius = volume.diameter / 2;
         final lo = Math.min(volume.from, volume.to);
         final hi = Math.max(volume.from, volume.to);
-        final rawCyl = cadkit.Shape.cylinder(radius, hi - lo);
+        final rawCyl = materia.cad.Shape.cylinder(radius, hi - lo);
         final baseCyl = GeometryNamingPolicy.applyToShape(rawCyl, DisplayOnly);
         baseCyl.key = null;
         defer baseCyl.close();

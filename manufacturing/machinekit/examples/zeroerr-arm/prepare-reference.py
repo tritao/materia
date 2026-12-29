@@ -96,7 +96,7 @@ def prepare():
     print(f"Verified {len(layout['assets'])} component CAD files and assembly in {vendor}")
     if args.repair:
         prefix = args.occt_prefix or (Path(os.environ["CADKIT_OCCT_DIR"]) if os.environ.get("CADKIT_OCCT_DIR") else None)
-        cache = build / "host/native/cadkit/cmake-ninja/CMakeCache.txt"
+        cache = build / "host/native/materia-cad/cmake-ninja/CMakeCache.txt"
         if prefix is None and cache.exists():
             match = re.search(r"^CADKIT_OCCT_DIR:PATH=(.+)$", cache.read_text(), re.M)
             if match:

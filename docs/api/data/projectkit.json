@@ -3095,7 +3095,7 @@
      "name": "Png",
      "kind": "class",
      "file": "core/projectkit/src/image/Png.hx",
-     "doc": "A minimal PNG writer for RGBA8 images: no filtering, stored (uncompressed) deflate blocks.",
+     "doc": "Pure-Haxe PNG writer for RGBA8 images backed by RFC 1950 zlib compression.",
      "fields": [
       {
        "name": "rgba",
@@ -3104,6 +3104,209 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "ShadedMeshItem",
+     "kind": "typedef",
+     "file": "core/projectkit/src/image/ShadedMeshRenderer.hx",
+     "fields": [
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "edgeSegments",
+       "kind": "var",
+       "signature": ":Null<Bytes>"
+      },
+      {
+       "name": "g",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "indexCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "metallic",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "normals",
+       "kind": "var",
+       "signature": ":Null<Bytes>"
+      },
+      {
+       "name": "r",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "roughness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vertexCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "vertices",
+       "kind": "var",
+       "signature": ":Bytes"
+      }
+     ],
+     "doc": "One triangulated body or occurrence fed into `ShadedMeshRenderer`."
+    },
+    {
+     "name": "ShadedMeshRenderer",
+     "kind": "class",
+     "file": "core/projectkit/src/image/ShadedMeshRenderer.hx",
+     "doc": "Pure-Haxe, zero-GPU CPU z-buffered shaded renderer for headless CAD visual inspection.\n\nRenders multi-angle orthographic/isometric inspection sheets (or single custom orbit angles)\nwith three-point studio CAD lighting, per-body material colors, optional analytical section-plane\nclipping with distinct cut-interior shading, depth-tested B-Rep feature edges, panel labels,\nand orientation triads into compressed RGBA PNG images.",
+     "fields": [
+      {
+       "name": "paletteColor",
+       "kind": "method",
+       "signature": "(index:Int):Array<Float>",
+       "static": true,
+       "doc": "Distinct muted CAD palette color `[r, g, b]` in `[0..1]` for body/occurrence index `index`."
+      },
+      {
+       "name": "parseViewList",
+       "kind": "method",
+       "signature": "(raw:String):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Validate and parse a comma-separated list of view names (e.g. `\"front,top,right,iso\"` or `\"quad\"`)."
+      },
+      {
+       "name": "renderPng",
+       "kind": "method",
+       "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>",
+       "static": true,
+       "doc": "Render one or more triangulated meshes into a multi-view shaded RGBA PNG image."
+      }
+     ]
+    },
+    {
+     "name": "ShadedRenderOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/src/image/ShadedMeshRenderer.hx",
+     "fields": [
+      {
+       "name": "azimuthDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "background",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "elevationDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "sectionAxis",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sectionOffsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "showAxes",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "showEdges",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Configuration for `ShadedMeshRenderer.renderPng`."
+    },
+    {
+     "name": "ShadedRenderResult",
+     "kind": "typedef",
+     "file": "core/projectkit/src/image/ShadedMeshRenderer.hx",
+     "fields": [
+      {
+       "name": "bodyCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "png",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Rendered PNG image and summary metadata returned by `ShadedMeshRenderer.renderPng`."
     }
    ]
   },
@@ -6910,7 +7113,7 @@
      "name": "SurfaceDetailKinds",
      "kind": "class",
      "file": "core/projectkit/src/project/SurfaceDetailRenderData.hx",
-     "doc": "The kinds of cosmetic surface detail a face can carry (see `cadkit.threads.SurfaceDetail`).",
+     "doc": "The kinds of cosmetic surface detail a face can carry (see `materia.cad.threads.SurfaceDetail`).",
      "fields": [
       {
        "name": "KNURL",
@@ -11971,6 +12174,13 @@
        "signature": "(bp:Blueprint, inputs:Map<String, Value>):Null<FeatureGraphBounds>",
        "static": true,
        "doc": "Bounds of a single part in millimetres, from its features or else its dimension parameters."
+      },
+      {
+       "name": "authoredMaterial",
+       "kind": "method",
+       "signature": "(bp:Null<Blueprint>, inputs:Map<String, Value>):Null<String>",
+       "static": true,
+       "doc": "The material a component names: its material facet, a `material` input, or its part document's header."
       }
      ]
     },
@@ -16459,7 +16669,7 @@
      "name": "DrawingSourceProvider",
      "kind": "interface",
      "file": "core/projectkit/commands/src/DrawingCommandHandler.hx",
-     "doc": "Host-supplied geometry source bridge for `DrawingCommandHandler`.\nKeeps `projectkit` free of `cadkit` dependencies while letting MCP, CLI, and app reuse one command handler.",
+     "doc": "Host-supplied geometry source bridge for `DrawingCommandHandler`.\nKeeps `projectkit` free of `materia-cad` dependencies while letting MCP, CLI, and app reuse one command handler.",
      "fields": [
       {
        "name": "resolvePart",
@@ -17994,7 +18204,7 @@
      "name": "DrawingAnnotationGenerator",
      "kind": "class",
      "file": "core/projectkit/drawing/src/DrawingAnnotationGenerator.hx",
-     "doc": "Pure 2D engineering annotation generator for orthographic mechanical drawing views.\n\nAutomatically derives:\n1. Concentric circle grouping (merging bore + counterbore/countersink circles and separating outer flange ODs).\n2. ISO centermarks (`+` crosshair extending cleanly past each hole/circle outer radius).\n3. Bolt-circle pitch circles (`>= 3` equal-signature holes on a common circle within `0.05 mm`) with radial ticks.\n4. Deduplicated ISO/ASME engineering hole and thread callouts (`Ø6.6 THRU`, `CBORE`, `CSINK`, `ON ØBCD`, `M8×1.25`).\n5. Center-to-center pitch dimensions for `>= 2` aligned non-BCD hole centers along X or Y.",
+     "doc": "Pure 2D engineering annotation generator for orthographic mechanical drawing views.\n\nAutomatically derives:\n1. Concentric circle grouping (merging bore + counterbore/countersink circles and separating outer flange ODs).\n2. ISO centermarks (`+` crosshair extending cleanly past each hole/circle outer radius).\n3. Bolt-circle pitch circles (`>= 3` equal-signature holes on a common circle within `0.05 mm`) with radial ticks.\n4. Deduplicated ISO/ASME engineering hole and thread callouts (`Ø6.6 THRU`, `⌴`, `⌵`, `↧`, `ON ØBCD`, `M8×1.25`).\n5. Center-to-center pitch dimensions for `>= 2` aligned non-BCD hole centers along X or Y.",
      "fields": [
       {
        "name": "empty",
@@ -18002,6 +18212,13 @@
        "signature": "():DrawingViewAnnotations",
        "static": true,
        "doc": "Empty annotation bundle (used for isometric views or views with no circular features)."
+      },
+      {
+       "name": "onceEachThreadNote",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>):Array<ProjectedDrawingView>",
+       "static": true,
+       "doc": "A sheet calls each thread out once: on a view looking down its axis when there is one, otherwise on the first\nview showing it side-on. The given views are not changed."
       },
       {
        "name": "generate",
@@ -18020,9 +18237,9 @@
       {
        "name": "formatThreadCallout",
        "kind": "method",
-       "signature": "(majorDia:Float, pitch:Float, length:Float, leftHanded:Bool = false):String",
+       "signature": "(thread:DrawingThreadFeature):String",
        "static": true,
-       "doc": "Format an ISO metric thread callout string (e.g. `M8×1.25` or `M8×1.25 × 16.0`)."
+       "doc": "Format an ISO metric thread callout: `M6×1.0 ↧12.0` for a tapped depth, `M8×1.25 × 16.0` for a stud."
       }
      ]
     },
@@ -18945,6 +19162,63 @@
      "doc": "Model-space linear pitch dimension emitted between aligned hole centers."
     },
     {
+     "name": "DrawingModelSource",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "Evaluated model geometry that `MechanicalDrawingDocument.compose` projects onto a sheet.",
+     "fields": [
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":SceneArtifactPart",
+       "final": true
+      },
+      {
+       "name": "metresPerUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "boundsCenter",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "In the part's model units."
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bomRows",
+       "kind": "var",
+       "signature": ":Array<DrawingBomRow>",
+       "final": true
+      },
+      {
+       "name": "analyticalCircles",
+       "kind": "var",
+       "signature": ":Null<Array<DrawingAnalyticalCircle>>",
+       "final": true
+      },
+      {
+       "name": "features",
+       "kind": "var",
+       "signature": ":Null<DrawingFeatureMetadata>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(part:SceneArtifactPart, metresPerUnit:Float, boundsCenter:Array<Float>, title:String, bomRows:Array<DrawingBomRow>, analyticalCircles:Null<Array<DrawingAnalyticalCircle>> = null, features:Null<DrawingFeatureMetadata> = null)",
+       "doc": "Evaluated model geometry that `MechanicalDrawingDocument.compose` projects onto a sheet."
+      }
+     ]
+    },
+    {
      "name": "DrawingOffsetInput",
      "kind": "class",
      "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
@@ -18988,6 +19262,13 @@
        "signature": "(?center:Array<Float>, ?options:StandardViewOptions):Array<DrawingViewSpec>",
        "static": true,
        "doc": "Builds standard mechanical engineering drawing view specs (Front, Top, Right, Isometric,\nand an optional center-plane Section A-A along X=0, Y=1, or Z=2)."
+      },
+      {
+       "name": "sectionViewSpec",
+       "kind": "method",
+       "signature": "(id:String, origin:Array<Float>, toViewer:Array<Float>):DrawingViewSpec",
+       "static": true,
+       "doc": "A section view of the plane through `origin` (model units), seen along `toViewer`, which may point any way; the\nhalf behind the plane stays. Model +Z is up on paper, or +Y when looking straight along Z."
       },
       {
        "name": "projectWorldPoint",
@@ -19131,6 +19412,51 @@
      "doc": "Rigid 3D pose `(o, X, Y, Z)` for transforming local drawing feature metadata into world space."
     },
     {
+     "name": "DrawingSectionCut",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
+     "doc": "One resolved cutting plane and the line that marks it.",
+     "fields": [
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":SectionCutSpec",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "cutPointMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Empty means the centre of the drawn part."
+      },
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flipped",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(line:SectionCutSpec, normal:Array<Float>, cutPointMm:Array<Float>, offsetMm:Float = 0.0, flipped:Bool = false)",
+       "doc": "One resolved cutting plane and the line that marks it."
+      }
+     ]
+    },
+    {
      "name": "DrawingSectionSpec",
      "kind": "class",
      "file": "core/projectkit/drawing/src/DrawingProjection.hx",
@@ -19178,7 +19504,7 @@
      "name": "DrawingSectionViewInput",
      "kind": "class",
      "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
-     "doc": "Typed schema contract for one explicit ISO 128-40 `section_view` cutting plane inside `.drawing.hxon`.",
+     "doc": "Typed schema contract for one `section_view` cutting plane inside `.drawing.hxon`. The plane is `normal` (or a\nprincipal `axis`) through `cut_point_mm`, slid `offset_mm` along the normal; the half-space the normal points away\nfrom stays unless `flipped`. The optional line is the `A—A` mark on an orthographic `source_view`. A block with\nneither `normal` nor `axis` takes its plane from that line, whose arrows point to the side that stays.",
      "fields": [
       {
        "name": "header",
@@ -19187,7 +19513,7 @@
        "final": true
       },
       {
-       "name": "parent",
+       "name": "sourceView",
        "kind": "var",
        "signature": ":String",
        "final": true
@@ -19229,10 +19555,40 @@
        "final": true
       },
       {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flipped",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "cutPointMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, parent:String = \"Top\", x1:Float = 0.0, y1:Float = 0.0, x2:Float = 0.0, y2:Float = 0.0, lookX:Float = 0.0, lookY:Float = 1.0)",
-       "doc": "Typed schema contract for one explicit ISO 128-40 `section_view` cutting plane inside `.drawing.hxon`."
+       "signature": "(header:BlockHeader, sourceView:String = \"\", x1:Float = 0.0, y1:Float = 0.0, x2:Float = 0.0, y2:Float = 0.0, lookX:Float = 0.0, lookY:Float = 0.0, axis:Int = -1, normal:Array<Float>, offsetMm:Float = 0.0, flipped:Bool = false, cutPointMm:Array<Float>)",
+       "doc": "Typed schema contract for one `section_view` cutting plane inside `.drawing.hxon`. The plane is `normal` (or a\nprincipal `axis`) through `cut_point_mm`, slid `offset_mm` along the normal; the half-space the normal points away\nfrom stays unless `flipped`. The optional line is the `A—A` mark on an orthographic `source_view`. A block with\nneither `normal` nor `axis` takes its plane from that line, whose arrows point to the side that stays."
       }
      ]
     },
@@ -19624,6 +19980,27 @@
        "doc": "Parse and schema-validate `.drawing.hxon` source text into a `MechanicalDrawingState`."
       },
       {
+       "name": "sectionCut",
+       "kind": "method",
+       "signature": "(input:DrawingSectionViewInput):Result<DrawingSectionCut, String>",
+       "static": true,
+       "doc": "Resolve one `section_view` entry into its plane and line."
+      },
+      {
+       "name": "viewSpecs",
+       "kind": "method",
+       "signature": "(state:MechanicalDrawingState, boundsCenter:Array<Float>, metresPerUnit:Float):Array<DrawingViewSpec>",
+       "static": true,
+       "doc": "Every view the sheet shows, each section cut exactly where its `section_view` puts it."
+      },
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(state:MechanicalDrawingState, source:DrawingModelSource):Result<ComposedMechanicalSheet, String>",
+       "static": true,
+       "doc": "Project `source` into every view of `state` and compose the sheet, without any interactive session."
+      },
+      {
        "name": "withFormat",
        "kind": "method",
        "signature": "(state:MechanicalDrawingState, format:String):MechanicalDrawingState",
@@ -19955,7 +20332,7 @@
       {
        "name": "sectionViews",
        "kind": "var",
-       "signature": ":Array<SectionCutSpec>",
+       "signature": ":Array<DrawingSectionCut>",
        "optional": true
       },
       {

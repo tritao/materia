@@ -1,10 +1,10 @@
 package machinekit.standard;
 
-import cadkit.threads.ThreadSpec;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.standard.PropertyClass.PropertyClasses;
+import materia.cad.threads.ThreadSpec;
 import std.thread.Once;
 
 /** Published maximum assembly values, not a joint-specific process program. */

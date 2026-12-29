@@ -1,8 +1,5 @@
 package supplier;
 
-import cadkit.modeling.Part;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -10,6 +7,9 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** An external family compiled without the editor or its authoring adapter. */
 class Shim extends MachineComponent {

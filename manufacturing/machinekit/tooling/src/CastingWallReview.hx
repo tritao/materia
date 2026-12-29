@@ -1,11 +1,11 @@
 package machinekit.tooling;
 
-import cadkit.modeling.GeometryNamingMode;
-import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
-import cadkit.modeling.Model;
-import cadkit.modeling.Part;
-import cadkit.modeling.Scope;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.GeometryNamingMode;
+import materia.cad.modeling.GeometryNamingMode.GeometryNamingPolicy;
+import materia.cad.modeling.Model;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Scope;
+import materia.cad.modeling.Vector;
 import materia.casting.Box3;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
@@ -124,7 +124,7 @@ class CastingWallReview {
     }
     return obstacles;
   }
-  static function transient(shape:cadkit.Shape):cadkit.Shape {
+  static function transient(shape:materia.cad.Shape):materia.cad.Shape {
     final s = GeometryNamingPolicy.applyToShape(shape.cloneShape(), DisplayOnly);
     s.key = null;
     s.gap = "wall-review";
@@ -484,7 +484,7 @@ class CastingWallReview {
       final faceShapes = [for (f in faces) f.shape];
       final obsShapes = fastBody == null ? [] : [for (o in fastObstacles) o.shape];
       final containerShape = fastBody?.shape ?? fastSource.shape;
-      final raw = cadkit.Shape.wallWitnessPairs(faceShapes, witnessPairs, containerShape, obsShapes, maximum, EPS);
+      final raw = materia.cad.Shape.wallWitnessPairs(faceShapes, witnessPairs, containerShape, obsShapes, maximum, EPS);
       final recordCount = raw.length >> 6;
       for (rec in 0...recordCount) {
         final off = rec * 64;
@@ -501,7 +501,7 @@ class CastingWallReview {
         defer local.close();
         final start = Vector(x1, y1, z1);
         final end = Vector(x2, y2, z2);
-        final segment = local.own(cadkit.modeling.Curve.line(start, end));
+        final segment = local.own(materia.cad.modeling.Curve.line(start, end));
         final firstVertex = local.own(Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 0)));
         final secondVertex = local.own(Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 1)));
         add(ownershipFromCandidates(firstVertex, faceObstacles[left], true),

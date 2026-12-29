@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Vector;
 import machinekit.catalog.HzMotionCatalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /**
@@ -74,8 +74,8 @@ class MotorAdapterPlate extends MachineComponent {
    * Undimensioned recess depth is a visual approximation from the drawing.
    * The square plate with its spigot; the preview bores it, recesses the motor's pilot and taps the four bolts as one holes step.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = b.label(b.unionAll([
       b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, thickness), "Plate"),
       b.label(b.cylinderAlong(Vector(0, 0, 0), Vector.Z(), 25, 0, thickness + 3.5), "Spigot")

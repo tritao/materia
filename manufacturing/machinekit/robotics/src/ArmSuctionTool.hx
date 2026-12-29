@@ -1,6 +1,5 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.pneumatic.PushInFitting;
 import machinekit.pneumatic.RoutedHose;
@@ -8,6 +7,7 @@ import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
 import machinekit.pneumatic.VacuumPressureSensor;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 
 /** Suction tool for the arm's ISO 9409-1 style tool flange: an adapter plate, a frame bar, and a
  * catalog ejector, cup, fitting and hose, arranged like the fixed EOAT in `examples/eoat`, with an

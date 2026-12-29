@@ -1,4 +1,3 @@
-import cadkit.sheetmetal.Sheet;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
 import collisionkit.native.NativeCollisionWorld;
@@ -15,6 +14,7 @@ import machinekit.process.pressbrake.PressBendFollowTarget;
 import machinekit.robotics.EndEffector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.sheetmetal.Sheet;
 import materialkit.sheetmetal.SheetDiagnosis;
 import robotkit.collision.CollisionClearance;
 import spatialkit.ConvexHullVertices;

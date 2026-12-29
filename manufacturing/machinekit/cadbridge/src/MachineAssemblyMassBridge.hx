@@ -1,7 +1,7 @@
 package cadbridge;
 
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.MachineAssemblyMassProperties;
 import machinekit.robotics.EndEffector;

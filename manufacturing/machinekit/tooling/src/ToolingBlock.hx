@@ -1,6 +1,5 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Rebuildable block in stock coordinates [0,w] x [0,d] x [0,h].
@@ -24,7 +24,7 @@ class ToolingBlock extends MachineComponent {
   public static function placedBox(b:materia.tooling.casting.CastingMoldPlan.MoldBox):Part {
     final local = fromBox(b, "unspecified").geometry();
     defer local.close();
-    final world = local.translated(cadkit.modeling.Vector(b.x, b.y, b.z));
+    final world = local.translated(materia.cad.modeling.Vector(b.x, b.y, b.z));
     return world;
   }
 
@@ -60,8 +60,8 @@ class ToolingBlock extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.boxBetween(0, parameterNumber("width"), 0, parameterNumber("depth"), 0, parameterNumber("height")),
       "Block");
 }

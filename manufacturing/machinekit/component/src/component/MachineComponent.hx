@@ -1,11 +1,11 @@
 package machinekit.component;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.MassProperties.MassSource;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import materialkit.MaterialLibrary;
 import std.collections.ReadonlyMap;
 
@@ -13,7 +13,7 @@ import std.collections.ReadonlyMap;
  * `geometry()` returns a new owned Part in the component's CAD frame; the caller closes it.
  */
 import machinekit.component.PartRecordings.RecordedHistory;
-using cadkit.sheetmetal.SheetDocumentBuilder;
+using materia.cad.sheetmetal.SheetDocumentBuilder;
 import std.collections.ReadonlyArray;
 
 class MachineComponent {
@@ -49,7 +49,7 @@ class MachineComponent {
   /** The shoulders or keys that locate this part against a thrust in both directions (see `LocatingKey`); `JointSlip` counts them for the joint of the face they name. */
   public function locatingKeys():Array<machinekit.component.BoltedFace.LocatingKey> return [];
 
-  var machining:Array<cadkit.parametric.HoleSpec> = [];
+  var machining:Array<materia.cad.parametric.HoleSpec> = [];
 
   /**
    * Whether this part cuts the holes `JointFasteners` derives for it into its geometry: its `geometry()` ends with
@@ -59,7 +59,7 @@ class MachineComponent {
   public function machinable():Bool return isRecorded();
 
   /** Records the holes derived for this part, once; they are cut by `machined`. */
-  public function machine(cuts:ReadonlyArray<cadkit.parametric.HoleSpec>):Void {
+  public function machine(cuts:ReadonlyArray<materia.cad.parametric.HoleSpec>):Void {
     if (!machinable()) throw 'Part "$designation" does not cut derived holes into its geometry';
     if (machining.length > 0) throw 'Part "$designation" is already machined';
     machining = cuts.copy();
@@ -70,7 +70,7 @@ class MachineComponent {
     cachedMassDetail = null;
   }
 
-  public function machinedCuts():ReadonlyArray<cadkit.parametric.HoleSpec> return machining;
+  public function machinedCuts():ReadonlyArray<materia.cad.parametric.HoleSpec> return machining;
 
   /**
    * The derived holes as a hole table (this part's frame): tapped, clearance, counterbore and dowel, from the mating plane. A tool starts 1 mm
@@ -80,17 +80,17 @@ class MachineComponent {
     var n = 0;
     final rows:Array<ManufacturingRoute.RouteHole> = [];
     for (hole in machining) {
-      for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
+      for (cut in materia.cad.parametric.features.HolesFeature.cuts(hole)) {
         // The hole from its mouth; a recess from where it opens into the hole, out to the far face.
         final mouth = cut.recess ? cut.from : 0.0;
         final depth = cut.recess ? hole.depth - cut.from : hole.depth;
         final p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, mouth);
         final q = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
-        final kind = hole.kind == null ? "clearance" : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind);
+        final kind = hole.kind == null ? "clearance" : materia.cad.parametric.HoleSpec.HoleKinds.name(hole.kind);
         rows.push({
           id: "J" + (++n),
           kind: cut.recess ? "bore" : kind,
-          thread: cut.recess ? null : cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind),
+          thread: cut.recess ? null : materia.cad.parametric.HoleSpec.HoleKinds.designation(hole.kind),
           diameter: cut.diameter,
           nominal: cut.diameter,
           fit: cut.recess ? null : hole.fit,
@@ -110,10 +110,10 @@ class MachineComponent {
   function machiningKey(forGeometry:Bool):String {
     final out:Array<String>= [];
     for (hole in machining) {
-      for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
+      for (cut in materia.cad.parametric.features.HolesFeature.cuts(hole)) {
         final kind = if (cut.recess) "counterbore" else if (hole.kind == null) null
-          else cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind);
-        final screw = cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind);
+          else materia.cad.parametric.HoleSpec.HoleKinds.name(hole.kind);
+        final screw = materia.cad.parametric.HoleSpec.HoleKinds.designation(hole.kind);
         final fit = cut.recess ? null : hole.fit;
         final through = cut.recess ? null : hole.through;
         if (forGeometry) {
@@ -352,13 +352,13 @@ class MachineComponent {
    * derived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history
    * from this, so it does not also override `geometry`. Null (the default) means the part does not record yet.
    */
-  public function record(_builder:cadkit.parametric.recording.DocumentBuilder,
-      _detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  public function record(_builder:materia.cad.parametric.recording.DocumentBuilder,
+      _detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return null;
 
   /** The part's recording at `detail`, derived holes included, or null when it does not record; the caller closes it. */
   public function recording(detail:ComponentDetail =
-    Preview):Null<cadkit.parametric.Document> return PartRecordings.document(this, detail);
+    Preview):Null<materia.cad.parametric.Document> return PartRecordings.document(this, detail);
 
   var recordsGeometry:Null<Bool> = null;
 
@@ -366,7 +366,7 @@ class MachineComponent {
   public function isRecorded():Bool {
     final known = recordsGeometry;
     if (known != null) return known;
-    final probe = cadkit.parametric.recording.DocumentBuilder();
+    final probe = materia.cad.parametric.recording.DocumentBuilder();
     try {
       PartRecordings.declareInputs(this, probe);
       final records = record(probe, Preview) != null;
@@ -407,9 +407,9 @@ class MachineComponent {
    * The id of this part's recording at `detail`, from what it records rather than from the process: the same recording has
    * the same id, and a scene that carries it the same bytes, in any program.
    */
-  public function recordingDocumentId(detail:ComponentDetail):cadkit.parametric.DocumentId {
+  public function recordingDocumentId(detail:ComponentDetail):materia.cad.parametric.DocumentId {
     final key = recordingKey(detail);
-    return cadkit.parametric.DocumentId("document-" + key.slice(key.startIndex(), key.utf8Bytes().textIndex(24)));
+    return materia.cad.parametric.DocumentId("document-" + key.slice(key.startIndex(), key.utf8Bytes().textIndex(24)));
   }
 
   /** The part's solid: from its recording when it records, evaluated once per recording key. */
@@ -430,24 +430,24 @@ class MachineComponent {
    * `this.machining` or invalidating any component cache (BOM, mass, recorded contents).
    * Returns a fresh owned `Part` that the caller closes.
    */
-  public function geometryWithOverlay(cuts:ReadonlyArray<cadkit.parametric.HoleSpec>,
+  public function geometryWithOverlay(cuts:ReadonlyArray<materia.cad.parametric.HoleSpec>,
       detail:ComponentDetail = Preview):Part {
     if (cuts.length == 0 || detail == ComponentDetail.Envelope) return geometry(detail);
     if (!machinable()) throw 'Part "$designation" does not cut derived holes into its geometry';
     if (!isRecorded()) throw NoGeometry(designation);
-    final effectiveCuts:Array<cadkit.parametric.HoleSpec> = machining.length == 0
+    final effectiveCuts:Array<materia.cad.parametric.HoleSpec> = machining.length == 0
       ? [for (cut in cuts) cut] : machining.concat([for (cut in cuts) cut]);
     final assets = machinekit.catalog.SupplierLibraries.assetStore();
     defer assets.close();
     final builder =
-      cadkit.parametric.recording.DocumentBuilder(cadkit.parametric.DocumentId("document-recording"), assets);
+      materia.cad.parametric.recording.DocumentBuilder(materia.cad.parametric.DocumentId("document-recording"), assets);
     defer builder.close();
     PartRecordings.declareInputs(this, builder);
     final body = record(builder, detail);
     if (body == null) throw NoGeometry(designation);
     final recordedBody = body;
     var result = recordedBody;
-    final sheet = recordedBody as? cadkit.sheetmetal.SheetFeature;
+    final sheet = recordedBody as? materia.cad.sheetmetal.SheetFeature;
     builder.group("Fasteners", () -> {
       final target = sheet;
       result = builder.label(target != null ? builder.sheetHoles(target, effectiveCuts)
@@ -485,10 +485,10 @@ class MachineComponent {
     });
   }
 
-  static function historyOf(document:cadkit.parametric.Document):RecordedHistory {
-    final steps = [for (row in cadkit.parametric.TimelineModel.of(document)) if (row.parent < 0)
+  static function historyOf(document:materia.cad.parametric.Document):RecordedHistory {
+    final steps = [for (row in materia.cad.parametric.TimelineModel.of(document)) if (row.parent < 0)
       {id: row.id, label: row.group == "" ? row.label : row.group + " · " + row.label, faces: row.faces}];
-    return {document: cadkit.parametric.DocumentCodec.encode(document), steps: steps};
+    return {document: materia.cad.parametric.DocumentCodec.encode(document), steps: steps};
   }
 
   /** The revision with the derived holes in it: the same part drilled differently is another revision. */

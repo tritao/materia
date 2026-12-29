@@ -2,7 +2,7 @@ package tests;
 
 import app.persistence.SceneCodec;
 import app.scene.EditorScene;
-import cadkit.parametric.DocumentCodec;
+import materia.cad.parametric.DocumentCodec;
 
 /** A recorded pendant plate opens as an editable CAD part whose history rows can be rolled back and forward. */
 class CadTimelineEditorTests {

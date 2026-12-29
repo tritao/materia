@@ -1,5 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.parametric.InstanceElement;
 import machinekit.assembly.MotorPlate;
 import machinekit.component.Bom;
 import machinekit.component.MachineComponent;
@@ -10,6 +8,8 @@ import machinekit.standard.DeepGrooveBearing;
 import machinekit.standard.ParallelKey;
 import machinekit.standard.RetainingRing;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.parametric.InstanceElement;
 
 /** NEMA 17 motor on a plate, four M3 screws, and an output shaft carried by two 608 bearings.
  * The shaft steps down past the outboard bearing to carry a retaining ring and an output key,

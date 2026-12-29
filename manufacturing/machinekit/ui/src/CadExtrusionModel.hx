@@ -1,13 +1,13 @@
 package machinekit.ui;
 
-import cadkit.ui.CadImportedModel;
+import materia.cad.ui.CadImportedModel;
 
-import cadkit.parametric.Document;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.features.DefinitionOutputFeature;
-import cadkit.scene.CadGraphSnapshot;
-import cadkit.scene.CadSessionModel;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.ElementReference;
+import materia.cad.parametric.InstanceElement;
+import materia.cad.parametric.features.DefinitionOutputFeature;
+import materia.cad.scene.CadGraphSnapshot;
+import materia.cad.scene.CadSessionModel;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -70,12 +70,12 @@ class CadExtrusionModel extends CadImportedModel {
     machinekit.extrusion.SupplierHardware.verify(id, text);
     final document = Document();
     try {
-      document.setOutput(document.add(cadkit.parametric.features.ImportedShapeFeature(text)));
+      document.setOutput(document.add(materia.cad.parametric.features.ImportedShapeFeature(text)));
       document.recompute();
       final result = CadExtrusionModel(document);
       result.setSupplierProduct(machinekit.catalog.MotedisCatalog.product(id));
       final metadata = document.createObject("Verified supplier hardware");
-      metadata.setProperty(cadkit.parametric.TypedProperty.text(HARDWARE, id));
+      metadata.setProperty(materia.cad.parametric.TypedProperty.text(HARDWARE, id));
       result.component();
       document.clearHistory();
       return result;
@@ -85,7 +85,7 @@ class CadExtrusionModel extends CadImportedModel {
     }
   }
 
-  function hardwareOwner():Null<cadkit.parametric.Element> {
+  function hardwareOwner():Null<materia.cad.parametric.Element> {
     for (element in document.allElements()) {
       if (element.property(HARDWARE) != null) return element;
     }
@@ -100,7 +100,7 @@ class CadExtrusionModel extends CadImportedModel {
     final id = marker.value.asString();
     final product = supplierProduct();
     final source = document.featureCount() == 1
-      ? document.featureAt(0) as? cadkit.parametric.features.ImportedShapeFeature : null;
+      ? document.featureAt(0) as? materia.cad.parametric.features.ImportedShapeFeature : null;
     if (product == null || product.id != id || source == null || document.outputFeature() != source || !source.active)
       throw "Verified supplier hardware graph or identity was changed";
     var cached = hardwareCache;
@@ -111,7 +111,7 @@ class CadExtrusionModel extends CadImportedModel {
     return cached;
   }
 
-  function mateOwner():cadkit.parametric.Element {
+  function mateOwner():materia.cad.parametric.Element {
     final owner = hardwareOwner();
     return owner ?? instance();
   }
@@ -171,7 +171,7 @@ class CadExtrusionModel extends CadImportedModel {
 
   public function setSlotMate(mate:Null<machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate>):Void {
     if (mate == null) mateOwner().removeProperty(SLOT_MATE);
-    else mateOwner().setProperty(cadkit.parametric.TypedProperty.text(SLOT_MATE,
+    else mateOwner().setProperty(materia.cad.parametric.TypedProperty.text(SLOT_MATE,
       machinekit.extrusion.ExtrusionMount.encode(mate)));
   }
 

@@ -1,13 +1,13 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Polygon;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.standard.FastenerThreads;
+import materia.cad.modeling.Polygon;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.threads.ThreadSpec;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 import std.collections.ReadonlyArray;
 
 /**

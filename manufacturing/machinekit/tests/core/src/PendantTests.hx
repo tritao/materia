@@ -1,5 +1,3 @@
-import cadkit.modeling.FootprintGeometry;
-import cadkit.modeling.RoundedRectangle;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.hmi.HandWheel;
 import machinekit.hmi.PanelFacePlate;
@@ -14,6 +12,8 @@ import machinekit.pendant.PendantCase;
 import machinekit.pendant.PendantCaseDocument;
 import machinekit.pendant.PendantPresentation;
 import machinekit.pendant.ReferencePendant;
+import materia.cad.modeling.FootprintGeometry;
+import materia.cad.modeling.RoundedRectangle;
 
 class PendantTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;
@@ -307,7 +307,7 @@ class PendantTests {
     if (wheelBodies != null) {
       final wheelSpec = [for (b in wheelBodies) if (b.id == "wheel") b][0];
       final wheelSolid = wheelSpec.solid();
-      final wheelDetails = cadkit.threads.Details.renderData(wheelSolid.shape);
+      final wheelDetails = materia.cad.threads.Details.renderData(wheelSolid.shape);
       check(wheelDetails.length == 2 && wheelSolid.shape.threadedFaces().length == 0,
         "A textured wheel carries a knurl and a scale, and no threads: "
         + wheelDetails.length + " details, " + wheelSolid.shape.threadedFaces().length + " threads");
@@ -322,8 +322,8 @@ class PendantTests {
         }
       }
       // A detail follows its face through placement.
-      final moved = wheelSolid.translated(cadkit.modeling.Vector(5.0, 0.0, 0.0));
-      check(cadkit.threads.Details.renderData(moved.shape).length == 2, "Details survive placement");
+      final moved = wheelSolid.translated(materia.cad.modeling.Vector(5.0, 0.0, 0.0));
+      check(materia.cad.threads.Details.renderData(moved.shape).length == 2, "Details survive placement");
       moved.close();
       wheelSolid.close();
     }
@@ -331,14 +331,14 @@ class PendantTests {
     final modelledBodies = modelled.bodies();
     if (modelledBodies != null) {
       final modelledSolid = [for (b in modelledBodies) if (b.id == "wheel") b][0].solid();
-      check(cadkit.threads.Details.renderData(modelledSolid.shape).length == 0
+      check(materia.cad.threads.Details.renderData(modelledSolid.shape).length == 0
         && modelledSolid.shape.subshapeCount(CadKit.ShapeKind.Face) > 400,
         "A modelled wheel is geometry, with no details");
       modelledSolid.close();
     }
     // The detail textures: a knurl tooth and the 100-division scale, with every mip level down to one texel.
-    final knurlImage = cadkit.threads.DetailTexture.knurl(120, 0.5, 24.5, true);
-    final scaleImage = cadkit.threads.DetailTexture.graduation(100, 10, 30.0, 24.5, 12.3, false);
+    final knurlImage = materia.cad.threads.DetailTexture.knurl(120, 0.5, 24.5, true);
+    final scaleImage = materia.cad.threads.DetailTexture.graduation(100, 10, 30.0, 24.5, 12.3, false);
     check(knurlImage.width == 64
       && knurlImage.mips == 7 && scaleImage.width == 2048 && scaleImage.height == 128 && scaleImage.mips == 12,
       "Detail texture sizes and mip counts");

@@ -1,17 +1,17 @@
 import EnclosureKitPreview;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.component.Bom;
 import machinekit.enclosure.EnclosureFrame;
 import machinekit.enclosure.EnclosurePanel;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 
 class EnclosureGeometryChecks {
   static function posed(assembly:machinekit.assembly.MachineAssembly,
-      state:cadkit.modeling.AssemblyState, id:String):Part {
+      state:materia.cad.modeling.AssemblyState, id:String):Part {
     final pose = state.worldPose(id);
     final x = AssemblyFrames.transformVector(pose, 1, 0, 0);
     final z = AssemblyFrames.transformVector(pose, 0, 0, 1);
@@ -70,9 +70,9 @@ class EnclosureGeometryChecks {
       || savedMetadata.construction.layers.length != 3) {
       throw "Saved BOM lost construction metadata";
     }
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     assembly.addTo(model, "");
-    final state = cadkit.modeling.AssemblyState(model.definition("enclosure-kit"));
+    final state = materia.cad.modeling.AssemblyState(model.definition("enclosure-kit"));
     final start = state.worldPose("door/leaf").x;
     for (step in 0...11) {
       state.setJoint("door/slide", 510 * step / 10);

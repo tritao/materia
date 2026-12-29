@@ -1,11 +1,11 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.structural.CastingCavityCad;
 import machinekit.structural.InsertAnchorGeometry;
 import machinekit.structural.InsertAnchorGeometry.InsertAnchorComponentKind;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
 import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
@@ -112,13 +112,13 @@ class InsertAnchorReview {
       return [];
     }
     final parts:Array<Part> = [];
-    final shapes:Array<cadkit.Shape> = [];
+    final shapes:Array<materia.cad.Shape> = [];
     var result:Array<ToolingValidation> = [];
     @:borrowed function own(part:Part):Part {
       parts.push(part);
       return part;
     }
-    @:borrowed function ownShape(shape:cadkit.Shape):cadkit.Shape {
+    @:borrowed function ownShape(shape:materia.cad.Shape):materia.cad.Shape {
       shapes.push(shape);
       return shape;
     }
@@ -194,8 +194,8 @@ class InsertAnchorReview {
               embedment + 1e-7 >= rules.minimumEmbedmentMm,
               "Axial depth from flange bearing plane to the exposed casting boundary toward the loaded insert face "
               + embedment + " mm; requires " + rules.minimumEmbedmentMm + " mm."));
-            final origin = cadkit.Geometry.vec3(point.x, point.y, point.z);
-            final direction = cadkit.Geometry.vec3(normal.x, normal.y, normal.z);
+            final origin = materia.cad.Geometry.vec3(point.x, point.y, point.z);
+            final direction = materia.cad.Geometry.vec3(normal.x, normal.y, normal.z);
             final face = ownShape(placedBolt.shape.section(origin, direction));
             final resinFace = ownShape(resin.shape.section(origin, direction));
             final contact = ownShape(face.planarCommon(resinFace));

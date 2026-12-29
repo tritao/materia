@@ -1,10 +1,10 @@
 import materia.project.FileAccess;
 import hobber.HobberMadePart;
-import cadkit.MeshFeatureEdges;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import materia.cad.MeshFeatureEdges;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingRoute;
@@ -56,7 +56,7 @@ class MachinedPackageExport {
     }
     final dir = Vector(d[0], d[1], d[2]);
     return machinekit.component.PartRecordings.evaluate(b -> {
-      final parts:Array<cadkit.parametric.Feature> = [b.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2])];
+      final parts:Array<materia.cad.parametric.Feature> = [b.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2])];
       for (s in [-1.0, 1.0]) {
         parts.push(b.cylinderAlong(Vector(p[0] + s * half * a[0], p[1] + s * half * a[1], p[2] + s * half * a[2]),
           dir, radius, from, to));
@@ -190,7 +190,7 @@ class MachinedPackageExport {
     final mass = volume * 1e-9 * physical.density;
     final stepPath = '$dir/$id.step';
     part.shape.exportStep(stepPath);
-    final back = cadkit.Shape.importStep(stepPath);
+    final back = materia.cad.Shape.importStep(stepPath);
     final stepVolume = back.volume();
     back.close();
     final holeData = [for (h in moved) holeJson(part, h)];

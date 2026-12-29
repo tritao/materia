@@ -1,9 +1,9 @@
 package machinekit.tooling;
 
-import cadkit.modeling.GeometryNamingMode;
-import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
-import cadkit.modeling.Model;
-import cadkit.modeling.Part;
+import materia.cad.modeling.GeometryNamingMode;
+import materia.cad.modeling.GeometryNamingMode.GeometryNamingPolicy;
+import materia.cad.modeling.Model;
+import materia.cad.modeling.Part;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingIds;
@@ -63,16 +63,16 @@ class CastingFillAnalysis {
       || otherHi.get_y() < lo.get_y() || hi.get_z() < otherLo.get_z() || otherHi.get_z() < lo.get_z()) {
       return 0;
     }
-    final scope = cadkit.modeling.Scope();
+    final scope = materia.cad.modeling.Scope();
     defer scope.close();
     @:borrowed function faces(part:Model):Model {
-      final shapes:Array<cadkit.Shape> = [];
+      final shapes:Array<materia.cad.Shape> = [];
       for (index in 0
         ...part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
         shapes.push(scope.own(Model(part.shape.subshape(CadKit.ShapeKind.Face,
           index))).shape);
       }
-      return scope.own(Model(cadkit.Shape.compound(shapes)));
+      return scope.own(Model(materia.cad.Shape.compound(shapes)));
     }
     final left = faces(a);
     final right = faces(b);

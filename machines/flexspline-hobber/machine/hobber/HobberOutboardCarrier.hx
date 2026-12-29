@@ -59,8 +59,8 @@ class HobberOutboardCarrier extends HobberMadePart {
   }
   override public function componentType():Null<ComponentType> return carrierType();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final ring = b.label(b.cutAll(b.boxBetween(-45, 45, -115, -85, -55, 55),
       [b.boxBetween(-30, 30, -115.1, -84.9, -30, 30)], ["housing window"]), "Ring");
     final upper = b.label(b.boxBetween(30, 45, -86, 45, 35, 55), "Upper arm");

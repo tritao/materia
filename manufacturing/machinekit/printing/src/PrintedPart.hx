@@ -1,10 +1,10 @@
 package machinekit.printing;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /**
  * The part being printed, where the simulation lays it: a marker the size of a bead at the machine's zero, the bed's

@@ -1,9 +1,9 @@
 import CadKit;
 import archkit.WindowBlueprint;
-import cadkit.Shape;
-import cadkit.parametric.AssetStore;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.PartComponent;
+import materia.cad.Shape;
+import materia.cad.parametric.AssetStore;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.PartComponent;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;

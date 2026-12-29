@@ -1,13 +1,12 @@
 package machinekit.milling;
 
-import cadkit.modeling.Plane;
+import materia.cad.modeling.Plane;
 import materia.project.JsonText;
 
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.DocumentBuilder;
 
-import cadkit.parametric.Feature;
+import materia.cad.parametric.Feature;
 
-import cadkit.modeling.Vector;
 import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.component.BoltedFace.ThreadMaterial.CastIron;
@@ -17,6 +16,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** The five cast bodies of the bench mill; origins are centred on their bottom faces. */

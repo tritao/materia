@@ -1,11 +1,11 @@
 import CadKit;
-import cadkit.Shape;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.extrusion.SupplierExtrusions;
 import machinekit.extrusion.SupplierSectionData;
+import materia.cad.Shape;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import std.crypto.Sha256;
 import std.fs.Files;
 import std.text.StringBuilder;
@@ -59,7 +59,7 @@ class SupplierCadVerification {
       generated.close();
     }
     Files.writeText("build/extrusion-supplier-research/verification.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     println("Supplier CAD: both reconstructed sections match pinned STEP solids within 1 ppm volume/symmetric difference");
   }
 }

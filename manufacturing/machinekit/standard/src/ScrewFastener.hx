@@ -1,7 +1,7 @@
 package machinekit.standard;
 
-import cadkit.threads.ThreadSpec;
 import machinekit.standard.FastenerTightening.TighteningTableRow;
+import materia.cad.threads.ThreadSpec;
 
 /** Facts shared by driven fasteners; geometry and placement belong to the component. */
 interface ScrewFastener {

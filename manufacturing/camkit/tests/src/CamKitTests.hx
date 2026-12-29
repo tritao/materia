@@ -1,14 +1,14 @@
 import camkit.CamContour;
 
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchConstraint;
-import cadkit.sketch.SketchEntity;
-import cadkit.sketch.SketchPoint;
 import camkit.CamJob;
 import camkit.CamSheetProfiles;
 import camkit.MillingForces;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
+import materia.cad.sketch.ConstrainedSketch;
+import materia.cad.sketch.SketchConstraint;
+import materia.cad.sketch.SketchEntity;
+import materia.cad.sketch.SketchPoint;
 import spatialkit.Vec3;
 import std.test.Shards;
 import toolpathkit.geometry.GeometryTools;

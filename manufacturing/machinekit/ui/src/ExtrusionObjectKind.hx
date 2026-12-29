@@ -1,8 +1,8 @@
 package machinekit.ui;
 
 import app.core.ui.SceneSurface;
-import cadkit.ui.CadDocumentSession;
-import cadkit.ui.CadObjectKindProvider;
+import materia.cad.ui.CadDocumentSession;
+import materia.cad.ui.CadObjectKindProvider;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;

@@ -3,7 +3,7 @@ package simkit.blueprint.ui;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveRay;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
-import cadkit.scene.CadSceneGeometry;
+import materia.cad.scene.CadSceneGeometry;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 

@@ -1,4 +1,3 @@
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
 import machinekit.structural.InsertMountPattern.MountHoleErrorAllocation;
@@ -6,6 +5,7 @@ import machinekit.structural.MountHoleDerivation;
 import machinekit.structural.MountServiceScrews;
 import machinekit.structural.MountedElement;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
 import materia.casting.CastingInput;
 
 /** Review fixture, not a production mount or a frozen-router geometry change. */
@@ -91,13 +91,13 @@ class LinearMountContactTests {
       final restored = machinekit.assembly.MachineAssembly.decode(assembly.encode());
       check(restored.encode() == assembly.encode(),
         "receiver and source drilling round trip through assembly encoding");
-      final state = cadkit.modeling.AssemblyState(assembly.definition());
+      final state = materia.cad.modeling.AssemblyState(assembly.definition());
       final fem = machinekit.structural.fem.AssemblyFemExport.bodies(assembly, state, ".", _ -> false);
       check(fem.parts.length == 1 && Math.abs(fem.totalMassKg - member.massProperties().mass) < 1e-12,
         "shared receiver mass and inertia enter existing FEM export exactly once");
       if (output != null) {
         std.fs.Files.writeText(output + '/fem-mass.json',
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
       }
       final model:machinekit.structural.LinearMountCompliance.MountComplianceRecord = {
         schema: 1,
@@ -127,7 +127,7 @@ class LinearMountContactTests {
       final saved = machinekit.assembly.MachineAssembly.decode(supported.encode());
       check(saved.encode() == supported.encode(), "compliance recipe survives saved assembly round trip");
       final supportedFem = machinekit.structural.fem.AssemblyFemExport.bodies(saved,
-        cadkit.modeling.AssemblyState(saved.definition()),
+        materia.cad.modeling.AssemblyState(saved.definition()),
         ".",
         _ -> false);
       check(supportedFem.mounts.length == 1
@@ -158,13 +158,13 @@ class LinearMountContactTests {
       broken.addComponent("rack", rack, pose);
       var refused = false;
       try machinekit.structural.fem.AssemblyFemExport.bodies(broken,
-        cadkit.modeling.AssemblyState(broken.definition()),
+        materia.cad.modeling.AssemblyState(broken.definition()),
         ".",
         _ -> false) catch (_:Exception) refused = true;
       check(refused, "FEM rejects a missing load-path member instead of exporting a hidden rigid support");
       if (output != null) {
         std.fs.Files.writeText(output + '/fem-compliance.json',
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(supportedFem), "  ")).unwrap();
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(supportedFem), "  ")).unwrap();
       }
 
       final placed = own(cache.posed(rack, pose));
@@ -261,7 +261,7 @@ class LinearMountContactTests {
         receiver.shape.exportStep(output + '/receiver.step');
         placed.shape.exportStep(output + '/rack.step');
         std.fs.Files.writeText(output + '/contact.json',
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
             reviewOnly: true,
             scope: "One sourced 500 mm section; no host brackets, adjustment bar, joints, replication, modes or fatigue qualified",
             rackDesignation: rack.spec.designation,

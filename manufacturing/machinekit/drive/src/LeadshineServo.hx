@@ -1,7 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -9,6 +7,8 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import std.collections.ReadonlyMap;
 import std.thread.Once;
 
@@ -399,7 +399,7 @@ class LeadshineServo extends ServoMotor {
     final reach = 2 * (spec.connectorHeight - f / 2);
     return machinekit.component.PartRecordings.evaluate(b -> {
       final origin = Vector(0, 0, 0), up = Vector.Z();
-      final pieces:Array<cadkit.parametric.Feature> = [
+      final pieces:Array<materia.cad.parametric.Feature> = [
         b.boxBetween(-f / 2, f / 2, -f / 2, f / 2, -l + minOffset, maxOffset),
         b.cylinderAlong(origin, up, spec.pilotDiameter / 2, minOffset, spec.pilotHeight + maxOffset),
         b.boxBetween(-0.14 * f, 0.14 * f, f / 2 - reach / 2, f / 2 + reach / 2, -t - 0.30 * f + minOffset,
@@ -415,21 +415,21 @@ class LeadshineServo extends ServoMotor {
     });
   }
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final f = spec.face;
     final l = spec.bodyLength;
     final t = spec.flangeThickness;
-    function block(w:Float, d:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
+    function block(w:Float, d:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):materia.cad.parametric.Feature
       return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z0, z1);
     final axis = Vector(0, 0, 0);
     final up = Vector.Z();
-    final parts:Array<cadkit.parametric.Feature> = [];
+    final parts:Array<materia.cad.parametric.Feature> = [];
     if (detail == Envelope) {
       parts.push(b.label(block(f, f, -l, 0), "Envelope"));
     }
     else {
-      final holes:Array<cadkit.parametric.Feature> = [for (p in boltPattern()) b.cylinderAlong(Vector(p.x, p.y, 0),
+      final holes:Array<materia.cad.parametric.Feature> = [for (p in boltPattern()) b.cylinderAlong(Vector(p.x, p.y, 0),
         up, spec.holeDiameter / 2, -t - 0.1, 0.1)];
       parts.push(b.label(b.cutAll(block(f, f, -t, 0), holes, [for (k in 0...holes.length) 'bolt ${k + 1}']), "Flange"));
       // Undimensioned cover proportions and longitudinal ribs are visual approximations.
@@ -448,7 +448,7 @@ class LeadshineServo extends ServoMotor {
         Vector(-half, -half + c)
       ];
       parts.push(b.label(b.extrude(b.polygon(outline,
-        cadkit.modeling.Plane(Vector(0, 0, -l + rear), Vector.X(), Vector.Z())), l - rear - t),
+        materia.cad.modeling.Plane(Vector(0, 0, -l + rear), Vector.X(), Vector.Z())), l - rear - t),
         "Housing"));
       parts.push(b.label(block(0.88 * f, 0.88 * f, -l, -l + rear), "Encoder cover"));
       for (side in [-1, 1]) {
@@ -476,7 +476,7 @@ class LeadshineServo extends ServoMotor {
 
   /** The holes of a plate ahead of z = 0, `thickness` thick. Hole diameters follow the motor drawing. */
   override public function mountingHoles(thickness:Float,
-      pilotClearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
+      pilotClearance:Float = 0.2):Array<materia.cad.parametric.HoleSpec> {
     if (!Math.isFinite(thickness) || thickness <= 0 || !Math.isFinite(pilotClearance)
       || pilotClearance < 0) {
       throw "Servo mounting cutout needs positive thickness and nonnegative pilot clearance";

@@ -1,7 +1,5 @@
 package machinekit.pneumatic;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -13,6 +11,8 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 typedef PushInFittingRow = {
@@ -97,8 +97,8 @@ class PushInFitting extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return b.label(b.cylinderZ(spec.envelopeDiameterMm / 2, -spec.envelopeLengthMm, 0), "Envelope");
   }
 }

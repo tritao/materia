@@ -1,7 +1,6 @@
 entry = "SheetRouterChecksRunner"
 sourceRoots = ["fem/contour-sampler", "."]
 dependencies = [
-  "cadkit",
   "camkit",
   "cnckit",
   "collisionkit-native",
@@ -16,6 +15,7 @@ dependencies = [
   "machinekit-testing",
   "machinekit-welding",
   "manufacturingkit",
+  "materia-cad",
   "materialkit",
   "motionkit-robot",
   "motionkit-testing",

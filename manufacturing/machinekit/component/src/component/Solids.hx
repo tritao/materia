@@ -1,6 +1,6 @@
 package machinekit.component;
 
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 
 /** MachineKit helpers that consume parts, plus its joint-axis convention. */
 class Solids {
@@ -11,10 +11,10 @@ class Solids {
     final lo = bounds.get_min();
     final hi = bounds.get_max();
     final result = Part.prism([
-      cadkit.modeling.Vector(lo.get_x(), lo.get_y()),
-      cadkit.modeling.Vector(hi.get_x(), lo.get_y()),
-      cadkit.modeling.Vector(hi.get_x(), hi.get_y()),
-      cadkit.modeling.Vector(lo.get_x(), hi.get_y())
+      materia.cad.modeling.Vector(lo.get_x(), lo.get_y()),
+      materia.cad.modeling.Vector(hi.get_x(), lo.get_y()),
+      materia.cad.modeling.Vector(hi.get_x(), hi.get_y()),
+      materia.cad.modeling.Vector(lo.get_x(), hi.get_y())
     ], lo.get_z(), hi.get_z());
     return result;
   }
@@ -43,7 +43,7 @@ class Solids {
   /**
     `part` with its faces, edges and vertices named under `tag` (`body`, `shaft`, `bolt2`), closing `part`. Name the
     bodies of a recipe whose faces users may pick, so a mate on them follows the face as parameters change
-    (cadkit/plans/TOPOLOGICAL_NAMING.md). Use names that mean the same body for every parameter value, never an index
+    (cad/plans/TOPOLOGICAL_NAMING.md). Use names that mean the same body for every parameter value, never an index
     that shifts when an optional body comes or goes.
    **/
   public static function named(part:Part, tag:String):Part {

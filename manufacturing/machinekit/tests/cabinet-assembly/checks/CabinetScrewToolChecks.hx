@@ -1,8 +1,8 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.screwdriving.ScrewdriverBit;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 
 /** Native B-rep checks of the selected tool, not a vacuum performance claim. */
 class CabinetScrewToolChecks {
@@ -70,7 +70,7 @@ class CabinetScrewToolChecks {
     // Main assigns passive process joints by their physical carrying chain.
     // The scene/tool binding validates device references separately.
     final cell = CabinetScrewdrivingCell();
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     cell.addTo(model, "");
     final definition = model.definition("screwdriver-ownership");
     final wiring = machinekit.assembly.ControllerWiring.of(cell, definition);

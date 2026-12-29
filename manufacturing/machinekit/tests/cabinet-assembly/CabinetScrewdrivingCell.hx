@@ -1,4 +1,3 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.control.RobotController;
@@ -12,6 +11,7 @@ import machinekit.screwdriving.ScrewdriverBit;
 import machinekit.screwdriving.TighteningController;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

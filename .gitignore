@@ -1,7 +1,7 @@
 # Build output of every package: `haxeon check --project` and `haxeon build` write a build/ beside the manifest.
 build/
 # OCCT's documentation sources live in a directory of that name.
-!/core/cadkit/third_party/occt/dox/build/
+!/cad/third_party/occt/dox/build/
 
 # Cargo output: the workspace has one at the root, each firmware crate its own.
 target/

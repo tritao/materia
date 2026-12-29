@@ -7,16 +7,16 @@ import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import app.scene.EditorScene;
 import app.scene.EditorScene.EditorSceneObject;
 import app.viewport.EditorPerspectiveViewport;
-import cadkit.sketch.SketchConstraint;
-import cadkit.sketch.edit.SketchAnnotation;
-import cadkit.sketch.edit.SketchEditor;
-import cadkit.sketch.edit.SketchSpace;
-import cadkit.ui.SketchViewportInput;
-import cadkit.ui.SketchViewportInput.SketchViewportPoint;
+import materia.cad.sketch.SketchConstraint;
+import materia.cad.sketch.edit.SketchAnnotation;
+import materia.cad.sketch.edit.SketchEditor;
+import materia.cad.sketch.edit.SketchSpace;
+import materia.cad.ui.SketchViewportInput;
+import materia.cad.ui.SketchViewportInput.SketchViewportPoint;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 
-/** The sketch tools of `cadkit.sketch.edit` as the editor scene exposes them: scripted pointer and key events on an active draft. */
+/** The sketch tools of `materia.cad.sketch.edit` as the editor scene exposes them: scripted pointer and key events on an active draft. */
 class SketchSceneTests {
   static function check(condition:Bool, message:String):Void if (!condition) throw message;
 
@@ -294,16 +294,16 @@ class SketchSceneTests {
   /** The controller works without a scene, CAD session or source document. */
   static function independentDraft():Void {
     var refreshes = 0;
-    final controller = cadkit.ui.SketchEditController(() -> {
+    final controller = materia.cad.ui.SketchEditController(() -> {
       refreshes++;
     });
     defer controller.close();
-    final source = cadkit.sketch.ConstrainedSketch(cadkit.modeling.Plane.XY(), "cm");
-    final draft = cadkit.ui.SketchDraft(source);
+    final source = materia.cad.sketch.ConstrainedSketch(materia.cad.modeling.Plane.XY(), "cm");
+    final draft = materia.cad.ui.SketchDraft(source);
     var placement = SketchSpace(source.plane, source.units);
     controller.open(draft, () -> placement);
     check(controller.editor() == draft.editor && controller.space() == placement, "attached draft and space");
-    placement = SketchSpace(source.plane, source.units, cadkit.modeling.Vector(2, 0, 0));
+    placement = SketchSpace(source.plane, source.units, materia.cad.modeling.Vector(2, 0, 0));
     check(controller.space() == placement, "placement tracks its owner");
     controller.setGrid(true, 0.01);
     check(draft.editor.gridStep == 1, "grid uses supplied sketch units");
@@ -321,7 +321,7 @@ class SketchSceneTests {
     controller.close();
     check(!draft.active && controller.editor() == null && controller.space() == null && !controller.undo(),
       "closing releases the draft");
-    final next = cadkit.ui.SketchDraft(source, true);
+    final next = materia.cad.ui.SketchDraft(source, true);
     controller.open(next, () -> placement);
     check(controller.overlay(0.01).length == 0 && controller.labelOffset("width")[0] == 0
       && controller.hoverId == null && !controller.redo(), "fresh draft has no previous tool state");
@@ -355,14 +355,14 @@ class SketchSceneTests {
 
   /** The same conflict is repairable in either owner. A source-backed draft protects its original distance. */
   static function repairDraft(profilesOnly:Bool):Void {
-    final sketch = cadkit.sketch.ConstrainedSketch();
-    sketch.addPoint(cadkit.sketch.SketchPoint("a", 0, 0));
-    sketch.addPoint(cadkit.sketch.SketchPoint("b", 5, 0));
-    sketch.addEntity(cadkit.sketch.SketchEntity.line("edge", "a", "b"));
+    final sketch = materia.cad.sketch.ConstrainedSketch();
+    sketch.addPoint(materia.cad.sketch.SketchPoint("a", 0, 0));
+    sketch.addPoint(materia.cad.sketch.SketchPoint("b", 5, 0));
+    sketch.addEntity(materia.cad.sketch.SketchEntity.line("edge", "a", "b"));
     sketch.addConstraint(SketchConstraint.fixed("origin", "a"));
     sketch.addConstraint(SketchConstraint.distance("five", "a", "b", 5));
-    final draft = cadkit.ui.SketchDraft(sketch, profilesOnly);
-    final controller = cadkit.ui.SketchEditController(() -> {});
+    final draft = materia.cad.ui.SketchDraft(sketch, profilesOnly);
+    final controller = materia.cad.ui.SketchEditController(() -> {});
     defer controller.close();
     controller.open(draft, () -> SketchSpace(sketch.plane));
     final editor = draft.editor;
@@ -412,7 +412,7 @@ class SketchSceneTests {
     final loaded = EditorScene(app.persistence.SceneCodec.decode(app.persistence.SceneCodec.encode(scene)));
     defer loaded.dispose();
     final feature =
-      cast(loaded.cadSession(id).document.featureAt(0), cadkit.parametric.features.ConstrainedSketchFeature);
+      cast(loaded.cadSession(id).document.featureAt(0), materia.cad.parametric.features.ConstrainedSketchFeature);
     final saved = feature.solvedSketch() ?? throw "missing CAD solution";
     near(saved.x("p1"), -27, "reopened CAD local x");
     near(saved.y("p1"), 4, "reopened CAD local y");

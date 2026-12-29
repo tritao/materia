@@ -33,7 +33,7 @@ function building(width:Int):Building {
   final live = LiveModel(original);
   final slab = live.element("site");
   final output = slab.output ?? throw Exception("Missing slab output");
-  final body = cast(output, cadkit.parametric.features.BlockFeature);
+  final body = cast(output, materia.cad.parametric.features.BlockFeature);
   final originalVolume = slab.shape().volume();
   var inject = true;
   final hook = live.cad.addBeforeRecomputeHook(() -> {
@@ -210,21 +210,21 @@ function building(width:Int):Building {
   final solid = live.element("roof").shape();
   Expect.that(solid.hasSolidBoundary());
   Expect.that(Math.abs(solid.volume() - initial.roofs[0].volume()) < 1);
-  final encoded = cadkit.parametric.DocumentCodec.encode(live.cad);
-  final restored = cadkit.parametric.DocumentCodec.decode(encoded);
+  final encoded = materia.cad.parametric.DocumentCodec.encode(live.cad);
+  final restored = materia.cad.parametric.DocumentCodec.decode(encoded);
   defer restored.close();
   final saved = restored.element(live.element("roof").id);
   final savedOut = saved.output;
-  final union = savedOut is cadkit.parametric.features.UnionAllFeature
-    ? cast(savedOut, cadkit.parametric.features.UnionAllFeature) : null;
+  final union = savedOut is materia.cad.parametric.features.UnionAllFeature
+    ? cast(savedOut, materia.cad.parametric.features.UnionAllFeature) : null;
   Expect.that(union != null && union.refine);
   Expect.that(Math.abs(saved.shape().volume() - solid.volume()) < 1);
   Expect.that(live.element("end").shape().hasSolidBoundary());
   final layered = roof("hip", true);
   live.apply(layered);
   final roofOut = live.element("roof").output;
-  final stack = roofOut is cadkit.parametric.features.ToolCollectionFeature
-    ? cast(roofOut, cadkit.parametric.features.ToolCollectionFeature) : null;
+  final stack = roofOut is materia.cad.parametric.features.ToolCollectionFeature
+    ? cast(roofOut, materia.cad.parametric.features.ToolCollectionFeature) : null;
   if (stack == null) throw Exception("Missing valley layers");
   for (i in 0...stack.tools.length) {
     final shape = stack.tools[i].currentShape();
@@ -309,8 +309,8 @@ function building(width:Int):Building {
   function check(deck:Int, finish:Int):Void {
     final element = live.element("r");
     final elementOut = element.output;
-    final parts = elementOut is cadkit.parametric.features.ToolCollectionFeature
-      ? cast(elementOut, cadkit.parametric.features.ToolCollectionFeature) : null;
+    final parts = elementOut is materia.cad.parametric.features.ToolCollectionFeature
+      ? cast(elementOut, materia.cad.parametric.features.ToolCollectionFeature) : null;
     if (parts == null) throw Exception("Missing layer solids");
     Expect.equal(parts.labels.join(","), "deck,finish");
     Expect.that(element.property("ifc.ArchKit.Layer1") != null);
@@ -331,7 +331,7 @@ function building(width:Int):Building {
     live.apply(house(form, 140, 75));
     check(140, 75);
   }
-  final restored = cadkit.parametric.DocumentCodec.decode(cadkit.parametric.DocumentCodec.encode(live.cad));
+  final restored = materia.cad.parametric.DocumentCodec.decode(materia.cad.parametric.DocumentCodec.encode(live.cad));
   defer restored.close();
   Expect.that(Math.abs(restored.element(live.element("r").id).shape().volume() - 7000.0 * 5000 * 215) < 0.1);
 }

@@ -1,9 +1,9 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 import materia.casting.FoundationJoint;
 import materia.casting.FoundationJointAnalysis as J;
 import materia.casting.FoundationJointSources;

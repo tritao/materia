@@ -82,9 +82,9 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
   }
   override public function hasGeometry():Bool return true;
   /** The barrel, square for ISO 15552 and round for ISO 6432, bored for the piston between its caps and for the rod bearing. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final barrel:cadkit.parametric.Feature = family == "ISO15552" ? b.boxBetween(-bodyWidth / 2, bodyWidth / 2,
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final barrel:materia.cad.parametric.Feature = family == "ISO15552" ? b.boxBetween(-bodyWidth / 2, bodyWidth / 2,
       -bodyWidth / 2, bodyWidth / 2, 0, bodyLength)
       : b.cylinderZ(bodyWidth / 2, 0, bodyLength);
     return b.label(b.cutAll(b.label(barrel, "Barrel"),

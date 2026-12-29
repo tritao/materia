@@ -4,15 +4,15 @@ import NativeKitScene;
 import app.core.ui.PerspectiveCamera;
 import app.scene.EditorScene;
 import app.viewport.EditorPerspectiveViewport;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.scene.CadGeometryData;
-import cadkit.scene.CadSceneGeometry;
-import cadkit.scene.CosmeticThreadMesh;
-import cadkit.scene.CosmeticThreadTexture;
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.threads.Threads;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
+import materia.cad.scene.CadGeometryData;
+import materia.cad.scene.CadSceneGeometry;
+import materia.cad.scene.CosmeticThreadMesh;
+import materia.cad.scene.CosmeticThreadTexture;
+import materia.cad.threads.ThreadSpec;
+import materia.cad.threads.ThreadedFace.ThreadStart;
+import materia.cad.threads.Threads;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.UiHostContext;
 import materia.project.ThreadSpecData.ThreadHand;
@@ -62,7 +62,7 @@ import app.scene.GeneratedMeshes;
   }
 
   static function mesh():Void {
-    final centimetres = cadkit.scene.CadGeometryData.CadThreadGeometry(cylinder(20).threads[0].source, [0, 0, 0],
+    final centimetres = materia.cad.scene.CadGeometryData.CadThreadGeometry(cylinder(20).threads[0].source, [0, 0, 0],
       0.01);
     near(centimetres.pitch, 0.001, "nominal pitch keeps its millimetre unit independently of artifact coordinates");
     final full = cylinder(30);

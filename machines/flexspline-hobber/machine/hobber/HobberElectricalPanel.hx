@@ -1,11 +1,11 @@
 package hobber;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.ManufacturingRoute;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /**
@@ -32,14 +32,14 @@ class HobberElectricalPanel extends HobberMadePart {
   /** Cut plate, welded: the upright, the base and the webs. */
   override public function manufacturingRoute():Null<ManufacturingRoute> return ManufacturingRoute.cutPlate();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final height = b.length("panel.height",
       ELECTRICAL_HEIGHT).derivedBy("bed plinth height less the tray seat depth and 6 mm");
     final upright = b.label(b.boxBetween(-210, 210, -10, 0, 0, height), "Upright");
     final base = b.label(b.boxBetween(-230, 230, -150, 50, 0, 20), "Floor base");
     // Two welded triangular webs tie the upright to its floor base.
-    final parts:Array<cadkit.parametric.Feature> = [upright, base];
+    final parts:Array<materia.cad.parametric.Feature> = [upright, base];
     for (x in [-190.0, 190.0]) {
       parts.push(b.label(b.extrude(b.polygon([
         Vector(0, 20, 0),

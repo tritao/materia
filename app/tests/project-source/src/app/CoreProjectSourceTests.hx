@@ -305,7 +305,7 @@ class CoreProjectSourceTests {
     checkHullCollision(1, false);
     checkWedgeContact();
     final manifest =
-      std.fs.Files.canonical(root + "/core/cadkit/examples/modeling/materia.project.hxon").unwrap().toString();
+      std.fs.Files.canonical(root + "/cad/examples/modeling/materia.project.hxon").unwrap().toString();
     final machineManifest =
       std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/materia.project.hxon").unwrap().toString();
     final requirement = MateriaProjectRunner.executionRequirement(machineManifest);

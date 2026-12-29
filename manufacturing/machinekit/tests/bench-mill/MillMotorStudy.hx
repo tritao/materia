@@ -1,6 +1,3 @@
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.TypedProperty;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.Diagnostics.Diagnostic;
 import machinekit.assembly.MachineAssembly;
@@ -15,6 +12,9 @@ import machinekit.milling.MillXYStageLayout;
 import machinekit.milling.MillingComponents;
 import machinekit.motion.ServoMotor;
 import machinekit.transmission.TimingBelt;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.TypedProperty;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

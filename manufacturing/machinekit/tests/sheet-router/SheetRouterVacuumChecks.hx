@@ -110,7 +110,7 @@ class SheetRouterVacuumChecks {
       check(tabbed.components.length == 1, "full-height tab keeps native stock connected");
       check(tabbed.retainedWebNeedsForceQualification && tabbed.minimumSupportThicknessMm > 17.9,
         "full-height tabs still need strength qualification");
-      reports.push(cadkit.parametric.DocumentCodec.toJsonValue({
+      reports.push(materia.cad.parametric.DocumentCodec.toJsonValue({
         newSpoilThicknessMm: 25,
         hydraulicSensitivityThicknessMm: 18,
         wornSpoilboard: worn,
@@ -125,7 +125,7 @@ class SheetRouterVacuumChecks {
       }));
     }
     std.fs.Files.writeText("build/sheet-router-work/sr13/vacuum.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "PASS",
         assertions: assertions,
         reports: reports

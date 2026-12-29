@@ -90,13 +90,13 @@ same shape (severity, code, subject, message), but not the same class.
 |---|---|
 | G-code diagnostics: `CncDiagnostic` (`Error`/`Warning`, `CNC_*` code, `Provenance` span); `CncCompiler.compileDetailed` returns them sorted by line with the program | `cnckit` |
 | Lowering warnings tied to an operation | `toolpathkit.motion.ToolpathDiagnostic` |
-| Sketch solve result: status (under-, fully-constrained, redundant, conflicting), DOF, constraint ids; thrown as `SketchSolveError` | `cadkit.sketch.SolveDiagnostic` |
+| Sketch solve result: status (under-, fully-constrained, redundant, conflicting), DOF, constraint ids; thrown as `SketchSolveError` | `materia.cad.sketch.SolveDiagnostic` |
 | Constraint diagnosis: subsystems, dependency groups, unsatisfied rows, `suggestedRemovals` (a suggestion, not the result) | `cadkit.solve.ConstraintDiagnosis`, `DiagnosisReport` |
-| Recompute failure: the failing `FeatureId` and its `ReferenceState` | `cadkit.parametric.RecomputeError`, `ParametricError` |
-| Assembly document errors (code, subject, message) | `cadkit.parametric.AssemblyDocumentDiagnostic` |
+| Recompute failure: the failing `FeatureId` and its `ReferenceState` | `materia.cad.parametric.RecomputeError`, `ParametricError` |
+| Assembly document errors (code, subject, message) | `materia.cad.parametric.AssemblyDocumentDiagnostic` |
 | MachineKit's shared list: `Diagnostics`, `Diagnostic`, `DiagnosticSeverity` | `machinekit.assembly` (also used by design, tooling, welding, milling checks) |
 | Assembly integrity: support gaps, interference at rest and in sweeps, drive consistency (`integrity.*` codes) | `machinekit.assembly.AssemblyIntegrity`, `IntegrityReport` |
-| Sheet metal checks | `cadkit.sheetmetal.SheetFinding` |
+| Sheet metal checks | `materia.cad.sheetmetal.SheetFinding` |
 | Robot model compile errors, by field path | `robotkit.runtime.RobotCompileDiagnostic` |
 | Plan limit failures, per check | `motionkit.trajectory.PlanLimitError` (`ValidationReport`) |
 | Plan-check findings (`stepper-stall`, `servo-peak-torque`, ...) | `motionkit.trajectory.PlanDiagnostic`; `PlanCheckOptions.rejects` |

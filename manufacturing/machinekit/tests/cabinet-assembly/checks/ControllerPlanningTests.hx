@@ -159,7 +159,7 @@ class ControllerPlanningTests {
     if (def == null) throw "Cabinet path test lost its assembly definition";
     final missions = scene.missions;
     if (missions == null || missions.length == 0) throw "Cabinet path test lost its mission";
-    final state = cadkit.modeling.AssemblyState(def, scene.assemblyState);
+    final state = materia.cad.modeling.AssemblyState(def, scene.assemblyState);
     final start = [for (i in 1...7) state.joint('arm/j$i')];
     check(planner.certify(start, start), 'Initial robot clearance: ${planner.failure}');
     final foundJob = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);

@@ -42,7 +42,7 @@ class StationViewTests {
     final seam = seams[0];
     final planning = stations.context(station);
     final scene = stations.scene;
-    final placement = cadkit.modeling.AssemblyState(scene.assemblyDefinition
+    final placement = materia.cad.modeling.AssemblyState(scene.assemblyDefinition
       ?? throw Exception("Missing assembly definition"), scene.assemblyState);
     final robotSensors = scene.robotSensors;
     if (robotSensors == null) throw "Station view needs mounted sensors";

@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.structural.fem.AssemblyFemExport.FemPartRecord;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyState;
 class SheetRouterAtcMass {
   public static function main():Void {
     final saved = SheetRouterAtc.savedState(std.fs.Files
@@ -59,7 +59,11 @@ class SheetRouterAtcMass {
         });
       }
       std.fs.Files.writeText('build/sheet-router-work/sr7/mass-y${bed.toInt()}.json',
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({workY: bed, parts: rows, guideAllowanceKg: 3}),
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
+          workY: bed,
+          parts: rows,
+          guideAllowanceKg: 3
+        }),
         "  ") + "\n").unwrap();
       fixture.close();
       println('SR7 mass Y=$bed: ' + rows.length + ' parts');

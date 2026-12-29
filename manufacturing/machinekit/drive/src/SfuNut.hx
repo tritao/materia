@@ -1,5 +1,4 @@
 package machinekit.motion;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
@@ -7,6 +6,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.motion.SfuFamilyData.SfuNutReference;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Shared SFU flange family; published per-model dimensions, exact hole clearances and flats.
@@ -37,14 +37,14 @@ class SfuNut extends LeadScrewNut {
   override public function boltPattern():Array<{x:Float, y:Float}> return [for (a in [45, 90, 135, 225, 270, 315]) {
     x: boltCircleDiameter / 2 * Math.cos(a * Math.PI / 180), y: boltCircleDiameter / 2 * Math.sin(a * Math.PI / 180)
   }];
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final nut = super.record(b, detail);
     final s = spec;
     final up = Vector.Z();
     final axis = Vector(0, 0, 0);
     if (nut == null) throw "An SFU nut records its lead-screw nut";
-    final tools:Array<cadkit.parametric.Feature> = [
+    final tools:Array<materia.cad.parametric.Feature> = [
       b.cutAll(b.cylinderAlong(axis, up, s.pilot / 2 + 0.1, s.offset + s.thickness, s.length + 0.1),
         [b.cylinderAlong(axis, up, s.barrel / 2, s.offset + s.thickness - 0.1, s.length + 0.2)], ["inside"])
     ];

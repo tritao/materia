@@ -1,8 +1,8 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineKitComponents;
 import machinekit.document.MachineKitDocuments;
@@ -198,7 +198,7 @@ class RbkMountChecks {
       MachineKitDocuments.define(document, MotorMount.recipeType(), original.values()));
     final volume = instance.shape().volume();
     final reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    final editable = cast(reloaded.element(instance.id), cadkit.parametric.InstanceElement);
+    final editable = cast(reloaded.element(instance.id), materia.cad.parametric.InstanceElement);
     check(Math.abs(editable.shape().volume() - volume) < 0.001, "RBK document reload preserves geometry");
     editable.setTypedOverride("model", "RBK15-57");
     check(Math.abs(editable.connector("motor").location.plane.origin.y - 28) < 0.000001

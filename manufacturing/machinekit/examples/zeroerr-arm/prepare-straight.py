@@ -67,7 +67,7 @@ def main():
                    "vendorDirectory": str(vendor), "preparationPath": str(publication)})
         print("Reused verified straight-link variant:", target)
         return
-    cache = ROOT / "build/host/native/cadkit/cmake-ninja/CMakeCache.txt"
+    cache = ROOT / "build/host/native/materia-cad/cmake-ninja/CMakeCache.txt"
     prefix = Path(re.search(r"^CADKIT_OCCT_DIR:PATH=(.+)$", cache.read_text(), re.M).group(1))
     binary = build / "straight-link"
     libraries = ["TKDESTEP", "TKXSBase", "TKShHealing", "TKBO", "TKBool", "TKPrim", "TKOffset",

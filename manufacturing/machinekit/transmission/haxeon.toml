@@ -1,9 +1,9 @@
 rootPackage = "machinekit.transmission"
 dependencies = [
-  "cadkit",
   "machinekit-catalog",
   "machinekit-component",
   "machinekit-standard",
+  "materia-cad",
   "materialkit",
   "projectkit",
 ]

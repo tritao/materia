@@ -34,7 +34,7 @@ rear bodies overlapping, bodies inside the case wall, the case deep enough, the 
 part's fixing. `PanelFacePlate` builds the plate as a solid with every cutout (printable as a mock-up).
 `PanelAssemblyBuilder` expresses a panel as a `MachineAssembly` (plate, optional shell, every part in place)
 so `AssemblyIntegrity.check` reports overlaps. `PanelLayoutSvg` draws a layout for review. The shapes
-(`Footprint`, `FootprintGeometry`) and the rounded plate outline (`RoundedRectangle`) are in `cadkit.modeling`.
+(`Footprint`, `FootprintGeometry`) and the rounded plate outline (`RoundedRectangle`) are in `materia.cad.modeling`.
 
 ## Tests
 

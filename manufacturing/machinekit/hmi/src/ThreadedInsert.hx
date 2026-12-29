@@ -1,13 +1,13 @@
 package machinekit.hmi;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.standard.FastenerThreads;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
+import materia.cad.threads.ThreadSpec;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 
 /**
  * A heat-set brass insert, pressed into a printed hole with a soldering iron. Frame: the top (the face the screw enters)

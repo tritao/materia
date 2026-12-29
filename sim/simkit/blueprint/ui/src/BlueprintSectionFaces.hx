@@ -1,7 +1,7 @@
 package simkit.blueprint.ui;
 
-import cadkit.ui.SectionPlaneTool.SectionAnchor;
-import cadkit.ui.SectionPlaneTool.SectionFaceSource;
+import materia.cad.ui.SectionPlaneTool.SectionAnchor;
+import materia.cad.ui.SectionPlaneTool.SectionFaceSource;
 import spatialkit.Vec3;
 
 /** Flat faces of assembly occurrences, for dropping the section plane on. */

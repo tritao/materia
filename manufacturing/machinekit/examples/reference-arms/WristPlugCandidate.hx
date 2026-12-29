@@ -1,14 +1,14 @@
-import cadkit.Shape;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPair;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import spatialkit.Transform3;
@@ -73,7 +73,7 @@ class WristPlugCandidate {
         recipeDiagnostics: ["COMMERCIAL CANDIDATE ONLY: seating, key clocking, electrical mapping and cable suitability unqualified. No tool or flexible cable modeled."]
       })).unwrap();
   }
-  static function collisionMesh(mesh:cadkit.Mesh, scale:Float):CollisionGeometry {
+  static function collisionMesh(mesh:materia.cad.Mesh, scale:Float):CollisionGeometry {
     final vertices:Array<Float> = [];
     final indices:Array<Int> = [];
     for (i in 0...mesh.vertexCount * 3) vertices.push(mesh.vertices.getDouble(i * 8) * scale);
@@ -139,7 +139,7 @@ class WristPlugCandidate {
     }
     if (std.process.Environment.arguments().contains("--exterior-check-only")) {
       std.fs.Files.writeText(directory + "/exterior-envelope-check.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           candidate: config.id,
           cutoffZMm: config.externalBodyStartZMm,
           sourceLow: vector(low),
@@ -287,7 +287,7 @@ class WristPlugCandidate {
     wrist.close();
     step.close();
     std.fs.Files.writeText(directory + "/layout-report.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "Unqualified commercial candidate envelope study",
         candidate: config.id,
         preferredClockDeg: config.preferredClockDeg,
@@ -378,7 +378,7 @@ class WristPlugCandidate {
         assemblyState: model.initialState("binder-plug-candidate").record()
       })).unwrap();
     std.fs.Files.writeText(directory + "/supplier-geometry.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         sha256: ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap()),
         low: vector(bounds.get_min()),
         high: vector(bounds.get_max()),

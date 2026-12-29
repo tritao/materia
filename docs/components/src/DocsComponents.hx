@@ -1,9 +1,9 @@
-import cadkit.MeshFeatureEdges;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.threads.ThreadSurface;
-import cadkit.threads.ThreadTexture;
-import cadkit.threads.Threads;
+import materia.cad.MeshFeatureEdges;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.threads.ThreadSurface;
+import materia.cad.threads.ThreadTexture;
+import materia.cad.threads.Threads;
 import haxeon.editor.ViewportLook;
 import machinekit.catalog.CatalogMetadata;
 import machinekit.component.ComponentDetail;

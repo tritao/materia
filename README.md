@@ -17,7 +17,8 @@ start.
 | [`haxeon/`](haxeon) | Haxe-compatible compiler, HashLink runtime, and project CLI |
 | [`haxeon/vendor/nativekit/`](haxeon/vendor/nativekit) | Windows, surfaces, input, GPU, and native runtime services |
 | [`haxeon/packages/ui/`](haxeon/packages/ui) | Retained UI layout, text, rendering, styles, and Haxe widgets |
-| [`core/`](core) | Core kits: `cadkit`, `collisionkit`, `componentkit`, `drawingkit`, `kinematicskit`, `materialkit`, `projectkit`, `scenekit`, `spatialkit`, `supplykit` |
+| [`cad/`](cad) | Headless CAD kernel, documents, sheet metal, scene and UI: the `materia-cad*` packages |
+| [`core/`](core) | Core kits: `collisionkit`, `componentkit`, `drawingkit`, `kinematicskit`, `materialkit`, `projectkit`, `scenekit`, `spatialkit`, `supplykit` |
 | [`aec/`](aec) | AEC kits: `archkit`, `bimkit`, `cabinetrykit`, `codes-pt`, `framingkit`, `terrainkit` |
 | [`robotics/`](robotics) | Robotics kits: `automationkit`, `motionkit`, `processkit`, `robotkit`, `sensorkit`, `trajectorykit`, `visionkit` |
 | [`sim/`](sim) | Simulation kits: `animkit`, `humankit`, `simkit` |
@@ -96,7 +97,7 @@ For an interactive watch loop with in-process Haxe code updates, run:
 
 ```sh
 ./haxeon/scripts/haxeon run --watch --project app/haxeon.toml -- \
-  --project=core/cadkit/examples/modeling/materia.project.hxon
+  --project=cad/examples/modeling/materia.project.hxon
 ```
 
 Haxeon watches the app and its dependency sources, builds after source edits,
@@ -134,7 +135,7 @@ Use the package README files for focused native build and test commands:
 
 - [NativeKit](haxeon/vendor/nativekit/README.md) and [UIKit](haxeon/packages/ui/README.md) for platform and UI work;
 - [SceneKit](core/scenekit/README.md) and [SimKit](sim/simkit/README.md) for scene and simulation work;
-- [CadKit](core/cadkit/README.md) for the headless CAD core;
+- [CadKit](cad/README.md) for the headless CAD core;
 - [AnimKit](sim/animkit/README.md) for glTF characters and skeletal animation;
 - [HumanKit](sim/humankit/README.md) for humanoid rigs, landmarks, and held props;
 - [Haxeon](haxeon/README.md) for compiler, runtime, and project-tool development.

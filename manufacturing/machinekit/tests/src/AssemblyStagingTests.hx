@@ -1,8 +1,8 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyStaging;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact.SceneArtifactData;
 
 /** Detaching a parent or staging presenter screws must preserve world poses and coupled observations. */

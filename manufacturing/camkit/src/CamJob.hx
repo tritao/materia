@@ -1,6 +1,6 @@
 package camkit;
 
-import cadkit.Face;
+import materia.cad.Face;
 import spatialkit.Degrees;
 import spatialkit.Metres;
 import spatialkit.Millimetres;

@@ -1,7 +1,5 @@
 package machinekit.hobbing;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport;
@@ -12,6 +10,8 @@ import machinekit.component.IncludedInPurchase;
 import machinekit.component.MachineComponent;
 import machinekit.component.Procurement;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** Rotating envelope included in the bought BT30 cartridge. No internal bearing

@@ -1,4 +1,3 @@
-import cadkit.modeling.Part;
 import gearkit.GearSpec;
 import gearkit.Involute;
 import hobber.HobberDrives;
@@ -6,6 +5,7 @@ import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 
 /** The retract one loading direction needs, and the head part that sets it. */
 typedef LoadingDirection = {
@@ -95,7 +95,7 @@ class HobberLoadingSizing {
     return ids;
   }
   public static function measure(machine:FlexsplineHobber):LoadingMeasurement {
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     final state = model.initialState();
     final cache = PosedParts();

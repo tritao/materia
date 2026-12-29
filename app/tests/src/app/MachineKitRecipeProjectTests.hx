@@ -4,10 +4,10 @@ import app.headless.GeneratedAssemblyScene;
 import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene.EditorSceneObject;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.InstanceElement;
 import machinekit.document.MachineKitRecipes;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.ElementId;
+import materia.cad.parametric.InstanceElement;
 import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonField;
@@ -18,7 +18,7 @@ import std.json.JsonValue;
 class MachineKitRecipeProjectTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
-  static function occurrence(document:cadkit.parametric.Document, id:String):Null<InstanceElement> {
+  static function occurrence(document:materia.cad.parametric.Document, id:String):Null<InstanceElement> {
     for (element in document.allElements()) {
       if (element.kind == "instance") {
         final property = element.property("machinekit.occurrence");

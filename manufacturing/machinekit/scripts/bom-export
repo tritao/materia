@@ -15,7 +15,7 @@ mkdir -p build/bom
 commit=$(git rev-parse HEAD)
 generated=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 native_root=${MATERIA_BOM_NATIVE_ROOT:-$root/manufacturing/machinekit/tests/build/host/native}
-if [[ ! -f "$native_root/cadkit/libcadkit-core.so" && ! -f "$native_root/cadkit/libcadkit-core.dylib" ]] || \
+if [[ ! -f "$native_root/materia-cad/libcadkit-core.so" && ! -f "$native_root/materia-cad/libcadkit-core.dylib" ]] || \
    [[ ! -f "$native_root/collisionkit-native/libcollisionkit_core.so" && ! -f "$native_root/collisionkit-native/libcollisionkit_core.dylib" ]]; then
   echo "Set MATERIA_BOM_NATIVE_ROOT to an existing MachineKit native build: $native_root" >&2
   exit 1

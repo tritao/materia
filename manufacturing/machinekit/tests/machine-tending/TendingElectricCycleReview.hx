@@ -377,7 +377,7 @@ class TendingElectricCycleReview {
       accessAndFreeWithdrawalReady: blocked.length == 0,
       machiningCycles: cuts,
       sources: sources,
-      provenance: geometry == null ? null : cadkit.parametric.DocumentCodec.parseJsonValue(geometry),
+      provenance: geometry == null ? null : materia.cad.parametric.DocumentCodec.parseJsonValue(geometry),
       park: park,
       connectionPolicy: "Reverse the validated transfer after withdrawal to its entry; connect subsequent transfers through the common park, retaining each door-state policy",
       accessBlockers: blocked,
@@ -392,7 +392,7 @@ class TendingElectricCycleReview {
     };
     std.fs.Files.writeText(root
       + (clearanceFirst ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json"),
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     println('Reviewed ${steps.length} production operations, $cuts cuts, ${blocked.length} access/withdrawal blockers; model simulation passed=${simulation.passed}; programReady=false');
   }
 }

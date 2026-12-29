@@ -70,7 +70,7 @@ def capture(repository, runtime, output):
         if not path.is_file():
             raise ValueError(f"Loaded build artifact is unavailable: {path}")
         binaries.append({"path":str(path),"sha256":sha(path),"bytes":path.stat().st_size})
-    caches = sorted((repository/"manufacturing/machinekit/tests/bench-mill/build/fem-export").glob("**/cadkit/**/CMakeCache.txt"))
+    caches = sorted((repository/"manufacturing/machinekit/tests/bench-mill/build/fem-export").glob("**/materia-cad/**/CMakeCache.txt"))
     builds = []
     for path in caches:
         text = path.read_text()

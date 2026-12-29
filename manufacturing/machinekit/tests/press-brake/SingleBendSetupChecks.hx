@@ -1,13 +1,3 @@
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetBuilder;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.WallEdge;
-import cadkit.sheetmetal.WallOutline;
-import cadkit.sheetmetal.process.AirBending;
-import cadkit.sheetmetal.process.CalibrationEntry;
-import cadkit.sheetmetal.process.CalibrationTable;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import machinekit.pressbrake.planning.BackgaugeStroke;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.BendSetup;
@@ -15,6 +5,16 @@ import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressStrokeCollision;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetBuilder;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sheetmetal.WallEdge;
+import materia.cad.sheetmetal.WallOutline;
+import materia.cad.sheetmetal.process.AirBending;
+import materia.cad.sheetmetal.process.CalibrationEntry;
+import materia.cad.sheetmetal.process.CalibrationTable;
+import materia.cad.sheetmetal.process.ProcessBendRule;
 import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Whole single-bend setup acceptance and named manufacturing refusals. */

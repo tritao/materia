@@ -1,11 +1,11 @@
 package camkit;
 
 import CadKit;
-import cadkit.Edge;
-import cadkit.Face;
-import cadkit.modeling.Vector;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SolvedSketch;
+import materia.cad.Edge;
+import materia.cad.Face;
+import materia.cad.modeling.Vector;
+import materia.cad.sketch.ConstrainedSketch;
+import materia.cad.sketch.SolvedSketch;
 import spatialkit.LengthUnit;
 import spatialkit.Vec3;
 

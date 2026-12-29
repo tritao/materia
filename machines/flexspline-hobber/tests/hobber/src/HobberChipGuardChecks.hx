@@ -1,14 +1,14 @@
-import cadkit.modeling.Vector;
 import hobber.HobberChipCover;
 import hobber.HobberSkeleton;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Vector;
 
 /** Actual-solid ingress samples complement the strict collision sweep. Includes
  * the carriage above the skirt aperture, so its running gap is not waived. */
 class HobberChipGuardChecks {
   public static function run(machine:FlexsplineHobber):Array<String> {
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     final definition = model.definition("chip-coverage");
     for (i in 0...definition.joints.length) {
@@ -47,7 +47,7 @@ class HobberChipGuardChecks {
         };
       }
     }
-    final state = cadkit.modeling.AssemblyState(definition);
+    final state = materia.cad.modeling.AssemblyState(definition);
     final cache = PosedParts();
     final members = machine.components();
     final back = F.inverse(HobberSkeleton.reference().workFrame());

@@ -1,11 +1,11 @@
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Reference open-front collar for a 60 mm changer half. Retention is a dock
  * process input, not gravity/friction qualification. Local +Z enters the tool.

@@ -1,8 +1,8 @@
 rootPackage = "app.persistence"
 dependencies = [
-  "cadkit",
-  "cadkit.scene",
   "haxeon-document",
+  "materia-cad",
+  "materia-cad-scene",
   "materialkit",
   "projectkit",
   "projectkit.authoring",

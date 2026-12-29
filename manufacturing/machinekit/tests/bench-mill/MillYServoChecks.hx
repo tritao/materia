@@ -1,7 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
@@ -13,6 +9,10 @@ import machinekit.motion.LinearRail;
 import machinekit.motion.LinearRailBlock;
 import machinekit.motion.SupportedScrewDrive;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 
 /** Selected Y drive in the real mill frame and XY stage, including the existing X return drive. */
@@ -250,7 +250,7 @@ class MillYServoChecks {
     final dir = root + "/manufacturing/machinekit/tests/bench-mill/build/y-servo";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "nominal CAD integration; not strength or preload qualification",
         clearances: rows,
         motor: l.yMotor.designation,

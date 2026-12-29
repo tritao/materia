@@ -53,8 +53,8 @@ class ControlCabinet extends AssumedCatalogComponent {
       ], ["dinRows"], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final w = n("width");
     final d = n("depth");
     final h = n("height");
@@ -65,7 +65,7 @@ class ControlCabinet extends AssumedCatalogComponent {
       [b.boxBetween(-w / 2 + wall, w / 2 - wall, -d / 2 + wall, d / 2 + wall,
       wall, h - wall)]), "Shell");
     final back = -d / 2 + wall;
-    final pieces:Array<cadkit.parametric.Feature> = [shell];
+    final pieces:Array<materia.cad.parametric.Feature> = [shell];
     for (i in 0...rows) {
       final z = (i + 1) * h / (rows + 1) - 17.5;
       pieces.push(b.boxBetween(-w / 2 + 2 * wall, w / 2 - 2 * wall, back, back + 7.5, z, z + 35));

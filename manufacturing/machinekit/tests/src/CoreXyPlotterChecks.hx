@@ -1,5 +1,5 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.testing.CoreXyPlotterFixture;
 import machinekit.transmission.TimingBelt;

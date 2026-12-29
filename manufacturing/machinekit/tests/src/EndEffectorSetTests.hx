@@ -1,7 +1,3 @@
-import cadkit.InertiaTensor;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.robotics.BayonetChangerMaster;
@@ -14,6 +10,10 @@ import machinekit.robotics.ParallelGripperSpec;
 import machinekit.robotics.ToolChangerMaster;
 import machinekit.robotics.ToolChangerTool;
 import materia.assembly.AssemblyFrames;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.wire.JsonWire;
 
 private class TestChangerMaster extends MachineComponent {

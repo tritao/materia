@@ -1,7 +1,7 @@
 package machinekit.pressbrake;
 
-import cadkit.sheetmetal.WallOutline;
 import drawingkit.dxf.Segment;
+import materia.cad.sheetmetal.WallOutline;
 import spatialkit.Vec2;
 
 /** Authored punch contact dimensions and its upper section, in millimetres and radians.

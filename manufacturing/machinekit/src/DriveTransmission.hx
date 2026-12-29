@@ -1,6 +1,5 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssemblyDescription.TransmissionRecord;
 import machinekit.transmission.BeltElasticity.BeltCouplingEntry;
 import machinekit.transmission.BeltElasticity.BeltCouplingRole;
@@ -12,6 +11,7 @@ import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinition.QuantityAssumption;
+import materia.cad.modeling.AssemblyState;
 import materialkit.ValueBasis;
 
 /** Transmission resolution, belt elasticity, and coupling writeback for `DriveSystem`. */

@@ -1,11 +1,11 @@
 rootPackage = "machinekit.motionbridge"
 dependencies = [
   "cadbridge",
-  "cadkit",
   "machinekit",
   "machinekit-drive",
   "machinekit-gantry",
   "machinekit-structural",
+  "materia-cad",
   "motionkit",
   "motionkit-robot",
   "projectkit",

@@ -1460,7 +1460,7 @@ This review follows X9 on local main `4b952231f` (X9 merged with the robot welde
 - `robotkit/robotd/README.md` (layout channels no longer state `microsteps`; layouts carry
   `schemaVersion: 1`) and `robotkit/runtime/DEVICE_PROTOCOL.md` ("legacy models may state them").
 - CadKit: `MODELING.md` ("older documents remain readable"), `TopologyFingerprint.hx` comments,
-  `cadkit/plans/TOPOLOGICAL_NAMING.md` and `CONSTRAINT_SOLVING.md` (the deleted pre-v10
+  `cad/plans/TOPOLOGICAL_NAMING.md` and `CONSTRAINT_SOLVING.md` (the deleted pre-v10
   `BOX_FILLET_V10` case is still listed as passing).
 - `projectkit/README.md` (scene artifact v10) and `machinekit/TODO.md` (compatibility reader).
 

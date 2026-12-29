@@ -1,8 +1,5 @@
 package machinekit.motion;
 
-import cadkit.InertiaTensor;
-import cadkit.Shape;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -12,6 +9,9 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
 import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import materia.assembly.AssemblyFrames;
+import materia.cad.InertiaTensor;
+import materia.cad.Shape;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /**
@@ -130,8 +130,8 @@ class LinearRailBlock extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The nominal drawing, or the pinned HIWIN model; each envelope is its drawing's bounding box. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (drawing == NOMINAL) {
       return detail == Envelope ? ProfileRailShapes.envelope(b, {
         width: spec.blockWidth,

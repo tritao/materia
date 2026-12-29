@@ -1,13 +1,13 @@
 package oracle;
 
 import CadKit;
-import cadkit.Shape;
-import cadkit.modeling.Axis;
-import cadkit.modeling.Curve;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
+import materia.cad.Shape;
+import materia.cad.modeling.Axis;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import spatialkit.Vec3;
 import stockkit.CutMove;
 import toolpathkit.geometry.PathGeometry;

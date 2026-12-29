@@ -1,10 +1,10 @@
 package machinekit.screwdriving;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Optional drive ratings and purchase designation for `ScrewdriverHousing`. */
 typedef ScrewdriverHousingOptions = {

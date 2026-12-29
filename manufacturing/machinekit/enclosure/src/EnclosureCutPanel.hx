@@ -1,6 +1,5 @@
 package machinekit.enclosure;
 
-import cadkit.modeling.Vector;
 import machinekit.component.BomItem;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
@@ -10,6 +9,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.panels.PanelCatalogue;
+import materia.cad.modeling.Vector;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 
@@ -62,10 +62,10 @@ class EnclosureCutPanel extends EnclosurePanel {
     declareMass(mass,
       Vector(-ox * ratio / (1 - ratio), base.centreOfMass.y, (height / 2 - oz * ratio) / (1 - ratio)));
   }
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final t = construction.thicknessMm();
-    final tool:cadkit.parametric.Feature = diameter > 0 ? b.cylinderAlong(Vector(openingX, 0,
+    final tool:materia.cad.parametric.Feature = diameter > 0 ? b.cylinderAlong(Vector(openingX, 0,
       openingZ), Vector.Y(), diameter / 2, -t, t)
       : b.boxBetween(openingX - openingWidth / 2, openingX + openingWidth / 2, -t, t, openingZ - openingHeight / 2,
       openingZ + openingHeight / 2);

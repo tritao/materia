@@ -1,9 +1,9 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Plane;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Plane;
 
 /** Rotating terminal housing between the sixth module and its tool flange.
  * Smooth, hollow, and tapered to the flange diameter, with a closed mounting
@@ -80,7 +80,7 @@ class CobotToolLink extends MachineComponent {
   }
 
   /** The tapered shell, `inset` inside the outer surface, lofted through seven circles. */
-  function shell(b:cadkit.parametric.recording.DocumentBuilder, inset:Float):cadkit.parametric.Feature {
+  function shell(b:materia.cad.parametric.recording.DocumentBuilder, inset:Float):materia.cad.parametric.Feature {
     final low = inset == 0 ? 0 : CobotWristLink.HUB_DEPTH;
     final high = inset == 0 ? length : length - END_DEPTH;
     return b.loft([for (i in 0...7) {
@@ -90,10 +90,10 @@ class CobotToolLink extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = b.label(shell(b, 0), "Housing");
-    final holes:Array<cadkit.parametric.Feature> = [];
+    final holes:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     if (detail != Envelope) {
       holes.push(shell(b, WALL));

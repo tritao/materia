@@ -1,9 +1,9 @@
 import SheetRouterAtc.RouterTool;
 import SheetRouterAtcSimulation.RouterAtcRunResult;
-import cadkit.modeling.AssemblyState;
 import cnckit.CncController;
 import machinekit.testing.GantryClearanceChecks;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyState;
 
 /** Native cover/setter sweeps; rack transfer checks are added with the ATC policy. */
 class SheetRouterAtcChecks {
@@ -110,7 +110,7 @@ class SheetRouterAtcChecks {
     check(coldResult.ack && cold.loaded == 3 && cold.pocketOwner[0] == 1 && cold.pocketOwner[2] == 0,
       "empty spindle pickup confirms released drawbar before insertion");
     std.fs.Files.writeText("build/sheet-router-work/sr7/faults.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "PASS",
         cases: results,
         persistenceFailure: disk,
@@ -216,7 +216,7 @@ class SheetRouterAtcChecks {
         final empty = SheetRouterAtc(machine, inventory, 0, json -> {});
         for (cover in [0.0, 150.0, 300.0, 450.0, 600.0]) pose(empty, [0, 0, 0], "filled-rack cover", cover);
         std.fs.Files.writeText('build/sheet-router-work/sr7/pocket-poses-y${bed.toInt()}.json',
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({status: "PASS", poses: poses}),
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({status: "PASS", poses: poses}),
           "  ") + "\n").unwrap();
         println('SR7 Y=$bed: ' + poses.length + ' filled-rack/pocket poses pass');
         _ = std.io.Stdio.stdout().flush();
@@ -262,7 +262,7 @@ class SheetRouterAtcChecks {
             measuredGaugeTipMm: atc.tool(number).measuredGaugeTipMm
           });
           std.fs.Files.writeText(evidencePath,
-            std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+            std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
               status: reports.length == expectedChanges ? "PASS" : "IN_PROGRESS",
               reports: reports,
               assertions: assertions
@@ -282,7 +282,7 @@ class SheetRouterAtcChecks {
     if (!std.process.Environment.arguments().contains("--transit-only")
       && !std.process.Environment.arguments().contains("--cutting-only")) {
       std.fs.Files.writeText(evidencePath,
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           status: reports.length == expectedChanges ? "PASS" : "IN_PROGRESS",
           reports: reports,
           assertions: assertions

@@ -7,7 +7,7 @@ import app.scene.EditorScene;
 import app.scene.EditorSceneTree;
 import app.scene.HierarchyTreeView;
 import app.scene.SceneVisibility;
-import cadkit.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyModel;
 import haxeon.ui.core.NodeId;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;

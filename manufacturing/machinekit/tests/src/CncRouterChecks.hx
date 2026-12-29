@@ -1,5 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentDetail;
@@ -9,6 +7,8 @@ import machinekit.testing.CncRouterFixture;
 import machinekit.testing.CncRouterPreviewFixture;
 import machinekit.transmission.TimingBelt;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 
 /** Geometry builds, the axes move the tool where machine coordinates say, and nothing collides. */

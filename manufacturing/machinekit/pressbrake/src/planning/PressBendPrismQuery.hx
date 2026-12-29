@@ -1,11 +1,11 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Bend;
-import cadkit.sheetmetal.BendZone;
-import cadkit.sheetmetal.WallOutline;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.Bend;
+import materia.cad.sheetmetal.BendZone;
+import materia.cad.sheetmetal.WallOutline;
 import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Exact uncut bend material against a convex obstacle, for any bend-axis direction. */

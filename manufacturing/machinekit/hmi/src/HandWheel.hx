@@ -1,12 +1,5 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Footprint;
-import cadkit.modeling.Polygon;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.threads.SurfaceDetail;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentPort;
@@ -18,6 +11,13 @@ import machinekit.standard.FastenerThreads;
 import machinekit.standard.HexNut;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Footprint;
+import materia.cad.modeling.Polygon;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.threads.SurfaceDetail;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 import std.thread.Once;
 
 /**
@@ -182,7 +182,7 @@ class HandWheel extends HmiPart {
     final z0 = -n("panelThickness") - size.height;
     final nuts:Array<Feature> = [];
     for (i => position in studPositions()) {
-      final plane = cadkit.modeling.Plane(Vector(position.x, position.y, z0), Vector.X(), Vector.Z());
+      final plane = materia.cad.modeling.Plane(Vector(position.x, position.y, z0), Vector.X(), Vector.Z());
       final hex = b.extrude(b.polygon(Polygon.regular(6, size.acrossFlats), plane), size.height);
       var bore:Feature = HmiPart.post(b, n("studDiameter") / 2, z0 - 0.1, z0 + size.height + 0.1, position.x,
         position.y);
@@ -270,7 +270,7 @@ class HandWheel extends HmiPart {
       }
       section.push(Vector(x0 + n("terminalLength"), rear, 0));
       // The section lies in the XZ plane at the block's front face (y = -width / 2) and is extruded back across the width.
-      final plane = cadkit.modeling.Plane(Vector(0, -n("terminalWidth") / 2, 0), Vector.X(),
+      final plane = materia.cad.modeling.Plane(Vector(0, -n("terminalWidth") / 2, 0), Vector.X(),
         Vector.Y().scale(-1));
       b.label(b.extrude(b.polygon(section, plane), n("terminalWidth"), Vector.Y()), "Terminal block");
     }, terminalPorts()),
@@ -308,12 +308,12 @@ class HandWheel extends HmiPart {
    * The wheel's half-section with its grip at radius `grip`: the `back` behind the flange, the `cone`, the `grip`, the `rim`
    * round the dial, the `dial-wall` and the recessed `dial`.
    */
-  function wheelSection(grip:Float):cadkit.parametric.recording.Outline {
+  function wheelSection(grip:Float):materia.cad.parametric.recording.Outline {
     final top = bodyHeight();
     final flange = n("flangeThickness");
     final dial = n("dialDiameter") / 2;
     final floor = top - n("dialRecess");
-    return cadkit.parametric.recording.Outline(0, flange).to("back", n("outerDiameter") / 2, flange).to("cone",
+    return materia.cad.parametric.recording.Outline(0, flange).to("back", n("outerDiameter") / 2, flange).to("cone",
       grip, flange + n("coneHeight"))
       .to("grip", grip, top).to("rim", dial, top).to("dial-wall", dial, floor).to("dial", 0, floor).close("axis");
   }
@@ -346,7 +346,7 @@ class HandWheel extends HmiPart {
       final pin = HmiPart.post(b, n("handleDiameter") / 2, from, end, 0.0, -n("handleRadius"));
       // A hex socket in the spinner's end, for the screw that holds it.
       final socket = b.extrude(b.polygon(Polygon.regular(6, 3.0),
-        cadkit.modeling.Plane(Vector(0.0, -n("handleRadius"), end - 1.5), Vector.X(),
+        materia.cad.modeling.Plane(Vector(0.0, -n("handleRadius"), end - 1.5), Vector.X(),
         Vector.Z())), 1.6);
       parts.push(b.label(b.cutAll(pin, [socket], ["hex socket"]), "Spinner handle"));
     }
@@ -364,7 +364,7 @@ class HandWheel extends HmiPart {
       outline.push(Vector(tip * Math.cos(a), tip * Math.sin(a)));
       outline.push(Vector(root * Math.cos(c), root * Math.sin(c)));
     }
-    final toothed = b.extrude(b.polygon(outline, cadkit.modeling.Plane(Vector(0, 0, z0), Vector.X(), Vector.Z())),
+    final toothed = b.extrude(b.polygon(outline, materia.cad.modeling.Plane(Vector(0, 0, z0), Vector.X(), Vector.Z())),
       z1 - z0);
     return b.label(b.cutAll(toothed, [HmiPart.post(b, root - 0.4, z0 - 1.0, z1 + 1.0)], ["bore"]), "Knurled grip");
   }
@@ -387,8 +387,8 @@ class HandWheel extends HmiPart {
     // The cone at fraction t from its foot (plan radius and height).
     function radius(t:Float):Float return outerR + dr * t;
     function height(t:Float):Float return flange + rise * t;
-    function band(from:Float, to:Float):cadkit.parametric.recording.Outline
-      return cadkit.parametric.recording.Outline(radius(from) - nx * 0.1, height(from) - nz * 0.1)
+    function band(from:Float, to:Float):materia.cad.parametric.recording.Outline
+      return materia.cad.parametric.recording.Outline(radius(from) - nx * 0.1, height(from) - nz * 0.1)
         .to("inner", radius(to) - nx * 0.1, height(to) - nz * 0.1)
         .to("upper", radius(to) + nx * 0.12, height(to) + nz * 0.12)
         .to("outer", radius(from) + nx * 0.12, height(from) + nz * 0.12)

@@ -22,7 +22,7 @@ class ControllerWiringTests {
       "base",
       {axis: AssemblyVector(0, 1, 0), value: 0, limits: {lower: 0, upper: 10, velocity: 10, effort: 10}});
     function definition():materia.assembly.AssemblyDefinition {
-      final model = cadkit.modeling.AssemblyModel("mm");
+      final model = materia.cad.modeling.AssemblyModel("mm");
       assembly.addTo(model, "");
       return model.definition("process-wiring");
     }

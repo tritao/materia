@@ -1,7 +1,5 @@
 package machinekit.pneumatic;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
@@ -11,6 +9,8 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortKind;
 import materia.assembly.AssemblyFrames;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** A maker's stock hose, sold by length: its tube sizes and mass per metre. */
@@ -283,8 +283,8 @@ class RoutedHose extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final radius = outerDiameterMm / 2;
     // Segments overlap at bends but stop flush at the authored ports: extending the first or last end would bury the hose
     // in the part it connects to.

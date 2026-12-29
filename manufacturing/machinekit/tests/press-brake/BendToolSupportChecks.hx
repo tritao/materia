@@ -1,9 +1,3 @@
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendZone;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.WallOutline;
 import drawingkit.dxf.Segment;
 import machinekit.pressbrake.ToolContactPrism;
 import machinekit.pressbrake.ToolHorn;
@@ -17,6 +11,12 @@ import machinekit.pressbrake.ToolingCatalogue;
 import machinekit.pressbrake.planning.BendCandidates;
 import machinekit.pressbrake.planning.PressBendToolBounds;
 import machinekit.pressbrake.planning.PressBendToolSeparation;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.BendZone;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.WallOutline;
 import spatialkit.Vec2;
 
 /** Independent extrema and interior witnesses constrain the exact separation certificate. */

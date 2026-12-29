@@ -25,7 +25,7 @@ typedef MountSourceSpec = {
 }
 
 typedef MountFastenerSpec = {
-  thread:cadkit.threads.ThreadSpec,
+  thread:materia.cad.threads.ThreadSpec,
   ?clearanceDiameter:Float,
   ?clearanceReference:String,
   permitted:Array<InsertHoleRoute>,

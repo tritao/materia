@@ -7,15 +7,15 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.standard.ClearanceFit;
 
-import cadkit.modeling.Axis;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.component.Bom;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Axis;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Optional structural and service details for a pedestal. Dimensions are in millimetres. */
@@ -190,9 +190,9 @@ class Pedestal extends MachineComponent {
    * column); the preview drills the floor anchors through foot and base, the cable path up the column, and the robot
    * flange's holes into the top face, all as one holes step.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final parts:Array<cadkit.parametric.Feature> = [
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final parts:Array<materia.cad.parametric.Feature> = [
       b.label(b.cylinderZ(baseDiameter / 2, 0, baseThickness), "Base"),
       b.label(b.cylinderZ(columnDiameter / 2, 0, height),
         "Column")
@@ -205,7 +205,7 @@ class Pedestal extends MachineComponent {
       final root = columnDiameter / 2 - 0.1;
       final outer = baseDiameter / 2 - 0.5;
       for (i in 0...gussetCount) {
-        final web = cadkit.parametric.recording.Outline(root, 0).line(outer, 0).line(root, gussetHeight).close()
+        final web = materia.cad.parametric.recording.Outline(root, 0).line(outer, 0).line(root, gussetHeight).close()
           .extruded(b, Plane.XZ().offset(-gussetThickness / 2), gussetThickness);
         parts.push(b.label(b.rotate(web, Vector(0, 0, 0), Vector.Z(), 2 * Math.PI * (i + 0.5) / gussetCount),
           'Gusset ${i + 1}'));
@@ -214,7 +214,7 @@ class Pedestal extends MachineComponent {
     final body = b.label(b.unionAll(parts), "Pedestal");
     if (detail == Envelope) return body;
     final floor = AssemblyFrames.translation(0, 0, -levelingFootHeight);
-    var holes:Array<cadkit.parametric.HoleSpec> =
+    var holes:Array<materia.cad.parametric.HoleSpec> =
       [for (hole in machinekit.component.MountingHoles.clearance(floorBoltPattern(),
       floorMountScrewPart(10).clearanceDiameter(Medium), levelingFootHeight + baseThickness,
       "anchor")) {

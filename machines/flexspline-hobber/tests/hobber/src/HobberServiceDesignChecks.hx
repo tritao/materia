@@ -1,10 +1,10 @@
-import cadkit.modeling.Vector;
 import hobber.HobberDrives;
 import hobber.HobberSkeleton;
 import machinekit.assembly.PosedParts;
 import machinekit.design.DesignRequirement;
 import machinekit.motion.BallNut;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Vector;
 
 /** Physical service datums and long-tool access, independent of the removal
  * sweep. The nut may reverse, but the existing carriage interface must stay. */

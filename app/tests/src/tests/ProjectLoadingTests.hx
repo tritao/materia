@@ -2,9 +2,9 @@ package tests;
 
 import app.Present;
 import app.headless.MateriaProjectRunner;
-import cadkit.cache.DiskStore;
-import cadkit.scene.CadPreviewGeometry;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.cad.cache.DiskStore;
+import materia.cad.scene.CadPreviewGeometry;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import projectkit.scene.PreparedProjectCache;
@@ -88,8 +88,8 @@ class ProjectLoadingTests {
         std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
           std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
         ]))),
-        std.toml.TomlField("cadkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/cadkit"))
+        std.toml.TomlField("materia-cad", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/cad"))
         ])))
       ])))
     ]);
@@ -98,9 +98,9 @@ class ProjectLoadingTests {
       'import std.bytes.Bytes;\nimport materia.project.SceneArtifact;\n'
       + 'class KernelPreview { static function main():Void preview();\n'
       + 'public static function preview():Bytes {\n'
-      + 'var drilled = cadkit.Shape.box(10, 10, 10).cut(cadkit.Shape.box(4, 4, 20));\n'
+      + 'var drilled = materia.cad.Shape.box(10, 10, 10).cut(materia.cad.Shape.box(4, 4, 20));\n'
       + 'if (drilled.volume() < 1) throw "no geometry";\n'
-      + 'var identity = cadkit.cache.NativeIdentity.get();\n'
+      + 'var identity = materia.cad.cache.NativeIdentity.get();\n'
       + 'if (identity == null) throw "kernel cache off: no native identity";\n'
       + 'var out = std.process.Environment.variable("MATERIA_IDENTITY_OUT"); if (out != null) std.fs.Files.writeText(out, identity).unwrap();\n'
       + 'var vertices = Bytes.alloc(96); var coordinates = [0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0];\n'
@@ -381,11 +381,11 @@ class ProjectLoadingTests {
         defaultValue: 0.0
       }]
     };
-    final independent = cadkit.modeling.AssemblyState(definition);
+    final independent = materia.cad.modeling.AssemblyState(definition);
     definition.joints[0].defaultValue = 2.0;
     check(independent.joint("slide") == 0.0 && independent.definition.joints[0].defaultValue == 0.0,
       "editable definitions retain snapshot isolation");
-    final model = cadkit.modeling.CompiledAssembly.takeOwnership(definition);
+    final model = materia.cad.modeling.CompiledAssembly.takeOwnership(definition);
     check(model.definition == definition, "owned flat topology is transferred without copying");
     final root = materia.assembly.AssemblyFrames.translation(3.0, 0, 0);
     final saved:materia.assembly.AssemblyDefinition.AssemblyStateRecord = {
@@ -394,8 +394,8 @@ class ProjectLoadingTests {
       jointCoordinates: [{joint: "slide", value: 2.0}],
       rootPoses: [{occurrence: "base", pose: root}]
     };
-    final first = cadkit.modeling.AssemblyState.fromModel(model, saved);
-    final second = cadkit.modeling.AssemblyState.fromModel(model, saved);
+    final first = materia.cad.modeling.AssemblyState.fromModel(model, saved);
+    final second = materia.cad.modeling.AssemblyState.fromModel(model, saved);
     check(first.model == second.model && first.model.kinematics == second.model.kinematics,
       "states share topology and compiled kinematics");
     first.setJoint("slide", 5.0);
@@ -407,7 +407,7 @@ class ProjectLoadingTests {
     record.rootPoses[0].pose = materia.assembly.AssemblyFrames.translation(100.0, 0, 0);
     check(first.worldPose("arm").x == 9.0 && second.worldPose("arm").x == 5.0,
       "setters and exported records cannot alias mutable root poses");
-    final replacement = cadkit.modeling.CompiledAssembly.snapshot(definition);
+    final replacement = materia.cad.modeling.CompiledAssembly.snapshot(definition);
     check(replacement != model && replacement.kinematics != model.kinematics,
       "topology snapshots compile a fresh model");
     println("Assembly model ownership tests passed");
@@ -427,7 +427,7 @@ class ProjectLoadingTests {
         final cold = std.time.Clock.unixTime() - started;
         final session = app.project.ProjectDocumentSession(false);
         session.openGeneratedProject(first, manifest);
-        final installed:cadkit.modeling.AssemblyState = Present.of(@:privateAccess session.assemblyRuntime);
+        final installed:materia.cad.modeling.AssemblyState = Present.of(@:privateAccess session.assemblyRuntime);
         check(first.assemblyModel != null && installed != null && installed.model == first.assemblyModel,
           "scene installation reuses the loader's compiled assembly model");
         started = std.time.Clock.unixTime();

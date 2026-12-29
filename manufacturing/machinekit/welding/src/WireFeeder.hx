@@ -1,12 +1,12 @@
 package machinekit.welding;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Wire feeder for a robot torch: a closed box with the wire spool and drive rolls inside. It
  * takes weld current, shielding gas and control from the power source and passes them, with the

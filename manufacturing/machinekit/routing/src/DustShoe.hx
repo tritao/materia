@@ -1,9 +1,5 @@
 package machinekit.routing;
 
-import cadkit.modeling.Part;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
 import machinekit.component.AssumedCatalogComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -13,6 +9,10 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineIo;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 import std.thread.Once;
 
 /** Assumed catalogue-class lifting dust shoe. Dimensions mm; SI ratings unless stated.

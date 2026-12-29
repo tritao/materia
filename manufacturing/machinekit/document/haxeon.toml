@@ -1,12 +1,12 @@
 rootPackage = "machinekit.document"
 dependencies = [
-  "cadkit",
   "componentkit",
   "haxeon-expression",
   "machinekit",
   "machinekit-component",
   "machinekit-robotics",
   "machinekit-structural",
+  "materia-cad",
   "projectkit",
 ]
 

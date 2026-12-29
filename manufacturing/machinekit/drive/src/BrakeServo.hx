@@ -1,8 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.AssumedCatalogComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -12,6 +9,9 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** Assumed catalogue-class AC servo with spring-applied holding brake. Dimensions mm; SI ratings unless stated.

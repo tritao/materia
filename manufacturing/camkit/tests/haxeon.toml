@@ -1,12 +1,12 @@
 entry = "CamKitTests"
 sourceRoots = ["src", "hobbing/src", "nesting", "sheets"]
 dependencies = [
-  "cadkit",
-  "cadkit.sheetmetal",
   "camkit",
   "cnckit",
   "drawingkit",
   "manufacturingkit.sheet",
+  "materia-cad",
+  "materia-cad-sheetmetal",
   "materia-jobs",
   "stockkit",
   "stockkit-cad",

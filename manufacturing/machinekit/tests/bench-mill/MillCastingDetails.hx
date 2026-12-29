@@ -47,7 +47,7 @@ class MillCastingDetails {
   }
   public var levelingPadDiameter:Float = 70;
   public var levelingPadHeight:Float = 20;
-  public var levelingThread:cadkit.threads.ThreadSpec;
+  public var levelingThread:materia.cad.threads.ThreadSpec;
   public var selectedShaftClearance:Float = 22;
   /** 30 mm stock accommodates the selected M12 service screw, full thread,
    * bottoming-tap runout, tip gap and intact policy back wall. */

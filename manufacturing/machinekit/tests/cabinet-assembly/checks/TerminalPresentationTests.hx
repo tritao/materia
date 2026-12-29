@@ -1,6 +1,6 @@
-import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 
 /** Isolated terminal placement: preceding loose modules are declared seated,
  * leaving their real empty trays in the full cabinet source. No claim of their

@@ -127,7 +127,7 @@ class SupplierPackageExport {
       rackRootHasFold: rack.hasRootFold
     };
     FileAccess.writeText(args[0],
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  "));
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(data), "  "));
     println('wrote ${args[0]}: ${region.length} rack points');
   }
 }

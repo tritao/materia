@@ -1,9 +1,9 @@
 package machinekit.testing;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.Sense.SenseTools;
 import machinekit.assembly.Transmission;

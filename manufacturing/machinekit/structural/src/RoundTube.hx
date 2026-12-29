@@ -1,9 +1,9 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.component.Dimension;
 import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly.SectionBounds;
+import materia.cad.modeling.Part;
 
 /** Round hollow structural tube, extruded along local +Z from z=0 to z=`length`. */
 class RoundTube implements FrameAssembly.RecordedProfile {
@@ -19,7 +19,8 @@ class RoundTube implements FrameAssembly.RecordedProfile {
     description = 'Round tube $od OD x $wallText wall';
   }
 
-  public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+  public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      length:Float):materia.cad.parametric.Feature {
     if (!(length > 0)) throw "Round tube needs a positive length";
     final outer = b.label(b.cylinderZ(outerDiameter / 2, 0, length), "Tube");
     return b.label(b.cutAll(outer, [b.cylinderZ(outerDiameter / 2 - wall, -0.1,

@@ -99,10 +99,10 @@ class ReferenceCartesianReview {
       dynamicQualification: false
     };
     std.fs.Files.writeText(directory + "/cartesian-report.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     // A prebuilt review artifact plays the checked joint samples slowly. Linear
     // key playback is an illustration, not a jerk-limited hardware trajectory.
-    final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(scene));
+    final state = materia.cad.modeling.AssemblyState(SceneDefinitions.of(scene));
     for (j in 0...6) state.setJoint(moving[j].id, samples[0][j]);
     scene.assemblyState = state.record();
     final loop = samples.copy();

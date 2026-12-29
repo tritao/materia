@@ -1,6 +1,6 @@
 package simkit.blueprint.ui;
 
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;

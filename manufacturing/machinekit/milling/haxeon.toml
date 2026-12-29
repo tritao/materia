@@ -1,6 +1,5 @@
 rootPackage = "machinekit.milling"
 dependencies = [
-  "cadkit",
   "machinekit",
   "machinekit-catalog",
   "machinekit-component",
@@ -14,6 +13,7 @@ dependencies = [
   "machinekit-structural",
   "machinekit-transmission",
   "manufacturingkit",
+  "materia-cad",
   "materialkit",
   "projectkit",
 ]

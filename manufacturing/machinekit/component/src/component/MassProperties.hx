@@ -1,7 +1,7 @@
 package machinekit.component;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Vector;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Vector;
 
 /** Origin of a component's mass and centre of mass estimate. */
 enum MassSource {

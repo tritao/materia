@@ -1,8 +1,5 @@
 package machinekit.gantry;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
@@ -12,6 +9,9 @@ import machinekit.structural.MachinedPlate;
 import machinekit.structural.TSlotExtrusion;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Cut extrusion, centred in its cross-section and extending along local +Z. */
 class GantryExtrusion extends MachineComponent {

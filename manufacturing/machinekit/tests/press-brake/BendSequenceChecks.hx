@@ -1,8 +1,3 @@
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.process.AirBending;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import machinekit.fluid.CylinderPhaseSpeeds;
 import machinekit.pressbrake.PunchKind;
 import machinekit.pressbrake.ToolLayout;
@@ -20,6 +15,11 @@ import machinekit.pressbrake.planning.GeometricGripCheck;
 import machinekit.pressbrake.planning.GripperBox;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sheetmetal.process.AirBending;
+import materia.cad.sheetmetal.process.ProcessBendRule;
 import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Check sequence programs against process-compatible acceptance parts. */

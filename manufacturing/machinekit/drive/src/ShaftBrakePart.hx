@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -9,6 +8,7 @@ import machinekit.component.Dimension;
 import machinekit.component.IncludedInPurchase;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Assumed 4 N m spring-applied shaft brake. The hub and disc rotate with the motor;
@@ -93,10 +93,10 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
     };
   }
   /** The ring turned from its section; a sector part turns only its share of the turn, from its first angle. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final s = sectionGeometry();
-    final section = cadkit.parametric.recording.Outline(s.inner, s.start).line(s.outer, s.start).to("outside",
+    final section = materia.cad.parametric.recording.Outline(s.inner, s.start).line(s.outer, s.start).to("outside",
       s.outer, s.end).line(s.inner, s.end)
       .close("bore");
     if (role == "hub" || role == "disc") return b.label(section.turned(b), "Ring");

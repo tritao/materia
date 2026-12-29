@@ -12,7 +12,7 @@ class TendingRecordReader {
 
   /** The object JSON `text` holds; `name` is what failures call it. */
   public static function parse(text:String, name:String):TendingRecordReader
-    return TendingRecordReader(cadkit.parametric.DocumentCodec.parseJsonObject(text), name);
+    return TendingRecordReader(materia.cad.parametric.DocumentCodec.parseJsonObject(text), name);
 
   public function text(name:String):String {
     final value = fields.string(name);

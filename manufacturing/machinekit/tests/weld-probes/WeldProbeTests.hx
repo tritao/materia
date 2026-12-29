@@ -1,5 +1,5 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import machinekit.component.PartRecordings;
 import machinekit.testing.MobileWelderCellFixture;
 import machinekit.welding.WeldProbeGeometry;

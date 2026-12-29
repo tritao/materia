@@ -1,4 +1,4 @@
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;

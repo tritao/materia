@@ -105,7 +105,7 @@ class HobberTrayBom {
     final out = folder + "/build/tray-mounting";
     FileAccess.createDirectory(out);
     FileAccess.writeText(out + "/tray-bom-sourced.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         scope: data.field("scope"),
         revision: data.field("revision"),
         status: data.field("status"),

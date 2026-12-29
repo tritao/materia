@@ -1,4 +1,4 @@
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import processkit.screwdriving.ScrewPlan;
 import processkit.screwdriving.ScrewScenePlan;
 

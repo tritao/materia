@@ -1,5 +1,3 @@
-import cadkit.modeling.Location;
-import cadkit.modeling.Vector;
 import machinekit.pressbrake.ToolLayout;
 import machinekit.pressbrake.ToolProfiles;
 import machinekit.pressbrake.planning.ConvexPrism;
@@ -10,6 +8,8 @@ import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressMachineMember;
 import machinekit.pressbrake.planning.PressStationGeometry;
 import machinekit.pressbrake.planning.PressTravel;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Vector;
 import std.collections.ReadonlyArray;
 
 /** Independent reference dimensions; production geometry comes only from the assembly. */

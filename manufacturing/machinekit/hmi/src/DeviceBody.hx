@@ -1,10 +1,10 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Vector;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
 import machinekit.component.IncludedInPurchase;
 import machinekit.component.MachineComponent;
+import materia.cad.modeling.Vector;
 
 /** Mass and centre of mass for an expanded device body. */
 typedef DeviceBodyMass = {
@@ -40,6 +40,6 @@ class DeviceBody extends MachineComponent {
 
   override function get_bom():BomItem return carriesPurchase ? purchase.bom : super.get_bom();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> return spec.record(b);
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> return spec.record(b);
 }

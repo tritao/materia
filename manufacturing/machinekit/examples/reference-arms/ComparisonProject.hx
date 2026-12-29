@@ -346,7 +346,7 @@ class ComparisonProject {
       append(target, source, ids[i] + "/", placement);
     }
     AssemblyDefinitionCodec.validate(SceneDefinitions.of(target));
-    final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(target));
+    final state = materia.cad.modeling.AssemblyState(SceneDefinitions.of(target));
     for (id in ids) {
       final q = taskSamples(id)[0];
       final merged:AssemblyDefinition = SceneDefinitions.of(target);

@@ -1,12 +1,3 @@
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.SheetBuilder;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.WallOutline;
-import cadkit.sheetmetal.process.AirBending;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import drawingkit.dxf.Segment;
 import machinekit.pressbrake.ToolContactPrism;
 import machinekit.pressbrake.ToolHorn;
@@ -28,6 +19,15 @@ import machinekit.pressbrake.planning.PressPrismSection;
 import machinekit.pressbrake.planning.PressSectionQuery;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.PressToolContact;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.SheetBuilder;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sheetmetal.WallOutline;
+import materia.cad.sheetmetal.process.AirBending;
+import materia.cad.sheetmetal.process.ProcessBendRule;
 import spatialkit.Vec2;
 import std.collections.ReadonlyArray;
 

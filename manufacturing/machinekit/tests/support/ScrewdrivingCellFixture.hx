@@ -1,9 +1,5 @@
 package machinekit.testing;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.milling.FixtureBlock;
@@ -17,6 +13,10 @@ import machinekit.standard.DeepGrooveBearing;
 import machinekit.testing.RobotArmFixture.ArmBlock;
 import machinekit.testing.RobotArmFixture.ArmTable;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Optional overrides for constructing a `ScrewdrivingCellFixture`. */
 typedef ScrewdrivingCellFixtureOptions = {
@@ -141,7 +141,7 @@ class ScrewdrivingCellFixture extends MachineAssembly {
 
   public function configureSupplies():Void {}
 
-  public function initializeState(state:cadkit.modeling.AssemblyState):Void {
+  public function initializeState(state:materia.cad.modeling.AssemblyState):Void {
     final q = readyPose();
     for (i in 0...q.length) state.setJoint('arm/j${i + 1}', q[i]);
   }

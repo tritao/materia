@@ -1,9 +1,9 @@
 package machinekit.assembly;
 
-import cadkit.Shape;
-import cadkit.modeling.GeometryNamingMode;
-import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
-import cadkit.modeling.Part;
+import materia.cad.Shape;
+import materia.cad.modeling.GeometryNamingMode;
+import materia.cad.modeling.GeometryNamingMode.GeometryNamingPolicy;
+import materia.cad.modeling.Part;
 import machinekit.assembly.PosedParts.PartBox;
 
 typedef InterferenceSolid = {

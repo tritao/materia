@@ -573,7 +573,7 @@ class MillAxisSizing {
     if (dir == null) dir = std.fs.Files.workingDirectory().toString() + "/build/axis-sizing";
     if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/axis-sizing.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     println("Axis sizing model checks passed: XYZ loads, nesting, spindle mass alternatives and drive speed");
     println("Axis sizing report: " + dir + "/axis-sizing.json");
   }

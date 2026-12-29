@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.testing.GantryClearanceChecks;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyState;
 
 /** Geometry and physical assembly acceptance for both full-sheet bed lengths. */
 class SheetRouterChecks {

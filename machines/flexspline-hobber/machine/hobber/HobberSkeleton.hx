@@ -5,8 +5,6 @@ import machinekit.cover.WayCoverCatalog;
 import machinekit.cover.WayCoverMount;
 import machinekit.cover.WayCoverPlan;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.PosedParts;
 import machinekit.component.BoltedFace;
@@ -32,6 +30,8 @@ import machinekit.structural.InsertHoles;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns as C;
 import materia.casting.InsertSpec;
@@ -1035,7 +1035,7 @@ class HobberSkeleton {
       Vector(1000, (c + 1000 * sn) / cs),
       Vector(1000, 1000),
       Vector(-1000, 1000)
-    ], cadkit.modeling.Plane.XY().offset(-1000)), 2000),
+    ], materia.cad.modeling.Plane.XY().offset(-1000)), 2000),
       materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [
         0.0,
         0,
@@ -1110,7 +1110,7 @@ class HobberSkeleton {
     final zLow = nativeHobCentreZ + lo;
     final zHigh = nativeHobCentreZ + hi;
     return PartRecordings.evaluate(b -> {
-      final pieces:Array<cadkit.parametric.Feature> = [];
+      final pieces:Array<materia.cad.parametric.Feature> = [];
       for (s in segments) {
         for (z in (hi > lo ? [zLow, zHigh] : [zLow]))
           pieces.push(b.cylinderAlong(Vector(0, 0, z), Vector.X(), s.r, s.x0, s.x1));

@@ -1,7 +1,7 @@
 package bimkit.geometry;
 
-import cadkit.Shape;
-import cadkit.parametric.Element;
+import materia.cad.Shape;
+import materia.cad.parametric.Element;
 
 private typedef Verified = {shape:Shape, expected:Float}
 

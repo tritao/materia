@@ -1,7 +1,6 @@
 package tests;
 
 import app.EditorApp;
-import cadkit.modeling.AssemblyModel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -10,6 +9,7 @@ import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
 import simkit.ui.MachineControlModel;
 import tests.HeadlessEditorProfile.Target;
 

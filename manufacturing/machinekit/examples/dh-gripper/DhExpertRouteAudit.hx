@@ -1,12 +1,12 @@
-import cadkit.Shape;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -75,7 +75,7 @@ class DhExpertRouteAudit {
     final armDirectory = if (viseAccess) "robot-source-vise" else if (currentAccess) "robot-source-current"
       else "robot-source";
     final text = std.fs.Files.readText(sourceReport).unwrap();
-    final report = cadkit.parametric.DocumentCodec.parseJsonObject(text);
+    final report = materia.cad.parametric.DocumentCodec.parseJsonObject(text);
     final rows = report.array("results");
     if (rows == null) throw "Access report has no results";
     if (currentAccess && std.process.Environment.arguments().contains("--approved-only")) {
@@ -108,7 +108,7 @@ class DhExpertRouteAudit {
     }> = [];
     if (std.process.Environment.arguments().contains("--poses-only")) {
       final prior =
-        cadkit.parametric.DocumentCodec
+        materia.cad.parametric.DocumentCodec
         .parseJsonObject(std.fs.Files.readText(directory + "/tool-cad-audit.json").unwrap());
       if (prior.string("sourceSceneSha256") != hashFile(directory
         + "/dual-expert-tool.mtrg")) {
@@ -177,7 +177,7 @@ class DhExpertRouteAudit {
       }
       for (raw in toolCad) raw.close();
       std.fs.Files.writeText(directory + "/tool-cad-audit.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           sourceSceneSha256: hashFile(directory + "/dual-expert-tool.mtrg"),
           scope: "Retained tool CAD at three jaw openings; supplier housing is a surface reference",
           checks: toolChecks
@@ -274,7 +274,7 @@ class DhExpertRouteAudit {
     if (count == 0) throw "No solved tending poses to audit";
     std.fs.Files.writeText(directory + (if (viseAccess) "/vise-tending-pose-audit.json" else if (currentAccess)
       "/current-tending-pose-audit.json" else "/tending-pose-audit.json"),
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "CAD service checks at saved solved poses; bounds separation beyond 5 mm, exact CAD for closer pairs; no full-motion or flexible-cable certificate",
         approvedOnly: std.process.Environment.arguments().contains("--approved-only"),
         sourceReportPath: sourceReport,

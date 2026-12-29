@@ -100,8 +100,8 @@ class LinearMountReplication extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final layer = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, thickness), "Layer");
     return InsertHoles.recordDrilled(b, layer, holes, width, length, thickness);
   }

@@ -7,7 +7,7 @@ import materia.tooling.casting.MoldCores;
 
 /** Scene ownership and provenance come from the same plan as physical tooling. */
 class MoldSceneSources {
-  public static function features(plan:CastingMoldPlan, casting:cadkit.modeling.Part):Array<SceneSourceFeature> {
+  public static function features(plan:CastingMoldPlan, casting:materia.cad.modeling.Part):Array<SceneSourceFeature> {
     final shape = casting.shape;
     final count = shape.subshapeCount(CadKit.ShapeKind.Face);
     final result:Array<SceneSourceFeature> = [{
@@ -19,13 +19,13 @@ class MoldSceneSources {
     }];
     for (cavity in materia.casting.CastingCavities.derive(plan.document.input.envelope, plan.document.input.features)) {
       final local = machinekit.structural.CastingCavityCad.part(cavity);
-      var world:Null<cadkit.modeling.Part> = null;
+      var world:Null<materia.cad.modeling.Part> = null;
       final indices:Array<Int> = [];
       try {
         world = machinekit.assembly.PosedParts.moved(local, plan.document.setup.sourceToMold);
         for (index in 0...count) {
           final face = shape.subshape(CadKit.ShapeKind.Face, index);
-          var common:Null<cadkit.Shape> = null;
+          var common:Null<materia.cad.Shape> = null;
           try {
             common = face.common(world.shape);
             var area = 0.0;

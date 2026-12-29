@@ -12,18 +12,18 @@ import bimkit.IfcWallPart.IfcPartGeometry;
 import bimkit.core.Building;
 import bimkit.geometry.CadProjection.CadProjectionHooks;
 import bimkit.geometry.FastPreviewModel.FastPreviewCache;
-import cadkit.parametric.CompiledBlueprintCache;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentChange;
-import cadkit.parametric.Element;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.Feature;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.LevelElement;
-import cadkit.parametric.QuantityKind;
-import cadkit.parametric.features.BlockFeature;
-import cadkit.parametric.features.ToolCollectionFeature;
+import materia.cad.parametric.CompiledBlueprintCache;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentChange;
+import materia.cad.parametric.Element;
+import materia.cad.parametric.ElementId;
+import materia.cad.parametric.ElementReference;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.InstanceElement;
+import materia.cad.parametric.LevelElement;
+import materia.cad.parametric.QuantityKind;
+import materia.cad.parametric.features.BlockFeature;
+import materia.cad.parametric.features.ToolCollectionFeature;
 
 private class SnapshotChange implements DocumentChange {
   public function new(final install:(Building) -> Void, final before:Building, final after:Building) {}
@@ -446,7 +446,7 @@ class LiveModel implements std.Disposable {
 
   function stage(next:Building):Void {
     retire(next);
-    final types = Map<String, cadkit.parametric.Definition>();
+    final types = Map<String, materia.cad.parametric.Definition>();
     for (type in cad.allDefinitions()) types.set(type.name, type);
     element(":project").rename(next.label);
     element(":site").rename(next.label + " site");

@@ -1,8 +1,8 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Dimensions and placement of a cross-recessed pan screw head pointing along -Z from its bearing plane. */
 typedef PanHeadSpec = {
@@ -29,7 +29,7 @@ class ScrewHeads {
     final x = spec.x ?? 0.0;
     final y = spec.y ?? 0.0;
     final z = spec.z ?? 0.0;
-    final head = cadkit.parametric.recording.Outline(0.0, z).to("bearing", radius, z).to("flare", radius * 1.05,
+    final head = materia.cad.parametric.recording.Outline(0.0, z).to("bearing", radius, z).to("flare", radius * 1.05,
       z - height * 0.4)
       .to("dome", radius * 0.86, z - height * 0.9).to("crown", radius * 0.55, z - height).to("top", 0.0,
       z - height).close("axis")

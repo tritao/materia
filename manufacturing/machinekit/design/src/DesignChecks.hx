@@ -1,9 +1,9 @@
 package machinekit.design;
 
-import cadkit.modeling.Part;
 import machinekit.contracts.Diagnostics;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 
 /** Stack dimensions and minimum allowances for a blind threaded fastener check, in mm. */
 typedef BlindFastenerStack = {

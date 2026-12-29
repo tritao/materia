@@ -1,9 +1,9 @@
 package fixtures;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import camkit.CamContour;
 import camkit.CamJob;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import oracle.ExactOracle;
 import spatialkit.Vec3;
 import stockkit.CutMove;

@@ -1,9 +1,9 @@
 package camkit;
 
 import CadKit;
-import cadkit.Shape;
-import cadkit.modeling.Vector;
 import camkit.CamToolCatalog.CamCatalogTool;
+import materia.cad.Shape;
+import materia.cad.modeling.Vector;
 import materia.jobs.MachiningJobExtension.MachiningJobOperation;
 import spatialkit.Vec3;
 import std.Result;

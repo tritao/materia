@@ -1,11 +1,11 @@
 package bimkit.geometry;
 
 import bimkit.BimError;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.Feature;
-import cadkit.parametric.features.BlockFeature;
-import cadkit.parametric.features.BooleanFeature;
-import cadkit.parametric.features.LevelBoxFeature;
+import materia.cad.parametric.ElementId;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.features.BlockFeature;
+import materia.cad.parametric.features.BooleanFeature;
+import materia.cad.parametric.features.LevelBoxFeature;
 
 /** BIM metadata for a straight vertical wall; geometry stays in CadKit. */
 class WallRole {

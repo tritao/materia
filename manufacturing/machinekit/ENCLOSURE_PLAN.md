@@ -24,7 +24,7 @@ The work spans:
 - `machinekit` (`machinekit/haxe/src/machinekit/enclosure/`): parts, panel catalogue, zone
   rules, generator, checks;
 - `camkit`: router jobs for laminate and ACM, including V-groove rout-and-fold;
-- the sheet-metal and press-brake work (`cadkit/plans/SHEET_METAL.md`,
+- the sheet-metal and press-brake work (`cad/plans/SHEET_METAL.md`,
   `examples/press-brake/`) for steel trays, trims and production panels;
 - `processkit`: the shared door and guard signal interface;
 - `projectkit` `MaterialLibrary`: panel materials and coatings;

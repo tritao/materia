@@ -1,15 +1,15 @@
 package machinekit.extrusion;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
 import machinekit.component.PartRecordings;
 import machinekit.extrusion.ExtrusionCatalog.ExtrusionProfileSpec;
 import machinekit.extrusion.ExtrusionCatalog.ExtrusionSeries;
 import machinekit.structural.FrameAssembly.SectionBounds;
 import machinekit.structural.FrameAssembly.StructuralProfile;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
 
 /** Centred XY cross-section, extruded along +Z. Generic sections simplify corners and webs;
  * supplier sections preserve their pinned CAD boundaries.

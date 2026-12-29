@@ -1,5 +1,3 @@
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineKitComponents;
@@ -8,6 +6,8 @@ import machinekit.document.MachineKitRecipes;
 import machinekit.structural.DrawingExtrusionProfile;
 import machinekit.structural.ProfileMember;
 import machinekit.structural.TSlotExtrusion;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -179,7 +179,7 @@ class ProfileRecipeChecks {
     final partNumber = MachineKitDocuments.partNumber(instance);
     final volume = instance.shape().volume();
     final loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    final loadedInstance = cast(loaded.element(instance.id), cadkit.parametric.InstanceElement);
+    final loadedInstance = cast(loaded.element(instance.id), materia.cad.parametric.InstanceElement);
     check(MachineKitDocuments.partNumber(loadedInstance) == partNumber
       && Math.abs(loadedInstance.shape().volume() - volume) < 0.0001,
       "Detailed T-slot recipe survives document save/reload");

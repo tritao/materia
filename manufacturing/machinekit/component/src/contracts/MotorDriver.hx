@@ -10,13 +10,13 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.component.Procurement;
 
-import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.contracts.ElectricalRatings.DcVoltage;
 import machinekit.contracts.ElectricalRatings.PhaseRmsCurrent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 enum MotorDriverFamily {
@@ -321,8 +321,8 @@ class MotorDriver extends MachineComponent {
     materialSpec());
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? DeviceHousing.envelope(b, rating.width, rating.height,
       rating.depth) : DeviceHousing.panelModule(b, rating.width, rating.height, rating.depth, {
         fins: 7,

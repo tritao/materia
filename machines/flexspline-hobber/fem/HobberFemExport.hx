@@ -88,7 +88,7 @@ class HobberFemExport {
       carriageBottom: s.carriageBottom()
     };
     FileAccess.writeText(dir + "/y-module.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  "));
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(data), "  "));
     println("exported Y plate-path geometry and joint-derived boundary patches");
   }
 
@@ -324,7 +324,7 @@ class HobberFemExport {
       contactFootprints: footprints
     };
     FileAccess.writeText('$dir/hobber-fem-export.json',
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         parts: partList,
         cradle: cradleData,
         servo: servoData,

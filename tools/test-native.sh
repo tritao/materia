@@ -19,7 +19,7 @@ command -v ninja >/dev/null 2>&1 && generator=(-G Ninja)
 
 # name | source directory | extra configure arguments | ctest arguments
 kits=(
-  "cadkit|core/cadkit|-DCADKIT_BUILD_TESTS=ON|"
+  "cadkit|cad|-DCADKIT_BUILD_TESTS=ON|"
   "collisionkit|core/collisionkit/native|-DBUILD_TESTING=ON|"
   "motionkit|robotics/motionkit/native|-DBUILD_TESTING=ON|"
   "trajectorykit|robotics/trajectorykit/native|-DBUILD_TESTING=ON|"

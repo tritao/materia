@@ -1,7 +1,7 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import spatialkit.Vec3;
 import stockkit.CutFrame;
 import stockkit.CutMoves;
@@ -302,13 +302,14 @@ class DrillTapHousingCut {
     final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/tests/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText('$dir/housing-cut.json', std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-      status: "DT9b cut of both programs on one bar, headless",
-      spacingMm: SPACING,
-      programs: rows,
-      bores: bores,
-      coaxiality: coaxial
-    }), "  ")).unwrap();
+    std.fs.Files.writeText('$dir/housing-cut.json',
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
+        status: "DT9b cut of both programs on one bar, headless",
+        spacingMm: SPACING,
+        programs: rows,
+        bores: bores,
+        coaxiality: coaxial
+      }), "  ")).unwrap();
     bar.close();
     stock.dispose();
     println('Drill-tap housing cut: $assertions assertions');

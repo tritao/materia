@@ -184,7 +184,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   public function requestNewSceneTab():Void TabSessionController.requestNewInTab(this);
   public function isEmptyUntitledTab():Bool return TabSessionController.isEmptyUntitledTab(this);
   public function hasOpenDocumentPath(path:String):Bool return tabs.hasOpenPath(path);
-  public function extrusionRecipeDocument():Null<cadkit.parametric.Document> return session.recipeDocument;
+  public function extrusionRecipeDocument():Null<materia.cad.parametric.Document> return session.recipeDocument;
   public var extrusionFrameSession:ExtrusionFrameSessionSurface {
     get return session;
   }

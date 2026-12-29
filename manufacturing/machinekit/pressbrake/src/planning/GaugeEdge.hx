@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.WallEdge;
+import materia.cad.sheetmetal.WallEdge;
 
 /** Authored wall boundary used for registration; native edge numbering is never a datum. */
 class GaugeEdge {

@@ -1,10 +1,10 @@
-import cadkit.modeling.Part;
 import machinekit.cache.Memo;
 import machinekit.cache.Memos;
 import machinekit.cache.Parallel;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.MachineComponent;
+import materia.cad.modeling.Part;
 import std.collections.ReadonlyArray;
 import std.thread.Mutex;
 import std.thread.Once;

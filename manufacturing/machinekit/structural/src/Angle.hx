@@ -1,10 +1,10 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.Dimension;
 import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly.SectionBounds;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 /** L-section angle iron, extruded along local +Z from z=0 to z=`length`. The outer corner sits
  * at the local origin, with legs running along +X (`legA`) and +Y (`legB`).
@@ -21,7 +21,8 @@ class Angle implements FrameAssembly.RecordedProfile {
     description = 'Angle $size';
   }
 
-  public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+  public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      length:Float):materia.cad.parametric.Feature {
     if (!(length > 0)) throw "Angle needs a positive length";
     return b.label(b.extrude(b.polygon(section()), length), "Angle");
   }

@@ -1,10 +1,10 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.robot.ToolAxisReach;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import std.collections.ReadonlyArray;
 
 /** Actual cabinet arm and tool datums for planning. Units are source CAD mm.

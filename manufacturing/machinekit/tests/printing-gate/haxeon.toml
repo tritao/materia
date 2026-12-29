@@ -1,10 +1,10 @@
 entry = "PrintingBenchmark"
 dependencies = [
   "cadbridge",
-  "cadkit",
   "camkit",
   "cnckit",
   "machinekit-testing",
+  "materia-cad",
   "motionkit-robot",
   "projectkit",
   "robotkit",

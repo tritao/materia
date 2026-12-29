@@ -1,9 +1,9 @@
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.TypedProperty;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.TypedProperty;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 
@@ -28,7 +28,7 @@ class ExtrusionFramePreview {
       final overrides = Map<String, machinekit.component.MachineComponent>();
       for (element in doc.allElements()) {
         if (element.kind == "instance") {
-          final instance = cast(element, cadkit.parametric.InstanceElement);
+          final instance = cast(element, materia.cad.parametric.InstanceElement);
           overrides.set(instance.name, MachineKitRecipes.component(instance));
         }
       }

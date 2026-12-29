@@ -3,10 +3,10 @@ package machinekit.ui;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
 import app.headless.ProjectMaterializer.SavedRecipeReconciler;
-import cadkit.parametric.Document;
 import machinekit.document.MachineKitRecipes;
 import machinekit.extrusion.ExtrusionComponents;
 import machinekit.extrusion.ExtrusionFrameSettings;
+import materia.cad.parametric.Document;
 import materia.project.SceneArtifact;
 
 /** Encodes, decodes and reconciles the MachineKit recipe a project document carries. */

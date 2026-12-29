@@ -85,8 +85,8 @@ class PressBlock extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "body");
 }
 
@@ -127,9 +127,9 @@ class PressGaugeCarriage extends PressBlock {
 
   static function atFrame(x:Float, y:Float, z:Float):AssemblyFrame return AssemblyFrames.translation(x, y, z);
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final parts:Array<cadkit.parametric.Feature> = [for (box in boxes) {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final parts:Array<materia.cad.parametric.Feature> = [for (box in boxes) {
       final bounds = box.bounds;
       b.label(b.boxBetween(bounds[0], bounds[3], bounds[1], bounds[4], bounds[2], bounds[5]), box.name);
     }];
@@ -151,8 +151,8 @@ class PressHydraulicSupply extends HydraulicSupply {
     addConnector("motor", Mount, AssemblyFrames.axial(60, 60, 200));
   }
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.boxBetween(-50, 50, -50, 50, 0, 200), "hydraulic-service");
 
   override public function revisionFingerprint():Null<String>
@@ -177,8 +177,8 @@ private class PressBallScrew extends BallScrew {
     ]));
   }
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final jIn = BallScrew.JOURNAL_DIAMETER / 2;
     final jOut = ScrewSupportUnit.bf12().boreDiameter / 2;
     final input = inputJournalLength;
@@ -192,7 +192,7 @@ private class PressBallScrew extends BallScrew {
         {r: jOut, z1: end, name: "output-journal"}
       ]).turned(b), detail);
     }
-    final section = cadkit.parametric.recording.Outline(0, 0).line(jIn - 0.6, 0).line(jIn, 0.6).to("input-journal",
+    final section = materia.cad.parametric.recording.Outline(0, 0).line(jIn - 0.6, 0).line(jIn, 0.6).to("input-journal",
       jIn, input - 1.2).line(jIn - 0.3, input - 0.8).line(jIn - 0.3, input).line(race, input).to("race", race,
       output).line(jOut - 0.3, output).line(jOut - 0.3, output + 0.8).line(jOut, output + 1.2).to("output-journal",
       jOut, end - 4.2).line(jOut - 0.4, end - 4.2).to("ring-groove", jOut - 0.4, end - 3.2).line(jOut,
@@ -247,8 +247,8 @@ class PressLightCurtain extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.boxBetween(-15, 15, -15, 15, 0, 600), "receiver");
 }
 

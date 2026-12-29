@@ -1,6 +1,6 @@
-import cadkit.Shape;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 /** Prototype offset fingers in the supplier frame, with jaws at their closed stop.
  * Dimensions in mm. Mount centres follow the pinned supplier fasteners, not a guessed mirror. */

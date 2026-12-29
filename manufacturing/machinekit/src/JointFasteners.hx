@@ -1,9 +1,9 @@
 package machinekit.assembly;
 
-import cadkit.modeling.GeometryNamingMode;
-import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
-import cadkit.modeling.Part;
-import cadkit.parametric.HoleSpec;
+import materia.cad.modeling.GeometryNamingMode;
+import materia.cad.modeling.GeometryNamingMode.GeometryNamingPolicy;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.HoleSpec;
 import machinekit.assembly.Diagnostics.DiagnosticSeverity;
 import machinekit.assembly.JointSlip.JointLoad;
 import machinekit.assembly.JointSlip.JointSlipResult;
@@ -245,7 +245,7 @@ class JointFasteners {
     clampedPart:MachineComponent,
     receivingPart:MachineComponent
   }>, parts:Map<String, Part>, diagnostics:Diagnostics):Void {
-    final batchShapes:Array<cadkit.Shape> = [];
+    final batchShapes:Array<materia.cad.Shape> = [];
     final bodySlot = Map<String, Int>();
     final probes:Array<Part> = [];
     final jobs:Array<{
@@ -368,7 +368,7 @@ class JointFasteners {
         }
       }
     }
-    final overlaps = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
+    final overlaps = materia.cad.Shape.commonVolumeBatch(batchShapes, pairIndices);
     for (idx => job in jobs) {
       final support = Math.max(0.0, Math.min(1.0, overlaps[idx] / job.expected));
       if (support < 0.99999) {
@@ -406,14 +406,14 @@ class JointFasteners {
       + (slot == null ? "" : slot.axis + "|" + slot.width + "|" + slot.halfTravel);
     return edgeRingCache.get(ringKey, () -> {
       if (slot == null) {
-        final outerRaw = cadkit.Shape.cylinder(outerRadius, to - from);
+        final outerRaw = materia.cad.Shape.cylinder(outerRadius, to - from);
         final outerUnnamed = GeometryNamingPolicy.applyToShape(outerRaw, DisplayOnly);
-        final outer = outerUnnamed.translate(cadkit.modeling.Vector(0, 0, from).native());
+        final outer = outerUnnamed.translate(materia.cad.modeling.Vector(0, 0, from).native());
         outerUnnamed.close();
         outer.key = null;
-        final innerRaw = cadkit.Shape.cylinder(innerRadius, to - from + 2);
+        final innerRaw = materia.cad.Shape.cylinder(innerRadius, to - from + 2);
         final innerUnnamed = GeometryNamingPolicy.applyToShape(innerRaw, DisplayOnly);
-        final inner = innerUnnamed.translate(cadkit.modeling.Vector(0, 0, from - 1).native());
+        final inner = innerUnnamed.translate(materia.cad.modeling.Vector(0, 0, from - 1).native());
         innerUnnamed.close();
         inner.key = null;
         final cut = outer.cut(inner);
@@ -445,8 +445,8 @@ class JointFasteners {
     return Math.max(0.0, Math.min(1.0, overlap / expected));
   }
 
-  static function edgeCapsule(b:cadkit.parametric.recording.DocumentBuilder, radius:Float,
-      slot:machinekit.component.BoltedFace.BoltSlot, from:Float, to:Float):cadkit.parametric.Feature {
+  static function edgeCapsule(b:materia.cad.parametric.recording.DocumentBuilder, radius:Float,
+      slot:machinekit.component.BoltedFace.BoltSlot, from:Float, to:Float):materia.cad.parametric.Feature {
     final h = slot.halfTravel;
     final alongX = slot.axis == "x";
     final halfX = alongX ? h : radius;

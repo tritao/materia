@@ -1,9 +1,9 @@
 package machinekit.motion;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Adapted from Gumyr's bd_warehouse, Apache-2.0.
  * See machinekit/third-party/bd_warehouse/NOTICE for pinned source and changes.

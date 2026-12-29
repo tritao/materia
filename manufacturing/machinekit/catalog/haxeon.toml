@@ -1,5 +1,5 @@
 rootPackage = "machinekit"
-dependencies = ["cadkit", "projectkit"]
+dependencies = ["materia-cad", "projectkit"]
 
 [package]
 name = "machinekit-catalog"

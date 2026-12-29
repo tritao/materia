@@ -405,7 +405,7 @@ modelling examples (plates, flanges, enclosures) used by CadKit's tests.
 Concepts: [CAD documents](../concepts/modelling/cad-documents.md).
 
 ```sh
-./app/run-built.sh --project=./core/cadkit/examples/modeling/materia.project.hxon
+./app/run-built.sh --project=./cad/examples/modeling/materia.project.hxon
 ```
 
 ### Leadshine servo motors
@@ -493,6 +493,6 @@ are planned; their folders hold only design plans so far.
 <!--
 Sources: app/src/editor/ExampleCatalog.hx (Start page entries), the
 materia.project.hxon manifests and READMEs under manufacturing/machinekit/examples/ and
-core/cadkit/examples/modeling/, docs/tutorials/gantry-picker.md.
+cad/examples/modeling/, docs/tutorials/gantry-picker.md.
 Every manifest path above was checked to exist on 2026-10-21.
 -->

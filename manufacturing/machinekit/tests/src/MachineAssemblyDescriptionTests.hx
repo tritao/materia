@@ -1,8 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.InstanceElement;
 import machinekit.assembly.FlangeBearingAssembly;
 import machinekit.assembly.GearPair;
 import machinekit.assembly.MachineAssembly;
@@ -22,6 +17,11 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.InstanceElement;
 import std.wire.JsonWire;
 
 class MachineAssemblyDescriptionTests {
@@ -135,7 +135,7 @@ class MachineAssemblyDescriptionTests {
   public static function close(a:Float, b:Float,
       label:String):Void if (Math.abs(a - b) > 1e-7 * Math.max(1, Math.abs(a))) throw '$label changed: $a versus $b';
 
-  static function requireInertia(value:Null<cadkit.InertiaTensor>):cadkit.InertiaTensor {
+  static function requireInertia(value:Null<materia.cad.InertiaTensor>):materia.cad.InertiaTensor {
     if (value != null) return value;
     throw "Missing inertia";
   }
@@ -364,7 +364,8 @@ class MachineAssemblyDescriptionTests {
     for (element in reopened.allElements()) {
       if (element.kind == "instance") {
         final instance = cast(element, InstanceElement);
-        if (reopened.definition(instance.definitionId).recipe == cadkit.parametric.AssemblyMemberEvaluator.NESTED_RECIPE
+        if (reopened.definition(instance.definitionId).recipe
+          == materia.cad.parametric.AssemblyMemberEvaluator.NESTED_RECIPE
           && instance.name == "unit") {
           nestedInstance = instance;
         }

@@ -4546,6 +4546,34 @@
      ]
     },
     {
+     "name": "HumanEditorExtension",
+     "kind": "class",
+     "file": "sim/humankit/ui/src/HumanEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Human workers in scenes and in the `simulation` workbench.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    },
+    {
      "name": "HumanLaunchContributor",
      "kind": "class",
      "file": "sim/humankit/ui/src/HumanLaunchContributor.hx",
@@ -4722,12 +4750,6 @@
        "static": true,
        "final": true,
        "doc": "The bundled worker re-skinned onto the library skeleton (animkit/tools/ual/reskin_worker.py): it crouches, kneels and holds its feet."
-      },
-      {
-       "name": "sessionProviders",
-       "kind": "method",
-       "signature": "():Array<SessionProvider>",
-       "static": true
       },
       {
        "name": "new",

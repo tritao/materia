@@ -1,0 +1,27 @@
+rootPackage = "materia.cad.ui"
+dependencies = [
+  "app-core",
+  "componentkit.commands",
+  "drawingkit",
+  "drawingkit-ui",
+  "haxeon-document",
+  "haxeon-expression",
+  "haxeon-platform-core",
+  "haxeon-schema",
+  "haxeon-ui",
+  "haxeon-ui-hxon",
+  "materia-cad",
+  "materia-cad-commands",
+  "materia-cad-ir",
+  "materia-cad-scene",
+  "materia-cad-sheetmetal",
+  "materialkit",
+  "projectkit",
+  "projectkit.drawing",
+  "projectkit.scene",
+  "scenekit",
+  "spatialkit",
+]
+
+[package]
+name = "materia-cad-ui"

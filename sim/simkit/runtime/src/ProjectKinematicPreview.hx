@@ -1,8 +1,8 @@
 package simkit.runtime;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.process.preview.KinematicPreview;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 import processkit.session.AssemblyRobot;
 import robotkit.device.DeviceBinding;
 import robotkit.runtime.RobotRuntimeCompiler;

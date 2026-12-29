@@ -1,12 +1,12 @@
-import cadkit.Shape;
-import cadkit.cache.DiskStore;
-import cadkit.cache.OpCache;
 import gearkit.ConjugateRack;
 import gearkit.GearSpec;
 import gearkit.HobDesign;
 import gearkit.Involute;
 import machinekit.hobbing.Hob;
 import machinekit.hobbing.HobSolid;
+import materia.cad.Shape;
+import materia.cad.cache.DiskStore;
+import materia.cad.cache.OpCache;
 import std.bytes.Bytes;
 import std.text.StringBuilder;
 

@@ -1,9 +1,9 @@
 package machinekit.structural;
 
-import cadkit.Shape;
-import cadkit.modeling.Model;
-import cadkit.modeling.Part;
-import cadkit.modeling.Scope;
+import materia.cad.Shape;
+import materia.cad.modeling.Model;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Scope;
 import machinekit.assembly.PosedParts;
 import materia.casting.CastingRegion;
 import materia.casting.CastingRegion.CastingRegionCodec;

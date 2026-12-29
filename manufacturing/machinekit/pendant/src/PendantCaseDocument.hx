@@ -1,15 +1,15 @@
 package machinekit.pendant;
 
-import cadkit.modeling.Footprint;
-import cadkit.modeling.FootprintGeometry;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Document;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.PanelBoss;
 import machinekit.hmi.PanelFacePlate;
 import machinekit.hmi.PanelRecorder;
+import materia.cad.modeling.Footprint;
+import materia.cad.modeling.FootprintGeometry;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /**
  * The pendant's shell, plate and board envelope recorded as parametric documents, one labelled and grouped feature per

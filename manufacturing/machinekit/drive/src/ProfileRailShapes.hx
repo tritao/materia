@@ -1,12 +1,12 @@
 package machinekit.motion;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.HoleSpec;
-import cadkit.parametric.HoleSpec.HoleKind;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.HoleSpec;
+import materia.cad.parametric.HoleSpec.HoleKind;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 import machinekit.component.MountingHoles;
 import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import machinekit.standard.SocketHeadCapScrew;

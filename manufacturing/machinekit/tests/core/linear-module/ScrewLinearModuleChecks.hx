@@ -39,8 +39,8 @@ class ScrewLinearModuleChecks {
                 volume.to - ScrewLinearModuleSpec.KEY_LEG, volume.to, hole.x, hole.y), frame));
               final elbow = F.transformPoint(frame, hole.x, hole.y, volume.to - ScrewLinearModuleSpec.KEY_LEG);
               final handle =
-                machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(cadkit.modeling.Vector(elbow.x,
-                elbow.y, elbow.z), cadkit.modeling.Vector(-1, 0, 0), 1.75, 0, 90));
+                machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(elbow.x,
+                elbow.y, elbow.z), materia.cad.modeling.Vector(-1, 0, 0), 1.75, 0, 90));
               for (tool in [stub, handle]) {
                 final box = PosedParts.boxOf(tool);
                 for (other in axis.components()) {
@@ -93,8 +93,8 @@ class ScrewLinearModuleChecks {
     check(count == 2, "Two serviceable scale head screws");
     final port = F.compose(axis.spec.scalePose(), axis.spec.scaleHousing.connector("air").frame);
     final direction = F.transformVector(port, 0, 0, 1);
-    final air = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(cadkit.modeling.Vector(port.x,
-      port.y, port.z), cadkit.modeling.Vector(direction.x, direction.y, direction.z), 7, 0, 35));
+    final air = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(port.x,
+      port.y, port.z), materia.cad.modeling.Vector(direction.x, direction.y, direction.z), 7, 0, 35));
     final airBox = PosedParts.boxOf(air);
     for (other in axis.components()) {
       if (other.id != "scaleHousing") {
@@ -315,7 +315,7 @@ class ScrewLinearModuleChecks {
         }
         check(savedPinEnds == 2 * fasteners.dowelCount(),
           "Both ends of every match-pin survive snapshot and persistence");
-        final model = cadkit.modeling.AssemblyModel("mm");
+        final model = materia.cad.modeling.AssemblyModel("mm");
         axis.addTo(model, "");
         final state = model.initialState();
         final line = state.worldConnector("scaleHousing", "axis");
@@ -358,7 +358,7 @@ class ScrewLinearModuleChecks {
             };
           }
         }
-        final overState = cadkit.modeling.AssemblyState(overDefinition);
+        final overState = materia.cad.modeling.AssemblyState(overDefinition);
         for (endpoint in [-size.stroke / 2 - spec.overtravel, size.stroke / 2 + spec.overtravel]) {
           overState.setJoint("travel", endpoint);
           overState.forwardKinematics();
@@ -379,7 +379,7 @@ class ScrewLinearModuleChecks {
         axis.exposePort("test-mains", "test-supply", "mains");
         axis.connectPorts("test-power", "test-supply", "power1", "test-driver", "power");
         axis.addMotor("test-drive", "screw-turn", "motor", "test-driver", 1);
-        final controlled = cadkit.modeling.AssemblyModel("mm");
+        final controlled = materia.cad.modeling.AssemblyModel("mm");
         axis.addTo(controlled, "");
         final definition = controlled.definition("dual-loop");
         final encoders = definition.encoders;

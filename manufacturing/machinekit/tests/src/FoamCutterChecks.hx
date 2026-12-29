@@ -1,5 +1,5 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.structural.FrameAnalysis;
 import machinekit.structural.FrameAnalysis.NodeLoad;
@@ -291,8 +291,8 @@ class FoamCutterChecks {
     bar.node("foot", 0, 0, cutter.carriageTop);
     bar.node("load", 0, 0, height);
     bar.node("top", 0, 0, Math.max(cutter.columnTop, height + 1));
-    bar.member("lower", "foot", "load", section, cadkit.modeling.Vector(0, 1, 0));
-    bar.member("upper", "load", "top", section, cadkit.modeling.Vector(0, 1, 0));
+    bar.member("lower", "foot", "load", section, materia.cad.modeling.Vector(0, 1, 0));
+    bar.member("upper", "load", "top", section, materia.cad.modeling.Vector(0, 1, 0));
     bar.fix("foot");
     final bend = bar.solve([{node: "load", force: [0.0, pull, 0]}]).translation("load");
     // What the slide carries rides on the column at the wires' height.

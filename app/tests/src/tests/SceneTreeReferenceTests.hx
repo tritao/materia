@@ -3,7 +3,6 @@ package tests;
 import app.scene.EditorScene;
 import app.scene.EditorSceneTree;
 import app.scene.SceneTreeReference;
-import cadkit.modeling.AssemblyModel;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -11,6 +10,7 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.overlays.Menu;
+import materia.cad.modeling.AssemblyModel;
 import projectkit.scene.SceneObjectData;
 
 class SceneTreeReferenceTests {

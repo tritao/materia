@@ -1,17 +1,16 @@
 package machinekit.transmission;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.features.ProfileFeature.ProfileEdge;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.Procurement;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.features.ProfileFeature.ProfileEdge;
+import materia.cad.parametric.recording.DocumentBuilder;
 import materialkit.ValueBasis;
 
-import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -19,6 +18,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Roller chain sprocket with a simplified tooth outline (straight flanks between root and tip

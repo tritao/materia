@@ -1,5 +1,4 @@
 package machinekit.component;
-import cadkit.modeling.Vector;
 import machinekit.catalog.CatalogIndex;
 import machinekit.component.ComponentParameterType.CatalogDesignation;
 import machinekit.component.ComponentParameterType.Choice;
@@ -13,6 +12,7 @@ import machinekit.component.ComponentValue.Integer;
 import machinekit.component.ComponentValue.Number;
 import machinekit.component.ComponentValue.Token;
 import machinekit.component.ComponentValue.Unset;
+import materia.cad.modeling.Vector;
 import materia.project.JsonText;
 import std.collections.ReadonlyArray;
 

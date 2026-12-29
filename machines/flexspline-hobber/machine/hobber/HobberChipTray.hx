@@ -45,8 +45,8 @@ class HobberChipTray extends HobberMadePart {
   override public function componentType():Null<ComponentType> return trayType();
   override public function machinable():Bool return false;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final faceD = b.length("tableFaceDiameter", values().number("tableFaceDiameter")).value;
     final housingD = b.length("tableHousingDiameter", values().number("tableHousingDiameter")).value;
     final faceH = b.length("tableFaceHeight", values().number("tableFaceHeight")).value;
@@ -57,7 +57,7 @@ class HobberChipTray extends HobberMadePart {
     final top = faceH - 3 - seatH;
     final bottom = 0.0;
     final shoulder = Math.max(bottom + 5, top - 61);
-    final ring = b.label(cadkit.parametric.recording.Outline(lip + 2, top).to("outer-cone", skirt + 2,
+    final ring = b.label(materia.cad.parametric.recording.Outline(lip + 2, top).to("outer-cone", skirt + 2,
       shoulder).to("outer-wall", skirt + 2, bottom)
       .to("foot", skirt, bottom).to("inner-wall", skirt, shoulder).to("inner-cone", lip,
       top - 2).close("lip").turned(b), "Skirt");

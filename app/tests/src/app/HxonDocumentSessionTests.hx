@@ -3,16 +3,16 @@ package app;
 import app.persistence.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
-import cadkit.ui.HxonDocumentSession;
-import cadkit.ui.HxonDocumentSession.HxonDocumentKind;
-import cadkit.ui.HxonPartProject;
+import materia.cad.ui.HxonDocumentSession;
+import materia.cad.ui.HxonDocumentSession.HxonDocumentKind;
+import materia.cad.ui.HxonPartProject;
 import projectkit.scene.DocumentSet;
 import std.expression.Units;
 import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
 
-/** Regression suite for `cadkit.ui.HxonDocumentSession` across `.part.hxon`. */
+/** Regression suite for `materia.cad.ui.HxonDocumentSession` across `.part.hxon`. */
 class HxonDocumentSessionTests {
   public static function check(condition:Bool, message:String):Void {
     if (!condition) throw Exception("HxonDocumentSessionTests failed: " + message);
@@ -27,7 +27,7 @@ class HxonDocumentSessionTests {
   static function repoRoot():String {
     var cursor = Files.workingDirectory().toString();
     while (true) {
-      if (Files.metadata(cursor + "/core/cadkit/examples/mounting-plate.part.hxon").isOk()) return cursor;
+      if (Files.metadata(cursor + "/cad/examples/mounting-plate.part.hxon").isOk()) return cursor;
       final parent = Path.of(cursor).parent();
       if (parent == null || parent.toString() == cursor) {
         throw Exception("Could not locate Materia repository root for HXON example fixtures");
@@ -40,7 +40,7 @@ class HxonDocumentSessionTests {
     return needle == "" ? 0 : text.split(needle).length - 1;
 
   static function testMountingPlatePartSession(root:String):Void {
-    final path = root + "/core/cadkit/examples/mounting-plate.part.hxon";
+    final path = root + "/cad/examples/mounting-plate.part.hxon";
     final session = HxonDocumentSession.openPath(path).unwrap();
     try {
       check(session.kind == HxonDocumentKind.Part, "openPath dispatches .part.hxon to Part");
@@ -274,7 +274,7 @@ part "Mini Block" #c001 {
   }
 
   static function testLug(root:String):Void {
-    final session = HxonDocumentSession.openPath(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
+    final session = HxonDocumentSession.openPath(root + "/cad/examples/lug.part.hxon").unwrap();
     defer session.dispose();
     final source = session.source;
     final row = session.inspectorRow("41", "length");
@@ -289,7 +289,7 @@ part "Mini Block" #c001 {
   }
 
   static function testSketchInput(root:String):Void {
-    final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap()
+    final source = Files.readText(root + "/cad/examples/lug.part.hxon").unwrap()
       .replace("#aa03 {", '#aa03 { length_unit = "cm"');
     final session = HxonDocumentSession.openPart(source).unwrap();
     defer session.dispose();
@@ -320,7 +320,7 @@ part "Mini Block" #c001 {
   static function dimensionDrafts(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("dimensions-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
-    final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap()
+    final source = Files.readText(root + "/cad/examples/lug.part.hxon").unwrap()
       .replace("#aa03 {", '#aa03 { length_unit = "cm" // keep this comment');
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -379,7 +379,7 @@ part "Mini Block" #c001 {
     for (key in ["7", "Enter"]) session.scene.sketchKey(key);
     check(session.scene.applySelectedSketchEdit() && driven.current.source == dependent.replace("60mm", "70mm"),
       "correct the draft and preserve the dependent formula");
-    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
+    session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final multi = session.scene.part ?? throw Exception("Missing two-sketch part");
     check(session.scene.sketchBeginDimensionEdit("41") && !multi.selectSketch("a2"), "protect target while editing");
     check(session.scene.cancelSelectedSketchEdit(), "shared cancel command");
@@ -387,7 +387,7 @@ part "Mini Block" #c001 {
   }
 
   static function desktopPart(root:String):Void {
-    final file = root + "/core/cadkit/examples/lug.part.hxon";
+    final file = root + "/cad/examples/lug.part.hxon";
     final path =
       std.process.Environment.temporaryDirectory().join("lug-" + std.time.Clock.unixTime() + ".part.hxon").toString();
     final session = ProjectDocumentSession(false);
@@ -418,7 +418,7 @@ part "Mini Block" #c001 {
       "failure leaves source and mesh intact");
     check(session.document.undo() && !session.isDirty() && part.current.source == source, "undo to opening");
     check(session.document.redo() && part.current.source == edited, "redo to edited");
-    final rows = cadkit.ui.PartInspector.rows(part);
+    final rows = materia.cad.ui.PartInspector.rows(part);
     check(rows.length == 3, "driving dimensions and extrusion");
     final amount = rows.find(row -> row.id == "part.b1.amount") ?? throw Exception("Missing extrusion");
     final commit = amount.commit ?? throw Exception("Missing inspector commit");
@@ -640,7 +640,7 @@ part "Mini Block" #c001 {
     scoped var temp = TempDir.create().unwrap();
     final base = temp.path.join("lug.part.hxon").toString();
     final long = temp.path.join("long.part.hxon").toString();
-    final lug = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
+    final lug = Files.readText(root + "/cad/examples/lug.part.hxon").unwrap();
     Files.writeText(base, lug).unwrap();
     Files.writeText(long, 'variant "Long" { base = "lug.part.hxon" set "41" { length = 75mm } }').unwrap();
     final session = ProjectDocumentSession(false);

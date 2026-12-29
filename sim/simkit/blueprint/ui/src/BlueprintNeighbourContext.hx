@@ -1,9 +1,9 @@
 package simkit.blueprint.ui;
 
-import cadkit.Shape;
-import cadkit.modeling.Vector;
-import cadkit.parametric.ShapeSnapIndex;
-import cadkit.ui.ModelessFaceSketchController.ExternalSnapPoint;
+import materia.cad.Shape;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.ShapeSnapIndex;
+import materia.cad.ui.ModelessFaceSketchController.ExternalSnapPoint;
 import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import spatialkit.SpatialInference3D;

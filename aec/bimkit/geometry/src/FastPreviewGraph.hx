@@ -5,9 +5,9 @@ import archkit.BuildingSceneMesh.BuildingSolid;
 import bimkit.core.Roof.ProfilePoint;
 import bimkit.core.RoofPenetration.RoofSleeve;
 import bimkit.core.RoofSurface.RoofVertex;
-import cadkit.Geometry;
-import cadkit.Mesh;
-import cadkit.modeling.Vector;
+import materia.cad.Geometry;
+import materia.cad.Mesh;
+import materia.cad.modeling.Vector;
 
 /** Haxe-owned mesh and summary of one executed preview graph or tessellated OCCT shape. */
 internal typedef MeshExecOutput = {

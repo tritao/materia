@@ -1,7 +1,7 @@
 package simkit.blueprint.ui;
 
-import cadkit.ui.MechanicalDrawingSession.DrawingDetailPartInput;
-import cadkit.ui.MechanicalDrawingSession.DrawingSourceSnapshot;
+import materia.cad.ui.MechanicalDrawingSession.DrawingDetailPartInput;
+import materia.cad.ui.MechanicalDrawingSession.DrawingSourceSnapshot;
 import simkit.assembly.AssemblySimModel;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintBundleExportSummary;
 import simkit.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;

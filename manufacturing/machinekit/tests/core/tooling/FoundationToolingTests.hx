@@ -2,7 +2,7 @@ import SinglePocketSetup;
 import machinekit.testing.SupplierCadAvailability;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 import machinekit.component.ComponentValues;
 import machinekit.structural.CastInsert;
 import materia.casting.CastingPatterns;
@@ -468,7 +468,7 @@ class FoundationToolingTests {
     final exterior = machinekit.structural.InsertBodies.part(neutral);
     final folder = machinekit.catalog.RepositoryRoot.path("manufacturing/machinekit/tests/tooling/fixtures/socket");
     final reference =
-      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(folder + "/reference.json").unwrap());
+      materia.cad.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(folder + "/reference.json").unwrap());
     final result = std.process.Command("gzip").args(["-dc", folder + "/nominal-crimped-exterior.step.gz"])
       .output().unwrap();
     final text = result.stdoutText();
@@ -477,7 +477,7 @@ class FoundationToolingTests {
       && std.bytes.Bytes.ofString(text).length == reference.number("stepBytes"),
       "frozen nominal exterior fingerprint");
     var moved:Part;
-    try moved = Part(cadkit.Shape.importStepText(text)) catch (error:Exception) {
+    try moved = Part(materia.cad.Shape.importStepText(text)) catch (error:Exception) {
       exterior.close();
       throw error;
     }

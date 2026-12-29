@@ -1,4 +1,4 @@
-import cadkit.threads.ThreadSpec;
+import materia.cad.threads.ThreadSpec;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentValues;
 import machinekit.motion.LeadScrewThread;
@@ -91,9 +91,9 @@ class FastenerDataTests {
       check(fastener.fastenerClass() == (entry.id == "screw" ? Steel109 : A270), "class survives machine format");
     }
     final drive = SocketHeadCapScrew.metric("M6", 25).drive;
-    final document = cadkit.parametric.Document();
+    final document = materia.cad.parametric.Document();
     final root = machinekit.document.MachineAssemblyDocuments.defineAssembly(document, saved);
-    final reopened = cadkit.parametric.DocumentCodec.decode(cadkit.parametric.DocumentCodec.encode(document));
+    final reopened = materia.cad.parametric.DocumentCodec.decode(materia.cad.parametric.DocumentCodec.encode(document));
     final rebuilt = machinekit.document.MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id));
     for (entry in rebuilt.components()) {
       final fastener = cast(entry.component, ScrewFastener);

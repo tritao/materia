@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.SheetState;
+import materia.cad.sheetmetal.SheetState;
 import std.collections.ReadonlyArray;
 
 /** Derived executable bend data; authoring edits require planning again. */

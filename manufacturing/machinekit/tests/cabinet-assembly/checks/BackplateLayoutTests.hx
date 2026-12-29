@@ -1,8 +1,8 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 
 /** Source CAD reach and tooling gate; continuous backplate execution is separate. */
 class BackplateLayoutTests {

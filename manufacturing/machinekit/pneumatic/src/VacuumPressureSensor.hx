@@ -1,6 +1,5 @@
 package machinekit.pneumatic;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -9,6 +8,7 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Generic inline vacuum sensor with a pressure feedback signal. */
@@ -55,8 +55,8 @@ class VacuumPressureSensor extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Body with its display window, on its port boss (`PneumaticBodies.sensor`). The envelope box is also the mass model. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 20, 15,
       25) : machinekit.pneumatic.PneumaticBodies.sensor(b, 20, 15, 25);
   }

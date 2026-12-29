@@ -39,8 +39,8 @@ class HobberBracket extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (!values().boolean("cantilever")) return ComponentEnvelopes.recordBlock(b, values());
     function box(w:Float, d:Float, h:Float, x:Float, y:Float, z:Float, label:String)
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h), label);

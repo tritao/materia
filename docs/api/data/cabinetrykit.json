@@ -838,7 +838,7 @@
       {
        "name": "panels",
        "kind": "var",
-       "signature": ":Array<CabinetPanel>",
+       "signature": ":ReadonlyArray<CabinetPanel>",
        "final": true
       },
       {
@@ -916,7 +916,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(spec:CabinetSpec, isWall:Bool, isCounterBase:Bool, baseZMm:Float, effectivePlinthHeightMm:Float, overallHeightMm:Float, insideWidthMm:Float, panels:Array<CabinetPanel>, cutout:Null<CabinetCutout>, doorCount:Int, hingeCount:Int, shelfCount:Int, shelfPinCount:Int, panelCount:Int, boardAreaM2:Float, carcassAreaM2:Float, backAreaM2:Float, frontAreaM2:Float, edgeBandingM:Float, sku:String)",
+       "signature": "(spec:CabinetSpec, isWall:Bool, isCounterBase:Bool, baseZMm:Float, effectivePlinthHeightMm:Float, overallHeightMm:Float, insideWidthMm:Float, panels:ReadonlyArray<CabinetPanel>, cutout:Null<CabinetCutout>, doorCount:Int, hingeCount:Int, shelfCount:Int, shelfPinCount:Int, panelCount:Int, boardAreaM2:Float, carcassAreaM2:Float, backAreaM2:Float, frontAreaM2:Float, edgeBandingM:Float, sku:String)",
        "doc": "Single-source panel, hardware, cutout, and takeoff derivation for one cabinet module."
       }
      ]
@@ -1117,6 +1117,32 @@
        "signature": "(spec:CountertopSpec):Result<MillworkUnit, String>",
        "static": true,
        "doc": "Build a validated countertop worktop slab with overhangs, optional backsplash, and sink/hob cutouts."
+      }
+     ]
+    },
+    {
+     "name": "CncPostDialect",
+     "kind": "enum",
+     "file": "aec/cabinetrykit/src/PanelCnc.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Target CNC controller post-processor dialect for panel routing G-code.",
+     "fields": [
+      {
+       "name": "Grbl",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "LinuxCnc",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Fanuc",
+       "kind": "case",
+       "signature": ""
       }
      ]
     },
@@ -2265,6 +2291,42 @@
      ]
     },
     {
+     "name": "PanelCnc",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/PanelCnc.hx",
+     "doc": "Pure-data CNC router toolpath generator and G-code post bridge for nested cabinetry panels.\n\nBuilds validated `toolpathkit.path.ToolpathProgram` instances (metres, SI speeds, spoilboard\nclearance checks) and posts G-code exclusively through `cnckit` (`CncGrblWriter` / `CncWriter`).\nZero CAD/OCCT dependencies; portable across `host`, `wasm32`, and `wasm-gc`.",
+     "fields": [
+      {
+       "name": "parseDialect",
+       "kind": "method",
+       "signature": "(raw:String):Result<CncPostDialect, String>",
+       "static": true,
+       "doc": "Parse a case-insensitive controller dialect string (`\"grbl\"`, `\"linuxcnc\"`, `\"fanuc\"`)."
+      },
+      {
+       "name": "dialectName",
+       "kind": "method",
+       "signature": "(dialect:CncPostDialect):String",
+       "static": true,
+       "doc": "Canonical lowercase string token for a `CncPostDialect`."
+      },
+      {
+       "name": "generateAll",
+       "kind": "method",
+       "signature": "(nesting:NestingResult, ?profile:RouterProfile):Array<SheetCncProgram>",
+       "static": true,
+       "doc": "Generate pure-data CNC toolpaths and G-code for every nested sheet in `nesting`."
+      },
+      {
+       "name": "generateSheet",
+       "kind": "method",
+       "signature": "(sheet:NestedSheet, ?profile:RouterProfile):SheetCncProgram",
+       "static": true,
+       "doc": "Generate a validated `ToolpathProgram` and posted G-code for one nested cutting sheet.\n\n- Orders panels smallest-first to preserve vacuum hold-down.\n- Optionally runs System-32 vertical shelf-pin bores on side/gable panels before profiling.\n- Offsets each outer perimeter outward by `toolDiameterMm / 2`, stepping down across passes to\n`-(sheet.thicknessMm + spoilboardClearanceMm)` with optional holding tabs on the final pass."
+      }
+     ]
+    },
+    {
      "name": "PanelNesting",
      "kind": "class",
      "file": "aec/cabinetrykit/src/PanelNesting.hx",
@@ -2518,6 +2580,128 @@
      ]
     },
     {
+     "name": "RouterProfile",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/PanelCnc.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Pure-data woodworking CNC router cutting profile (all lengths in mm, feeds in mm/min).",
+     "fields": [
+      {
+       "name": "toolDiameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Router end-mill diameter in mm (default 6 mm compression/spiral bit)."
+      },
+      {
+       "name": "cutDepthPerPassMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Maximum axial step-down per profile pass in mm."
+      },
+      {
+       "name": "spindleRpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Spindle speed in RPM."
+      },
+      {
+       "name": "feedMmMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Lateral cutting feed rate in mm/min."
+      },
+      {
+       "name": "plungeMmMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Vertical plunge feed rate in mm/min."
+      },
+      {
+       "name": "safeZMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "High safe Z retract height above top of sheet (`Z = 0`) in mm."
+      },
+      {
+       "name": "rapidClearanceZMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Rapid traverse clearance height above top of sheet (`Z = 0`) in mm."
+      },
+      {
+       "name": "tabCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Holding tabs per panel on the final breakthrough pass (`0` disables tabs)."
+      },
+      {
+       "name": "tabWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Width of each holding tab along the perimeter in mm."
+      },
+      {
+       "name": "tabHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Remaining material height of each holding tab above sheet bottom in mm."
+      },
+      {
+       "name": "spoilboardClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Extra breakthrough allowance into the sacrificial spoilboard below sheet bottom in mm."
+      },
+      {
+       "name": "dialect",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Target controller post dialect: `\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`."
+      },
+      {
+       "name": "includeDrilling",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "When true, drill System-32 vertical shelf-pin bores on side/gable panels before perimeter profiling."
+      },
+      {
+       "name": "drillDiameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Shelf-pin drill bit diameter in mm (standard European System-32 = 5 mm)."
+      },
+      {
+       "name": "shelfPinDepthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Shelf-pin bore depth below sheet top in mm."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(toolDiameterMm:Float = 6.0, cutDepthPerPassMm:Float = 6.0, spindleRpm:Float = 18000.0, feedMmMin:Float = 3000.0, plungeMmMin:Float = 900.0, safeZMm:Float = 20.0, rapidClearanceZMm:Float = 5.0, tabCount:Int = 2, tabWidthMm:Float = 12.0, tabHeightMm:Float = 2.5, spoilboardClearanceMm:Float = 0.2, dialect:String = \"grbl\", includeDrilling:Bool = false, drillDiameterMm:Float = 5.0, shelfPinDepthMm:Float = 12.0)",
+       "doc": "Pure-data woodworking CNC router cutting profile (all lengths in mm, feeds in mm/min)."
+      }
+     ]
+    },
+    {
      "name": "SheetBoardSpec",
      "kind": "class",
      "file": "aec/cabinetrykit/src/PanelNesting.hx",
@@ -2584,6 +2768,118 @@
        "kind": "method",
        "signature": "(lengthMm:Float = 2800.0, widthMm:Float = 2070.0, thicknessMm:Float = 18.0, kerfMm:Float = 4.0, trimMarginMm:Float = 10.0, grainLocked:Bool = false)",
        "doc": "Standard sheet-stock board specification for 2D CNC/panel-saw nesting."
+      }
+     ]
+    },
+    {
+     "name": "SheetCncProgram",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/PanelCnc.hx",
+     "doc": "Complete pure-data CNC toolpath program, posted G-code, summary, and filename for one sheet.",
+     "fields": [
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":SheetCncSummary",
+       "final": true
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":ToolpathProgram",
+       "final": true
+      },
+      {
+       "name": "gcode",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "filename",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(summary:SheetCncSummary, program:ToolpathProgram, gcode:String, filename:String)",
+       "doc": "Complete pure-data CNC toolpath program, posted G-code, summary, and filename for one sheet."
+      }
+     ]
+    },
+    {
+     "name": "SheetCncSummary",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/PanelCnc.hx",
+     "doc": "Summary metrics and diagnostics for one generated CNC sheet program.",
+     "fields": [
+      {
+       "name": "sheetIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "panelCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "passCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "cutLengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rapidLengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "estimatedMinutes",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dialect",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheetIndex:Int, material:String, thicknessMm:Float, panelCount:Int, passCount:Int, cutLengthMm:Float, rapidLengthMm:Float, estimatedMinutes:Float, dialect:String, warnings:ReadonlyArray<String>)",
+       "doc": "Summary metrics and diagnostics for one generated CNC sheet program."
       }
      ]
     },

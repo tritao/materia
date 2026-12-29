@@ -64,30 +64,30 @@ if [[ -z "$wasm_tc" ]]; then
   exit 1
 fi
 
-# Compile core/cadkit/core/src/feature_graph_common.cpp and manifold_feature_graph.cpp
+# Compile cad/core/src/feature_graph_common.cpp and manifold_feature_graph.cpp
 # directly (zero OCCT headers, zero duplicated validator/shim).
 manifold_sources=(
   "$here/wasm/manifold_web_entry.cpp"
-  "$repo/core/cadkit/core/src/feature_graph_common.cpp"
-  "$repo/core/cadkit/core/src/manifold_feature_graph.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/boolean3.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/boolean_result.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/constructors.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/csg_tree.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/edge_op.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/execution_impl.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/face_op.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/impl.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/manifold.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/minkowski.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/polygon.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/properties.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/quickhull.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/sdf.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/smoothing.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/sort.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/subdivision.cpp"
-  "$repo/core/cadkit/vendor/manifold/src/tree2d.cpp"
+  "$repo/cad/core/src/feature_graph_common.cpp"
+  "$repo/cad/core/src/manifold_feature_graph.cpp"
+  "$repo/cad/vendor/manifold/src/boolean3.cpp"
+  "$repo/cad/vendor/manifold/src/boolean_result.cpp"
+  "$repo/cad/vendor/manifold/src/constructors.cpp"
+  "$repo/cad/vendor/manifold/src/csg_tree.cpp"
+  "$repo/cad/vendor/manifold/src/edge_op.cpp"
+  "$repo/cad/vendor/manifold/src/execution_impl.cpp"
+  "$repo/cad/vendor/manifold/src/face_op.cpp"
+  "$repo/cad/vendor/manifold/src/impl.cpp"
+  "$repo/cad/vendor/manifold/src/manifold.cpp"
+  "$repo/cad/vendor/manifold/src/minkowski.cpp"
+  "$repo/cad/vendor/manifold/src/polygon.cpp"
+  "$repo/cad/vendor/manifold/src/properties.cpp"
+  "$repo/cad/vendor/manifold/src/quickhull.cpp"
+  "$repo/cad/vendor/manifold/src/sdf.cpp"
+  "$repo/cad/vendor/manifold/src/smoothing.cpp"
+  "$repo/cad/vendor/manifold/src/sort.cpp"
+  "$repo/cad/vendor/manifold/src/subdivision.cpp"
+  "$repo/cad/vendor/manifold/src/tree2d.cpp"
 )
 
 common_flags=(
@@ -96,10 +96,10 @@ common_flags=(
   -DMANIFOLD_PAR=-1 -DMANIFOLD_NO_IOSTREAM -DMANIFOLD_NO_FILESYSTEM
   -DCADKIT_MANIFOLD_NO_C_API
   "-I$here/wasm/shim"
-  "-I$repo/core/cadkit/core/include"
-  "-I$repo/core/cadkit/core/src"
-  "-I$repo/core/cadkit/vendor/manifold/include"
-  "-I$repo/core/cadkit/vendor/manifold/src"
+  "-I$repo/cad/core/include"
+  "-I$repo/cad/core/src"
+  "-I$repo/cad/vendor/manifold/include"
+  "-I$repo/cad/vendor/manifold/src"
   -w
   -Wl,--strip-all -Wl,--gc-sections
 )

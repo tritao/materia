@@ -1,6 +1,6 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.motion.GuideSupport;
 import machinekit.motion.GuideSupport.GuideSupportWrench;
 import materia.assembly.AssemblyFrames;

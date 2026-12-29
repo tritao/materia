@@ -202,11 +202,11 @@ Opening a document project checks every link and runs no generator. Each design 
 
 ## Editing a part in HXON
 
-Use **Open** to choose a `.part.hxon` file. To try the [pivot lug](../core/cadkit/examples/lug.part.hxon)
+Use **Open** to choose a `.part.hxon` file. To try the [pivot lug](../cad/examples/lug.part.hxon)
 from the repository root with a built editor, run the following command.
 
 ```sh
-./app/run-built.sh --project="$PWD/core/cadkit/examples/lug.part.hxon"
+./app/run-built.sh --project="$PWD/cad/examples/lug.part.hxon"
 ```
 
 Double-click **60** in the viewport, type **75** and press **Enter** to regenerate
@@ -233,7 +233,7 @@ click it again to see all available dimensions. Selecting a constrained sketch
 also makes it the active sketch at the end of history.
 
 Drag the slider or use the arrows to preview the result of each step. For
-example, step 2 of the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxon)
+example, step 2 of the [two-sketch lug](../cad/examples/two-sketch-lug.part.hxon)
 shows the body before drilling. Earlier steps are read-only. Choose **End** to
 restore the declared output and resume editing. Moving the marker leaves the
 file and undo history unchanged. Finish any sketch draft to show the strip.
@@ -283,11 +283,11 @@ Use **Add section** to append an unused profile. Selecting an existing section
 swaps its position with the current one. Use **−** beside any section to
 remove it. At least two sections must remain. **Smooth** interpolates the
 sections and **Ruled** connects adjacent profiles with straight spans.
-Try the [three-section reducer](../core/cadkit/examples/transition.part.hxon).
+Try the [three-section reducer](../cad/examples/transition.part.hxon).
 
 ### Sweeping a section along a path
 
-Try the [bent tube](../core/cadkit/examples/bent-tube.part.hxon). Select the
+Try the [bent tube](../cad/examples/bent-tube.part.hxon). Select the
 **Centreline** step to see the guide over the tube. Change **Bend** or
 **Outlet** in the inspector. Roll back to step 2 to inspect just the path.
 At the end of the timeline, choose **Edit feature** on that step to open
@@ -307,11 +307,11 @@ the shared sketch editor.
    section for a sweep, loft or revolve.
 
 A closed guide profile also works, as in the
-[swept ring](../core/cadkit/examples/swept-ring.part.hxon). To follow one
+[swept ring](../cad/examples/swept-ring.part.hxon). To follow one
 straight or circular edge, select that edge on the current solid and
 choose **Sweep edge**. The sweep creates a separate solid.
 
-The [tube elbow](../core/cadkit/examples/tube-elbow.part.hxon) uses two sweeps
+The [tube elbow](../cad/examples/tube-elbow.part.hxon) uses two sweeps
 along the same quarter-circle edge. A Boolean cut removes the bore.
 Change **Bend radius** to move both profiles and the guide together.
 **Wall** changes the bore while keeping the outside diameter fixed.
@@ -336,7 +336,7 @@ the draft before saving or moving the history marker.
 ### Drilling a hole
 
 At **End**, click the intended centre on a flat face and choose **Hole**.
-Try the [stepped plate](../core/cadkit/examples/stepped-plate.part.hxon). You can
+Try the [stepped plate](../cad/examples/stepped-plate.part.hxon). You can
 drill the large flat surface below the boss or the bottom of the recess.
 New picks use the same named support as **Sketch on face**.
 
@@ -356,7 +356,7 @@ are read-only here. Invalid cuts keep the last valid preview visible.
 
 ### Revolving a profile and combining solids
 
-Open the [turning blank](../core/cadkit/examples/turning-blank.part.hxon) and
+Open the [turning blank](../cad/examples/turning-blank.part.hxon) and
 choose **End**. The square blank is the current output. The file also has a
 sleeve section in the XZ plane and a cylindrical tool.
 
@@ -403,7 +403,7 @@ into one result. To repeat a cut, pattern a separate tool solid and choose
 that pattern as the tool for **Boolean → Cut**. Selecting a finished part
 as the source repeats the entire part.
 
-Try the [bolt circle](../core/cadkit/examples/bolt-circle.part.hxon). Select step
+Try the [bolt circle](../cad/examples/bolt-circle.part.hxon). Select step
 3, choose **Edit feature**, change **Instances** from 6 to 8, then **Apply**.
 The preview shows the drills. Applying the change rebuilds the drilled flange.
 
@@ -423,7 +423,7 @@ offers **Draft** and **Shell**. Both use a persistent face name. Choose
   Enter a negative thickness to build inward and preserve the outer
   dimensions. A positive thickness builds outward.
 
-Try the [drafted tray](../core/cadkit/examples/drafted-tray.part.hxon). Select the
+Try the [drafted tray](../cad/examples/drafted-tray.part.hxon). Select the
 taper in the timeline and choose **Edit feature**. Change the angle from
 8° to 12° and apply. The opening follows the top face. To move it, select
 the shell and choose **Replace face**. Both tools currently take one planar
@@ -459,7 +459,7 @@ HXON for selections that should follow a rule as the part changes.
 
 ### Drawing on a constrained sketch
 
-Open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxon).
+Open the [two-sketch lug](../cad/examples/two-sketch-lug.part.hxon).
 Choose **Outline** or **Drill pattern** under **Active sketch** in the hierarchy.
 Choose **Edit sketch** to open the common sketch toolbar. The selected sketch
 stays active until you apply or cancel. With **Select** active, double-click a
@@ -604,7 +604,7 @@ the copy before applying.
 
 ### Sketching on a solid face
 
-Open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxon), click the
+Open the [two-sketch lug](../cad/examples/two-sketch-lug.part.hxon), click the
 flat top of the solid and choose **Sketch on face** in the hierarchy. The new
 sketch starts empty. Draw a closed profile, then choose **Apply**. The sketch
 appears under **Active sketch**. **Cancel** discards the entire draft, and
@@ -659,7 +659,7 @@ query only. Combining it with `face_name` is an error.
 
 ### Adding a pad or cutting a pocket
 
-Open the [face sketch lug](../core/cadkit/examples/face-sketch-lug.part.hxon) and
+Open the [face sketch lug](../cad/examples/face-sketch-lug.part.hxon) and
 select **Boss profile** in the hierarchy. Set **Depth** (for example, `5 mm`
 or `0.5 cm`). **Pad** adds material outwards from the supporting face.
 **Pocket** removes material inwards. Click **Undo** to try the other operation.
@@ -672,7 +672,7 @@ and a pocket must remove material without removing the entire body.
 
 ### Following an edge from an earlier feature
 
-To create a reference, open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxon).
+To create a reference, open the [two-sketch lug](../cad/examples/two-sketch-lug.part.hxon).
 Choose **Drill pattern**, **Edit sketch**, then **Project edge**. Hover over the
 top left edge of the body and click the highlighted line. The selected edge
 appears as construction geometry on the sketch plane. You can now dimension
@@ -694,7 +694,7 @@ sketch. It supports lines and circular edges that project to lines, arcs or
 circles. If the editor cannot identify the edge uniquely, it leaves the draft
 unchanged. Orbit the model to separate overlapping edges.
 
-Open the [projected-edge lug](../core/cadkit/examples/projected-edge-lug.part.hxon).
+Open the [projected-edge lug](../cad/examples/projected-edge-lug.part.hxon).
 Change **Reach** from 60 to 70 mm in the inspector. The mounting hole follows
 the left edge and stays 14 mm from it. Choose **Drill pattern** under **Active
 sketch** to see the construction line. Edit **Inset** to change the offset.
@@ -1014,7 +1014,7 @@ geometry/physics calculations. `ProjectSourceLoader` selects an explicit prebuil
 outside materialization. The document installs a completed result after loading succeeds.
 A saved project can reference a prebuilt artifact without executing source code.
 
-Assembly loading publishes a `cadkit.modeling.CompiledAssembly`: immutable topology,
+Assembly loading publishes a `materia.cad.modeling.CompiledAssembly`: immutable topology,
 lookup tables and compiled kinematics. The artifact loader transfers its freshly
 decoded definition into that model; scene installation and configuration edits reuse
 it through `AssemblyState.fromModel`. Each state owns its joint values, root poses

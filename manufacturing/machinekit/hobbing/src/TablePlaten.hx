@@ -49,8 +49,8 @@ class TablePlaten extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final disk = ComponentEnvelopes.recordAnnular(b, values());
     if (parameterNumber("stemHeight") == 0) return disk;
     final outer = parameterNumber("stemDiameter");

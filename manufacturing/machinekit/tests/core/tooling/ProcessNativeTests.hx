@@ -1,5 +1,5 @@
-import cadkit.modeling.Part;
 import machinekit.tooling.ToolingBlock;
+import materia.cad.modeling.Part;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.process.FillAnalysis;
 import materia.tooling.process.OrthogonalSections;
@@ -154,9 +154,9 @@ class ProcessNativeTests {
     }
     check(Math.abs(source.shape.area() - area) < 1e-7, "exposed rectangles agree with independent BREP surface area");
     for (extra in [-1e-6, 0.01]) {
-      final ball = Part(cadkit.Shape.sphere(report.lowerDiameterMm / 2 + extra));
+      final ball = Part(materia.cad.Shape.sphere(report.lowerDiameterMm / 2 + extra));
       owned.push(ball);
-      final placed = ball.translated(cadkit.modeling.Vector(report.witness.x, report.witness.y, report.witness.z));
+      final placed = ball.translated(materia.cad.modeling.Vector(report.witness.x, report.witness.y, report.witness.z));
       owned.push(placed);
       final outside = placed.subtract(source);
       owned.push(outside);

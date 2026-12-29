@@ -1,9 +1,9 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Sheet;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.Sheet;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 

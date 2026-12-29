@@ -1,5 +1,5 @@
 rootPackage = "machinekit.control"
-dependencies = ["cadkit", "machinekit-component", "machinekit-power", "projectkit"]
+dependencies = ["machinekit-component", "machinekit-power", "materia-cad", "projectkit"]
 
 [package]
 name = "machinekit-control"

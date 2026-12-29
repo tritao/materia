@@ -1,7 +1,7 @@
 import TendingReach.TendingReachPose;
 import cadbridge.CellCollisionSnapshot;
 import cadbridge.CellCollisionSnapshot.CellHullObservation;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;

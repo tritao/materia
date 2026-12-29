@@ -1,10 +1,10 @@
 package machinekit.hobbing;
 
-import cadkit.modeling.Curve;
-import cadkit.modeling.GeometryNamingMode;
-import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.GeometryNamingMode;
+import materia.cad.modeling.GeometryNamingMode.GeometryNamingPolicy;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames as F;
@@ -145,7 +145,7 @@ class HobSolid {
           d.lead * g / d.gashes,
           [Math.cos(phase), -Math.sin(phase), 0.0, Math.sin(phase), Math.cos(phase), 0.0, 0, 0, 1]));
         defer moved.close();
-        final clipped = moved.combineKept(blankPart, cadkit.modeling.Mode.Intersect);
+        final clipped = moved.combineKept(blankPart, materia.cad.modeling.Mode.Intersect);
         parts.push(clipped);
         trace("gash " + g + " clipped");
       }

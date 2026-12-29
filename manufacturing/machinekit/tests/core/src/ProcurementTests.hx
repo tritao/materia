@@ -470,7 +470,7 @@ class ProcurementTests {
         throw 'A reference pneumatic component must declare selection requirements: ${item.partNumber}';
       }
     }
-    final hoseRoute = [cadkit.modeling.Vector(0, 0, 0), cadkit.modeling.Vector(0, 0, 100)];
+    final hoseRoute = [materia.cad.modeling.Vector(0, 0, 0), materia.cad.modeling.Vector(0, 0, 100)];
     final stockHose = machinekit.pneumatic.RoutedHose.stock("10.07.09.00001", hoseRoute).bom;
     if (stockHose.procurement == null || ProcurementCodec.document(stockHose.procurement).manufacturer != "Schmalz"
       || stockHose.maturity != "Catalog") {

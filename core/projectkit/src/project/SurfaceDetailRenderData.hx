@@ -1,6 +1,6 @@
 package materia.project;
 
-/** The kinds of cosmetic surface detail a face can carry (see `cadkit.threads.SurfaceDetail`). */
+/** The kinds of cosmetic surface detail a face can carry (see `materia.cad.threads.SurfaceDetail`). */
 class SurfaceDetailKinds {
   public static inline final KNURL:Int = 1;
   public static inline final GRADUATION:Int = 2;

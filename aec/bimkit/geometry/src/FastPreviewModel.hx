@@ -16,12 +16,12 @@ import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.core.WallHead;
 import bimkit.geometry.FastPreviewGraph.MeshExecOutput;
-import cadkit.Mesh;
-import cadkit.modeling.Vector;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
-import cadkit.parametric.CompiledBlueprintCache;
-import cadkit.parametric.Document;
+import materia.cad.Mesh;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintCompiler.FastPreviewMesh;
+import materia.cad.parametric.CompiledBlueprintCache;
+import materia.cad.parametric.Document;
 import componentkit.Blueprint;
 import componentkit.BlueprintHash;
 import std.collections.ReadonlyArray;
@@ -872,7 +872,7 @@ class FastPreviewModel {
   // Scoped single-element OCCT fallbacks: allocate a temporary Document, tessellate, and close immediately.
 
   static function occtElementFallback(buildElem:(Document,
-    cadkit.parametric.Element) -> cadkit.parametric.Element):Result<MeshExecOutput, String> {
+    materia.cad.parametric.Element) -> materia.cad.parametric.Element):Result<MeshExecOutput, String> {
     final cad = Document(null, false);
     defer cad.close();
     try {
@@ -921,7 +921,7 @@ class FastPreviewModel {
     };
     defer shape.close();
     try {
-      final loc = cadkit.modeling.Plane(Vector(ox, oy, oz), xDir, Vector.Z()).location();
+      final loc = materia.cad.modeling.Plane(Vector(ox, oy, oz), xDir, Vector.Z()).location();
       final placed = loc.apply(shape);
       defer placed.close();
       final mesh = placed.tessellate(0.5, 0.75);

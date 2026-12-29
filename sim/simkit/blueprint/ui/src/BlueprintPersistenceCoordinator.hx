@@ -1,8 +1,8 @@
 package simkit.blueprint.ui;
 
-import cadkit.parametric.AssetStore;
-import cadkit.parametric.DocumentHxon;
-import cadkit.ui.HxonDocumentSession;
+import materia.cad.parametric.AssetStore;
+import materia.cad.parametric.DocumentHxon;
+import materia.cad.ui.HxonDocumentSession;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;

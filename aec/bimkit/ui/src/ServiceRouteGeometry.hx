@@ -7,7 +7,7 @@ import archkit.BuildingSceneStyle;
 import archkit.ServiceLayout.ServicePoint;
 import archkit.ServiceLayout.ServiceRoutes;
 import archkit.ServiceLayout.ServiceSegment;
-import cadkit.scene.CadSceneGeometry;
+import materia.cad.scene.CadSceneGeometry;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 import std.bytes.Bytes;

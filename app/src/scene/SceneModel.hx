@@ -2,8 +2,8 @@ package app.scene;
 
 import app.persistence.SceneCodec;
 import app.scene.EditorScene.EditorSceneObject;
-import cadkit.ui.CadRenderContributor;
 import haxeon.ui.editing.EditHistory.EditOperation;
+import materia.cad.ui.CadRenderContributor;
 import projectkit.scene.SceneObjectData;
 
 typedef SceneRecordChange = {

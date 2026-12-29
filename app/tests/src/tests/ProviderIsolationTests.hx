@@ -1,8 +1,5 @@
 package tests;
 
-import cadkit.parametric.Document as CadDocument;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.InstanceElement;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentType;
@@ -11,6 +8,9 @@ import machinekit.component.MachineKitComponents;
 import machinekit.document.MachineAssemblyDocuments;
 import machinekit.document.MachineKitRecipes;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.parametric.Document as CadDocument;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.InstanceElement;
 import supplier.Shim;
 
 private typedef Provider = {type:ComponentType, registry:ComponentRegistry, depth:Float, connector:String};
@@ -90,7 +90,8 @@ class ProviderIsolationTests {
     check(refused, "Empty host selection silently resolved a recipe");
     final hosted = MachineKitRecipes.decode(text);
     hosted.close();
-    check(!cadkit.parametric.DefinitionEvaluatorRegistry.isRegistered(ID), "Project placeholder escaped its document");
+    check(!materia.cad.parametric.DefinitionEvaluatorRegistry.isRegistered(ID),
+      "Project placeholder escaped its document");
     final binary = DocumentCodec.decodeBytes(DocumentCodec.encodeBytes(a), false, true,
       doc -> MachineKitRecipes.bind(doc, first.type));
     defer binary.close();

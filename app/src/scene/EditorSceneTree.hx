@@ -2,8 +2,8 @@ package app.scene;
 
 import app.core.editor.SceneHierarchyProvider;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;
-import cadkit.ui.AssemblyHierarchy;
-import cadkit.ui.LegacyAssemblyVisibility;
+import materia.cad.ui.AssemblyHierarchy;
+import materia.cad.ui.LegacyAssemblyVisibility;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.collections.TreeView;

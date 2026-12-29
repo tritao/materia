@@ -190,7 +190,7 @@ private class OverheadArmSceneFixture extends Gantry {
       // gantry travel. Each station holds its external axes during handling.
       final definition = generated.assemblyDefinition;
       if (definition == null) throw "Overhead arm lacks its mechanical definition";
-      final state = cadkit.modeling.AssemblyState(definition);
+      final state = materia.cad.modeling.AssemblyState(definition);
       final pick = state.worldConnector("padPick", "top");
       final workY = pick.y / 1000;
       final inverse = EaikKinematics(solver.manipulator);

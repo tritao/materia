@@ -1,6 +1,5 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Footprint;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentPort;
 import machinekit.component.ComponentRecipeSupport as R;
@@ -9,6 +8,7 @@ import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Footprint;
 import std.thread.Once;
 
 /**
@@ -110,7 +110,8 @@ class RotarySwitch extends HmiPart {
       "Body"), [contactsPort()]),
       DeviceBodySpec("knob", "rotary switch knob", materialSpec(), b -> {
         final r = n("knobDiameter") / 2, k = n("knobHeight");
-        final knob = b.label(cadkit.parametric.recording.Outline(0.0, 0.0).to("base", r - 1.0, 0.0).to("base-chamfer",
+        final knob = b.label(materia.cad.parametric.recording.Outline(0.0, 0.0).to("base", r - 1.0,
+          0.0).to("base-chamfer",
           r, 1.0).to("side", r, k - 2.0)
           .to("top-chamfer", r - 2.0, k).to("top", 0.0, k).close("axis").turned(b), "Knob blank");
         // The pointer's groove, filled flush by the white pointer body.
@@ -120,7 +121,7 @@ class RotarySwitch extends HmiPart {
   }
 
   /** The white pointer's shape: a line along the knob's top from near the centre toward its rim, 0.5 mm deep, at the knob's rest angle (up). */
-  function pointerGroove(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
+  function pointerGroove(b:materia.cad.parametric.recording.DocumentBuilder):materia.cad.parametric.Feature {
     final r = n("knobDiameter") / 2;
     final k = n("knobHeight");
     final from = 4.0;

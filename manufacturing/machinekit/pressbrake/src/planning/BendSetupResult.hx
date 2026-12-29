@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.process.BendProcessResult;
+import materia.cad.sheetmetal.process.BendProcessResult;
 import std.collections.ReadonlyArray;
 
 /** Construction payload for a rebuilt single-bend setup result. */

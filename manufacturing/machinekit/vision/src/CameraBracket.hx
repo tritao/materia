@@ -31,8 +31,8 @@ class CameraBracket extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final halfW = widthMm / 2;
     final bar = b.label(b.boxBetween(-halfW, halfW, -halfW, reachMm + halfW, standOffMm, standOffMm + thicknessMm),
       "Bar");

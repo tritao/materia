@@ -1,6 +1,5 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -11,6 +10,7 @@ import machinekit.motion.MotorDrive;
 import machinekit.motion.ServoMotor;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Joint module of a serial arm: a cylindrical housing along local +Z with a fixed `stator` face at
@@ -118,11 +118,11 @@ class ArmJoint extends MachineComponent implements MotorDrive {
    * The stator flange, the housing, and the output disc turning on its bearing above a narrow running gap.
    * Envelope detail is the housing's cylinder, which also sets the mass.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (detail == Envelope || length < 20) return b.label(b.cylinderZ(diameter / 2, 0, length), "Housing");
     final r = diameter / 2;
-    final section = cadkit.parametric.recording.Outline(0, 0).line(r, 0).to("stator", r, 6).line(0.94 * r,
+    final section = materia.cad.parametric.recording.Outline(0, 0).line(r, 0).to("stator", r, 6).line(0.94 * r,
       7).to("housing", 0.94 * r, length - 8)
       .line(0.6 * r, length - 8).line(0.6 * r, length - 7).line(0.85 * r, length - 7).to("output", 0.85 * r,
       length).line(0, length).close();

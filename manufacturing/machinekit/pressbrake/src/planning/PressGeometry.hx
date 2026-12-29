@@ -1,10 +1,5 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.MachineComponent;
@@ -15,6 +10,11 @@ import machinekit.pressbrake.ToolStation;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import materialkit.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 

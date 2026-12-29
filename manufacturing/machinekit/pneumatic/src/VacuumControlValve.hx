@@ -1,6 +1,5 @@
 package machinekit.pneumatic;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -9,6 +8,7 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Generic normally closed valve in a vacuum line, commanded by a signal. */
@@ -49,8 +49,8 @@ class VacuumControlValve extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** A valve body with its solenoid coil (`PneumaticBodies.valve`). The envelope box is also the mass model. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 18, 16,
       26) : machinekit.pneumatic.PneumaticBodies.valve(b,
       {

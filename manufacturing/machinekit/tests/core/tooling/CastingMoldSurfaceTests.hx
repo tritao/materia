@@ -1,6 +1,6 @@
-import cadkit.modeling.Model;
 import machinekit.tooling.CastingMoldCad;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Model;
 import materia.casting.CastingRegion;
 import materia.tooling.casting.MoldRegions;
 import materia.tooling.panel.PanelContours;
@@ -70,7 +70,7 @@ import materia.tooling.panel.PanelContours;
       validation: base.validation,
       fabrication: base.fabrication
     };
-    final scope = cadkit.modeling.Scope();
+    final scope = materia.cad.modeling.Scope();
     {
       defer scope.close();
       final raw = scope.own(CastingMoldCad.unrefinedReconstruction(plan));

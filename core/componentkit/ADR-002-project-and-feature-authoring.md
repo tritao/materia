@@ -1,6 +1,6 @@
 # ADR 002 · Project manifests and CAD feature authoring
 
-**Status** — Proposed. The [manifest reader](../projectkit/authoring/README.md) validates data only. [DocumentHxon](../cadkit/haxe/src/cadkit/parametric/DocumentHxon.hx) projects the shared part schema into CadKit. [Desktop navigation](../../app/README.md#browsing-a-design-project) opens linked designs in tabs. Cross-document references and multi-file publication remain open. [ADR 001](ADR-001-component-authoring.md) governs component configuration.
+**Status** — Proposed. The [manifest reader](../projectkit/authoring/README.md) validates data only. [DocumentHxon](../../cad/src/parametric/DocumentHxon.hx) projects the shared part schema into CadKit. [Desktop navigation](../../app/README.md#browsing-a-design-project) opens linked designs in tabs. Cross-document references and multi-file publication remain open. [ADR 001](ADR-001-component-authoring.md) governs component configuration.
 
 ## Ownership
 
@@ -10,7 +10,7 @@ One authored value has one authority. The extension identifies the syntax. The r
 | --- | --- | --- |
 | Project manifest | Document membership, relative locations, variants and generator entrypoints | [ProjectVariants](../../app/src/ProjectVariants.hx), [MateriaProjectRunner](../../app/src/MateriaProjectRunner.hx) |
 | Building or mechanical HXON | Domain configuration, component types, occurrences and authored relationships | [ComponentContract](src/ComponentContract.hx), [RecipeDocument](../../manufacturing/machinekit/authoring/src/RecipeDocument.hx) |
-| Part HXON, where adopted | Feature IDs, order, parameters, formulas, suppression and authored selections | [Feature](../cadkit/haxe/src/cadkit/parametric/Feature.hx), [DocumentCodec](../cadkit/haxe/src/cadkit/parametric/DocumentCodec.hx) |
+| Part HXON, where adopted | Feature IDs, order, parameters, formulas, suppression and authored selections | [Feature](../../cad/src/parametric/Feature.hx), [DocumentCodec](../../cad/src/parametric/DocumentCodec.hx) |
 | Haxeon generator | Procedural algorithms and generated feature construction | [MachineKitRecipes](../../manufacturing/machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) |
 | Editor project | Accepted snapshots, undo, redo, previews and publication | [ProjectEditCoordinator](../../app/src/ProjectEditCoordinator.hx) |
 
@@ -28,13 +28,13 @@ Before launching a generator, show the selected entrypoint and module. Check the
 
 Give each project document a stable ID independent of its path. Resolve a target using document ID, target kind and local authored ID. Include the occurrence path for assembly-specific selections. A rename or file move changes display or location only. A copy receives a new document ID and rewrites internal links in one transaction. Reject duplicate IDs, missing targets, kind mismatches and dependency cycles with the referring source location.
 
-[PersistentReference](../cadkit/haxe/src/cadkit/parametric/PersistentReference.hx) already qualifies targets by document and kind. It requires positive numeric feature IDs. Maintain a mapping from authored HXON IDs to CadKit feature IDs for each projection. Never cast HXON IDs to numbers or persist traversal positions. [AssemblyFeatureReference](../projectkit/src/materia/assembly/AssemblyFeatureReference.hx) already pairs a member with a feature. Preserve that distinction when selecting a particular instance of a shared part.
+[PersistentReference](../../cad/src/parametric/PersistentReference.hx) already qualifies targets by document and kind. It requires positive numeric feature IDs. Maintain a mapping from authored HXON IDs to CadKit feature IDs for each projection. Never cast HXON IDs to numbers or persist traversal positions. [AssemblyFeatureReference](../projectkit/src/materia/assembly/AssemblyFeatureReference.hx) already pairs a member with a feature. Preserve that distinction when selecting a particular instance of a shared part.
 
-Prefer named interfaces such as connectors, datums and feature outputs. For subshapes reuse [TopologyReference](../cadkit/haxe/src/cadkit/parametric/TopologyReference.hx) and [TopologyResolver](../cadkit/haxe/src/cadkit/parametric/TopologyResolver.hx). Preserve the author’s selection intent separately from the last successful resolution. A lost or ambiguous edge blocks publication and presents repair candidates. Never silently pick the first candidate.
+Prefer named interfaces such as connectors, datums and feature outputs. For subshapes reuse [TopologyReference](../../cad/src/parametric/TopologyReference.hx) and [TopologyResolver](../../cad/src/parametric/TopologyResolver.hx). Preserve the author’s selection intent separately from the last successful resolution. A lost or ambiguous edge blocks publication and presents repair candidates. Never silently pick the first candidate.
 
 ## CAD pilot and acceptance tests
 
-1. Extend the [part schema](../cadkit/schemas/parametric.schema.hxon) and its generated binding for new features. Keep the sketch solver independent of document syntax. Reuse CadKit constructors and the feature dependencies supported by [FeatureCodec](../cadkit/haxe/src/cadkit/parametric/FeatureCodec.hx).
+1. Extend the [part schema](../../cad/schemas/parametric.schema.hxon) and its generated binding for new features. Keep the sketch solver independent of document syntax. Reuse CadKit constructors and the feature dependencies supported by [FeatureCodec](../../cad/src/parametric/FeatureCodec.hx).
 2. Bind HXON expressions once. Feed resolved dimensions and ordered dependencies into CadKit. Its regeneration graph handles geometry. Inspectors write through source transactions.
 3. Change a dimension through source and through the inspector. Compare bounds, volume, dependency order and hole placement. Reopen with an empty cache and repeat after renaming the part and moving its file.
 4. Force a missing target, an ambiguous selection and a failed operation. Keep the prior source, geometry, BOM and undo cursor. A successful multi-document edit publishes once after all affected documents validate and regenerate.

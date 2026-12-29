@@ -1,6 +1,5 @@
 package machinekit.fluid;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -9,6 +8,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** One required inlet and N bridged outlets of the same fluid service. */
@@ -74,8 +74,8 @@ class FluidManifold extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The distribution bar with its outlets drilled. Envelope detail is the bar, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final width = kind == Hydraulic ? 24 : 20;
     final depth = kind == Hydraulic ? 24 : 10;
     final length = kind == Hydraulic ? 16 + 12 * outlets : 12 + 8 * outlets;

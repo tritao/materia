@@ -1,6 +1,5 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.component.BoltedFace;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
@@ -10,6 +9,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import materia.casting.CastingSolid;
 import materia.casting.InsertOrigin;
 import materia.casting.InsertSpec.InsertBody;
@@ -58,7 +58,7 @@ class CastInsert extends MachineComponent {
       final body = InsertBodyCodec.decode(v.token("body"));
       final holes = InsertHoles.records(v.token("holes"));
       final origin = materia.casting.InsertOrigin.InsertOriginCodec
-        .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("origin")), body,
+        .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("origin")), body,
         holes);
       return switch origin {
         case Fabricated(_): Make("machined steel");
@@ -95,9 +95,9 @@ class CastInsert extends MachineComponent {
       materia.project.CanonicalJson
       .write(materia.casting.InterfaceRequirement.InterfaceRequirements
       .records(materia.casting.InterfaceRequirement.InterfaceRequirements
-      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))))));
+      .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))))));
     final origin = materia.casting.InsertOrigin.InsertOriginCodec
-      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("origin")),
+      .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("origin")),
       body,
       holes);
     if (origin is Fabricated(manufacturing)) {
@@ -108,19 +108,19 @@ class CastInsert extends MachineComponent {
       materia.casting.InsertManufacturing.InsertManufacturingCodec.references(manufacturing,
         holes,
         materia.casting.InterfaceRequirement.InterfaceRequirements
-        .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
+        .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
     }
     v.setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));
     final anchorage =
       materia.casting.InsertAnchorage.InsertAnchorageCodec
-      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("anchorage")));
+      .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("anchorage")));
     materia.casting.InsertAnchorage.InsertAnchorageCodec.references(anchorage,
       body,
       holes,
       origin,
       materia.casting.InterfaceRequirement.InterfaceRequirements
-      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
+      .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
     v.setToken("anchorage",
       materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(anchorage)));
     if (v.number("positionTolerance") <= 0) throw "Insert tolerance must be positive";
@@ -151,7 +151,7 @@ class CastInsert extends MachineComponent {
     };
     final interfaces =
       materia.casting.InterfaceRequirement.InterfaceRequirements
-      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces")));
+      .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("interfaces")));
     final finished = switch materia.casting.InsertFinishing.assess(body, interfaces) {
       case Resolved(steel):
         steel;
@@ -175,7 +175,7 @@ class CastInsert extends MachineComponent {
       holeInterfaces.datums,
       holeInterfaces.material,
       materia.casting.InterfaceRequirement.InterfaceRequirements
-      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
+      .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
     addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", basis).setToken("errorsBasis", "Assumed").setToken("source", source)));
     if (buildStage() == materia.casting.InsertStages.InsertStage.Service) {
@@ -229,7 +229,7 @@ class CastInsert extends MachineComponent {
     final result = values.copy();
     final holes = InsertHoles.records(encodedHoles);
     final origin = materia.casting.InsertOrigin.InsertOriginCodec
-      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(result.token("origin")),
+      .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(result.token("origin")),
       InsertBodyCodec.decode(result.token("body")),
       holes);
     final updatedOrigin = switch origin {
@@ -270,10 +270,10 @@ class CastInsert extends MachineComponent {
     return {
       body: body,
       anchorage: materia.casting.InsertAnchorage.InsertAnchorageCodec
-        .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(parameterToken("anchorage"))),
+        .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(parameterToken("anchorage"))),
       holes: holes,
       origin: materia.casting.InsertOrigin.InsertOriginCodec
-        .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(parameterToken("origin")),
+        .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(parameterToken("origin")),
         body,
         holes),
       interfaces: sourceDesign.precisionRequirements()

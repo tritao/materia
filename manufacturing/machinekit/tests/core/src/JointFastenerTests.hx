@@ -1,6 +1,6 @@
 import CadKit;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.JointFasteners;
 import machinekit.assembly.JointFasteners.FastenerDerivation;
@@ -256,7 +256,7 @@ class JointFastenerTests {
     final hostCuts = result.machining.get("host");
     final coverCuts = result.machining.get("cover");
     if (hostCuts == null || coverCuts == null) throw "missing dowel cuts";
-    check(hostCuts.length == 2 && cadkit.parametric.HoleSpec.HoleKinds.isDowel(hostCuts[0].kind)
+    check(hostCuts.length == 2 && materia.cad.parametric.HoleSpec.HoleKinds.isDowel(hostCuts[0].kind)
       && hostCuts[0].fit == "H7" && hostCuts[0].through != true, "the host is reamed blind: " + hostCuts);
     check(coverCuts.length == 2 && coverCuts[0].through == true, "the cover is reamed through");
     // Holes the parts draw are not cut again.
@@ -437,7 +437,7 @@ class JointFastenerTests {
       final seen:Map<String, Bool> = [];
       var found = 0;
       for (name in names) {
-        check(cadkit.ElementNames.isStrong(name) && !seen.exists(name),
+        check(materia.cad.ElementNames.isStrong(name) && !seen.exists(name),
           'a derived hole face is named strongly and uniquely: $name');
         seen.set(name, true);
         if (name.contains(JointFasteners.cutName(joint.id, 1, pair.role) + ":")

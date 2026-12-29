@@ -1,9 +1,9 @@
 package machinekit.document;
 
-import cadkit.modeling.AssemblyModel;
-import cadkit.parametric.DefinitionEvaluatorRegistry;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.PlacementFrames;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.parametric.DefinitionEvaluatorRegistry;
+import materia.cad.parametric.InstanceElement;
+import materia.cad.parametric.PlacementFrames;
 
 /** Adds a document instance and its named connector outputs to a kinematics assembly. */
 class MachineKitDocumentAssembly {

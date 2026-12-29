@@ -74,15 +74,15 @@ class RotaryEncoderRing extends MachineComponent implements machinekit.motion.En
   public function quantum():Float return 2 * Math.PI / parameterCount("countsPerRevolution");
   override public function hasGeometry():Bool return true;
   /** Hub and graduated scale band (`RingParts.encoder`). Envelope detail is the annulus, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final outside = parameterNumber("outside");
     final bore = parameterNumber("bore");
     final height = parameterNumber("height");
     return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.encoder(b, outside, bore,
       height);
   }
-  override public function massGeometry():Null<cadkit.modeling.Part>
+  override public function massGeometry():Null<materia.cad.modeling.Part>
     return machinekit.component.PartRecordings.evaluate(b -> RingParts.annulus(b, parameterNumber("outside"),
       parameterNumber("bore"), parameterNumber("height")));
 }

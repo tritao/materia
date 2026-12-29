@@ -1,5 +1,5 @@
-import cadkit.ElementNames;
-import cadkit.modeling.Part;
+import materia.cad.ElementNames;
+import materia.cad.modeling.Part;
 import machinekit.component.CollisionHullFacet;
 import machinekit.pressbrake.PunchKind;
 import machinekit.pressbrake.PunchProfile;

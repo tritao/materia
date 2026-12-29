@@ -25,7 +25,7 @@ class SpindlePackageExport {
     final plane = CastingSectionContours.normalFrame({x: 0, y: 1, z: 0}, "spindle-axial");
     final made:Array<Any> = [];
     final bought:Array<Any> = [];
-    final posed:Array<cadkit.Shape> = [];
+    final posed:Array<materia.cad.Shape> = [];
     final members:Array<Any> = [];
     {
       defer cache.close();
@@ -69,7 +69,7 @@ class SpindlePackageExport {
           }]
         });
       }
-      cadkit.Shape.compound(posed).exportStep(dir + "/spindle-assembly.step");
+      materia.cad.Shape.compound(posed).exportStep(dir + "/spindle-assembly.step");
       for (line in spindle.billOfMaterials().lines()) {
         bought.push({
           partNumber: line.partNumber,
@@ -118,7 +118,7 @@ class SpindlePackageExport {
       bom: bought
     };
     FileAccess.writeText(dir + "/spindle-package.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  "));
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(data), "  "));
     println('wrote $dir: ${made.length} made parts, ${bought.length} BOM lines');
   }
 }

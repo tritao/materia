@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Steel U stand carries the stationary motor above the upper bearing plate.
@@ -52,8 +52,8 @@ class MillZMotorStand extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final w = parameterNumber("width");
     final d = parameterNumber("depth");
     final h = parameterNumber("height");
@@ -61,9 +61,9 @@ class MillZMotorStand extends MachineComponent {
     final leg = parameterNumber("leg");
     final anchored = values().boolean("anchored");
     final up = Vector.Z();
-    function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
+    function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):materia.cad.parametric.Feature
       return b.cylinderAlong(Vector(x, y, 0), up, r, z0, z1);
-    final pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, h - t, h),
+    final pieces:Array<materia.cad.parametric.Feature> = [b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, h - t, h),
       "Plate")];
     for (k => side in [-1, 1]) {
       final x = side * (w - leg) / 2;

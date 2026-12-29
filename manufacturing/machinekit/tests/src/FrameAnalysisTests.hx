@@ -1,9 +1,9 @@
-import cadkit.modeling.Vector;
 import machinekit.structural.Angle;
 import machinekit.structural.FrameAnalysis;
 import machinekit.structural.FrameAssembly;
 import machinekit.structural.RectTube;
 import machinekit.structural.Sections;
+import materia.cad.modeling.Vector;
 
 /** `Sections` and `FrameAnalysis` against closed forms: the model is trusted only once it matches them. */
 class FrameAnalysisTests {

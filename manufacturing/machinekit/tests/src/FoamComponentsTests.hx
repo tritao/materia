@@ -1,5 +1,5 @@
 import CadKit;
-import cadkit.ElementNames;
+import materia.cad.ElementNames;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.AxisBuilder.AxisSpec;
 import machinekit.assembly.AxisBuilder.AxisSwitchRole;

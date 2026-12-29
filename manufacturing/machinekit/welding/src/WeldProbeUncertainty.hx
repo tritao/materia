@@ -1,8 +1,8 @@
 package machinekit.welding;
 
-import cadkit.modeling.Vector;
 import machinekit.welding.WeldProbeGeometry.WeldProbeFace;
 import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;
+import materia.cad.modeling.Vector;
 
 /** Search-ray intersection bounds in the CAD model's length unit, for the current probe placement. */
 interface WeldProbeUncertainty {

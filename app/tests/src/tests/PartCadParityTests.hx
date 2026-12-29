@@ -11,21 +11,21 @@ import app.session.EditorSessionManager;
 import app.viewport.ViewportClipPlane;
 import app.viewport.ViewportClipPlane.SectionClipState;
 import app.viewport.ViewportOrientationCube;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchConstraint;
-import cadkit.sketch.SketchEntity;
-import cadkit.sketch.SketchPoint;
-import cadkit.ui.CadFeatureEditing;
-import cadkit.ui.FastPreviewController;
-import cadkit.ui.FastPreviewController.LatestWinsAsyncWorker;
-import cadkit.ui.HxonPartProject;
-import cadkit.ui.MechanicalDrawingSession;
-import cadkit.ui.MechanicalDrawingSession.DrawingTool;
-import cadkit.ui.PartContextPopover;
-import cadkit.ui.PartHandles;
-import cadkit.ui.SketchAnnotationPainter;
-import cadkit.ui.ViewportSketchOverlay;
+import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sketch.ConstrainedSketch;
+import materia.cad.sketch.SketchConstraint;
+import materia.cad.sketch.SketchEntity;
+import materia.cad.sketch.SketchPoint;
+import materia.cad.ui.CadFeatureEditing;
+import materia.cad.ui.FastPreviewController;
+import materia.cad.ui.FastPreviewController.LatestWinsAsyncWorker;
+import materia.cad.ui.HxonPartProject;
+import materia.cad.ui.MechanicalDrawingSession;
+import materia.cad.ui.MechanicalDrawingSession.DrawingTool;
+import materia.cad.ui.PartContextPopover;
+import materia.cad.ui.PartHandles;
+import materia.cad.ui.SketchAnnotationPainter;
+import materia.cad.ui.ViewportSketchOverlay;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.Command;
@@ -53,7 +53,7 @@ import app.scene.GeneratedMeshes;
  *   3. Datum planes & axes in `.part.hxon` (`addDatumPlane`, `addFaceDatumPlane`, `beginDatumPlaneSketch`)
  *   4. Interactive 3D ViewCube (`ViewportOrientationCube`) hit-testing, hover state, and orientation targets
  */
-@:access(cadkit.ui.PartHandles) @:access(app.scene.EditorScene)
+@:access(materia.cad.ui.PartHandles) @:access(app.scene.EditorScene)
 class PartCadParityTests {
   static function editorScene(part:HxonPartProject):app.scene.EditorScene
     return part.scene as? app.scene.EditorScene ?? throw Exception("Expected EditorScene");
@@ -317,7 +317,7 @@ class PartCadParityTests {
     // 1. All unlocked CadKit tools and G1/G2 continuity constraints are available in .part.hxon sketches.
     for (tool in ["slot", "polygon", "point", "ellipse", "spline", "conic", "blend", "project-edge", "project-face"])
       check(scene.sketchSupportsTool(tool), '.part.hxon sketch enables tool "$tool"');
-    for (kind in cadkit.sketch.edit.SketchConstrainer.kinds())
+    for (kind in materia.cad.sketch.edit.SketchConstrainer.kinds())
       check(scene.sketchSupportsCommand("constrain", kind), '.part.hxon sketch enables constraint "$kind"');
     check(!scene.sketchSupportsCommand("constrain", "unknown"), ".part.hxon sketch rejects unknown constraint");
 
@@ -339,7 +339,7 @@ class PartCadParityTests {
       case other: throw 'Expected dragged sketch commit, got $other';
     }
     final doc = part.current.partDocument ?? throw "Missing part doc after drag";
-    final feat = doc.featureByBlockId("s1") as? cadkit.parametric.features.ConstrainedSketchFeature
+    final feat = doc.featureByBlockId("s1") as? materia.cad.parametric.features.ConstrainedSketchFeature
       ?? throw "Missing s1 feature";
     final solved = feat.solvedSketch() ?? throw "Missing solved sketch";
     near(solved.x("p3"), 35.0, "Select-mode point drag updated p3.x to 35mm", 0.5);

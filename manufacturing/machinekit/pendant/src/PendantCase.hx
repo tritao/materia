@@ -1,7 +1,5 @@
 package machinekit.pendant;
 
-import cadkit.modeling.Footprint;
-import cadkit.modeling.FootprintGeometry;
 import machinekit.component.PanelBoss;
 import machinekit.document.BoardEnvelope.EnvelopeHardware;
 import machinekit.document.BoardEnvelope.EnvelopeHole;
@@ -14,6 +12,8 @@ import machinekit.hmi.PanelHardware;
 import machinekit.hmi.PanelLayout;
 import machinekit.hmi.PanelLayoutSvg.SvgMark;
 import machinekit.hmi.ThreadedInsert;
+import materia.cad.modeling.Footprint;
+import materia.cad.modeling.FootprintGeometry;
 
 private typedef PlanPoint = {
   final x:Float;

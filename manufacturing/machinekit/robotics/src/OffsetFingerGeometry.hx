@@ -1,8 +1,8 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.PartRecordings;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 /** Geometry for OffsetGripperFinger; coordinates are the shared closed-jaw interface frame. */
 class OffsetFingerGeometry {
@@ -48,15 +48,15 @@ class OffsetFingerGeometry {
     ];
   }
   /** The finger, recorded in `b`: base, bridge and pad, an explicit R2 root in the XY section, and two counterbored M4 holes. */
-  public static function record(b:cadkit.parametric.recording.DocumentBuilder, left:Bool,
-      variant:String = "cnc-aluminium"):cadkit.parametric.Feature {
+  public static function record(b:materia.cad.parametric.recording.DocumentBuilder, left:Bool,
+      variant:String = "cnc-aluminium"):materia.cad.parametric.Feature {
     final sls = variant == "sls-pa12";
     if (!sls && variant != "cnc-aluminium") throw "Unknown finger manufacturing variant";
     final halfHeight = sls ? 9.0 : 7.0;
     final x0 = left ? 183.003081202068 : 186.003081202068;
     final mountZ = CENTRE_Z + (left ? -13.2 : 13.2);
     final bounds = collisionBoxes(left, variant);
-    function piece(i:Int, label:String):cadkit.parametric.Feature {
+    function piece(i:Int, label:String):materia.cad.parametric.Feature {
       final k = bounds[i];
       return b.label(b.boxBetween(k[0], k[1], k[2], k[3], k[4], k[5]), label);
     }
@@ -68,7 +68,7 @@ class OffsetFingerGeometry {
       [b.cylinderZ(r, mountZ - halfHeight - 1, mountZ + halfHeight + 1, left ? rootX + r : rootX - r, 20 + r)],
       ["Root round"]);
     final result = b.label(b.unionAll([body, root]), "Rooted finger");
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     var labels:Array<String> = [];
     for (k => x in [x0 + 5, x0 + 15]) {
       // Existing M4 screws: bearing face is 4.5 mm ahead of the mounting plane.

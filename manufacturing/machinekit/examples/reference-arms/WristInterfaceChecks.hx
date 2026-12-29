@@ -1,7 +1,7 @@
 import ReferenceWristInterfaces.WristProfile;
 import ReferenceWristInterfaces.WristUse;
-import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import std.wire.WireFailure;
 
@@ -242,7 +242,7 @@ class WristInterfaceChecks {
       check(savedDiagnostics.length == originalDiagnostics.length, "Saved scene lost wrist qualification diagnostics");
       std.fs.Files.write(output + "/" + robot.manifest.id + ".mtrg", bytes).unwrap();
       std.fs.Files.writeText(output + "/" + robot.manifest.id + ".wrist-interfaces.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           model: robot.manifest.id,
           catalogSha256: robot.manifest.wristInterfaceCatalogSha256,
           profiles: robot.wristInterfaces,
@@ -251,7 +251,7 @@ class WristInterfaceChecks {
         "  ")).unwrap();
     }
     std.fs.Files.writeText(output + "/report.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "documented electrical profiles checked; physical socket pose/key orientation unqualified",
         models: ["ur5e", "fairino5_v6"],
         profiles: 3,

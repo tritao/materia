@@ -1,7 +1,4 @@
 import SheetRouterAtc.RouterTool;
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentValues;
@@ -10,6 +7,9 @@ import machinekit.routing.Collet;
 import machinekit.routing.ToolHolder;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Two-way tool ownership is represented by independent holder roots, including
  * every parked holder. The spindle itself never acquires a second XYZ joint.

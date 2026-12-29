@@ -116,7 +116,7 @@ typedef DiagnosisInput = {
 
 /*
 	Constraint diagnosis over a Jacobian, independent of what produced it
-	(`cadkit/plans/CONSTRAINT_SOLVING.md`, C1):
+	(`cad/plans/CONSTRAINT_SOLVING.md`, C1):
 	1. rows are split into subsystems that share no variable;
 	2. each subsystem is equilibrated (rows, then columns, to unit norm) and
 	   factored by Householder QR with column pivoting of its transpose, so

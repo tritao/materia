@@ -1,7 +1,7 @@
 package app.headless;
 
-import cadkit.modeling.AssemblyState;
-import cadkit.scene.CadPreviewGeometry;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.scene.CadPreviewGeometry;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
@@ -77,7 +77,7 @@ class ProjectArtifactLoader {
       final initialState = artifact.assemblyState
         == null ? null : materia.assembly.AssemblyDefinitionFlattener.flattenState(assemblyDefinition,
         artifact.assemblyState);
-      final model = cadkit.modeling.CompiledAssembly.takeOwnership(assemblyDefinition);
+      final model = materia.cad.modeling.CompiledAssembly.takeOwnership(assemblyDefinition);
       assemblyDefinition = model.definition;
       runtimeState = AssemblyState.fromModel(model, initialState);
       for (occurrence in model.definition.occurrences) {

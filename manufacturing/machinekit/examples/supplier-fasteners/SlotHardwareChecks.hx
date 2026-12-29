@@ -1,12 +1,12 @@
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineKitComponents;
 import machinekit.component.SupplierRecipeLibrary;
 import machinekit.structural.DrawingExtrusionProfile;
 import machinekit.structural.SlideInSlotNut;
 import machinekit.structural.TSlotExtrusion;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import sourcing.SourcingPlan;
 import std.json.JsonObject;
 
@@ -73,7 +73,7 @@ class SlotHardwareChecks {
         && line.item.requirements.length == 6, "Slot nut exports purchase intent and dimensional requirements");
     }
     std.fs.Files.writeText(dir + "slot-nuts.bom.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(plan.lines(procurement)), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(plan.lines(procurement)), "  ")).unwrap();
     if (std.process.Environment.arguments().contains("--recipes-only")) {
       trace('Slot nut geometry and assembly checks passed: ${recipes.length} recipes');
       return;
@@ -156,7 +156,7 @@ class SlotHardwareChecks {
       results: results
     };
     std.fs.Files.writeText(dir + "hardware-fit.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     trace('Slot hardware checks passed: ${recipes.length} recipes, ${results.length} measured slots');
   }
 }

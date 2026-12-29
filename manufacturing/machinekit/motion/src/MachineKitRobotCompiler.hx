@@ -1,11 +1,11 @@
 package machinekit.motionbridge;
 
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.AxisBuilder.AxisSpec;
 import machinekit.assembly.MachineAssembly;
 import machinekit.structural.LinearAxis;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
 import motionkit.axis.MotionAxisBlueprint;
 import motionkit.robot.HomingDatum;
 import motionkit.robot.MotionSystemBlueprint;

@@ -1,0 +1,16 @@
+rootPackage = "materia.cad.commands"
+dependencies = [
+  "haxeon-document",
+  "haxeon-schema",
+  "materia-cad",
+  "materia-cad-ir",
+  "materia-cad-sheetmetal",
+  "materialkit",
+  "projectkit",
+  "projectkit.commands",
+  "projectkit.drawing",
+  "spatialkit",
+]
+
+[package]
+name = "materia-cad-commands"

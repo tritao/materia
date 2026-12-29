@@ -218,7 +218,7 @@ class HobberDesignChecks {
         final castingPose = requirePose(localPoses, "casting");
         final body = cache.posed(foundation.body, castingPose);
         final pouredIds = foundation.castingMemberIds();
-        final pouredMembers:Array<{part:cadkit.modeling.Part, box:machinekit.assembly.PosedParts.PartBox}> = [];
+        final pouredMembers:Array<{part:materia.cad.modeling.Part, box:machinekit.assembly.PosedParts.PartBox}> = [];
         defer {
           for (m in pouredMembers) m.part.close();
           body.close();
@@ -242,14 +242,14 @@ class HobberDesignChecks {
             final stripped = placed.shape.withoutNames();
             placed.close();
             stripped.key = null;
-            final clean = cadkit.modeling.Part(stripped);
+            final clean = materia.cad.modeling.Part(stripped);
             pouredMembers.push({part: clean, box: PosedParts.boxOf(clean)});
           }
         }
-        function unsupportedVolume(slab:cadkit.modeling.Part):Float {
+        function unsupportedVolume(slab:materia.cad.modeling.Part):Float {
           final s = slab.shape.withoutNames();
           s.key = null;
-          var current = cadkit.modeling.Part(s);
+          var current = materia.cad.modeling.Part(s);
           defer current.close();
           var curBox = PosedParts.boxOf(current);
           for (pm in pouredMembers) {
@@ -257,7 +257,7 @@ class HobberDesignChecks {
             final nextShape = current.shape.cut(pm.part.shape);
             nextShape.key = null;
             current.close();
-            current = cadkit.modeling.Part(nextShape);
+            current = materia.cad.modeling.Part(nextShape);
             if (current.volume() <= 1e-6) return 0.0;
             curBox = PosedParts.boxOf(current);
           }

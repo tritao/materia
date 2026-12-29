@@ -21,7 +21,7 @@ def main():
     vendor = Path(current["vendorDirectory"])
     layout = json.loads(Path(current["layoutPath"]).read_text())
     config = layout["straightForearm"]["config"]
-    cache = ROOT / "build/host/native/cadkit/cmake-ninja/CMakeCache.txt"
+    cache = ROOT / "build/host/native/materia-cad/cmake-ninja/CMakeCache.txt"
     prefix = Path(re.search(r"^CADKIT_OCCT_DIR:PATH=(.+)$", cache.read_text(), re.M).group(1))
     directory = ROOT / "build/straight"
     binary = directory / "audit-straight"

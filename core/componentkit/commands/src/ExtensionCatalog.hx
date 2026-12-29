@@ -1,12 +1,12 @@
 package componentkit.commands;
 
-import cadkit.parametric.DocumentHxon;
-import cadkit.parametric.PartHxonExtension;
 import componentkit.ComponentRegistry;
 import componentkit.extensions.DocumentKindContribution;
 import componentkit.extensions.ExtensionCapability;
 import componentkit.extensions.ExtensionManifest;
 import componentkit.extensions.ExtensionOrder;
+import materia.cad.parametric.DocumentHxon;
+import materia.cad.parametric.PartHxonExtension;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 

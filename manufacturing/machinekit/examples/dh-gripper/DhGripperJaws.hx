@@ -1,8 +1,8 @@
-import cadkit.Shape;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.Vector;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.Vector;
 
 /** Kinematic reference inferred from the pinned supplier pads and 50 mm total stroke. */
 class DhGripperJaws {

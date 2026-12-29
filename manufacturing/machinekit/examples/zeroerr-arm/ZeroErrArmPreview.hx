@@ -1,11 +1,11 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.robotics.ZeroErrReferenceArm;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
 import materia.project.SceneArtifact;
 import std.Int64;
 import std.json.JsonField;
@@ -128,7 +128,7 @@ class ZeroErrArmPreview {
       }
       if (!revised()) {
         // Actual supplier geometry must reproduce the complete supplier assembly bounds.
-        final whole = Part(cadkit.Shape.importStep(DIRECTORY + "/build/vendor/assembly.STEP"));
+        final whole = Part(materia.cad.Shape.importStep(DIRECTORY + "/build/vendor/assembly.STEP"));
         final supplied = PosedParts.boxOf(whole);
         whole.close();
         final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
@@ -325,7 +325,8 @@ class ZeroErrArmPreview {
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--pose-file=")) {
         poseFile = arg.substr(12);
-        final rows = cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(poseFile).unwrap()).asList();
+        final rows =
+          materia.cad.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(poseFile).unwrap()).asList();
         if (rows == null) throw "Motion probes must be a list of poses";
         custom = true;
         samples = [];
@@ -437,13 +438,13 @@ class ZeroErrArmPreview {
         report.push({joints: q, overlaps: overlaps, indeterminatePairs: indeterminate});
         // Preserve completed observations even if a subsequent pose fails.
         std.fs.Files.writeText(reportPath,
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
         println('${overlaps.length} positive overlap observations; ${indeterminate.length} indeterminate pairs');
         _ = std.io.Stdio.stdout().flush();
       }
     });
     std.fs.Files.writeText(reportPath,
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     if (coversOnly) {
       provenance.push(JsonField("observationsSha256", JsonValue.Text(std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(reportPath).unwrap())).toHex())));
@@ -489,7 +490,7 @@ class ZeroErrArmPreview {
     if (tool == null) throw "Missing toolFlange reference pose";
     final normal = AssemblyFrames.transformVector(tool, 0, -1, 0);
     std.fs.Files.writeText(buildDirectory() + "/engineering-input.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
           .toHex(),
         solids: records,
@@ -588,7 +589,7 @@ class ZeroErrArmPreview {
     final hex = StringBuilder();
     for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     std.fs.Files.writeText(stem + ".provenance.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         artifactSha256: hex.toString(),
         layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
           .toHex(),
@@ -629,7 +630,7 @@ class ZeroErrArmPreview {
   static function applyPlanningWindow():Void {
     final directory = DIRECTORY + "/build/straight/zeroerr5-straight80";
     var bytes = std.fs.Files.read(directory + "-geometry.mtrg").unwrap();
-    final record = cadkit.parametric.DocumentCodec
+    final record = materia.cad.parametric.DocumentCodec
       .parseJsonObject(std.fs.Files.readText(directory + "-geometry.provenance.json").unwrap());
     var hash = std.crypto.Sha256.digest(bytes);
     var hex = StringBuilder();
@@ -682,7 +683,7 @@ class ZeroErrArmPreview {
     std.fs.Files.write(directory + ".mtrg", bytes).unwrap();
     std.fs.Files.write(directory + ".scene", bytes).unwrap();
     std.fs.Files.writeText(directory + ".provenance.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         artifactSha256: hex.toString(),
         layoutSha256: layoutSha256,
         planningWindowSha256: planningHash,

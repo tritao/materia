@@ -1,15 +1,15 @@
 import TendingElectricRecords;
-import cadkit.Shape;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.component.CollisionHullFacet;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import spatialkit.Transform3;
 
 /** Independent fine-mesh coverage and exact-solid audit at the previously flagged self-clearance. */
@@ -74,7 +74,7 @@ class TendingArmCollisionAudit {
     }
     adapter.close();
     std.fs.Files.writeText(directory + (current ? "/adapter-current-cad-audit.json" : "/adapter-collision-audit.json"),
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex(),
         checks: checks
       }),
@@ -154,7 +154,7 @@ class TendingArmCollisionAudit {
     armPart.close();
     top.close();
     std.fs.Files.writeText(directory + "/table-collision-audit.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         witnessFile: witnessFile,
         witnessSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex(),
         scope: "Exact CAD at failed continuous-edge endpoint; not a swept-edge certificate",
@@ -349,7 +349,7 @@ class TendingArmCollisionAudit {
     tableAudit(source);
     for (shape in locals) shape.close();
     std.fs.Files.writeText(directory + "/arm-collision-audit.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({coverage: coverage, checks: checks}),
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({coverage: coverage, checks: checks}),
       "  ")).unwrap();
   }
 }

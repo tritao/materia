@@ -1,6 +1,6 @@
 package machines.web;
 
-import cadkit.ir.FeatureGraphProgram;
+import materia.cad.ir.FeatureGraphProgram;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;

@@ -1,10 +1,10 @@
 package machinekit.structural;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import materia.casting.FoundationJointAnalysis;
 import materia.casting.FoundationJointSources;
 import materia.casting.FoundationJointSources.FoundationJointSourceCodec;

@@ -1,4 +1,4 @@
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
@@ -156,8 +156,9 @@ class HobberSocketFixture {
         final z0 = cavity.z - 2 * t - 45;
         final z1 = cavity.z - t - site.washerThickness - screw.spec.headHeight - 0.1;
         final driver = machinekit.component.PartRecordings
-          .evaluate(b -> b.placeFrame(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6, screw.spec.socketSize),
-          cadkit.modeling.Plane.XY().offset(z0)), z1 - z0),
+          .evaluate(b -> b.placeFrame(b.extrude(b.polygon(materia.cad.modeling.Polygon.regular(6,
+          screw.spec.socketSize),
+          materia.cad.modeling.Plane.XY().offset(z0)), z1 - z0),
           F.translation(site.entry.x, site.entry.y, 0)));
         defer driver.close();
         for (id in [plan.assembly.members[0].panel.id, plan.assembly.members[1].panel.id, "cured-casting"]) {
@@ -220,10 +221,10 @@ class HobberSocketFixture {
     }
     FileAccess.writeText(out + "/fixture-plan.json", ToolingCodec.canonical(plan) + "\n");
     FileAccess.writeText(out + "/demolding-steps.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({steps: steps, geometry: removal.removal}),
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({steps: steps, geometry: removal.removal}),
       "  "));
     FileAccess.writeText(out + "/bom.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         permanentSockets: permanent.lines(),
         mixKg: mix,
         reusableTooling: reusable.lines()
@@ -337,7 +338,7 @@ class HobberSocketFixture {
     FileAccess.write(out + "/socket-fixture-assembled.mtrg", bytes);
 
     FileAccess.writeText(out + "/review.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "Geometry review; not fabrication release",
         assertions: assertions,
         initialExactPairs: exactPairs,

@@ -1,13 +1,13 @@
-import cadkit.modeling.Axis;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
 import camkit.CamContour;
 import camkit.foam.RuledProfiles;
 import camkit.foam.Ruledness;
 import camkit.hotwire.HotWireTestParts;
 import camkit.hotwire.Naca4;
+import materia.cad.modeling.Axis;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import spatialkit.Vec3;
 
 class RulednessTests {

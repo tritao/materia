@@ -1,6 +1,6 @@
 package app.persistence;
 
-import cadkit.parametric.PartComponent;
+import materia.cad.parametric.PartComponent;
 import projectkit.authoring.ProjectModel.ProjectFamily;
 
 /**

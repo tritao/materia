@@ -1,7 +1,7 @@
 entry = "ZeroErrArmPreview"
 sources = ["ZeroErrArmPreview.hx", "StraightArmPreparation.hx", "StraightPlanningWindow.hx"]
 sourceRoots = ["."]
-dependencies = ["cadkit", "machinekit", "machinekit-robotics", "projectkit"]
+dependencies = ["machinekit", "machinekit-robotics", "materia-cad", "projectkit"]
 
 [package]
 name = "machinekit-zeroerr-arm-example"

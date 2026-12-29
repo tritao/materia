@@ -1,8 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.catalog.HzMotionCatalog;
 import machinekit.catalog.RbkMountData;
 import machinekit.component.ComponentDetail;
@@ -12,6 +9,9 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.MassProperties;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import materia.project.JsonText;
 import std.collections.ReadonlyArray;
 import std.json.Json;
@@ -547,8 +547,8 @@ class MotorMount extends MachineComponent {
    * The nominal drawing, or the drawn maker's pinned model placed in the mount frame (motor face at z = 0, shaft up +Z). A
    * maker's mount takes the nominal drawing from its own row as its envelope.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (drawing == NOMINAL || detail == Envelope) return nominal(b);
     if (spec.maker == "HZMotion") {
       final asset = HzMotionCatalog.cadAsset(model);
@@ -572,14 +572,14 @@ class MotorMount extends MachineComponent {
   /** The nominal drawing as a solid, whichever drawing this mount shows; the caller owns it. */
   function nominalSolid():Part
     return machinekit.component.PartRecordings
-      .solid(cadkit.parametric.recording.DocumentBuilder.build(b -> b.output(nominal(b))));
+      .solid(materia.cad.parametric.recording.DocumentBuilder.build(b -> b.output(nominal(b))));
 
   /** The body from its row, by how it is built: each starts from the motor flange plate and ends in its rear block. */
-  function nominal(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
+  function nominal(b:materia.cad.parametric.recording.DocumentBuilder):materia.cad.parametric.Feature {
     final s = spec;
     final h = s.shaftHeight;
-    final pieces:Array<cadkit.parametric.Feature> = [];
-    function block(width:Float, y0:Float, y1:Float, z0:Float, z1:Float, x:Float = 0):cadkit.parametric.Feature {
+    final pieces:Array<materia.cad.parametric.Feature> = [];
+    function block(width:Float, y0:Float, y1:Float, z0:Float, z1:Float, x:Float = 0):materia.cad.parametric.Feature {
       if (!(width > 0) || !(y1 > y0) || !(z1 > z0)) throw 'Invalid motor mount box: $width $y0 $y1 $z0 $z1';
       return b.boxBetween(x - width / 2, x + width / 2, y0, y1, z0, z1);
     }
@@ -597,7 +597,7 @@ class MotorMount extends MachineComponent {
     pieces.push(b.label(block(s.rearWidth, 0, s.rearHeight, s.rearStart, s.rearEnd), "Rear block"));
     final up = Vector.Z();
     final axis = Vector(0, h, 0);
-    final tools:Array<cadkit.parametric.Feature> = [
+    final tools:Array<materia.cad.parametric.Feature> = [
       b.cylinderAlong(axis, up, s.pilot / 2, -1, s.flange + 0.01),
       b.cylinderAlong(axis, up, s.shaftBore / 2, s.rearStart - 1, s.rearEnd + 1)
     ];

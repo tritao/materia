@@ -5,8 +5,6 @@ import TendingElectricAccessSupport.AccessStation;
 import TendingElectricRecords;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
@@ -14,6 +12,8 @@ import machinekit.control.DigitalSensor;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
 import materia.project.SceneArtifact;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
@@ -531,7 +531,7 @@ class TendingElectricAccess {
       ]
     };
     std.fs.Files.writeText(directory + "/report.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     TendingElectricAccessSupport.progress('Access study exported $directory/report.json');
   }
 }

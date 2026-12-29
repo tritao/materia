@@ -3,7 +3,7 @@ package bimkit.ui;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.HxonDocumentOpener;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
-import cadkit.parametric.CompiledBlueprintCache;
+import materia.cad.parametric.CompiledBlueprintCache;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 

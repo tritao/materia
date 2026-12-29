@@ -1,6 +1,6 @@
 package simkit.blueprint.ui;
 
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import componentkit.ComponentRegistry;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;

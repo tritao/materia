@@ -1,9 +1,9 @@
 package machinekit.testing;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.motion.NemaStepper;
+import materia.cad.modeling.Vector;
 
 /**
  * A printable L bracket for a NEMA stepper, in the orientation it prints in: the motor plate lies on the bed (the
@@ -20,14 +20,15 @@ class NemaMountBracketFixture extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final face = motor.spec.face;
     final base = b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, plate), "Plate");
     final wall = b.label(b.boxBetween(-face / 2, face / 2, face / 2 - plate, face / 2, 0, wallHeight), "Wall");
     final body = b.label(b.unionAll([base, wall]), "Bracket");
     if (detail == Envelope) return body;
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(motor.spec.pilotDiameter / 2 + 0.1, -1, plate + 1)];
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderZ(motor.spec.pilotDiameter / 2 + 0.1, -1,
+      plate + 1)];
     final labels = ["Pilot"];
     for (k => point in motor.boltPattern()) {
       tools.push(b.cylinderZ(1.7, -1, plate + 1, point.x, point.y));

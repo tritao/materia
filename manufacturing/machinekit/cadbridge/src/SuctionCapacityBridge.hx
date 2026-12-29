@@ -1,11 +1,11 @@
 package cadbridge;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.pneumatic.SuctionFacet;
 import machinekit.pneumatic.VacuumSourceFacet;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorFrames;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 import robotkit.tool.SuctionGrip;
 
 /** Turn a connected MachineKit cup into a RobotKit holding-force check. */

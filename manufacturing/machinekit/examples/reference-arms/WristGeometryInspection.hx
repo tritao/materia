@@ -1,5 +1,5 @@
-import cadkit.Shape;
-import cadkit.modeling.AssemblyModel;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyModel;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.json.JsonObject;
@@ -150,7 +150,7 @@ class WristGeometryInspection {
         assemblyState: model.initialState("supplier-fr5-step-inspection").record()
       })).unwrap();
     std.fs.Files.writeText(directory + "/fr5-step.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         source: file,
         sha256: ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap()),
         solids: records

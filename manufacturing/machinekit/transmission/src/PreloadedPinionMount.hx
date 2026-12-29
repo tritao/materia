@@ -1,6 +1,5 @@
 package machinekit.transmission;
 
-import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.AssumedCatalogComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -9,6 +8,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.HoleSpec.HoleKind;
 import std.thread.Once;
 
 /** Assumed catalogue-class hinged spring-preloaded pinion mount. Dimensions mm; SI ratings unless stated.
@@ -80,11 +80,11 @@ class PreloadedPinionMount extends AssumedCatalogComponent {
    * A radial fork (a spine between the hinge eye and the pinion-shaft eye) or a hinged plate, bored for the hinge and with
    * clearance for the pinion shaft.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final depth = n("thickness");
     final arm = n("leverArm");
-    function bore(name:String, diameter:Float, x:Float, y:Float):cadkit.parametric.HoleSpec
+    function bore(name:String, diameter:Float, x:Float, y:Float):materia.cad.parametric.HoleSpec
       return {
         frame: AssemblyFrames.identity(),
         x: x,

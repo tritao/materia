@@ -1,9 +1,9 @@
 import BendingCell;
 import BendingPartPlan;
 import BendingVacuumTool;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.sheetmetal.SheetDefinitionCodec;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.sheetmetal.SheetDefinitionCodec;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

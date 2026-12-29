@@ -1,7 +1,7 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyState;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import robotkit.device.DeviceBinding;
 import robotkit.model.SteadyLoads;

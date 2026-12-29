@@ -1,10 +1,10 @@
 package machinekit.component;
 
-import cadkit.modeling.Part;
-import cadkit.parametric.HoleSpec;
 import machinekit.catalog.MetricThreadCatalog;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.HoleSpec;
 
 /**
  * The flange a part bolts to its host with, as the host must be cut for it: a footprint on the flange face, centred on the

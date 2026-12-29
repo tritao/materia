@@ -1,0 +1,100 @@
+package materia.cad.sheetmetal;
+
+import materialkit.MaterialLibrary;
+import materialkit.sheetmetal.KFactorTable;
+import spatialkit.Vec2;
+
+/** Dimensioned acceptance parts shared by sheet, tooling and planning tests. All dimensions are mm.
+ * Omitted stock selects the authored reference radius; supplied stock derives the radius on rebuild.
+ */
+class SheetDemoParts {
+  /** Authored reference-part radius; process-driven parts derive theirs from selected tooling. */
+  public static inline final RADIUS:Float = 1;
+  public static function materialA():SheetMaterial {
+    final grade = MaterialLibrary.require("mild-steel");
+    return SheetMaterial(grade.id, 1.5, {
+      kFactors: kFactorsA(),
+      mechanical: grade.mechanical,
+      defaultRadiusRatio: RADIUS / 1.5
+    });
+  }
+  /** Material A's neutral axis, shared by fixtures that bend it with a process (K = 0.38). */
+  public static function kFactorsA():KFactorTable {
+    return KFactorTable([0], [0.38]);
+  }
+
+  /** 100 along the bend, 60 outside base, 40 outside height. */
+  public static function p1(?material:SheetMaterial):Sheet {
+    final part = SheetBuilder(material ?? materialA());
+    final sheet = part.sheet;
+    final radius = sheet.material.defaultRadius(Math.PI / 2);
+    final setback = BendDimensions.outsideSetback(sheet.thickness(), radius, Math.PI / 2);
+    final base = part.wall(WallOutline.rectangle(60 - setback, 100));
+    part.flange(base, 1, 40 - setback, Math.PI / 2, radius);
+    return sheet;
+  }
+  /** 120 long, 60 outside width, equal 40 outside flanges. */
+  public static function p2(?material:SheetMaterial):Sheet {
+    return channel(false, material);
+  }
+  /** 120 long, 60 outside web, 40 outside legs in opposite directions (78.5 overall height). */
+  public static function p3(?material:SheetMaterial):Sheet {
+    return channel(true, material);
+  }
+  static function channel(opposite:Bool, ?material:SheetMaterial):Sheet {
+    final part = SheetBuilder(material ?? materialA());
+    final sheet = part.sheet;
+    final radius = sheet.material.defaultRadius(Math.PI / 2);
+    final setback = BendDimensions.outsideSetback(sheet.thickness(), radius, Math.PI / 2);
+    final secondAngle = opposite ? -Math.PI / 2 : Math.PI / 2;
+    final secondRadius = sheet.material.defaultRadius(secondAngle);
+    final secondSetback = BendDimensions.outsideSetback(sheet.thickness(), secondRadius, secondAngle);
+    final base = part.wall(WallOutline.rectangle(60 - setback - secondSetback, 120));
+    part.flange(base, 1, 40 - setback, Math.PI / 2, radius);
+    part.flange(base, 3, 40 - secondSetback, secondAngle, secondRadius);
+    return sheet;
+  }
+  /** Hat: 120 long, 60 outside crown, 40 height and 20 outside lips; overall width 97. */
+  public static function p4(?material:SheetMaterial):Sheet {
+    final part = SheetBuilder(material ?? materialA());
+    final sheet = part.sheet;
+    final radius = sheet.material.defaultRadius(Math.PI / 2);
+    final setback = BendDimensions.outsideSetback(sheet.thickness(), radius, Math.PI / 2);
+    final lipRadius = sheet.material.defaultRadius(-Math.PI / 2);
+    final lipSetback = BendDimensions.outsideSetback(sheet.thickness(), lipRadius, -Math.PI / 2);
+    final base = part.wall(WallOutline.rectangle(60 - 2 * setback, 120));
+    for (edge in [1, 3]) {
+      final side = part.flange(base, edge, 40 - setback - lipSetback, Math.PI / 2, radius);
+      part.flange(side, 1, 20 - lipSetback, -Math.PI / 2, lipRadius);
+    }
+    return sheet;
+  }
+  /** Open-corner tray: 150 by 100 by 25 outside, with 2 mm square corner reliefs. */
+  public static function p5(?material:SheetMaterial):Sheet {
+    final part = SheetBuilder(material ?? materialA());
+    final sheet = part.sheet;
+    final radius = sheet.material.defaultRadius(Math.PI / 2);
+    final setback = BendDimensions.outsideSetback(sheet.thickness(), radius, Math.PI / 2);
+    final w = 150 - 2 * setback;
+    final h = 100 - 2 * setback;
+    final g = 2.0;
+    final base = part.wall(WallOutline.polygon([
+      Vec2(g, 0),
+      Vec2(w - g, 0),
+      Vec2(w - g, g),
+      Vec2(w, g),
+      Vec2(w, h - g),
+      Vec2(w - g, h - g),
+      Vec2(w - g, h),
+      Vec2(g, h),
+      Vec2(g, h - g),
+      Vec2(0, h - g),
+      Vec2(0, g),
+      Vec2(g, g)
+    ]));
+    for (edge in [0, 3, 6, 9]) {
+      part.flange(base, edge, 25 - setback, Math.PI / 2, radius);
+    }
+    return sheet;
+  }
+}

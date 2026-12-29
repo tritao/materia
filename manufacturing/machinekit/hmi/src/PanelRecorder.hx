@@ -1,11 +1,11 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Footprint;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.Dimension;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.modeling.Footprint;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.Dimension;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Geometry and placement of a cylinder rotated from +Z about `axis` by `angle`, then translated to `position`. */
 typedef TurnedCylinderSpec = {

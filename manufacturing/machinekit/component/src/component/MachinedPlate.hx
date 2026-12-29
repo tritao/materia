@@ -1,9 +1,9 @@
 package machinekit.component;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Mounting plate, centred in X/Y with its bottom at Z=0. */
 class MachinedPlate extends MachineComponent {

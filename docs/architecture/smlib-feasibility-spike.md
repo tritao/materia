@@ -2,9 +2,9 @@
 
 - **Date:** 2026-12-26
 - **Upstream Audited:** [`NVIDIA-Omniverse/usd-brep`](https://github.com/NVIDIA-Omniverse/usd-brep) tag `v2.0.0`, commit `f5aa90de99424f9beaec02f78cdcabbada3d2167` (2026-12-19)
-- **Target Interface:** `cadkit::FeatureGraphExecutor` (`core/cadkit/core/src/feature_graph_executor.hpp`) and `core/cadkit/core/include/cadkit.h`
+- **Target Interface:** `cadkit::FeatureGraphExecutor` (`cad/core/src/feature_graph_executor.hpp`) and `cad/core/include/cadkit.h`
 - **Host Environment:** Ubuntu Linux x86_64 (16 logical cores), `g++ 13.3.0`, `clang++ 18.1.3`, `cmake 3.30.5`, `ninja`
-- **Baseline Engines:** OCCT `8.0.1` (`core/cadkit/third_party/occt`), Manifold `3.5.5` (`core/cadkit/vendor/manifold`)
+- **Baseline Engines:** OCCT `8.0.1` (`cad/third_party/occt`), Manifold `3.5.5` (`cad/vendor/manifold`)
 
 ---
 
@@ -60,9 +60,9 @@ Measured from shallow clone of `v2.0.0` (total repo checkout 90 MB including tes
 
 | Kernel | Source Files | LOC | Source Size | License |
 |---|---:|---:|---:|---|
-| **OCCT 8.0.1** (`core/cadkit/third_party/occt/src`) | 13,853 | 2,854,553 | 93.51 MB | LGPL-2.1-only + OCCT Exception 1.0 |
+| **OCCT 8.0.1** (`cad/third_party/occt/src`) | 13,853 | 2,854,553 | 93.51 MB | LGPL-2.1-only + OCCT Exception 1.0 |
 | **SMLib + SM_API 2.0.0** (standalone kernel) | 490 | 985,287 | 39.11 MB | **Apache-2.0** |
-| **Manifold 3.5.5** (`core/cadkit/vendor/manifold`) | 44 | 22,483 | 0.76 MB | **Apache-2.0** (linalg.h Unlicense) |
+| **Manifold 3.5.5** (`cad/vendor/manifold`) | 44 | 22,483 | 0.76 MB | **Apache-2.0** (linalg.h Unlicense) |
 
 ### 2.3 License & Dependency Audit
 
@@ -94,7 +94,7 @@ Built offline in `/tmp/smlib-spike` via CMake + Ninja (`Release`, `-O3`, `-DNDEB
 
 ### 3.2 Head-to-Head Benchmark: 32-Op Multi-Hole Adapter Plate
 
-A standalone C++ prototype harness mapped Materia's exact 128-byte POD `cad_feature_op` struct onto `SM_API` and ran the exact 32-op multi-hole plate fixture from `core/cadkit/tests/manifold_feature_graph_smoke.cpp` (`200 × 140 × 15 mm` plate, raised cylindrical boss `r=28, h=12`, central through-bore `r=16`, 4×4 grid of 16 mounting holes `r=3.2`, 4 counterbored dowel holes `r=4 / r=7`, and 2 rectangular side relief notches; exact analytic volume = **407,416.57 mm³**).
+A standalone C++ prototype harness mapped Materia's exact 128-byte POD `cad_feature_op` struct onto `SM_API` and ran the exact 32-op multi-hole plate fixture from `cad/tests/manifold_feature_graph_smoke.cpp` (`200 × 140 × 15 mm` plate, raised cylindrical boss `r=28, h=12`, central through-bore `r=16`, 4×4 grid of 16 mounting holes `r=3.2`, 4 counterbored dowel holes `r=4 / r=7`, and 2 rectangular side relief notches; exact analytic volume = **407,416.57 mm³**).
 
 Tessellation parameters were matched as closely as possible: OCCT `{linear_deflection=0.2, angular_deflection=0.5 rad ≈ 28.65°}`, SMLib `{dChordHeightTol=0.2, dCurveAngleTolDeg=28.65, dSurfaceAngleTolDeg=28.65}`, Manifold `circular_segments=48`. Three consecutive runs were measured per engine on the same host:
 
@@ -191,7 +191,7 @@ SMLib is **significantly more WASM-friendly than OCCT**, though substantially he
 
 ### Current OCCT Coupling Points
 
-Inspecting `core/cadkit/core/src/feature_graph_executor.hpp`, `core/cadkit/core/src/cadkit_feature_graph.cpp`, `core/cadkit/core/src/cadkit_internal.hpp`, and `core/cadkit/core/src/naming.hpp` shows **five exact coupling sites**:
+Inspecting `cad/core/src/feature_graph_executor.hpp`, `cad/core/src/cadkit_feature_graph.cpp`, `cad/core/src/cadkit_internal.hpp`, and `cad/core/src/naming.hpp` shows **five exact coupling sites**:
 
 1. **`feature_graph_executor.hpp:6,48-54`:** Directly `#include <TopoDS_Shape.hxx>` and stores OCCT types in `FeatureGraphOutput`:
    ```cpp
@@ -235,7 +235,7 @@ Do **not** abstract before a second exact B-Rep backend is funded (to avoid prem
 
 ## 7. Concrete Next Steps
 
-1. **No action on `core/cadkit` in this cycle:** Keep OCCT 8.0.1 + Manifold 3.5.5 as Materia's shipping geometry stack; do **not** vendor SMLib or add speculative abstractions to `FeatureGraphOutput`.
+1. **No action on `cad` in this cycle:** Keep OCCT 8.0.1 + Manifold 3.5.5 as Materia's shipping geometry stack; do **not** vendor SMLib or add speculative abstractions to `FeatureGraphOutput`.
 2. **Track upstream milestones quarterly** on [`NVIDIA-Omniverse/usd-brep`](https://github.com/NVIDIA-Omniverse/usd-brep):
    - Tessellation fixes for fillets, holed cylinders, and sphere poles ([GitHub #7], [#20], [#51]–[#57]).
    - Chained-fillet & cavity-union fixes ([GitHub #29], [#50]).

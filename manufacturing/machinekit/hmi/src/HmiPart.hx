@@ -1,9 +1,6 @@
 package machinekit.hmi;
 
 import CadKit;
-import cadkit.Shape;
-import cadkit.modeling.Footprint;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -14,6 +11,9 @@ import machinekit.component.PanelBoss;
 import machinekit.component.PanelMountFacet;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.cad.Shape;
+import materia.cad.modeling.Footprint;
+import materia.cad.modeling.Vector;
 import materialkit.ValueBasis;
 
 /** Parameters describing how an HMI part mounts to a panel. */
@@ -124,28 +124,31 @@ class HmiPart extends MachineComponent {
   public function joints():Array<DeviceJointSpec> return [];
 
   /** A cylinder of radius `r` up Z through (x, y), from z0 to z1. */
-  public static function post(b:cadkit.parametric.recording.DocumentBuilder, r:Float, z0:Float, z1:Float, x:Float = 0,
-      y:Float = 0):cadkit.parametric.Feature return b.cylinderAlong(Vector(x, y, 0), Vector.Z(), r, z0, z1);
+  public static function post(b:materia.cad.parametric.recording.DocumentBuilder, r:Float, z0:Float, z1:Float,
+      x:Float = 0,
+      y:Float = 0):materia.cad.parametric.Feature return b.cylinderAlong(Vector(x, y, 0), Vector.Z(), r, z0, z1);
 
   /** A tube of outer radius `r` and bore `bore` up Z, from z0 to z1. */
-  public static function tube(b:cadkit.parametric.recording.DocumentBuilder, r:Float, bore:Float, z0:Float,
-      z1:Float):cadkit.parametric.Feature
+  public static function tube(b:materia.cad.parametric.recording.DocumentBuilder, r:Float, bore:Float, z0:Float,
+      z1:Float):materia.cad.parametric.Feature
     return b.cutAll(post(b, r, z0, z1), [post(b, bore, z0 - 1, z1 + 1)], ["bore"]);
 
   /** A box `w` x `h` x `d` centred on (x, y), from z0. */
-  public static function block(b:cadkit.parametric.recording.DocumentBuilder, w:Float, h:Float, d:Float, x:Float,
+  public static function block(b:materia.cad.parametric.recording.DocumentBuilder, w:Float, h:Float, d:Float, x:Float,
       y:Float,
-      z0:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z0, z0 + d);
+      z0:Float):materia.cad.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z0,
+    z0 + d);
 
   /** A rounded-corner block `spec.w` x `spec.h`, centred on (`spec.x`, `spec.y`), from `spec.z0` to `spec.z1`. */
-  public static function roundedBlock(b:cadkit.parametric.recording.DocumentBuilder,
-      spec:RoundedBlockSpec):cadkit.parametric.Feature
+  public static function roundedBlock(b:materia.cad.parametric.recording.DocumentBuilder,
+      spec:RoundedBlockSpec):materia.cad.parametric.Feature
     return b.extrude(b.roundedRectangle(spec.w, spec.h, spec.radius,
-      cadkit.modeling.Plane(Vector(spec.x ?? 0, spec.y ?? 0, spec.z0), Vector.X(), Vector.Z())), spec.z1 - spec.z0);
+      materia.cad.modeling.Plane(Vector(spec.x ?? 0, spec.y ?? 0, spec.z0), Vector.X(), Vector.Z())),
+      spec.z1 - spec.z0);
 
   /** A device with bodies records them fused, one labelled step each. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final specs = bodies();
     if (specs == null) return null;
     final parts = [for (spec in specs) b.label(spec.record(b), spec.label)];

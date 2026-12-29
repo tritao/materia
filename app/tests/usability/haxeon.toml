@@ -3,11 +3,11 @@ dependencies = [
   "app",
   "app-core",
   "bimkit.ui",
-  "cadkit.ui",
   "machinekit-extrusion",
   "machinekit-robotics",
   "machinekit-tooling",
   "machinekit-ui",
+  "materia-cad-ui",
   "projectkit.presentation",
   "projectkit.scene",
 ]

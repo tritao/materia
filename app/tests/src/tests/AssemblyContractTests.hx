@@ -1,7 +1,7 @@
 package tests;
 
 import app.project.ProjectDocumentSession;
-import cadkit.ui.HxonDocumentSession;
+import materia.cad.ui.HxonDocumentSession;
 import std.fs.Files;
 
 /** The legacy structural and recipe `.assembly.hxon` formats are retired: opening one fails with a named diagnosis. */

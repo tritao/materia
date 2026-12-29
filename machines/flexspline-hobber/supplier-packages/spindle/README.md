@@ -13,7 +13,7 @@ on the listing is not BT30 interface evidence.
 ./haxeon/scripts/haxeon build --compiler-only \
   --project=machines/flexspline-hobber/supplier-packages/spindle/haxeon.json
 N=$PWD/app/build/host/native
-LD_LIBRARY_PATH=$PWD/haxeon/out:$N/cadkit ./haxeon/out/sdk/bin/hl \
+LD_LIBRARY_PATH=$PWD/haxeon/out:$N/materia-cad ./haxeon/out/sdk/bin/hl \
   machines/flexspline-hobber/supplier-packages/spindle/build/host/main.hl /tmp/spindle
 python3 machines/flexspline-hobber/supplier-packages/spindle/spindle_package.py /tmp/spindle
 ```

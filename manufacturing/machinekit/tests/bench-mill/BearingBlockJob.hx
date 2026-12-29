@@ -1,11 +1,11 @@
 import CadKit;
-import cadkit.Face;
-import cadkit.modeling.Part;
 import camkit.CamContour;
 import camkit.CamJob;
 import camkit.MillingForces;
 import cnckit.CncController;
 import cnckit.CncWriter;
+import materia.cad.Face;
+import materia.cad.modeling.Part;
 import materialkit.MaterialLibrary;
 import spatialkit.Vec3;
 import toolpathkit.setup.Setup;

@@ -1,6 +1,5 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Direction of a joint axis, in the frame of the link that carries the joint. */
@@ -123,8 +123,8 @@ class ArmLink extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final start = direction(startAxis);
     final collar = b.label(b.cylinderAlong(Vector(0, 0, 0), Vector(start.x, start.y, start.z), collarDiameter / 2,
       0, COLLAR_THICKNESS), "Collar");

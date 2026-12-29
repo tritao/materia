@@ -33,6 +33,6 @@ class SheetRouterElectricalExport {
       beds.push({bed: bed, channels: channels});
     }
     std.fs.Files.writeText(args[0],
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({beds: beds}), "  ") + "\n").unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({beds: beds}), "  ") + "\n").unwrap();
   }
 }

@@ -11,14 +11,14 @@ class StraightArmPreparation {
     final path = DIRECTORY + "/build/straight/current.json";
     if (!std.fs.Files.metadata(path).isOk())
       throw "Prepare the straight variant first: run zeroerr-arm/prepare-straight.py";
-    final raw = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
+    final raw = materia.cad.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
     final result:StraightArmPaths = {
       layoutPath: text(raw, "layoutPath"),
       vendorDirectory: text(raw, "vendorDirectory"),
       preparationPath: text(raw, "preparationPath")
     };
     final record =
-      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(result.preparationPath).unwrap());
+      materia.cad.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(result.preparationPath).unwrap());
     final files = record.object("files");
     final inputs = record.object("inputs");
     if (files == null || inputs == null || inputs.string("configSha256")

@@ -2,7 +2,6 @@ entry = "MachineTendingChecksRunner"
 sourceRoots = ["."]
 dependencies = [
   "cadbridge",
-  "cadkit",
   "camkit",
   "cnckit",
   "collisionkit-native",
@@ -16,6 +15,7 @@ dependencies = [
   "machinekit-structural",
   "machinekit-testing",
   "machinekit-vision",
+  "materia-cad",
   "motionkit-robot",
   "processkit",
   "projectkit",

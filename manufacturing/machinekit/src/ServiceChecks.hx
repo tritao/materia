@@ -1,9 +1,9 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.GeometryNamingMode;
-import cadkit.modeling.GeometryNamingMode.GeometryNamingPolicy;
-import cadkit.modeling.Part;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.GeometryNamingMode;
+import materia.cad.modeling.GeometryNamingMode.GeometryNamingPolicy;
+import materia.cad.modeling.Part;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.design.DesignRequirement;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
@@ -132,10 +132,10 @@ class ServiceChecks {
     }
     for (name in members) away.remove(name);
     // Screws that hold a removed member to a member that stays are unscrewed: they were marked above via the removed member.
-    final movers:Array<{id:String, part:Part, unnamed:cadkit.Shape, box:PartBox, base:AssemblyFrame}> = [];
+    final movers:Array<{id:String, part:Part, unnamed:materia.cad.Shape, box:PartBox, base:AssemblyFrame}> = [];
     final obstacles:Array<{id:String, part:Part, box:PartBox}> = [];
     final owned:Array<Part> = [];
-    final ownedShapes:Array<cadkit.Shape> = [];
+    final ownedShapes:Array<materia.cad.Shape> = [];
     try {
       // Pre-compute step unit vectors and cumulative swept bounds so we only pose obstacles
       // that can possibly come near any mover along the entire removal path.
@@ -226,7 +226,7 @@ class ServiceChecks {
             if (!PosedParts.apart(swept, obstacles[oIdx].box, stepMargin)) oIdx]);
         }
         // Build all candidate (shifted, obstacle) pairs for this step and evaluate volumes in one parallel batch.
-        final batchShapes:Array<cadkit.Shape> = [for (o in obstacles) o.part.shape];
+        final batchShapes:Array<materia.cad.Shape> = [for (o in obstacles) o.part.shape];
         final stepOwned:Array<Part> = [];
         final checks:Array<{
           k:Int, d:Float, now:Array<Float>, moverId:String, otherId:String,
@@ -257,7 +257,7 @@ class ServiceChecks {
                   if (ox <= 1e-8 || oy <= 1e-8 || oz <= 1e-8) continue;
                 }
                 if (shiftedIdx < 0) {
-                  final s = mover.unnamed.translate(cadkit.modeling.Vector(now[0], now[1], now[2]).native());
+                  final s = mover.unnamed.translate(materia.cad.modeling.Vector(now[0], now[1], now[2]).native());
                   s.key = null;
                   final sp = Part(s);
                   stepOwned.push(sp);
@@ -273,7 +273,7 @@ class ServiceChecks {
               }
             }
           }
-          final vols = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
+          final vols = materia.cad.Shape.commonVolumeBatch(batchShapes, pairIndices);
           for (cIdx => c in checks) {
             final key = c.moverId + "|" + c.otherId;
             if (blocked.exists(key)) continue;

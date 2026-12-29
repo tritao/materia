@@ -1,6 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.CollisionHullFacet;
 import machinekit.document.MachineAssemblyDocuments;
@@ -11,6 +8,9 @@ import machinekit.pneumatic.RoutedHose;
 import machinekit.pneumatic.SolenoidValve;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
 
 /** Cylinder areas, valve state and air-service reconstruction before runtime integration. */
 class PneumaticPartTests {
@@ -69,7 +69,7 @@ class PneumaticPartTests {
         throw "A reconstructed load-check valve must preserve its typed circuit law";
     }
     final routedHose = RoutedHose("CHECK-HOSE",
-      [cadkit.modeling.Vector(), cadkit.modeling.Vector(0, 100, 0), cadkit.modeling.Vector(100, 100, 0)],
+      [materia.cad.modeling.Vector(), materia.cad.modeling.Vector(0, 100, 0), materia.cad.modeling.Vector(100, 100, 0)],
       6,
       4,
       0.03);

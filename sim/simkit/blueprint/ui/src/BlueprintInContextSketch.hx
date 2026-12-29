@@ -1,11 +1,11 @@
 package simkit.blueprint.ui;
 
 import app.core.ui.PerspectiveCamera;
-import cadkit.ui.HxonPartProject;
-import cadkit.ui.ModelessFaceSketchController;
-import cadkit.ui.ModelessFaceSketchController.ExternalSnapPoint;
-import cadkit.ui.ModelessFaceSketchController.FacePointer;
-import cadkit.ui.ViewportSketchOverlay;
+import materia.cad.ui.HxonPartProject;
+import materia.cad.ui.ModelessFaceSketchController;
+import materia.cad.ui.ModelessFaceSketchController.ExternalSnapPoint;
+import materia.cad.ui.ModelessFaceSketchController.FacePointer;
+import materia.cad.ui.ViewportSketchOverlay;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.UiEvent.UiModifier;

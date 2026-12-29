@@ -1,9 +1,9 @@
 import TendingElectricRecords;
-import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionMargins;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact.SceneArtifactData;
 import spatialkit.Transform3;
 

@@ -1,9 +1,9 @@
 package machinekit.cache;
 
-import cadkit.Shape;
-import cadkit.modeling.Part;
 import machinekit.cache.Memo.MemoStats;
 import machinekit.cache.Memo.MemoTable;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
 
 /** Every memo in the process, for profiling (`report`) and tests (`clearAll`). Memos join when they are built. */
 class Memos {
@@ -45,7 +45,7 @@ class Memos {
    * moved by nothing with copying asked for (OCCT's transform with `copy`), which rebuilds every vertex, edge and face and drops
    * any triangulation; the coordinates are unchanged to the bit.
    */
-  public static function independent(shape:Shape):Shape return shape.translate(cadkit.modeling.Vector(0, 0,
+  public static function independent(shape:Shape):Shape return shape.translate(materia.cad.modeling.Vector(0, 0,
     0).native());
 
   public static function register(table:MemoTable):Void {

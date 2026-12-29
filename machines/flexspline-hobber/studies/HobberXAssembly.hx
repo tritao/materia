@@ -152,8 +152,8 @@ class HobberXAssembly {
                 .evaluate(b -> b.placeFrame(b.cylinderZ(1.75, volume.to - 6, volume.to, hole.x, hole.y), frame));
               final elbow = materia.assembly.AssemblyFrames.transformPoint(frame, hole.x, hole.y, volume.to - 6);
               final handle = machinekit.component.PartRecordings
-                .evaluate(b -> b.cylinderAlong(cadkit.modeling.Vector(elbow.x, elbow.y, elbow.z),
-                cadkit.modeling.Vector.Y(), 1.75, 0, 90));
+                .evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(elbow.x, elbow.y, elbow.z),
+                materia.cad.modeling.Vector.Y(), 1.75, 0, 90));
               for (tool in [stub, handle]) {
                 final box = machinekit.assembly.PosedParts.boxOf(tool);
                 for (other in members) {
@@ -211,7 +211,7 @@ class HobberXAssembly {
               // ASSUMED AF5.5 offset spanner: D10 jaw, 5-wide handle offset 7, 2 thick, >=140 reach.
               final outward = point.y < 0 ? -1 : 1;
               final handleY = point.y + outward * 7;
-              function envelope(minX:Float, maxX:Float, y0:Float, y1:Float):cadkit.modeling.Part {
+              function envelope(minX:Float, maxX:Float, y0:Float, y1:Float):materia.cad.modeling.Part {
                 return machinekit.component.PartRecordings
                   .evaluate(b -> b.placeFrame(b.boxBetween(minX, maxX, y0, y1, point.z - 1, point.z + 1),
                   HobberSkeleton.reference().workFrame()));
@@ -296,7 +296,7 @@ class HobberXAssembly {
     final plugs = [for (p in hobber.HobberChipCover.plugs(HobberSkeleton.reference())) p.id];
     final travel = machine.travel.filter(t -> t.id == "X")[0];
     for (front in [true, false]) {
-      final state = cadkit.modeling.AssemblyState(machine.definition());
+      final state = materia.cad.modeling.AssemblyState(machine.definition());
       state.setJoint("X", front ? travel.upper : travel.lower);
       state.setJoint("Z", HobberSkeleton.reference().zTravelMax);
       state.forwardKinematics();

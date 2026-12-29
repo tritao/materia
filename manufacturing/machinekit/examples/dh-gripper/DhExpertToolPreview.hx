@@ -1,13 +1,13 @@
-import cadkit.Shape;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Curve;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.bytes.Bytes;
@@ -23,8 +23,8 @@ class DhExpertToolPreview {
     for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
-  static function boxFeature(b:cadkit.parametric.recording.DocumentBuilder,
-      x:Float, y:Float, z:Float, w:Float, d:Float, h:Float):cadkit.parametric.Feature
+  static function boxFeature(b:materia.cad.parametric.recording.DocumentBuilder,
+      x:Float, y:Float, z:Float, w:Float, d:Float, h:Float):materia.cad.parametric.Feature
     return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
   static function box(x:Float, y:Float, z:Float, w:Float, d:Float,
       h:Float):Part return machinekit.component.PartRecordings.evaluate(b -> boxFeature(b, x, y, z, w, d, h));
@@ -226,7 +226,7 @@ class DhExpertToolPreview {
     // A low shelf on the exposed adapter edge replaces all cable-loop cantilevers.
     // Two recessed M3 screws use matching blind tap drills in the adapter.
     final saddle = machinekit.component.PartRecordings.evaluate(doc -> {
-      final cuts:Array<cadkit.parametric.Feature> = [boxFeature(doc, -25, 65, 19, 36, 44, 2)];
+      final cuts:Array<materia.cad.parametric.Feature> = [boxFeature(doc, -25, 65, 19, 36, 44, 2)];
       for (x in [-47.0, -3.0]) {
         cuts.push(doc.cylinderZ(1.7, 15, 21, x, 44));
         cuts.push(doc.cylinderZ(3, 18, 21, x, 44));
@@ -280,7 +280,7 @@ class DhExpertToolPreview {
     purchases.group("Tool services");
     machinekit.robotics.DhDualGripperServices.addPurchases(purchases);
     std.fs.Files.writeText(directory + "/service-bom.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(purchases.billOfMaterials().lines()),
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(purchases.billOfMaterials().lines()),
       "  ")).unwrap();
     final bytes = SceneArtifact.encode({
       lengthUnit: "mm",
@@ -321,7 +321,7 @@ class DhExpertToolPreview {
       }
     }
     std.fs.Files.writeText(directory + "/layout-report.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         sourceSceneSha256: digest(bytes),
         status: "Provisional Expert installed-envelope study; not qualified",
         massBudgetStatus: "New harness and saddle mass not qualified; do not reuse baseline dual-tool payload result",

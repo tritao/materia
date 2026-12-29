@@ -93,7 +93,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
       if (!selected && editor != null && !editor.openingProject()) {
         final viewport = editor.perspectiveViewport;
         if (viewport != null && viewport.presentation != null) {
-          if (shaded) cadkit.ui.CadRenderContributor.setEdgeMode(editor.scene, Shaded);
+          if (shaded) materia.cad.ui.CadRenderContributor.setEdgeMode(editor.scene, Shaded);
           final presentation = viewport.presentation;
           if (presentation == null) throw "Missing presentation";
           final selectedView = presentation.record.views.filter(view -> view.id == id)[0];

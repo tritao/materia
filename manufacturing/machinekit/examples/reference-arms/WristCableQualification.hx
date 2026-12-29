@@ -1,4 +1,4 @@
-import cadkit.Shape;
+import materia.cad.Shape;
 
 /** Exact supplier-surface audit. Does not manufacture a cable fit from a socket observation. */
 class WristCableQualification {
@@ -92,7 +92,7 @@ class WristCableQualification {
     final directory = root + "/wrist-cable-qualification";
     std.fs.Files.createDirectory(directory).unwrap();
     std.fs.Files.writeText(directory + "/report.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "Awaiting dimensioned mating cable evidence",
         sourceStepSha256: first.sourceStepSha256,
         sourceUrdfSha256: robot.manifest.urdfSha256,

@@ -1,9 +1,6 @@
 package simkit.blueprint.ui;
 
 import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.GeometricConnectors;
-import cadkit.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.Blueprint.TopologyKind;
@@ -12,6 +9,9 @@ import kinematicskit.AssemblyConstraintSolver;
 import kinematicskit.AssemblyConstraintSolver.ConstraintBody;
 import kinematicskit.AssemblyConstraintSolver.ConstraintMate;
 import kinematicskit.AssemblyConstraintSolver.ConstraintMateKind;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.GeometricConnectors;
+import materia.cad.scene.CadSceneGeometry;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import simkit.blueprint.ui.BlueprintIntegrityOverlay.MateHealthKind;

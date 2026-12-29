@@ -1,4 +1,3 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
@@ -15,6 +14,7 @@ import machinekit.motion.MotorMount;
 import machinekit.motion.NemaStepper;
 import machinekit.motion.ScrewSupportUnit;
 import machinekit.motion.SfuDrawingScrew;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import sourcing.SourcingPlan;
 
@@ -157,9 +157,10 @@ class ConfigurableAxisChecks {
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.writeText(output + "extended-300.assembly.json", saved).unwrap();
     std.fs.Files.writeText(output + "extended-300.sourcing.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(lines), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(lines), "  ")).unwrap();
     std.fs.Files.writeText(output + "extended-300.bom.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()),
+      "  ")).unwrap();
     var scene = AssemblyPreview.scene(loaded, "extended-300-axis");
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing assembly definition";
@@ -214,10 +215,10 @@ class ConfigurableAxisChecks {
     std.fs.Files.write(output + "extended-300.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.assembly.json", secondSaved).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.bom.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(candidate.billOfMaterials().lines()),
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(candidate.billOfMaterials().lines()),
       "  ")).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.sourcing.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec
+      std.json.Json.print(materia.cad.parametric.DocumentCodec
       .toJsonValue(SourcingPlan().lines(SourcingDocuments.procurement(candidate))), "  ")).unwrap();
     var secondScene = AssemblyPreview.scene(secondLoaded,
       "stepperonline-300-axis");
@@ -275,8 +276,8 @@ class ConfigurableAxisChecks {
     final exportState = AssemblyState(secondLoaded.definition());
     final exportPoses = secondLoaded.solvedPoses(exportState);
     final cache = PosedParts();
-    final placed:Array<cadkit.modeling.Part> = [];
-    final shapes:Array<cadkit.Shape> = [];
+    final placed:Array<materia.cad.modeling.Part> = [];
+    final shapes:Array<materia.cad.Shape> = [];
     for (entry in secondLoaded.components()) {
       final pose = exportPoses.get(entry.id);
       if (pose == null) throw "Missing export pose " + entry.id;
@@ -284,13 +285,13 @@ class ConfigurableAxisChecks {
       placed.push(part);
       shapes.push(part.shape);
     }
-    final compound = cadkit.Shape.compound(shapes);
+    final compound = materia.cad.Shape.compound(shapes);
     compound.exportStep(output + "stepperonline-300.step");
     compound.close();
     for (part in placed) part.close();
     cache.close();
     std.fs.Files.writeText(output + "checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         checks: checks,
         clearances: clearances,
         supplierTrial: {

@@ -142,9 +142,9 @@ class MillFramedCoverChecks {
     final entries = mill.components();
     final added = entries.filter(m -> m.id.startsWith("xyStage/cover"));
     final cache = PosedParts();
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     mill.addTo(model, "");
-    final state = cadkit.modeling.AssemblyState(model.definition("framed-cover-fit"));
+    final state = materia.cad.modeling.AssemblyState(model.definition("framed-cover-fit"));
     final seen = Map<String, Bool>();
     for (entry in entries) {
       if (entry.id.startsWith("xyStage/cover") && entry.id.endsWith("-fixed")) {

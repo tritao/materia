@@ -1,6 +1,5 @@
 rootPackage = "machinekit.gantry"
 dependencies = [
-  "cadkit",
   "machinekit",
   "machinekit-component",
   "machinekit-drive",
@@ -9,6 +8,7 @@ dependencies = [
   "machinekit-standard",
   "machinekit-structural",
   "machinekit-transmission",
+  "materia-cad",
   "materialkit",
   "projectkit",
 ]

@@ -1,8 +1,8 @@
 package camkit.hotwire;
 
-import cadkit.modeling.Curve;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 /**
  * Parts to cut with a hot wire for testing, built in code so tests need no files. Millimetres. The wire runs along +Y,

@@ -1,9 +1,9 @@
 package machinekit.assembly;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Vector;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.JointFasteners.FastenerDerivation;
 import machinekit.assembly.JointFasteners.FastenerOptions;
 import machinekit.assembly.MachineAssemblyDescription;

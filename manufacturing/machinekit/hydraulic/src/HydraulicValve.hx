@@ -1,6 +1,5 @@
 package machinekit.hydraulic;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
@@ -8,6 +7,7 @@ import machinekit.component.MachineComponent;
 import machinekit.fluid.ValveControlSpec;
 import machinekit.fluid.ValveSpec;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Assumed 4/3 hydraulic valve block: agreeing coils close every work port.
@@ -39,8 +39,8 @@ class HydraulicValve extends MachineComponent implements ValveSpec {
   override public function valveSpec():Null<ValveSpec> return this;
   override public function hasGeometry():Bool return true;
   /** A double-solenoid spool valve on its block. Envelope detail is the block, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 120, 60,
       60) : machinekit.pneumatic.PneumaticBodies.valve(b,
       {

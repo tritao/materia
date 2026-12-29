@@ -1,9 +1,6 @@
 rootPackage = "simkit.blueprint.ui"
 dependencies = [
   "app-core",
-  "cadkit",
-  "cadkit.scene",
-  "cadkit.ui",
   "componentkit",
   "componentkit.commands",
   "componentkit.extensions",
@@ -14,6 +11,9 @@ dependencies = [
   "haxeon-ui",
   "haxeon-ui-hxon",
   "kinematicskit",
+  "materia-cad",
+  "materia-cad-scene",
+  "materia-cad-ui",
   "materia-extensions",
   "materia-jobs",
   "projectkit",

@@ -7,7 +7,7 @@ class ReferenceArmsProject {
   public static function scene(id:String):SceneArtifactData {
     final robot = ReferenceRobot(ReferenceAssetLocation.DIRECTORY + "/" + id);
     final scene = robot.scene;
-    final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(scene));
+    final state = materia.cad.modeling.AssemblyState(SceneDefinitions.of(scene));
     final ready = [0.0, -1, 1.3, -1.5, -1, 0];
     var index = 0;
     for (joint in robot.manifest.joints) {

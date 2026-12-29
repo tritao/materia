@@ -1,6 +1,5 @@
 package machinekit.hydraulic;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -11,6 +10,7 @@ import machinekit.fluid.CylinderControlSpec;
 import machinekit.fluid.CylinderSpec;
 import machinekit.fluid.FluidCylinderRod;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Assumed double-acting hydraulic cylinder body. Its guided ram owns the moving rod.
@@ -71,14 +71,14 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
   }
   override public function hasGeometry():Bool return true;
   /** The barrel between its two end caps, bored for the piston and the rod bearing. Envelope detail keeps a plain barrel, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final r = outerDiameter / 2;
     final neck = r - wall / 2;
     final cap = capLength;
     final top = bodyLength;
-    final barrel:cadkit.parametric.Feature = detail == Envelope ? b.cylinderZ(r, 0,
-      top) : cadkit.parametric.recording.Outline(0, 0).line(r, 0).line(r, cap)
+    final barrel:materia.cad.parametric.Feature = detail == Envelope ? b.cylinderZ(r, 0,
+      top) : materia.cad.parametric.recording.Outline(0, 0).line(r, 0).line(r, cap)
       .line(neck, cap).line(neck, top - cap).line(r, top - cap).line(r, top).line(0, top).close().turned(b);
     return b.label(b.cutAll(b.label(barrel, "Barrel"),
       [machinekit.pneumatic.CylinderBores.record(b, bore, rod, cap, top, 1)]), "Bores");

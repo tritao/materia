@@ -1,7 +1,7 @@
 import machinekit.testing.SupplierCadAvailability;
 import machinekit.component.Same;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import machinekit.motion.ShaftCoupling;
 import machinekit.motion.SteppedShaft;
 import machinekit.pneumatic.RoutedHose;

@@ -2,12 +2,12 @@ entry = "MotorShaftBearingsPreview"
 sources = ["MotorShaftBearings.hx", "MotorShaftBearingsPreview.hx"]
 sourceRoots = ["."]
 dependencies = [
-  "cadkit",
   "machinekit",
   "machinekit-catalog",
   "machinekit-document",
   "machinekit-drive",
   "machinekit-structural",
+  "materia-cad",
   "projectkit",
 ]
 

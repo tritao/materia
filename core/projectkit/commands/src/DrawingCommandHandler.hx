@@ -49,7 +49,7 @@ typedef DrawingAssemblyInput = {
 
 /**
  * Host-supplied geometry source bridge for `DrawingCommandHandler`.
- * Keeps `projectkit` free of `cadkit` dependencies while letting MCP, CLI, and app reuse one command handler.
+ * Keeps `projectkit` free of `materia-cad` dependencies while letting MCP, CLI, and app reuse one command handler.
  */
 interface DrawingSourceProvider {
   public function resolvePart():Null<DrawingPartInput>;

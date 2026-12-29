@@ -1,8 +1,5 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Footprint;
-import cadkit.threads.SurfaceDetail.DisplayBinding;
-import cadkit.threads.SurfaceDetail.DisplaySpec;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentPort;
 import machinekit.component.ComponentRecipeSupport as R;
@@ -10,6 +7,9 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Footprint;
+import materia.cad.threads.SurfaceDetail.DisplayBinding;
+import materia.cad.threads.SurfaceDetail.DisplaySpec;
 import std.thread.Once;
 
 /**
@@ -166,19 +166,19 @@ class PushButton extends HmiPart {
       "Rear body"), terminalPorts()),
       DeviceBodySpec("bezel", "push button bezel", materialSpec(), b -> {
         final r = n("bezelDiameter") / 2, hole = n("capDiameter") / 2, bh = n("bezelHeight");
-        b.label(cadkit.parametric.recording.Outline(hole, 0.0).to("base", r, 0.0).to("rim", r, bh).to("face", hole,
+        b.label(materia.cad.parametric.recording.Outline(hole, 0.0).to("base", r, 0.0).to("rim", r, bh).to("face", hole,
           bh).close("bore").turned(b), "Bezel");
       }),
         DeviceBodySpec("cap", "push button cap", materialSpec(), b -> {
       // The cap stands clear of the barrel by its travel (no more than the bezel is deep, so it stays in the bezel), and sinks as it
       // is pressed. Lit, its top carries the light.
       final c = n("capDiameter") / 2, top = n("capHeight"), rest = n("pressTravel");
-      final cap = b.label(cadkit.parametric.recording.Outline(0.0, rest).to("base", c, rest).to("side", c,
+      final cap = b.label(materia.cad.parametric.recording.Outline(0.0, rest).to("base", c, rest).to("side", c,
         top - 1.2).to("chamfer", c - 1.2, top).to("top", 0.0, top)
         .close("axis").turned(b), "Cap");
       final spec = light;
       spec == null ? cap : b.label(b.surfaceDetail(cap,
-        cadkit.parametric.recording.DocumentBuilder.sweptFace(cap, "top"), Display(spec)), "Light");
+        materia.cad.parametric.recording.DocumentBuilder.sweptFace(cap, "top"), Display(spec)), "Light");
     })];
   }
 

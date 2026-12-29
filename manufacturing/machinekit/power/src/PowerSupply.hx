@@ -118,8 +118,8 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
   override public function hasGeometry():Bool return true;
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.PowerSupply;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.contracts.DeviceHousing.envelope(b, width, height,
       depth) : machinekit.contracts.DeviceHousing.panelModule(b, width, height, depth, {
         vents: true,

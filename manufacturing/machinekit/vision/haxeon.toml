@@ -1,5 +1,5 @@
 rootPackage = "machinekit.vision"
-dependencies = ["cadkit", "machinekit-component", "projectkit"]
+dependencies = ["machinekit-component", "materia-cad", "projectkit"]
 
 [package]
 name = "machinekit-vision"

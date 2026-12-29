@@ -1,9 +1,9 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.milling.MillPanel;
 import machinekit.milling.ZppWorkholding;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import toolpathkit.setup.Fixture;
 import toolpathkit.tool.Tool;
@@ -26,7 +26,7 @@ class MillMachiningSetup {
     final tip = poses.get("spindle/tool");
     if (gauge == null || tip == null) throw "Missing pose for spindle/spindle or spindle/tool";
     toolLength = gauge.z - tip.z;
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     assembly.addTo(model, "");
     final definition = model.definition("setup-datums");
     final z:materia.assembly.AssemblyDefinition.KinematicJoint =

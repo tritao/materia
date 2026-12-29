@@ -1,13 +1,13 @@
 rootPackage = "machinekit.process"
 dependencies = [
   "cadbridge",
-  "cadkit",
   "kinematicskit",
   "machinekit-component",
   "machinekit-drive",
   "machinekit-power",
   "machinekit-transmission",
   "machinekit-welding",
+  "materia-cad",
   "materialkit",
   "motionkit",
   "processkit",

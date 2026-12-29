@@ -1,4 +1,3 @@
-import cadkit.modeling.Vector;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import kinematicskit.KinematicSnapshot;
@@ -7,6 +6,7 @@ import machinekit.pressbrake.planning.PressCollisionBody;
 import machinekit.pressbrake.planning.PressCollisionOwner;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
+import materia.cad.modeling.Vector;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 

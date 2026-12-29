@@ -1,6 +1,5 @@
 package machinekit.transmission;
 
-import cadkit.modeling.Vector;
 import machinekit.component.BomItem;
 import machinekit.component.BomRevision;
 import machinekit.component.ComponentDetail;
@@ -11,6 +10,7 @@ import machinekit.component.MountingHoles;
 import machinekit.component.ProcurementIntent;
 import machinekit.contracts.AxisMotor;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Vector;
 
 /** Actual motor-carrying lever. Coordinates: X along the lever, Y radial up,
  * Z along the shaft. The motor's own flange supplies every pilot/bolt cutout.
@@ -73,9 +73,10 @@ class RadialPinionCarrier extends PreloadedPinionMount {
     ];
   }
   /** The stock blocks and the pinion boss, with the motor's mounting holes 80 mm out and the shaft bore, as one holes step. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final parts:Array<cadkit.parametric.Feature> = [for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4],
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final parts:Array<materia.cad.parametric.Feature> = [for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3],
+      r[4],
       r[5])];
     parts.insert(3, b.label(b.cylinderAlong(Vector(0, 0, 0), Vector.Z(), 14, 0, 15), "Boss"));
     final stock = b.label(b.unionAll(parts), "Stock");

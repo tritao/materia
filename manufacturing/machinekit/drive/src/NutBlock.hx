@@ -326,8 +326,8 @@ class NutBlock extends MachineComponent {
    * The ground bar with the nut's seat (its bore and flange taps, `LeadScrewNut.blockHoles`) and the base taps along +Y from the
    * base end, all as one hole step; derived holes are added to the recording.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = b.label(b.boxBetween(-width / 2, width / 2, -centreHeight, length - centreHeight, 0, thickness),
       "Block");
     if (detail == Envelope) return body;
@@ -335,7 +335,7 @@ class NutBlock extends MachineComponent {
     if (base == null) throw 'No ${BASE_THREAD} screw row';
     // Mouths on the base end, in the middle of the thickness, drilled along +Y.
     final end = AssemblyFrames.fromRotationMatrix(0, -centreHeight, thickness / 2, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
-    final taps:Array<cadkit.parametric.HoleSpec> = [for (k => x in baseHoleXs()) {
+    final taps:Array<materia.cad.parametric.HoleSpec> = [for (k => x in baseHoleXs()) {
       frame: end,
       x: x,
       y: 0,

@@ -1,7 +1,7 @@
 package machinekit.structural;
 
-import cadkit.modeling.Vector;
 import machinekit.structural.Sections.SectionProperties;
+import materia.cad.modeling.Vector;
 import std.collections.ReadonlyArray;
 
 /** A frame material: Young's and shear moduli (N/mm², MPa) and density (kg/m³). */

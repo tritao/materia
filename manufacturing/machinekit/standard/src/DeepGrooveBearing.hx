@@ -1,8 +1,5 @@
 package machinekit.standard;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.Boolean;
@@ -11,8 +8,11 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.ToolSpec;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.catalog.CatalogMetadata.Conformance;

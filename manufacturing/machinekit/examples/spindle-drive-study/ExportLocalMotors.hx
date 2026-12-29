@@ -1,6 +1,6 @@
-import cadkit.modeling.Part;
 import machinekit.milling.Bt30SpindleMotor;
 import machinekit.motion.LeadshineServo;
+import materia.cad.modeling.Part;
 import std.json.JsonValue;
 
 private typedef MotorBounds = {width_mm:Float, depth_mm:Float, height_mm:Float}
@@ -26,7 +26,7 @@ class ExportLocalMotors {
     final rows:Array<JsonValue> = [];
     for (name in LeadshineServo.catalog().designations()) {
       final motor = LeadshineServo.model(name);
-      rows.push(cadkit.parametric.DocumentCodec.toJsonValue({
+      rows.push(materia.cad.parametric.DocumentCodec.toJsonValue({
         spec: motor.spec,
         envelope: bounds(motor.geometry(Envelope)),
         encoder_counts_per_rev: motor.rating.encoderCounts,
@@ -38,7 +38,7 @@ class ExportLocalMotors {
         continuous_torque_curve_verified: false
       }));
     }
-    final text = std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+    final text = std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
       schema_version: 1,
       source_models: ["machinekit.motion.LeadshineServo", "machinekit.milling.Bt30SpindleMotor"],
       baseline: {
@@ -53,8 +53,8 @@ class ExportLocalMotors {
     if (std.process.Environment.variable("LOCAL_MOTOR_CATALOG_CHECK") == "1") {
       // Compare values rather than object-field serialization order.
       if (!std.fs.Files.metadata(path).isOk() || materia.project.CanonicalJson
-        .write(cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap()))
-        != materia.project.CanonicalJson.write(cadkit.parametric.DocumentCodec.parseJson(text))) {
+        .write(materia.cad.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap()))
+        != materia.project.CanonicalJson.write(materia.cad.parametric.DocumentCodec.parseJson(text))) {
         throw "Local motor snapshot is stale; regenerate it from MachineKit";
       }
     } else {

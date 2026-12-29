@@ -1,6 +1,6 @@
 package machinekit.hmi;
 
-import cadkit.modeling.FootprintGeometry;
+import materia.cad.modeling.FootprintGeometry;
 /** Outer dimensions and wall/depth geometry of a panel enclosure, in millimetres. */
 typedef PanelDimensions = {
   width:Float,

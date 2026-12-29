@@ -5,8 +5,8 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.Sense;
 import machinekit.assembly.Transmission;
 
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import machinekit.component.Bom;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
@@ -168,11 +168,11 @@ class Carriage extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = b.label(b.boxBetween(-width / 2, width / 2, -width / 2, width / 2, 0, length), "Body");
     if (detail == Envelope) return body;
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)];
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)];
     var labels = ["Bore"];
     if (!hasRailMount) {
       tools.push(b.cylinderZ(guideSeatDiameter / 2, -0.1, length + 0.1, -guideSpacing));
@@ -341,7 +341,7 @@ class LinearAxis extends MachineAssembly {
     addBomItem(railBomItem(),
       1,
       machinekit.assembly.MachineAssembly.AssemblyBomMass.Point(sectionArea * length * 1e-9 * 7850,
-      cadkit.modeling.Vector(0, railY, screwStart + length / 2)));
+      materia.cad.modeling.Vector(0, railY, screwStart + length / 2)));
     configureAssembly();
   }
 

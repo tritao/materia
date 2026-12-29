@@ -1,6 +1,6 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 import machinekit.assembly.Diagnostics;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;

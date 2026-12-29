@@ -1,6 +1,6 @@
 package simkit.blueprint.ui;
 
-import cadkit.parametric.AssetStore;
+import materia.cad.parametric.AssetStore;
 
 import componentkit.ComponentRegistry;
 import projectkit.authoring.BlueprintLockfileController;

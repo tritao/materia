@@ -1,13 +1,13 @@
 rootPackage = "componentkit.commands"
 dependencies = [
-  "cadkit",
-  "cadkit.commands",
   "componentkit",
   "componentkit.extensions",
   "drawingkit",
   "haxeon-document",
   "haxeon-expression",
   "haxeon-mcp",
+  "materia-cad",
+  "materia-cad-commands",
   "materialkit",
   "projectkit",
   "projectkit.authoring",

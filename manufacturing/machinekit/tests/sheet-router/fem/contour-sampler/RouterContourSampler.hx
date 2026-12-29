@@ -72,7 +72,7 @@ private typedef SamplerConfig = {
 class RouterContourSampler {
   /** Authored XY geometry for the existing modal-history CSV consumer. */
   static function describe(path:GeometricPath):Array<JsonValue> {
-    return [for (piece in path.primitives) cadkit.parametric.DocumentCodec.toJsonValue(switch piece.kind() {
+    return [for (piece in path.primitives) materia.cad.parametric.DocumentCodec.toJsonValue(switch piece.kind() {
       case Line:
         final a = piece.pointAt(0), b = piece.pointAt(piece.length());
         {

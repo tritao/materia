@@ -1,8 +1,8 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.component.ComponentValues;
 import machinekit.motion.LinearRail;
 import machinekit.transmission.HelicalPinion;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyState;
 
 /** Mechanical guide alignment, moving-rail reach and revised drive sizing. */
 class SheetRouterGuideChecks {

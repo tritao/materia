@@ -1,13 +1,13 @@
 package bimkit.geometry;
 
 import bimkit.BimError;
-import cadkit.parametric.Document;
-import cadkit.parametric.Element;
-import cadkit.parametric.Feature;
-import cadkit.parametric.features.BlockFeature;
-import cadkit.parametric.features.BooleanFeature;
-import cadkit.parametric.features.PlaceFeature;
-import cadkit.parametric.features.ToolCollectionFeature;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.Element;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.features.BlockFeature;
+import materia.cad.parametric.features.BooleanFeature;
+import materia.cad.parametric.features.PlaceFeature;
+import materia.cad.parametric.features.ToolCollectionFeature;
 
 /** Partition the finished host after extensions and opening cuts. Only the
     masks and intersections belong to this projection. The host is shared. */

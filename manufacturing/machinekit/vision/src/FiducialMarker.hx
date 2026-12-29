@@ -44,8 +44,8 @@ class FiducialMarker extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final half = sideMm() / 2;
     return b.label(b.boxBetween(-half, half, -half, half, 0, thicknessMm), "Label");
   }

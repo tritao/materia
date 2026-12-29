@@ -1,6 +1,6 @@
 package machinekit.robot;
-import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 /** Articulated chain and named TCP connector evaluated by `ToolAxisReach`. */
 typedef ToolReachChain = {
   joints:Array<String>,

@@ -1,9 +1,9 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.WallOutline;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.OutlineBoolean;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.WallOutline;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 

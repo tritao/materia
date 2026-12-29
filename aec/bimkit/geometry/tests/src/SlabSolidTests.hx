@@ -6,7 +6,7 @@ import bimkit.core.Space;
 import bimkit.core.Storey;
 import bimkit.geometry.GeometryIndex;
 import bimkit.geometry.LiveModel;
-import cadkit.parametric.features.ToolCollectionFeature;
+import materia.cad.parametric.features.ToolCollectionFeature;
 import std.test.Expect;
 
 function floors(deck:Int, finish:Int, reverse:Bool = false, label:String = "Oak"):Building {

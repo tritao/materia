@@ -1,14 +1,14 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.PartRecordings;
 import machinekit.motion.ServoMotor;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** Assumed compact 2.2 kW / 8000 rpm motor, including its mounting flange.

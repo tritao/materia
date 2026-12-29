@@ -7,7 +7,7 @@ persistent face identity for drawings/CAM/inspection, and (last) parameter
 overrides.
 
 **End state: one modelling API, and it records.** `DocumentBuilder` (passed
-explicitly, never ambient) is how parts are authored; `cadkit.modeling.Part`
+explicitly, never ambient) is how parts are authored; `materia.cad.modeling.Part`
 remains only as the evaluated result type and as kernel helpers inside feature
 evaluators. The immediate `Part`/`Solids`/`PosedParts` authoring API is deleted
 when its last part moves.
@@ -36,10 +36,10 @@ sample):
 
 ## What already exists
 
-- `cadkit.parametric.recording.DocumentBuilder`: code that records a
+- `materia.cad.parametric.recording.DocumentBuilder`: code that records a
   serializable feature document (named dimensions, sketches, extrude, pocket,
   face-placed holes incl. counterbore/countersink, patterns, booleans,
-  fillets, groups and labels). Used today only by `cadkit/examples/modeling`
+  fillets, groups and labels). Used today only by `cad/examples/modeling`
   and the pendant.
 - The pendant (`machinekit.pendant.PendantDocuments`, `PendantCasePlate`)
   already ships recorded documents as scene `histories` plus a
@@ -146,7 +146,7 @@ FP1a. Not CadKit-only: FP1c and FP1d change MachineKit (`ComponentType`,
 **FP1a — Open feature-type registry.** Done: `FeatureTypeRegistry` +
 `FeatureCodec`; a registered type saves as `{id, type, data, references}`
 with the common fields; unknown types are rejected, naming them. Sheet metal
-moved onto it (`cadkit.sheetmetal.SheetFeatureTypes`, registered by CadKit on
+moved onto it (`materia.cad.sheetmetal.SheetFeatureTypes`, registered by CadKit on
 first use); its payload moved from `sheet` to `data`, so documents are now
 schema v17 (v16 rejected). SheetMetalSmoke 7643 assertions, unchanged.
 The unlanded sheet branches (`sheet-metal`, `sheet-metal-sm13-integration`)
@@ -173,7 +173,7 @@ two systems bridged by `MachineKitRecipes`. A recorded part's recipe inputs
 **derived** (with its rule as text) or **fixed** (stock, catalog) and carries
 its `ValueBasis`. FP7 reads only these tags.
 
-**FP1d — One hole description.** Done (first half): `cadkit.parametric.HoleSpec`
+**FP1d — One hole description.** Done (first half): `materia.cad.parametric.HoleSpec`
 describes the hole, not the tool: mouth at x/y on a face frame, depth,
 through, kind, thread, fit, nominal, a stable name (`J3.h2.clearance`) and an
 optional head-side recess (counterbore) with its own name. `HolesFeature`
@@ -422,7 +422,7 @@ undo/redo; reopen the project and the overrides are there; invalid input is
 rejected with the feature named.
 
 Dimensioned outlines are the override surface for profiled parts.
-`cadkit.parametric.recording.Outline` draws a closed outline point to point
+`materia.cad.parametric.recording.Outline` draws a closed outline point to point
 with every edge and rounded corner named, and records it as a fully defined
 constrained sketch dimensioned like a part drawing: shared corner points,
 horizontal and vertical edges, one horizontal or vertical distance from the
@@ -565,7 +565,7 @@ before it (the picking-station recipes' weak names); the full suite order passes
 Refined 2026-11-13 (see Finishing the plan, F3): delete authoring, keep a documented kernel API for analysis.
 
 When the FP6 list is empty: remove the authoring surface of
-`cadkit.modeling` (`Part` constructors/booleans used for authoring,
+`materia.cad.modeling` (`Part` constructors/booleans used for authoring,
 `Solids`, `PosedParts.moved` for geometry, `BuildPart`/`BuildSketch` if
 unused), keeping `Part` as the evaluated shape type and the kernel helpers
 feature evaluators call. Update the CadKit docs and examples.

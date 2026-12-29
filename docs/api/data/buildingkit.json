@@ -1659,11 +1659,32 @@
        "doc": "Deterministic cabinetry-vs-MEP coordination audit CSV across every finding in `report`."
       },
       {
+       "name": "validateCncDialect",
+       "kind": "method",
+       "signature": "(raw:String):Result<String, String>",
+       "static": true,
+       "doc": "Validate and normalize a CNC post dialect string (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`)."
+      },
+      {
+       "name": "sheetCncPrograms",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport, ?profile:RouterProfile):Array<SheetCncProgram>",
+       "static": true,
+       "doc": "Generate pure-data CNC router toolpath programs and G-code for every nested sheet in `report`."
+      },
+      {
+       "name": "cncSummaryCsv",
+       "kind": "method",
+       "signature": "(programs:Array<SheetCncProgram>):String",
+       "static": true,
+       "doc": "Deterministic CNC sheet program summary CSV (metrics, pass count, estimated time, warnings)."
+      },
+      {
        "name": "exportFiles",
        "kind": "method",
-       "signature": "(report:BuildingMillworkReport):Array<MillworkExportFile>",
+       "signature": "(report:BuildingMillworkReport, cncDialect:String = \"\", ?routerProfile:RouterProfile):Array<MillworkExportFile>",
        "static": true,
-       "doc": "Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,\n`mep-audit.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or client-side download."
+       "doc": "Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,\n`mep-audit.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or client-side download.\n\nWhen `cncDialect` is non-empty (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`) or `routerProfile` is supplied,\nalso appends `cnc/cnc-summary.csv` and per-sheet `cnc/<filename>` G-code programs."
       },
       {
        "name": "summaryMarkdown",
@@ -6529,9 +6550,16 @@
        "doc": "Destination directory for `cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, and nested `sheet-*.dxf` files."
       },
       {
+       "name": "cnc_dialect",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional CNC G-code post dialect (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`). When set, also emits `cnc/*.nc` and `cnc/cnc-summary.csv`."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_dir:String)",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_dir:String, cnc_dialect:Null<String> = null)",
        "doc": "Parameters for `aec.export_millwork`. Provide `path` or `source`, plus `output_dir`."
       }
      ]

@@ -29,8 +29,8 @@ class TrayClamp extends MachineComponent {
     height).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final w = WIDTH / 2;
     final heel = b.label(b.boxBetween(-15, 5, -w, w, 0, height), "Heel");
     final toe = b.label(b.boxBetween(-15, 25, -w, w, height, height + 4), "Toe");

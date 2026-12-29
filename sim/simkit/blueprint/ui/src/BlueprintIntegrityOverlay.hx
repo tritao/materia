@@ -1,10 +1,10 @@
 package simkit.blueprint.ui;
 
 import app.core.ui.SceneCollisionPair;
-import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
-import cadkit.parametric.BlueprintIntegrity.BlueprintMateContact;
-import cadkit.scene.CadSceneGeometry;
 import componentkit.MassBudget.AssemblyMassSummary;
+import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
+import materia.cad.parametric.BlueprintIntegrity.BlueprintMateContact;
+import materia.cad.scene.CadSceneGeometry;
 import projectkit.authoring.ComponentAssembly.AssemblyCoupling;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;

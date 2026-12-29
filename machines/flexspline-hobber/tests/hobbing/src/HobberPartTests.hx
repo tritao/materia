@@ -284,7 +284,7 @@ class HobberPartTests {
       && spindle.motorEncoder.countsPerRevolution == spindle.motor.rating.encoderCounts,
       "B master is the cartridge's own 19-bit absolute encoder; the servo keeps its own for the drive loop");
     near(spindle.ratio, 1.0, 1e-9, "the belt turns the motor once per spindle turn");
-    final spindleState = cadkit.modeling.AssemblyState(spindle.definition());
+    final spindleState = materia.cad.modeling.AssemblyState(spindle.definition());
     final beltBefore = spindleState.worldPose("belt");
     final pulleyBefore = spindleState.worldPose("spindlePulley");
     final motorBefore = spindleState.worldPose("motorPulley");

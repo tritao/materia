@@ -1,5 +1,3 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.component.PartRecordings;
 import machinekit.tooling.CastingFillAnalysis;
@@ -7,6 +5,8 @@ import machinekit.tooling.CastingFillGeometry;
 import machinekit.tooling.ToolingBlock;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.process.FillAnalysis;
 
@@ -44,7 +44,7 @@ class FillGeometryNativeTests {
   /** The washer is against the anchor's head, not clamped against the insert.
    * Its clearance bore is open below; the real head closes its upper end. */
   static function anchorWasherPocket():Void {
-    final scope = cadkit.modeling.Scope();
+    final scope = materia.cad.modeling.Scope();
     final cache = PosedParts();
     defer {
       scope.close();

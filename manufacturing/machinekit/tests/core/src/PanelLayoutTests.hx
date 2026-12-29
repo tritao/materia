@@ -1,6 +1,3 @@
-import cadkit.modeling.Footprint;
-import cadkit.modeling.FootprintGeometry;
-import cadkit.modeling.RoundedRectangle;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.component.ComponentValues;
 import machinekit.hmi.ControlCatalogs;
@@ -11,6 +8,9 @@ import machinekit.hmi.PanelLayout;
 import machinekit.hmi.PanelLayoutSvg;
 import machinekit.hmi.PartPresets;
 import machinekit.hmi.PlacedPart;
+import materia.cad.modeling.Footprint;
+import materia.cad.modeling.FootprintGeometry;
+import materia.cad.modeling.RoundedRectangle;
 
 class PanelLayoutTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;

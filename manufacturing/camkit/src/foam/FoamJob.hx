@@ -1,8 +1,8 @@
 package camkit.foam;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import camkit.foam.RuledProfiles.ProfileSync;
 import camkit.foam.Ruledness.RulednessReport;
 import spatialkit.Vec3;

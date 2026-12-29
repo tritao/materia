@@ -1,4 +1,4 @@
-import cadkit.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyModel;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
@@ -204,7 +204,7 @@ class DrillTapEnclosure {
     final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/tests/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/enclosure.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+    std.fs.Files.writeText(dir + "/enclosure.json", std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
       status: "DT8 shell and doors, drive cabinet beside it",
       dimensionsMm: [layout.width(), layout.depth(), layout.height()],
       doorWidthMm: layout.doorWidth,

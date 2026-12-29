@@ -1,7 +1,7 @@
 package fixtures;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import oracle.ExactOracle;
 import oracle.SampledReference;
 import spatialkit.Vec3;

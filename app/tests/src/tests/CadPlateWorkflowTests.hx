@@ -6,21 +6,21 @@ import app.core.ui.PerspectiveCamera;
 import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
-import cadkit.Shape;
-import cadkit.parametric.EvaluationCancelled;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.ReferenceState;
-import cadkit.parametric.TopologyFingerprint;
-import cadkit.parametric.TopologyReference;
-import cadkit.parametric.features.ConstrainedSketchFeature;
-import cadkit.parametric.features.ExtrudeFeature;
-import cadkit.scene.CadBracketModel;
-import cadkit.scene.CadPlateModel;
-import cadkit.scene.CadPlateModel.CadPlateParameters;
-import cadkit.sketch.SketchConstraint;
-import cadkit.ui.CadDocumentSession;
-import cadkit.ui.CadFeatureEditing;
-import cadkit.ui.CadReferenceRepair;
+import materia.cad.Shape;
+import materia.cad.parametric.EvaluationCancelled;
+import materia.cad.parametric.ParametricError;
+import materia.cad.parametric.ReferenceState;
+import materia.cad.parametric.TopologyFingerprint;
+import materia.cad.parametric.TopologyReference;
+import materia.cad.parametric.features.ConstrainedSketchFeature;
+import materia.cad.parametric.features.ExtrudeFeature;
+import materia.cad.scene.CadBracketModel;
+import materia.cad.scene.CadPlateModel;
+import materia.cad.scene.CadPlateModel.CadPlateParameters;
+import materia.cad.sketch.SketchConstraint;
+import materia.cad.ui.CadDocumentSession;
+import materia.cad.ui.CadFeatureEditing;
+import materia.cad.ui.CadReferenceRepair;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -34,8 +34,8 @@ import spatialkit.Millimetres;
 class CadPlateWorkflowTests {
   /** The suite runs from either the repository root or app/tests; artifacts stay in this worktree. */
   static function artifactRoot():String {
-    final repository = std.fs.Files.metadata("core/cadkit/haxeon.toml").isOk() ? "." : "../..";
-    if (!std.fs.Files.metadata(repository + "/core/cadkit/haxeon.toml").isOk())
+    final repository = std.fs.Files.metadata("cad/haxeon.toml").isOk() ? "." : "../..";
+    if (!std.fs.Files.metadata(repository + "/cad/haxeon.toml").isOk())
       throw "Cannot locate the CAD test worktree";
     final root = std.fs.Files.canonical(repository).unwrap().toString() + "/app/build";
     if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
@@ -318,7 +318,7 @@ class CadPlateWorkflowTests {
       check(edit(scene, "Dimension width", 55).isApplied(), "set P2 web width");
       check(edit(scene, "Dimension height", 120).isApplied(), "set P2 web length");
       check(scene.applySelectedSketchEdit(), "publish P2 base profile");
-      final stock = cadkit.sheetmetal.SheetDemoParts.materialA();
+      final stock = materia.cad.sheetmetal.SheetDemoParts.materialA();
       check(scene.sheetAuthoring.materialId == "" && scene.sheetAuthoring.kFactor == "",
         "the editor requires an explicit material identity and bend rule");
       check(CadFeatureEditing.createSheetBase(scene, stock), "create a sheet base with explicit stock");
@@ -488,9 +488,9 @@ class CadPlateWorkflowTests {
     } catch (error:Exception) {
       scene.dispose();
       var detail:Exception = error;
-      while ((detail is cadkit.parametric.RecomputeError)) {
+      while ((detail is materia.cad.parametric.RecomputeError)) {
         detail =
-          cast(detail, cadkit.parametric.RecomputeError).cause;
+          cast(detail, materia.cad.parametric.RecomputeError).cause;
       }
       throw "face sketch pocket workflow failed at " + step + ": " + detail.message;
     }
@@ -603,20 +603,20 @@ class CadPlateWorkflowTests {
       check(scene.createCadPart(), "create an editable part for split-face repair");
       final id = scene.selectedId;
       final session = scene.cadSession(id);
-      var slot:Null<cadkit.parametric.features.PlaceFeature> = null;
+      var slot:Null<materia.cad.parametric.features.PlaceFeature> = null;
       var sketchIndex = -1;
       session.perform(owner -> {
         final d = owner.document;
-        final plate = d.add(cadkit.parametric.features.BlockFeature.corner(60, 40, 10));
-        final tool = d.add(cadkit.parametric.features.PlaceFeature
-          .offset(d.add(cadkit.parametric.features.BlockFeature.corner(4, 60, 30)),
+        final plate = d.add(materia.cad.parametric.features.BlockFeature.corner(60, 40, 10));
+        final tool = d.add(materia.cad.parametric.features.PlaceFeature
+          .offset(d.add(materia.cad.parametric.features.BlockFeature.corner(4, 60, 30)),
           -50,
           -10,
           -5));
         slot = tool;
-        final body = d.add(cadkit.parametric.features.BooleanFeature(plate,
+        final body = d.add(materia.cad.parametric.features.BooleanFeature(plate,
           tool,
-          cadkit.parametric.features.BooleanOperation.Cut));
+          materia.cad.parametric.features.BooleanOperation.Cut));
         d.recompute();
         final shape = Present.of(body.currentShape());
         final names = Present.of(shape).elementNames(CadKit.ShapeKind.Face);
@@ -624,7 +624,7 @@ class CadPlateWorkflowTests {
         final face = shape.subshape(CadKit.ShapeKind.Face, top);
         d.add(ConstrainedSketchFeature(square(), {
           support: body,
-          xDirection: cadkit.modeling.Vector.X(),
+          xDirection: materia.cad.modeling.Vector.X(),
           offset: 0,
           flipped: false,
           face: face
@@ -639,7 +639,7 @@ class CadPlateWorkflowTests {
 
       step = "load it with the slot across the plate";
       // As a document saved before its support was split would load: the reference stays broken, with its candidates.
-      final moving:cadkit.parametric.features.PlaceFeature = Present.of(slot);
+      final moving:materia.cad.parametric.features.PlaceFeature = Present.of(slot);
       session.perform(owner -> {
         moving.x.set(28);
         try owner.document.recompute() catch (_:Exception) {
@@ -695,23 +695,23 @@ class CadPlateWorkflowTests {
       var sketchIndex = -1;
       session.perform(owner -> {
         final d = owner.document;
-        final plate = d.add(cadkit.parametric.features.BlockFeature.corner(60, 40, 10));
-        final tool = d.add(cadkit.parametric.features.PlaceFeature
-          .offset(d.add(cadkit.parametric.features.BlockFeature.corner(4, 60, 30)),
+        final plate = d.add(materia.cad.parametric.features.BlockFeature.corner(60, 40, 10));
+        final tool = d.add(materia.cad.parametric.features.PlaceFeature
+          .offset(d.add(materia.cad.parametric.features.BlockFeature.corner(4, 60, 30)),
           -50,
           -10,
           -5));
         slotId = tool.id.toInt();
-        final body = d.add(cadkit.parametric.features.BooleanFeature(plate,
+        final body = d.add(materia.cad.parametric.features.BooleanFeature(plate,
           tool,
-          cadkit.parametric.features.BooleanOperation.Cut));
+          materia.cad.parametric.features.BooleanOperation.Cut));
         d.recompute();
         final shape = Present.of(body.currentShape());
         final top = Present.of(shape).elementNames(CadKit.ShapeKind.Face).indexOf("f" + plate.id.toInt() + ":box.+z");
         final face = shape.subshape(CadKit.ShapeKind.Face, top);
         d.add(ConstrainedSketchFeature(square(), {
           support: body,
-          xDirection: cadkit.modeling.Vector.X(),
+          xDirection: materia.cad.modeling.Vector.X(),
           offset: 0,
           flipped: false,
           face: face
@@ -784,13 +784,14 @@ class CadPlateWorkflowTests {
       var boxId = -1;
       session.perform(owner -> {
         final d = owner.document;
-        final box = d.add(cadkit.parametric.features.BlockFeature.corner(30, 20, 10));
+        final box = d.add(materia.cad.parametric.features.BlockFeature.corner(30, 20, 10));
         d.recompute();
         boxId = box.id.toInt();
         final shape = Present.of(box.currentShape());
         final rim = Present.of(shape).elementNames(CadKit.ShapeKind.Edge).indexOf('E(f$boxId:box.+x|f$boxId:box.+z)');
-        final edge = cadkit.Edge(shape.subshape(CadKit.ShapeKind.Edge, rim));
-        final fillet:cadkit.parametric.features.FilletFeature = d.add(cadkit.parametric.features.FilletFeature(box,
+        final edge = materia.cad.Edge(shape.subshape(CadKit.ShapeKind.Edge, rim));
+        final fillet:materia.cad.parametric.features.FilletFeature =
+          d.add(materia.cad.parametric.features.FilletFeature(box,
           1,
           [edge]));
         edge.close();
@@ -798,7 +799,7 @@ class CadPlateWorkflowTests {
         d.recompute();
         filletIndex = d.featureCount() - 1;
       });
-      final fillet = cast(session.document.featureAt(filletIndex), cadkit.parametric.features.FilletFeature);
+      final fillet = cast(session.document.featureAt(filletIndex), materia.cad.parametric.features.FilletFeature);
       final reference:TopologyReference = fillet.edgeReferences[0];
       check(reference.isResolved(), "the fillet's edge resolves");
 
@@ -846,15 +847,15 @@ class CadPlateWorkflowTests {
     scene.dispose();
   }
 
-  static function square():cadkit.sketch.ConstrainedSketch {
-    final sketch = cadkit.sketch.ConstrainedSketch();
+  static function square():materia.cad.sketch.ConstrainedSketch {
+    final sketch = materia.cad.sketch.ConstrainedSketch();
     final corners = [[-2.0, -2.0], [2.0, -2.0], [2.0, 2.0], [-2.0, 2.0]];
     for (index in 0...4) {
-      sketch.addPoint(cadkit.sketch.SketchPoint("p" + index, corners[index][0], corners[index][1]));
+      sketch.addPoint(materia.cad.sketch.SketchPoint("p" + index, corners[index][0], corners[index][1]));
       sketch.addConstraint(SketchConstraint.fixed("fixed" + index, "p" + index));
     }
     for (index in 0...4) {
-      sketch.addEntity(cadkit.sketch.SketchEntity.line("edge" + index,
+      sketch.addEntity(materia.cad.sketch.SketchEntity.line("edge" + index,
         "p" + index,
         "p" + ((index + 1) % 4)));
     }
@@ -873,7 +874,7 @@ class CadPlateWorkflowTests {
     final unfilletedVolume = scene.cadSession(id).document.result().volume();
     check(scene.canCreateVerticalFillet() && scene.createVerticalFillet(),
       "the editor creates an explicit vertical-edge fillet query");
-    final fillet = cast(scene.cadSession(id).document.featureAt(2), cadkit.parametric.features.FilletFeature);
+    final fillet = cast(scene.cadSession(id).document.featureAt(2), materia.cad.parametric.features.FilletFeature);
     final defaultVolume = scene.cadSession(id).document.result().volume();
     check(defaultVolume > 0 && defaultVolume < unfilletedVolume,
       "filleting the outside vertical edges preserves a solid and removes corner material");
@@ -900,7 +901,7 @@ class CadPlateWorkflowTests {
     defer reopened.dispose();
     final document = reopened.cadSession(id).document;
     check(document.featureCount() == 3, "sketch, extrusion, and fillet survive save and reopen");
-    final restored = cast(document.featureAt(2), cadkit.parametric.features.FilletFeature);
+    final restored = cast(document.featureAt(2), materia.cad.parametric.features.FilletFeature);
     near(restored.radius.value, 1, "fillet radius survives save and reopen");
     nearWithin(document.result().volume(),
       resizedVolume,
@@ -936,7 +937,7 @@ class CadPlateWorkflowTests {
     final imported = cadSession.copyPublishedShape();
     near(imported.volume(), 48000, "generic STEP body has the expected volume");
     imported.close();
-    final collision:cadkit.scene.CadCollisionBounds = Present.of(cadSession.collisionBounds);
+    final collision:materia.cad.scene.CadCollisionBounds = Present.of(cadSession.collisionBounds);
     near(collision.halfExtents.x, 0.01, "imported collision width follows the source shape");
     near(collision.halfExtents.y, 0.02, "imported collision depth follows the source shape");
     near(collision.halfExtents.z, 0.03, "imported collision height follows the source shape");
@@ -1005,7 +1006,7 @@ class CadPlateWorkflowTests {
       final id = scene.selectedId;
       final plate = object(scene, id);
       final cadSession = scene.cadSession(id);
-      final initialCollision:cadkit.scene.CadCollisionBounds = Present.of(cadSession.collisionBounds);
+      final initialCollision:materia.cad.scene.CadCollisionBounds = Present.of(cadSession.collisionBounds);
       near(initialCollision.center.x, 0.0, "plate collision proxy is centered on the visual origin");
       near(initialCollision.halfExtents.x, 0.04, "plate collision proxy uses the CAD body's width");
       near(initialCollision.halfExtents.y, 0.025, "plate collision proxy uses the CAD body's height");
@@ -1027,7 +1028,7 @@ class CadPlateWorkflowTests {
       check(edit(scene, "Hole diameter", 0.01).isApplied(), "edit hole diameter");
       check(edit(scene, "Hole X", 0.02).isApplied(), "edit hole X");
       check(edit(scene, "Hole Y", 0.01).isApplied(), "edit hole Y");
-      final editedCollision:cadkit.scene.CadCollisionBounds = Present.of(cadSession.collisionBounds);
+      final editedCollision:materia.cad.scene.CadCollisionBounds = Present.of(cadSession.collisionBounds);
       near(editedCollision.halfExtents.x, 0.05, "published collision proxy follows changed CAD width");
       near(editedCollision.halfExtents.y, 0.03, "published collision proxy follows changed CAD height");
       near(editedCollision.halfExtents.z, 0.004, "published collision proxy follows changed CAD thickness");
@@ -1166,7 +1167,7 @@ class CadPlateWorkflowTests {
       final solvedProfile = profile.solvedSketch();
       check(solvedProfile != null && solvedProfile.diagnostic.degreesOfFreedom == 0,
         "bracket profile is fully constrained before solid construction");
-      final bracketCollision:cadkit.scene.CadCollisionBounds = Present.of(modelSession.collisionBounds);
+      final bracketCollision:materia.cad.scene.CadCollisionBounds = Present.of(modelSession.collisionBounds);
       check(bracketCollision.halfExtents.x > 0 && bracketCollision.halfExtents.y > 0
         && bracketCollision.halfExtents.z > 0,
         "bracket exposes an explicit collision proxy from its published solid bounds");

@@ -277,7 +277,7 @@ class ExtrusionLibraryTests {
       final artifact = materia.project.SceneArtifact.decode(bytes);
       final recipeText = artifact.recipeDocument;
       if (recipeText == null) throw "Missing fixture recipe";
-      final legacy = cadkit.parametric.DocumentCodec.decode(recipeText);
+      final legacy = materia.cad.parametric.DocumentCodec.decode(recipeText);
       for (element in legacy.allElements()) {
         if (element.property(machinekit.extrusion.ExtrusionFrameSettings.KEY)
           != null) {
@@ -362,7 +362,7 @@ class ExtrusionLibraryTests {
       "Catalog extends to machine dynamics and mechanical parts");
     check(machinekit.extrusion.SupplierExtrusions.geometryPartId(product) == "profile:MOTEDIS-20x20-I5",
       "Verified geometry maps to the exact real product");
-    final fixture = cadkit.modeling.Part.box(10, 20, 30);
+    final fixture = materia.cad.modeling.Part.box(10, 20, 30);
     Files.createDirectory(TestPaths.of("build/motedis-product-test")).unwrap();
     final step = TestPaths.of("build/motedis-product-test/user-selected.step");
     fixture.shape.exportStep(step);
@@ -375,7 +375,7 @@ class ExtrusionLibraryTests {
       || p.label == "CAD correspondence") p].length == 2,
       "Inspector exposes supplier identity and unverified STEP correspondence");
     final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene)));
-    final model = cast(saved.cadSession(id).model, cadkit.ui.CadImportedModel);
+    final model = cast(saved.cadSession(id).model, materia.cad.ui.CadImportedModel);
     final retained = CadExtrusionModel.readSupplierProduct(model);
     check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
     saved.dispose();
@@ -470,7 +470,7 @@ class ExtrusionLibraryTests {
       final g = machinekit.extrusion.ExtrusionCatalog.series(series).grid;
       final builder = machinekit.extrusion.ExtrusionFrameBuilder(series + "-1x1", 12 * g, 10 * g, 9 * g);
       final assembly = builder.build();
-      final model = cadkit.modeling.AssemblyModel("mm");
+      final model = materia.cad.modeling.AssemblyModel("mm");
       assembly.addTo(model, "");
       check(assembly.components().length == 100, "Frame includes every physical hardware item: " + series);
       check(assembly.definition().joints.length == 99, "One connected fixed-joint frame: " + series);
@@ -773,14 +773,14 @@ class ExtrusionLibraryTests {
       Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     assembly.addComponent("profile", member, pose);
     final artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "generated-slot-parent");
-    final document = cadkit.parametric.Document();
+    final document = materia.cad.parametric.Document();
     final type = member.type;
     if (type == null) throw "Missing member recipe type";
     final definition = machinekit.document.MachineKitDocuments.define(document, type, member.values());
     final instance = document.createInstance("profile", definition);
-    instance.restoreProperty("machinekit.occurrence", cadkit.parametric.TypedProperty.text("machinekit.occurrence",
+    instance.restoreProperty("machinekit.occurrence", materia.cad.parametric.TypedProperty.text("machinekit.occurrence",
       "profile"));
-    artifact.recipeDocument = cadkit.parametric.DocumentCodec.encode(document);
+    artifact.recipeDocument = materia.cad.parametric.DocumentCodec.encode(document);
     machinekit.document.MachineKitRecipes.forget(document);
     document.close();
     final bytes = materia.project.SceneArtifact.encode(artifact);

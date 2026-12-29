@@ -1,6 +1,5 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssemblyDescription.BeltPathRecord;
 import machinekit.assembly.MachineAssemblyDescription.CounterbalanceRecord;
 import machinekit.assembly.MachineAssemblyDescription.CylinderRecord;
@@ -16,6 +15,7 @@ import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
 import materia.assembly.AssemblyDefinition.AssemblySensor;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
+import materia.cad.modeling.AssemblyState;
 
 typedef MotorCompilation = {
   var actuators:Array<AssemblyActuator>;

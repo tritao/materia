@@ -1,8 +1,8 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Part;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 
 /** Plain-number axis-aligned envelope in the press frame, in mm. */
 class PressEnvelope {

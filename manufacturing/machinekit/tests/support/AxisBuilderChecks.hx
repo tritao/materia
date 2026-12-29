@@ -1,7 +1,7 @@
 package machinekit.testing;
 
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.AxisBuilder.AxisSpec;
 import machinekit.assembly.RackMount;

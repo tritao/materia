@@ -5,12 +5,12 @@ dependencies = [
   "bimkit",
   "bimkit.core",
   "bimkit.geometry",
-  "cadkit",
   "drawingkit",
   "framingkit",
   "framingkit.authoring",
   "framingkit.geometry",
   "haxeon-document",
+  "materia-cad",
 ]
 
 [package]

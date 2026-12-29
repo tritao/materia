@@ -48,10 +48,10 @@ class HobberCarriageRib extends MachineComponent {
   public static function frameFor(skeleton:HobberSkeleton, role:String):materia.assembly.AssemblyRecord.AssemblyFrame
     return HobberCarriageRib(skeleton, ComponentValues().setToken("role", role)).interfaceFrame(-1);
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final band = band();
-    var body:Null<cadkit.parametric.Feature> = null;
+    var body:Null<materia.cad.parametric.Feature> = null;
     b.group("Stock", () -> {
       final length = b.length("rib.length",
         skeleton.columnRear - 140).derivedBy("front window's rear edge (x 140) to the column rear");

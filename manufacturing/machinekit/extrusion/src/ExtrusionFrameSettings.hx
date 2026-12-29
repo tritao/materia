@@ -1,8 +1,8 @@
 package machinekit.extrusion;
 
-import cadkit.parametric.Document;
-import cadkit.parametric.TypedProperty;
 import machinekit.document.MachineKitRecipes;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.TypedProperty;
 import materia.project.JsonText;
 
 /** Versioned whole-frame parameters stored beside component recipes. */
@@ -45,7 +45,7 @@ class ExtrusionFrameSettings {
     final members:Map<String, ExtrusionMember> = [];
     var instances = 0;
     for (element in document.allElements()) {
-      if (element is cadkit.parametric.InstanceElement) {
+      if (element is materia.cad.parametric.InstanceElement) {
         instances++;
         final part = MachineKitRecipes.component(element);
         if (part is ExtrusionMember) members.set(element.name, part);

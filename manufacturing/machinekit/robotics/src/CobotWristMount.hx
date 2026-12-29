@@ -1,6 +1,6 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Vector;
 
 /** Assumed M4 wrist interface. A shallow annular locating shoulder stays outside
  * the installed gearhead; six holes share the remaining housing annulus. The
@@ -31,8 +31,9 @@ class CobotWristMount {
    * The mating hub's annular locating lip, recorded in `b` with its base at (`x`, `y`, `z`), rising towards the module it
    * locates in.
    */
-  public static function recordPilot(b:cadkit.parametric.recording.DocumentBuilder, module:CobotJoint, x:Float, y:Float,
-      z:Float):cadkit.parametric.Feature {
+  public static function recordPilot(b:materia.cad.parametric.recording.DocumentBuilder, module:CobotJoint, x:Float,
+      y:Float,
+      z:Float):materia.cad.parametric.Feature {
     final lip = b.cylinderZ(pilotRadius(module), z, z + PILOT_DEPTH, x, y);
     return b.label(b.cutAll(lip, [b.cylinderZ(module.pocketDiameter / 2 + 0.5, z - 0.1, z + PILOT_DEPTH + 0.1, x, y)],
       ["Pilot bore"]), "Pilot");
@@ -43,17 +44,18 @@ class CobotWristMount {
    * stator z = 0) moved `dz` along Z: tools recorded in `b`, and their labels. The holes are nominal threaded-hole
    * envelopes; thread flanks are semantic, as on SocketHeadCapScrew, and leave 0.1 mm radial clearance to the major diameter.
    */
-  public static function recordHousingCuts(b:cadkit.parametric.recording.DocumentBuilder, module:CobotJoint, rotor:Bool,
+  public static function recordHousingCuts(b:materia.cad.parametric.recording.DocumentBuilder, module:CobotJoint,
+      rotor:Bool,
       clocking:Float = 0,
       dz:Float = 0):{
-        tools:Array<cadkit.parametric.Feature>,
+        tools:Array<materia.cad.parametric.Feature>,
         labels:Array<String>
       } {
     final face = rotor ? module.length : 0;
     final low = rotor ? face - PILOT_DEPTH - PILOT_CLEARANCE : -0.1;
     final high = rotor ? face + 0.1 : PILOT_DEPTH + PILOT_CLEARANCE;
     final side = rotor ? "Rotor" : "Stator";
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(pilotRadius(module) + PILOT_CLEARANCE, low + dz,
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderZ(pilotRadius(module) + PILOT_CLEARANCE, low + dz,
       high + dz)],
       labels = ['$side pilot seat'];
     for (k => point in points(module, clocking)) {
@@ -68,8 +70,8 @@ class CobotWristMount {
    * flange is a separate member; a bolt pattern must never be cut in a stator
    * and then expected to follow the driven joint.
    */
-  public static function recordRotorPocket(b:cadkit.parametric.recording.DocumentBuilder,
-      module:CobotJoint):Array<cadkit.parametric.Feature> {
+  public static function recordRotorPocket(b:materia.cad.parametric.recording.DocumentBuilder,
+      module:CobotJoint):Array<materia.cad.parametric.Feature> {
     final outer = module.diameter / 2 - 2.3;
     final top = module.length + 0.1;
     return [

@@ -1,13 +1,13 @@
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetEvaluation;
 import machinekit.pressbrake.planning.BendTimeModel;
 import machinekit.pressbrake.planning.PressCollisionGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetEvaluation;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import spatialkit.Quat;
 import spatialkit.Transform3;
@@ -243,7 +243,7 @@ class BendingSupportPlacement {
     for (bend in sheet.bends()) {
       material.set(bend.id, evaluation.bend(bend.id).angle);
     }
-    final solid = cadkit.modeling.Part(cadkit.sheetmetal.SheetSolid.build(sheet, material));
+    final solid = materia.cad.modeling.Part(materia.cad.sheetmetal.SheetSolid.build(sheet, material));
     var centre:Vector;
     {
       defer solid.close();

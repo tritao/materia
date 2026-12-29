@@ -1,14 +1,14 @@
 package machinekit.extrusion;
 
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.TypedProperty;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.TypedProperty;
 import materia.project.SceneArtifact.SceneArtifactData;
 
 /** A rectangular, bracketed frame. Dimensions describe the outside of the stock,

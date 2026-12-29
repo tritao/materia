@@ -1,5 +1,5 @@
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.DrilledCollision;

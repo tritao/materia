@@ -1,4 +1,3 @@
-import cadkit.modeling.AssemblyState;
 import gearkit.GearSpec;
 import gearkit.Involute;
 import hobber.HobberComponents;
@@ -16,6 +15,7 @@ import machinekit.hobbing.HobSpindle;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 
 typedef HobberTravel = {id:String, lower:Float, upper:Float, initial:Float};
 

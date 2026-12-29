@@ -1,10 +1,10 @@
 package machinekit.power;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 
 /** Physical envelope dimensions and mass of an inverter enclosure. */
 typedef InverterEnvelope = {
@@ -85,8 +85,8 @@ class Inverter extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   /** The body as its envelope box: x along `length`, y across `width`, both centred, z up from 0 to `height`. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, height), "Body");
   }
 }

@@ -1,13 +1,13 @@
 package machinekit.robotics;
 
-import cadkit.Shape;
-import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
 import materia.project.FileAccess;
 import materia.project.JsonText;
 import std.json.Json;

@@ -8,7 +8,7 @@ import materia.project.JsonText;
 
 /** Recipe patterns regenerate the authoritative DesignInterfaces facet. */
 class InsertHoles {
-  public static function threadRecord(spec:cadkit.threads.ThreadSpec):InsertThread {
+  public static function threadRecord(spec:materia.cad.threads.ThreadSpec):InsertThread {
     return {designation: spec.designation, majorDiameter: spec.majorDiameter, pitch: spec.pitch,
       starts: spec.starts, internal: spec.internal, toleranceClass: spec.toleranceClass, hand: switch spec.hand {
         case RightHand:
@@ -28,8 +28,8 @@ class InsertHoles {
     };
   }
 
-  public static function threadSpec(record:InsertThread):cadkit.threads.ThreadSpec {
-    return cadkit.threads.ThreadSpec(record.designation,
+  public static function threadSpec(record:InsertThread):materia.cad.threads.ThreadSpec {
+    return materia.cad.threads.ThreadSpec(record.designation,
       record.majorDiameter, record.pitch, {starts: record.starts,
       hand: record.hand == Right
       ? materia.project.ThreadSpecData.ThreadHand.RightHand : materia.project.ThreadSpecData.ThreadHand.LeftHand,
@@ -50,7 +50,7 @@ class InsertHoles {
     });
   }
 
-  public static function metricThread(thread:cadkit.threads.ThreadSpec):ThreadedHoleChoice {
+  public static function metricThread(thread:materia.cad.threads.ThreadSpec):ThreadedHoleChoice {
     final spec = machinekit.standard.SocketHeadCapScrew.catalog().get(thread.designation);
     if (!thread.internal
       || thread.pitch != spec.pitch) {
@@ -112,7 +112,7 @@ class InsertHoles {
     return fromNeutral(holes);
   }
 
-  public static function through(diameter:Float, depth:Float, ?thread:cadkit.threads.ThreadSpec):String {
+  public static function through(diameter:Float, depth:Float, ?thread:materia.cad.threads.ThreadSpec):String {
     if (!Math.isFinite(diameter + depth)
       || diameter <= 0 || depth <= 0) {
       throw "Insert drilling dimensions must be finite and positive";
@@ -203,9 +203,10 @@ class InsertHoles {
    * `target` (a part `width` x `depth` x `height`, centred in X/Y on its base) cut by `holes` as one labelled step, or
    * `target` itself when there are none.
    */
-  public static function recordDrilled(b:cadkit.parametric.recording.DocumentBuilder, target:cadkit.parametric.Feature,
+  public static function recordDrilled(b:materia.cad.parametric.recording.DocumentBuilder,
+      target:materia.cad.parametric.Feature,
       holes:Array<InsertHole>,
-      width:Float, depth:Float, height:Float):cadkit.parametric.Feature {
+      width:Float, depth:Float, height:Float):materia.cad.parametric.Feature {
     if (holes.length == 0) return target;
     final drilled = facet(holes, width, depth, height).recordDrilling(b);
     return b.label(b.cutAll(target, drilled.tools, drilled.labels), "Holes");

@@ -1,10 +1,10 @@
-import cadkit.modeling.Scope;
 import hobber.HobberSkeleton;
 import machinekit.catalog.RepositoryRoot;
 import machinekit.tooling.CastingMoldCad;
 import machinekit.tooling.CastingWallReview;
 import machinekit.tooling.ToolingProcessExport;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Scope;
 import materia.casting.Box3;
 import materia.casting.BoxAlgebra;
 import materia.project.FileAccess;

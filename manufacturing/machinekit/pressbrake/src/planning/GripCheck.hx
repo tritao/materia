@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.Sheet;
+import materia.cad.sheetmetal.Sheet;
 
 /** Phase B checks geometric grasp clearance; Phase C adds robot reach and IK through this boundary. */
 interface GripCheck {

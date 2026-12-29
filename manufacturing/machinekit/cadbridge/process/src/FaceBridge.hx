@@ -1,8 +1,8 @@
 package cadbridge.process;
 
 import CadKit;
-import cadkit.Face;
-import cadkit.Shape;
+import materia.cad.Face;
+import materia.cad.Shape;
 import processkit.work.Polygon2;
 import processkit.work.Provenance;
 import processkit.work.WorkSurface;
@@ -22,7 +22,7 @@ import spatialkit.Vec3;
  * (CadKit itself is unit-agnostic; BimKit's convention is millimeters, so
  * `WallBridge` passes `scale = 0.001`).
  *
- * `cadkit.Face` (haxe/src/cadkit/Face.hx) does not expose wire/vertex
+ * `materia.cad.Face` (cad/src/Face.hx) does not expose wire/vertex
  * enumeration, but `Face.cloneShape()` already returns a full `Shape` over
  * just that face, and `Shape.subshapeCount`/`subshape` already walk any
  * `CadKit.ShapeKind`, including `Wire` and `Vertex` — no CadKit change was

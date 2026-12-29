@@ -17,7 +17,8 @@ class HobberInstallationChecks {
     final definition = data.assemblyDefinition;
     final record = data.assemblyState;
     if (definition == null || record == null) throw "installed scene needs assembly topology and state";
-    final actual = cadkit.modeling.AssemblyState.fromModel(cadkit.modeling.CompiledAssembly.takeOwnership(definition),
+    final actual =
+      materia.cad.modeling.AssemblyState.fromModel(materia.cad.modeling.CompiledAssembly.takeOwnership(definition),
       record);
     actual.forwardKinematics();
     final machine = FlexsplineHobber();

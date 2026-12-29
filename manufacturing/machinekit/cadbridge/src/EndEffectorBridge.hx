@@ -1,7 +1,7 @@
 package cadbridge;
 
 import cadbridge.EndEffectorCollision.EndEffectorCollisionOptions;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.component.ComponentDetail;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffector.EndEffectorSolvedContext;

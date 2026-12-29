@@ -40,12 +40,12 @@ class InsertFixtureCad {
 
   public static function checkAssembly(plan:InsertPlatePlan,
       assembly:MachineAssembly,
-      additional:Array<{id:String, direction:cadkit.modeling.Vector}>):InsertFixtureReview {
+      additional:Array<{id:String, direction:materia.cad.modeling.Vector}>):InsertFixtureReview {
     materia.tooling.casting.InsertFixturePlanner.validatePlate(plan);
     final poses = assembly.solvedPoses();
     final fixedIds = [for (insert in plan.document.input.inserts) ToolingIds.derive("insert-", insert.id)];
     fixedIds.push("cured-casting");
-    final directions = Map<String, cadkit.modeling.Vector>(), release:Array<String> = [];
+    final directions = Map<String, materia.cad.modeling.Vector>(), release:Array<String> = [];
     final threadMates = Map<String, String>();
     for (site in plan.sites) {
       threadMates.set(site.id, ToolingIds.derive("insert-", site.insertId));
@@ -67,21 +67,21 @@ class InsertFixtureCad {
     }
     for (member in plan.assembly.members) {
       directions.set(member.panel.id,
-        cadkit.modeling.Vector(member.withdrawal.x, member.withdrawal.y, member.withdrawal.z));
+        materia.cad.modeling.Vector(member.withdrawal.x, member.withdrawal.y, member.withdrawal.z));
     }
-    for (i in 0...2) directions.set("fixture-locator-" + i, cadkit.modeling.Vector(0, 0, -1));
+    for (i in 0...2) directions.set("fixture-locator-" + i, materia.cad.modeling.Vector(0, 0, -1));
     for (i in 0...plan.clampPoints.length) {
       final id = "fixture-clamp-" + i;
       release.push(id);
       release.push(id + "-nut");
-      directions.set(id, cadkit.modeling.Vector(0, 0, 1));
-      directions.set(id + "-top-washer", cadkit.modeling.Vector(0, 0, 1));
-      directions.set(id + "-bottom-washer", cadkit.modeling.Vector(0, 0, -1));
-      directions.set(id + "-nut", cadkit.modeling.Vector(0, 0, -1));
+      directions.set(id, materia.cad.modeling.Vector(0, 0, 1));
+      directions.set(id + "-top-washer", materia.cad.modeling.Vector(0, 0, 1));
+      directions.set(id + "-bottom-washer", materia.cad.modeling.Vector(0, 0, -1));
+      directions.set(id + "-nut", materia.cad.modeling.Vector(0, 0, -1));
     }
     for (site in plan.sites) {
       final axis = F.transformVector(site.entry, 0, 0, -1);
-      final direction = cadkit.modeling.Vector(axis.x, axis.y, axis.z);
+      final direction = materia.cad.modeling.Vector(axis.x, axis.y, axis.z);
       directions.set(site.id, direction);
       directions.set(ToolingIds.derive("", site.id, "-washer"), direction);
       release.push(site.id);
@@ -93,7 +93,7 @@ class InsertFixtureCad {
     }
     for (mask in plan.masks) {
       final axis = mask.protection.withdrawal;
-      final direction = cadkit.modeling.Vector(axis.x, axis.y, axis.z);
+      final direction = materia.cad.modeling.Vector(axis.x, axis.y, axis.z);
       directions.set(mask.protection.hardwareId, direction);
       release.push(mask.protection.hardwareId);
       final farEndId = mask.protection.farEndId;
@@ -109,16 +109,16 @@ class InsertFixtureCad {
       }
       directions.set(row.id, row.direction);
     }
-    final cache = machinekit.assembly.PosedParts(), owned:Array<cadkit.modeling.Part> = [];
-    final moving:Array<SweptRemoval.RemovalMember> = [], fixed:Array<{id:String, part:cadkit.modeling.Part}> = [];
+    final cache = machinekit.assembly.PosedParts(), owned:Array<materia.cad.modeling.Part> = [];
+    final moving:Array<SweptRemoval.RemovalMember> = [], fixed:Array<{id:String, part:materia.cad.modeling.Part}> = [];
     var report:SweptRemoval.RemovalReport;
     {
       defer {
         for (part in owned) part.close();
         cache.close();
       }
-      var min = cadkit.modeling.Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
-        max = cadkit.modeling.Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
+      var min = materia.cad.modeling.Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
+        max = materia.cad.modeling.Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
       for (row in assembly.components()) {
         final rowPose = poses.get(row.id);
         if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
@@ -128,10 +128,10 @@ class InsertFixtureCad {
         // This is an owned posed copy; source shapes and their attributes are unchanged.
         part.shape.setThreadedFaces([]);
         final bounds = part.shape.bounds(),
-          lo = cadkit.modeling.Vector.fromNative(bounds.get_min()),
-          hi = cadkit.modeling.Vector.fromNative(bounds.get_max());
-        min = cadkit.modeling.Vector(Math.min(min.x, lo.x), Math.min(min.y, lo.y), Math.min(min.z, lo.z));
-        max = cadkit.modeling.Vector(Math.max(max.x, hi.x), Math.max(max.y, hi.y), Math.max(max.z, hi.z));
+          lo = materia.cad.modeling.Vector.fromNative(bounds.get_min()),
+          hi = materia.cad.modeling.Vector.fromNative(bounds.get_max());
+        min = materia.cad.modeling.Vector(Math.min(min.x, lo.x), Math.min(min.y, lo.y), Math.min(min.z, lo.z));
+        max = materia.cad.modeling.Vector(Math.max(max.x, hi.x), Math.max(max.y, hi.y), Math.max(max.z, hi.z));
         final direction = directions.get(row.id);
         if (direction == null) {
           if (!fixedIds.contains(row.id)) throw "Unknown fixture removal member: " + row.id;

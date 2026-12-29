@@ -46,14 +46,14 @@ class MillSupportTray extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final h = parameterNumber("height");
     final w = parameterNumber("width");
     final d = parameterNumber("depth");
     final x = parameterNumber("millX");
     final y = parameterNumber("millY");
-    final slots:Array<cadkit.parametric.Feature> = [for (side in [-1, 1]) b.boxBetween(x + side * 247.5 - 13.5,
+    final slots:Array<materia.cad.parametric.Feature> = [for (side in [-1, 1]) b.boxBetween(x + side * 247.5 - 13.5,
       x + side * 247.5 + 13.5, y - 276, y + 276, -1, h + 1)];
     return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Tray"), slots, [
       "seat slot 1",

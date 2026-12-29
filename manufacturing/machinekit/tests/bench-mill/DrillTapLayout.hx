@@ -1,8 +1,6 @@
 import DrillTapTooling.DrillTapTool;
 import DrillTapTooling.DrillTapToolPart;
 import ReferenceHousing.HousingFeature;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
 import machinekit.milling.Bt30Cartridge;
@@ -16,6 +14,8 @@ import machinekit.milling.MillPowerDrawbarPart;
 import machinekit.milling.MillSupportedScrewDrive;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 /** Where one tool has to be for one feature, at the feature's index angle (heights above the table top, mm). */
 typedef ToolReach = {

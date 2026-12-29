@@ -1,9 +1,9 @@
-import cadkit.modeling.Part;
 import camkit.CamJob;
 import camkit.CamWaterline;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncWriter;
+import materia.cad.modeling.Part;
 import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.ToolpathOp;
@@ -86,7 +86,7 @@ class CamIndexedFixture {
     check(short[0].loops.length == 1 && short[1].loops.length == 0 && short[2].loops.length == 0,
       "the holder keeps a short cutter off the cap");
     // A clamp beside the post: rings keep the cutter and its holder off it, and no finishing lap follows it.
-    final clamp = Part.box(6, 40, 30, Center, Center, Min).translated(cadkit.modeling.Vector(-20, 0, 0));
+    final clamp = Part.box(6, 40, 30, Center, Center, Min).translated(materia.cad.modeling.Vector(-20, 0, 0));
     final held = CamWaterline.clear({
       part: part.shape,
       fixture: clamp.shape,

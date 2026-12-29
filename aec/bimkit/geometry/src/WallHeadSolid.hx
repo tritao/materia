@@ -3,14 +3,14 @@ package bimkit.geometry;
 import bimkit.core.Roof.ProfilePoint;
 import bimkit.core.Wall;
 import bimkit.core.WallHead;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Document;
-import cadkit.parametric.Element;
-import cadkit.parametric.Feature;
-import cadkit.parametric.features.BooleanFeature;
-import cadkit.parametric.features.ExtrudeFeature;
-import cadkit.parametric.features.PolygonFeature;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.Element;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.features.BooleanFeature;
+import materia.cad.parametric.features.ExtrudeFeature;
+import materia.cad.parametric.features.PolygonFeature;
 
 /** Local wall X follows the baseline. For northbound walls local Y points west. */
 internal class WallHeadSolid {
@@ -47,9 +47,9 @@ internal class WallHeadSolid {
         solids.push(Materialize.verticalPanel(cad, points, -drop));
       }
       final joined = solids.length == 1
-        ? solids[0] : track(cadkit.parametric.features.UnionAllFeature(solids, true));
+        ? solids[0] : track(materia.cad.parametric.features.UnionAllFeature(solids, true));
       if (drop < head.base - elevation) return joined;
-      final bounds = track(cadkit.parametric.features.BlockFeature.corner(wall.span(), wall.assembly.thickness,
+      final bounds = track(materia.cad.parametric.features.BlockFeature.corner(wall.span(), wall.assembly.thickness,
         patches.peak - elevation + 1));
       return track(BooleanFeature(joined, bounds, Common));
     }

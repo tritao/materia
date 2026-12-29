@@ -107,7 +107,7 @@ class PassiveDynamicsReview {
     final directory = root + "/passive-dynamics";
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     std.fs.Files.writeText(directory + "/review.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         scope: "MuJoCo 60-second contact-free isolation using the loaded original scene state. No floor/self contacts; diagnostic damping values are not vendor data. No saved geometry/scene changes or hardware commands.",
         sourceSha256: digest(path),
         producerSha256: std.crypto.Sha256.digest(std.bytes.Bytes

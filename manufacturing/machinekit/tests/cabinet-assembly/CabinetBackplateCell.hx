@@ -1,5 +1,5 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyStaging;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 
 /** Prepared stage-six source: seated controller boundary, remaining modules in

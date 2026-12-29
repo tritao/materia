@@ -1,7 +1,7 @@
 package hobber;
 
-import cadkit.modeling.Vector;
-import cadkit.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.modeling.Plane;
 import machinekit.component.BoltedFace;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -95,15 +95,15 @@ class HobberXCarriage extends HobberMadePart {
   /** Part datum frame to this carriage's own frame. */
   function fromDatum():AssemblyFrame return F.inverse(skeleton.xCarriageSeat());
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var plate:Null<cadkit.parametric.Feature> = null;
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    var plate:Null<materia.cad.parametric.Feature> = null;
     b.group("Stock", () -> {
       final length = b.length("plate.length",
         skeleton.columnRear - skeleton.xDeckFront).derivedBy("X deck front to column rear (skeleton)");
       b.length("plate.halfWidth", xCarriageHalfWidth(skeleton))
         .derivedBy("rail centre + block bolt spacing / 2 + bolt edge distance, rounded up to 5 mm");
-      final width = b.expression("plate.width", cadkit.parametric.ParameterKind.Length, "mm",
+      final width = b.expression("plate.width", materia.cad.parametric.ParameterKind.Length, "mm",
         "2 * plate.halfWidth");
       final thickness = b.length("plate.thickness",
         skeleton.xCarriageThickness).derivedBy("the layout's carriage thickness (skeleton)");

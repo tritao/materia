@@ -1,9 +1,9 @@
 rootPackage = "simkit.blueprint"
 dependencies = [
-  "cadkit",
-  "cadkit.scene",
   "componentkit",
   "componentkit.commands",
+  "materia-cad",
+  "materia-cad-scene",
   "projectkit",
   "projectkit.authoring",
   "projectkit.scene",

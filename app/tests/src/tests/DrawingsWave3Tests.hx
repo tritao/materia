@@ -2,8 +2,6 @@ package tests;
 
 import app.EditorApp;
 import app.core.testing.ContextView;
-import cadkit.ui.MechanicalDrawingPanel;
-import cadkit.ui.MechanicalDrawingSession;
 import drawingkit.Sheet.Mark;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
@@ -11,6 +9,8 @@ import drawingkit.SheetSvg;
 import drawingkit.dxf.DxfReader;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
+import materia.cad.ui.MechanicalDrawingPanel;
+import materia.cad.ui.MechanicalDrawingSession;
 import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
@@ -18,7 +18,7 @@ import std.fs.TempDir;
 /**
  * Assembly BOM balloons and parts table on the real ADR-006 `machines/xyz-stage/xyz-stage.assembly.hxon`:
  * non-overlapping perimeter balloons for every BOM item, and a structured table. Part drawings (section and detail
- * views, GD&T, annotation drags, exports) are covered by `cadkit-ui-tests`.
+ * views, GD&T, annotation drags, exports) are covered by `materia-cad-ui-tests`.
  */
 class DrawingsWave3Tests {
   static function check(condition:Bool, message:String):Void {

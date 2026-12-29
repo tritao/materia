@@ -215,7 +215,7 @@ class PanelToolingPreview {
     MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry()).validate();
     std.fs.Files.writeText(dir + "/panel-joinery.assembly.json", saved).unwrap();
     std.fs.Files.writeText(dir + "/review.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         phase: 2,
         stock: stock,
         panels: reports,

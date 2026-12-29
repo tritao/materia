@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Y drive service hatch. Origin on its front plane; +Y points out of the machine.
@@ -33,12 +33,12 @@ class MillDriveHatch extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final lower = parameterNumber("lowerZ");
     final upper = parameterNumber("upperZ");
     var bolt = 0;
-    final holes:Array<cadkit.parametric.Feature> = [];
+    final holes:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     for (x in [-75.0, 75.0]) {
       for (z in [lower, upper]) {

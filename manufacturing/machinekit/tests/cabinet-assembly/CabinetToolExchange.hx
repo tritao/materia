@@ -1,6 +1,5 @@
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.CellCollisionSnapshot;
-import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.native.NativeCollisionWorld;
@@ -8,6 +7,7 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import robotkit.planning.KinematicCell;
 import robotkit.tool.SimulatedChangerLock;

@@ -1,11 +1,11 @@
 package machinekit.extrusion;
 
-import cadkit.parametric.Document;
-import cadkit.parametric.InstanceElement;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.document.MachineKitDocuments;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.InstanceElement;
 
 typedef ExtrusionLibraryEntry = {
   var id:String;

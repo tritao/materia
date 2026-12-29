@@ -1,8 +1,8 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 
 /** A world frame as a plain record, millimetres and a unit quaternion. */
 typedef MillFrameRecord = {

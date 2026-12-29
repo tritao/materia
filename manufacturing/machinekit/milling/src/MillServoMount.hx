@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Horizontal direct-drive cage. +Z goes from pedestal toward motor; +Y is up.
@@ -43,18 +43,18 @@ class MillServoMount extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final w = parameterNumber("width");
     final s = parameterNumber("shaftHeight");
     final d = s + 33;
     final cy = (33 - s) / 2;
     final up = Vector.Z();
-    function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
+    function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):materia.cad.parametric.Feature
       return b.cylinderAlong(Vector(x, y, 0), up, r, z0, z1);
-    function slab(x0:Float, x1:Float, z0:Float, z1:Float):cadkit.parametric.Feature return b.boxBetween(x0, x1,
+    function slab(x0:Float, x1:Float, z0:Float, z1:Float):materia.cad.parametric.Feature return b.boxBetween(x0, x1,
       cy - d / 2, cy + d / 2, z0, z1);
-    final pieces:Array<cadkit.parametric.Feature> = [
+    final pieces:Array<materia.cad.parametric.Feature> = [
       b.label(slab(-w / 2, w / 2, 0, 8), "Lower plate"),
       b.label(slab(-w / 2, w / 2, 47, 55), "Motor plate")
     ];

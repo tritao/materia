@@ -1,6 +1,0 @@
-entry = "SketchBenchmarks"
-sourceRoots = ["benchmarks", "examples/modeling"]
-dependencies = ["cadkit", "drawingkit", "materialkit", "projectkit"]
-
-[package]
-name = "cadkit-benchmarks"

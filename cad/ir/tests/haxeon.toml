@@ -1,0 +1,5 @@
+rootPackage = "materia.cad.ir.tests"
+dependencies = ["componentkit", "materia-cad-ir"]
+
+[package]
+name = "materia-cad-ir-tests"

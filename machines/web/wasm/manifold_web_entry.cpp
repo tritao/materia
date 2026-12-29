@@ -1,7 +1,7 @@
 // Zero-OCCT WebAssembly entry point for Materia's Manifold FeatureGraph backend.
 // Links directly against vendored elalish/manifold v3.5.5,
-// core/cadkit/core/src/feature_graph_common.cpp, and
-// core/cadkit/core/src/manifold_feature_graph.cpp with MANIFOLD_PAR=-1.
+// cad/core/src/feature_graph_common.cpp, and
+// cad/core/src/manifold_feature_graph.cpp with MANIFOLD_PAR=-1.
 
 #include "feature_graph_common.hpp"
 

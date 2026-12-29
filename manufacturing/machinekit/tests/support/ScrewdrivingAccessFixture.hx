@@ -1,12 +1,12 @@
 package machinekit.testing;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.process.screwdriving.ScrewdrivingMission.ScrewAccess;
 import machinekit.screwdriving.Fastening;
 import machinekit.standard.ScrewFastener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneScrewDefinition.SceneScrew;
 

@@ -284,7 +284,7 @@ class BendingCellTests {
         final definition = generated.assemblyDefinition;
         if (landing == null || definition == null)
           throw "Multi-bend outfeed needs its derived stock-origin support datum";
-        final assembly = cadkit.modeling.AssemblyState(definition, generated.assemblyState);
+        final assembly = materia.cad.modeling.AssemblyState(definition, generated.assemblyState);
         final expectedPose = assembly.worldConnector(landing.occurrence, landing.connector);
         final actualPose = stock.occurrencePose();
         final dx = actualPose.position[0] - expectedPose.x * 0.001;

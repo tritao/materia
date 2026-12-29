@@ -27,7 +27,7 @@ def main():
         if local.exists(): shutil.copyfile(local, archive)
         else: urllib.request.urlretrieve(source['url'], archive)
     if digest(archive.read_bytes()) != source['sha256']: raise ValueError('10 kg archive changed')
-    cache = HERE/'build/host/native/cadkit/cmake-ninja/CMakeCache.txt'
+    cache = HERE/'build/host/native/materia-cad/cmake-ninja/CMakeCache.txt'
     prefix = Path(re.search(r'^CADKIT_OCCT_DIR:PATH=(.+)$',cache.read_text(),re.M).group(1))
     vendor = HERE/'build/revised/vendor';vendor.mkdir(parents=True,exist_ok=True)
     spec=importlib.util.spec_from_file_location('prepare_reference',HERE/'prepare-reference.py')

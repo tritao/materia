@@ -1,6 +1,5 @@
 package machinekit.testing;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
@@ -11,6 +10,7 @@ import machinekit.testing.RobotArmFixture.ArmBlock;
 import machinekit.welding.WeldMetal;
 import machinekit.welding.Weldment;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 
 /** One tube of a `FrameAssembly`, as a member of its own: the frame's geometry for that member, in the frame's own coordinates. */
 class FrameMemberComponent extends MachineComponent {

@@ -148,6 +148,6 @@ class StraightBoundaryReview {
       scans: scans
     };
     std.fs.Files.writeText(directory + "/build/straight/clearance-boundaries-" + label + ".json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
   }
 }

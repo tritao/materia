@@ -6,13 +6,13 @@ import bimkit.ui.ArchKitPanel;
 import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureInspector;
 import bimkit.ui.BuildingPanel;
-import cadkit.ui.HxonDocumentSession;
 import codes.pt.Rule.RuleStatus;
 import framingkit.ConnectionAudit.AuditFinding;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.hxon.HxonCodeState;
 import haxeon.ui.theme.Theme;
+import materia.cad.ui.HxonDocumentSession;
 import projectkit.scene.RepositoryFiles;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -22,7 +22,7 @@ import std.fs.TempDir;
  *  1. 3D scene record ID -> `#id` -> exact `HxonCodeState` line/span focus
  *  2. reverse lookup (`blockIdAtLine` & `selectAtLine`) and imported kit symbol resolution
  *  3. `BuildingPanel` clickable source-link actions without clobbering unsaved drafts
- * Site, part and assembly documents are covered by `bimkit-ui-tests`, `cadkit-ui-tests` and `simkit-blueprint-tests`.
+ * Site, part and assembly documents are covered by `bimkit-ui-tests`, `materia-cad-ui-tests` and `simkit-blueprint-tests`.
  */
 class AecSourceLinkTests {
   static function check(ok:Bool, message:String):Void {

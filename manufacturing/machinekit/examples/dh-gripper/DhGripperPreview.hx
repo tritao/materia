@@ -1,13 +1,13 @@
-import cadkit.Shape;
-import cadkit.modeling.Axis;
-import cadkit.modeling.Curve;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.Axis;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.bytes.Bytes;
@@ -64,7 +64,7 @@ class DhGripperPreview {
   }
   // Preserve supplier connector faces without falsely declaring its invalid shell a solid.
   static function renderFaces(id:String, name:String, faces:Array<Shape>, color:Array<Float>):SceneArtifactPart {
-    final meshes:Array<cadkit.Mesh> = [];
+    final meshes:Array<materia.cad.Mesh> = [];
     var empty = 0;
     for (face in faces) {
       try {
@@ -309,7 +309,7 @@ class DhGripperPreview {
         grasp: [194.503081202068 + offset.x, 60 + offset.y, 307.089453582398 + offset.z]
       };
       std.fs.Files.writeText(directory() + "/build/reference-frame.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(referenceFrame), "  ")).unwrap();
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(referenceFrame), "  ")).unwrap();
       final parts:Array<SceneArtifactPart> = [];
       final shapes = [body, cableShape];
       final ids = ["pgc-140-50", "electrical-cable", "cable-end-connector"];
@@ -345,7 +345,7 @@ class DhGripperPreview {
       tailBox.close();
       owned.push(tailReference);
       tailReference.exportStep(directory() + "/build/cable-end-connector-envelope.step");
-      final model = cadkit.modeling.AssemblyModel("mm");
+      final model = materia.cad.modeling.AssemblyModel("mm");
       for (i in 0...ids.length) {
         if (i < 2) {
           model.add(ids[i]);
@@ -513,7 +513,7 @@ class DhGripperPreview {
       final bom = [for (side in ["left", "right"]) family.create(id,
         machinekit.component.ComponentValues().setToken("side", side)).bom];
       std.fs.Files.writeText(directory() + '/build/$prefix-manufacturing.json',
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           family: family.id,
           interfaceId: family.interfaceId,
           variant: variant.id,
@@ -542,7 +542,7 @@ class DhGripperPreview {
         definition = scene.assemblyDefinition;
         if (definition == null) throw "Preview lost assembly definition";
       }
-      final state = cadkit.modeling.AssemblyState(definition);
+      final state = materia.cad.modeling.AssemblyState(definition);
       state.setJoint(DhGripperJaws.MASTER, (opening - (custom ? 26 : 0)) / 2);
       final updatedPresentation = if (custom && scene.presentation != null) {
         final details = scene.presentation.views.filter(view -> view.id == "jaw-detail");

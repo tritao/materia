@@ -173,24 +173,25 @@ class DrillTapBom {
     final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/tests/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/parts-list.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-      status: "DT11 parts list from the model; quotes and the build-or-buy decision are open",
-      groups: [for (group in [Pinned, CatalogueClass, Hardware, Made, Stock]) {
-        sourcing: (group: String),
-        lines: groups.get(group) ?? []
-      }],
-      driveSelections: selected,
-      stillToQuote: [
-        "spindle servo and drive (3.7 kW hollow shaft, 12k rpm)",
-        "BT30 direct cartridge",
-        "21-pocket turret and actuators",
-        "180-class NC rotary with tailstock and pneumatic chuck",
-        "SFS 31x32 ground C5 screws x3",
-        "probe and tool setter",
-        "MQL, way covers, enclosure",
-        "EtherCAT drives and control cabinet"
-      ]
-    }), "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/parts-list.json",
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
+        status: "DT11 parts list from the model; quotes and the build-or-buy decision are open",
+        groups: [for (group in [Pinned, CatalogueClass, Hardware, Made, Stock]) {
+          sourcing: (group: String),
+          lines: groups.get(group) ?? []
+        }],
+        driveSelections: selected,
+        stillToQuote: [
+          "spindle servo and drive (3.7 kW hollow shaft, 12k rpm)",
+          "BT30 direct cartridge",
+          "21-pocket turret and actuators",
+          "180-class NC rotary with tailstock and pneumatic chuck",
+          "SFS 31x32 ground C5 screws x3",
+          "probe and tool setter",
+          "MQL, way covers, enclosure",
+          "EtherCAT drives and control cabinet"
+        ]
+      }), "  ")).unwrap();
     println('Drill-tap parts list: ${lines.length} lines, $assertions assertions');
   }
 }

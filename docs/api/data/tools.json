@@ -33,46 +33,39 @@
      "doc": "Built-in Materia domain extension bundle composed above the domain kits so\n`core/componentkit/commands` remains free of concrete domain dependencies.",
      "fields": [
       {
-       "name": "install",
-       "kind": "method",
-       "signature": "(?catalog:ExtensionCatalog):ExtensionCatalog",
-       "static": true,
-       "doc": "Register all built-in Materia extensions into `catalog` (idempotent)."
-      },
-      {
        "name": "createBuiltin",
        "kind": "method",
        "signature": "():ExtensionCatalog",
        "static": true,
-       "doc": "Fresh `ExtensionCatalog` populated with all built-in Materia extensions."
+       "doc": "`ExtensionCatalog` of the built-in job document kinds and all built-in Materia extensions."
       },
       {
        "name": "buildingExtensions",
        "kind": "method",
        "signature": "(?catalog:ExtensionCatalog):Array<BuildingExtension>",
        "static": true,
-       "doc": "All registered `archkit.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`)."
+       "doc": "All `archkit.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`)."
       },
       {
        "name": "framingExtension",
        "kind": "method",
        "signature": "(?catalog:ExtensionCatalog):Null<FramingExtension>",
        "static": true,
-       "doc": "First registered `FramingExtension` in `catalog` (defaulting to `createBuiltin()`), if any."
+       "doc": "First `FramingExtension` in `catalog` (defaulting to `createBuiltin()`), if any."
       },
       {
        "name": "loadPlan",
        "kind": "method",
        "signature": "(source:String, ?catalog:ExtensionCatalog):Result<Plan, String>",
        "static": true,
-       "doc": "Load an architectural `.hxon` plan with all registered `BuildingExtension`s active."
+       "doc": "Load an architectural `.hxon` plan with all `BuildingExtension`s active."
       },
       {
        "name": "loadPlanWithImports",
        "kind": "method",
        "signature": "(source:String, resolveImport:ImportResolver, sourcePath:String = \"\", ?catalog:ExtensionCatalog):Result<Plan, String>",
        "static": true,
-       "doc": "Load an architectural `.hxon` plan with relative imports and all registered `BuildingExtension`s active."
+       "doc": "Load an architectural `.hxon` plan with relative imports and all `BuildingExtension`s active."
       }
      ]
     }

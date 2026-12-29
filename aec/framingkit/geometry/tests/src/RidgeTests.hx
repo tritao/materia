@@ -1,10 +1,10 @@
 import archkit.Plan;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import framingkit.RoofCassette;
 import framingkit.geometry.CassetteGeometry;
 import framingkit.geometry.MachinedProfile;
 import framingkit.geometry.SolidInterference;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import std.test.Expect;
 
 @:test function originalBottomChordsClashAndSetbackClearsThem():Void {

@@ -6,7 +6,7 @@ Materia separates its core kernels (`core/`) from concrete domain kits (`aec/`, 
 
 - **Core contract (`core/componentkit/commands/src/ExtensionCatalog.hx`):**
   - `MateriaExtension` lets a domain kit or external plugin contribute:
-    - `partExtensions()` (`cadkit.parametric.PartHxonExtension`) for `.part.hxon` blocks, parameter edits, and material queries.
+    - `partExtensions()` (`materia.cad.parametric.PartHxonExtension`) for `.part.hxon` blocks, parameter edits, and material queries.
     - `registerBlueprints(registry)` (`componentkit.ComponentRegistry`) for ADR-006 parametric components.
     - `commandDomains()` and `sessionCommandDomains(access)` for MCP / JSON-RPC command domains.
     - `capabilities()` (`ExtensionCapability`) for strongly typed domain capabilities (e.g. `archkit.BuildingExtension`) without coupling `core/` to upper kits.
@@ -22,12 +22,12 @@ Materia separates its core kernels (`core/`) from concrete domain kits (`aec/`, 
   - Provides typed AEC helpers (`buildingExtensions`, `framingExtension`, `loadPlan`, `loadPlanWithImports`) backed by `BuildingExtensionCapability`.
   - Delegates AEC + cabinetry blueprint registration to `buildingkit.KitLockfile.registerDefaultBlueprints` so there is one source of truth.
 - **MCP & CLI hosts (`tools/mcp/`):**
-  - `McpSession` auto-registers both stateless and session-bound command domains from its `ExtensionCatalog` (e.g. `cad` sheet-metal commands from `cadkit.sheetmetal.commands.SheetCommandHandler` and `aec` delivery commands from `buildingkit.commands.AecCommandHandler`).
+  - `McpSession` auto-registers both stateless and session-bound command domains from its `ExtensionCatalog` (e.g. `cad` sheet-metal commands from `materia.cad.sheetmetal.commands.SheetCommandHandler` and `aec` delivery commands from `buildingkit.commands.AecCommandHandler`).
   - `MateriaCli` dispatches `check`, `inspect`, `render`, and `export` across pluggable `CliDocumentHandler`s (`CadCliHandlers`, `ProjectCliHandlers`, `AecCliHandlers`, plus custom handlers contributed through `ExtensionCatalog` via `DocumentKindContribution` or `CliHandlerCapability`).
 
 ## 2. Editor Extensions (`EditorExtension` & `EditorPluginBundle`)
 
-A UI kit adds itself to the desktop and web editor as one `EditorExtension` (`app/core/src/workbench/EditorExtension.hx`), such as `CadEditorExtension` (`cadkit.ui`) or `HobberEditorExtension` (`flexspline-hobber-ui`):
+A UI kit adds itself to the desktop and web editor as one `EditorExtension` (`app/core/src/workbench/EditorExtension.hx`), such as `CadEditorExtension` (`materia-cad-ui`) or `HobberEditorExtension` (`flexspline-hobber-ui`):
 
 ```haxe
 class HumanEditorExtension implements EditorExtension {
@@ -48,7 +48,7 @@ class HumanEditorExtension implements EditorExtension {
 - A kit adds to such a workbench with `withWorkbenchContribution(workbenchId, () -> WorkbenchContribution(...))`. The factory runs for each set of workbenches, so editors share no state. Creating the workbenches throws if the target is missing.
 - `WorkbenchContribution` has a typed slot for what any workbench can take: commands, object kinds, panels, catalog sources, inspector footer sections, viewport header and HUD layers, and lifecycle hooks. `DeclaredWorkbench` applies these.
 - A panel says where it docks with a `PanelDockPlacement`: in `WorkbenchPanel.placement` for a contributed panel, or by panel id in `DeclaredWorkbench`'s `placements` for one of its own. It gives the panel's group and order in the default layout, its order in the Simulate control strip, the panels it opens beside, and its `workspace.show.` command. `EditorWorkspaceLayout` in `app-core` names only the editor's own panels, and builds the layouts and the Panels menu from `WorkbenchRegistry.collectPanelPlacements()`. A panel without a placement stays closed until something opens it.
-- Its `capabilities` carry what only domain kits have types for. The kit that owns the workbench declares the capability and reads it with `contributed.capabilitiesMatching(...)`: `CuttingPlanCapability`, `PartInspectorCapability`, and `StepPropertyCapability` in `cadkit.ui`, and `MachineControlCapability`, `MachineGuardCapability`, and `ProcessReportCapability` in `simkit.ui`.
+- Its `capabilities` carry what only domain kits have types for. The kit that owns the workbench declares the capability and reads it with `contributed.capabilitiesMatching(...)`: `CuttingPlanCapability`, `PartInspectorCapability`, and `StepPropertyCapability` in `materia-cad-ui`, and `MachineControlCapability`, `MachineGuardCapability`, and `ProcessReportCapability` in `simkit.ui`.
 
 The editor (`app/`) keeps its shell (`Main.hx`, `EditorSessionManager`, `EditorChrome`, `EditorToolbar`, `EditorMenus`, `InspectorPanel`, `ObjectKindRegistry`, `ScenePropertyProvider`, `ViewportOverlays`, `EditorScene`, `EditorPerspectiveViewport`) domain-agnostic. An extension reaches it through these extension points:
 
@@ -57,7 +57,7 @@ The editor (`app/`) keeps its shell (`Main.hx`, `EditorSessionManager`, `EditorC
    - Each built-in workbench (`CadWorkbench`, `SketchWorkbench`, `AssemblyWorkbench`, `CncWorkbench`, `SimulationWorkbench`, `BimWorkbench`) lives in its own UI kit.
    - Host services reach a workbench through typed slots of `WorkbenchHost.extensions`, so a plugin workbench gets them the same way as a built-in one:
      - `HostServices` (`app-core`) has the shared shell services: `PANELS`, `PROJECT_BROWSER`, `PLAN_TOOL`, `VIEWPORT`, `INSPECTOR`, and `CATALOG`.
-     - A UI kit declares the keys of services that name its own types: `CadHostServices.HOST` (`cadkit.ui`), `BlueprintHostServices.HOST` (`simkit.blueprint.ui`), `SimulationHostServices.HOST` and `.TRANSPORT` (`simkit.ui`), and `CncHostServices.HOST` (`machinekit.ui`).
+     - A UI kit declares the keys of services that name its own types: `CadHostServices.HOST` (`materia-cad-ui`), `BlueprintHostServices.HOST` (`simkit.blueprint.ui`), `SimulationHostServices.HOST` and `.TRANSPORT` (`simkit.ui`), and `CncHostServices.HOST` (`machinekit.ui`).
      - The editor registers all of them once, in `app/src/workbench/EditorHostServices.hx`. Read a slot with `host.extensions.get(KEY)` and handle null: another host may not offer the service.
 2. **Document Domains (`app/src/editor/EditorDomain.hx`, `EditorDomainRegistry.hx`):**
    - Document-level modes (`ArchitectureDomain`, `BlueprintDomain`, plus plugins via `EditorDomainRegistry.registerFactory`) own document-specific hierarchy providers, layout sync, Escape/Delete behavior, commands, status-bar labels, tab icons, More-menu export commands, collision integrity overlays, and save permissions.

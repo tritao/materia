@@ -53,10 +53,10 @@ class WeldingRecipeTests {
       {member: "wall", face: "front"},
       machinekit.welding.WeldSeam.JointType.Fillet,
       {
-        start: cadkit.modeling.Vector(0, 0, 0),
-        stop: cadkit.modeling.Vector(180, 0, 0),
-        normalA: cadkit.modeling.Vector(0, 0, 1),
-        normalB: cadkit.modeling.Vector(0, 1, 0)
+        start: materia.cad.modeling.Vector(0, 0, 0),
+        stop: materia.cad.modeling.Vector(180, 0, 0),
+        normalA: materia.cad.modeling.Vector(0, 0, 1),
+        normalB: materia.cad.modeling.Vector(0, 1, 0)
       },
       {legSize: 7, passes: 1, travelAngle: 0, workAngle: 0});
     final single = WeldingRecipe.fillet(7, wire).step([seam], "plate", "metal", 0.001).weld;

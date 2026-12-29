@@ -681,7 +681,7 @@ class TendingElectricPhysicsPlayback {
         ]
       };
     std.fs.Files.writeText(root + reportFile,
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     cell.dispose();
     println(CanonicalJson.write(report));
     if (!passed) std.process.Environment.exit(1);

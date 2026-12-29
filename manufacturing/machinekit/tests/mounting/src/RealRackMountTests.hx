@@ -228,7 +228,7 @@ class RealRackMountTests {
       if (!std.fs.Files.metadata(made).isOk()) std.fs.Files.createDirectory(made).unwrap();
     }
     std.fs.Files.writeText(output + "/local-mass.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         massKg: total,
         members: masses,
         connectionScreens: built.connectionScreens

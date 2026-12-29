@@ -1,10 +1,10 @@
 import CadKit;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.ThreadedFace.ThreadStart;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.threads.ThreadSpec;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 import machinekit.assembly.FlangeBearingAssembly;
 import machinekit.assembly.FlangeTappedPlate;
 import machinekit.component.CollisionHullFacet;

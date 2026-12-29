@@ -1,8 +1,8 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetState;
-import cadkit.sheetmetal.process.ProcessTooling;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetState;
+import materia.cad.sheetmetal.process.ProcessTooling;
 import materialkit.sheetmetal.SheetDiagnosis;
 
 /**

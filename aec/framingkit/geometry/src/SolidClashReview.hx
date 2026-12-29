@@ -2,7 +2,7 @@ package framingkit.geometry;
 
 import bimkit.core.Building;
 import bimkit.core.ServiceBox;
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 import framingkit.FramingMachining.MachiningOperation;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.FramingMachining.OperationKind;

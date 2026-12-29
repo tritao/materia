@@ -1,11 +1,11 @@
 package machinekit.hmi;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import materia.cad.modeling.Part;
 
 /** A panel part's geometry as recorded steps: write them with the builder, return the body. */
 typedef PanelRecording = (DocumentBuilder) -> Feature;

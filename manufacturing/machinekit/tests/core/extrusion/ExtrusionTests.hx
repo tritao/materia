@@ -1,12 +1,5 @@
 import CadKit;
 import ExtrusionFrame;
-import cadkit.ElementNames;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
 import machinekit.document.MachineKitRecipes;
@@ -18,6 +11,13 @@ import machinekit.extrusion.ExtrusionMember;
 import machinekit.extrusion.ExtrusionProfile;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.ElementNames;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
 
 class ExtrusionTests {
   static var checks = 0;
@@ -131,7 +131,7 @@ class ExtrusionTests {
     final saved = DocumentCodec.encode(doc);
     final reopened = DocumentCodec.decode(saved);
     final lengths =
-      [for (e in reopened.allElements()) if (e is cadkit.parametric.InstanceElement) e.resolved("length")];
+      [for (e in reopened.allElements()) if (e is materia.cad.parametric.InstanceElement) e.resolved("length")];
     check(lengths.length == 2 && lengths.contains(240) && lengths.contains(120),
       "Saved lengths survive reopening");
     MachineKitRecipes.forget(reopened);
@@ -173,7 +173,7 @@ class ExtrusionTests {
     checks++;
     final doc = DocumentCodec.decode(recipeDocument);
     for (entry in doc.allElements()) {
-      if (entry is cadkit.parametric.InstanceElement && entry.name == "rail")
+      if (entry is materia.cad.parametric.InstanceElement && entry.name == "rail")
         entry.setOverride("length", 320);
     }
     final edited = materia.project.SceneArtifact.decode(ExtrusionFramePreview.preview(DocumentCodec.encode(doc)));

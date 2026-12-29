@@ -1,5 +1,5 @@
-import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 

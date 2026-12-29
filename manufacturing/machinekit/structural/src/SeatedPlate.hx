@@ -1,11 +1,11 @@
 package machinekit.structural;
 
-import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.parametric.HoleSpec.HoleKind;
 import std.text.StringBuilder;
 
 /** Where something mounts on a plate: a connector frame and the through-holes it bolts through, in plate coordinates. */
@@ -125,18 +125,18 @@ class SeatedPlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final plate = b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, thickness), "Plate");
     if (detail == Envelope) return plate;
-    var result:cadkit.parametric.Feature = plate;
+    var result:materia.cad.parametric.Feature = plate;
     if (slots.length > 0) {
       result = b.label(b.cutAll(result,
         [for (slot in slots) b.boxBetween(slot.x - slot.length / 2, slot.x + slot.length / 2,
         slot.y - slot.width / 2, slot.y + slot.width / 2, -1, thickness + 1)],
         [for (k in 0...slots.length) 'Slot ${k + 1}']), "Slots");
     }
-    final holes:Array<cadkit.parametric.HoleSpec> = [];
+    final holes:Array<materia.cad.parametric.HoleSpec> = [];
     for (seat in seats) {
       for (k => hole in seat.holes) {
         holes.push({

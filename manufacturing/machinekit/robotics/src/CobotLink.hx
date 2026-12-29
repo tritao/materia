@@ -1,11 +1,11 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Vector;
 
 /** Tube and end caps between offset joint seats. The outgoing seat removes the
  * preceding housing's axial length from the DH transform; that length is already
@@ -72,19 +72,19 @@ class CobotLink extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final axis = AssemblyFrames.transformVector(seat, 0, 0, 1);
     final along = Vector(axis.x, axis.y, axis.z);
     function back(distance:Float):Vector return Vector(seat.x - axis.x * distance, seat.y - axis.y * distance,
       seat.z - axis.z * distance);
-    final parts:Array<cadkit.parametric.Feature> = [
+    final parts:Array<materia.cad.parametric.Feature> = [
       b.label(b.cylinderZ(radius, 0, cap + radius), "Input cap"),
       b.label(b.cylinderAlong(back(cap + radius), along, radius, 0, cap + radius), "Output cap"),
       b.label(b.cylinderZ(inputPadRadius, 0, cap), "Input pad"),
       b.label(b.cylinderAlong(back(cap), along, outputPadRadius, 0, cap), "Output pad")
     ];
-    final holes:Array<cadkit.parametric.Feature> = [];
+    final holes:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     // Spherical bends join the tube tangentially instead of leaving intersecting cylinder rims.
     for (i in 1...route.length - 1) {

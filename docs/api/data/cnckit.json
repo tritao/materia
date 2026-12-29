@@ -272,6 +272,47 @@
      ]
     },
     {
+     "name": "CncGrblWriter",
+     "kind": "class",
+     "file": "manufacturing/cnckit/src/CncGrblWriter.hx",
+     "doc": "Writes a milling program for GRBL: the LinuxCNC program without the words GRBL refuses. It has no tool changer, so a\ntool change stops the spindle and pauses for the operator, and it has no path blending or tool length table.",
+     "fields": [
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(program:ToolpathProgram, controller:CncController):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CncLatheOptions",
+     "kind": "typedef",
+     "file": "manufacturing/cnckit/src/CncLatheWriter.hx",
+     "fields": [
+      {
+       "name": "diameterMode",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "CncLatheWriter",
+     "kind": "class",
+     "file": "manufacturing/cnckit/src/CncLatheWriter.hx",
+     "doc": "LinuxCNC lathe post for turning programs, in millimetres. The program's `X` is the radius and `Z` the spindle\naxis; `Y` must stay zero. Tools are called in turret format (`T0101 M6`), the spindle runs at constant RPM, and\nmoves under `FeedPerRevolution` are written as synchronized `G33` threading passes.",
+     "fields": [
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(program:ToolpathProgram, ?options:CncLatheOptions):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CncSeverity",
      "kind": "enum",
      "file": "manufacturing/cnckit/src/CncDiagnostic.hx",

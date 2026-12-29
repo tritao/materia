@@ -253,7 +253,7 @@ class ArmDesignReview {
       }
       clearance.world.dispose();
       if (initial == null) throw "No hull-clear standalone observation";
-      final state = cadkit.modeling.AssemblyState(definition);
+      final state = materia.cad.modeling.AssemblyState(definition);
       final joints = [for (j in definition.joints) if (j.type != "fixed") j];
       for (i in 0...6) state.setJoint(joints[i].id, initial[i]);
       scene.assemblyState = state.record();
@@ -277,7 +277,7 @@ class ArmDesignReview {
         scope: "Standalone arm with common 40x40x150 mm tool box, configured margin, standard articulation exclusions. No fixtures, gripper, cell or hardware qualification."
       };
       std.fs.Files.writeText(ROOT + "/" + id + "-native.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
       println(id + ": " + observations.length + " standalone probes; " + [for (q in queries) if (q.bool("clear")
         == true) q].length + "/" + queries.length + " target solutions; "
         + [for (p in paths) if (p.object("continuous")?.bool("clear")

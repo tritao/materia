@@ -1,6 +1,6 @@
 package machinekit.process.foam;
 
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneWireCutting;
 import motionkit.kinematics.WireSetKinematics;

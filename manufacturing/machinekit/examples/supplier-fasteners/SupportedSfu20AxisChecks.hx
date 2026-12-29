@@ -1,6 +1,3 @@
-import cadkit.Shape;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
@@ -14,6 +11,9 @@ import machinekit.component.MachineKitComponents;
 import machinekit.component.SupplierRecipeLibrary;
 import machinekit.motion.VallderSupportSeats;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
 import materia.project.SceneArtifact;
 import sourcing.SourcingPlan;
 import sourcing.SupplierOffer;
@@ -102,7 +102,7 @@ class SupportedSfu20AxisChecks {
     final clearances = axis.installationClearances();
     final conflicts = [for (row in clearances) if (row.intersectionMm3 > 0.001) row];
     std.fs.Files.writeText(output + "clearances.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         count: clearances.length,
         exemptPairs: axis.threadedPairs,
         conflicts: conflicts,
@@ -215,10 +215,10 @@ class SupportedSfu20AxisChecks {
     std.fs.Files.write(output + "sfu20-axis.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(output + "sfu20-axis.assembly.json", saved).unwrap();
     std.fs.Files.writeText(output + "sfu20-axis.bom.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(loaded.billOfMaterials().lines()),
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(loaded.billOfMaterials().lines()),
       "  ")).unwrap();
     std.fs.Files.writeText(output + "sfu20-axis.sourcing.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec
+      std.json.Json.print(materia.cad.parametric.DocumentCodec
       .toJsonValue(plan.lines(SourcingDocuments.procurement(loaded))), "  ")).unwrap();
     final exportCache = PosedParts();
     final parts:Array<Part> = [];
@@ -240,7 +240,7 @@ class SupportedSfu20AxisChecks {
       compound.close();
     }
     std.fs.Files.writeText(output + "checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         checks: checks,
         clearancePairs: clearances.length,
         parts: loaded.components().length,

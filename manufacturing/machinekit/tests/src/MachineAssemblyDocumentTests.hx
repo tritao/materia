@@ -1,7 +1,3 @@
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.TypedProperty;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.Same;
 import machinekit.document.MachineAssemblyDocuments;
@@ -13,6 +9,10 @@ import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorSet;
 import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.InstanceElement;
+import materia.cad.parametric.TypedProperty;
 import std.wire.JsonWire;
 
 /** Machine assemblies saved in CadKit documents: round trips, edits, undo and recipe reconciliation. */
@@ -163,7 +163,7 @@ class MachineAssemblyDocumentTests {
     for (relationship in document.allRelationships()) {
       if (relationship.typeName == "cadkit.joint") {
         relationship.setProperty(TypedProperty.quantity("cadkit.assembly.limitUpper",
-          cadkit.parametric.QuantityKind.Scalar,
+          materia.cad.parametric.QuantityKind.Scalar,
           12,
           "1"));
         edited = true;
@@ -192,10 +192,11 @@ class MachineAssemblyDocumentTests {
       final id = element.property("cadkit.assembly.id");
       if (id != null
         && id.value == "part") {
-        element.setPlacement(cadkit.parametric.Placement(cadkit.modeling.Plane(cadkit.modeling.Vector(25, 0,
+        element.setPlacement(materia.cad
+          .parametric.Placement(materia.cad.modeling.Plane(materia.cad.modeling.Vector(25, 0,
           0),
-          cadkit.modeling.Vector.X(),
-          cadkit.modeling.Vector.Z())));
+          materia.cad.modeling.Vector.X(),
+          materia.cad.modeling.Vector.Z())));
       }
     }
     final movedPose = MachineAssemblyDocuments.rebuildAssembly(movedRoot).solvedPoses().get("part");

@@ -1,6 +1,6 @@
 package machinekit.power;
 
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Vector;
 
 /** Optional envelope dimensions, efficiency, mass and regenerative rating for an isolated DC converter. */
 typedef IsolatedDcConverterOptions = {

@@ -266,21 +266,22 @@ class DrillTapAxisSizing {
     final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/tests/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/axis-sizing.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-      status: "DT3 screen; screw supports, nut brackets and motor mounts not yet placed",
-      duty: DUTY,
-      strokeMm: STROKE,
-      spansMm: spans(a),
-      dnLimit: DN_LIMIT,
-      lifeHours: LIFE_HOURS,
-      reserve: MillAxisSizing.RESERVE,
-      inertiaRatioTarget: MillAxisSizing.INERTIA_RATIO_TARGET,
-      deflectionLimitMm: DEFLECTION_LIMIT,
-      counterbalanceFrictionN: COUNTERBALANCE_FRICTION,
-      source: "tools/suppliers/sfs-reference.json; Leadshine catalogue",
-      axes: axes,
-      zWithoutCounterbalance: unbalanced
-    }), "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/axis-sizing.json",
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
+        status: "DT3 screen; screw supports, nut brackets and motor mounts not yet placed",
+        duty: DUTY,
+        strokeMm: STROKE,
+        spansMm: spans(a),
+        dnLimit: DN_LIMIT,
+        lifeHours: LIFE_HOURS,
+        reserve: MillAxisSizing.RESERVE,
+        inertiaRatioTarget: MillAxisSizing.INERTIA_RATIO_TARGET,
+        deflectionLimitMm: DEFLECTION_LIMIT,
+        counterbalanceFrictionN: COUNTERBALANCE_FRICTION,
+        source: "tools/suppliers/sfs-reference.json; Leadshine catalogue",
+        axes: axes,
+        zWithoutCounterbalance: unbalanced
+      }), "  ")).unwrap();
     println('Drill-tap axis sizing: $assertions assertions');
   }
 }

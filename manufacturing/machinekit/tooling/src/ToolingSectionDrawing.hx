@@ -1,12 +1,12 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Scope;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.DrawingEntity;
 import drawingkit.dxf.DrawingLayer;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Scope;
 import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;
 import materia.casting.CastingSection;

@@ -8,14 +8,14 @@ import MachineKitTestSupport.near;
 import MachineKitTestSupport.placedAt;
 import MachineKitTestSupport.solid;
 import MachineKitTestSupport.throws;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.DefinitionEvaluatorRegistry;
-import cadkit.parametric.DefinitionOutput;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.Placement;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.DefinitionEvaluatorRegistry;
+import materia.cad.parametric.DefinitionOutput;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.Placement;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.InstancePath;
 import machinekit.catalog.Catalog;
@@ -228,7 +228,7 @@ class ComponentCatalogTests {
     check(MachineKitRecipes.component(routeInstance).connector("end").frame.x == 30,
       "text route input builds the saved connector frame");
     final reloadedRoute = DocumentCodec.decode(DocumentCodec.encode(routeDocument));
-    final reloadedInstance = cast(reloadedRoute.element(routeInstance.id), cadkit.parametric.InstanceElement);
+    final reloadedInstance = cast(reloadedRoute.element(routeInstance.id), materia.cad.parametric.InstanceElement);
     check(MachineKitRecipes.component(reloadedInstance).connector("end").frame.x == 30,
       "text route input survives document save and reload");
     reloadedRoute.close();
@@ -355,11 +355,11 @@ class ComponentCatalogTests {
     final saved = DocumentCodec.encode(editable);
     final baseline = SceneArtifact.decode(MotorShaftBearingsPreview.preview(saved));
     check(baseline.parts.length == 8, "document preview retains shared part geometry");
-    var changed:Null<cadkit.parametric.InstanceElement> = null;
+    var changed:Null<materia.cad.parametric.InstanceElement> = null;
     for (element in editable.allElements()) {
       if (element.name == "bearingB") {
         changed = cast(element,
-          cadkit.parametric.InstanceElement);
+          materia.cad.parametric.InstanceElement);
       }
     }
     if (changed == null) throw "document preview exposes bearing instance";
@@ -439,11 +439,12 @@ class ComponentCatalogTests {
     check(faces.contains(shaftFace) && faces.count(name -> name == shaftFace) == 1,
       "stepper faces are named by the steps that made them: " + faces.join(", "));
     final shaft = faces.indexOf(shaftFace);
-    final connector = cadkit.parametric.GeometricConnectors.capture("shaft", short.shape, CadKit.ShapeKind.Face, shaft);
+    final connector = materia.cad.parametric.GeometricConnectors.capture("shaft", short.shape, CadKit.ShapeKind.Face,
+      shaft);
     // A thicker shaft: only its name finds it. The NEMA 23 variants are drawn from supplier models whose faces are not
     // named by body, so the larger frame is the NEMA 34, which uses the generic geometry.
     final long = NemaStepper.frame(34).geometry();
-    final frame = cadkit.parametric.GeometricConnectors.frame(long.shape, connector);
+    final frame = materia.cad.parametric.GeometricConnectors.frame(long.shape, connector);
     near(frame.x, 0, "a connector on the shaft is found on a NEMA 34");
     near(frame.y, 0, "a connector on the shaft is found on a NEMA 34");
     short.close();

@@ -5,9 +5,9 @@ import cadbridge.EndEffectorCollision;
 import cadbridge.EndEffectorCollision.EndEffectorCollisionOptions;
 import cadbridge.EndEffectorRuntimeBridge;
 import cadbridge.EndEffectorVacuumFeedback;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import eoat.EndEffectorExample;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
@@ -37,7 +37,7 @@ private class AirSource extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("couple", Mount, AssemblyFrames.axial(0, 0, 10));
     addPort({name: "air", kind: Pneumatic, role: Supply, iface: Unspecified, required: false});
-    declareMass(1, Vector(0, 0, 5), cadkit.InertiaTensor.zero());
+    declareMass(1, Vector(0, 0, 5), materia.cad.InertiaTensor.zero());
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(10, 10, 10);

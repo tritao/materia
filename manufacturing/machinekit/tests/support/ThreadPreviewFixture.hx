@@ -1,13 +1,13 @@
 package machinekit.testing;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.PartRecordings;
 import machinekit.standard.PropertyClass;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.threads.ThreadSpec;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 import materia.project.SceneArtifact;
 import materia.project.ThreadSpecData.ThreadHand;
 import std.bytes.Bytes;

@@ -1,6 +1,6 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.motion.PackedCableChainMesh;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyState;
 import std.wire.WireFailure;
 
 /** Both live bracket points, including the X chain carried by moving Y. */

@@ -1,6 +1,6 @@
-import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.PosedParts;
 import machinekit.component.PartRecordings;
+import materia.cad.modeling.AssemblyModel;
 import materia.project.FileAccess;
 
 /** Rectangular sheet against existing machine at travel endpoints; no fabricated backing/strength claim. */
@@ -64,7 +64,7 @@ class HobberTrayClearanceStudy {
       }
     }
     FileAccess.writeText(proposal.folder + "/studies/data/tray-clearance-screen.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         revision: proposal.revision,
         samples: samples,
         exactPairs: exact,

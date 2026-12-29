@@ -1,12 +1,12 @@
 package machinekit.structural;
 
-import cadkit.modeling.Curve;
-import cadkit.modeling.Part;
-import cadkit.modeling.Scope;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
-import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import drawingkit.dxf.Segment;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Scope;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.features.ProfileFeature.ProfileEdge;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;
@@ -58,9 +58,9 @@ class CastingProfileCad {
 
   public static function drafted(sections:materia.casting.CastingDraftSections.DraftedCastingSections):Part {
     return machinekit.component.PartRecordings.evaluate(b -> {
-      final inner = b.profile(profileEdges(sections.inner), cadkit.modeling.Plane.XY());
+      final inner = b.profile(profileEdges(sections.inner), materia.cad.modeling.Plane.XY());
       final top = b.profile(profileEdges(sections.opening),
-        cadkit.modeling.Plane(Vector(0, 0, sections.depth), Vector.X(), Vector.Z()));
+        materia.cad.modeling.Plane(Vector(0, 0, sections.depth), Vector.X(), Vector.Z()));
       return b.placeFrame(b.loft([inner, top], true), sections.pose);
     });
   }
@@ -75,11 +75,11 @@ class CastingProfileCad {
   }
 
   /** What `prism` builds, recorded in `b`: the profile's edges named `boundary-segment-<k>`, extruded from z0 to z1. */
-  public static function recordPrism(b:cadkit.parametric.recording.DocumentBuilder, profile:Array<CastingSegment>,
+  public static function recordPrism(b:materia.cad.parametric.recording.DocumentBuilder, profile:Array<CastingSegment>,
       z0:Float,
-      z1:Float):cadkit.parametric.Feature {
+      z1:Float):materia.cad.parametric.Feature {
     if (!Math.isFinite(z0 + z1) || z1 <= z0) throw "Invalid casting profile extrusion";
-    final plane = cadkit.modeling.Plane(Vector(0, 0, z0), Vector.X(), Vector.Z());
+    final plane = materia.cad.modeling.Plane(Vector(0, 0, z0), Vector.X(), Vector.Z());
     return b.extrude(b.profile(profileEdges(profile), plane), z1 - z0);
   }
 }

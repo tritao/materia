@@ -1,6 +1,5 @@
 package machinekit.structural;
 
-import cadkit.modeling.Vector;
 import machinekit.assembly.AxisBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -11,6 +10,7 @@ import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Machined C45 angle cleat, not a welded overlap or virtual connection.
@@ -101,13 +101,13 @@ class LinearMountCleat extends MachineComponent {
     }
     return result;
   }
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final blocks:Array<cadkit.parametric.Feature> =
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final blocks:Array<materia.cad.parametric.Feature> =
       [for (k => r in stockRegions()) b.label(b.boxBetween(r[0], r[1], r[2],
       r[3], r[4], r[5]), k == 0 ? "Base" : "Wall")];
     final bores = cutBores();
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     for (h in bores) {
       final axis = F.transformVector(h.frame, 0, 0, 1);
       tools.push(b.cylinderAlong(Vector(h.frame.x, h.frame.y, h.frame.z), Vector(axis.x, axis.y, axis.z),

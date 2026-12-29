@@ -57,15 +57,16 @@ class MillZBearingPlate extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final t = parameterNumber("thickness");
     final w = parameterNumber("width");
     final h = parameterNumber("height");
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     function across(r:Float, from:Float, x:Float, z:Float, label:String):Void {
-      tools.push(b.cylinderAlong(cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), r, from, t / 2 + 1));
+      tools.push(b.cylinderAlong(materia.cad.modeling.Vector(x, 0, z), materia.cad.modeling.Vector.Y(), r, from,
+        t / 2 + 1));
       labels.push(label);
     }
     final tap = parameterNumber("bearingTapDepth");
@@ -89,7 +90,7 @@ class MillZBearingPlate extends MachineComponent {
     }
     if (values().boolean("topAnchors")) {
       for (k => x in [-70.0, 70.0]) {
-        tools.push(b.cylinderAlong(cadkit.modeling.Vector(x, 0, 0), cadkit.modeling.Vector.Z(), 2.5, h - 14,
+        tools.push(b.cylinderAlong(materia.cad.modeling.Vector(x, 0, 0), materia.cad.modeling.Vector.Z(), 2.5, h - 14,
           h + 1));
         labels.push('top anchor ${k + 1}');
       }

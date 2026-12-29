@@ -4,7 +4,7 @@ import app.core.editor.viewport.DrawingSurface;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.PerspectiveCamera;
-import cadkit.scene.CadSceneGeometry;
+import materia.cad.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;

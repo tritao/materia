@@ -6,7 +6,6 @@ import app.ProjectSourceTestSupport.check;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyState;
 import kinematicskit.AssemblyMateInference.InferredJointKind;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
 import machinekit.process.pressbrake.PressCarrier;
@@ -14,6 +13,7 @@ import machinekit.process.pressbrake.SheetStockSessionProvider;
 import machinekit.process.pressbrake.SimulatedSheetStock.SheetStockCarrier;
 import machinekit.process.program.MachineDigitalProgramPlayer;
 import materia.assembly.AssemblyDefinition;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import processkit.session.AssemblyRobot;
 import processkit.session.SimulatedToolsSessionProvider;
@@ -325,7 +325,7 @@ class PressBrakeProjectTests {
       'Physical stock builds: ${simulation.error}');
     final stock = SheetStockSessionProvider.stock(simulation, "project:blank");
     if (stock == null) throw "The generated stock lost its physical sheet adapter";
-    final graph = cadkit.sheetmetal.SheetDefinitionCodec.restore(project.sheets[0].graph);
+    final graph = materia.cad.sheetmetal.SheetDefinitionCodec.restore(project.sheets[0].graph);
     final bend = graph.bends()[0];
     final rootObject = stock.sheet.root;
     final originalWalls = stock.sheet.wallBodies();
@@ -363,7 +363,7 @@ class PressBrakeProjectTests {
     space.session.stop();
     final carrier = space.session.createObject(nativekit.sim.MotionType.Static,
       nativekit.sim.SimShape.box(0.01, 0.01, 0.01), Transform3(-3, -3, 0));
-    final process = cadkit.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle,
+    final process = materia.cad.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle,
       bend.edgeA.span.length());
     stock.sheet.beginStroke(bend.id, tooling, station, orientation, frame,
       PressCarrier.ofObject(space.session, carrier));

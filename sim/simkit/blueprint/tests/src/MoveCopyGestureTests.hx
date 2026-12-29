@@ -1,8 +1,8 @@
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.ui.DraftInput;
 import app.core.ui.PerspectiveCamera;
-import cadkit.ui.HxonPartProject;
-import cadkit.ui.PartHandles;
+import materia.cad.ui.HxonPartProject;
+import materia.cad.ui.PartHandles;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;

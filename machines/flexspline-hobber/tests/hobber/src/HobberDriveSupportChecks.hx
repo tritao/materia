@@ -1,5 +1,5 @@
-import cadkit.modeling.Part;
 import hobber.HobberSkeleton;
+import materia.cad.modeling.Part;
 import materia.casting.BoxAlgebra;
 import materia.casting.CastingCavities;
 /** Exact support volumes, independently of assembly mates or collision exclusions. */
@@ -133,7 +133,7 @@ class HobberDriveSupportChecks {
         }
       }
     }
-    final toolScope = cadkit.modeling.Scope();
+    final toolScope = materia.cad.modeling.Scope();
     var reconstructed:Part;
     {
       defer toolScope.close();

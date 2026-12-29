@@ -1,7 +1,6 @@
 entry = "LinearRailReferenceChecks"
 sourceRoots = ["."]
 dependencies = [
-  "cadkit",
   "camkit",
   "cnckit",
   "machinekit",
@@ -10,6 +9,7 @@ dependencies = [
   "machinekit-drive",
   "machinekit-milling",
   "manufacturingkit",
+  "materia-cad",
   "projectkit",
   "robotkit-autonomy",
   "toolpathkit",

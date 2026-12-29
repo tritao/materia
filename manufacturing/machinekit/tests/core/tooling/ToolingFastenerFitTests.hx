@@ -153,7 +153,7 @@ class ToolingFastenerFitTests {
     rejects(() -> Fit.nutOverlap(screw, origin, nut, pose), "not coaxial");
     pose = F.translation(0, 0, -40);
     rejects(() -> Fit.nutOverlap(screw, origin, HexNut.metric("M8"), pose), "threads do not match");
-    final fine = cadkit.threads.ThreadSpec("M6x0.75",
+    final fine = materia.cad.threads.ThreadSpec("M6x0.75",
       6,
       0.75,
       {

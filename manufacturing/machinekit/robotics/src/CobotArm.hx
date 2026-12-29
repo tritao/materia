@@ -175,7 +175,7 @@ class CobotArm extends MachineAssembly {
    * at the flange. The assembly supplies every downstream mass and centre.
    * Values are signed N m; positions in the CAD state are millimetres.
    */
-  public function holdingTorques(state:cadkit.modeling.AssemblyState, payloadKg:Float):Array<Float> {
+  public function holdingTorques(state:materia.cad.modeling.AssemblyState, payloadKg:Float):Array<Float> {
     if (payloadKg < 0 || !Math.isFinite(payloadKg)) throw "Payload needs a finite nonnegative mass";
     final parents = Map<String, String>();
     for (joint in state.definition.joints) {

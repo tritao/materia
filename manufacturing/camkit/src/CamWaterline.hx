@@ -1,7 +1,7 @@
 package camkit;
 
-import cadkit.PlanarRegion;
-import cadkit.Shape;
+import materia.cad.PlanarRegion;
+import materia.cad.Shape;
 import spatialkit.LengthUnit;
 import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
@@ -84,7 +84,7 @@ class CamWaterline {
         }
       }
       // Rings in from the region's edge; cut innermost first.
-      final rings:Array<Array<cadkit.PlanarRegion.PlanarLoop>> = [];
+      final rings:Array<Array<materia.cad.PlanarRegion.PlanarLoop>> = [];
       var k = 0, areas:Array<Float> = [];
       while (!region.isEmpty()) {
         final ring = k == 0 ? region : region.offset(-k * stepOver);
@@ -333,7 +333,7 @@ class CamWaterline {
   }
 
   /** `loop` at `level` (mm) in metres, starting at its point nearest `from` (metres), with that distance. */
-  static function closedPath(loop:cadkit.PlanarRegion.PlanarLoop, level:Float, from:Null<Vec3>):{
+  static function closedPath(loop:materia.cad.PlanarRegion.PlanarLoop, level:Float, from:Null<Vec3>):{
     loop:Array<PathGeometry>,
     distance:Float
   } {
@@ -365,7 +365,7 @@ class CamWaterline {
     return {loop: pieces, distance: from == null ? 0.0 : bestDistance};
   }
 
-  static function nearest(segment:cadkit.PlanarRegion.PlanarSegment, x:Float, y:Float):Float {
+  static function nearest(segment:materia.cad.PlanarRegion.PlanarSegment, x:Float, y:Float):Float {
     if (!segment.arc) {
       final dx = segment.x1 - segment.x0;
       final dy = segment.y1 - segment.y0;
@@ -385,7 +385,7 @@ class CamWaterline {
   }
 
   /** The part of `segment` from `from` to `to` (fractions) at `level` mm, in metres. */
-  static function cut(segment:cadkit.PlanarRegion.PlanarSegment, from:Float, to:Float, level:Float):PathGeometry {
+  static function cut(segment:materia.cad.PlanarRegion.PlanarSegment, from:Float, to:Float, level:Float):PathGeometry {
     final s = LengthUnit.METRES_PER_MM;
     final z = LengthUnit.mmToMetres(level);
     if (segment.arc) {
@@ -417,7 +417,7 @@ class CamWaterline {
     return null;
   }
 
-  static function polygons(loops:Array<cadkit.PlanarRegion.PlanarLoop>):Array<Array<{x:Float, y:Float}>> {
+  static function polygons(loops:Array<materia.cad.PlanarRegion.PlanarLoop>):Array<Array<{x:Float, y:Float}>> {
     return [for (loop in loops) {
       final points:Array<{x:Float, y:Float}> = [];
       for (segment in loop.segments) {

@@ -1,9 +1,9 @@
 package cadbridge;
 
 import cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle;
-import cadkit.modeling.AssemblyState;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.robotics.EndEffectorSet;
+import materia.cad.modeling.AssemblyState;
 import robotkit.runtime.RobotRuntime;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;

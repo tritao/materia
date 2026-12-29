@@ -1,5 +1,5 @@
 rootPackage = "stockkit.cad"
-dependencies = ["cadkit", "stockkit"]
+dependencies = ["materia-cad", "stockkit"]
 
 [package]
 name = "stockkit-cad"

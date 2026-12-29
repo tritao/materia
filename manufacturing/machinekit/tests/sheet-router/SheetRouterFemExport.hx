@@ -1,11 +1,11 @@
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.DocumentCodec;
 import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.structural.RectTube;
 import machinekit.structural.RectTubeMember;
 import machinekit.structural.fem.AssemblyFemExport;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.DocumentCodec;
 import materialkit.MaterialLibrary;
 import std.json.JsonValue;
 
@@ -17,7 +17,7 @@ class SheetRouterFemExport {
     if (spec.toLowerCase().contains("aluminium")) return 69000.0;
     throw "Missing FEM modulus: " + spec;
   }
-  static function pointVector(v:cadkit.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
+  static function pointVector(v:materia.cad.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
   static function vector(v:{x:Float, y:Float, z:Float}):Array<Float> return [v.x, v.y, v.z];
   static function origin(frame:AssemblyFrame):Array<Float> return [frame.x, frame.y, frame.z];
   public static function packet(machine:SheetRouter, folder:String):{

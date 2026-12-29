@@ -1,7 +1,7 @@
 package camkit;
 
-import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.SheetTolerance;
+import materia.cad.sheetmetal.FlatPattern;
+import materia.cad.sheetmetal.SheetTolerance;
 import materia.sheet.SheetPartRequirement;
 import materialkit.sheetmetal.SheetDiagnosis;
 

@@ -1,11 +1,6 @@
 package camkit;
 
 import CadKit;
-import cadkit.Shape;
-import cadkit.modeling.Vector;
-import cadkit.parametric.AssetStore;
-import cadkit.parametric.DocumentHxon;
-import cadkit.parametric.PartHxonExtension;
 import camkit.CamMillingPlanner.CamPlannedOp;
 import camkit.CamMillingPlanner.CamToolChoice;
 import camkit.CamSetupFrame.CamJobFrame;
@@ -17,6 +12,11 @@ import camkit.CamTurningPlanner.CamTurningPlan;
 import camkit.CamTurningPlanner.CamTurningRequest;
 import camkit.CamTurningPlanner.CamTurningSpan;
 import camkit.CamTurningPlanner.CamTurningStock;
+import materia.cad.Shape;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.AssetStore;
+import materia.cad.parametric.DocumentHxon;
+import materia.cad.parametric.PartHxonExtension;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.jobs.MachiningJobExtension.MachiningJobDocumentKind;
 import materia.jobs.MachiningJobExtension.MachiningJobOperation;

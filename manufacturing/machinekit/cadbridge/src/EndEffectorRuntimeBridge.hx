@@ -1,6 +1,5 @@
 package cadbridge;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import machinekit.pneumatic.VacuumPressureSensorFacet;
@@ -8,6 +7,7 @@ import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorFrames;
 import machinekit.robotics.EndEffectorSet;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
 import robotkit.tool.ChangerLock;

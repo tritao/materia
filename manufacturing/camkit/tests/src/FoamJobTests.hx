@@ -1,6 +1,6 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import camkit.foam.FoamCutSettings;
 import camkit.foam.FoamJob;
 import camkit.foam.FoamKerfField;

@@ -85,8 +85,8 @@ class EndEffectorPlate extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The plate, cut for the robot flange on one face and drilled for the tool's bolts, as one holes step. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = b.label(b.cylinderZ(diameter / 2, 0, thickness), "Plate");
     if (detail == Envelope) return body;
     final toolScrew = SocketHeadCapScrew.metric(toolMountScrew, 10);

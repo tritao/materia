@@ -25,7 +25,7 @@ class WristRightAngleCandidate {
     final normalized = WristPlugCandidate.pose(cropped,
       AssemblyFrame(0, 0, 0, 0, -Math.sqrt(0.5), 0, Math.sqrt(0.5)));
     cropped.close();
-    final check = cadkit.modeling.Part(normalized.cloneShape());
+    final check = materia.cad.modeling.Part(normalized.cloneShape());
     if (!check.valid() || check.solidCount() != 1) throw "Derived right-angle connector must remain one valid solid";
     check.close();
     final mesh = normalized.tessellate(0.1);

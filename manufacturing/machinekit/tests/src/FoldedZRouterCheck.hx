@@ -1,7 +1,7 @@
 /** Focused folded router fixture without the rest of MachineKit smoke. */
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.Transmission;
 import machinekit.testing.CncRouterFixture;

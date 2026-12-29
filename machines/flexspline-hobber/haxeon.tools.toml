@@ -2,7 +2,6 @@ entry = "HobberTools"
 sourceRoots = ["tools/src", "fem", "supplier-packages", "supplier-packages/casting", "supplier-packages/machined", "supplier-packages/spindle", "tests/hobber/src"]
 outputDir = "tools/build"
 dependencies = [
-  "cadkit",
   "camkit",
   "casting-shop",
   "cnckit",
@@ -19,6 +18,7 @@ dependencies = [
   "machinekit-structural",
   "machinekit-tooling",
   "manufacturingkit",
+  "materia-cad",
   "materia-sourcing",
   "materialkit",
   "projectkit.presentation",

@@ -1,11 +1,11 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.standard.HexFlangeBolt;
 import machinekit.structural.InsertAnchorGeometry.InsertAnchorComponent;
 import machinekit.structural.InsertAnchorGeometry.InsertAnchorComponentKind;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
 import materia.casting.InsertAnchorage;
 import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
 import materia.casting.InsertSpec;
@@ -20,7 +20,7 @@ class InsertAnchorHardware {
   static final holeClearance = machinekit.cache.Memo<Null<String>>("anchor-hole-clearance", 512);
 
   internal static function backPattern(source:CastInsert,
-      thread:cadkit.threads.ThreadSpec,
+      thread:materia.cad.threads.ThreadSpec,
       rules:InsertAnchorRules,
       points:Array<InsertBackAnchorChoice>):CastInsert {
     final spec = source.insertSpec();
@@ -206,7 +206,7 @@ class InsertAnchorHardware {
       final cached = shapes.get(hole.id);
       if (cached != null) return cached;
       final shape = machinekit.component.PartRecordings.evaluate(b -> {
-        final features:Array<cadkit.parametric.Feature> = [];
+        final features:Array<materia.cad.parametric.Feature> = [];
         function add(radius:Float, from:Float, to:Float):Void
           features.push(b.placeFrame(b.cylinderZ(radius, from, to), hole.frame));
         add((hole.thread?.majorDiameter ?? hole.diameter) / 2, 0, hole.depth);

@@ -33,8 +33,8 @@ class BendingVacuumManifold extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.boxBetween(-10, 10, -7, 7, 0, 20), "Manifold");
 }
 

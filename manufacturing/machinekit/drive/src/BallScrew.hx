@@ -70,8 +70,8 @@ class BallScrew extends LeadScrew {
    * The race between turned reference journals, one half-section: the input journal chamfered and relieved at the race, the output
    * journal with its retaining-ring groove. The stiffness model keeps the journals' nominal section, which is the envelope.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:machinekit.component.ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:machinekit.component.ComponentDetail):Null<materia.cad.parametric.Feature> {
     final j = JOURNAL_DIAMETER / 2;
     final input = inputJournalLength;
     final output = totalLength - outputJournalLength;
@@ -85,7 +85,7 @@ class BallScrew extends LeadScrew {
         {r: j, z1: end, name: "output-journal"}
       ]).turned(b), detail);
     }
-    final section = cadkit.parametric.recording.Outline(0, 0).line(5.4, 0).line(6.0, 0.6).to("input-journal", 6.0,
+    final section = materia.cad.parametric.recording.Outline(0, 0).line(5.4, 0).line(6.0, 0.6).to("input-journal", 6.0,
       input - 1.2).line(5.7, input - 0.8)
       .line(5.7, input).line(race, input).to("race", race, output).line(5.7, output).line(5.7, output + 0.8).line(6.0,
       output + 1.2)

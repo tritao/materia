@@ -1,9 +1,9 @@
-import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.SheetBuilder;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.SheetTolerance;
-import cadkit.sheetmetal.WallOutline;
+import materia.cad.sheetmetal.FlatPattern;
+import materia.cad.sheetmetal.SheetBuilder;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sheetmetal.SheetTolerance;
+import materia.cad.sheetmetal.WallOutline;
 import camkit.SheetBlank;
 import camkit.SheetBlank.SheetBlankOrder;
 import materia.sheet.SheetProjectCodec;

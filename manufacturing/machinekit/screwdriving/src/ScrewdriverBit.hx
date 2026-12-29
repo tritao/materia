@@ -1,15 +1,15 @@
 package machinekit.screwdriving;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Polygon;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import machinekit.standard.ScrewDrive;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Polygon;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Authored rigid sealing land at the actual head plane; no air/seal physics is implied. */
 typedef ScrewdriverVacuumNose = {

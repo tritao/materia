@@ -1,4 +1,3 @@
-import cadkit.modeling.Part;
 import machinekit.component.BomRevision;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentNumberKey;
@@ -8,6 +7,7 @@ import machinekit.component.Procurement.ProcurementCodec;
 import machinekit.component.ProcurementIntent;
 import machinekit.structural.FrameAssembly;
 import machinekit.structural.RectTube;
+import materia.cad.modeling.Part;
 
 /** Purchased floor service-rack envelope; detachable valve clamps are removed for withdrawal. */
 class SheetValveServiceStand extends MachineComponent {

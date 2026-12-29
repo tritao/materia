@@ -9,10 +9,10 @@ import bimkit.core.Wall;
 import bimkit.geometry.LiveModel;
 import bimkit.geometry.OpeningDefinition;
 import cabinetrykit.KitchenCabinetBlueprint;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint;
 import componentkit.BlueprintHash;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.CompiledBlueprintCache;
 import std.expression.Value;
 import std.test.Expect;
 import std.time.Instant;
@@ -101,7 +101,7 @@ function expectSameBounds(ba:CadKit.Bounds, bb:CadKit.Bounds):Void {
   Expect.that(Math.abs(ba.get_max().get_z() - bb.get_max().get_z()) < 1e-3);
 }
 
-function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
+function expectSameBoundsAndVolume(a:materia.cad.Shape, b:materia.cad.Shape):Void {
   Expect.that(Math.abs(a.volume() - b.volume()) < 1e-3);
   expectSameBounds(a.bounds(), b.bounds());
 }

@@ -1,6 +1,5 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.power.BatteryPack;
 import machinekit.power.IsolatedDcConverter;
@@ -9,6 +8,7 @@ import machinekit.testing.MobileBaseFixture;
 import machinekit.testing.MobileWelderPreviewFixture;
 import machinekit.testing.MobileWeldingRobotFixture;
 import machinekit.testing.RobotArmFixture;
+import materia.cad.modeling.Part;
 import materia.project.SceneArtifact;
 class MobileWelderChecks {
   static function main():Void run();

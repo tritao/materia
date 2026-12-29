@@ -1,4 +1,3 @@
-import cadkit.sheetmetal.Sheet;
 import machinekit.pressbrake.planning.BackgaugeStroke;
 import machinekit.pressbrake.planning.BendSequenceFailure;
 import machinekit.pressbrake.planning.BendSetupResult;
@@ -8,6 +7,7 @@ import machinekit.pressbrake.planning.PressCollisionGeometry;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.process.pressbrake.PressBendFollowTarget;
+import materia.cad.sheetmetal.Sheet;
 import materialkit.sheetmetal.SheetDiagnosis;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
@@ -171,7 +171,7 @@ class BendingRobotGripCheck implements GripCheck {
         if (survivors == 0) break;
       }
       if (!clampOnly) {
-        final releasedState = cadkit.sheetmetal.SheetState();
+        final releasedState = materia.cad.sheetmetal.SheetState();
         for (bend in sheet.bends()) {
           releasedState.set(bend.id,
             bend.id == setup.bend ? setup.process.targetAngle : stroke[0].evaluation.bend(bend.id).angle);

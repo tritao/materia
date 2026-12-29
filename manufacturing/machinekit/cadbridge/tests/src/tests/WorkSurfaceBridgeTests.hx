@@ -11,11 +11,11 @@ import bimkit.geometry.LiveModel;
 import cadbridge.bim.BimFrameBridge;
 import cadbridge.bim.WallBridge;
 import cadbridge.process.FaceBridge;
-import cadkit.Geometry;
-import cadkit.Shape;
-import cadkit.modeling.Curve;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
+import materia.cad.Geometry;
+import materia.cad.Shape;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import processkit.manipulation.WorkPatchPlanner;
 import robotkit.spatial.FrameTree3;
 import spatialkit.Vec3;
@@ -66,7 +66,7 @@ class WorkSurfaceBridgeTests {
       Vector(-2.0, -0.5, 0.0)
     ]);
     final faceModel = Sketch.face(outer, [opening]);
-    final face = cadkit.Face(faceModel.shape.subshape(CadKit.ShapeKind.Face, 0));
+    final face = materia.cad.Face(faceModel.shape.subshape(CadKit.ShapeKind.Face, 0));
     final bridged = FaceBridge.toWorkSurface(face, "concave", "world");
     check(bridged.boundary.vertices().length == 6, "concave outer wire retains every source vertex");
     check(approx(bridged.boundary.area(), 28.0, 1e-9),

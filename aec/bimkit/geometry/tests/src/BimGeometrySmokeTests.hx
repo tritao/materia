@@ -13,13 +13,13 @@ import bimkit.examples.BimBuildingFixture;
 import bimkit.examples.HostedWall;
 import bimkit.examples.RepeatedHostedWindows;
 import bimkit.geometry.LiveModel;
-import cadkit.parametric.DocumentCodec;
+import materia.cad.parametric.DocumentCodec;
 import std.test.Expect;
 
 function near(actual:Float, expected:Float, message:String):Void
   Expect.that(Math.abs(actual - expected) <= 1.0, message + ": expected " + expected + ", got " + actual);
 
-function propertyValue(element:cadkit.parametric.Element, name:String):String {
+function propertyValue(element:materia.cad.parametric.Element, name:String):String {
   final property = element.property(name);
   if (property == null) throw Exception("missing property " + name);
   return property.value.asString();

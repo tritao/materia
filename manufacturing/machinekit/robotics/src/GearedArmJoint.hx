@@ -67,8 +67,8 @@ class GearedArmJoint extends ArmJoint {
   override public function values():ComponentValues return super.values().setNumber("pocketDiameter",
     pocketDiameter).setNumber("pocketLength",
     pocketLength);
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final base = super.record(b, detail);
     if (base == null) return null;
     return b.label(b.cutAll(base, [b.cylinderZ(pocketDiameter / 2, -1, pocketLength)], ["Pocket"]),

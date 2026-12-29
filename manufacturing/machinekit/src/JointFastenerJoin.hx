@@ -1,6 +1,5 @@
 package machinekit.assembly;
 
-import cadkit.parametric.HoleSpec;
 import machinekit.assembly.Diagnostics.DiagnosticSeverity;
 import machinekit.assembly.JointFastenerMatching.Placed;
 import machinekit.assembly.JointFasteners.FastenedJoint;
@@ -18,6 +17,7 @@ import machinekit.standard.HexNut;
 import machinekit.standard.PropertyClass;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.HoleSpec;
 
 /** Shared state for matching and validating bolted faces across an assembly. */
 typedef FaceJoinContext = {

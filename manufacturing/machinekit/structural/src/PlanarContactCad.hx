@@ -1,10 +1,10 @@
 package machinekit.structural;
 
-import cadkit.Shape;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 
 enum PlanarCoverageAreas {

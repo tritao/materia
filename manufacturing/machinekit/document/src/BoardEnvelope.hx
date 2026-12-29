@@ -1,13 +1,13 @@
 package machinekit.document;
 
-import cadkit.PlanarRegion;
-import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import machinekit.document.CanonicalJson;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.PlanarRegion;
+import materia.cad.modeling.Part;
 import std.text.StringBuilder;
 
 private typedef BoardAssemblyContext = {
@@ -279,7 +279,7 @@ class BoardEnvelope {
     return 0;
   }
 
-  static function isDeclaredHole(loop:cadkit.PlanarRegion.PlanarLoop, spec:BoardEnvelopeSpec):Bool {
+  static function isDeclaredHole(loop:materia.cad.PlanarRegion.PlanarLoop, spec:BoardEnvelopeSpec):Bool {
     if (loop.segments.length == 0 || !loop.segments[0].arc) return false;
     final s = loop.segments[0];
     for (h in spec.holes) {
@@ -495,7 +495,7 @@ class BoardEnvelope {
   }
 
   /** The bounding rectangle of a loop; an arc counts with its whole circle, which only makes the rectangle larger. */
-  static function extent(loop:cadkit.PlanarRegion.PlanarLoop):{x0:Float, y0:Float, x1:Float, y1:Float} {
+  static function extent(loop:materia.cad.PlanarRegion.PlanarLoop):{x0:Float, y0:Float, x1:Float, y1:Float} {
     var x0 = Math.POSITIVE_INFINITY,
       y0 = Math.POSITIVE_INFINITY,
       x1 = Math.NEGATIVE_INFINITY,

@@ -1,6 +1,6 @@
 package machinekit.testing;
 
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact.SceneArtifactData;
 
 /** Author initial alignment and stage identified bodies from their actual presenter templates. */

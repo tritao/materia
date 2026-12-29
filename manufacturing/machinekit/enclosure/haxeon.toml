@@ -1,12 +1,12 @@
 rootPackage = "machinekit.enclosure"
 dependencies = [
-  "cadkit",
   "machinekit",
   "machinekit-component",
   "machinekit-drive",
   "machinekit-panels",
   "machinekit-standard",
   "machinekit-structural",
+  "materia-cad",
   "materialkit",
   "projectkit",
 ]

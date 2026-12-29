@@ -1,8 +1,8 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
 import materia.casting.CastingInterfaceContext.InterfaceContextSource;
 import materia.casting.InterfaceRelationship.InterfaceRelationships as R;
 import materia.casting.InterfaceRequirement;

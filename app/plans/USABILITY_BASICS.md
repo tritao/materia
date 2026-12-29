@@ -159,7 +159,7 @@ to edit." with a Stop button beside it (`HierarchyPanel.simulationLockHint`).
 
 `scene.delete` has no shortcut (`editor/SceneObjectCommands.hx:188-190`), while
 Duplicate beside it has Ctrl+D (line 186). In a sketch, Delete does work
-(`core/cadkit/haxe/src/cadkit/sketch/edit/SketchKeymap.hx:34`).
+(`cad/src/sketch/edit/SketchKeymap.hx:34`).
 
 **Fix.** Bind Delete to `scene.delete`, and disable it while a sketch is open, so
 that Delete with nothing selected in the sketch cannot remove the whole object.
@@ -351,7 +351,7 @@ commit's line numbers.
 | `app/README.md:14` | Workspace reset has a shortcut | None is registered (UI library `docking/DockWorkspaceModel.hx:415-418`) | Done: claim removed |
 | `app/README.md:1072`, `1078` | Diagnostics appear in a Simulation panel | No such panel is registered (`Main.hx:2627-2646`) | Done: names the status bar and Console, and the Sensors panel |
 
-Example links in `app/README.md` use `../core/cadkit/examples/`, and all of them resolve.
+Example links in `app/README.md` use `../cad/examples/`, and all of them resolve.
 The README also now matches P0-3 (Stop, not Design, ends a simulation) and the part
 editor's current Enter, Escape and Save behaviour.
 

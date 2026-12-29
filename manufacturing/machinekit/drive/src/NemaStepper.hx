@@ -7,9 +7,6 @@ import machinekit.component.Dimension;
 import machinekit.component.ToolSpec;
 import materia.assembly.AssemblyFrames;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -20,6 +17,9 @@ import machinekit.component.MachineComponent;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 import std.thread.Once;
 
 /** Stepper motor built from a NEMA mounting interface and a named motor variant.
@@ -329,8 +329,8 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (variant.housingProfile == "openbuilds-nema23-v1") return OpenBuildsNema23Geometry.record(b, bodyLength);
     if (variant.housingProfile == StepperOnline23Geometry.PROFILE) return StepperOnline23Geometry.record(b, bodyLength);
     final half = variant.bodyFace / 2;
@@ -338,7 +338,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     final axis = Vector(0, 0, 0);
     // The shaft and pilot come first, so their steps (and the faces named by them) are the same in every frame size: a mate
     // picked on the shaft follows a change of motor.
-    final parts:Array<cadkit.parametric.Feature> = [
+    final parts:Array<materia.cad.parametric.Feature> = [
       b.label(b.cylinderAlong(axis, up, variant.shaftDiameter / 2, 0, variant.shaftLength), "Shaft"),
       b.label(b.cylinderAlong(axis, up, spec.pilotDiameter / 2, 0, variant.pilotHeight), "Pilot")
     ];
@@ -357,14 +357,14 @@ class NemaStepper extends MachineComponent implements MotorDrive {
         Vector(-half, half - c),
         Vector(-half, -half + c)
       ];
-      final body = b.extrude(b.polygon(outline, cadkit.modeling.Plane(Vector(0, 0, -bodyLength), Vector.X(), up)),
+      final body = b.extrude(b.polygon(outline, materia.cad.modeling.Plane(Vector(0, 0, -bodyLength), Vector.X(), up)),
         bodyLength);
       final screw = mountScrew(10);
       final holeDiameter = variant.tappedMount ? screw.spec.tapDrill
         : variant.mountHoleDiameter ?? screw.clearanceDiameter(Medium);
-      final tools:Array<cadkit.parametric.Feature> = [];
+      final tools:Array<materia.cad.parametric.Feature> = [];
       for (point in boltPattern()) {
-        var hole:cadkit.parametric.Feature = b.cylinderAlong(Vector(point.x, point.y, 0), up, holeDiameter / 2,
+        var hole:materia.cad.parametric.Feature = b.cylinderAlong(Vector(point.x, point.y, 0), up, holeDiameter / 2,
           -variant.mountHoleDepth, 0.1);
         if (variant.tappedMount) {
           hole = b.thread(hole, "cyl.side", screw.thread.mating(), AxisMaximum,
@@ -413,7 +413,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 
   /** The holes of a plate in front of the face (z = 0..thickness): the pilot and the bolt clearances. */
   public function mountingHoles(thickness:Float, pilotClearance:Float = 0.2,
-      fit:ClearanceFit = Medium):Array<cadkit.parametric.HoleSpec> {
+      fit:ClearanceFit = Medium):Array<materia.cad.parametric.HoleSpec> {
     if (!(thickness > 0)) throw "Motor mounting plate needs a positive thickness";
     return [machinekit.component.MountingHoles.bore("pilot", spec.pilotDiameter + pilotClearance,
       thickness)].concat(machinekit.component.MountingHoles.clearance(boltPattern(),

@@ -1,8 +1,8 @@
 package machinekit.component;
 
-import cadkit.parametric.HoleSpec;
-import cadkit.parametric.HoleSpec.HoleKind;
-import cadkit.parametric.HoleSpec.HoleKinds;
+import materia.cad.parametric.HoleSpec;
+import materia.cad.parametric.HoleSpec.HoleKind;
+import materia.cad.parametric.HoleSpec.HoleKinds;
 import machinekit.component.ManufacturingRoute.RouteHole;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

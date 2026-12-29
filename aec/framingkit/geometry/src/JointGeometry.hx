@@ -1,10 +1,10 @@
 package framingkit.geometry;
 
 import bimkit.core.PadFooting.ConcreteBox;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import framingkit.ConcreteJoint;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 
 /** Shared machining for editor meshes and the fabrication IFC. */
 class JointGeometry {

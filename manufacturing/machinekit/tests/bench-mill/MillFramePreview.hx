@@ -242,7 +242,7 @@ class MillFramePreview {
       }
     }
     // This static inspection scene carries no physics. CAD clearance is checked above and by the axis audits.
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     for (part in parts) model.add(part.id);
     final baseDefinition = model.definition("spindle-service-review");
     final definition:materia.assembly.AssemblyDefinition = {
@@ -335,7 +335,7 @@ class MillFramePreview {
       ]
     };
     std.fs.Files.writeText(directory + "/mill-frame-concept.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
   }
 
   public static function main():Void {

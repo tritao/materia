@@ -1,9 +1,9 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 
 /** Separate service lid or its nominal uncompressed NBR gasket. No ingress rating is implied. */
 class CobotLinkCover extends MachineComponent {
@@ -47,12 +47,12 @@ class CobotLinkCover extends MachineComponent {
     ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = b.label(CobotArmLink.recordRoundedPlate(b, length, width, gasket ? GAP : THICKNESS, 4,
       gasket ? 0 : GAP),
       gasket ? "Gasket" : "Cover");
-    final cuts:Array<cadkit.parametric.Feature> = [];
+    final cuts:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     if (gasket) {
       cuts.push(CobotArmLink.recordRoundedPlate(b, length - 16 + 0.4, width - 16 + 0.4, GAP + 0.2, 3, -0.1));

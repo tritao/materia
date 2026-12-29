@@ -94,7 +94,7 @@ class MineralFoundation extends MachineAssembly {
       }
     }
     if (materia.casting.InsertAnchorage.EmbeddedAnchors
-      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("embeddedAnchors"))).length
+      .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("embeddedAnchors"))).length
       > 0) {
       throw "Foundation anchor occupancy is derived from its source inserts, not authored twice";
     }
@@ -192,7 +192,7 @@ class MineralFoundation extends MachineAssembly {
       || diameter >= hole.diameter) {
       throw "Bonded insert does not fit its declared receiver: " + row.id;
     }
-    final scope = cadkit.modeling.Scope();
+    final scope = materia.cad.modeling.Scope();
     defer scope.close();
     final raw = MineralCasting(body.values().copy().setToken("buildStage",
       materia.casting.InsertStages.InsertStage.BeforeCasting));
@@ -313,12 +313,12 @@ class MineralFoundation extends MachineAssembly {
    * Keep resin-only geometry separate for mix quantities, fill and section models.
    * Permanent steel and anchors occupy material; temporary tooling does not.
    */
-  public function asCastCompositeGeometry():cadkit.modeling.Part {
+  public function asCastCompositeGeometry():materia.cad.modeling.Part {
     final poses = solvedPoses();
     final members = components();
     final ids = pouredMembers.copy();
     final cache = machinekit.assembly.PosedParts();
-    final owned:Array<cadkit.modeling.Part> = [];
+    final owned:Array<materia.cad.modeling.Part> = [];
     defer {
       for (part in owned) part.close();
       cache.close();
@@ -341,7 +341,7 @@ class MineralFoundation extends MachineAssembly {
         placed.shape.setThreadedFaces([]);
       }
     }
-    return cadkit.modeling.Part.fuseAll(owned);
+    return materia.cad.modeling.Part.fuseAll(owned);
   }
 
   public function castingMemberIds():ReadonlyArray<String> return pouredMembers;

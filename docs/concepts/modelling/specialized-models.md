@@ -132,8 +132,8 @@ walks into and is never pushed back.
 
 | Piece | Where |
 |---|---|
-| Sheet graph, states, evaluation | `cadkit.sheetmetal`: `Sheet`, `Wall`, `Bend`, `Rip`, `SheetState`, `SheetEvaluation` |
-| Bend rules and process | `BendRule` (`KFactor`, `Process`), `KFactorTable`; `cadkit.sheetmetal.process`: `AirBending`, `CalibrationTable` |
+| Sheet graph, states, evaluation | `materia.cad.sheetmetal`: `Sheet`, `Wall`, `Bend`, `Rip`, `SheetState`, `SheetEvaluation` |
+| Bend rules and process | `BendRule` (`KFactor`, `Process`), `KFactorTable`; `materia.cad.sheetmetal.process`: `AirBending`, `CalibrationTable` |
 | Sheet features in a document | `SheetFeature` and subclasses: `SheetBaseFeature`, `SheetEdgeFlangeFeature`, `SheetHemFeature`, `SheetCutFeature`, `SheetRipFeature`, `SheetCornerFeature` |
 | Solid, flat pattern, checks, blank | `SheetSolid`, `FlatPattern`, `SheetChecks`; `camkit.SheetBlank`; drawings in `cadkit.drawing` (`Drawing2D`, `Dxf`, `Svg`) |
 | Press brake and bend planning | `machinekit.pressbrake`, `machinekit.pressbrake.planning` |
@@ -189,7 +189,7 @@ walks into and is never pushed back.
   (`sim/animkit/README.md:20`); Haxeon's describes crossfades plus a whole-body
   overlay.
 - **Solid-to-sheet conversion is decided but unbuilt.** `SheetConvert` and a
-  `sheet-convert` feature (SM-D7, SM5 in `core/cadkit/plans/SHEET_METAL.md`) were
+  `sheet-convert` feature (SM-D7, SM5 in `cad/plans/SHEET_METAL.md`) were
   deferred; only the native face-ancestry queries landed.
 - **Strain-wave tooth design is all planned.** TD0–TD10 in
   `manufacturing/gearkit/TOOTH_DESIGN_PLAN.md` have not started; GearKit is involute-only.

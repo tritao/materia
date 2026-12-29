@@ -70,7 +70,7 @@ class ReferenceArmsPreview {
       check(std.regex.Regex.compile("^[a-zA-Z0-9_]+$").unwrap().isMatch(id), "Invalid model ID");
       final source = ReferenceRobot(ROOT + id);
       std.fs.Files.writeText(ROOT + id + "/" + id + ".wrist-interfaces.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           model: id,
           catalogSha256: source.manifest.wristInterfaceCatalogSha256,
           profiles: source.wristInterfaces,
@@ -124,7 +124,7 @@ class ReferenceArmsPreview {
       var roundTrips = 0;
       var maxBranches = 0;
       var numericFallbacks = 0;
-      final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(scene));
+      final state = materia.cad.modeling.AssemblyState(SceneDefinitions.of(scene));
       final moving = [for (j in source.manifest.joints) if (j.type != "fixed") j];
       for (sample in 0...source.manifest.probes.length) {
         final probe = source.manifest.probes[sample];
@@ -190,7 +190,7 @@ class ReferenceArmsPreview {
         hardwareConnected: false
       };
       std.fs.Files.writeText(ROOT + id + "/validation.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
       println(materia.project.CanonicalJson.write(report));
       if (std.process.Environment.arguments().contains("--cartesian")) ReferenceCartesianReview.run(id);
       final review = ReferenceArmsProject.artifact(id);

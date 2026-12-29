@@ -1,6 +1,5 @@
 package machinekit.fluid;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -9,6 +8,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortKind;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Cylinder rod mounted at its tip, extending along local -Z. */
@@ -35,8 +35,8 @@ class FluidCylinderRod extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Chamfered rod with its threaded tip (`FluidBodies.rod`). Envelope detail is the bar, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? b.label(b.cylinderZ(diameter / 2, -length, 0),
       "Envelope") : FluidBodies.rod(b, diameter, length);
   }

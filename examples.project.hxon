@@ -8,5 +8,5 @@ project "Materia design examples" {
     kind = "assembly"
     source = "machines/xyz-stage/xyz-stage.assembly.hxon"
   }
-  document "Pivot lug" #c1 { kind = "part" source = "core/cadkit/examples/lug.part.hxon" }
+  document "Pivot lug" #c1 { kind = "part" source = "cad/examples/lug.part.hxon" }
 }

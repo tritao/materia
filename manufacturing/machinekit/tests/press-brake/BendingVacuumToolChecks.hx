@@ -1,8 +1,8 @@
-import cadkit.Shape;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import spatialkit.Quat;
 import spatialkit.Vec2;
 import spatialkit.Vec3;
@@ -10,9 +10,9 @@ import spatialkit.Vec3;
 /** Check the logical suction group and the complete physical tool, including its service hardware. */
 class BendingVacuumToolChecks {
   public static function run():Void {
-    final part = cadkit.sheetmetal.SheetBuilder(cadkit.sheetmetal.SheetDemoParts.materialA());
+    final part = materia.cad.sheetmetal.SheetBuilder(materia.cad.sheetmetal.SheetDemoParts.materialA());
     final sheet = part.sheet;
-    final wall = part.wall(cadkit.sheetmetal.WallOutline.rectangle(28, 70));
+    final wall = part.wall(materia.cad.sheetmetal.WallOutline.rectangle(28, 70));
     final center = Vec2(14, 35);
     final grip = machinekit.pressbrake.planning.SheetGrip(wall.id, center, true);
     final halfTurn = machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, Math.PI);
@@ -32,7 +32,7 @@ class BendingVacuumToolChecks {
       throw "Grip rotation must rotate the supported footprint without losing a valid half-turn";
     if (machinekit.pressbrake.planning.BendTimeModel.sameGrip(grip, halfTurn))
       throw "Changing the mounted tool's orientation needs a distinct grip attachment";
-    final rotatedWall = part.wall(cadkit.sheetmetal.WallOutline.rectangle(70, 28));
+    final rotatedWall = part.wall(materia.cad.sheetmetal.WallOutline.rectangle(70, 28));
     final generator = machinekit.pressbrake
       .planning.GeometricGripCheck(machinekit.pressbrake.planning.PressGeometry.of(PressBrake()), patch,
       machinekit.pressbrake.planning.CoalPrismQuery());

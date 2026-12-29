@@ -1,13 +1,13 @@
 package machinekit.hmi;
 
 import CadKit;
-import cadkit.modeling.Footprint;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.modeling.Vector;
-import cadkit.threads.SurfaceDetail;
-import cadkit.threads.SurfaceDetail.DisplayBinding;
-import cadkit.threads.SurfaceDetail.DisplaySpec;
+import materia.cad.modeling.Footprint;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.modeling.Vector;
+import materia.cad.threads.SurfaceDetail;
+import materia.cad.threads.SurfaceDetail.DisplayBinding;
+import materia.cad.threads.SurfaceDetail.DisplaySpec;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentPort;
 import machinekit.component.ComponentType;
@@ -324,6 +324,6 @@ class OledModule extends HmiPart {
     return b.cylinderAlong(Vector(x, y, 0), Vector.Z(), r, z0, z1);
 
   /** The XY plane through (x, y, z). */
-  static function plane(x:Float, y:Float, z:Float):cadkit.modeling.Plane
-    return cadkit.modeling.Plane(Vector(x, y, z), Vector.X(), Vector.Z());
+  static function plane(x:Float, y:Float, z:Float):materia.cad.modeling.Plane
+    return materia.cad.modeling.Plane(Vector(x, y, z), Vector.X(), Vector.Z());
 }

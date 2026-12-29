@@ -1,14 +1,14 @@
 package machinekit.structural;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.threads.ThreadSpec;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.Procurement;
 import machinekit.component.ProcurementIntent;
 import machinekit.structural.TSlotTable.TableTopMount;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.threads.ThreadSpec;
 
 /** Shared primitives for the generator; all sizes are mm. */
 class TSlotTableParts {

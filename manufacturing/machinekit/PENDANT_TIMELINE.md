@@ -25,7 +25,7 @@ Run: `./haxeon/scripts/haxeon run --project=machinekit/tests/haxeon.pendant-docu
 
 ## Timeline model and the scene
 
-- `cadkit.parametric.TimelineModel.of(document)`: one row per feature with label, group, kind, active, `rolledBack`, a
+- `materia.cad.parametric.TimelineModel.of(document)`: one row per feature with label, group, kind, active, `rolledBack`, a
   `parent` (a tool, sketch or placement belongs to the boolean that applies it; a nested boolean stays a step of its
   own) and the output faces the step created. Faces are attributed from the `f<id>:` tag in each face's element name.
   Every output face belongs to exactly one top-level step.

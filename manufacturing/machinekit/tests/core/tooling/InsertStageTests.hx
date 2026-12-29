@@ -1,4 +1,3 @@
-import cadkit.modeling.Part;
 import machinekit.component.ComponentValues;
 import machinekit.design.DesignInterfaces;
 import machinekit.structural.CastInsert;
@@ -6,6 +5,7 @@ import machinekit.structural.InsertHoles;
 import machinekit.tooling.ToolingInsertCad;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 import materia.casting.InsertManufacturing;
 import materia.casting.InsertManufacturing.InsertManufacturingCodec;
 import materia.casting.InsertSpec.InsertBodyCodec;

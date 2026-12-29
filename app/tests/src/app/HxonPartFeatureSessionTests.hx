@@ -7,19 +7,19 @@ import app.HxonDocumentSessionTests.pickTool;
 import app.HxonDocumentSessionTests.publishSketch;
 import app.HxonDocumentSessionTests.sketchClick;
 import app.project.ProjectDocumentSession;
-import cadkit.ui.HxonDocumentSession;
-import cadkit.ui.HxonPartProject;
-import cadkit.ui.PartHoleDraft;
-import cadkit.ui.PartSolidDraft;
+import materia.cad.ui.HxonDocumentSession;
+import materia.cad.ui.HxonPartProject;
+import materia.cad.ui.PartHoleDraft;
+import materia.cad.ui.PartSolidDraft;
 import std.expression.Units;
 import std.fs.Files;
 
-/** Parametric part feature, timeline, reference repair, and projection tests for `cadkit.ui.HxonDocumentSession`. */
+/** Parametric part feature, timeline, reference repair, and projection tests for `materia.cad.ui.HxonDocumentSession`. */
 class HxonPartFeatureSessionTests {
   public static function pickProjectedEdge(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
+    session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing part");
     final source = part.current.source;
@@ -70,7 +70,7 @@ class HxonPartFeatureSessionTests {
   public static function timelineFaces(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
+    session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing part");
     final source = part.current.source;
@@ -240,11 +240,12 @@ class HxonPartFeatureSessionTests {
       check(saved.contains("expected_count = 2") && saved.split("edge #").length == 3 && part.timeline.length == 2,
         "one set feature");
       final nativeCopy =
-        cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(doc.document));
+        materia.cad.parametric.DocumentCodec
+        .decodeBytes(materia.cad.parametric.DocumentCodec.encodeBytes(doc.document));
       defer nativeCopy.close();
       near(nativeCopy.result().volume(), doc.result().volume(), "native set round trip");
-      check(cadkit.parametric.DocumentHxon.parse(saved.replace("expected_count = 2", "expected_count = 3")).isErr()
-        && cadkit.parametric.DocumentHxon.parse(saved.replace("box.+x", "box.-x")).isErr(),
+      check(materia.cad.parametric.DocumentHxon.parse(saved.replace("expected_count = 2", "expected_count = 3")).isErr()
+        && materia.cad.parametric.DocumentHxon.parse(saved.replace("box.+x", "box.-x")).isErr(),
         "reject changed cardinality and duplicate names");
       check(session.document.undo() && part.current.source == source && session.document.redo(),
         "one undo for both edges");
@@ -364,7 +365,7 @@ class HxonPartFeatureSessionTests {
     final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
     final source =
-      Files.readText(root + "/core/cadkit/examples/transition.part.hxon").unwrap().split('  loft "Transition"')[0]
+      Files.readText(root + "/cad/examples/transition.part.hxon").unwrap().split('  loft "Transition"')[0]
       + '  block "Seed" #b1 { x = 10mm y = 6mm z = 4mm }
 }';
     Files.writeText(path, source).unwrap();
@@ -401,7 +402,7 @@ class HxonPartFeatureSessionTests {
     check(saved.edit("a3", "z", Units.lengthMm(60), saved.revision).unwrap(), "lengthen reducer");
     session.save();
     near(volume(open(path)), expected + Math.PI / 3 * 10 * 837, "reopen lengthened reducer");
-    final ring = open(root + "/core/cadkit/examples/swept-ring.part.hxon");
+    final ring = open(root + "/cad/examples/swept-ring.part.hxon");
     check(ring.beginFeature(2), "edit ring");
     final sweep = ring.featureDraft?.solid ?? throw Exception("Missing sweep");
     sweep.choices[1].value = "a1";
@@ -429,11 +430,11 @@ class HxonPartFeatureSessionTests {
   }
 
   @:access(app.scene.EditorScene)
-  @:access(cadkit.ui.HxonPartProject)
+  @:access(materia.cad.ui.HxonPartProject)
   public static function recoverElbow(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("recover-elbow-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
-    final source = Files.readText(root + "/core/cadkit/examples/tube-elbow.part.hxon").unwrap();
+    final source = Files.readText(root + "/cad/examples/tube-elbow.part.hxon").unwrap();
     final broken = source.replace("hxon-b1:side", "hxon-dead:side");
     Files.writeText(path, broken).unwrap();
     defer Files.delete(path).unwrap();
@@ -504,7 +505,7 @@ class HxonPartFeatureSessionTests {
   public static function openGuide(root:String):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("guide-" + std.time.Clock.unixTime() + ".part.hxon").toString();
-    final source = Files.readText(root + "/core/cadkit/examples/bent-tube.part.hxon").unwrap();
+    final source = Files.readText(root + "/cad/examples/bent-tube.part.hxon").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
     final session = ProjectDocumentSession(false);
@@ -548,12 +549,12 @@ class HxonPartFeatureSessionTests {
   public static function tubeElbow(root:String):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("elbow-" + std.time.Clock.unixTime() + ".part.hxon").toString();
-    final source = Files.readText(root + "/core/cadkit/examples/tube-elbow.part.hxon").unwrap();
+    final source = Files.readText(root + "/cad/examples/tube-elbow.part.hxon").unwrap();
     // Simulate losing the same named arc in both operations. A partial fix must not load as a valid elbow.
     var trial = source.replace("hxon-b1:side", "hxon-dead:side");
-    check(cadkit.parametric.DocumentHxon.parse(trial).isErr(), "missing elbow guide");
+    check(materia.cad.parametric.DocumentHxon.parse(trial).isErr(), "missing elbow guide");
     for (id in ["b2", "b3"]) {
-      final repair = cadkit.parametric.HxonReferenceRepair.open(trial, id, id).unwrap();
+      final repair = materia.cad.parametric.HxonReferenceRepair.open(trial, id, id).unwrap();
       defer repair.close();
       final guide = repair.support.result();
       var index = -1;
@@ -567,7 +568,7 @@ class HxonPartFeatureSessionTests {
       }
       check(index >= 0, "locate guide on rebuilt support");
       trial = repair.replace(index).unwrap();
-      if (id == "b2") check(cadkit.parametric.DocumentHxon.parse(trial).isErr(), "still missing bore guide");
+      if (id == "b2") check(materia.cad.parametric.DocumentHxon.parse(trial).isErr(), "still missing bore guide");
     }
     check(trial == source, "repair restores only the two lost references");
     Files.writeText(path, trial).unwrap();
@@ -611,7 +612,7 @@ class HxonPartFeatureSessionTests {
     defer Files.delete(path).unwrap();
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    function model(p:HxonPartProject):cadkit.parametric.DocumentHxon
+    function model(p:HxonPartProject):materia.cad.parametric.DocumentHxon
       return p.current.partDocument ?? throw Exception("Missing patterned solid");
     function input(p:HxonPartProject):PartSolidDraft return p.featureDraft?.solid
       ?? throw Exception("Missing pattern");
@@ -647,7 +648,8 @@ class HxonPartFeatureSessionTests {
       if (kind == "linearPattern") near(shape.bounds().get_min().get_x(), -25, "centered line");
       if (kind == "circularPattern") near(shape.bounds().get_max().get_y(), 25, "quarter turn rotates the section");
       final copy =
-        cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(model(part).document));
+        materia.cad.parametric.DocumentCodec
+        .decodeBytes(materia.cad.parametric.DocumentCodec.encodeBytes(model(part).document));
       defer copy.close();
       near(copy.result().volume(), shape.volume(), "native round trip " + kind);
       final saved = part.current.source;
@@ -682,7 +684,7 @@ class HxonPartFeatureSessionTests {
         default:
       }
     }
-    session.open(root + "/core/cadkit/examples/bolt-circle.part.hxon");
+    session.open(root + "/cad/examples/bolt-circle.part.hxon");
     final flange = session.scene.part ?? throw Exception("Missing flange");
     near(model(flange).result().volume(), Math.PI * 8 * (36 * 36 - 6 * 9), "six patterned cuts");
     check(flange.beginFeature(2), "edit patterned tool");
@@ -695,7 +697,7 @@ class HxonPartFeatureSessionTests {
   public static function solidFeatures(root:String):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("turn-" + std.time.Clock.unixTime() + ".part.hxon").toString();
-    final source = Files.readText(root + "/core/cadkit/examples/turning-blank.part.hxon").unwrap();
+    final source = Files.readText(root + "/cad/examples/turning-blank.part.hxon").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
     final session = ProjectDocumentSession(false);
@@ -752,7 +754,7 @@ class HxonPartFeatureSessionTests {
     reopened.cancelFeature();
     near(volume(reopened), 4500 * Math.PI, "cancel offset");
     check(session.document.undo() && reopened.current.source == half, "one undo restores partial turn");
-    final row = cadkit.ui.PartInspector.rows(reopened).find(r -> r.id == "part.b3.angle")
+    final row = materia.cad.ui.PartInspector.rows(reopened).find(r -> r.id == "part.b3.angle")
       ?? throw Exception("Missing turn angle");
     final commit = row.commit ?? throw Exception("Missing angle edit");
     final context = haxeon.ui.core.Command.CommandContext(session.document);
@@ -831,7 +833,7 @@ class HxonPartFeatureSessionTests {
   public static function historicalEdits(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("feature-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
-    final source = Files.readText(root + "/core/cadkit/examples/two-sketch-lug.part.hxon").unwrap()
+    final source = Files.readText(root + "/cad/examples/two-sketch-lug.part.hxon").unwrap()
       .replace('source = "a2" amount = 12mm', 'source = "a2" amount = 15mm - extrude.body.amount');
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -878,7 +880,7 @@ class HxonPartFeatureSessionTests {
     check(scene.applySelectedSketchEdit() && part.current.source.contains("70mm") && part.historyStep == null
       && scene.records()[0].visible,
       "commit sketch through common draft");
-    session.open(root + "/core/cadkit/examples/lug.part.hxon");
+    session.open(root + "/cad/examples/lug.part.hxon");
     final lug = session.scene.part ?? throw Exception("Missing lug");
     check(lug.beginFeature(1) && lug.previewLength("12", true) && lug.applyFeature().unwrap()
       && lug.current.source.contains("reversed = true"), "reverse independent extrusion");
@@ -887,7 +889,7 @@ class HxonPartFeatureSessionTests {
   public static function timelineDrag(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/face-sketch-lug.part.hxon");
+    session.open(root + "/cad/examples/face-sketch-lug.part.hxon");
     final part = session.scene.part ?? throw Exception("Missing part");
     final doc = part.current.partDocument ?? throw Exception("Missing CAD");
     final source = part.current.source;
@@ -907,7 +909,7 @@ class HxonPartFeatureSessionTests {
       && session.document.redo() && part.current.source == moved, "one history operation for the entire drag");
     check(part.moveStepTo("a2", 2, part.revision).unwrap() && part.current.source == source,
       "drop later restores exact source");
-    final linked = cadkit.parametric.DocumentHxon.parse(source.replace('source = "a2" amount = 12mm',
+    final linked = materia.cad.parametric.DocumentHxon.parse(source.replace('source = "a2" amount = 12mm',
       'source = "a2" amount = extrude.body.amount')).unwrap();
     defer linked.close();
     check(linked.moveTargets("b1")[3] != null && linked.moveTargets("b2")[1] != null,
@@ -919,7 +921,7 @@ class HxonPartFeatureSessionTests {
       + ".part.hxon").toString();
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/face-sketch-lug.part.hxon");
+    session.open(root + "/cad/examples/face-sketch-lug.part.hxon");
     final part = session.scene.part ?? throw Exception("Missing part");
     final source = part.current.source;
     function volume(host:HxonPartProject):Float
@@ -937,7 +939,7 @@ class HxonPartFeatureSessionTests {
       "move independent sketch with comment");
     check(part.moveStep("a2", 1, 0).isErr(), "stale history edit");
     final moved = part.current.source;
-    final linked = cadkit.parametric.DocumentHxon.parse(moved.replace('source = "a2" amount = 12mm',
+    final linked = materia.cad.parametric.DocumentHxon.parse(moved.replace('source = "a2" amount = 12mm',
       'source = "a2" amount = extrude.body.amount')).unwrap();
     defer linked.close();
     check(linked.swapSource("b1", "b2").isErr(), "formula dependency protects feature order");
@@ -971,14 +973,14 @@ class HxonPartFeatureSessionTests {
   public static function partTimeline(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/face-sketch-lug.part.hxon");
+    session.open(root + "/cad/examples/face-sketch-lug.part.hxon");
     final part = session.scene.part ?? throw Exception("Missing part");
     final doc = part.current.partDocument ?? throw Exception("Missing CAD");
     final source = part.current.source;
     final volume = doc.result().volume();
     check(part.timeline.map(step -> step.id).join(",") == "a1,b1,a2,b2,b3,f1", "authored timeline order");
     check(part.focusStep(1) && part.overlaySketch == null, "focus solid without sketch overlays");
-    final rows = cadkit.ui.PartInspector.rows(part);
+    final rows = materia.cad.ui.PartInspector.rows(part);
     check(rows.length == 1 && rows[0].id == "part.b1.amount", "inspect focused extrusion");
     check(part.showStep(0) && part.rolledBack && part.activeSketch == null, "preview planar sketch");
     check(!part.focusStep(2) && !part.showStep(6) && part.shownIndex == 0,
@@ -1001,7 +1003,7 @@ class HxonPartFeatureSessionTests {
   }
 
   public static function faceExtrusions(root:String):Void {
-    final fixture = root + "/core/cadkit/examples/face-sketch-lug.part.hxon";
+    final fixture = root + "/cad/examples/face-sketch-lug.part.hxon";
     final path = std.process.Environment.temporaryDirectory().join("extrude-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
     final source = Files.readText(fixture).unwrap();
@@ -1047,13 +1049,14 @@ class HxonPartFeatureSessionTests {
       near(volume(session.scene.part ?? throw Exception("Missing reopened part")), initial + area * 32 / 9,
         "reopen " + operation);
       final side = after.replace("[0, 0, 1]", "[-1, 0, 0]").replace('  output = "b4"', "");
-      final vertical = cadkit.parametric.DocumentHxon.parse(side).unwrap();
+      final vertical = materia.cad.parametric.DocumentHxon.parse(side).unwrap();
       defer vertical.close();
       near(vertical.result().volume(), initial + area * 5, "side face " + operation);
       final changed = vertical.editField("b4", "amount", Units.lengthMm(3)).unwrap();
       defer changed.close();
       near(changed.result().volume(), initial + area * 3, "incremental depth");
-      check(cadkit.parametric.DocumentHxon.parse(after.replace("point #d0 { x = 0mm", "point #d0 { x = 500mm")).isErr(),
+      check(materia.cad.parametric.DocumentHxon.parse(after.replace("point #d0 { x = 0mm",
+        "point #d0 { x = 500mm")).isErr(),
         "reject a disconnected pad or a pocket missing the solid");
     }
   }
@@ -1061,7 +1064,7 @@ class HxonPartFeatureSessionTests {
   public static function referenceRepairs(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/stepped-plate.part.hxon");
+    session.open(root + "/cad/examples/stepped-plate.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing plate");
     scene.selectAtRay(0.015, 0, 1, 0, 0, -1);
@@ -1093,7 +1096,7 @@ class HxonPartFeatureSessionTests {
   }
 
   public static function namedSupports(root:String):Void {
-    final fixture = root + "/core/cadkit/examples/stepped-plate.part.hxon";
+    final fixture = root + "/cad/examples/stepped-plate.part.hxon";
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     for (floor in [false, true]) {
@@ -1115,7 +1118,8 @@ class HxonPartFeatureSessionTests {
       final tool = cut.holeByBlockId("b6") ?? throw Exception("Missing drill");
       near(tool.x.value, 0, "offset uses the original face centre", 0.001);
       final roundTrip =
-        cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(cut.document));
+        materia.cad.parametric.DocumentCodec
+        .decodeBytes(materia.cad.parametric.DocumentCodec.encodeBytes(cut.document));
       defer roundTrip.close();
       near(roundTrip.result().volume(), cut.result().volume(), "named hole through the native document codec");
       check(session.document.undo() && !session.document.canUndo, "undo named hole");
@@ -1131,29 +1135,30 @@ class HxonPartFeatureSessionTests {
         'block "Unrelated" #cc { x = 1mm y = 1mm z = 1mm }\n  block "Renamed"')
         .replace("radius = 6mm", "radius = 9mm")
         .replace("to = 18mm", "to = 25mm").replace("from = 6mm", "from = 4mm");
-      final reopened = cadkit.parametric.DocumentHxon.parse(shifted).unwrap();
+      final reopened = materia.cad.parametric.DocumentHxon.parse(shifted).unwrap();
       defer reopened.close();
       final sketchStep = Present.of(reopened.featureByBlockId("f1"));
-      final sketch = cast(sketchStep, cadkit.parametric.features.ConstrainedSketchFeature);
+      final sketch = cast(sketchStep, materia.cad.parametric.features.ConstrainedSketchFeature);
       near(sketch.workplane().origin.z, floor ? 4 : 10, "identity survives insertion, rename and height edits");
       near(sketch.workplane().origin.x, floor ? -15 : 0, "asymmetric trim cannot shift the sketch", 0.001);
       final next = reopened.editField("b4", "from", Units.lengthMm(5)).unwrap();
       defer next.close();
       final movedStep = Present.of(next.featureByBlockId("f1"));
-      final moved = cast(movedStep, cadkit.parametric.features.ConstrainedSketchFeature);
+      final moved = cast(movedStep, materia.cad.parametric.features.ConstrainedSketchFeature);
       near(moved.workplane().origin.z, floor ? 5 : 10, "incremental recompute uses the staged support");
-      final decoded = cadkit.parametric.DocumentCodec.decode(cadkit.parametric.DocumentCodec.encode(next.document));
+      final decoded =
+        materia.cad.parametric.DocumentCodec.decode(materia.cad.parametric.DocumentCodec.encode(next.document));
       defer decoded.close();
       // The part's explicit output is the solid. Find the sketch by its tag.
       final restoredStep = decoded.featureByTag("hxon-f1") ?? throw Exception("Missing decoded sketch");
-      final restoredSketch = cast(restoredStep, cadkit.parametric.features.ConstrainedSketchFeature);
+      final restoredSketch = cast(restoredStep, materia.cad.parametric.features.ConstrainedSketchFeature);
       near(restoredSketch.workplane().origin.z, floor ? 5 : 10, "sketch reference survives the document codec");
-      check(cadkit.parametric.DocumentHxon.parse(saved.replace(name, "hxon-dead:box.+z")).isErr(),
+      check(materia.cad.parametric.DocumentHxon.parse(saved.replace(name, "hxon-dead:box.+z")).isErr(),
         "missing identity never falls back to highest face");
-      check(cadkit.parametric.DocumentHxon.parse(saved.replace("face_name =",
+      check(materia.cad.parametric.DocumentHxon.parse(saved.replace("face_name =",
         'face_position = "max" face_name =')).isErr(),
         "reject competing face selectors");
-      check(cadkit.parametric.DocumentHxon.parse(saved.replace("face_axis = [0, 0, 1]",
+      check(materia.cad.parametric.DocumentHxon.parse(saved.replace("face_axis = [0, 0, 1]",
         "face_axis = [0, 0, -1]")).isErr(),
         "reject a reversed workplane");
       if (!floor) {
@@ -1161,7 +1166,7 @@ class HxonPartFeatureSessionTests {
           'block "Slot" #e1 { x = 2mm y = 50mm z = 10mm }
   boolean "Split" #e2 { first = "b5" second = "e1" operation = "cut" }
   constrained "Face sketch');
-        switch cadkit.parametric.DocumentHxon.parse(split) {
+        switch materia.cad.parametric.DocumentHxon.parse(split) {
           case Err(message): check(message.contains("ambiguous"), "diagnose a split support " + message);
           case Ok(unexpected): unexpected.close();
             throw Exception("A split face needs repair");
@@ -1174,9 +1179,9 @@ class HxonPartFeatureSessionTests {
   public static function faceSketch(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
+    session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
-    function plane():cadkit.modeling.Plane
+    function plane():materia.cad.modeling.Plane
       return (scene.sketchSpace() ?? throw Exception("Missing workplane")).plane;
     final part = scene.part ?? throw Exception("Missing part");
     final source = part.current.source;
@@ -1229,7 +1234,7 @@ class HxonPartFeatureSessionTests {
   public static function pickProjectedFace(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
+    session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing part");
     final source = part.current.source;
@@ -1277,9 +1282,9 @@ class HxonPartFeatureSessionTests {
   }
 
   public static function projectedEdges(root:String):Void {
-    final path = root + "/core/cadkit/examples/projected-edge-lug.part.hxon";
+    final path = root + "/cad/examples/projected-edge-lug.part.hxon";
     final source = Files.readText(path).unwrap();
-    final doc = cadkit.parametric.DocumentHxon.parse(source).unwrap();
+    final doc = materia.cad.parametric.DocumentHxon.parse(source).unwrap();
     defer doc.close();
     final thicker = doc.editField("b1", "amount", Units.lengthMm(16)).unwrap();
     defer thicker.close();

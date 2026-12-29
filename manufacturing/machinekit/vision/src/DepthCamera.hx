@@ -45,7 +45,7 @@ class DepthCamera extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("optical", Sensing, opticalFrame());
     addFacet(CameraFacet("optical", model(), 30));
-    declareMass(MASS_KG, cadkit.modeling.Vector(0, 0, DEPTH_MM / 2));
+    declareMass(MASS_KG, materia.cad.modeling.Vector(0, 0, DEPTH_MM / 2));
   }
 
   /** Its optical centre on the front face: +X along the view (CAD +Z), +Z the image's up (CAD +Y). */
@@ -56,8 +56,8 @@ class DepthCamera extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final half = HOUSING_MM / 2;
     return b.label(b.boxBetween(-half, half, -half, half, 0, DEPTH_MM), "Housing");
   }

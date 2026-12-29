@@ -275,7 +275,7 @@ class CellCollisionSnapshot {
   public static function fromAssembly(controller:String,
       definition:materia.assembly.AssemblyDefinition,
       physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData,
-      state:cadkit.modeling.AssemblyState,
+      state:materia.cad.modeling.AssemblyState,
       mechanism:AssemblySimulationBridge.AssemblySimulationModel,
       ignored:Array<String>,
       ?toolMembers:Array<String>):CellCollisionSnapshot {

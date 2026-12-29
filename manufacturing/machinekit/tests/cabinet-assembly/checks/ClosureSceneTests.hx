@@ -1,6 +1,6 @@
-import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 
 class ClosureSceneTests {
   static function check(ok:Bool, message:String):Void {

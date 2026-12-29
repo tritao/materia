@@ -1,4 +1,4 @@
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.enclosure.SlidingDoor;
 import processkit.guard.EnclosureGuard;
 import processkit.guard.EnclosureGuard.GuardInput;

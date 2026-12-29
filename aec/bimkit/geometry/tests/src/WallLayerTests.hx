@@ -9,8 +9,8 @@ import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.core.WallLayer;
 import bimkit.geometry.LiveModel;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.features.ToolCollectionFeature;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.features.ToolCollectionFeature;
 import std.test.Expect;
 
 private typedef HouseOptions = {

@@ -1,8 +1,8 @@
 import std.bytes.Bytes;
-import cadkit.modeling.AssemblyModel;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.TypedProperty;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.TypedProperty;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.catalog.HzMotionCatalog;
@@ -78,7 +78,7 @@ class HzMotionPreview {
       i = 0;
       for (element in document.allElements()) {
         if (element.kind == "instance") {
-          final instance = cast(element, cadkit.parametric.InstanceElement);
+          final instance = cast(element, materia.cad.parametric.InstanceElement);
           final component = MachineKitRecipes.component(instance);
           assembly.addComponent('catalog$i', component, F.translation((i % 3) * 160, 0, Math.floor(i / 3) * 180));
           i++;
@@ -148,7 +148,7 @@ class HzMotionPreview {
     var edited = false;
     for (element in editedDocument.allElements()) {
       if (element.kind == "instance" && element.name == "catalog1") {
-        final instance = cast(element, cadkit.parametric.InstanceElement);
+        final instance = cast(element, materia.cad.parametric.InstanceElement);
         final definition = editedDocument.definition(instance.definitionId);
         definition.setUserEditedTypedDefault("model", "M80E-BK15-C");
         definition.setUserEditedTypedDefault("bearingGrade", "C4");
@@ -171,7 +171,7 @@ class HzMotionPreview {
     var retained = false;
     for (element in returned.allElements()) {
       if (element.kind == "instance" && element.name == "catalog1") {
-        final instance = cast(element, cadkit.parametric.InstanceElement);
+        final instance = cast(element, materia.cad.parametric.InstanceElement);
         final part = MachineKitRecipes.component(instance);
         if (part.values().token("model") == "M80E-BK15-C" && part.values().token("bearingGrade") == "C4")
           retained = true;

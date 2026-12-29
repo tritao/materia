@@ -22,7 +22,7 @@ class HobberEnclosurePreview {
     final t0 = std.time.Clock.unixTime();
     hobber.HobberComponents.install();
     machinekit.document.MachineKitRecipes.register();
-    final recipe = cadkit.parametric.Document();
+    final recipe = materia.cad.parametric.Document();
     var data:Null<materia.project.SceneArtifact.SceneArtifactData> = null;
     var t1 = 0.0;
     var t2 = 0.0;
@@ -32,7 +32,7 @@ class HobberEnclosurePreview {
         hobber.HobberXCarriage.carriageType());
       final instance = recipe.createInstance(LAYOUT_OCCURRENCE, definition);
       instance.restoreProperty("machinekit.occurrence",
-        cadkit.parametric.TypedProperty.text("machinekit.occurrence", LAYOUT_OCCURRENCE));
+        materia.cad.parametric.TypedProperty.text("machinekit.occurrence", LAYOUT_OCCURRENCE));
       final diagnostics:Array<String>= [];
       if (savedDocument != null) {
         machinekit.document.MachineKitRecipes.reconcileDocument(recipe, savedDocument,
@@ -58,7 +58,7 @@ class HobberEnclosurePreview {
         assemblyDefinition: built.assemblyDefinition,
         assemblyState: built.assemblyState,
         presentation: built.presentation,
-        recipeDocument: cadkit.parametric.DocumentCodec.encode(recipe),
+        recipeDocument: materia.cad.parametric.DocumentCodec.encode(recipe),
         recipeDiagnostics: diagnostics,
         machining: built.machining,
         mobileBase: built.mobileBase,
@@ -83,7 +83,7 @@ class HobberEnclosurePreview {
       println("PHASES build=" + Math.round(t1 - t0) + "s fit=" + Math.round(t2 - t1) + "s export="
         + Math.round(t3 - t2) + "s");
       for (line in machinekit.cache.Memos.report()) println("MEMO " + line);
-      for (line in cadkit.cache.OpCache.report()) println("OPS " + line);
+      for (line in materia.cad.cache.OpCache.report()) println("OPS " + line);
     }
     return SceneArtifact.encode(data);
   }

@@ -1,6 +1,5 @@
 package hobber;
 
-import cadkit.modeling.Part;
 import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.component.ComponentValues;
@@ -10,6 +9,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingRoute;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
 
 /** Shared identity and manufacturing lifecycle for the machine's made parts. Each concrete part has its own recipe;
  * geometry, fastener interfaces and routes belong to it. */
@@ -50,7 +50,7 @@ class HobberMadePart extends MachineComponent {
   public function pieces():Array<Part> {
     if (!isRecorded()) throw "Concrete made part must declare its stock pieces";
     final self = this;
-    final document = cadkit.parametric.recording.DocumentBuilder.build(b -> {
+    final document = materia.cad.parametric.recording.DocumentBuilder.build(b -> {
       PartRecordings.declareInputs(self, b);
       final root = self.record(b, Preview);
       if (root == null) throw "Made part record returned no root feature: " + self.designId;

@@ -1,7 +1,7 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Scope;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingRegion;
 import materia.tooling.ToolingCodec;
@@ -274,8 +274,8 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     defer posed.close();
     final resin = scope.own(posed.posed(ToolingSourceCasting.fromInput(d.input), d.setup.sourceToMold));
     final bounds = resin.shape.bounds();
-    final low = cadkit.modeling.Vector.fromNative(bounds.get_min());
-    final high = cadkit.modeling.Vector.fromNative(bounds.get_max());
+    final low = materia.cad.modeling.Vector.fromNative(bounds.get_min());
+    final high = materia.cad.modeling.Vector.fromNative(bounds.get_max());
     final height = Math.min(high.z, d.setup.fillHeightMm) - low.z;
     final volumes:Array<Float> = [];
     if (height > 0) {

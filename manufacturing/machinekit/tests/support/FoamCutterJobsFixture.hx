@@ -1,6 +1,5 @@
 package machinekit.testing;
 
-import cadkit.modeling.Part;
 import camkit.foam.FoamCutSettings;
 import camkit.foam.FoamJob;
 import camkit.foam.FoamKerfField;
@@ -12,6 +11,7 @@ import cnckit.hotwire.HotWireWriter;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.motionbridge.MachineKitRobotCompiler;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import materia.project.SceneArtifact;
 import motionkit.robot.HomingDatum;
 import processkit.foam.WireFoamThermalModel;

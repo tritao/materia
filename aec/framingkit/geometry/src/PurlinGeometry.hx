@@ -1,9 +1,9 @@
 package framingkit.geometry;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import framingkit.MemberPose;
 import framingkit.PurlinRoof.RoofSteelPart;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 class PurlinGeometry {
   /** Swept section in building coordinates. */

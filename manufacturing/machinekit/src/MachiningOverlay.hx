@@ -1,9 +1,9 @@
 package machinekit.assembly;
 
-import cadkit.modeling.Part;
-import cadkit.parametric.HoleSpec;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.HoleSpec;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 

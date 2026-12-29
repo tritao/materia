@@ -4,9 +4,9 @@ import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblyToolPartition;
-import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
 import motionkit.event.EventValue;
 import processkit.session.AssemblyRobot;
 import processkit.session.CellSignals;
@@ -114,7 +114,7 @@ class ToolRuntimeTests {
         {lower: -1, upper: 1, velocity: 2, effort: 5});
     }
     final definition = cad.definition("independent-tools");
-    final saved = cadkit.modeling.AssemblyState(definition);
+    final saved = materia.cad.modeling.AssemblyState(definition);
     saved.setJoint("joint-a", 0.1);
     final centers = Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);

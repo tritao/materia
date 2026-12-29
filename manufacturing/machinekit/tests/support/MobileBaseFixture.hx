@@ -1,7 +1,7 @@
 package machinekit.testing;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
@@ -103,7 +103,8 @@ class MotorBracket extends MachineComponent {
     final body = b.label(b.unionAll([plate, flange]), "Bracket");
     if (detail == Envelope) return body;
     final bolts:Array<Feature> = [for (x in [-holeOffset, holeOffset])
-      b.cylinderAlong(cadkit.modeling.Vector(x, 0, flangeHoleZ()), cadkit.modeling.Vector.Y(), holeDiameter / 2,
+      b.cylinderAlong(materia.cad.modeling.Vector(x, 0, flangeHoleZ()), materia.cad.modeling.Vector.Y(),
+      holeDiameter / 2,
       above - flangeThickness - 1, above + 1)];
     final drilled = b.label(b.cutAll(body, bolts, ["Flange hole 1", "Flange hole 2"]), "Drilled bracket");
     final holes = machinekit.component.MountingHoles.placed(motor.mountingHoles(thickness + 0.2),

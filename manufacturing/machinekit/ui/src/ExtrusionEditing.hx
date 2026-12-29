@@ -1,14 +1,14 @@
 package machinekit.ui;
 
-import cadkit.scene.CadModelDimensions;
-import cadkit.ui.CadDocumentSession;
-import cadkit.ui.CadPartCreation;
 import machinekit.catalog.MotedisCatalog;
 import machinekit.extrusion.ExtrusionAccessory;
 import machinekit.extrusion.ExtrusionLibrary;
 import machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate;
 import machinekit.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.assembly.AssemblyFrames;
+import materia.cad.scene.CadModelDimensions;
+import materia.cad.ui.CadDocumentSession;
+import materia.cad.ui.CadPartCreation;
 import projectkit.scene.SceneObjectData;
 import spatialkit.Millimetres;
 

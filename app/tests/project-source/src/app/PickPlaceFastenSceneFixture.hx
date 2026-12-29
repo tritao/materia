@@ -1,7 +1,7 @@
 package app;
 
 import app.headless.GeneratedAssemblyScene;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.control.DigitalSensor;
 import machinekit.control.RobotController;

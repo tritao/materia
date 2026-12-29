@@ -174,7 +174,7 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
 - **Connector approach axis differs by origin.** MachineKit connectors put
   faces and axes on +Y (`manufacturing/machinekit/haxe/src/machinekit/component/ConnectorRole.hx:5`);
   CadKit geometric connectors put the feature direction on +Z
-  (`core/cadkit/haxe/src/cadkit/parametric/GeometricConnectors.hx:44`) and editor
+  (`cad/src/parametric/GeometricConnectors.hx:44`) and editor
   mates use axis +Z (`app/src/ProjectDocumentSession.hx:668`). Each record
   states its axis, so this works, but the default is not one convention.
 - **Two routes to a tool frame, only one converts.** `EndEffectorBridge`

@@ -76,7 +76,7 @@ endif()
 add_subdirectory("${MATERIA_ROOT}/robotics/sensorkit/sensor_core" sensor_core)
 add_subdirectory("${MATERIA_ROOT}/robotics/sensorkit/sensor_sim" sensor_sim)
 
-# CadKit is built by its own package (cadkit/haxeon.toml), not by this aggregate.
+# CadKit is built by its own package (cad/haxeon.toml), not by this aggregate.
 
 # AnimKit imports glTF characters and poses them with ozz-animation.
 set(AK_BUILD_SHARED ON CACHE BOOL "Build AnimKit as a shared library" FORCE)

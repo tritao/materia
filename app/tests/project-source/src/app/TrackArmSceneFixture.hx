@@ -6,7 +6,7 @@ import machinekit.testing.RobotArmFixture.ArmBlock;
 import machinekit.testing.RobotArmFixture.ArmTable;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.gantry.LinearTrack;

@@ -95,7 +95,7 @@ class ReferenceRobot {
 
   function anchorOf(id:String):{id:String, offset:AssemblyFrame} return requireAnchor(linkAnchors, id);
 
-  public function linkPose(state:cadkit.modeling.AssemblyState, id:String):AssemblyFrame {
+  public function linkPose(state:materia.cad.modeling.AssemblyState, id:String):AssemblyFrame {
     final anchor = linkAnchors.get(id);
     if (anchor == null) throw 'Unknown source link $id';
     return AssemblyFrames.compose(state.worldPose(anchor.id), anchor.offset);

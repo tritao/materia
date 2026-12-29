@@ -1,6 +1,4 @@
 import DrillTapAtc.TurretSignals;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
@@ -8,6 +6,8 @@ import machinekit.milling.MillDirectSpindle;
 import machinekit.milling.MillDrawbarLayout;
 import machinekit.milling.MillToolTurret;
 import machinekit.milling.MillZAxis;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 
 /** DT5 checks for the drill-tap turret: the exchange pocket meets the spindle, the swing and index clear the head and
  * its tool, the parked turret clears the head's whole Z stroke, neighbouring tools clear each other, every interlock
@@ -203,7 +203,7 @@ class DrillTapAtcChecks {
     final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/tests/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/atc.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+    std.fs.Files.writeText(dir + "/atc.json", std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
       status: "DT5 turret envelope and sequence; swing cam, actuators and sensors not qualified",
       pockets: turret.pockets,
       pitchRadius: turret.pitchRadius,

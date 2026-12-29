@@ -4,7 +4,7 @@ set -euo pipefail
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 robotkit_dir="$repo_dir/robotics/robotkit"
 haxeon="$repo_dir/haxeon/scripts/haxeon"
-cadkit_build="${CADKIT_BUILD_ROOT:-$repo_dir/core/cadkit/build/debug}"
+cadkit_build="${CADKIT_BUILD_ROOT:-$repo_dir/cad/build/debug}"
 cadkit_library="$cadkit_build/core/libcadkit-core.so"
 mujoco_source="$repo_dir/sim/simkit/vendor/mujoco"
 robotkit_build="${ROBOTKIT_BUILD_ROOT:-$robotkit_dir/build}"
@@ -23,7 +23,7 @@ run() {
 build_cadkit_core() {
   say "CadKit core"
   if [[ ! -f "$cadkit_library" ]]; then
-    run cmake -S "$repo_dir/core/cadkit" -B "$cadkit_build" -GNinja \
+    run cmake -S "$repo_dir/cad" -B "$cadkit_build" -GNinja \
       -DCMAKE_BUILD_TYPE=Debug -DCADKIT_BUILD_TESTS=OFF
     run cmake --build "$cadkit_build" --target cadkit-core
   else

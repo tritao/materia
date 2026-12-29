@@ -1,8 +1,8 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Model;
-import cadkit.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Model;
+import materia.cad.modeling.Scope;
 import materia.casting.CastingRegion;
 import materia.project.FileAccess;
 import materia.tooling.ToolingCodec;

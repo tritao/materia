@@ -1,8 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.BoltedFace;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -10,6 +7,9 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** T-slot table with integral longitudinal ribs and a recessed X nut bracket seat.

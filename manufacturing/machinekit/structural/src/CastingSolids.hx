@@ -1,8 +1,8 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import machinekit.component.PartRecordings;
 import materia.casting.CastingSolid;
 import materia.casting.CastingSolid.CastingSolidCodec;

@@ -1,10 +1,10 @@
 rootPackage = "machinekit.hydraulic"
 dependencies = [
-  "cadkit",
   "machinekit-component",
   "machinekit-fluid",
   "machinekit-pneumatic",
   "machinekit-power",
+  "materia-cad",
   "projectkit",
 ]
 

@@ -1,10 +1,5 @@
 package machinekit.document;
 
-import cadkit.parametric.Definition;
-import cadkit.parametric.DefinitionInput;
-import cadkit.parametric.DefinitionOutput;
-import cadkit.parametric.Document;
-import cadkit.parametric.TypedProperty;
 import machinekit.component.Bom;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType;
@@ -12,6 +7,11 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue;
 import machinekit.component.ComponentValues;
 import machinekit.component.ToolSpec;
+import materia.cad.parametric.Definition;
+import materia.cad.parametric.DefinitionInput;
+import materia.cad.parametric.DefinitionOutput;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.TypedProperty;
 
 /** Definition construction and BOM extraction for MachineKit document instances. */
 class MachineKitDocuments {
@@ -42,13 +42,15 @@ class MachineKitDocuments {
     return definition;
   }
 
-  public static function partNumber(instance:cadkit.parametric.InstanceElement):String return MachineKitRecipes.component(instance)
+  public static function partNumber(instance:materia.cad
+    .parametric.InstanceElement):String return MachineKitRecipes.component(instance)
     .bom.partNumber;
 
-  public static function material(instance:cadkit.parametric.InstanceElement):String return MachineKitRecipes.component(instance)
+  public static function material(instance:materia.cad
+    .parametric.InstanceElement):String return MachineKitRecipes.component(instance)
     .materialId;
 
-  public static function catalogSource(instance:cadkit.parametric.InstanceElement):Null<String> {
+  public static function catalogSource(instance:materia.cad.parametric.InstanceElement):Null<String> {
     final type = MachineKitRecipes.instanceType(instance);
     if (type == null) return null;
     for (parameter in type.parameters()) {
@@ -64,7 +66,7 @@ class MachineKitDocuments {
   public static function bom(document:Document):Bom {
     final result = Bom();
     for (instance in document.allElements()) {
-      if (instance is cadkit.parametric.InstanceElement) {
+      if (instance is materia.cad.parametric.InstanceElement) {
         if (MachineKitRecipes.instanceType(instance) != null)
           result.addComponent(MachineKitRecipes.component(instance));
       }

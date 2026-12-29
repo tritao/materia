@@ -11,7 +11,7 @@ Give each authored value one owner and each engineering operation one implementa
 | Authored source | Linked recipes own directed placement rules, expressions, identities and patterns. A generated project owns generator inputs and a separate overlay of user additions and saved configuration. |
 | Evaluation | Resolve dependencies, apply domain checks and project the accepted configuration. Keep a mapping from generated occurrences to their source. |
 | Published structure | Reuse ProjectKit's [AssemblyDefinition](../projectkit/src/materia/assembly/AssemblyDefinition.hx) and state records. Only fixed followers and declared joints can be replayed as relationships. |
-| Runtime | Use CadKit's [AssemblyState](../cadkit/haxe/src/cadkit/modeling/AssemblyState.hx) for mutable poses and joint coordinates. Live motion does not overwrite the saved initial configuration. |
+| Runtime | Use CadKit's [AssemblyState](../../cad/src/modeling/AssemblyState.hx) for mutable poses and joint coordinates. Live motion does not overwrite the saved initial configuration. |
 | Editor | Route an edit to its owner, preview a candidate, publish atomically and record one undo step. Render diagnostics from the owning operation. |
 
 The evaluated view is derived. In `AssemblyView.publish`, `initialPose` records the authored pose. Read solved poses from the matching state record. A directed mate may affect that state without appearing as a runtime relationship. Never serialize the view as editable source. For a static export, use the solved poses and disclose lost relationships.

@@ -3,7 +3,7 @@ dependencies = [
   "bimkit.core",
   "bimkit.geometry",
   "cadbridge-process",
-  "cadkit",
+  "materia-cad",
   "processkit",
   "robotkit-core",
   "spatialkit",

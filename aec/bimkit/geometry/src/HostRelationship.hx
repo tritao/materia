@@ -1,8 +1,8 @@
 package bimkit.geometry;
 
-import cadkit.parametric.ElementId;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.Placement;
+import materia.cad.parametric.ElementId;
+import materia.cad.parametric.ElementReference;
+import materia.cad.parametric.Placement;
 
 /** Saved pre-hosting placement and depth used when unhosting an opening. */
 typedef UnhostState = {

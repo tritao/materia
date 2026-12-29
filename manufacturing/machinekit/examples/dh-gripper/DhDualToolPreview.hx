@@ -1,12 +1,12 @@
-import cadkit.Shape;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.bytes.Bytes;
@@ -45,7 +45,7 @@ class DhDualToolPreview {
       final root = b.subtract(b.boxBetween(60, 63, -50, 50, 16, 19),
         b.cylinderAlong(Vector(60, 0, 19), Vector.Y(), 3, -51, 51));
       final body = b.unionAll([b.boxBetween(-50, 75, -50, 50, 0, 16), b.boxBetween(63, 75, -50, 50, 16, 110), root]);
-      final tools:Array<cadkit.parametric.Feature> = [];
+      final tools:Array<materia.cad.parametric.Feature> = [];
       // Robot-side raised pilot in our existing RobotFlange reference.
       tools.push(b.cylinderZ(15.85, -1, 3.2));
       final pin = 25 / Math.sqrt(2);
@@ -85,22 +85,23 @@ class DhDualToolPreview {
     // A is constructed at z=33, then raised 4 mm to its 16 mm adapter seat.
     // Final cable centres: A (-143,0,37), tangent -X; B (96,143,60), tangent +Y.
     final result = machinekit.component.PartRecordings.evaluate(b -> {
-      var body:cadkit.parametric.Feature = if (side == 0) cap ? b.boxBetween(-148, -138, -8, 8, 33.2, 41) : b.unionAll([
-        b.boxBetween(-52, -40, -44, -24, 12, 27),
-        b.boxBetween(-148, -40, -44, -26, 20, 25),
-        b.boxBetween(-148, -138, -44, 8, 20, 25),
-        b.boxBetween(-148, -138, -8, 8, 25, 33)
-      ]) else cap ? b.boxBetween(88, 104, 138, 148, 60.2, 68) : b.unionAll([
-        b.boxBetween(75, 104, 40, 50, 30, 50),
-        b.boxBetween(88, 104, 40, 148, 43, 50),
-        b.boxBetween(88, 104, 138, 148, 50, 60)
-      ]);
+      var body:materia.cad.parametric.Feature = if (side == 0) cap
+        ? b.boxBetween(-148, -138, -8, 8, 33.2, 41) : b.unionAll([
+          b.boxBetween(-52, -40, -44, -24, 12, 27),
+          b.boxBetween(-148, -40, -44, -26, 20, 25),
+          b.boxBetween(-148, -138, -44, 8, 20, 25),
+          b.boxBetween(-148, -138, -8, 8, 25, 33)
+        ]) else cap ? b.boxBetween(88, 104, 138, 148, 60.2, 68) : b.unionAll([
+          b.boxBetween(75, 104, 40, 50, 30, 50),
+          b.boxBetween(88, 104, 40, 148, 43, 50),
+          b.boxBetween(88, 104, 138, 148, 50, 60)
+        ]);
       if (!cap) {
         var rear = recordReturnSupport(b, side, false);
         if (side == 0) rear = b.translate(rear, 0, 0, -4);
         body = b.unionAll([body, rear]);
       }
-      final tools:Array<cadkit.parametric.Feature> = [side == 0 ? b.cylinderAlong(Vector(-149, 0, 33), Vector.X(),
+      final tools:Array<materia.cad.parametric.Feature> = [side == 0 ? b.cylinderAlong(Vector(-149, 0, 33), Vector.X(),
         3.3, 0, 12) : b.cylinderAlong(Vector(96, 0, 60), Vector.Y(), 3.3, 137, 149)];
       for (radial in [-6.0, 6.0]) {
         final x = side == 0 ? -143.0 : 96 + radial, y = side == 0 ? radial : 143.0, z = side == 0 ? 33.0 : 60.0;
@@ -118,7 +119,7 @@ class DhDualToolPreview {
           }
         }
       }
-      final cutBody:cadkit.parametric.Feature = b.cutAll(body, tools);
+      final cutBody:materia.cad.parametric.Feature = b.cutAll(body, tools);
       side == 0 ? b.translate(cutBody, 0, 0, 4) : cutBody;
     });
     final refined = result.refined();
@@ -128,8 +129,8 @@ class DhDualToolPreview {
   }
   /** Second split saddle supports the return lead immediately before its connector.
       Both ends stay on the tool; no rigid cable is asserted across moving joints. */
-  static function recordReturnSupport(b:cadkit.parametric.recording.DocumentBuilder, side:Int,
-      cap:Bool):cadkit.parametric.Feature {
+  static function recordReturnSupport(b:materia.cad.parametric.recording.DocumentBuilder, side:Int,
+      cap:Bool):materia.cad.parametric.Feature {
     // Supports are dimensioned for the shared route; fail rather than silently
     // leaving a saddle behind if the single-gripper service route changes.
     near(DhGripperPreview.STRAIGHT_MM, 100, "Return support straight lead");
@@ -137,7 +138,7 @@ class DhDualToolPreview {
     near(DhGripperPreview.RETURN_MM, 40, "Return support return lead");
     // Cable tips A (-108,0,-73), B (-14,108,60). Saddles stop 10 mm
     // before those tips, leaving clearance for the supplier connector backshell.
-    final body:cadkit.parametric.Feature = if (side == 0)(if (cap) b.boxBetween(-128, -118, -8, 8, -72.8,
+    final body:materia.cad.parametric.Feature = if (side == 0)(if (cap) b.boxBetween(-128, -118, -8, 8, -72.8,
       -65) else b.unionAll([
         b.boxBetween(-128, -118, -44, -26, -81, 25),
         b.boxBetween(-128, -118, -44, 8, -81, -76),
@@ -146,7 +147,7 @@ class DhDualToolPreview {
         b.boxBetween(-22, 96, 118, 128, 43, 50),
         b.boxBetween(-22, -6, 118, 128, 50, 60)
       ]);
-    final tools:Array<cadkit.parametric.Feature> = [side == 0 ? b.cylinderAlong(Vector(-129, 0, -73), Vector.X(),
+    final tools:Array<materia.cad.parametric.Feature> = [side == 0 ? b.cylinderAlong(Vector(-129, 0, -73), Vector.X(),
       3.3, 0, 12) : b.cylinderAlong(Vector(-14, 0, 60), Vector.Y(), 3.3, 117, 129)];
     for (radial in [-6.0, 6.0]) {
       final x = side == 0 ? -123.0 : -14 + radial;
@@ -521,7 +522,8 @@ class DhDualToolPreview {
       servicePurchases.group("Tool services");
       machinekit.robotics.DhDualGripperServices.addPurchases(servicePurchases);
       std.fs.Files.writeText(directory + "/service-bom.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(servicePurchases.billOfMaterials().lines()),
+        std.json.Json
+        .print(materia.cad.parametric.DocumentCodec.toJsonValue(servicePurchases.billOfMaterials().lines()),
         "  ")).unwrap();
       final report = {
         selectedServiceAdapter: {
@@ -565,7 +567,7 @@ class DhDualToolPreview {
         ]
       };
       std.fs.Files.writeText(directory + "/report.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
       final bytes = SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,

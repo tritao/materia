@@ -1,12 +1,12 @@
 import MillFemReference.MillFrameRecord;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.milling.MillFrameLayout;
 import machinekit.structural.fem.AssemblyFemExport.FemPartRecord;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import std.crypto.Sha256;
 import std.json.JsonValue;
 
@@ -155,7 +155,7 @@ class MillFemExport {
     final result = std.process.Command("python3")
       .args([repository + "/" + DIRECTORY + "/fem/provenance.py", repository, runtime, file]).output().unwrap();
     if (!result.succeeded()) throw 'Cannot capture source/build provenance: ${result.stdoutText()}';
-    return cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(file).unwrap());
+    return materia.cad.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(file).unwrap());
   }
 
   public static function write(assembly:MachineAssembly,
@@ -201,7 +201,7 @@ class MillFemExport {
           if (poseA == null || poseB == null) throw 'Missing FEM pose for $casting or $steel';
           final overlap = cache.overlap(a.component, poseA, b.component, poseB);
           if (overlap > 1e-3) throw 'FEM casting/insert overlap at $steel: $overlap mm3';
-          interfaces.push(cadkit.parametric.DocumentCodec.toJsonValue({
+          interfaces.push(materia.cad.parametric.DocumentCodec.toJsonValue({
             kind: "cast-in",
             first: casting,
             second: steel,
@@ -215,7 +215,7 @@ class MillFemExport {
     for (side in ["Left", "Right"]) {
       for (end in ["Front", "Rear"]) {
         final corner = side + end, base = 'frame/base/column$corner', column = 'frame/column/foot$corner';
-        interfaces.push(cadkit.parametric.DocumentCodec.toJsonValue({
+        interfaces.push(materia.cad.parametric.DocumentCodec.toJsonValue({
           kind: "column-clamp",
           first: base,
           second: column,
@@ -264,7 +264,7 @@ class MillFemExport {
     final identity:MillFemProvenance = capturedProvenance ?? {
       revision: command(repository, ["rev-parse", "HEAD"]).trim(),
       trackedDiffSha256: Sha256.digest(std.bytes.Bytes.ofString(command(repository,
-        ["diff", "--binary", "HEAD", "--", "manufacturing/machinekit", "core/cadkit", "core/projectkit", "haxeon"])))
+        ["diff", "--binary", "HEAD", "--", "manufacturing/machinekit", "cad", "core/projectkit", "haxeon"])))
         .toHex(),
       exporterSha256: Sha256.digest(std.bytes.Bytes
         .ofString(std.fs.Files.readText(repository + "/" + DIRECTORY + "/MillFemExport.hx").unwrap())).toHex(),
@@ -327,7 +327,7 @@ class MillFemExport {
       ]
     };
     std.fs.Files.writeText(manifestPath,
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
     std.fs.Files.writeText(folder + "/mill-frame-concept.json", referenceText).unwrap();
     return {provenance: identity, parts: parts};
   }
@@ -370,7 +370,7 @@ class MillFemExport {
       ]
     };
     std.fs.Files.writeText(folder + "/column.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(packet), "  ") + "\n").unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(packet), "  ") + "\n").unwrap();
     println("Column torsion packet: " + folder + "/column.json");
   }
 
@@ -444,7 +444,7 @@ class MillFemExport {
             "no shrinkage, thermal-cycle or aggregate-scale/resin-rich-fillet model; conditional continuum comparison only"
           ]};
       std.fs.Files.writeText(folder + "/column.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(packet), "  ") + "\n").unwrap();
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(packet), "  ") + "\n").unwrap();
       println("Column foot corner packet: " + folder + "/column.json");
     }
   }
@@ -529,7 +529,7 @@ class MillFemExport {
         println('FEM pose packet: $target/manifest.json');
       }
       std.fs.Files.writeText(folder + "/poses.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(entries), "  ") + "\n").unwrap();
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(entries), "  ") + "\n").unwrap();
       return;
     }
     final repeatPath = folder + "/repeat-verification.json";
@@ -551,7 +551,7 @@ class MillFemExport {
         throw "Repeat export changed: inspect source/build provenance and geometry before qualifying the packet";
       }
       std.fs.Files.writeText(repeatPath,
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           passed: true,
           manifestSha256: Sha256.digest(std.bytes.Bytes.ofString(after)).toHex(),
           sourceRevision: result.provenance.revision,

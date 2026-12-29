@@ -1,13 +1,13 @@
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.InstanceElement;
 import machinekit.pendant.PendantScene;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.InstanceElement;
 import materia.project.SceneArtifact.SceneArtifactData;
 
 /** The case's size is an editable recipe: a saved edit regenerates the whole pendant, and a bad one is refused. */
 class PendantRecipeTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;
 
-  static function instanceOf(document:cadkit.parametric.Document):InstanceElement {
+  static function instanceOf(document:materia.cad.parametric.Document):InstanceElement {
     for (element in document.allElements()) {
       if (element.kind == "instance") {
         final property = element.property("machinekit.occurrence");

@@ -100,7 +100,7 @@ same assembly drives simulation, plan checks and the bill of materials.
 | Assumptions made visible | `TransmissionRelation.assumptions()`, `AssumedCatalogComponent` |
 | Measured values | `MachineAssembly.calibrateBelts`, `clearBeltCalibration` |
 | Joint kinds | `KinematicJoint.driven`, `passive`; `MachineAssembly.setPassive`; `AssemblyJointRole.Closure` |
-| Screw motion refused as a mate result | `cadkit.modeling.AssemblyMateJoints` |
+| Screw motion refused as a mate result | `materia.cad.modeling.AssemblyMateJoints` |
 | Integrity of the put-together machine | `machinekit.assembly.AssemblyIntegrity`, `IntegrityReport` |
 | Derived axis limits | `RobotModel.coupledLimits` |
 | Control conventions derived from joints | RobotKit's runtime compiler (wheel directions from wheel axes) |

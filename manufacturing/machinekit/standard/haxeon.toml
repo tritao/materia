@@ -1,5 +1,5 @@
 rootPackage = "machinekit.standard"
-dependencies = ["cadkit", "haxeon-schema", "machinekit-catalog", "machinekit-component", "projectkit"]
+dependencies = ["haxeon-schema", "machinekit-catalog", "machinekit-component", "materia-cad", "projectkit"]
 
 [package]
 name = "machinekit-standard"

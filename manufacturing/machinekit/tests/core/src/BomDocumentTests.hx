@@ -224,7 +224,7 @@ class BomDocumentTests {
       throw "BOM JSON reader";
     }
     // Inspect the raw export: the typed reader deliberately copies known fields.
-    final raw = cadkit.parametric.DocumentCodec.parseJsonValue(json);
+    final raw = materia.cad.parametric.DocumentCodec.parseJsonValue(json);
     expectFields(raw, ["schema", "version", "machineId", "sourceCommit", "generatedAt", "assembly", "procurement"],
       "document");
     expectFields(raw.field("assembly"), ["path", "lines", "children"], "assembly");
@@ -259,7 +259,7 @@ class BomDocumentTests {
     final parsedUses = parsedLine.field("uses")?.asList();
     if (parsedUses == null) throw "BOM export line missing uses array";
     expectFields(parsedUses[0], ["kind", "path", "quantity"], "use");
-    final requirementJson = cadkit.parametric.DocumentCodec.parseJsonValue(materia.project.CanonicalJson
+    final requirementJson = materia.cad.parametric.DocumentCodec.parseJsonValue(materia.project.CanonicalJson
       .write(machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, 1)));
     expectFields(requirementJson, ["name", "min", "max", "nominal", "unit"], "requirement");
     for (invalid in [

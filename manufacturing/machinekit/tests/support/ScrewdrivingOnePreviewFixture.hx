@@ -1,10 +1,10 @@
 package machinekit.testing;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.process.screwdriving.ScrewdrivingScene;
 import machinekit.robot.RobotScene;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import std.bytes.Bytes;

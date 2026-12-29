@@ -2,7 +2,6 @@ entry = "SheetRouterPreview"
 sources = ["SheetRouter.hx", "SheetRouterSpec.hx", "SheetRouterPreview.hx", "SheetRouterAtcCover.hx", "SheetRouterServiceTable.hx", "SheetValveServiceStand.hx"]
 sourceRoots = ["."]
 dependencies = [
-  "cadkit",
   "machinekit",
   "machinekit-control",
   "machinekit-drive",
@@ -12,6 +11,7 @@ dependencies = [
   "machinekit-routing",
   "machinekit-structural",
   "machinekit-welding",
+  "materia-cad",
   "materialkit",
   "motionkit-robot",
   "projectkit",

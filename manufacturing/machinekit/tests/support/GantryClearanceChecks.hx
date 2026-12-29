@@ -1,7 +1,7 @@
 package machinekit.testing;
 
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.assembly.Transmission;

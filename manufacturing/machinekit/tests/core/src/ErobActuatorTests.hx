@@ -182,7 +182,7 @@ class ErobActuatorTests {
 
   static function encoderAndErrors():Void {
     final a = ErobActuator(100, 20, true);
-    final export = cadkit.modeling.AssemblyModel();
+    final export = materia.cad.modeling.AssemblyModel();
     a.addTo(export, "");
     final encoders = export.definition().encoders;
     if (encoders == null || encoders.length != 1) {

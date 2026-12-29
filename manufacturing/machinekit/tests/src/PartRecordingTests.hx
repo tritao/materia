@@ -1,6 +1,3 @@
-import cadkit.parametric.Feature;
-import cadkit.parametric.HoleSpec.HoleKind;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -8,6 +5,9 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.HoleSpec.HoleKind;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** A plate with a window, recorded by overriding `record`: length and width are recipe inputs, thickness is ground stock. */
@@ -40,8 +40,8 @@ class RecordedTestPlate extends MachineComponent {
     if (mistake == "stray input") b.length("stray", 3);
     final plate = b.label(b.boxBetween(0, length, 0, width, 0, thickness), "Stock plate");
     final window = b.boxBetween(20, 50, 20, 60, -1, 11);
-    b.datum("top", cadkit.modeling.Plane(cadkit.modeling.Vector(0, 0, 10), cadkit.modeling.Vector.X(),
-      cadkit.modeling.Vector.Z()));
+    b.datum("top", materia.cad.modeling.Plane(materia.cad.modeling.Vector(0, 0, 10), materia.cad.modeling.Vector.X(),
+      materia.cad.modeling.Vector.Z()));
     return b.label(b.cutAll(plate, [window], ["front window"]), "Front window");
   }
 }

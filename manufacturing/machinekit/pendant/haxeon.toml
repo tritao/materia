@@ -1,11 +1,11 @@
 rootPackage = "machinekit.pendant"
 dependencies = [
-  "cadkit",
   "machinekit",
   "machinekit-component",
   "machinekit-document",
   "machinekit-hmi",
   "machinekit-operator",
+  "materia-cad",
   "projectkit",
   "projectkit.presentation",
 ]

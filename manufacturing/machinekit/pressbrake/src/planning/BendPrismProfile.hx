@@ -1,10 +1,10 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Bend;
-import cadkit.sheetmetal.BendZone;
-import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.WallOutline;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.Bend;
+import materia.cad.sheetmetal.BendZone;
+import materia.cad.sheetmetal.OutlineBoolean;
+import materia.cad.sheetmetal.WallOutline;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 import std.collections.ReadonlyArray;

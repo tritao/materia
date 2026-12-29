@@ -1,6 +1,6 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyStaging;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 
 /** Prepared whole-product inputs, never completed closure. The same CAD

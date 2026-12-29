@@ -1,8 +1,5 @@
 package machinekit.pneumatic;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -13,6 +10,9 @@ import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import materia.assembly.AssemblyFrames;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** A maker's ejector: its box envelope (silencer included), mass and published performance. */
@@ -190,8 +190,8 @@ class VacuumGenerator extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Venturi body with its ports and the silencer on top (`PneumaticBodies.vacuumGenerator`). The envelope box is also the mass model. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final size = box();
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, size[0], size[1],
       size[2]) : machinekit.pneumatic.PneumaticBodies.vacuumGenerator(b, size[0], size[1], size[2]);

@@ -90,7 +90,7 @@ class DriveFluids {
       || (b.portName != "A" && b.portName != "B")) {
       throw "Cylinder hoses must connect to the bound valve's A/B outlets";
     }
-    final state = cadkit.modeling.AssemblyState(materia.assembly.AssemblyDefinitionCodec
+    final state = materia.cad.modeling.AssemblyState(materia.assembly.AssemblyDefinitionCodec
       .decode(materia.assembly.AssemblyDefinitionCodec.encode(flat.definition)));
     final extension = state.worldConnector(record.cylinder, "extension");
     final direction = AssemblyFrames.transformVector(extension, 0, 1, 0);
@@ -269,7 +269,7 @@ class DriveFluids {
   static function counterbalanceSign(flat:FlatAssembly, record:CounterbalanceRecord):Float {
     final part = flat.member(record.cylinder).counterbalanceSpec();
     if (part == null) throw 'Counterbalance "${record.id}" lost its counterbalance part';
-    final state = cadkit.modeling.AssemblyState(materia.assembly.AssemblyDefinitionCodec
+    final state = materia.cad.modeling.AssemblyState(materia.assembly.AssemblyDefinitionCodec
       .decode(materia.assembly.AssemblyDefinitionCodec.encode(flat.definition)));
     final lift = state.worldConnector(record.cylinder, part.liftConnector());
     final pull = AssemblyFrames.transformVector(lift, 0, 1, 0);

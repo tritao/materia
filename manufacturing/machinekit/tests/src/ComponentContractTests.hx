@@ -8,10 +8,10 @@ import MachineKitTestSupport.near;
 import MachineKitTestSupport.placedAt;
 import MachineKitTestSupport.solid;
 import MachineKitTestSupport.throws;
-import cadkit.InertiaTensor;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.InstancePath;
 import machinekit.assembly.MachineAssembly;
@@ -516,7 +516,7 @@ class ComponentContractTests {
     final saved = scene.assemblyDefinition ?? throw "shared preview has no assembly definition";
     check(scene.parts.length == 2 && saved.definitions.length == 2,
       "Automatic sharing splits incompatible seat frames while retaining compatible geometry sharing");
-    final state = cadkit.modeling.AssemblyState(saved, scene.assemblyState);
+    final state = materia.cad.modeling.AssemblyState(saved, scene.assemblyState);
     near(state.worldConnector("a", "seat").z, 10, "First occurrence retains its own seat");
     near(state.worldConnector("b", "seat").z, 20, "Second occurrence retains its different seat");
     near(state.worldConnector("c", "seat").z, 20, "Compatible third occurrence shares the second definition");
@@ -537,8 +537,8 @@ private class MassTestBlock extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> return b.block(10, 10, 10);
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> return b.block(10, 10, 10);
 }
 
 private class MassTestTube extends MachineComponent {
@@ -555,8 +555,8 @@ private class PortTestComponent extends MachineComponent {
   public function new(name:String) super(name, name, "steel", true);
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> return b.block(1, 1, 1);
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> return b.block(1, 1, 1);
 
   public function definePort(name:String,
       kind:PortKind,

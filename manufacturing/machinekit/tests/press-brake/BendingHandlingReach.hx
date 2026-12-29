@@ -1,10 +1,10 @@
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetEvaluation;
 import machinekit.pressbrake.planning.PressCollisionBody;
 import machinekit.pressbrake.planning.PressCollisionGeometry;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetEvaluation;
 import materialkit.sheetmetal.SheetDiagnosis;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;

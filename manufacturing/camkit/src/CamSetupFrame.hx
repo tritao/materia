@@ -1,7 +1,7 @@
 package camkit;
 
-import cadkit.Shape;
-import cadkit.modeling.Vector;
+import materia.cad.Shape;
+import materia.cad.modeling.Vector;
 import materia.jobs.MachiningJobExtension.MachiningJobFixture;
 import materia.jobs.MachiningJobExtension.MachiningJobSetup;
 import std.Result;

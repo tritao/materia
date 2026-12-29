@@ -1,9 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
@@ -13,6 +7,12 @@ import machinekit.robotics.ToolServiceModule;
 import machinekit.robotics.ToolServiceSpec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 
 /** Electrical graph and CAD mounting checks, deliberately separate from an unbuilt robot harness. */
@@ -366,7 +366,7 @@ class ToolServicePreview {
       }
     }
     std.fs.Files.writeText(directory + "/report.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "provisional interface and mounting study; not commissioned",
         supplyVoltageV: 24,
         sharedDesignCurrentA: 5,

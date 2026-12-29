@@ -1,8 +1,8 @@
 package projectkit.authoring;
 
-import cadkit.ir.FeatureGraphLowerer;
-import cadkit.ir.PartBodyTable;
-import cadkit.ir.PartBodyTable.PartBodyMetadata;
+import materia.cad.ir.FeatureGraphLowerer;
+import materia.cad.ir.PartBodyTable;
+import materia.cad.ir.PartBodyTable.PartBodyMetadata;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.Blueprint.BlueprintPort;
@@ -192,7 +192,7 @@ private typedef ExportedParam = {
  * `Blueprint`s (`BlueprintBody.Part(HxonSource(...))`).
  */
 class PurePartComponent {
-  static final partSchema = switch Schema.parse(Embed.text("../../../cadkit/schemas/parametric.schema.hxon")) {
+  static final partSchema = switch Schema.parse(Embed.text("../../../../cad/schemas/parametric.schema.hxon")) {
     case Ok(s): s;
     case Err(e): throw Exception('Invalid parametric.schema.hxon: $e');
   };

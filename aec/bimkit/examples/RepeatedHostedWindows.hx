@@ -7,8 +7,8 @@ import bimkit.core.Opening;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.geometry.LiveModel;
-import cadkit.parametric.Element;
-import cadkit.parametric.InstanceElement;
+import materia.cad.parametric.Element;
+import materia.cad.parametric.InstanceElement;
 
 /** Four instances of one window blueprint hosted on two level-driven walls. */
 class RepeatedHostedWindows implements std.Disposable {

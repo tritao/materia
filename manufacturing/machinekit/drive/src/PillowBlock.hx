@@ -1,9 +1,9 @@
 package machinekit.motion;
 
-import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
+import materia.cad.parametric.HoleSpec.HoleKind;
 
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
@@ -246,14 +246,14 @@ class PillowBlock extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The base and the barrel round the shaft axis, bored for the bearing; the preview drills the two base bolts. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final w = baseWidth / 2;
     final body = b.label(b.unionAll([
       b.boxBetween(-length / 2, length / 2, 0, baseHeight, -w, w),
       b.cylinderZ(overallHeight - shaftHeight, -w, w, 0, shaftHeight)
     ]), "Base and barrel");
-    final holes:Array<cadkit.parametric.HoleSpec> = [{
+    final holes:Array<materia.cad.parametric.HoleSpec> = [{
       frame: AssemblyFrames.translation(0, shaftHeight, -w),
       x: 0,
       y: 0,

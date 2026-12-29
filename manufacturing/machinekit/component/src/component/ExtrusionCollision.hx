@@ -1,9 +1,9 @@
 package machinekit.component;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 /** Convex pieces for a union of constant-section machined plates. Round edges use 0.05 mm / 0.5 rad collision tessellation. Every hole
     is taken from the actual cap mesh, not replaced by the union's convex hull. */
 class ExtrusionCollision {

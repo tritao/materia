@@ -2,11 +2,11 @@ package tests;
 
 import app.EditorApp;
 import app.scene.EditorScene;
-import cadkit.sheetmetal.SheetHxon;
-import cadkit.ui.HxonPartProject;
-import cadkit.ui.PartContextPopover;
-import cadkit.ui.PartHandles;
-import cadkit.ui.PartInspector;
+import materia.cad.sheetmetal.SheetHxon;
+import materia.cad.ui.HxonPartProject;
+import materia.cad.ui.PartContextPopover;
+import materia.cad.ui.PartHandles;
+import materia.cad.ui.PartInspector;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.ComponentDescriptor;
@@ -43,7 +43,7 @@ private class PartBench implements std.Disposable {
     handles = PartHandles(part, scene);
   }
 
-  @:borrowed public function shape():cadkit.Shape
+  @:borrowed public function shape():materia.cad.Shape
     return (part.current.partDocument ?? throw Exception("Missing part document")).result();
 
   public function volume():Float return shape().volume();

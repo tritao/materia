@@ -71,8 +71,8 @@ class SupplierLibraries {
   public static function isInstalled(name:String):Bool return hasDirectory(root(name));
 
   /** Explicit `AssetStore` resolving supplier library assets (`<root(library)>/cad/assets/<sha256>.step`). */
-  public static function assetStore():cadkit.parametric.AssetStore {
-    return cadkit.parametric.AssetStore.fromResolver((name, sha256, _fmt) -> {
+  public static function assetStore():materia.cad.parametric.AssetStore {
+    return materia.cad.parametric.AssetStore.fromResolver((name, sha256, _fmt) -> {
       try {
         Ok(asset(root(name), sha256));
       } catch (e:Exception) {

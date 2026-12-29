@@ -8,7 +8,7 @@ import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchRegistry;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.BimEditorExtension;
-import cadkit.ui.CadEditorExtension;
+import materia.cad.ui.CadEditorExtension;
 import framingkit.ui.FramingEditorExtension;
 import hobber.ui.HobberEditorExtension;
 import humankit.ui.HumanEditorExtension;

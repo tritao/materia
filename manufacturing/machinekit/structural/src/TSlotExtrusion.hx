@@ -1,7 +1,5 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -9,6 +7,8 @@ import machinekit.component.Dimension;
 import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly.SectionBounds;
 import machinekit.structural.FrameAssembly.StructuralProfile;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 
@@ -261,7 +261,8 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   };
 
   /** The body of `geometry(length)`, recorded in `b`: the nominal section, or its section variant when that records. */
-  public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+  public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      length:Float):materia.cad.parametric.Feature {
     if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
     final variant = sectionVariant;
     if (variant != null) {
@@ -272,18 +273,19 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     return recordNominal(b, length);
   }
 
-  function recordNominal(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+  function recordNominal(b:materia.cad.parametric.recording.DocumentBuilder,
+      length:Float):materia.cad.parametric.Feature {
     if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
     final half = size / 2;
     final halfHeight = height / 2;
     final body = b.label(b.boxBetween(-half, half, -halfHeight, halfHeight, 0, length), "Extrusion");
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     for (k => p in borePositions) {
       tools.push(b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1, p.x, p.y));
       labels.push('Bore ${k + 1}');
     }
-    final start = cadkit.modeling.Plane(Vector(0, 0, -0.1), Vector.X(), Vector.Z());
+    final start = materia.cad.modeling.Plane(Vector(0, 0, -0.1), Vector.X(), Vector.Z());
     for (face in 0...4) {
       for (k => offset in faceSlots[face]) {
         // Slot k of face f (faces rotate from +X): `slot2.1` is the second slot of the +Y face.

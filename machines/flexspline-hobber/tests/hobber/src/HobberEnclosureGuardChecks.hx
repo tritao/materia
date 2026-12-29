@@ -1,5 +1,5 @@
-import cadkit.modeling.AssemblyModel;
 import machinekit.enclosure.SlidingDoor;
+import materia.cad.modeling.AssemblyModel;
 import processkit.guard.EnclosureGuard.GuardFault;
 import processkit.guard.EnclosureGuard.GuardInput;
 import processkit.guard.EnclosureGuard.GuardOutput;
@@ -152,6 +152,6 @@ class HobberEnclosureGuardChecks {
     final output = std.fs.Files.workingDirectory().toString() + "/machines/flexspline-hobber/build/enclosure";
     std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.writeText(output + "/guard-checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
   }
 }

@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.Document;
-import cadkit.parametric.InstanceElement;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.InstanceElement;
 import machinekit.assembly.GearPair;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssemblyDescription;

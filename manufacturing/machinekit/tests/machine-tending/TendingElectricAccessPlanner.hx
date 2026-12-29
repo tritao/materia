@@ -1,9 +1,9 @@
 import TendingElectricAccessSupport.AccessStation;
 import TendingElectricRecords;
-import cadkit.modeling.AssemblyState;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
@@ -73,7 +73,7 @@ class TendingElectricAccessPlanner {
     final world = req.world;
     final fixturePoses = req.fixturePoses;
     var sourceBytes = std.fs.Files.read(proposalFile).unwrap();
-    final savedJson = cadkit.parametric.DocumentCodec.parseJsonObject(sourceBytes.toString());
+    final savedJson = materia.cad.parametric.DocumentCodec.parseJsonObject(sourceBytes.toString());
     final saved = TendingRecordReader(savedJson, "Saved access report");
     final savedProvenance = TendingElectricReports.provenance(saved);
     final currentProvenance = {
@@ -615,7 +615,7 @@ class TendingElectricAccessPlanner {
         stroke: cell.doorStroke
       });
       std.fs.Files.writeText(directory + "/process-report.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           provenance: currentProvenance,
           sourceReport: proposalFile,
           sourceReportSha256: TendingElectricAccessSupport.digest(sourceBytes),
@@ -634,7 +634,7 @@ class TendingElectricAccessPlanner {
     std.fs.Files.writeText(directory
       + (std.process.Environment.arguments().contains("--approaches-only")
       ? "/approach-report.json" : "/planner-report.json"),
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         planner: "RRT-Connect",
         seed: 17,
         vampDeferred: true,
@@ -659,7 +659,7 @@ class TendingElectricAccessPlanner {
       "  ")).unwrap();
     if (exact != null) {
       std.fs.Files.writeText(directory + "/planner-stock-targets.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           purpose: "Exact static stock/fixture fit before pickup",
           nativeCadDirectory: "planner-native",
           sources: exact.sources,

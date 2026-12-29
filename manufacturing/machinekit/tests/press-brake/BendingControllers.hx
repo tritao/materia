@@ -144,7 +144,7 @@ class BendingControllers extends MachineAssembly {
     };
     PressBrakePreview.applyDriveJerk(scene, press, "press/");
     BendingCellMotion.configure(definition, "arm/");
-    final state = cadkit.modeling.AssemblyState(definition, scene.assemblyState);
+    final state = materia.cad.modeling.AssemblyState(definition, scene.assemblyState);
     final ready = arm.ready();
     for (i in 0...ready.length) state.setJoint('arm/j${i + 1}', ready[i]);
     final motion = scene.machineMotion;

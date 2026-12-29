@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.PartRecordings;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
 
 /** Native checks of the study's continuous mount profiles against real router
  * members. Profiles omit production drilling: overlap is a blocked candidate,
@@ -21,7 +21,7 @@ class RouterMountClearanceTests {
     final input = std.process.Environment.variable("ROUTER_MOUNT_SCREEN");
     final output = std.process.Environment.variable("ROUTER_MOUNT_NATIVE");
     if (input == null || output == null) throw "Set absolute ROUTER_MOUNT_SCREEN and ROUTER_MOUNT_NATIVE paths";
-    final plan = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(input).unwrap());
+    final plan = materia.cad.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(input).unwrap());
     final rows:Array<std.json.JsonValue> = [];
     final beds = plan.array("beds");
     if (beds == null) throw "Router mount screen missing beds";
@@ -105,7 +105,7 @@ class RouterMountClearanceTests {
       }
     }
     std.fs.Files.writeText(output,
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "Native profile/member check; detailed mount release remains open",
         sourceScreenSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(input).unwrap()))
           .toHex(),

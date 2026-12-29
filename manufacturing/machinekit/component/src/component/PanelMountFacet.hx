@@ -1,7 +1,7 @@
 package machinekit.component;
 
-import cadkit.modeling.Footprint;
-import cadkit.modeling.FootprintGeometry;
+import materia.cad.modeling.Footprint;
+import materia.cad.modeling.FootprintGeometry;
 
 /** Parameters describing how a part mounts to a panel (`PanelMountFacet`). */
 typedef PanelMountSpec = {

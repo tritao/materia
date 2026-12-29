@@ -5,6 +5,61 @@
    "name": "camkit",
    "types": [
     {
+     "name": "CamBlank",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamNestBlank.hx",
+     "doc": "A part's flat blank as a nesting requirement; its `shape` (mm) starts at the origin.",
+     "fields": [
+      {
+       "name": "requirement",
+       "kind": "var",
+       "signature": ":SheetPartRequirement",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(requirement:SheetPartRequirement, warnings:Array<String>)",
+       "doc": "A part's flat blank as a nesting requirement; its `shape` (mm) starts at the origin."
+      }
+     ]
+    },
+    {
+     "name": "CamBlankOrder",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/src/CamNestBlank.hx",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "extensions",
+       "kind": "var",
+       "signature": ":Array<PartHxonExtension>",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
      "name": "CamCastingContourOptions",
      "kind": "typedef",
      "file": "manufacturing/camkit/src/CamCastingContours.hx",
@@ -64,6 +119,124 @@
        "kind": "method",
        "signature": "(profile:Array<CastingSegment>, tolerance:Float, ?options:CamCastingContourOptions):CamContour",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "CamCatalogTool",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamToolCatalog.hx",
+     "doc": "A cutting tool; lengths in millimetres. `type` is `flat`, `ball`, `drill`, `chamfer` or `face_mill` for a mill, and\n`turn_rough`, `turn_finish`, `groove`, `bore` or `thread` for a lathe.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flutes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fluteLength",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, name:String, type:String, diameter:Float, flutes:Int, fluteLength:Null<Float>)",
+       "doc": "A cutting tool; lengths in millimetres. `type` is `flat`, `ball`, `drill`, `chamfer` or `face_mill` for a mill, and\n`turn_rough`, `turn_finish`, `groove`, `bore` or `thread` for a lathe."
+      }
+     ]
+    },
+    {
+     "name": "CamCompiledJob",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamJobCompiler.hx",
+     "doc": "A compiled machining job. It holds no CAD handles. `program` runs every setup in turn, stopping (`M0`) where the\npart has to be re-clamped; `setup` is the first one.",
+     "fields": [
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":ToolpathProgram",
+       "final": true
+      },
+      {
+       "name": "setup",
+       "kind": "var",
+       "signature": ":Setup",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<CamOpSummary>",
+       "final": true
+      },
+      {
+       "name": "totalCycleTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakForceN",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakPowerW",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "setups",
+       "kind": "var",
+       "signature": ":Array<CamSetupResult>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(program:ToolpathProgram, setup:Setup, operations:Array<CamOpSummary>, totalCycleTimeSeconds:Float, peakForceN:Float, peakPowerW:Float, materialId:String, warnings:Array<String>, setups:Array<CamSetupResult>)",
+       "doc": "A compiled machining job. It holds no CAD handles. `program` runs every setup in turn, stopping (`M0`) where the\npart has to be re-clamped; `setup` is the first one."
       }
      ]
     },
@@ -188,6 +361,69 @@
        "kind": "var",
        "signature": ":Float",
        "optional": true
+      }
+     ]
+    },
+    {
+     "name": "CamCutRecommendation",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamToolCatalog.hx",
+     "doc": "Conservative starting values for one tool in one material.",
+     "fields": [
+      {
+       "name": "rpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "surfaceSpeedMPerMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cutting speed at `rpm`, which the spindle limit may hold below the material's target."
+      },
+      {
+       "name": "chipLoadMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "feedMmPerMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plungeFeedMmPerMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepdownMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepoverFraction",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "specificCuttingForceNPerMm2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rpm:Float, surfaceSpeedMPerMin:Float, chipLoadMm:Float, feedMmPerMin:Float, plungeFeedMmPerMin:Float, stepdownMm:Float, stepoverFraction:Float, specificCuttingForceNPerMm2:Float)",
+       "doc": "Conservative starting values for one tool in one material."
       }
      ]
     },
@@ -435,6 +671,51 @@
      ]
     },
     {
+     "name": "CamJobCompileOptions",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/src/CamJobCompiler.hx",
+     "fields": [
+      {
+       "name": "assetStore",
+       "kind": "var",
+       "signature": ":AssetStore",
+       "optional": true
+      },
+      {
+       "name": "baseDir",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "extensions",
+       "kind": "var",
+       "signature": ":Array<PartHxonExtension>",
+       "optional": true
+      },
+      {
+       "name": "partSourceOverride",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "CamJobCompiler",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamJobCompiler.hx",
+     "doc": "Compiles a declarative `machiningJob` into an exact toolpath program.\n\nJob coordinates are the part's. The stock is centred on `stock.origin` in X and Y and rises from its Z; work zero is\n`setup.origin`, by default the centre of the stock's top. `safe_z` is the clearance above the stock and every\nfixture, and each operation is checked against the fixtures and the stock bottom before the program is returned.\n\nA setup with another `orientation` or an index angle turns the part, stock and fixtures into its own frame first:\nby the orientation, then by `index_angle` right-handed about the job axis (A: X, B: Y, C: Z). Its default work zero\nis the centre of the turned stock's top. Turning setups are planned by `CamTurningPlanner`, with `safe_z` the radial\nand axial clearance.",
+     "fields": [
+      {
+       "name": "compile",
+       "kind": "method",
+       "signature": "(job:MachiningJobAttachment, ?options:CamJobCompileOptions):Result<CamCompiledJob, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CamJobOptions",
      "kind": "typedef",
      "file": "manufacturing/camkit/src/CamJob.hx",
@@ -526,6 +807,41 @@
       }
      ],
      "doc": "A tool-centre path at one level: a closed loop, or a run of one that stops where the cutter may not go. `linked` means\nit is reached by feeding across from where the previous path ended; otherwise the tool comes down at `entry` when there\nis one (a lead-in, clear of the wall) and feeds from there to the path's start. With `guarded` nothing above the start is\nknown to be clear, and the tool comes down at the plunge feed all the way."
+    },
+    {
+     "name": "CamNestBlank",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamNestBlank.hx",
+     "doc": "Derives the blank to cut from a `.part.hxon`. A sheet-metal part gives its developed flat pattern. A plate modelled\nflat in XY gives the outline of its underside and the openings that go through it.",
+     "fields": [
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(source:String, order:CamBlankOrder):Result<CamBlank, String>",
+       "static": true
+      },
+      {
+       "name": "withRequirement",
+       "kind": "method",
+       "signature": "(base:SheetPartRequirement, ?materialId:String, ?thickness:Float, ?blankWidth:Float, ?blankHeight:Float, ?shape:Array<Array<SheetPoint>>):SheetPartRequirement",
+       "static": true,
+       "doc": "Returns a copy of `base` with any supplied fields replaced (avoiding in-place typedef mutation)."
+      }
+     ]
+    },
+    {
+     "name": "CamNestDxf",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamNestDxf.hx",
+     "doc": "Writes nested sheets side by side as one DXF: `SHEET` edges, part `OUTLINE`s and their `CUTOUTS`.",
+     "fields": [
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(sheets:Array<CamNestSheet>):String",
+       "static": true
+      }
+     ]
     },
     {
      "name": "CamNestOptions",
@@ -675,6 +991,38 @@
      ]
     },
     {
+     "name": "CamNestSheet",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamNestDxf.hx",
+     "doc": "One nested sheet (mm): its size and the outlines placed on it.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<SheetShape>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Float, height:Float, parts:Array<SheetShape>)",
+       "doc": "One nested sheet (mm): its size and the outlines placed on it."
+      }
+     ]
+    },
+    {
      "name": "CamNestStock",
      "kind": "class",
      "file": "manufacturing/camkit/src/CamSheetNester.hx",
@@ -744,6 +1092,92 @@
        "name": "new",
        "kind": "method",
        "signature": "(pairs:Int = 0, candidates:Int = 0, decompositions:Int = 0)"
+      }
+     ]
+    },
+    {
+     "name": "CamOpSummary",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamJobCompiler.hx",
+     "doc": "What one job operation compiled to. Depths are below the stock top; holes are in work coordinates, metres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "rpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "feedMmPerMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepdownMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cycleTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakForceN",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakPowerW",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "holes",
+       "kind": "var",
+       "signature": ":Array<Vec3>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, toolId:String, rpm:Float, feedMmPerMin:Float, depthMm:Float, stepdownMm:Float, cycleTimeSeconds:Float, peakForceN:Float, peakPowerW:Float, holes:Array<Vec3>)",
+       "doc": "What one job operation compiled to. Depths are below the stock top; holes are in work coordinates, metres."
       }
      ]
     },
@@ -859,6 +1293,58 @@
      ]
     },
     {
+     "name": "CamProfilePiece",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamTurningPlanner.hx",
+     "doc": "A straight run of a turned silhouette, in millimetres: from the front end (`zHigh`) to the back end (`zLow`).",
+     "fields": [
+      {
+       "name": "zLow",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zHigh",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rBack",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Radius at `zLow`."
+      },
+      {
+       "name": "rFront",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Radius at `zHigh`."
+      },
+      {
+       "name": "radiusAt",
+       "kind": "method",
+       "signature": "(z:Float):Float"
+      },
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(pieces:Array<CamProfilePiece>, piece:CamProfilePiece):Void",
+       "static": true,
+       "doc": "Appends `piece` behind the others, joining it to the last one when they are one straight line."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(zLow:Float, zHigh:Float, rBack:Float, rFront:Float)",
+       "doc": "A straight run of a turned silhouette, in millimetres: from the front end (`zHigh`) to the back end (`zLow`)."
+      }
+     ]
+    },
+    {
      "name": "CamProfileTab",
      "kind": "class",
      "file": "manufacturing/camkit/src/CamSheetProfile.hx",
@@ -897,6 +1383,88 @@
        "name": "new",
        "kind": "method",
        "signature": "(centre:Float, start:Float, end:Float, length:Float, thickness:Float)"
+      }
+     ]
+    },
+    {
+     "name": "CamSetupResult",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamJobCompiler.hx",
+     "doc": "What one setup compiled to, in its own work coordinates.",
+     "fields": [
+      {
+       "name": "setupId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "workOffset",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "orientation",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "indexAxis",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "indexAngleDeg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "turning",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether `program` is a lathe program, posted by `cnckit.CncLatheWriter`."
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":ToolpathProgram",
+       "final": true,
+       "doc": "This setup's program alone, which can be posted by itself."
+      },
+      {
+       "name": "setup",
+       "kind": "var",
+       "signature": ":Setup",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<CamOpSummary>",
+       "final": true
+      },
+      {
+       "name": "cycleTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(setupId:String, label:String, workOffset:String, orientation:String, indexAxis:Null<String>, indexAngleDeg:Null<Float>, turning:Bool, program:ToolpathProgram, setup:Setup, operations:Array<CamOpSummary>, cycleTimeSeconds:Float)",
+       "doc": "What one setup compiled to, in its own work coordinates."
       }
      ]
     },
@@ -1329,6 +1897,149 @@
      ]
     },
     {
+     "name": "CamToolBlock",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamToolCatalog.hx",
+     "doc": "One `tool \"<id>\"` block.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flutes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fluteLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "definition",
+       "kind": "method",
+       "signature": "():CamCatalogTool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, name:String, type:String, diameter:Float, flutes:Int, fluteLength:Float)",
+       "doc": "One `tool \"<id>\"` block."
+      }
+     ]
+    },
+    {
+     "name": "CamToolCatalog",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamToolCatalog.hx",
+     "doc": "The built-in cutting tools (`tools.hxon`) and material-aware feeds and speeds.",
+     "fields": [
+      {
+       "name": "MAX_SPINDLE_RPM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MAX_LATHE_RPM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "REFERENCE_WORK_DIAMETER_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Work diameter a lathe tool's values are given at when no workpiece is known."
+      },
+      {
+       "name": "isTurning",
+       "kind": "method",
+       "signature": "(type:String):Bool",
+       "static": true
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<CamCatalogTool>",
+       "static": true
+      },
+      {
+       "name": "lookup",
+       "kind": "method",
+       "signature": "(id:String):Null<CamCatalogTool>",
+       "static": true
+      },
+      {
+       "name": "recommendCut",
+       "kind": "method",
+       "signature": "(tool:CamCatalogTool, materialId:String):Result<CamCutRecommendation, String>",
+       "static": true,
+       "doc": "Feeds and speeds for `tool` in the `MaterialLibrary` material that `materialId` resolves to. A lathe tool's are\nthose on a `REFERENCE_WORK_DIAMETER_MM` workpiece."
+      },
+      {
+       "name": "recommendTurning",
+       "kind": "method",
+       "signature": "(tool:CamCatalogTool, materialId:String, workDiameterMm:Float):Result<CamCutRecommendation, String>",
+       "static": true,
+       "doc": "Lathe values on a workpiece `workDiameterMm` across: the spindle turns the work, so the speed follows its\ndiameter. `chipLoadMm` is the feed per revolution and `stepdownMm` the depth of one pass."
+      }
+     ]
+    },
+    {
+     "name": "CamToolCatalogData",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamToolCatalog.hx",
+     "doc": "The root of `tools.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":Array<CamToolBlock>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, tool:Array<CamToolBlock>)",
+       "doc": "The root of `tools.hxon`."
+      }
+     ]
+    },
+    {
      "name": "CamToolingFormers",
      "kind": "class",
      "file": "manufacturing/camkit/src/CamToolingFormers.hx",
@@ -1366,6 +2077,432 @@
        "kind": "method",
        "signature": "(input:PanelPlan, settings:PanelCamSettings):Array<PanelCamSetup>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "CamTurnedOutside",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamTurningPlanner.hx",
+     "doc": "How far back earlier operations of a setup turned the outside diameter, and the radial stock they left there.",
+     "fields": [
+      {
+       "name": "back",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(back:Float, left:Float)",
+       "doc": "How far back earlier operations of a setup turned the outside diameter, and the radial stock they left there."
+      }
+     ]
+    },
+    {
+     "name": "CamTurningGroove",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamTurningPlanner.hx",
+     "doc": "A recess of the outer silhouette with a wall on both sides.",
+     "fields": [
+      {
+       "name": "zLow",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zHigh",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rim",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Radius of the lower wall."
+      },
+      {
+       "name": "floor",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The silhouette pieces the recess spans."
+      },
+      {
+       "name": "last",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(zLow:Float, zHigh:Float, rim:Float, floor:Float, first:Int, last:Int)",
+       "doc": "A recess of the outer silhouette with a wall on both sides."
+      }
+     ]
+    },
+    {
+     "name": "CamTurningPath",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamTurningPlanner.hx",
+     "doc": "The moves of a turning setup. Points are `X` = radius, `Y` = 0, `Z` = axial, in metres; arguments are millimetres.\nThe tool parks outside the bar and ahead of it, and leaves radially before it moves along the axis.",
+     "fields": [
+      {
+       "name": "ops",
+       "kind": "var",
+       "signature": ":Array<ToolpathOp>",
+       "final": true
+      },
+      {
+       "name": "safeRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "safeZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(safeRadius:Float, safeZ:Float)"
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(number:Int, speed:Float, provenance:Provenance):Void"
+      },
+      {
+       "name": "home",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "rapid",
+       "kind": "method",
+       "signature": "(toRadius:Float, toZ:Float):Void"
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "(toRadius:Float, toZ:Float, mmPerMin:Float):Void"
+      },
+      {
+       "name": "thread",
+       "kind": "method",
+       "signature": "(toRadius:Float, toZ:Float, pitch:Float):Void",
+       "doc": "Cuts a synchronized pass: the carriage advances `pitch` for each spindle revolution."
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "CamTurningPlan",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamTurningPlanner.hx",
+     "doc": "A planned operation; `emit` appends its toolpath. Lengths are millimetres.",
+     "fields": [
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepdownMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "feedMmPerMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "chipDepthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Depth of cut, feed per revolution and cutting diameter, for force and power estimates."
+      },
+      {
+       "name": "chipFeedMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "emit",
+       "kind": "var",
+       "signature": ":(CamTurningPath) -> Void",
+       "final": true
+      },
+      {
+       "name": "turns",
+       "kind": "var",
+       "signature": ":Null<CamTurnedOutside>",
+       "final": true,
+       "doc": "What this operation turns of the outside diameter."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(depthMm:Float, stepdownMm:Float, feedMmPerMin:Float, chipDepthMm:Float, chipFeedMm:Float, diameterMm:Float, warnings:Array<String>, emit:(CamTurningPath) -> Void, turns:Null<CamTurnedOutside> = null)",
+       "doc": "A planned operation; `emit` appends its toolpath. Lengths are millimetres."
+      }
+     ]
+    },
+    {
+     "name": "CamTurningPlanner",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamTurningPlanner.hx",
+     "doc": "Plans lathe operations from the exact silhouette of an axisymmetric solid whose axis is +Z, with the front of the\npart toward +Z. The programmed point is the insert's theoretical tip (no nose radius compensation); a grooving\ninsert's is its chuck-side corner.",
+     "fields": [
+      {
+       "name": "profileOf",
+       "kind": "method",
+       "signature": "(shape:Shape, mmPerUnit:Float, axisX:Float, axisY:Float, originZ:Float):Result<CamTurningProfile, String>",
+       "static": true,
+       "doc": "The silhouette of `shape`, whose axis is the Z line through (`axisX`, `axisY`), in millimetres. `originZ` is the\nwork zero's Z. The shape is borrowed."
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(request:CamTurningRequest):Result<CamTurningPlan, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CamTurningProfile",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamTurningPlanner.hx",
+     "doc": "The outer and inner silhouettes of an axisymmetric solid, front to back, in work millimetres.",
+     "fields": [
+      {
+       "name": "outer",
+       "kind": "var",
+       "signature": ":Array<CamProfilePiece>",
+       "final": true
+      },
+      {
+       "name": "inner",
+       "kind": "var",
+       "signature": ":Array<CamProfilePiece>",
+       "final": true,
+       "doc": "Bore radius along the same span; zero where the part is solid to the axis."
+      },
+      {
+       "name": "front",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "back",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxOuter",
+       "kind": "method",
+       "signature": "(low:Float, high:Float):Float",
+       "doc": "The largest outer radius strictly between `low` and `high`; zero clear of the part."
+      },
+      {
+       "name": "grooves",
+       "kind": "method",
+       "signature": "():Array<CamTurningGroove>"
+      },
+      {
+       "name": "bridged",
+       "kind": "method",
+       "signature": "():Array<CamProfilePiece>",
+       "doc": "The outer silhouette with its grooves filled to their rims: what roughing and finishing follow."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(outer:Array<CamProfilePiece>, inner:Array<CamProfilePiece>, front:Float, back:Float)",
+       "doc": "The outer and inner silhouettes of an axisymmetric solid, front to back, in work millimetres."
+      }
+     ]
+    },
+    {
+     "name": "CamTurningRequest",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamTurningPlanner.hx",
+     "doc": "What one turning operation is planned from.",
+     "fields": [
+      {
+       "name": "op",
+       "kind": "var",
+       "signature": ":MachiningJobOperation",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":CamTurningProfile",
+       "final": true
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":CamTurningStock",
+       "final": true
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":Tool",
+       "final": true
+      },
+      {
+       "name": "cutting",
+       "kind": "var",
+       "signature": ":CamCatalogTool",
+       "final": true
+      },
+      {
+       "name": "rpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Spindle speed, feed per revolution and depth of one pass."
+      },
+      {
+       "name": "feedPerRevolution",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepdown",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":Null<CamTurningSpan>",
+       "final": true
+      },
+      {
+       "name": "turned",
+       "kind": "var",
+       "signature": ":Null<CamTurnedOutside>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(op:MachiningJobOperation, profile:CamTurningProfile, stock:CamTurningStock, tool:Tool, cutting:CamCatalogTool, rpm:Float, feedPerRevolution:Float, stepdown:Float, clearance:Float, span:Null<CamTurningSpan>, turned:Null<CamTurnedOutside>)",
+       "doc": "What one turning operation is planned from."
+      }
+     ]
+    },
+    {
+     "name": "CamTurningSpan",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamTurningPlanner.hx",
+     "doc": "A selected face or feature's extent along the axis, work millimetres.",
+     "fields": [
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(low:Float, high:Float)",
+       "doc": "A selected face or feature's extent along the axis, work millimetres."
+      }
+     ]
+    },
+    {
+     "name": "CamTurningStock",
+     "kind": "class",
+     "file": "manufacturing/camkit/src/CamTurningPlanner.hx",
+     "doc": "The bar in work millimetres: its radius and the Z of its two ends.",
+     "fields": [
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "front",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "back",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(radius:Float, front:Float, back:Float)",
+       "doc": "The bar in work millimetres: its radius and the Z of its two ends."
       }
      ]
     },
@@ -2669,6 +3806,1246 @@
        "signature": "():Part",
        "static": true,
        "doc": "10 x 10 x 1.2 mm, six layers at 0.2 mm: the fast test."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "camkit.commands",
+   "types": [
+    {
+     "name": "CamCommandHandler",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandHandler.hx",
+     "implements": [
+      "CamCommandService"
+     ],
+     "doc": "Carries out the CAM commands. It holds no document: every call reads what it names and closes it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?partExtensions:Array<PartHxonExtension>)"
+      },
+      {
+       "name": "listTools",
+       "kind": "method",
+       "signature": "(request:CamListToolsRequest):Result<CamToolList, CommandError>",
+       "doc": "Lists the built-in cutting tools, with recommended speeds and feeds when a `material` is given."
+      },
+      {
+       "name": "compileJob",
+       "kind": "method",
+       "signature": "(request:CamCompileRequest):Result<CamCompileResult, CommandError>",
+       "doc": "Compiles a `.job.hxon` against its `.part.hxon`, checking fixtures and stock bounds, and reports each operation's\ntimes and loads without writing anything."
+      },
+      {
+       "name": "verifyJob",
+       "kind": "method",
+       "signature": "(request:CamVerifyRequest):Result<CamVerifyResult, CommandError>",
+       "doc": "Cuts a `.job.hxon` program from its declared stock in 3D and compares the result with its `.part.hxon`, reporting\ngouges, leftover material and unwanted contacts by G-code line."
+      },
+      {
+       "name": "exportGcode",
+       "kind": "method",
+       "signature": "(request:CamExportRequest):Result<CamExportResult, CommandError>",
+       "doc": "Compiles a `.job.hxon` and writes its LinuxCNC or GRBL G-code to `outputPath`."
+      },
+      {
+       "name": "nestSheet",
+       "kind": "method",
+       "signature": "(request:CamNestRequest):Result<CamNestSummary, CommandError>",
+       "doc": "Nests the flat blanks of sheet-metal and plate parts on stock sheets, optionally writing the layout as DXF."
+      }
+     ]
+    },
+    {
+     "name": "CamCommandService",
+     "kind": "interface",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "doc": "Headless CAM: the tool catalog, machining jobs compiled to G-code, and blanks nested on sheet stock.",
+     "fields": [
+      {
+       "name": "listTools",
+       "kind": "method",
+       "signature": "(request:CamListToolsRequest):Result<CamToolList, CommandError>",
+       "doc": "Lists the built-in cutting tools, with recommended speeds and feeds when a `material` is given."
+      },
+      {
+       "name": "compileJob",
+       "kind": "method",
+       "signature": "(request:CamCompileRequest):Result<CamCompileResult, CommandError>",
+       "doc": "Compiles a `.job.hxon` against its `.part.hxon`, checking fixtures and stock bounds, and reports each operation's\ntimes and loads without writing anything."
+      },
+      {
+       "name": "verifyJob",
+       "kind": "method",
+       "signature": "(request:CamVerifyRequest):Result<CamVerifyResult, CommandError>",
+       "doc": "Cuts a `.job.hxon` program from its declared stock in 3D and compares the result with its `.part.hxon`, reporting\ngouges, leftover material and unwanted contacts by G-code line."
+      },
+      {
+       "name": "exportGcode",
+       "kind": "method",
+       "signature": "(request:CamExportRequest):Result<CamExportResult, CommandError>",
+       "doc": "Compiles a `.job.hxon` and writes its LinuxCNC or GRBL G-code to `outputPath`."
+      },
+      {
+       "name": "nestSheet",
+       "kind": "method",
+       "signature": "(request:CamNestRequest):Result<CamNestSummary, CommandError>",
+       "doc": "Nests the flat blanks of sheet-metal and plate parts on stock sheets, optionally writing the layout as DXF."
+      }
+     ]
+    },
+    {
+     "name": "CamCommandService",
+     "kind": "module",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "camCommands",
+       "kind": "method",
+       "signature": "(service:CamCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "The CAM commands as a table for a registry of commands called by name."
+      }
+     ]
+    },
+    {
+     "name": "CamCompileRequest",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "doc": "A `.job.hxon` by `path` or inline `source`; its `part` is relative to `path`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "partSource",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`.part.hxon` text to cut instead of reading the job's `part`."
+      },
+      {
+       "name": "dialect",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "includeGcode",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, partSource:Null<String> = null, dialect:String = \"linuxcnc\", includeGcode:Bool = false)",
+       "doc": "A `.job.hxon` by `path` or inline `source`; its `part` is relative to `path`."
+      }
+     ]
+    },
+    {
+     "name": "CamCompileResult",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "totalCycleTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakForceN",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakPowerW",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<CamOperationResult>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "moveCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "gcodeLineCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "gcode",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ok:Bool, label:String, materialId:String, totalCycleTimeSeconds:Float, peakForceN:Float, peakPowerW:Float, operations:Array<CamOperationResult>, warnings:Array<String>, moveCount:Int, gcodeLineCount:Int, gcode:Null<String> = null)"
+      }
+     ]
+    },
+    {
+     "name": "CamContactResult",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "doc": "A `rapid`, `shank` or `holder` contact with stock, at a G-code line.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "volumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, line:Int, toolId:String, volumeMm3:Float)",
+       "doc": "A `rapid`, `shank` or `holder` contact with stock, at a G-code line."
+      }
+     ]
+    },
+    {
+     "name": "CamCutContact",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamJobVerifier.hx",
+     "doc": "A move that touched stock with something other than a feeding cutter.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "volumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, line:Int, toolId:String, volumeMm3:Float)",
+       "doc": "A move that touched stock with something other than a feeding cutter."
+      }
+     ]
+    },
+    {
+     "name": "CamCutPlan",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamJobVerifier.hx",
+     "doc": "A compiled job, posted to G-code, read back and turned into stock moves, so that every move leads to a real G-code\nline. Positions are metres in the job's work coordinates less `frame`. It holds no CAD handles.",
+     "fields": [
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":MachiningJobAttachment",
+       "final": true
+      },
+      {
+       "name": "compiled",
+       "kind": "var",
+       "signature": ":CamCompiledJob",
+       "final": true
+      },
+      {
+       "name": "gcode",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "moves",
+       "kind": "var",
+       "signature": ":Array<CutMove>",
+       "final": true
+      },
+      {
+       "name": "operationNumbers",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "The job operation, counted from one, of each op of the read-back program, by `CutMove.opIndex`; 0 for none."
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true,
+       "doc": "The stock block's corners."
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:MachiningJobAttachment, compiled:CamCompiledJob, gcode:Array<String>, moves:Array<CutMove>, operationNumbers:Array<Int>, low:Vec3, high:Vec3, frame:Vec3)",
+       "doc": "A compiled job, posted to G-code, read back and turned into stock moves, so that every move leads to a real G-code\nline. Positions are metres in the job's work coordinates less `frame`. It holds no CAD handles."
+      }
+     ]
+    },
+    {
+     "name": "CamExportRequest",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "outputPath",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "partSource",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "dialect",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a file that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(outputPath:String, path:Null<String> = null, source:Null<String> = null, partSource:Null<String> = null, dialect:String = \"linuxcnc\", overwrite:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "CamExportResult",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "outputPath",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lineCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "totalCycleTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakForceN",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ok:Bool, outputPath:String, lineCount:Int, totalCycleTimeSeconds:Float, peakForceN:Float, warnings:Array<String>)"
+      }
+     ]
+    },
+    {
+     "name": "CamFaceOperation",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/commands/src/CamJobAuthoring.hx",
+     "fields": [
+      {
+       "name": "faceName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "stepdownMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A face operation to add to a job; `side` applies to a profile."
+    },
+    {
+     "name": "CamJobAuthoring",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamJobAuthoring.hx",
+     "doc": "Edits `.job.hxon` text, keeping what the author wrote.",
+     "fields": [
+      {
+       "name": "appendFaceOperation",
+       "kind": "method",
+       "signature": "(jobSource:String, op:CamFaceOperation):Result<String, String>",
+       "static": true,
+       "doc": "The job with `op` added as its last operation, or why the job or the result is not a valid job."
+      }
+     ]
+    },
+    {
+     "name": "CamJobVerifier",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamJobVerifier.hx",
+     "doc": "Cuts a `.job.hxon` program from its declared stock and compares what is left with its `.part.hxon`.",
+     "fields": [
+      {
+       "name": "parseJob",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<MachiningJobAttachment, String>",
+       "static": true,
+       "doc": "The job in `source`; `path` is the file it came from, which its `part` is relative to."
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(job:MachiningJobAttachment, ?options:CamJobCompileOptions, ?dialect:String, centred:Bool = false):Result<CamCutPlan, String>",
+       "static": true,
+       "doc": "Compiles `job`, posts it for `dialect` and reads the program back as stock moves. With `centred`, positions are\nrelative to the centre of the stock block rather than to work zero."
+      },
+      {
+       "name": "lattice",
+       "kind": "method",
+       "signature": "(plan:CamCutPlan, spacing:Float):Result<StockLattice, String>",
+       "static": true,
+       "doc": "The ray lattice of the plan's stock block, `spacing` metres apart."
+      },
+      {
+       "name": "targetStock",
+       "kind": "method",
+       "signature": "(plan:CamCutPlan, lattice:StockLattice, ?options:CamJobCompileOptions):Result<Null<Stock>, String>",
+       "static": true,
+       "doc": "The job's part as stock on `lattice`, in the plan's frame, which the caller disposes of; null without a part."
+      },
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(job:MachiningJobAttachment, ?options:CamJobCompileOptions, ?dialect:String, resolutionMm:Float = 0.5, toleranceMm:Float = 0.05):Result<CamVerification, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CamListToolsRequest",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "A material ID or alias, to recommend cutting values for each tool."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:Null<String> = null, material:Null<String> = null)"
+      }
+     ]
+    },
+    {
+     "name": "CamNestPart",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "doc": "A sheet-metal or flat plate `.part.hxon` by `path` or inline `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "A body of a multi-body plate."
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, quantity:Int)",
+       "doc": "A sheet-metal or flat plate `.part.hxon` by `path` or inline `source`."
+      }
+     ]
+    },
+    {
+     "name": "CamNestRequest",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<CamNestPart>",
+       "final": true
+      },
+      {
+       "name": "sheetWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sheetHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kerfMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Width of the cut, which also separates neighbouring blanks."
+      },
+      {
+       "name": "marginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "outputDxfPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a DXF that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(parts:Array<CamNestPart>, sheetWidthMm:Float, sheetHeightMm:Float, kerfMm:Float = 2, marginMm:Float = 5, outputDxfPath:Null<String> = null, overwrite:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "CamNestSummary",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "sheetsUsed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "utilizationPercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Part material over the area of the sheets used."
+      },
+      {
+       "name": "sheets",
+       "kind": "var",
+       "signature": ":Array<CamNestedSheet>",
+       "final": true
+      },
+      {
+       "name": "placements",
+       "kind": "var",
+       "signature": ":Array<CamPlacement>",
+       "final": true
+      },
+      {
+       "name": "unplacedCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Blanks larger than the sheet inside its margins."
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "outputDxfPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ok:Bool, sheetsUsed:Int, utilizationPercent:Float, sheets:Array<CamNestedSheet>, placements:Array<CamPlacement>, unplacedCount:Int, warnings:Array<String>, outputDxfPath:Null<String> = null)"
+      }
+     ]
+    },
+    {
+     "name": "CamNestedSheet",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "doc": "The stock a sheet is cut from. Parts of different materials or thicknesses never share one.",
+     "fields": [
+      {
+       "name": "sheetIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheetIndex:Int, materialId:String, thicknessMm:Float)",
+       "doc": "The stock a sheet is cut from. Parts of different materials or thicknesses never share one."
+      }
+     ]
+    },
+    {
+     "name": "CamOperationResult",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "rpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "feedMmPerMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepdownMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cycleTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakForceN",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakPowerW",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "holeCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, toolId:String, rpm:Float, feedMmPerMin:Float, depthMm:Float, stepdownMm:Float, cycleTimeSeconds:Float, peakForceN:Float, peakPowerW:Float, holeCount:Int)"
+      }
+     ]
+    },
+    {
+     "name": "CamPlacement",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "doc": "Where one blank went: the lower-left corner of its box on the sheet, after turning it.",
+     "fields": [
+      {
+       "name": "partIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sheetIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rotationDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(partIndex:Int, sheetIndex:Int, xMm:Float, yMm:Float, rotationDeg:Float)",
+       "doc": "Where one blank went: the lower-left corner of its box on the sheet, after turning it."
+      }
+     ]
+    },
+    {
+     "name": "CamToolCut",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "doc": "Starting values in one material, in millimetres and millimetres per minute.",
+     "fields": [
+      {
+       "name": "rpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "feedMmPerMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plungeFeedMmPerMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepdownMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rpm:Float, feedMmPerMin:Float, plungeFeedMmPerMin:Float, stepdownMm:Float)",
+       "doc": "Starting values in one material, in millimetres and millimetres per minute."
+      }
+     ]
+    },
+    {
+     "name": "CamToolInfo",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flutes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fluteLengthMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "recommended",
+       "kind": "var",
+       "signature": ":Null<CamToolCut>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, name:String, kind:String, diameterMm:Float, flutes:Int, fluteLengthMm:Null<Float> = null, recommended:Null<CamToolCut> = null)"
+      }
+     ]
+    },
+    {
+     "name": "CamToolList",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<CamToolInfo>",
+       "final": true
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tools:Array<CamToolInfo>, materialId:Null<String> = null)"
+      }
+     ]
+    },
+    {
+     "name": "CamVerification",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamJobVerifier.hx",
+     "doc": "What cutting a job's program from its stock showed. Volumes are cubic millimetres.",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":CamCutPlan",
+       "final": true
+      },
+      {
+       "name": "removedVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leftoverVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gougeVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gougingLines",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "contactCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "contacts",
+       "kind": "var",
+       "signature": ":Array<CamCutContact>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "passed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "No move touched stock it should not, and none cut into the part beyond the tolerance."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:CamCutPlan, removedVolumeMm3:Float, leftoverVolumeMm3:Float, gougeVolumeMm3:Float, gougingLines:Array<Int>, contactCount:Int, contacts:Array<CamCutContact>, warnings:Array<String>)",
+       "doc": "What cutting a job's program from its stock showed. Volumes are cubic millimetres."
+      }
+     ]
+    },
+    {
+     "name": "CamVerifyRequest",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "partSource",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`.part.hxon` text to compare with instead of reading the job's `part`."
+      },
+      {
+       "name": "dialect",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "resolutionMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Spacing of the simulation's rays."
+      },
+      {
+       "name": "toleranceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "A cut deeper into the part than this is a gouge."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, partSource:Null<String> = null, dialect:String = \"linuxcnc\", resolutionMm:Float = 0.5, toleranceMm:Float = 0.05)"
+      }
+     ]
+    },
+    {
+     "name": "CamVerifyResult",
+     "kind": "class",
+     "file": "manufacturing/camkit/commands/src/CamCommandService.hx",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when nothing but a feeding cutter touched stock and no line gouged the part."
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "removedVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leftoverVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gougeVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gougingLines",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "contactCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "contacts",
+       "kind": "var",
+       "signature": ":Array<CamContactResult>",
+       "final": true,
+       "doc": "The first 100 contacts."
+      },
+      {
+       "name": "totalCycleTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakForceN",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakPowerW",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "moveCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<CamOperationResult>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, materialId:String, removedVolumeMm3:Float, leftoverVolumeMm3:Float, gougeVolumeMm3:Float, gougingLines:Array<Int>, contactCount:Int, contacts:Array<CamContactResult>, totalCycleTimeSeconds:Float, peakForceN:Float, peakPowerW:Float, moveCount:Int, operations:Array<CamOperationResult>, warnings:Array<String>)"
       }
      ]
     }

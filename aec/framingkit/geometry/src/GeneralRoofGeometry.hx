@@ -1,13 +1,13 @@
 package framingkit.geometry;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import framingkit.GeneralRoofFraming;
 import framingkit.GeneralRoofFraming.EndCut;
 import framingkit.GeneralRoofFraming.RoofFrameMember;
 import framingkit.GeneralRoofFraming.RoofMemberRole;
 import framingkit.geometry.SolidClashReview.WorldBounds;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 
 /** Validated cross-section dimensions for a `RoofFrameMember` in its local `MemberPose` frame. */
 struct RoofMemberProfile {

@@ -1,9 +1,9 @@
 package camkit;
 
-import cadkit.modeling.Curve;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.OutlineGeometry;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.OutlineGeometry;
 import drawingkit.dxf.Segment;
 import materia.sheet.SheetPolygon;
 import materia.sheet.SheetPolygon.SheetPoint;

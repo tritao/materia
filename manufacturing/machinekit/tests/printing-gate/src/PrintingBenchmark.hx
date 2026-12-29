@@ -50,7 +50,7 @@ class PrinterAxes {
     }
     shaping = job.shaping;
     final physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    final placement = cadkit.modeling.AssemblyState(definition, scene.assemblyState);
+    final placement = materia.cad.modeling.AssemblyState(definition, scene.assemblyState);
     final model = AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
     final planning = DeviceBinding.planningModel(model, job.controller.stepTickHz);
     final runtime = robotkit.runtime.RobotRuntimeCompiler.compile(planning, robotkit.profile.RobotProfile());
@@ -396,7 +396,7 @@ class PrintingBenchmark {
         worstDeviation: audit.worstDeviation,
         worstAxis: audit.worstAxis,
         bySubject: [for (key in subjects) {
-          identity: cadkit.parametric.DocumentCodec.parseJson(key), findings: sink.findingSubjects.get(key),
+          identity: materia.cad.parametric.DocumentCodec.parseJson(key), findings: sink.findingSubjects.get(key),
           worstRatio: sink.findingRatios.get(key)
         }],
         byKind: [for (kind in [
@@ -1145,7 +1145,7 @@ class PrintingBenchmark {
       return;
     }
     final dump = std.process.Environment.variable("PRINTING_BENCHMARK_DUMP");
-    function sliceNamed(name:String, part:cadkit.modeling.Part):camkit.additive.Slicer.SliceResult {
+    function sliceNamed(name:String, part:materia.cad.modeling.Part):camkit.additive.Slicer.SliceResult {
       final sliced = Slicer.slice(part, settings, profile, name);
       part.close();
       if (dump != null) {

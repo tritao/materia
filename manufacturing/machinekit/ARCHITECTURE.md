@@ -117,7 +117,7 @@ Three packages had no such reason and were folded:
 | `machinekit-guarding` | `cover` (`machinekit.cover`) | Pure bellows/telescopic cover arithmetic (`BellowsCover`, `TelescopicCover`, 2 files / 88 L) with zero production, web, or OCCT-free consumers; its only consumers (`tests/bench-mill`) already depend on `machinekit-cover` and OCCT. |
 
 Outside `machinekit/`, `manufacturing/stockkit/cad` (`stockkit-cad`, 1 file / 14 L) also stays separate on purpose: it
-bridges `stockkit` to `cadkit.Mesh`, keeping `stockkit` itself free of CadKit/OCCT (verified by `stockkit-core-tests`).
+bridges `stockkit` to `materia.cad.Mesh`, keeping `stockkit` itself free of CadKit/OCCT (verified by `stockkit-core-tests`).
 
 ## Adding or folding a package
 

@@ -1,9 +1,9 @@
 package machinekit.welding;
 
 import CadKit;
-import cadkit.Shape;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import machinekit.welding.WeldSeam;
 import machinekit.welding.WeldSeam.JointType;
 import machinekit.welding.WeldSeam.SeamFace;

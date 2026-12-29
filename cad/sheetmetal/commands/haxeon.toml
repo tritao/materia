@@ -1,0 +1,5 @@
+rootPackage = "materia.cad.sheetmetal.commands"
+dependencies = ["haxeon-mcp", "materia-cad", "materia-cad-sheetmetal", "spatialkit"]
+
+[package]
+name = "materia-cad-sheetmetal-commands"

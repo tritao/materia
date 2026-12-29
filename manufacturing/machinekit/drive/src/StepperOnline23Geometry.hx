@@ -1,9 +1,9 @@
 package machinekit.motion;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** 23HS22-2804S exterior reconstructed from the pinned 2018 supplier STEP.
  * See tools/suppliers/stepperonline-23hs22.json for provenance and measured datums.

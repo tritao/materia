@@ -1,7 +1,7 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import camkit.hotwire.HotWireTestParts;
 import camkit.hotwire.Naca4;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 /** The hot-wire test parts and the NACA 4-digit generator they are built from. */
 class HotWireTestPartsTests {

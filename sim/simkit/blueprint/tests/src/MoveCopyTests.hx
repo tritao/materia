@@ -1,8 +1,8 @@
 import app.core.ui.DraftInput;
-import cadkit.ui.PartMoveCopyDraft;
-import cadkit.ui.PartMoveCopyDraft.CopyArray;
-import cadkit.ui.PartMoveCopyDraft.PartCopyPattern;
-import cadkit.ui.PartMoveCopyDraft.VcbKeys;
+import materia.cad.ui.PartMoveCopyDraft;
+import materia.cad.ui.PartMoveCopyDraft.CopyArray;
+import materia.cad.ui.PartMoveCopyDraft.PartCopyPattern;
+import materia.cad.ui.PartMoveCopyDraft.VcbKeys;
 import haxeon.ui.core.UiKey;
 import simkit.blueprint.ui.BlueprintMoveCopyController;
 import simkit.blueprint.ui.BlueprintMoveCopyController.MoveCopyRay;

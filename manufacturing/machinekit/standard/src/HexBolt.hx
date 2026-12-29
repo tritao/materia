@@ -1,8 +1,5 @@
 package machinekit.standard;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.threads.ThreadSpec;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.Number;
@@ -13,11 +10,10 @@ import machinekit.component.ToolSpec;
 import machinekit.standard.FastenerTightening.TighteningTableRow;
 import machinekit.standard.PropertyClass.PropertyClasses;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.threads.ThreadSpec;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Polygon;
-import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.threads.Threads;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -26,6 +22,10 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Polygon;
+import materia.cad.threads.ThreadedFace.ThreadStart;
+import materia.cad.threads.Threads;
 import std.thread.Once;
 
 /** ISO 4017 hex bolt, threaded to the head. Threads are semantic (diameter, pitch, length), not modelled.

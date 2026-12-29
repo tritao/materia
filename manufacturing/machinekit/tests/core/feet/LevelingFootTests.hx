@@ -1,5 +1,5 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Polygon;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Polygon;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.PartRecordings;
@@ -29,7 +29,7 @@ class LevelingFootTests {
     }
     check(actual.valid(), label + " valid");
     check(actual.solidCount() == 1, label + " one connected nominal body");
-    final threads = cadkit.threads.Threads.of(actual);
+    final threads = materia.cad.threads.Threads.of(actual);
     switch spec {
       case Foot(_, _, thread, _, top, mount, _, _):
         check(threads.length > 0, label + " source thread reaches CAD");

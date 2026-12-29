@@ -1,9 +1,9 @@
 package machinekit.extrusion;
 
-import cadkit.modeling.Curve;
-import cadkit.modeling.Part;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import machinekit.catalog.CatalogMetadata;
 import machinekit.catalog.MotedisCatalog;
 import machinekit.catalog.MotedisCatalog.MotedisProduct;

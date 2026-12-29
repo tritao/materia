@@ -1,6 +1,6 @@
 package machinekit.motion;
 
-import cadkit.modeling.Axis;
+import materia.cad.modeling.Axis;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -506,25 +506,25 @@ class SteppedShaft extends MachineComponent {
    * so its face is `side(<section>:e.<name>)` (`DocumentBuilder.sweptFace`) whatever else the shaft has. Threads are marked on
    * their faces, and keyways are milled into the turned shaft. The envelope is the plain stepped sections.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final turned = halfSection(detail != Envelope).turned(b);
     if (detail == Envelope) return b.label(turned, "Turned shaft");
-    var finished:cadkit.parametric.Feature = b.label(turned, "Turned shaft");
+    var finished:materia.cad.parametric.Feature = b.label(turned, "Turned shaft");
     final input = this.detail.inputThread;
     final output = this.detail.outputThread;
     if (input != null) {
       finished = b.label(b.thread(finished,
-        cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "input-thread"),
+        materia.cad.parametric.recording.DocumentBuilder.sweptFace(turned, "input-thread"),
         threadSpec(input), AxisMinimum, input.length), "Input thread");
     }
     if (output != null) {
       finished = b.label(b.thread(finished,
-        cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "output-thread"),
+        materia.cad.parametric.recording.DocumentBuilder.sweptFace(turned, "output-thread"),
         threadSpec(output), AxisMaximum, output.length), "Output thread");
     }
     if (keyways.length == 0) return finished;
-    final tools:Array<cadkit.parametric.Feature> = [for (keyway in keyways) {
+    final tools:Array<materia.cad.parametric.Feature> = [for (keyway in keyways) {
       final radius = diameterAt(keyway.z0) / 2;
       final spec = keyway.key.spec;
       b.boxBetween(-spec.width / 2, spec.width / 2, radius - spec.shaftDepth, radius + spec.shaftDepth, keyway.z0,
@@ -533,8 +533,8 @@ class SteppedShaft extends MachineComponent {
     return b.label(b.cutAll(finished, tools, [for (keyway in keyways) 'keyway ${keyway.name}']), "Keyways");
   }
 
-  static function threadSpec(thread:ShaftThreadEnd):cadkit.threads.ThreadSpec
-    return cadkit.threads.ThreadSpec('M${Dimension.format(thread.diameter)}x${Dimension.format(thread.pitch)}',
+  static function threadSpec(thread:ShaftThreadEnd):materia.cad.threads.ThreadSpec
+    return materia.cad.threads.ThreadSpec('M${Dimension.format(thread.diameter)}x${Dimension.format(thread.pitch)}',
       thread.diameter, thread.pitch);
 
   /**
@@ -543,7 +543,7 @@ class SteppedShaft extends MachineComponent {
    * undercut cut into a section is its own edge between `<name>.start` and `<name>.end` steps; a section a groove divides
    * continues as `section-<k>.2`. Without `detailed`, only the sections.
    */
-  function halfSection(detailed:Bool):cadkit.parametric.recording.Outline {
+  function halfSection(detailed:Bool):materia.cad.parametric.recording.Outline {
     var pieces:Array<{z0:Float, z1:Float, r:Float, name:String, cut:Bool}> = [];
     var z = 0.0;
     for (k => section in sections) {
@@ -645,7 +645,7 @@ class SteppedShaft extends MachineComponent {
       || outputChamfer >= last.r) {
       throw "Shaft output chamfer is longer than its end";
     }
-    final outline = cadkit.parametric.recording.Outline(0, 0).to("input-end", first.r - inputChamfer, 0);
+    final outline = materia.cad.parametric.recording.Outline(0, 0).to("input-end", first.r - inputChamfer, 0);
     if (inputChamfer > 0) outline.to("input-chamfer", first.r, inputChamfer);
     for (i in 0...pieces.length) {
       final piece = pieces[i];

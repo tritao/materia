@@ -1,11 +1,3 @@
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.WallEdge;
-import cadkit.sheetmetal.WallOutline;
-import cadkit.sheetmetal.process.AirBending;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import machinekit.pressbrake.ToolHorn;
 import machinekit.pressbrake.ToolHornEnd;
 import machinekit.pressbrake.ToolLayout;
@@ -24,6 +16,14 @@ import machinekit.pressbrake.planning.PressCollisionOwner;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.OutlineBoolean;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sheetmetal.WallEdge;
+import materia.cad.sheetmetal.WallOutline;
+import materia.cad.sheetmetal.process.AirBending;
+import materia.cad.sheetmetal.process.ProcessBendRule;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
@@ -362,8 +362,8 @@ private class PressCollisionProbe extends machinekit.component.MachineComponent 
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:machinekit.component.ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:machinekit.component.ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.boxBetween(-5, 5, -6, 6, 0, 14), "probe");
 }
 

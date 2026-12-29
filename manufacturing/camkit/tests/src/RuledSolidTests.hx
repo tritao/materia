@@ -1,9 +1,9 @@
-import cadkit.modeling.Curve;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
 import camkit.foam.FoamProfile;
 import camkit.foam.RuledSolid;
 import camkit.hotwire.HotWireTestParts;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
 import spatialkit.Vec3;
 import toolpathkit.geometry.PathGeometry;
 

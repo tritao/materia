@@ -4,8 +4,8 @@ import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.WorkbenchContribution;
-import cadkit.ui.CadWorkbench.PartInspectorCapability;
 import haxeon.ui.widgets.Keyed;
+import materia.cad.ui.CadWorkbench.PartInspectorCapability;
 import simkit.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 
 /** Blueprint assemblies: the `assembly` workbench, its documents, and publishing a part as a family. */

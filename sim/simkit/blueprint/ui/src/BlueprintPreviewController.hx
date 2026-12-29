@@ -1,12 +1,12 @@
 package simkit.blueprint.ui;
 
-import cadkit.parametric.AssetStore;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
-import cadkit.parametric.BlueprintIntegrity;
-import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
-import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
+import materia.cad.parametric.AssetStore;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.BlueprintCompiler.FastPreviewMesh;
+import materia.cad.parametric.BlueprintIntegrity;
+import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
+import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;

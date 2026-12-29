@@ -2,13 +2,13 @@ package bimkit.ui;
 
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.scene.CadSceneGeometry;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.geometry.MachinedProfile;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.scene.CadSceneGeometry;
 import nativekit.scene.GeometryData;
 
 class WallSectionMesh {

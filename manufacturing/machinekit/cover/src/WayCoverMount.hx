@@ -388,9 +388,10 @@ class WayCoverMount extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body:cadkit.parametric.Feature = b.label(b.boxBetween(-halfWidth, halfWidth, -below, height, -thickness, 0),
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    var body:materia.cad.parametric.Feature = b.label(b.boxBetween(-halfWidth, halfWidth, -below, height, -thickness,
+      0),
       "Plate");
     if (attachment != null) {
       final pieces = [body];
@@ -400,7 +401,7 @@ class WayCoverMount extends MachineComponent {
       }
       body = b.label(b.unionAll(pieces), "Plate and attachment");
     }
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     for (k => h in bores) {
       tools.push(b.cylinderZ(h.d / 2, -thickness - 1, 1, h.x, h.y));

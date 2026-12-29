@@ -1,8 +1,8 @@
 package machinekit.pneumatic;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 
 /** The void a fluid-power cylinder's barrel is bored with, along +Z from its base at 0. */
 class CylinderBores {

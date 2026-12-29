@@ -282,19 +282,19 @@ class PartTraySeatPad extends MachineComponent {
     addFacet(machinekit.component.CollisionHullFacet([vertices]));
   }
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    function section(z:Float, x:Float, y:Float):cadkit.parametric.Feature {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    function section(z:Float, x:Float, y:Float):materia.cad.parametric.Feature {
       final hx = x * 0.5;
       final hy = y * 0.5;
       return b.wire(b.polygon([
-        cadkit.modeling.Vector(-hx, -hy),
-        cadkit.modeling.Vector(hx, -hy),
-        cadkit.modeling.Vector(hx, hy),
-        cadkit.modeling.Vector(-hx, hy)
+        materia.cad.modeling.Vector(-hx, -hy),
+        materia.cad.modeling.Vector(hx, -hy),
+        materia.cad.modeling.Vector(hx, hy),
+        materia.cad.modeling.Vector(-hx, hy)
       ],
-        cadkit.modeling.Plane(cadkit.modeling.Vector(0, 0, z), cadkit.modeling.Vector.X(),
-        cadkit.modeling.Vector.Z())));
+        materia.cad.modeling.Plane(materia.cad.modeling.Vector(0, 0, z), materia.cad.modeling.Vector.X(),
+        materia.cad.modeling.Vector.Z())));
     }
     return b.label(b.loft([section(0, width, depth), section(height, width - 2 * chamfer, depth)], true), "Seat pad");
   }

@@ -1,6 +1,6 @@
-import cadkit.ir.FeatureGraphLowerer;
-import cadkit.ir.FeatureGraphProgram;
-import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
+import materia.cad.ir.FeatureGraphLowerer;
+import materia.cad.ir.FeatureGraphProgram;
+import materia.cad.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import componentkit.Blueprint.BlueprintFeature;
 import machines.web.ConfiguratorWasm;
 import machines.web.FeatureGraphProgramEncoder;

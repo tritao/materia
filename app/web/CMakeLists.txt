@@ -95,7 +95,7 @@ if(MATERIA_WEB_OCCT_DIR)
     set(CADKIT_OCCT_DIR "${MATERIA_WEB_OCCT_DIR}" CACHE PATH "" FORCE)
     set(CADKIT_BUILD_SHARED OFF CACHE BOOL "" FORCE)
     set(CADKIT_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-    add_subdirectory("${MATERIA_ROOT}/core/cadkit" cadkit)
+    add_subdirectory("${MATERIA_ROOT}/cad" cadkit)
 endif()
 
 # The SDK host: the memory contract's exports and the module's entry, linked with the kits.

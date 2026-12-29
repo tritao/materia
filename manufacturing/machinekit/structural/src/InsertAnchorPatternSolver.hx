@@ -1,6 +1,5 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.standard.HexFlangeBolt;
 import machinekit.structural.InsertAnchorGeometry.AnchorWindow;
@@ -9,6 +8,7 @@ import machinekit.structural.InsertAnchorGeometry.InsertAnchorDerivation;
 import machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 import materia.casting.InsertAnchorage;
 import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
 import materia.casting.InsertSpec;
@@ -293,8 +293,8 @@ class InsertAnchorPatternSolver {
             }
           }
           // Only the volume, bounds and distance of these results are read, never their operation history: the cached boolean serves them.
-          final exposed = keep(keep(Part.fuseAll(hardware)).combineKept(exterior, cadkit.modeling.Mode.Subtract));
-          if (keep(exposed.combineKept(bulk, cadkit.modeling.Mode.Subtract)).volume() > 1e-6) {
+          final exposed = keep(keep(Part.fuseAll(hardware)).combineKept(exterior, materia.cad.modeling.Mode.Subtract));
+          if (keep(exposed.combineKept(bulk, materia.cad.modeling.Mode.Subtract)).volume() > 1e-6) {
             accepted = false;
           }
           final bounds = exposed.shape.bounds();

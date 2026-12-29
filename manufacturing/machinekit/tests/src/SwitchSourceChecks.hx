@@ -80,7 +80,7 @@ class SwitchSourceChecks {
       assembly.connectPorts('finger${i + 1}', i == 0 ? "press/fingerLeft" : "press/fingerRight",
         "contact", "controller", 'input${i + 1}');
     }
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     assembly.addTo(model, "");
     final definition = model.definition("wired-press");
     final wiring = machinekit.assembly.ControllerWiring.of(assembly, definition);

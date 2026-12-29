@@ -1,9 +1,9 @@
 package componentkit.commands;
 
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.BlueprintIntegrity;
-import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
-import cadkit.parametric.CompiledBlueprintCache;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.BlueprintIntegrity;
+import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
+import materia.cad.parametric.CompiledBlueprintCache;
 import componentkit.ComponentRegistry;
 import componentkit.commands.BlueprintCommandService;
 import drawingkit.Sheet;

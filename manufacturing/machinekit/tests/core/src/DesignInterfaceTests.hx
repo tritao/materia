@@ -1,5 +1,3 @@
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -15,6 +13,8 @@ import machinekit.structural.AssemblyDesignChecks;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** A pump bearing housing, not a mill: the evaluator must not know member names,
  * global orientation, hole sizes, phase membership or supplier geometry.

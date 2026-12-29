@@ -1,8 +1,8 @@
 package machinekit.welding;
 
-import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Vector;
 
 /** How the two members of a seam meet, found from the faces' geometry (see `WeldSeams`). */
 enum JointType {

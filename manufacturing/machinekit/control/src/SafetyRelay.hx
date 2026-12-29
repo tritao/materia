@@ -76,8 +76,8 @@ class SafetyRelay extends AssumedCatalogComponent {
   override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.power.DinRailDevice
     .view();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("depth"),
       n("height")) : machinekit.power.DinRailDevice.record(b, n("width"), n("depth"), n("height"));
   }

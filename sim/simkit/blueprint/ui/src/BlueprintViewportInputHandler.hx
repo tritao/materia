@@ -3,7 +3,7 @@ package simkit.blueprint.ui;
 import app.core.editor.viewport.ViewportInputHandler;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHost;
-import cadkit.ui.ModelessFaceSketchController.FacePointer;
+import materia.cad.ui.ModelessFaceSketchController.FacePointer;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;

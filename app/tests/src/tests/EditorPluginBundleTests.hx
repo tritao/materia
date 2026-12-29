@@ -27,9 +27,9 @@ import app.scene.EditorScene;
 import app.session.EditorSessionManager;
 import app.workbench.BuiltinWorkbenches;
 import bimkit.ui.IfcDocumentDomain.IfcFileOpener;
-import cadkit.ui.CadEditorExtension;
-import cadkit.ui.CadRenderContributor;
-import cadkit.ui.SketchLaunchContributor;
+import materia.cad.ui.CadEditorExtension;
+import materia.cad.ui.CadRenderContributor;
+import materia.cad.ui.SketchLaunchContributor;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.docking.DockNode.DockSplitAxis;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -302,8 +302,9 @@ class EditorPluginBundleTests {
       && launch.find(HumanLaunchContributor.ID) != null,
       "Default bundle missing built-in launch contributors");
     final handlerIds = [for (handler in bundle.createViewportInputHandlers().all()) handler.id()];
-    check(handlerIds.join(",") == "app.viewport-xray,cadkit.section-plane,cadkit.tape-measure,cadkit.protractor,"
-      + "cadkit.material-dropper,cadkit.modeless-face-sketch,cadkit.sketch,simkit.blueprint.handles",
+    check(handlerIds.join(",")
+      == "app.viewport-xray,materia.cad.section-plane,materia.cad.tape-measure,materia.cad.protractor,"
+      + "cadkit.material-dropper,materia.cad.modeless-face-sketch,materia.cad.sketch,simkit.blueprint.handles",
       'Unexpected default input handler order: ${handlerIds.join(",")}');
     final openerIds = [for (opener in bundle.hxonOpeners()) opener.id()];
     check(openerIds.contains("building") && openerIds.contains("site")

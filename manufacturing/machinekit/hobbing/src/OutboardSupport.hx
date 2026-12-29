@@ -89,8 +89,8 @@ class OutboardSupport extends MachineComponent {
   ];
   override public function pinnedFaces():Array<PinnedFace> return [OutboardSupport.housingPins()];
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final w = OutboardSupport.WIDTH / 2;
     final body = b.label(b.boxBetween(-w, w, -w, w, 0, OutboardSupport.BODY_LENGTH), "Body");
     return b.label(b.cutAll(body, [

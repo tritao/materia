@@ -1,7 +1,0 @@
-entry = "ProceduralExcavatorPreview"
-sources = ["ProceduralExcavator.hx", "ProceduralExcavatorAssembly.hx", "ProceduralExcavatorPreview.hx"]
-sourceRoots = ["."]
-dependencies = ["cadkit", "projectkit"]
-
-[package]
-name = "procedural-excavator-example"

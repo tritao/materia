@@ -1,6 +1,6 @@
 package machinekit.motion;
 
-import cadkit.parametric.HoleSpec.HoleKind;
+import materia.cad.parametric.HoleSpec.HoleKind;
 import machinekit.component.BoltedFace;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentNumberKey;
@@ -15,9 +15,9 @@ import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.BoltedFace.BoltHole;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.component.GroundStock;
-import cadkit.parametric.Feature;
-import cadkit.parametric.HoleSpec;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.HoleSpec;
+import materia.cad.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.collections.ReadonlyArray;

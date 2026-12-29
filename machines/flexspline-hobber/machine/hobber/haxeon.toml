@@ -1,8 +1,6 @@
 sourceRoots = ["."]
 rootPackage = "hobber"
 dependencies = [
-  "cadkit",
-  "cadkit.sheetmetal",
   "gearkit",
   "machinekit",
   "machinekit-catalog",
@@ -15,6 +13,8 @@ dependencies = [
   "machinekit-standard",
   "machinekit-structural",
   "manufacturingkit",
+  "materia-cad",
+  "materia-cad-sheetmetal",
   "materialkit",
   "projectkit",
   "spatialkit",

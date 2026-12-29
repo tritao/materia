@@ -1,5 +1,5 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.robot.EndEffectorControls;
 import machinekit.testing.RobotWelderPreviewFixture;

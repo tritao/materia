@@ -1,11 +1,11 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.motion.HgReferenceData;
 import machinekit.motion.LinearRail;
 import machinekit.motion.LinearRailBlock;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 
 class HgFamilyChecks {
@@ -109,7 +109,8 @@ class HgFamilyChecks {
     }
     final output = std.process.Environment.variable("MATERIA_ROOT") + "/build/suppliers/vallder/hg-reference/";
     std.fs.Files.writeText(output + "family-checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({checks: checks, models: rows}), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({checks: checks, models: rows}),
+      "  ")).unwrap();
     std.fs.Files.write(output + "family.mtrg",
       SceneArtifact.encode(AssemblyPreview.scene(assembly, "HG reference family"))).unwrap();
     trace(checks + " HG family geometry, bore and interface checks passed");

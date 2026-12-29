@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -10,6 +9,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 typedef ProximitySwitchSpec = {
@@ -97,20 +97,20 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
    * metric threaded barrel (a cosmetic thread, M8x1 or M12x1) and the sensing cap at the face (z = length).
    * Turned: the connector plug and collar, the threaded barrel and the sensing face; the envelope is the barrel's cylinder.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final d = spec.diameter;
     final l = spec.length;
     final connector = l * 0.22;
     final cap = l * 0.08;
     if (detail == Envelope) return machinekit.motion.RingParts.annulus(b, d, 0, l);
-    final turned = cadkit.parametric.recording.Outline(0, 0).line(d * 0.4, 0).line(d * 0.4,
+    final turned = materia.cad.parametric.recording.Outline(0, 0).line(d * 0.4, 0).line(d * 0.4,
       connector * 0.6).line(d * 0.46, connector * 0.6)
       .line(d * 0.46, connector).line(d / 2, connector).to("barrel", d / 2, l - cap).line(d * 0.45,
       l - cap).line(d * 0.45, l).line(0, l).close().turned(b);
     return b.label(b.thread(b.label(turned, "Body"),
-      cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "barrel"),
-      machinekit.standard.FastenerThreads.metric(d, 1), cadkit.threads.ThreadedFace.ThreadStart.AxisMinimum,
+      materia.cad.parametric.recording.DocumentBuilder.sweptFace(turned, "barrel"),
+      machinekit.standard.FastenerThreads.metric(d, 1), materia.cad.threads.ThreadedFace.ThreadStart.AxisMinimum,
       l - cap - connector), "Barrel thread");
   }
   override public function massGeometry():Null<Part>

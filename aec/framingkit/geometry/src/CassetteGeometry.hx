@@ -1,8 +1,8 @@
 package framingkit.geometry;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import framingkit.ConnectionPattern;
 import framingkit.ConnectionPattern.Rivet;
 import framingkit.MemberPose;

@@ -1,13 +1,13 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Model;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Scope;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Model;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Scope;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry as G;
 import materia.casting.CastingProfiles as P;

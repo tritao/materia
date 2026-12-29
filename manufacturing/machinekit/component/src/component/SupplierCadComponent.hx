@@ -1,7 +1,7 @@
 package machinekit.component;
 
-import cadkit.Shape;
-import cadkit.modeling.Part;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
 import materia.project.FileAccess;
 import std.text.StringBuilder;
 

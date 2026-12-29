@@ -3,9 +3,9 @@ package tests;
 import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
-import cadkit.scene.CadPlateModel;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
+import materia.cad.scene.CadPlateModel;
 
 class ProjectDocumentTests {
   static function check(value:Bool, message:String):Void {

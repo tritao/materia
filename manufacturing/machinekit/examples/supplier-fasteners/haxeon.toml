@@ -1,13 +1,13 @@
 entry = "SupplierFastenersChecks"
 sourceRoots = ["."]
 dependencies = [
-  "cadkit",
   "machinekit",
   "machinekit-catalog",
   "machinekit-document",
   "machinekit-drive",
   "machinekit-screwdriving",
   "machinekit-structural",
+  "materia-cad",
   "materia-sourcing",
   "projectkit.presentation",
 ]

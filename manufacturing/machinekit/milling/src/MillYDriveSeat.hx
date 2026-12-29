@@ -1,12 +1,12 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Steel Y-drive risers, mm. Z up, Y toward motor. Separate receiving holes
@@ -31,11 +31,11 @@ class MillYDriveSeat extends MachineComponent {
   override public function values():ComponentValues return ComponentValues().setBoolean("floating", floating)
     .setToken("material", materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final depth = floating ? 20.0 : 83.0;
     final up = Vector.Z();
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     function post(r:Float, z0:Float, z1:Float, x:Float, y:Float, label:String):Void {
       tools.push(b.cylinderAlong(Vector(x, y, 0), up, r, z0, z1));

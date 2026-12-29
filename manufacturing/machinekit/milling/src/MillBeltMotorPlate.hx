@@ -30,12 +30,12 @@ class MillBeltMotorPlate extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final tools:Array<cadkit.parametric.Feature> = [];
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     function through(r:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
-      tools.push(b.cylinderAlong(cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), r, y0, y1));
+      tools.push(b.cylinderAlong(materia.cad.modeling.Vector(x, 0, z), materia.cad.modeling.Vector.Y(), r, y0, y1));
       labels.push(label);
     }
     through(8.5, -7, 7, 0, 40, "shaft clearance");

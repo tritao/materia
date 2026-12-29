@@ -1,6 +1,5 @@
 package machinekit.control;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /**
@@ -76,8 +76,8 @@ class BissMaster extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** A rail module with the encoder connectors along its front (`DeviceHousing.panelModule`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height,
       depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {
         vents: true,

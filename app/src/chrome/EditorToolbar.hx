@@ -8,7 +8,7 @@ import app.core.ui.EditorStyles;
 import app.viewport.PresentationControls;
 import app.viewport.PresentationViewportController;
 import app.viewport.SceneControlsCard;
-import cadkit.ui.CadRenderContributor;
+import materia.cad.ui.CadRenderContributor;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

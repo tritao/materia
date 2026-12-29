@@ -7,7 +7,8 @@ class StudyInput {
   public static function read(path:String):JsonObject return parse(std.fs.Files.readText(path).unwrap());
 
   /** The JSON object `text` holds. */
-  public static function parse(text:String):JsonObject return cadkit.parametric.DocumentCodec.parseJsonObject(text);
+  public static function parse(text:String):JsonObject return materia.cad.parametric.DocumentCodec
+    .parseJsonObject(text);
 
   public static function object(source:JsonObject, name:String):JsonObject
     return source.object(name) ?? throw missing(name);

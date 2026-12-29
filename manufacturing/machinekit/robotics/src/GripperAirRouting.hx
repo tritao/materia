@@ -1,11 +1,11 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Vector;
 import machinekit.component.PortKind;
 import machinekit.pneumatic.RoutedHose;
 import machinekit.pneumatic.SolenoidValve;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Vector;
 
 /** Reference 6 mm service loops outside each gripper's -Y face. */
 class GripperAirRouting {

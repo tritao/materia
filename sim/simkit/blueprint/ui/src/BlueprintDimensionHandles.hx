@@ -4,7 +4,7 @@ import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import app.core.ui.SceneSurface;
-import cadkit.scene.CadSceneGeometry;
+import materia.cad.scene.CadSceneGeometry;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import simkit.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D;

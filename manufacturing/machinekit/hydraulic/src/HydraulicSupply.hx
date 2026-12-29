@@ -1,6 +1,5 @@
 package machinekit.hydraulic;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
@@ -8,6 +7,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.fluid.PressureSource;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Assumed pressure-regulated hydraulic service, including its tank return.
@@ -31,14 +31,14 @@ class HydraulicSupply extends MachineComponent implements PressureSource {
   override public function pressureSource():Null<PressureSource> return this;
   override public function hasGeometry():Bool return true;
   /** A power pack: the oil tank, the pump bell on it and the motor above. Envelope detail is the box, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (detail == Envelope) return machinekit.power.DeviceHousing.envelope(b, 100, 100, 200);
     return b.label(b.unionAll([
       b.label(b.boxBetween(-50, 50, -50, 50, 0, 110), "Tank"),
-      b.label(b.cylinderAlong(cadkit.modeling.Vector(30, 30, 0), cadkit.modeling.Vector.Z(), 12, 109.99, 112),
+      b.label(b.cylinderAlong(materia.cad.modeling.Vector(30, 30, 0), materia.cad.modeling.Vector.Z(), 12, 109.99, 112),
         "Filler cap"),
-      b.label(cadkit.parametric.recording.Outline(0, 109.99).line(28, 109.99).line(28, 128).line(46, 128).line(46,
+      b.label(materia.cad.parametric.recording.Outline(0, 109.99).line(28, 109.99).line(28, 128).line(46, 128).line(46,
         192).line(40, 200)
         .line(0, 200).close().turned(b), "Pump bell and motor")
     ]), "Power pack");

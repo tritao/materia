@@ -1,6 +1,5 @@
 package machinekit.structural;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentNumberKey;
 import machinekit.component.ComponentParameter;
@@ -10,6 +9,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Vector;
 import materia.project.JsonText;
 import materia.project.Patterns;
 import std.thread.Once;
@@ -264,16 +264,16 @@ class LinearMountNutCassette extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final cage = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Cage");
     final drilled = InsertHoles.recordDrilled(b, cage, serviceThreads(), width, length, height);
     if (stations.length == 0) return drilled;
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     for (k => s in stations) {
-      final plane = cadkit.modeling.Plane(Vector(s.x, s.y, -0.1), Vector.X(), Vector.Z());
-      tools.push(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6, nut.acrossFlats + 0.5), plane),
+      final plane = materia.cad.modeling.Plane(Vector(s.x, s.y, -0.1), Vector.X(), Vector.Z());
+      tools.push(b.extrude(b.polygon(materia.cad.modeling.Polygon.regular(6, nut.acrossFlats + 0.5), plane),
         height - washer.thickness + 0.1));
       labels.push('Nut pocket ${k + 1}');
       tools.push(b.cylinderZ((washer.outerDiameter + 0.5) / 2, height - washer.thickness, height + 0.1, s.x, s.y));

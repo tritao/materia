@@ -271,7 +271,7 @@ class ToolingProcessExport {
         != ToolingCodec.inputFingerprint(p.document.input)) {
         throw "Process CAD foundation differs from source revision";
       }
-      final resources:Array<cadkit.modeling.Part> = [];
+      final resources:Array<materia.cad.modeling.Part> = [];
       var difference = 0.0;
       {
         defer {

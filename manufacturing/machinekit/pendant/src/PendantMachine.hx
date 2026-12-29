@@ -1,6 +1,5 @@
 package machinekit.pendant;
 
-import cadkit.threads.SurfaceDetail.DisplayBinding;
 import machinekit.assembly.MachineAssembly;
 import machinekit.operator.OperatorAxis;
 import machinekit.operator.OperatorKey;
@@ -10,6 +9,7 @@ import machinekit.operator.PendantDisplaySignals;
 import machinekit.operator.ReferenceOperatorProfiles;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.cad.threads.SurfaceDetail.DisplayBinding;
 
 /**
  * The machine a pendant belongs to: the operator profile its display serves and the joint each of the profile's axes moves when the

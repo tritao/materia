@@ -4,7 +4,7 @@ class StraightPlanningWindow {
     final directory = ZeroErrArmPreview.DIRECTORY;
     final path = directory + "/straight-planning-window.json";
     final text = std.fs.Files.readText(path).unwrap();
-    final config = cadkit.parametric.DocumentCodec.parseJsonObject(text);
+    final config = materia.cad.parametric.DocumentCodec.parseJsonObject(text);
     if (config.int("schema") != 1 || config.string("status") != "simulation_planning_restriction_only"
       || config.bool("hardwareQualified") != false || config.bool("requiresPoseAndContinuousCollisionChecks") != true
       || config.string("layoutSha256")

@@ -53,7 +53,7 @@ face, edge and vertex.
 
 Haxe code reaches the core through Haxeon's FFI, as typed wrappers (`Shape`,
 `Operation`, face and edge collections). An immediate modelling layer
-(`cadkit.modeling`: `Part`, `Sketch`, `Plane`, the `Build*` builders) sits on
+(`materia.cad.modeling`: `Part`, `Sketch`, `Plane`, the `Build*` builders) sits on
 those wrappers for code that just wants shapes, as most MachineKit parts do.
 
 ### Documents: features in a dependency graph
@@ -148,23 +148,23 @@ meshes never enter the file, and a file of another schema version is rejected.
 
 | Piece | Where |
 |---|---|
-| Core C ABI over OCCT | `core/cadkit/core/include/cadkit.h`, `core/cadkit/core/src` |
-| Haxe wrappers | `cadkit.Shape`, `Operation`, `Face`, `Edge`, `ElementNames` |
-| Immediate modelling | `cadkit.modeling`: `Part`, `Sketch`, `Plane`, `BuildPart`, `Selection` (the kernel features evaluate with; frozen for new parts, `tools/check-immediate-geometry.py`) |
-| Document graph | `cadkit.parametric`: `Document`, `Feature`, `Parameter`, `NamedParameter`, `ParameterExpression` |
-| Features | `cadkit.parametric.features`: `ExtrudeFeature`, `PocketFeature`, `HoleFeature`, `FilletFeature`, `BooleanFeature`, `ConstrainedSketchFeature`, `ImportedShapeFeature`, … |
+| Core C ABI over OCCT | `cad/core/include/cadkit.h`, `cad/core/src` |
+| Haxe wrappers | `materia.cad.Shape`, `Operation`, `Face`, `Edge`, `ElementNames` |
+| Immediate modelling | `materia.cad.modeling`: `Part`, `Sketch`, `Plane`, `BuildPart`, `Selection` (the kernel features evaluate with; frozen for new parts, `tools/check-immediate-geometry.py`) |
+| Document graph | `materia.cad.parametric`: `Document`, `Feature`, `Parameter`, `NamedParameter`, `ParameterExpression` |
+| Features | `materia.cad.parametric.features`: `ExtrudeFeature`, `PocketFeature`, `HoleFeature`, `FilletFeature`, `BooleanFeature`, `ConstrainedSketchFeature`, `ImportedShapeFeature`, … |
 | Recompute and undo | `Document.recompute`, `RecomputeError`, `Transaction`, `EvaluationContext` |
 | References | `TopologyReference`, `TopologyResolver`, `ReferenceState`, `SelectionRecipe`, `TopologyRemapReport` |
 | Elements | `Element`, `ElementKind`, `LevelElement`, `ReferencePlaneElement`, `Relationship`, `Placement` |
 | Definitions | `Definition`, `DefinitionSubgraph`, `InstanceElement`, `DefinitionEvaluatorRegistry` |
-| Building in code | `cadkit.parametric.recording.DocumentBuilder` |
-| Sketches | `cadkit.sketch`: `ConstrainedSketch`, `SketchConstraint`, `SketchSolver`, `SketchSession`, `SolvedSketch`, `SketchProfile` |
+| Building in code | `materia.cad.parametric.recording.DocumentBuilder` |
+| Sketches | `materia.cad.sketch`: `ConstrainedSketch`, `SketchConstraint`, `SketchSolver`, `SketchSession`, `SolvedSketch`, `SketchProfile` |
 | Diagnosis | `cadkit.solve.ConstraintDiagnosis` |
 | Feature types | `FeatureTypeRegistry`, `FeatureCodec`: every type, CadKit's own included (`CadKitFeatureTypes`), is one class and one codec |
 | Saving | `DocumentCodec` |
 | Editor | `CadDocumentSession`, `CadSketchEditSession` (`app/src`) |
 
-See the [CadKit README](../../../core/cadkit/README.md) for building the core and
+See the [CadKit README](../../../cad/README.md) for building the core and
 its prebuilt OCCT.
 
 ## What it isn't
@@ -173,7 +173,7 @@ its prebuilt OCCT.
   mates and loop solving belong to the assembly layer. See
   [Assemblies and mates](assemblies-and-mates.md).
 - **Not required.** Most machine parts are built directly with
-  `cadkit.modeling` or the core wrappers, with no document, recompute or
+  `materia.cad.modeling` or the core wrappers, with no document, recompute or
   history. Documents are for parts that must stay editable.
 - **Not in the native core.** The core knows shapes and operations only.
   Features, parameters, sketch solving and names-to-references policy live in
@@ -194,12 +194,12 @@ its prebuilt OCCT.
 
 - **`ARCHITECTURE.md` describes a schema migration that no longer exists.** It
   says format version 2 migrates version 1 input; `DocumentCodec.VERSION` is
-  16 and any other version is rejected (`core/cadkit/haxe/src/cadkit/parametric/DocumentCodec.hx:90`, `:261`).
+  16 and any other version is rejected (`cad/src/parametric/DocumentCodec.hx:90`, `:261`).
 - **`ParameterKind` keeps "backward-compatible names"** for `QuantityKind`, two
   names for one set of values
-  (`core/cadkit/haxe/src/cadkit/parametric/ParameterKind.hx:3`).
+  (`cad/src/parametric/ParameterKind.hx:3`).
 - **Sketch status is a free string.** `SolveDiagnostic.status` uses
   `"fully-constrained"`, `"under-constrained"`, `"redundant"`, `"conflicting"`
-  and `"nonconvergent"` (`core/cadkit/haxe/src/cadkit/sketch/SketchSolver.hx:181`,
+  and `"nonconvergent"` (`cad/src/sketch/SketchSolver.hx:181`,
   `:190`), while assembly solves report their own vocabulary; there is no
   shared status type.

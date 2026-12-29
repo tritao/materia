@@ -1,14 +1,14 @@
 package camkit;
 
 import CadKit;
-import cadkit.Edge;
-import cadkit.Shape;
-import cadkit.modeling.Vector;
-import cadkit.parametric.DocumentHxon;
-import cadkit.parametric.PartHxonExtension;
-import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.SheetHxon;
-import cadkit.sheetmetal.SheetTolerance;
+import materia.cad.Edge;
+import materia.cad.Shape;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.DocumentHxon;
+import materia.cad.parametric.PartHxonExtension;
+import materia.cad.sheetmetal.FlatPattern;
+import materia.cad.sheetmetal.SheetHxon;
+import materia.cad.sheetmetal.SheetTolerance;
 import drawingkit.dxf.Segment;
 import materia.sheet.SheetPartRequirement;
 import materia.sheet.SheetPolygon;

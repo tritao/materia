@@ -20,7 +20,8 @@ class SheetRouterFemYLoads {
     var folder = std.process.Environment.variable("SHEET_ROUTER_FEM_OUTPUT");
     if (folder == null) folder = "build/sheet-router-sr6";
     final loads:Array<JsonObject> =
-      switch cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(folder + "/y-loads.json").unwrap()) {
+      switch materia.cad.parametric.DocumentCodec
+      .parseJsonValue(std.fs.Files.readText(folder + "/y-loads.json").unwrap()) {
         case List(items): [for (item in items) {
             final obj = item.asObject();
             if (obj == null) throw "Expected object entry in y-loads.json";
@@ -80,19 +81,19 @@ class SheetRouterFemYLoads {
         failures.push("rack: manufacturer feed-force rating including preload and mounting derating");
       output.push(JsonValue.Object(JsonObject.of([
         std.json.JsonField("workY", JsonValue.Number(length)),
-        std.json.JsonField("reducer", cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.JsonField("reducer", materia.cad.parametric.DocumentCodec.toJsonValue({
           peakOutputNm: outputPeak,
           ratedOutputNm: outputRated,
           radialN: radial,
           axialN: tooth.axialN
         })),
-        std.json.JsonField("catalogueRack", cadkit.parametric.DocumentCodec.toJsonValue(catalogue)),
+        std.json.JsonField("catalogueRack", materia.cad.parametric.DocumentCodec.toJsonValue(catalogue)),
         std.json.JsonField("source", JsonValue.Object(worst)),
-        std.json.JsonField("input", cadkit.parametric.DocumentCodec.toJsonValue(input)),
-        std.json.JsonField("demand", cadkit.parametric.DocumentCodec.toJsonValue(demand)),
-        std.json.JsonField("tooth", cadkit.parametric.DocumentCodec.toJsonValue(tooth)),
+        std.json.JsonField("input", materia.cad.parametric.DocumentCodec.toJsonValue(input)),
+        std.json.JsonField("demand", materia.cad.parametric.DocumentCodec.toJsonValue(demand)),
+        std.json.JsonField("tooth", materia.cad.parametric.DocumentCodec.toJsonValue(tooth)),
         std.json.JsonField("preloadN", JsonValue.Number(preload.preload())),
-        std.json.JsonField("failures", cadkit.parametric.DocumentCodec.toJsonValue(failures))
+        std.json.JsonField("failures", materia.cad.parametric.DocumentCodec.toJsonValue(failures))
       ])));
       println("SR5 eccentric Y=" + length + " reserved force=" + demand.peakForcePerMotorN
         * input.reserve + " N; contact=" + tooth.contactMPa + " MPa; failures="

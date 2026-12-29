@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.Sheet;
+import materia.cad.sheetmetal.Sheet;
 import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Physical material checks retain approximation uncertainty instead of guessing contact. */

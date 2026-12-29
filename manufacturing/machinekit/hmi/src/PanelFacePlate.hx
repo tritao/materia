@@ -1,11 +1,11 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Footprint;
-import cadkit.modeling.FootprintGeometry;
-import cadkit.modeling.Part;
-import cadkit.modeling.RoundedRectangle;
 import machinekit.component.PanelBoss;
 import machinekit.component.PartRecordings;
+import materia.cad.modeling.Footprint;
+import materia.cad.modeling.FootprintGeometry;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.RoundedRectangle;
 
 /**
  * The panel plate as a solid: a rounded plate with the cutouts of every control and the extra holes of

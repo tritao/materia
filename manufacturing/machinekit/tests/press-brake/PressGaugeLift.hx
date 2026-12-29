@@ -1,4 +1,3 @@
-import cadkit.modeling.Vector;
 import machinekit.component.BomRevision;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentNumberKey;
@@ -9,6 +8,7 @@ import machinekit.component.Procurement.ProcurementCodec;
 import machinekit.component.ProcurementIntent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Vector;
 
 /** Lift beam with forward arms and integral hinge pins; its lower face is z=0. */
 class PressGaugeLift extends MachineComponent {
@@ -38,9 +38,9 @@ class PressGaugeLift extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final parts:Array<cadkit.parametric.Feature> = [
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final parts:Array<materia.cad.parametric.Feature> = [
       b.label(b.boxBetween(-400, 400, -20, 20, 0, 40), "beam"),
       b.label(b.boxBetween(350, 400, 0, 33, 30, 40), "nut-bracket-pad")
     ];

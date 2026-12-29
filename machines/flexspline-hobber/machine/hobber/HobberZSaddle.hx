@@ -100,8 +100,8 @@ class HobberZSaddle extends HobberMadePart {
    * the A axis): the eRob's pocket opens in the back face, the web in front of the housing carries its 16 screws and the output
    * bore. Datums for the four block lands and the eRob's front face place those bolted faces.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final plate = b.label(b.boxBetween(135, 148, -175, 175, -65, 170), "Plate");
     final tools = ErobActuatorPart().recordMountingCutout(b, actuatorPose(skeleton), swivelPocketDepth(skeleton),
       swivelRunningGap(skeleton), 0.4, 0, ErobActuatorPart.PILOT_BORE_CLEARANCE);

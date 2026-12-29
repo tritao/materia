@@ -91,7 +91,7 @@ class DesignProject implements Observable {
     return switch kind {
       case Building: Embed.text("../../templates/empty.building.hxon");
       case Assembly: Embed.text("../../templates/motor.assembly.hxon");
-      case Part: Embed.text("../../../core/cadkit/examples/lug.part.hxon");
+      case Part: Embed.text("../../../cad/examples/lug.part.hxon");
     };
   }
 

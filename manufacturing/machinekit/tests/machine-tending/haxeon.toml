@@ -3,7 +3,6 @@ sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.
 sourceRoots = ["."]
 dependencies = [
   "cadbridge",
-  "cadkit",
   "cnckit",
   "collisionkit-native",
   "machinekit",
@@ -15,6 +14,7 @@ dependencies = [
   "machinekit-structural",
   "machinekit-testing",
   "machinekit-vision",
+  "materia-cad",
   "motionkit-robot",
   "processkit",
   "projectkit",

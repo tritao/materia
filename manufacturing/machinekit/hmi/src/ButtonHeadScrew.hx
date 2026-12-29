@@ -1,15 +1,15 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Polygon;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.standard.FastenerThreads;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Polygon;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
+import materia.cad.threads.ThreadSpec;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 
 /** Dimensions of an ISO 7380 button head socket screw. */
 typedef ButtonHeadScrewSpec = {

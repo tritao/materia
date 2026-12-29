@@ -1,6 +1,6 @@
-import cadkit.Shape;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
+import materia.cad.Shape;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

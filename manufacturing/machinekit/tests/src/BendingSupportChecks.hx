@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.robotics.CobotClass;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import spatialkit.Transform3;
 import spatialkit.Vec2;
 

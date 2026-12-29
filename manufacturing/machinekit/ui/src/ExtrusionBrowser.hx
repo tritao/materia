@@ -2,7 +2,7 @@ package machinekit.ui;
 
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
-import cadkit.Mesh;
+import materia.cad.Mesh;
 import machinekit.extrusion.ExtrusionAccessory;
 import machinekit.extrusion.ExtrusionLibrary;
 import machinekit.extrusion.ExtrusionLibrary.ExtrusionLibraryEntry;

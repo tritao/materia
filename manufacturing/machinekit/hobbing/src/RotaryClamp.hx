@@ -1,7 +1,5 @@
 package machinekit.hobbing;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentEnvelopes;
 import machinekit.component.ComponentParameter;
@@ -13,6 +11,8 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** Static rotary clamp. Reference row is Assumed; dimensions are simplified envelopes. */

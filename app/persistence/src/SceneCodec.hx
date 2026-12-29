@@ -2,7 +2,7 @@ package app.persistence;
 
 import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
 import app.persistence.ProjectSceneRecord.ProjectSceneInstance;
-import cadkit.scene.SketchDraftCodec;
+import materia.cad.scene.SketchDraftCodec;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;

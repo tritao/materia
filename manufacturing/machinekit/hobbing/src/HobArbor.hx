@@ -99,13 +99,13 @@ class HobArbor extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final length = parameterNumber("supportLength");
     final height = parameterNumber("height");
     final start = hobStart();
     final holderEnd = Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH;
-    final sections:Array<cadkit.parametric.Feature> = [
+    final sections:Array<materia.cad.parametric.Feature> = [
       b.label(Bt30SpindleData.recordTaper(b, 0), "Taper"),
       b.label(b.cylinderZ(19, 0, holderEnd), "Holder shank"),
       b.label(b.cylinderZ(Bt30SpindleData.HOLDER_FLANGE / 2, Bt30SpindleData.HOLDER_GAP, holderEnd), "Holder flange"),
@@ -119,7 +119,7 @@ class HobArbor extends MachineComponent {
       sections.push(b.label(b.cylinderZ(10, height - length - 5, height - length), "Support neck"));
       sections.push(b.label(b.cylinderZ(parameterNumber("supportDiameter") / 2, height - length, height), "Support"));
     }
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(6, -Bt30SpindleData.TAPER_LENGTH - 0.1,
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderZ(6, -Bt30SpindleData.TAPER_LENGTH - 0.1,
       -Bt30SpindleData.TAPER_LENGTH + 20)];
     final labels = ["Stud bore"];
     // MAS drive-key slots: 16.1 wide, floor 16.3 from axis. Axial

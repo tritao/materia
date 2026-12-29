@@ -1,17 +1,17 @@
 import TendingElectricRecords;
-import cadkit.Shape;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPair;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 import spatialkit.Transform3;
 
@@ -169,7 +169,7 @@ class TendingElectricCollisionAudit {
     }
     for (entry in armSolids) entry.shape.close();
     std.fs.Files.writeText(directory + "/service-cad-audit.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         scope: "One solved robot pose; actual static service cable/support CAD. No flexible harness or motion clearance certification.",
         profile: chosen.profile,
         station: chosen.station,
@@ -205,7 +205,7 @@ class TendingElectricCollisionAudit {
       "CAD confirms touch or very small interference; no cable clearance" else if (exactDistance < 5)
       "No solid overlap; CAD confirms less than 5 mm clearance" else "Conservative hull flag; actual CAD clears 5 mm";
     std.fs.Files.writeText(directory + "/collision-audit.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         calibration: calibrated,
         sourceReport: reportFile,
         sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(reportText)).toHex(),

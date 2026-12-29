@@ -1,8 +1,3 @@
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
@@ -14,6 +9,11 @@ import machinekit.structural.TSlotTableParts.TableAngle;
 import machinekit.structural.TSlotTableParts.TableSlotNut;
 import machinekit.structural.TSlotTableParts.TableTop;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import materia.project.SceneArtifact;
 
 /** Size-independent construction, hardware fit, machining and preview integration checks. */
@@ -367,7 +367,7 @@ class TendingTableChecks {
     std.fs.Files.write(output + "tslot-table-sizing.mtrg",
       SceneArtifact.encode(AssemblyPreview.scene(sizing, "tslot-table-sizing"))).unwrap();
     std.fs.Files.writeText(output + "tslot-table-manufacturing.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue([for (table in tables) {
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue([for (table in tables) {
         profile: table.profile.designation, width: table.width, depth: table.depth, height: table.height, base: {
           width: table.baseWidth,
           depth: table.baseDepth,

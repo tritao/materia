@@ -1,6 +1,6 @@
 package machinekit.process.screwdriving;
 
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.process.screwdriving.TighteningPrograms.TighteningPolicy;
 import machinekit.screwdriving.Fastening;

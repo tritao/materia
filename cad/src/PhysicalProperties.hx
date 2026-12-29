@@ -1,0 +1,59 @@
+package materia.cad;
+
+import materia.cad.modeling.Vector;
+import std.bytes.Bytes;
+import std.bytes.BytesBuffer;
+
+/** Volume-weighted physical properties for a positive-volume CAD shape. */
+class PhysicalProperties {
+  /** Centroidal inertia for unit density, in length^5 units. */
+  public final inertia:InertiaTensor;
+
+  public function new(public final volume:Float, public final surfaceArea:Float, public final centerOfMass:Vector,
+      inertia:InertiaTensor) {
+    this.inertia = inertia;
+  }
+
+  /** Return mass in the matching units for a density per cubic kernel unit. */
+  public function mass(density:Float):Float {
+    if (!Math.isFinite(density) || density < 0) throw "density must be finite and nonnegative";
+    return volume * density;
+  }
+
+  /** Return centroidal inertia for density per cubic kernel unit. */
+  public function inertiaAtDensity(density:Float):InertiaTensor {
+    if (!Math.isFinite(density) || density < 0) throw "density must be finite and nonnegative";
+    return inertia.scaled(density);
+  }
+
+  /** The exact bits of every number, for a cache on disk. */
+  public function toBytes():Bytes {
+    final out = BytesBuffer();
+    for (value in [
+      volume,
+      surfaceArea,
+      centerOfMass.x,
+      centerOfMass.y,
+      centerOfMass.z,
+      inertia.xx,
+      inertia.xy,
+      inertia.xz,
+      inertia.yy,
+      inertia.yz,
+      inertia.zz
+    ]) {
+      out.addDouble(value);
+    }
+    return out.getBytes();
+  }
+
+  /** From `toBytes`; wrong-sized bytes throw. */
+  public static function fromBytes(bytes:Bytes):PhysicalProperties {
+    if (bytes.length != 11 * 8) throw "Damaged physical properties";
+    final values = [for (i in 0...11) bytes.getDouble(i * 8)];
+    return PhysicalProperties(values[0],
+      values[1],
+      Vector(values[2], values[3], values[4]),
+      InertiaTensor(values[5], values[6], values[7], values[8], values[9], values[10]));
+  }
+}

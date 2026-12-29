@@ -1,10 +1,10 @@
 package machinekit.transmission;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.transmission.TimingBelt.BeltWrap;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 
 typedef BeltConnectorRef = {
   var instanceId:String;

@@ -1,10 +1,10 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.PartRecordings;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import materia.casting.InsertSpec.InsertBody;
 import materia.casting.InsertSpec.InsertBodyCodec;
 

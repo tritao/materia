@@ -1,8 +1,8 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Footprint;
 import machinekit.component.MachineComponent;
 import machinekit.component.PanelMountFacet;
+import materia.cad.modeling.Footprint;
 
 /**
  * A panel-mounted part at a position on a panel. The layout asks the part's PanelMountFacet for everything

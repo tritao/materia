@@ -1,7 +1,7 @@
 import machinekit.testing.CncRouterFixture.EndMill;
 import machinekit.testing.CncRouterFixture.RouterPlate;
 import machinekit.testing.CncRouterFixture.ToeClamp;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.Transmission;
 import machinekit.component.BoltedFace;
@@ -1140,9 +1140,9 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       stock.z + STOCK_HEIGHT);
     final inverse = AssemblyFrames.inverse(origin);
     final result:Array<Fixture> = [];
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     addTo(model, "");
-    final state = cadkit.modeling.AssemblyState(model.definition("mill-fixtures"));
+    final state = materia.cad.modeling.AssemblyState(model.definition("mill-fixtures"));
     for (spec in specs) state.setJoint(spec.id, 0);
     for (entry in components()) {
       if (entry.id == "clampLeft" || entry.id == "clampRight"
@@ -1402,9 +1402,10 @@ class MillDriveBox extends MachineComponent {
   }
   override public function machinable():Bool return footed;
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body:cadkit.parametric.Feature = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height),
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    var body:materia.cad.parametric.Feature = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0,
+      height),
       "Bracket");
     if (drawingNumber == "MILL-X-BRIDGE-FAR") {
       body = b.label(b.unionAll([
@@ -1466,11 +1467,11 @@ class MillMotorPlate extends MachineComponent {
       thickness,
       thickness, {through: true})];
   }
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final plate = b.label(b.block(width, width, thickness), "Stock · Plate");
     if (detail == Envelope) return plate;
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(Vector(0, 0, 0), Vector.Z(), bore / 2 + 1, -1,
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderAlong(Vector(0, 0, 0), Vector.Z(), bore / 2 + 1, -1,
       thickness + 1)];
     final labels = ["through bore"];
     if (flange == null) {
@@ -1491,7 +1492,7 @@ class MillMotorPlate extends MachineComponent {
     final size = tapSize();
     final bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(size);
     var n = 0;
-    final tapped:Array<cadkit.parametric.HoleSpec> = [for (point in flange.holes) {
+    final tapped:Array<materia.cad.parametric.HoleSpec> = [for (point in flange.holes) {
       frame: BoltedFace.frameOf({x: point.x, y: point.y, z: 0},
         {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0}),
       x: 0,
@@ -1541,12 +1542,13 @@ private class MillNutBracket extends MachineComponent {
     8,
     nut.mountScrew)];
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     function box(w:Float, d:Float, h:Float, x:Float, y:Float,
-        z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+        z:Float):materia.cad.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z,
+      z + h);
     final radius = nut.flangeDiameter / 2 + (axis == "y" ? 11 : 1);
-    final parts:Array<cadkit.parametric.Feature> = [b.label(b.cylinderZ(radius, 0, 8), "Flange seat")];
+    final parts:Array<materia.cad.parametric.Feature> = [b.label(b.cylinderZ(radius, 0, 8), "Flange seat")];
     if (axis == "z") parts.push(b.label(box(10, 10, 8, -radius + 6, -radius + 4, 0), "Head seat"));
     if (axis == "x") {
       for (side in [-1, 1]) {
@@ -1554,7 +1556,7 @@ private class MillNutBracket extends MachineComponent {
           side < 0 ? "Table seat front" : "Table seat back"));
       }
     }
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(nut.screwDiameter / 2 + 1, -1, 9)];
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderZ(nut.screwDiameter / 2 + 1, -1, 9)];
     final labels = ["Screw bore"];
     for (k => point in nut.boltPattern()) {
       tools.push(b.cylinderZ(2.75, -1, 9, point.x, point.y));

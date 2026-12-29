@@ -29,8 +29,8 @@ class CobotWristRotor extends MachineComponent {
     ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final radius = CobotWristMount.hubRadius(module);
     final skirt = b.label(b.cutAll(b.cylinderZ(radius, -8, 0),
       [b.cylinderZ(module.pocketDiameter / 2 + 0.5, -8.1, 0.1)],

@@ -1,11 +1,11 @@
 package machinekit.pneumatic;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
 import machinekit.fluid.FluidBodies;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 
 /** Envelope, spool, coil and port dimensions for `PneumaticBodies.valve`. */
 typedef PneumaticValveBodySpec = {

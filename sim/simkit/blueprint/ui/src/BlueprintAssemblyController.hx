@@ -2,10 +2,10 @@ package simkit.blueprint.ui;
 
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.AssetStore;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.scene.CadSceneGeometry;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.AssetStore;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.scene.CadSceneGeometry;
 import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyFrames;
 import materia.extensions.MateriaExtensions;

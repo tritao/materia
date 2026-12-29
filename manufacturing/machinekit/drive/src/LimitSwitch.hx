@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -10,6 +9,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Assumed generic roller micro-switch; catalog dimensions are not vendor claims. */
@@ -90,13 +90,13 @@ class LimitSwitch extends MachineComponent implements SwitchPart {
   override public function hasGeometry():Bool return true;
 
   /** The housing with its two mounting holes through the depth, the lever and the roller on its end. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final w = spec.width;
     final h = spec.height;
     final depth = spec.depth;
     final r = spec.rollerDiameter / 2;
-    var body:cadkit.parametric.Feature = b.label(b.boxBetween(-w / 2, w / 2, -h / 2, h / 2, 0, depth), "Housing");
+    var body:materia.cad.parametric.Feature = b.label(b.boxBetween(-w / 2, w / 2, -h / 2, h / 2, 0, depth), "Housing");
     if (detail != Envelope) {
       body = b.label(b.holes(body, machinekit.component.MountingHoles.clearance([
         {x: -6.0, y: 0.0},

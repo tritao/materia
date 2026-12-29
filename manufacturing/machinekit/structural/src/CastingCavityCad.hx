@@ -1,14 +1,14 @@
 package machinekit.structural;
 
-import cadkit.modeling.Curve;
-import cadkit.modeling.Model;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Scope;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Model;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Scope;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import machinekit.component.PartRecordings;
 import materia.casting.CastingCavities;
 import materia.casting.CastingCavities.FinishedCastingCavity;

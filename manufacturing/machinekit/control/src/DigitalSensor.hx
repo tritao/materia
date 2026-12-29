@@ -1,12 +1,12 @@
 package machinekit.control;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** A field switch, presence head, air pressure switch or safety area scanner with one digital output terminal. */
@@ -41,8 +41,8 @@ class DigitalSensor extends MachineComponent {
     materialSpec());
   override public function hasGeometry():Bool return true;
   /** A chamfered head on its mounting plate, its connector terminals at one end (`DeviceHousing.panelModule`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, BODY_WIDTH, BODY_DEPTH,
       BODY_HEIGHT) : machinekit.power.DeviceHousing.panelModule(b, BODY_WIDTH, BODY_DEPTH, BODY_HEIGHT, {terminals: 3});
   }

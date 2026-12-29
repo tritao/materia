@@ -2,11 +2,11 @@ package app;
 
 import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
-import cadkit.modeling.AssemblyState;
 import cnckit.CncCompiler;
 import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterHeatingFixture;
 import machinekit.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import processkit.foam.WireFoamThermalModel;
 import robotkit.simulation.SimulationSpace;
@@ -143,7 +143,7 @@ class WireCutConfigurationTests {
     final data = machinekit.assembly.AssemblyPreview.scene(cutter, "wire-retained-geometry");
     final definition = data.assemblyDefinition;
     if (definition == null) throw "Wire fixture has no assembly";
-    final foam = cadkit.modeling.Part.box(100, 200, 100);
+    final foam = materia.cad.modeling.Part.box(100, 200, 100);
     data.parts.push(machinekit.assembly.AssemblyPreview.part("foam-geometry", "Foam", foam, "eps", {deflection: 0.01}));
     foam.close();
     definition.definitions.push({id: "foam-geometry", connectors: []});
@@ -152,7 +152,7 @@ class WireCutConfigurationTests {
       definition: "foam-geometry",
       initialPose: materia.assembly.AssemblyFrames.translation(200, 0, FoamCutterFixture.TABLE_TOP)
     });
-    final reference = cadkit.modeling.Part.box(80, 180, 80);
+    final reference = materia.cad.modeling.Part.box(80, 180, 80);
     data.parts.push(machinekit.assembly.AssemblyPreview.part("wire-target", "Target", reference, "eps",
       {deflection: 0.01}));
     reference.close();

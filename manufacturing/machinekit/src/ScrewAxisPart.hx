@@ -1,6 +1,5 @@
 package machinekit.assembly;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentNumberKey;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -12,6 +11,7 @@ import machinekit.component.MountingHoles;
 import machinekit.component.PartNumbers;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Saveable fabrication for a checked ScrewAxisLayout. Legacy example recipes remain separate. */
@@ -60,14 +60,14 @@ class ScrewAxisPart extends MachineComponent {
     return PartNumbers.geometry("TWIN-RAIL-SCREW", kind, key);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):materia.cad.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
-    var body:cadkit.parametric.Feature;
-    final tools:Array<cadkit.parametric.Feature> = [];
+    var body:materia.cad.parametric.Feature;
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
-    final holes:Array<cadkit.parametric.HoleSpec> = [];
+    final holes:Array<materia.cad.parametric.HoleSpec> = [];
     function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
       tools.push(b.cylinderAlong(Vector(x, 0, z), Vector.Y(), radius, y0, y1));
       labels.push(label);

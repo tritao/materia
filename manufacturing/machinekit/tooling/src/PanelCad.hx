@@ -1,7 +1,7 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import drawingkit.dxf.Segment;
+import materia.cad.modeling.Part;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelPlan.PanelOperation;
@@ -19,8 +19,8 @@ class PanelCad {
     z1);
 
   /** What `prism` builds, recorded in `b`. */
-  public static function recordPrism(b:cadkit.parametric.recording.DocumentBuilder, op:PanelOperation, z0:Float,
-      z1:Float):cadkit.parametric.Feature
+  public static function recordPrism(b:materia.cad.parametric.recording.DocumentBuilder, op:PanelOperation, z0:Float,
+      z1:Float):materia.cad.parametric.Feature
     return machinekit.structural.CastingProfileCad.recordPrism(b, PanelContours.operation(op), z0, z1);
 
   public static function contourPrism(contour:Array<CastingSegment>,

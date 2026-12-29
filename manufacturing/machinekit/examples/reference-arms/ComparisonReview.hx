@@ -108,12 +108,12 @@ class ComparisonReview {
       scope: "Sampled source collision hulls plus physical tool envelope; standard articulation exclusions; no fixture or hardware qualification"
     };
     std.fs.Files.writeText(ComparisonProject.ROOT + "/comparison/" + id + "-task.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(output), "  ")).unwrap();
     println(id
       + " common-tool task: " + samples.length + " samples, " + violations.length + " sampled hull violations");
   }
   static function meshExport(scene:SceneArtifactData, stem:String):Void {
-    final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
+    final state = materia.cad.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
     final entries:Array<std.json.JsonObject> = [];
     for (part in scene.parts) {
       std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".vertices", part.vertices).unwrap();
@@ -134,10 +134,10 @@ class ComparisonReview {
   static function validate(scene:SceneArtifactData, mounting:String):Void {
     // Validate the saved binary, rather than only the in-memory construction.
     final decoded = SceneArtifact.decode(SceneArtifact.encode(scene));
-    final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(decoded), decoded.assemblyState);
+    final state = materia.cad.modeling.AssemblyState(SceneDefinitions.of(decoded), decoded.assemblyState);
     for (id in IDS) {
       final source = ComparisonProject.withTool(ComparisonProject.source(id));
-      final original = cadkit.modeling.AssemblyState(SceneDefinitions.of(source));
+      final original = materia.cad.modeling.AssemblyState(SceneDefinitions.of(source));
       final moving = [for (j in SceneDefinitions.of(source).joints) if (j.type != "fixed") j];
       for (sample in [0, 20]) {
         final q = ComparisonProject.taskSamples(id)[sample];
@@ -234,7 +234,7 @@ class ComparisonReview {
         + " geometries, " + SceneDefinitions.of(scene).occurrences.length + " occurrences");
     }
     std.fs.Files.writeText(directory + "/validation.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "passed",
         mountings: ["floor",
           "wall", "ceiling"],

@@ -4,18 +4,18 @@ import CadKit;
 import app.core.ui.PerspectiveCamera;
 import app.scene.GeneratedMeshes;
 import app.scene.SelectionReference.PickedFace;
-import cadkit.ui.HxonPartProject;
-import cadkit.ui.PartContextPopover;
-import cadkit.ui.PartHandles;
-import cadkit.ui.PartThreadDraft;
 import haxeon.ui.editing.EditorDocument;
+import materia.cad.ui.HxonPartProject;
+import materia.cad.ui.PartContextPopover;
+import materia.cad.ui.PartHandles;
+import materia.cad.ui.PartThreadDraft;
 
 /**
  * Headless end-to-end tests for Track D1: Interactive 3D Viewport Direct Modeling Wave 2
  * (Surface-aware `PartContextPopover`, Wave 5-7 feature drafts, `PartHandles` drags, 60fps
  * `HxonPartFastPreview` Manifold templates, undo/redo round-trips, and zero OCCT handle leaks).
  */
-@:access(cadkit.ui.PartHandles) @:access(app.scene.EditorScene)
+@:access(materia.cad.ui.PartHandles) @:access(app.scene.EditorScene)
 class PartDirectModelingWave2Tests {
   static function editorScene(part:HxonPartProject):app.scene.EditorScene
     return part.scene as? app.scene.EditorScene ?? throw Exception("Expected EditorScene");
@@ -34,7 +34,7 @@ class PartDirectModelingWave2Tests {
     }
   }
 
-  static function findFace(shape:cadkit.Shape, predicate:(cadkit.Shape) -> Bool):Int {
+  static function findFace(shape:materia.cad.Shape, predicate:(materia.cad.Shape) -> Bool):Int {
     final count = shape.subshapeCount(CadKit.ShapeKind.Face);
     for (i in 0...count) {
       final f = shape.subshape(CadKit.ShapeKind.Face, i);
@@ -44,7 +44,7 @@ class PartDirectModelingWave2Tests {
     return -1;
   }
 
-  static function findLineEdge(shape:cadkit.Shape, predicate:(cadkit.Shape) -> Bool):Int {
+  static function findLineEdge(shape:materia.cad.Shape, predicate:(materia.cad.Shape) -> Bool):Int {
     final count = shape.subshapeCount(CadKit.ShapeKind.Edge);
     for (i in 0...count) {
       final e = shape.subshape(CadKit.ShapeKind.Edge, i);
@@ -362,10 +362,10 @@ class PartDirectModelingWave2Tests {
     check(PartContextPopover.execute(shaftScene, "coaxial-hole") && shaftPart.featureDraft?.hole != null,
       "Popover Coaxial Hole opens live PartHoleDraft on cylinder end face");
     final coaxHole = shaftPart.featureDraft?.hole ?? throw Exception("Missing coaxial hole draft");
-    near(cadkit.sketch.edit.DimensionInput.parse(coaxHole.field("x")?.text ?? "99",
-      cadkit.parametric.ParameterKind.Length, "mm").canonical, 0.0, "Coaxial hole X locked to 0", 0.01);
-    near(cadkit.sketch.edit.DimensionInput.parse(coaxHole.field("y")?.text ?? "99",
-      cadkit.parametric.ParameterKind.Length, "mm").canonical, 0.0, "Coaxial hole Y locked to 0", 0.01);
+    near(materia.cad.sketch.edit.DimensionInput.parse(coaxHole.field("x")?.text ?? "99",
+      materia.cad.parametric.ParameterKind.Length, "mm").canonical, 0.0, "Coaxial hole X locked to 0", 0.01);
+    near(materia.cad.sketch.edit.DimensionInput.parse(coaxHole.field("y")?.text ?? "99",
+      materia.cad.parametric.ParameterKind.Length, "mm").canonical, 0.0, "Coaxial hole Y locked to 0", 0.01);
     switch shaftPart.applyFeature() {
       case Ok(true):
       case other: throw 'Expected committed coaxial hole, got $other';

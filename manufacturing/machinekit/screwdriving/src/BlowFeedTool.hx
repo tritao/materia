@@ -1,6 +1,5 @@
 package machinekit.screwdriving;
 
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
@@ -8,6 +7,7 @@ import machinekit.robotics.EndEffector;
 import machinekit.robotics.RobotFlange;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 
 /** Custom receiving envelope and local tube route; external dress-pack routing is commissioned separately. */
 class BlowFeedTool extends ArmScrewdrivingTool {
@@ -89,8 +89,8 @@ private class ReceivingNose extends MachineComponent {
     ]));
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final x0 = 29 - outer / 4 - (58 + outer / 2) / 2;
     final body = b.label(b.boxBetween(x0, x0 + 58 + outer / 2, -outer / 2, outer / 2, 0, 12), "Nose");
     return b.label(b.cutAll(body, [b.cylinderZ(inner / 2, -0.1, 12.1)], ["Receipt bore"]), "Bored nose");

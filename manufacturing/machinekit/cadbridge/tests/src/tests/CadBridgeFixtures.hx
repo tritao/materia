@@ -1,9 +1,5 @@
 package tests;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortInterface;
@@ -11,6 +7,10 @@ import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import machinekit.welding.WeldingInterfaces;
 import materia.assembly.AssemblyFrames;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 class BridgeMassPart extends MachineComponent {
   public function new(withInertia:Bool) {

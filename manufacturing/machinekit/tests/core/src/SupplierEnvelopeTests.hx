@@ -1,4 +1,3 @@
-import cadkit.Shape;
 import machinekit.catalog.SupplierLibraries;
 import machinekit.component.ComponentDetail.Envelope;
 import machinekit.component.ComponentDetail.Preview;
@@ -7,6 +6,7 @@ import machinekit.component.SupplierCadComponent;
 import machinekit.milling.ZppComponent;
 import machinekit.motion.ScrewSupportUnit;
 import machinekit.motion.VallderSupportData;
+import materia.cad.Shape;
 import std.text.StringBuilder;
 
 /** Purchased bearings and hardware remain distinct in Preview, with one conservative Envelope. */
@@ -27,7 +27,7 @@ class SupplierEnvelopeTests {
     final syntheticPath = std.fs.Path.of(directory).join("synthetic-assembly.step").toString();
     final body = Shape.box(40, 30, 20);
     final bearing = Shape.box(12, 12, 8);
-    final bearingPlaced = bearing.translate(cadkit.modeling.Vector(55, 5, 4).native());
+    final bearingPlaced = bearing.translate(materia.cad.modeling.Vector(55, 5, 4).native());
     final compound = Shape.compound([body, bearingPlaced]);
     compound.exportStep(syntheticPath);
     for (shape in [body, bearing, bearingPlaced, compound]) shape.close();

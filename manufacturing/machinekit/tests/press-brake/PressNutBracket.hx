@@ -38,8 +38,8 @@ class PressNutBracket extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final bracket = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, 16), "bracket");
     return b.label(b.cutAll(bracket, [
       b.cylinderZ(nut.radialReach() + 0.05, -1, 8),

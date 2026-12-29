@@ -1,6 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import machinekit.assembly.MachineAssembly;
 import machinekit.document.MachineAssemblyDocuments;
 import machinekit.motion.MotorDriver;
@@ -9,6 +6,9 @@ import machinekit.motion.ServoMotor;
 import machinekit.motion.ShaftBrakePart;
 import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
 
 /** Brake recipes and bindings survive saved and nested mechanical assemblies. */
 class MotorBrakeTests {

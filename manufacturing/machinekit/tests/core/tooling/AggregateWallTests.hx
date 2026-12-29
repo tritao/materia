@@ -1,9 +1,9 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Scope;
-import cadkit.modeling.Vector;
 import machinekit.component.PartRecordings;
 import machinekit.tooling.CastingWallReview;
 import machinekit.tooling.CastingWallReview.WallObstacle;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Scope;
+import materia.cad.modeling.Vector;
 import materia.casting.CastingFeature.CastingFeatureKind;
 import materia.casting.CastingPatterns as P;
 import materia.tooling.process.AggregateGate;

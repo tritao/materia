@@ -1,8 +1,8 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentPort;
 import machinekit.hmi.PanelSolid.PanelRecording;
+import materia.cad.modeling.Part;
 
 /**
  * One body of a bought device, as it is made and finished: an id, a label, the material it shows and the recorded steps of its
@@ -22,7 +22,7 @@ class DeviceBodySpec {
 
   /** A new solid of the body; the caller closes it. */
   public function solid():Part {
-    final builder = cadkit.parametric.recording.DocumentBuilder();
+    final builder = materia.cad.parametric.recording.DocumentBuilder();
     try {
       builder.output(record(builder));
       return machinekit.component.PartRecordings.solid(builder.finish());

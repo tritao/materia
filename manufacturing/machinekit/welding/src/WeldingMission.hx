@@ -1,6 +1,6 @@
 package machinekit.welding;
 
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.Diagnostics;
 import machinekit.welding.WeldSeam;
 import machinekit.welding.WeldSeams;

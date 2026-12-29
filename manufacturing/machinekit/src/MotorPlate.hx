@@ -227,8 +227,8 @@ class MotorPlate extends MachineComponent {
   public function boltBoreDiameter():Float return 2 * boltRadius(flange);
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final plate = b.label(b.boxBetween(-size / 2, size / 2, -size / 2, size / 2, 0, thickness), "Plate");
     if (detail == Envelope) return plate;
     var holes = [machinekit.component.MountingHoles.bore("pilot", pilotBoreDiameter(), thickness)]

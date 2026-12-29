@@ -45,7 +45,7 @@ class UnifiedHobberTests {
     final motion = data.machineMotion;
     if (definition == null || motion == null || motion.enclosureGuard == null) throw "Guarded hobber scene required";
     final enclosure = motion.enclosureGuard;
-    final initial = cadkit.modeling.AssemblyState(definition);
+    final initial = materia.cad.modeling.AssemblyState(definition);
     initial.setJoint(enclosure.doorJoint, enclosure.stroke * 1000);
     data.assemblyState = initial.record();
     final loader = ProjectArtifactLoader();

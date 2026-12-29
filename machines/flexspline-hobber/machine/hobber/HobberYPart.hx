@@ -2,8 +2,8 @@ package hobber;
 
 import machinekit.hobbing.Bt30SpindleData;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.component.BoltedFace;
 import machinekit.component.ComponentDetail;
@@ -111,8 +111,8 @@ class HobberYPart extends MachineComponent {
     }
     return out;
   }
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (role == "base") {
       // The rail and drive floor is the broad face of ONE ground blank; the actuator lobe overlaps it, no adapter.
       final at = actuatorPoint(skeleton);
@@ -148,8 +148,8 @@ class HobberYPart extends MachineComponent {
    * The X deck and its chip skirt swept through the Y module's whole relative Z passage and the swivel's +-range (13 positions),
    * in the module frame: what the base must clear. One keep-out body, placed at each swivel angle, fused.
    */
-  function sweptDeckRelief(b:cadkit.parametric.recording.DocumentBuilder,
-      skeleton:HobberSkeleton):cadkit.parametric.Feature {
+  function sweptDeckRelief(b:materia.cad.parametric.recording.DocumentBuilder,
+      skeleton:HobberSkeleton):materia.cad.parametric.Feature {
     final drop = skeleton.zTravelMax - skeleton.zTravelMin + 2 * skeleton.overtravel;
     final gap = ScrewLinearModuleSpec.GAP;
     final skirt = HobberChipCover(skeleton, ComponentValues().setToken("role", "Xskirt")).geometry();
@@ -166,7 +166,7 @@ class HobberYPart extends MachineComponent {
     final keep = b.label(b.unionAll([b.cutAll(deck, [window], ["deck window"]), skirtKeep]),
       "Deck and skirt keep-out");
     final head = skeleton.headInModule();
-    final copies:Array<cadkit.parametric.Feature> = [];
+    final copies:Array<materia.cad.parametric.Feature> = [];
     for (i in 0...13) {
       final angle = -skeleton.swivelRange + 2 * skeleton.swivelRange * i / 12;
       final c = Math.cos(angle);
@@ -175,7 +175,7 @@ class HobberYPart extends MachineComponent {
       final o = F.transformPoint(pose, 0, 0, 0);
       final x = F.transformVector(pose, 1, 0, 0);
       final z = F.transformVector(pose, 0, 0, 1);
-      copies.push(b.placeIn(keep, cadkit.modeling.Plane(Vector(o.x, o.y, o.z), Vector(x.x, x.y, x.z),
+      copies.push(b.placeIn(keep, materia.cad.modeling.Plane(Vector(o.x, o.y, o.z), Vector(x.x, x.y, x.z),
         Vector(z.x, z.y, z.z))));
     }
     return b.label(b.unionAll(copies), "Swept deck");

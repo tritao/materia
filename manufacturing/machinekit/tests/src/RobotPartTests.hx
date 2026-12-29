@@ -8,7 +8,6 @@ import MachineKitTestSupport.near;
 import MachineKitTestSupport.placedAt;
 import MachineKitTestSupport.solid;
 import MachineKitTestSupport.throws;
-import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.InstancePath;
 import machinekit.component.ComponentDetail;
@@ -19,6 +18,7 @@ import machinekit.robotics.EndEffectorPlate;
 import machinekit.robotics.Pedestal;
 import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
 import materia.project.SceneArtifact;
 import std.test.Shards;
 

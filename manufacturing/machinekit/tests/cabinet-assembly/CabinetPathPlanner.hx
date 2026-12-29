@@ -35,7 +35,7 @@ class CabinetPathPlanner {
   var carried:Null<CellCollisionSnapshot>;
   var carriedId:Null<String>;
   var carriedLocal:Null<Transform3>;
-  public final state:cadkit.modeling.AssemblyState;
+  public final state:materia.cad.modeling.AssemblyState;
   public private(set) var timeSeconds = 0.0;
   final scale:Float;
   final source:SceneArtifact.SceneArtifactData;
@@ -63,7 +63,7 @@ class CabinetPathPlanner {
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "Cabinet path planning needs its actual CAD definition";
     scale = scene.metresPerUnit;
-    state = cadkit.modeling.AssemblyState(definition, scene.assemblyState);
+    state = materia.cad.modeling.AssemblyState(definition, scene.assemblyState);
     final tools = scene.robotTools;
     if (tools == null || tools.length == 0) throw "Cabinet planning lost the robot tool";
     final tool = tools[0];

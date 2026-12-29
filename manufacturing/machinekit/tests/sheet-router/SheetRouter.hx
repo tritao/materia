@@ -34,7 +34,7 @@ import machinekit.pneumatic.SolenoidValve;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Vector;
 
 private typedef SheetLiftSpec = {
   var joint:String;
@@ -556,8 +556,8 @@ class SheetRouterTool extends MachineComponent {
       1);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> return b.label(b.cylinderZ(6, -length, 0), "Tool");
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> return b.label(b.cylinderZ(6, -length, 0), "Tool");
 }
 
 /** Offset lifting bracket passes below the moving plate and outside its side boxes. */
@@ -574,10 +574,11 @@ class SheetShoeLiftBracket extends MachineComponent {
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     function box(w:Float, d:Float, h:Float, x:Float, y:Float,
-        z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+        z:Float):materia.cad.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z,
+      z + h);
     return b.label(b.unionAll([
       b.label(box(110, 20, 6, -120, 0, -20), "Arm"),
       b.label(box(20, 20, 60, -150, 0, -20), "Upright"),
@@ -608,16 +609,17 @@ class SheetSpindleSaddle extends MachineComponent {
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     function box(w:Float, d:Float, h:Float, x:Float, y:Float,
-        z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
-    final parts:Array<cadkit.parametric.Feature> = [b.label(box(160, 16, 160, 0, reach - 8, 90), "Back plate")];
+        z:Float):materia.cad.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z,
+      z + h);
+    final parts:Array<materia.cad.parametric.Feature> = [b.label(box(160, 16, 160, 0, reach - 8, 90), "Back plate")];
     for (k => z in [100.0, 220.0]) {
       parts.push(b.label(b.cylinderZ(diameter / 2 + 20, z, z + 20), 'Clamp ring ${k + 1}'));
       parts.push(b.label(box(120, reach, 20, 0, reach / 2, z), 'Web ${k + 1}'));
     }
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(diameter / 2 + 0.2, 89, 251)];
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderZ(diameter / 2 + 0.2, 89, 251)];
     final labels = ["Spindle bore"];
     for (k => z in [100.0, 220.0]) {
       tools.push(box(2, diameter + 40, 22, 0, -(diameter + 40) / 2, z - 1));
@@ -661,9 +663,9 @@ class SheetVacuumHeader extends MachineComponent {
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(Vector(-235, 0, 50), Vector.X(), 30, 0, 486)];
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderAlong(Vector(-235, 0, 50), Vector.X(), 30, 0, 486)];
     final labels = ["Manifold bore"];
     for (k => x in outletXs) {
       tools.push(b.cylinderZ(25, 50, 101, x, 0));
@@ -688,8 +690,8 @@ class SheetFootCap extends MachineComponent {
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.cutAll(b.label(b.boxBetween(-50, 50, -50, 50, 0, 12), "Cap"), [b.cylinderZ(10, -1, 13)],
       ["Thread bore"]), "Bored cap");
 }
@@ -731,10 +733,11 @@ class SheetChainSupport extends MachineComponent {
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     function box(w:Float, d:Float, h:Float, x:Float, y:Float,
-        z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
+        z:Float):materia.cad.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z,
+      z + h);
     final body = b.label(b.unionAll([for (k => member in boxes) b.label(box(member.w, member.d, member.h, member.x,
       member.y, member.z), 'Member ${k + 1}')]), "Support");
     if (cuts.length == 0) return body;

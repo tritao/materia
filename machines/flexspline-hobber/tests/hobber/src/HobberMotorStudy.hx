@@ -60,7 +60,7 @@ class HobberMotorStudy {
     final face = F.compose(back, requirePose(poses, "swivel/output"));
     final lines =
       ["P3: one installed top layout; beside layouts below are geometric studies. Adapter and joint stiffness assumptions are explicit."];
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     // Independent study snapshot extends linear limits by the design overtravel.
     // The installed machine definition and its operational limits stay intact.
@@ -119,7 +119,7 @@ class HobberMotorStudy {
         };
       }
     }
-    final state = cadkit.modeling.AssemblyState(studyDefinition);
+    final state = materia.cad.modeling.AssemblyState(studyDefinition);
     final cache = PosedParts();
     final zc = HobberSkeleton.reference().nativeHobCentreZ;
     final adapter = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-58, -48, 150, 239, zc - 36,

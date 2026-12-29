@@ -1,7 +1,7 @@
 package simkit.runtime;
 
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.GeometricConnectors;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.GeometricConnectors;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

@@ -1,10 +1,10 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import machinekit.structural.FoundationJointContacts;
 import machinekit.structural.PlanarContactCad;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 import materia.casting.FoundationJoint;
 import materia.casting.FoundationJointAnalysis as J;
 import materia.casting.FoundationJointSources;
@@ -36,7 +36,7 @@ class FoundationJointCad {
     for (row in source.screws) {
       var screw:machinekit.component.MachineComponent;
       var bearing:AssemblyFrame;
-      var thread:cadkit.threads.ThreadSpec;
+      var thread:materia.cad.threads.ThreadSpec;
       var threadedLength:Float;
       switch row.kind {
         case Iso4762Steel88:

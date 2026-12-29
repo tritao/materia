@@ -1,8 +1,4 @@
 package machinekit.motion;
-import cadkit.modeling.Axis;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
@@ -13,6 +9,10 @@ import machinekit.component.MachineComponent;
 import machinekit.component.MountingHoles;
 import machinekit.motion.SfuFamilyData.DsgHousingReference;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Axis;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.HoleSpec.HoleKind;
 import std.thread.Once;
 
 /** DSG housing: base Y=0, shaft +Z at Y=h, nut flange seats on Z=0.
@@ -55,17 +55,17 @@ class DsgNutHousing extends MachineComponent {
   }];
   override public function hasGeometry():Bool return true;
   /** The chamfered block bored for the nut, tapped from its base for the mounting bolts and from its face for the nut flange. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final s = spec;
     final w = s.width / 2;
     final h = s.height;
     final e = s.chamfer;
-    final body = b.label(cadkit.parametric.recording.Outline(-w, 0).line(w, 0).line(w, h - e).line(w - e,
+    final body = b.label(materia.cad.parametric.recording.Outline(-w, 0).line(w, 0).line(w, h - e).line(w - e,
       h).line(-w + e, h).line(-w, h - e).close()
       .extruded(b, Plane(Vector(0, 0, 0), Vector.X(), Vector.Z()), s.length), "Block");
     // The nut face is z = 0, drilled along +Z.
-    var holes:Array<cadkit.parametric.HoleSpec> = [{
+    var holes:Array<materia.cad.parametric.HoleSpec> = [{
       frame: F.identity(),
       x: 0.0,
       y: s.shaftHeight,

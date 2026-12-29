@@ -1,4 +1,3 @@
-import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.MachineAssembly;
 import machinekit.fluid.CylinderPhaseSpeeds;
 import machinekit.hydraulic.HydraulicCylinder;
@@ -9,6 +8,7 @@ import materia.assembly.AssemblyDefinition.AssemblyCylinderControl;
 import materia.assembly.AssemblyDefinition.AssemblyCylinderDrive;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
 
 /** Hydraulic service, guide alignment and actual hose routing rebuild the saved drive. */
 class HydraulicPartTests {

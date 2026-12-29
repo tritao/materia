@@ -1,7 +1,7 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.tooling.SweptRemoval.RemovalMember;

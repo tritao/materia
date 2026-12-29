@@ -15,10 +15,10 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.component.ComponentRegistry;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
@@ -491,7 +491,7 @@ class MillCapacityStudy {
     };
     std.fs.Files.writeText(dir + "/dimensions.svg", drawing(l)).unwrap();
     std.fs.Files.writeText(dir + "/checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     std.fs.Files.writeText(dir + "/mill-capacity.assembly.json", a.encode()).unwrap();
     std.fs.Files.write(dir + "/mill-capacity.mtrg", previewBytes).unwrap();
     println('Mill capacity: $assertions assertions; $audited continuous envelope pairs passed');

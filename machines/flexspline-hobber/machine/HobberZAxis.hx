@@ -94,7 +94,7 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
       for (cover in zBellows) {
         final ids = cover.members();
         for (q in [layout.zBellowsLowerLimit(), 0.0, layout.zBellowsUpperLimit()]) {
-          final shapes:Array<cadkit.modeling.Part>= [];
+          final shapes:Array<materia.cad.modeling.Part>= [];
           for (i in 0...ids.length) {
             final id = ids[i], entry = entries.filter(m -> m.id == id)[0], pose = poses.get(id);
             if (pose == null) throw "Missing Z bellows pose: " + id;

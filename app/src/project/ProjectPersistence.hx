@@ -50,7 +50,7 @@ typedef GeneratedSceneOptions = {
   ?tools:Array<SceneArtifactRobotTool>,
   ?sensors:Array<SceneArtifactRobotSensor>,
   ?machine:materia.project.SceneArtifact.SceneArtifactMachineMotion,
-  ?model:cadkit.modeling.CompiledAssembly,
+  ?model:materia.cad.modeling.CompiledAssembly,
   ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
   ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
   ?sheetStocks:Array<materia.project.SceneArtifactSheet>,

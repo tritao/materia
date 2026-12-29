@@ -1,9 +1,9 @@
 package machinekit.screwdriving;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.threads.ThreadSpec;
 import machinekit.standard.FastenerTightening.TighteningTableRow;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.threads.ThreadSpec;
 
 /** Joint-qualified limits, in radians from snug; CAD dimensions cannot supply them. */
 typedef TighteningAngleWindow = {

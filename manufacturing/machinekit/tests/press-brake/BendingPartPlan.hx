@@ -1,7 +1,3 @@
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.process.AirBending;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import machinekit.fluid.CylinderPhaseSpeeds;
 import machinekit.pressbrake.DieProfile;
 import machinekit.pressbrake.ToolLayout;
@@ -17,6 +13,10 @@ import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.GeometricGripCheck;
 import machinekit.pressbrake.planning.GripperBox;
 import machinekit.pressbrake.planning.PressGeometry;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.process.AirBending;
+import materia.cad.sheetmetal.process.ProcessBendRule;
 
 /** The reference stock and compatible press used together by the cell reach study. */
 class BendingPartPlan {

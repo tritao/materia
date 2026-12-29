@@ -1,8 +1,8 @@
 package machinekit.component;
 
-import cadkit.modeling.Part;
-import cadkit.parametric.HoleSpec;
-import cadkit.parametric.HoleSpec.HoleKind;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.HoleSpec;
+import materia.cad.parametric.HoleSpec.HoleKind;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -67,7 +67,7 @@ class MountingHoles {
    * `normal` (a unit axis): drilled along -`normal` at the catalogue tap drill.
    */
   public static function tappedAt(name:String, thread:String, depth:Float, x:Float, y:Float, z:Float,
-      normal:cadkit.modeling.Vector):HoleSpec {
+      normal:materia.cad.modeling.Vector):HoleSpec {
     final along = [-normal.x, -normal.y, -normal.z];
     final up = Math.abs(normal.z) < 0.9 ? [0.0, 0, 1] : [1.0, 0, 0];
     final side = [
@@ -109,7 +109,7 @@ class MountingHoles {
   public static function tappedKind(thread:String, ?length:Float, ?engagement:Float):HoleKind {
     final screw = machinekit.catalog.MetricThreadCatalog.catalog().get(thread);
     if (screw == null) throw 'No catalogue thread "$thread" for tapped holes';
-    final spec = cadkit.threads.ThreadSpec(thread, screw.diameter, screw.pitch, {internal: true});
+    final spec = materia.cad.threads.ThreadSpec(thread, screw.diameter, screw.pitch, {internal: true});
     return Tapped({spec: spec.data(), length: length, engagement: engagement});
   }
 
@@ -138,7 +138,7 @@ class MountingHoles {
 
   /** The holes' cutting tools fused into one solid in the face frame (each from 1 mm outside the face); the caller closes it. */
   public static function tool(holes:Array<HoleSpec>):Part {
-    final tools = cadkit.parametric.features.HolesFeature.tools(holes);
+    final tools = materia.cad.parametric.features.HolesFeature.tools(holes);
     if (tools.length == 1) return tools[0];
     defer {
       for (part in tools) part.close();

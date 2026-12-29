@@ -1,8 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -10,6 +7,9 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 
@@ -65,7 +65,7 @@ class MillPowerDrawbarPart extends MachineComponent {
 
   /** A cone about Z from radius `r0` at z0 to `r1` at z1: its `small-end`, `taper` and `large-end`. */
   static function cone(b:DocumentBuilder, r0:Float, z0:Float, r1:Float, z1:Float, name:String):Feature
-    return b.label(cadkit.parametric.recording.Outline(0, z0).to("large-end", r0, z0).to("taper", r1,
+    return b.label(materia.cad.parametric.recording.Outline(0, z0).to("large-end", r0, z0).to("taper", r1,
       z1).to("small-end", 0, z1).close("axis").turned(b), name);
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {

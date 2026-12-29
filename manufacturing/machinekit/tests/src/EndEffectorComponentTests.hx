@@ -1,7 +1,7 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.Vector;
-import cadkit.parametric.GeometricConnectors;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.GeometricConnectors;
 import eoat.SchmalzEndEffectorExample;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
@@ -133,7 +133,7 @@ class EndEffectorComponentTests {
     }
     final toolJawAxis = AssemblyFrames.transformVector(gripperHousing.connector("tcp").frame, 1, 0, 0);
     final toolFingerAxis = AssemblyFrames.transformVector(gripperHousing.connector("tcp").frame, 0, 0, 1);
-    final gripperState = cadkit.modeling.AssemblyState(gripper.definition());
+    final gripperState = materia.cad.modeling.AssemblyState(gripper.definition());
     final fingerPose = gripperState.worldPose("fingerLeft");
     final fingerTip = AssemblyFrames.transformPoint(fingerPose, 0, 0, gripper.spec.fingerLength);
     final tcpFrame = gripperState.worldConnector("body", "tcp");
@@ -471,7 +471,7 @@ class EndEffectorComponentTests {
     suppliedGripper.addMate("air-source-mount", "fixed", "tool/plate", "robot", "airSupply", "mount");
     suppliedGripper.connectPorts("tool-air", "airSupply", "air", "tool", "compressedAir");
     if (suppliedGripper.validate().length != 0) throw "Pneumatic gripper and routed hoses do not validate";
-    final gripperModel = cadkit.modeling.AssemblyModel("mm");
+    final gripperModel = materia.cad.modeling.AssemblyModel("mm");
     suppliedGripper.addTo(gripperModel, "");
     final gripperDefinition = gripperModel.definition("physical-gripper");
     final compiledActuators = gripperDefinition.actuators ?? [];

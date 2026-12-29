@@ -1,8 +1,8 @@
 package fixtures;
 
-import cadkit.modeling.Part;
 import camkit.CamContour;
 import camkit.CamJob;
+import materia.cad.modeling.Part;
 import oracle.ExactOracle;
 import spatialkit.Vec3;
 import stockkit.CutMove;
@@ -232,7 +232,7 @@ class CoreFixtures {
     final moves = CutMoves.fromProgram(program);
     final blank = Part.box(STOCK_X, STOCK_Y, STOCK_Z, Min, Min, Max);
     final pocketTool = Part.box(0.02, 0.01, 0.003, Min, Min, Min);
-    final pocket = pocketTool.translated(cadkit.modeling.Vector(0.01, 0.005, -0.002));
+    final pocket = pocketTool.translated(materia.cad.modeling.Vector(0.01, 0.005, -0.002));
     final part = blank.subtract(pocket);
     final mesh = part.shape.tessellate(1e-6, 0.1);
     for (p in [blank, pocketTool, pocket, part]) p.close();

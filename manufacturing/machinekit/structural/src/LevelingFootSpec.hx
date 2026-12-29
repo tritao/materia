@@ -1,7 +1,7 @@
 package machinekit.structural;
 
-import cadkit.threads.ThreadSpec;
 import machinekit.standard.FastenerThreads;
+import materia.cad.threads.ThreadSpec;
 import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;

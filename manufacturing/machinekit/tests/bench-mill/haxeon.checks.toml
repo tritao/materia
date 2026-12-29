@@ -1,7 +1,6 @@
 entry = "BenchMillChecksRunner"
 sourceRoots = ["."]
 dependencies = [
-  "cadkit",
   "camkit",
   "casting-shop",
   "cnckit",
@@ -18,6 +17,7 @@ dependencies = [
   "machinekit-testing",
   "machinekit-tooling",
   "manufacturingkit",
+  "materia-cad",
   "materialkit",
   "projectkit",
   "robotkit-autonomy",

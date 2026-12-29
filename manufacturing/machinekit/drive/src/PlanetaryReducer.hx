@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
 import machinekit.component.AssumedCatalogComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -10,6 +9,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.motion.RoundHousing.HousingStep;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Assumed catalogue-class planetary reducer. Dimensions mm; SI ratings unless stated.
@@ -71,8 +71,8 @@ class PlanetaryReducer extends AssumedCatalogComponent {
    * The envelope is the bored housing cylinder. The preview has an input adapter at z = 0, the planetary housing
    * and a bolted output flange at the far end, around the bore.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final d = n("diameter");
     final l = n("length");
     final adapter = l * 0.25;

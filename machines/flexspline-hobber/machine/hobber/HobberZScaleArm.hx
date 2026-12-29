@@ -46,8 +46,8 @@ class HobberZScaleArm extends HobberMadePart {
   }
   override public function componentType():Null<ComponentType> return armType();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     // From the Z saddle's back face (x 148) into the column channel; the housing stands beside the head with its free face in
     // the head's carrier plane, so the arm bridges over it a running gap above that plane and steps down to it only at the head.
     final z = HobberScales.z(skeleton);

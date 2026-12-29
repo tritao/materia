@@ -1,5 +1,3 @@
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
@@ -11,6 +9,8 @@ import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorPlate;
 import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Reference spreader and four long legs leave the populated plate's centre
  * clear. Geometry and pneumatic topology are real CAD; seal force, payload and

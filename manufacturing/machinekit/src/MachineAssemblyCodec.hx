@@ -1,7 +1,7 @@
 package machinekit.assembly;
 
 import std.wire.WireFailure;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Vector;
 import machinekit.component.Same;
 import std.wire.JsonWire;
 import machinekit.component.ComponentRegistry;

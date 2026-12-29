@@ -12,10 +12,10 @@ import bimkit.core.Wall;
 import bimkit.geometry.LiveModel;
 import bimkit.geometry.Materialize;
 import bimkit.geometry.OpeningDefinition;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.Definition;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.TypedProperty;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.Definition;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.TypedProperty;
 import std.expression.Value;
 import std.test.Expect;
 

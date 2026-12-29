@@ -1,5 +1,5 @@
 import ReferenceHousing.HousingFeature;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Vector;
 
 /** A guide in the part frame: its points lie in a plane across the feature's approach, dropped along it. */
 typedef BlendGuide = {points:Array<Vector>, closed:Bool};

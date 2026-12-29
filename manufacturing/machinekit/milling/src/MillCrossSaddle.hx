@@ -1,8 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.BoltedFace;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -11,6 +8,9 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** Cross slide with a bottom Z datum and optional through-Y nut tunnel. */
@@ -284,7 +284,7 @@ class MillCrossSaddle extends MachineComponent {
           Vector(sx * ribX, sy * 40, 0),
           Vector(sx * (ribX - 12), sy * 40, 0)
         ];
-        parts.push(b.label(b.extrude(b.polygon(profile, cadkit.modeling.Plane(Vector(0, 0, BLOCK_SEAT),
+        parts.push(b.label(b.extrude(b.polygon(profile, materia.cad.modeling.Plane(Vector(0, 0, BLOCK_SEAT),
           Vector.X(), Vector.Z())), h - 14 - BLOCK_SEAT), 'Load rib ${sided(sx)} ${ended(sy)}'));
       }
     }

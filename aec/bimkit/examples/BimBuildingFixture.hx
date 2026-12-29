@@ -9,8 +9,8 @@ import bimkit.core.Space;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.geometry.LiveModel;
-import cadkit.parametric.Element;
-import cadkit.parametric.InstanceElement;
+import materia.cad.parametric.Element;
+import materia.cad.parametric.InstanceElement;
 
 /** Small two-storey building fixture built on `bimkit.core.Building` + `LiveModel`. */
 class BimBuildingFixture implements std.Disposable {

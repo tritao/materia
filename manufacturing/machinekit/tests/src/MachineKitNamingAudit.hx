@@ -1,12 +1,12 @@
 import CadKit;
-import cadkit.ElementNames;
-import cadkit.Shape;
-import cadkit.parametric.GeometricConnectors;
 import machinekit.component.ComponentRegistry;
 import machinekit.component.MachineComponent;
 import machinekit.testing.PickingStationPartsFixture.PickingStationRecipesFixture;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.ElementNames;
+import materia.cad.Shape;
+import materia.cad.parametric.GeometricConnectors;
 import std.collections.ReadonlyArray;
 
 /** A point and unit axis, in the component's frame, that the component declares something on. */
@@ -25,7 +25,7 @@ private typedef NamingFindings = {
 /**
   Every contract face of a MachineKit component's default geometry has a strong, unique name: a face with a weak or
   repeated name can only be found again by its shape, so a reference to it does not survive edits
-  (core/cadkit/plans/TOPOLOGICAL_NAMING.md, N1). A contract face is one the component declares something on:
+  (cad/plans/TOPOLOGICAL_NAMING.md, N1). A contract face is one the component declares something on:
 
   - a planar face holding the origin of a connector, mounting face, bolted face or pinned face, square to its axis
     (a connector's +Y, a face frame's +Z);

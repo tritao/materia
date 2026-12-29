@@ -1,10 +1,10 @@
 package machinekit.pressbrake;
 
-import cadkit.modeling.Curve;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import std.collections.ReadonlyArray;
 
 /** One tooling section extruded along the bed's X axis, with the same section for collision pieces. */

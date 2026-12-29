@@ -1,8 +1,8 @@
 package simkit.blueprint;
 
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import componentkit.MassBudget.BodyMassProps;
 import componentkit.MassBudget.InertiaTensor6;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import spatialkit.Vec3;
 

@@ -1,8 +1,5 @@
 package machinekit.motion;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -12,6 +9,9 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import materia.assembly.AssemblyFrames;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /**
@@ -144,7 +144,7 @@ class LinearRail extends MachineComponent {
       spec.railHeight - bore.depth, {size: mounting.size, recess: {diameter: bore.counterbore, depth: bore.depth}})];
   }
 
-  public function mountingThread():cadkit.threads.ThreadSpec {
+  public function mountingThread():materia.cad.threads.ThreadSpec {
     final mounting = spec.railMountScrew;
     if (mounting == null || mounting.size == null || !Math.isFinite(mounting.length)
       || mounting.length <= 0) {
@@ -157,8 +157,8 @@ class LinearRail extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The envelope is the plain section; each drawing is drilled with the counterbored mounting holes. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (detail == Envelope) {
       return ProfileRailShapes.envelope(b, {
         width: spec.railWidth,
@@ -180,13 +180,13 @@ class LinearRail extends MachineComponent {
    * differ by up to 0.00000024 mm (HGR45R): each edge starts where the one before ends, so segments weld within that
    * tolerance, never across a gap.
    */
-  public static function measuredRail(b:cadkit.parametric.recording.DocumentBuilder, rail:String,
-      length:Float):cadkit.parametric.Feature {
+  public static function measuredRail(b:materia.cad.parametric.recording.DocumentBuilder, rail:String,
+      length:Float):materia.cad.parametric.Feature {
     if (!Math.isFinite(length) || !(length > 0)) throw 'Rail $rail needs a finite positive length';
     final section = HgReferenceData.section(rail);
     final first = Vector(section[0][0], section[0][1]);
     var current = first;
-    final edges:Array<cadkit.parametric.features.ProfileFeature.ProfileEdge> = [];
+    final edges:Array<materia.cad.parametric.features.ProfileFeature.ProfileEdge> = [];
     for (i in 0...section.length) {
       final s = section[i];
       final end = i == section.length - 1 ? first : Vector(s[2], s[3]);
@@ -203,7 +203,7 @@ class LinearRail extends MachineComponent {
 
   /** The arc from `start` through `middle` to `end`, about the centre of the circle through all three. */
   static function arcThrough(start:Vector, middle:Vector,
-      end:Vector):cadkit.parametric.features.ProfileFeature.ProfileEdge {
+      end:Vector):materia.cad.parametric.features.ProfileFeature.ProfileEdge {
     final ax = start.x;
     final ay = start.y;
     final bx = middle.x;

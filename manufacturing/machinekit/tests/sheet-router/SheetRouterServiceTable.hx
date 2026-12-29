@@ -1,7 +1,7 @@
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentValues;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 
 /** Same plenum envelope; bottom service ports offset from the supporting crossmembers. */
 class SheetRouterServiceTable extends machinekit.routing.VacuumTable {

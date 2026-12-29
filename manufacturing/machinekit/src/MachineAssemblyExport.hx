@@ -1,7 +1,5 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.Vector;
 import machinekit.assembly.JointFasteners.FastenerDerivation;
 import machinekit.assembly.JointFasteners.FastenerOptions;
 import machinekit.assembly.MachineAssembly.AssemblyBomMass;
@@ -11,6 +9,8 @@ import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.Vector;
 
 /** Flattening, fastener derivation, BOM tree export, and `AssemblyModel` population for `MachineAssembly`. */
 class MachineAssemblyExport {

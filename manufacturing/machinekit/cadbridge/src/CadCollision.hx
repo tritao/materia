@@ -1,8 +1,8 @@
 package cadbridge;
 
 import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
-import cadkit.Mesh;
-import cadkit.Shape;
+import materia.cad.Mesh;
+import materia.cad.Shape;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.ConvexDecomposer;

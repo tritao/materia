@@ -1,7 +1,7 @@
 package simkit.blueprint.ui;
 
-import cadkit.parametric.DocumentHxon;
-import cadkit.parametric.PartComponent;
+import materia.cad.parametric.DocumentHxon;
+import materia.cad.parametric.PartComponent;
 import projectkit.authoring.ProjectReader;
 import simkit.blueprint.ui.FamilyPublishPanel.FamilyPublishDraft;
 import std.Observable;

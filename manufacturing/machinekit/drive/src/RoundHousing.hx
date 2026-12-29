@@ -1,11 +1,11 @@
 package machinekit.motion;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.HolePattern;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
 import machinekit.component.MountingHoles;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.HolePattern;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 
 /** One coaxial step of a round housing: a cylinder of `diameter` from z0 to z1. */
 struct HousingStep {

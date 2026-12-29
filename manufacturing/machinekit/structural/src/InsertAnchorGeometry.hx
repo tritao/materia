@@ -1,9 +1,9 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 import materia.casting.InsertAnchorage;
 import materia.casting.InsertSpec;
 
@@ -58,7 +58,7 @@ class InsertAnchorGeometry {
   /** Source authoring: add only the declared back-hole pattern. Existing bought-part
    * hole routes remain unchanged, including transfer drilling after casting. */
   public static function backPattern(source:CastInsert,
-      thread:cadkit.threads.ThreadSpec,
+      thread:materia.cad.threads.ThreadSpec,
       rules:InsertAnchorRules,
       points:Array<InsertBackAnchorChoice>):CastInsert
     return InsertAnchorHardware.backPattern(source, thread, rules, points);

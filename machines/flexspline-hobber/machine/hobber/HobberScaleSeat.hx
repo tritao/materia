@@ -1,7 +1,7 @@
 package hobber;
 
-import cadkit.modeling.Vector;
-import cadkit.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.modeling.Plane;
 import machinekit.component.BoltedFace;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
@@ -86,18 +86,18 @@ class HobberScaleSeat extends HobberMadePart {
   override public function componentType():Null<ComponentType> return seatType();
 
   /** The housing holes in this bar's frame. */
-  function housingHoles():Array<cadkit.parametric.HoleSpec> {
+  function housingHoles():Array<materia.cad.parametric.HoleSpec> {
     final toOwn = F.inverse(frameFor(scaleAxis()));
     return [for (hole in HobberScales.seatHoles(scaleAxis(), HobberScales.SEAT_BAR)) RouteHoles.spec(hole, toOwn)];
   }
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final frame = frameFor(scaleAxis());
     final bounds = barBounds(scaleAxis(), frame);
     final lo = bounds.lo;
     final hi = bounds.hi;
-    var bar:Null<cadkit.parametric.Feature> = null;
+    var bar:Null<materia.cad.parametric.Feature> = null;
     b.group("Stock", () -> {
       final length = b.length("bar.length", hi[0] - lo[0]).derivedBy("scale housing length plus its end lands");
       final width = b.length("bar.width", hi[1] - lo[1]).fixedBy("ground flat bar width");

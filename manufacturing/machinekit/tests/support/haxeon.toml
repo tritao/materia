@@ -2,7 +2,6 @@ sourceRoots = ["."]
 rootPackage = "machinekit.testing"
 dependencies = [
   "cadbridge",
-  "cadkit",
   "camkit",
   "cnckit",
   "collisionkit-native",
@@ -28,6 +27,7 @@ dependencies = [
   "machinekit-structural",
   "machinekit-transmission",
   "machinekit-welding",
+  "materia-cad",
   "motionkit",
   "motionkit-robot",
   "processkit",

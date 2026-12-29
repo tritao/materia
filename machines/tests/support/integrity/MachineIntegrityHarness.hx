@@ -1,11 +1,11 @@
 package machines.testing.integrity;
 
 import CadKit;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.BlueprintIntegrity;
-import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
-import cadkit.parametric.PartComponent;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.BlueprintIntegrity;
+import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
+import materia.cad.parametric.PartComponent;
 import componentkit.ComponentRegistry;
 import machinekit.blueprints.MachineKitBlueprints;
 import projectkit.authoring.ComponentAssembly;

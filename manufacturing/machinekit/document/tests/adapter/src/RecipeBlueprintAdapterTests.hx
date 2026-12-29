@@ -1,6 +1,6 @@
 package machinekit.document;
 
-import cadkit.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintCompiler;
 import componentkit.Blueprint;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;

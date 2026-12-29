@@ -202,7 +202,7 @@ def main():
     ld_paths = [args.native.resolve()]
     for candidate in [
         os.environ.get('CADKIT_NATIVE_DIR'),
-        root / 'app/build/host/native/cadkit',
+        root / 'app/build/host/native/materia-cad',
         (Path(os.environ['CADKIT_OCCT_DIR']) / 'lib') if os.environ.get('CADKIT_OCCT_DIR') else None,
         root / 'haxeon/out',
     ]:

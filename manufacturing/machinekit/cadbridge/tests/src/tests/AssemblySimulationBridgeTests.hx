@@ -2,11 +2,11 @@ package tests;
 
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.MachineAssembly;
 import machinekit.testing.MobileBasePreviewFixture;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
 import materia.project.SceneArtifact;
 import robotkit.manipulation.Manipulator;
 import robotkit.mobile.Twist2;
@@ -671,7 +671,7 @@ class AssemblySimulationBridgeTests {
       0,
       {lower: -1, upper: 1, velocity: 2, effort: 5});
     final definition = assembly.definition("detachable-tool-test");
-    final saved = cadkit.modeling.AssemblyState(definition);
+    final saved = materia.cad.modeling.AssemblyState(definition);
     saved.setJoint("jaw-axis", 0.35);
     final subtree = AssemblySimulationBridge.subtree(definition, "toolBase", saved.record());
     final subtreeState = subtree.state;
@@ -726,7 +726,7 @@ class AssemblySimulationBridgeTests {
 
     assembly.add("spareTool", AssemblyFrames.translation(-400, 20, 0));
     final family = assembly.definition("tool-family");
-    final familyState = cadkit.modeling.AssemblyState(family);
+    final familyState = materia.cad.modeling.AssemblyState(family);
     familyState.setJoint("jaw-axis", 0.35);
     final original = materia.assembly.AssemblyDefinitionCodec.encode(family);
     final partition = cadbridge.AssemblyToolPartition.split(family, ["toolBase", "spareTool"], familyState.record());

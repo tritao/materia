@@ -1,8 +1,8 @@
 package machinekit.robotics;
 
 import std.wire.WireFailure;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.Diagnostics;
 import std.wire.JsonWire;

@@ -2,7 +2,6 @@ package hobber;
 
 import machinekit.hobbing.HobSpindle;
 
-import cadkit.modeling.Vector;
 import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.component.ComponentDetail;
@@ -12,6 +11,7 @@ import machinekit.component.ManufacturingRoute;
 import machinekit.component.RouteHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Vector;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 
@@ -345,8 +345,8 @@ class HobberMotorCradle extends HobberMadePart {
    * The cradle: a milled steel part on the spindle seat's top (in the seat's frame, the spindle axis): a floor on the seat's top,
    * a wall carrying the servo's slotted flange register, a jack lug, one windowed rib and the rest block under the servo body.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final c = HobSpindle.motorHeight();
     final top = c + 47;
     final rear = cradleRearY(skeleton);
@@ -375,7 +375,7 @@ class HobberMotorCradle extends HobberMadePart {
     // The servo slides on its flange bolts by the tension travel: its pilot register, shaft bore and bolt holes are slots.
     final flange = servoFlange();
     final t = HobSpindle.TENSION_TRAVEL;
-    final slots:Array<cadkit.parametric.Feature> = [];
+    final slots:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     function slot(x:Float, zc:Float, width:Float, depth:Float, label:String):Void {
       for (z in [zc - t, zc + t]) {

@@ -1,7 +1,7 @@
 package simkit.blueprint.ui;
 
-import cadkit.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
+import materia.cad.scene.CadSceneGeometry;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 
 /** Classification of a real-time interference or clearance event during constrained drag. */

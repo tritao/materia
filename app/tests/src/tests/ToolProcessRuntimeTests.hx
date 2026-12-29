@@ -3,9 +3,9 @@ package tests;
 import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
 import materia.hardware.CylinderDriveSpec.CylinderControlSpec;
 import processkit.screwdriving.ChannelScrewdriverOutputs;
 import processkit.screwdriving.TighteningProgram;
@@ -130,7 +130,7 @@ class ToolProcessRuntimeTests {
       }],
       geometryBySnapshot = Map(),
       assemblyDefinition = definition,
-      assemblyState = cadkit.modeling.AssemblyState(definition).record(),
+      assemblyState = materia.cad.modeling.AssemblyState(definition).record(),
       localCentersByDefinition = centers,
       metresPerUnit = 1.0,
       recipeDocument = null,

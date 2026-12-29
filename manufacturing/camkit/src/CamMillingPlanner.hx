@@ -1,17 +1,17 @@
 package camkit;
 
 import CadKit;
-import cadkit.Edge;
-import cadkit.ElementNames;
-import cadkit.Face;
-import cadkit.Shape;
-import cadkit.modeling.Vector;
-import cadkit.parametric.FaceTopologyQuery;
 import camkit.CamJobCompiler.CamOpSummary;
 import camkit.CamSetupFrame.CamJobFrame;
 import camkit.CamSetupFrame.CamJobPart;
 import camkit.CamToolCatalog.CamCatalogTool;
 import camkit.CamToolCatalog.CamCutRecommendation;
+import materia.cad.Edge;
+import materia.cad.ElementNames;
+import materia.cad.Face;
+import materia.cad.Shape;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.FaceTopologyQuery;
 import materia.jobs.MachiningJobExtension.MachiningJobOperation;
 import spatialkit.Vec3;
 import std.Result;

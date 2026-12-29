@@ -1,7 +1,7 @@
 package machinekit.standard;
 
-import cadkit.threads.ThreadSpec;
 import machinekit.component.Dimension;
+import materia.cad.threads.ThreadSpec;
 
 /** Nominal metric designation from the catalog dimensions, including custom fine pitches. */
 class FastenerThreads {

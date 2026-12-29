@@ -1,6 +1,6 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.ComponentValues;
 import machinekit.gantry.Gantry;

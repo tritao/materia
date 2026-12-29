@@ -370,7 +370,7 @@ class SheetRouterSizing {
 
   public static function applyDriveJerkAssumptions(machine:SheetRouter):Void {
     final caps = [for (axis in ["x", "y", "z"]) assumedDriveJerk(machine, axis)];
-    final model = cadkit.modeling.AssemblyModel();
+    final model = materia.cad.modeling.AssemblyModel();
     machine.addTo(model, "");
     final definition = model.definition("sheet-router-drive-jerk");
     var count = 0;
@@ -416,7 +416,7 @@ class SheetRouterSizing {
     if (output == null) output = "build/sheet-router-sr4";
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.writeText(output + "/sizing.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         basis: "assumed preliminary screening, not supplier qualification",
         loadSharing: "equal nominal Y motor shares; eccentric guide reactions/yaw loads remain SR5",
         duty: "100 mm loaded out-and-back, triangular/trapezoidal ramps, 1 s powered dwell; conservative magnitudes for acceleration and deceleration",

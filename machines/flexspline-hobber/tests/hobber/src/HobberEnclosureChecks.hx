@@ -108,7 +108,7 @@ class HobberEnclosureChecks {
     if (assembly.validate().length != 0) throw "Enclosed hobber assembly does not validate";
     checkEnclosureGroups(assembly);
     checkFolderSizes(assembly);
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     assembly.addTo(model, "");
     final state = model.initialState();
     final parts = assembly.components();
@@ -460,11 +460,11 @@ class HobberEnclosureChecks {
       }
       std.fs.Files.writeText(out + "/tray-cut-list.csv", cuts.join("\n") + "\n").unwrap();
       std.fs.Files.writeText(out + "/guard-checks.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(guardReport), "  ")).unwrap();
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(guardReport), "  ")).unwrap();
       std.fs.Files.writeText(out + "/layout.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fitted.report), "  ")).unwrap();
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(fitted.report), "  ")).unwrap();
       std.fs.Files.writeText(out + "/checks.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           samples: samples,
           exactNearPairs: checked,
           doorTravelSamples: 21,

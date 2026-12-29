@@ -22,7 +22,7 @@ project of its own.
 ## Authoring and review
 
 - [ ] **Document and editor persistence (L).** Store ports, connections, end
-  effectors and changer sets in `cadkit.parametric` documents, show them in the
+  effectors and changer sets in `materia.cad.parametric` documents, show them in the
   editor, and pick working frames visually. This is the largest structural gap:
   end effectors are code-only today.
 - [ ] **Pneumatic schematic view (M).** Generate a service diagram from the

@@ -1,10 +1,10 @@
 import TendingElectricRecords;
-import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact.SceneArtifactData;
 import spatialkit.Transform3;
 
@@ -58,8 +58,9 @@ class TendingJawStrokeAudit {
         }
         var difference = 0.0;
         if (variant == "cnc-aluminium") {
-          final local = part.shape.translate(cadkit.modeling.Vector(offset[0], offset[1], offset[2]).native());
-          final cached = cadkit.Shape.importStep(DhGripperPreview.directory() + "/build/cnc-aluminium/finger-" + (left
+          final local = part.shape.translate(materia.cad.modeling.Vector(offset[0], offset[1], offset[2]).native());
+          final cached =
+            materia.cad.Shape.importStep(DhGripperPreview.directory() + "/build/cnc-aluminium/finger-" + (left
             ? "left" : "right") + ".step");
           final extra = local.cut(cached);
           final missing = cached.cut(local);

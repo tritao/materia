@@ -1,12 +1,12 @@
 package componentkit.commands;
 
-import cadkit.Shape;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.BlueprintIntegrity;
-import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
-import cadkit.parametric.CompiledBlueprintCache;
-import cadkit.parametric.PlacementFrames;
+import materia.cad.Shape;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.BlueprintIntegrity;
+import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
+import materia.cad.parametric.CompiledBlueprintCache;
+import materia.cad.parametric.PlacementFrames;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;

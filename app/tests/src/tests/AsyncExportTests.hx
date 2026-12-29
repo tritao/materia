@@ -18,7 +18,7 @@ import buildingkit.HousingCost;
 import buildingkit.HousingCost.HousingPrices;
 import buildingkit.HousingMeasures;
 import cabinetrykit.BaseCabinets;
-import cadkit.ui.CadFeatureEditing;
+import materia.cad.ui.CadFeatureEditing;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.DrawingEntity;
 import drawingkit.dxf.DrawingLayer;

@@ -1,8 +1,8 @@
 package machinekit.structural;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.component.VolumeProperties;
@@ -28,11 +28,11 @@ class BoxMaterialVolume {
   @:processWide("bounded thread-safe process-wide memo cache")
   static final keptBounds = machinekit.cache.Memo<PartBox>("box-volume-bounds", 2048);
   @:processWide("bounded thread-safe process-wide memo cache")
-  static final keptWhole = machinekit.cache.Memo<cadkit.PhysicalProperties>("box-volume-whole", 2048);
+  static final keptWhole = machinekit.cache.Memo<materia.cad.PhysicalProperties>("box-volume-whole", 2048);
   @:processWide("bounded thread-safe process-wide memo cache")
   static final keptOverlaps = machinekit.cache.Memo<Bool>("box-volume-overlaps", 2048);
   @:processWide("bounded thread-safe process-wide memo cache")
-  static final keptShares = machinekit.cache.Memo<Null<cadkit.PhysicalProperties>>("box-volume-shares", 2048);
+  static final keptShares = machinekit.cache.Memo<Null<materia.cad.PhysicalProperties>>("box-volume-shares", 2048);
 
   /** `boxes` must be pairwise disjoint (as `BoxAlgebra.material` returns them). The caller owns `tools`. */
   public static function of(boxes:Array<Box3>, tools:Array<Part>):Null<VolumeProperties> return integrate(boxes,
@@ -80,7 +80,7 @@ class BoxMaterialVolume {
         final b = tools[j].key;
         final pair = a == null || b == null ? null : a + "#" + b;
         final overlap = keptOverlaps.get(pair, () -> {
-          final shared = solid(i).combineKept(solid(j), cadkit.modeling.Mode.Intersect);
+          final shared = solid(i).combineKept(solid(j), materia.cad.modeling.Mode.Intersect);
           final volume = shared.volume();
           shared.close();
           return volume > CONTACT_VOLUME;
@@ -102,9 +102,9 @@ class BoxMaterialVolume {
         final share = keptShares.get(cellKey, () -> {
           final placed = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(box.x, box.x + box.width, box.y,
             box.y + box.depth, box.z, box.z + box.height));
-          final common = solid(t).combineKept(placed, cadkit.modeling.Mode.Intersect);
+          final common = solid(t).combineKept(placed, materia.cad.modeling.Mode.Intersect);
           placed.close();
-          var share:Null<cadkit.PhysicalProperties> = null;
+          var share:Null<materia.cad.PhysicalProperties> = null;
           {
             defer common.close();
             if (common.volume() > 0) share = common.massProperties();
@@ -167,7 +167,7 @@ private class Moments {
   }
 
   /** A solid's integrated properties; `sign` -1 removes it. */
-  public function addSolid(properties:cadkit.PhysicalProperties, sign:Float):Void {
+  public function addSolid(properties:materia.cad.PhysicalProperties, sign:Float):Void {
     final c = properties.centerOfMass;
     final i = properties.inertia;
     // Centroidal covariance from the inertia tensor (off-diagonals are minus the products).

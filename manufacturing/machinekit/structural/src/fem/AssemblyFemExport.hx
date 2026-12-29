@@ -1,9 +1,9 @@
 package machinekit.structural.fem;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyState;
 import materia.project.FileAccess;
 import materia.project.Patterns;
 import materialkit.MaterialLibrary;
@@ -47,7 +47,7 @@ typedef FemPartRecord = {
   var massSource:String;
   var centreOfMassMm:{x:Float, y:Float, z:Float};
   var volumeMm3:Float;
-  var centroidalInertiaKgMm2World:cadkit.InertiaTensor;
+  var centroidalInertiaKgMm2World:materia.cad.InertiaTensor;
   var inertiaSource:String;
   var boundsMm:machinekit.assembly.PosedParts.PartBox;
   var stepFile:Null<String>;

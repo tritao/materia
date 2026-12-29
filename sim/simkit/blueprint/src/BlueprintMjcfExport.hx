@@ -1,6 +1,6 @@
 package simkit.blueprint;
 
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import componentkit.MassBudget.BodyMassProps;

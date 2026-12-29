@@ -1,6 +1,6 @@
 /** Initial SR6 shop packet, authored stock/joints plus geometry-derived seam candidates. */
 class SheetRouterFabrication {
-  static function point(v:cadkit.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
+  static function point(v:materia.cad.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
   public static function main():Void {
     var root = std.process.Environment.variable("SHEET_ROUTER_FABRICATION_OUTPUT");
     if (root == null) root = "build/sheet-router-work/sr6/native";
@@ -77,7 +77,7 @@ class SheetRouterFabrication {
         source: "Frozen SheetRouter envelopes; continuous stringers, coped/intersection-trimmed pieces"
       };
       std.fs.Files.writeText(report,
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
       println('SR6 Y=$length: ' + members.length + ' prepared pieces, '
         + prep.joints.length + ' joints, ' + prep.seams.length + ' seams, ' + prep.failures.length + ' findings');
       for (failure in prep.failures) println("SR6: " + failure);

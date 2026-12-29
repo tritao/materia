@@ -1306,8 +1306,8 @@ connected loop, normalizes the resulting loop to counter-clockwise, and picks
 the largest-area wire as the boundary (`Polygon2`) and every other wire as an
 exclusion — one exclusion per inner wire/opening. If an edge does not expose
 two endpoints or the endpoint walk cannot close, the bridge raises an error
-instead of guessing an order. `cadkit.Face`
-(`cadkit/haxe/src/cadkit/Face.hx`) does not itself expose wire or vertex
+instead of guessing an order. `materia.cad.Face`
+(`cad/src/Face.hx`) does not itself expose wire or vertex
 enumeration, but `Face.cloneShape()` already returns a full `Shape` scoped
 to just that face, and `Shape.subshapeCount`/`subshape` already walk any
 `CadKit.ShapeKind`, including `Wire` and `Vertex` — reading a face's

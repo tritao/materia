@@ -15,7 +15,7 @@ import app.persistence.ScenePaths;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
-import cadkit.ui.HxonPartProject;
+import materia.cad.ui.HxonPartProject;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.RobotMotionTrack;

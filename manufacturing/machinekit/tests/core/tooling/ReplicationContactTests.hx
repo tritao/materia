@@ -1,9 +1,9 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.PartRecordings;
 import machinekit.tooling.ReplicationContactCad;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 
 /** Exact boundary contacts: coincident bounding boxes and sampled corners are insufficient. */

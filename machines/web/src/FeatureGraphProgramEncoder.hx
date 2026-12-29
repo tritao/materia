@@ -1,9 +1,9 @@
 package machines.web;
 
-import cadkit.ir.FeatureGraphLowerer;
-import cadkit.ir.FeatureGraphProgram;
-import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
-import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
+import materia.cad.ir.FeatureGraphLowerer;
+import materia.cad.ir.FeatureGraphProgram;
+import materia.cad.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
+import materia.cad.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.PartBodySource;
 import std.collections.ReadonlyArray;
@@ -11,7 +11,7 @@ import std.expression.Value;
 import std.json.JsonField;
 
 /**
- * Thin adapter over Layer-1 `cadkit.ir.FeatureGraphLowerer` and `FeatureGraphProgram` for
+ * Thin adapter over Layer-1 `materia.cad.ir.FeatureGraphLowerer` and `FeatureGraphProgram` for
  * `machines/web` preview scenes.
  */
 class FeatureGraphProgramEncoder {

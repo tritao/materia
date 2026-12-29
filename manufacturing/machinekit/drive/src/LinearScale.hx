@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -9,6 +8,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /**
@@ -94,15 +94,15 @@ class LinearScale extends MachineComponent implements EncoderPart {
    * The tape: chamfered top edges and a 4 mm graduation track recessed 0.1 mm along its middle. Envelope detail is its box, which also sets the mass.
    * The strip's section along +Z: chamfered edges and the shallow reading track in the top face; the envelope is the plain strip.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (detail == Envelope) return strip(b);
     final half = WIDTH / 2;
     final thick = THICKNESS / 2;
     final c = 0.4;
     final track = 2.0;
     final depth = 0.1;
-    return b.label(cadkit.parametric.recording.Outline(-half, -thick).line(half, -thick).line(half,
+    return b.label(materia.cad.parametric.recording.Outline(-half, -thick).line(half, -thick).line(half,
       thick - c).line(half - c, thick)
       .line(track, thick).line(track, thick - depth).to("track", -track, thick - depth).line(-track,
       thick).line(-half + c, thick).line(-half, thick - c)
@@ -110,7 +110,7 @@ class LinearScale extends MachineComponent implements EncoderPart {
   }
   override public function massGeometry():Null<Part> return machinekit.component.PartRecordings.evaluate(strip);
 
-  function strip(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
+  function strip(b:materia.cad.parametric.recording.DocumentBuilder):materia.cad.parametric.Feature {
     final half = WIDTH / 2;
     final thick = THICKNESS / 2;
     return b.label(b.boxBetween(-half, half, -thick, thick, 0, length), "Strip");

@@ -1,4 +1,4 @@
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.PosedParts;

@@ -2,29 +2,29 @@ package bimkit.geometry;
 
 import bimkit.BimError;
 import bimkit.BimSchema;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Definition;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentId;
-import cadkit.parametric.Element;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.ElementKind;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.Feature;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.PersistentReference;
-import cadkit.parametric.Placement;
-import cadkit.parametric.PlacementChange;
-import cadkit.parametric.QuantityKind;
-import cadkit.parametric.Relationship;
-import cadkit.parametric.TypedProperty;
-import cadkit.parametric.features.BlockFeature;
-import cadkit.parametric.features.BooleanFeature;
-import cadkit.parametric.features.BooleanOperation;
-import cadkit.parametric.features.DefinitionOutputFeature;
-import cadkit.parametric.features.LevelBoxFeature;
-import cadkit.parametric.features.ToolCollectionFeature;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Definition;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentId;
+import materia.cad.parametric.Element;
+import materia.cad.parametric.ElementId;
+import materia.cad.parametric.ElementKind;
+import materia.cad.parametric.ElementReference;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.InstanceElement;
+import materia.cad.parametric.PersistentReference;
+import materia.cad.parametric.Placement;
+import materia.cad.parametric.PlacementChange;
+import materia.cad.parametric.QuantityKind;
+import materia.cad.parametric.Relationship;
+import materia.cad.parametric.TypedProperty;
+import materia.cad.parametric.features.BlockFeature;
+import materia.cad.parametric.features.BooleanFeature;
+import materia.cad.parametric.features.BooleanOperation;
+import materia.cad.parametric.features.DefinitionOutputFeature;
+import materia.cad.parametric.features.LevelBoxFeature;
+import materia.cad.parametric.features.ToolCollectionFeature;
 
 /** Vertical level references and offsets for `CadProjection.stageLevelWall`. */
 typedef LevelSpan = {
@@ -40,7 +40,7 @@ typedef CadProjectionHooks = {
   final after:Int;
 }
 
-/** Internal BIM projection mechanics directly over `cadkit.parametric.Document`. */
+/** Internal BIM projection mechanics directly over `materia.cad.parametric.Document`. */
 internal class CadProjection {
   public static function installHooks(cad:Document):CadProjectionHooks {
     cad.setImplicitOutputEnabled(false);
@@ -399,7 +399,7 @@ internal class CadProjection {
     final input = def.input(name);
     final value = input.normalize(mm, "mm");
     final previous = opening.typedOverrideValue(name);
-    cad.recordDocumentChange(cadkit.parametric.DefinitionChanges.InstanceOverrideChange(cad, opening,
+    cad.recordDocumentChange(materia.cad.parametric.DefinitionChanges.InstanceOverrideChange(cad, opening,
       name, previous, value));
     cad.restoreInstanceOverride(opening, name, value);
   }

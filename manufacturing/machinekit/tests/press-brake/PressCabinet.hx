@@ -27,9 +27,9 @@ class PressCabinet extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final parts:Array<cadkit.parametric.Feature> = [
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final parts:Array<materia.cad.parametric.Feature> = [
       b.label(b.boxBetween(-175, 175, -200, 200, 0, 10), "floor"),
       b.label(b.boxBetween(-175, 175, -200, 200, 200, 205), "roof"),
       b.label(b.boxBetween(-170, 170, -195, 195, 100, 110), "upper-tray")

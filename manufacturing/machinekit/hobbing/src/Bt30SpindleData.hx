@@ -48,9 +48,10 @@ class Bt30SpindleData {
     }));
 
   /** The shared male/female taper with its gauge plane at `z`, recorded in `b`: its half-section turned about Z, its cone face `taper`. */
-  public static function recordTaper(b:cadkit.parametric.recording.DocumentBuilder, z:Float):cadkit.parametric.Feature {
+  public static function recordTaper(b:materia.cad.parametric.recording.DocumentBuilder,
+      z:Float):materia.cad.parametric.Feature {
     final r = TAPER_DIAMETER / 2;
-    return cadkit.parametric.recording.Outline(0, z - TAPER_LENGTH).line(r - TAPER_LENGTH * TAPER_RATIO / 2,
+    return materia.cad.parametric.recording.Outline(0, z - TAPER_LENGTH).line(r - TAPER_LENGTH * TAPER_RATIO / 2,
       z - TAPER_LENGTH).to("taper", r, z)
       .line(0, z).close().turned(b);
   }

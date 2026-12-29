@@ -1,10 +1,10 @@
-import cadkit.Shape;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentValues;
 import machinekit.motion.NemaStepper;
 import machinekit.motion.StepperOnline23Geometry;
 import machinekit.standard.FlatWasher;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import std.text.StringBuilder;
 
 private typedef StepSolid = {index:Int, volume:Float, min:Array<Float>, max:Array<Float>};
@@ -90,7 +90,7 @@ class StepperOnlineMotorChecks {
       f.close();
     }
     std.fs.Files.writeText(root + "/build/suppliers/stepperonline/raw-audit.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         solids: solids,
         planes: planes,
         cylinders: circles,
@@ -159,7 +159,7 @@ class StepperOnlineMotorChecks {
       "Native mechanical exterior agrees with pinned CAD within 0.5% symmetric-difference volume including omitted leads/details");
     generated.shape.exportStep(root + "/build/suppliers/stepperonline/23HS22-2804S-generated.step");
     std.fs.Files.writeText(root + "/build/suppliers/stepperonline/geometry-checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         checks: checks,
         sourceSha256: hex.toString(),
         sourceVolumeMm3: sourceVolume,

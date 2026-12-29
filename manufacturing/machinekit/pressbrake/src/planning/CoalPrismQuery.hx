@@ -1,10 +1,10 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Vector;
 import collisionkit.CollisionDistance;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPair;
 import collisionkit.native.NativeCollisionWorld;
+import materia.cad.modeling.Vector;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Transform3;
 import std.collections.ReadonlyArray;

@@ -1,10 +1,6 @@
 import app.core.testing.ContextView;
 import app.core.testing.TestFonts;
 import archkit.WindowBlueprint;
-import cadkit.Shape;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintIntegrity;
-import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
@@ -13,6 +9,10 @@ import haxeon.ui.core.UiContext;
 import machinekit.blueprints.ExtrusionFrameBlueprint;
 import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
+import materia.cad.Shape;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintIntegrity;
+import materia.cad.parametric.CompiledBlueprintCache;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import simkit.blueprint.ui.BlueprintAssemblySession;
 import simkit.blueprint.ui.BlueprintInspectorPanel;
@@ -166,8 +166,8 @@ class BlueprintSessionTests {
     return comp.part.volume();
   }
 
-  static function requirePort(comp:cadkit.parametric.BlueprintCompiler.CompiledBlueprint,
-      name:String):cadkit.parametric.BlueprintCompiler.ResolvedPort {
+  static function requirePort(comp:materia.cad.parametric.BlueprintCompiler.CompiledBlueprint,
+      name:String):materia.cad.parametric.BlueprintCompiler.ResolvedPort {
     return comp.port(name) ?? throw Exception('Missing resolved port "$name" on ${comp.componentId}');
   }
 
@@ -218,7 +218,7 @@ class BlueprintSessionTests {
     check(registry.has(WindowBlueprint.ID), "registered WindowBlueprint");
     check(registry.has(XyzStageBlueprint.ID), "registered XyzStageBlueprint");
 
-    final assetStore = cadkit.parametric.AssetStore.fromMap(["supplier/bearings/608-2rs.step" => stepFile]);
+    final assetStore = materia.cad.parametric.AssetStore.fromMap(["supplier/bearings/608-2rs.step" => stepFile]);
     defer assetStore.close();
 
     final initialSource = '// Wave 4 M3 live editor assembly\nassembly "Unified Cell" {\n  length_unit = "mm"\n}\n';
@@ -1046,7 +1046,7 @@ assembly "Recoverable Cell" {
     registry.register(makeBoxComponent("test.base_block", "Base Block", 100.0, 100.0, 80.0, false)).unwrap();
     // Cap block has outward -Z normal on its bottom port so zDot(base.top, cap.bottom) = -1.0 < -0.5!
     registry.register(makeBoxComponent("test.cap_block", "Cap Block", 80.0, 80.0, 40.0, true)).unwrap();
-    final lugDesc = cadkit.parametric.PartComponent.describe("test.lug", lugPartSource(), "1.0.0").unwrap();
+    final lugDesc = materia.cad.parametric.PartComponent.describe("test.lug", lugPartSource(), "1.0.0").unwrap();
     registry.register(lugDesc).unwrap();
 
     final source = 'assembly "Port Snap 3D Test" #snap3d {\n'

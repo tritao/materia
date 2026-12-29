@@ -1,6 +1,5 @@
 package machinekit.gantry;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AxisBuilder;
 import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.gantry.GantryParts.GantryStiffenedPlate;
@@ -12,6 +11,7 @@ import machinekit.motion.PowerSupply;
 import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 
 /** Frame, rails, beam, carriages, head/flange, power supply, and cable-chain builders for `Gantry`. */
 class GantryLayout {

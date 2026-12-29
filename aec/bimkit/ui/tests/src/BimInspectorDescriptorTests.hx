@@ -1,12 +1,12 @@
 package bimkit.ui.tests;
 
 import bimkit.ui.BimInspectorDescriptors;
-import cadkit.parametric.DefinitionInput;
-import cadkit.parametric.DefinitionOutput;
-import cadkit.parametric.Document;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.QuantityKind;
-import cadkit.parametric.TypedProperty;
+import materia.cad.parametric.DefinitionInput;
+import materia.cad.parametric.DefinitionOutput;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.ElementReference;
+import materia.cad.parametric.QuantityKind;
+import materia.cad.parametric.TypedProperty;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyBinding;
@@ -28,7 +28,7 @@ class BimInspectorDescriptorTests {
     throw "missing property inspector descriptor " + suffix;
   }
 
-  static function propertyValue(element:cadkit.parametric.Element, name:String):Bool {
+  static function propertyValue(element:materia.cad.parametric.Element, name:String):Bool {
     final property = element.property(name);
     if (property == null) throw "missing property " + name;
     return cast(property.value, Bool);

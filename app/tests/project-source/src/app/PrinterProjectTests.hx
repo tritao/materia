@@ -7,7 +7,7 @@ import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;

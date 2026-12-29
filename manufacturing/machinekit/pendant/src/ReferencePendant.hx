@@ -1,6 +1,5 @@
 package machinekit.pendant;
 
-import cadkit.threads.SurfaceDetail.DisplayBinding;
 import machinekit.assembly.MachineAssembly;
 import machinekit.hmi.PanelAssemblyBuilder;
 import machinekit.hmi.PanelExtra;
@@ -9,6 +8,7 @@ import machinekit.hmi.PanelLayout;
 import machinekit.hmi.PartPresets;
 import machinekit.hmi.PlacedPart;
 import machinekit.operator.PendantDisplaySignals;
+import materia.cad.threads.SurfaceDetail.DisplayBinding;
 
 /**
  * The first layout of the one-SKU pendant, a one-hand handheld like commercial CNC pendants: a 114 x 210 mm face, held

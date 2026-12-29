@@ -52,11 +52,12 @@ class NemaMountPlateFixture extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Block");
     if (detail == Envelope) return body;
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(recessDiameter / 2, height - recessDepth, height + 1)];
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderZ(recessDiameter / 2, height - recessDepth,
+      height + 1)];
     var labels = ["Pilot recess"];
     for (k => point in motor.boltPattern()) {
       tools.push(b.cylinderZ(counterboreDiameter / 2, height - counterboreDepth, height + 1, point.x, point.y));

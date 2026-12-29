@@ -47,7 +47,6 @@ sources = [
 sourceRoots = ["machine", "scenes", "checks", "studies"]
 dependencies = [
   "cadbridge",
-  "cadkit",
   "camkit",
   "casting-shop",
   "drawingkit",
@@ -69,6 +68,7 @@ dependencies = [
   "machinekit-structural",
   "machinekit-tooling",
   "manufacturingkit",
+  "materia-cad",
   "materia-sourcing",
   "motionkit-robot",
   "processkit",

@@ -1,8 +1,5 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Footprint;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentPort;
 import machinekit.component.ComponentRecipeSupport as R;
@@ -11,6 +8,9 @@ import machinekit.component.ComponentValues;
 import machinekit.component.EngineeringMetadata;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Footprint;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /**
@@ -209,7 +209,7 @@ class EmergencyStop extends HmiPart {
       final above = aboveFace(), c = n("collarHeight"), h = n("headDiameter") / 2, travel = n("pressTravel");
       final post = postRadius();
       final socket = postTop() + travel + 1.0, collar = n("collarDiameter") / 2;
-      b.label(cadkit.parametric.recording.Outline(post, travel).to("collar-foot", collar, travel).to("collar",
+      b.label(materia.cad.parametric.recording.Outline(post, travel).to("collar-foot", collar, travel).to("collar",
         collar, c).to("underside", h - 1.5, c + 1.5)
         .to("lower-edge", h, c + 4.0).to("side", h, above - 3.0).to("shoulder", h - 3.0, above - 0.6).to("crown",
         h - 8.0, above)

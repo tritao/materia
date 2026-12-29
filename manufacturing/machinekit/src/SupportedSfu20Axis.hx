@@ -1,5 +1,4 @@
 package machinekit.assembly;
-import cadkit.modeling.AssemblyState;
 import machinekit.component.MachineComponent;
 import machinekit.motion.DsgNutHousing;
 import machinekit.motion.LinearRail;
@@ -15,6 +14,7 @@ import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 
 private typedef Sfu20BoltSpec = {
   var size:String;

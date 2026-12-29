@@ -1,9 +1,9 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.structural.RadialPinionAssembly;
 import machinekit.transmission.RackGeometry;
 import machinekit.transmission.RadialPinionCarrier;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyState;
 
 /** Verify physical ownership and the radial displacement of the carried drive,
  * rather than merely checking the drawn lever's orientation. */
@@ -50,7 +50,7 @@ class RadialPinionTests {
         PosedParts.scope(cache -> {
           for (member in machine.components()) {
             if (member.id.startsWith(id)) {
-              var solid:cadkit.modeling.Part;
+              var solid:materia.cad.modeling.Part;
               try solid = cache.local(member.component) catch (e:Exception) {
                 throw "Pivot part " + member.id + ": " + '$e';
               }

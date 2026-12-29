@@ -1,6 +1,6 @@
 package camkit.commands;
 
-import cadkit.parametric.PartHxonExtension;
+import materia.cad.parametric.PartHxonExtension;
 import camkit.CamJobCompiler;
 import camkit.CamJobCompiler.CamCompiledJob;
 import camkit.CamNestBlank;

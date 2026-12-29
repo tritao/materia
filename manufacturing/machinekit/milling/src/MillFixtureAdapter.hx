@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 /** Fabricated plate: four table through holes and four top taps, centred on rectangular patterns. */
 class MillFixtureAdapter extends MachineComponent {
@@ -20,12 +20,12 @@ class MillFixtureAdapter extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final w = pneumatic ? 200 : 180;
     final up = Vector.Z();
     var hole = 0;
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     for (x in pneumatic ? [-85, 85] : [-70, 70]) {
       for (y in [-80, 80]) {

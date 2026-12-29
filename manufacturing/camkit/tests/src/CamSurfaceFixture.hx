@@ -1,7 +1,7 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import camkit.CamJob;
 import camkit.CamSurface;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.ToolpathOp;

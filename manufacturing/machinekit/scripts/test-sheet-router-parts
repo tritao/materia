@@ -2,7 +2,7 @@
 # Focused SR1 gate, using an existing native build. Invoke through heavy-run.
 set -euo pipefail
 materia_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
-cadkit_build="${CADKIT_BUILD_ROOT:-$materia_root/app/build/host/native/cadkit}"
+cadkit_build="${CADKIT_BUILD_ROOT:-$materia_root/app/build/host/native/materia-cad}"
 if [[ ! -f "$cadkit_build/libcadkit-core.so" ]]; then
     echo "missing existing CadKit library in $cadkit_build; set CADKIT_BUILD_ROOT" >&2
     exit 1

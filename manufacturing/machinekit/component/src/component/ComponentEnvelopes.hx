@@ -15,8 +15,8 @@ class ComponentEnvelopes {
     }
   }
   /** Records a block in `b`: a box centred in X/Y on its base. */
-  public static function recordBlock(b:cadkit.parametric.recording.DocumentBuilder,
-      v:ComponentValues):cadkit.parametric.Feature {
+  public static function recordBlock(b:materia.cad.parametric.recording.DocumentBuilder,
+      v:ComponentValues):materia.cad.parametric.Feature {
     validateBlock(v);
     final w = v.number("width") / 2;
     final d = v.number("depth") / 2;
@@ -24,8 +24,8 @@ class ComponentEnvelopes {
   }
 
   /** Records an annulus in `b`: a cylinder on its base, bored through when it has a bore. */
-  public static function recordAnnular(b:cadkit.parametric.recording.DocumentBuilder,
-      v:ComponentValues):cadkit.parametric.Feature {
+  public static function recordAnnular(b:materia.cad.parametric.recording.DocumentBuilder,
+      v:ComponentValues):materia.cad.parametric.Feature {
     validateAnnular(v);
     final h = v.number("height");
     final body = b.label(b.cylinderZ(v.number("outside") / 2, 0, h), "Body");

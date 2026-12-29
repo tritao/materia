@@ -1,5 +1,5 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Scope;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Scope;
 import machinekit.component.PartRecordings;
 import machinekit.tooling.ToolingReleaseExport;
 import machinekit.tooling.ToolingReleaseExport.ReleaseGeometryPart;

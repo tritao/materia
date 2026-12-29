@@ -13,7 +13,6 @@ sourceRoots = [
   "welding-recipe",
 ]
 dependencies = [
-  "cadkit",
   "casting-shop",
   "drawingkit",
   "flexspline-hobber",
@@ -51,6 +50,7 @@ dependencies = [
   "machinekit-welding",
   "manufacturingkit",
   "manufacturingkit-testing",
+  "materia-cad",
   "materialkit",
   "projectkit",
   "projectkit.presentation",

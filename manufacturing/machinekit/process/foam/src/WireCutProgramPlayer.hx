@@ -1,6 +1,6 @@
 package machinekit.process.foam;
 
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import cnckit.CncCompiler;
 import machinekit.process.foam.WireCuttingStock.WireStockPose;
 import materia.project.SceneWireCutting;

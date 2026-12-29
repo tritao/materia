@@ -62,8 +62,8 @@ class Vfd extends AssumedCatalogComponent {
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.Drive;
 
   /** Keypad and display on its front, louvred sides and a finned heat sink behind (`DeviceHousing.enclosure`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("depth"),
       n("height")) : machinekit.power.DeviceHousing.enclosure(b, n("width"), n("depth"), n("height"), {
         keypad: true,

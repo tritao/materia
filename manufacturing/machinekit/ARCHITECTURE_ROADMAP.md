@@ -31,7 +31,7 @@ Workspace `[layering]` orders packages strictly bottom-up (dependencies may only
 | 0 | `core/*` (`componentkit`, `materialkit`, `spatialkit`, `supplykit`, …) | Pure-data contracts, materials, math, ADR-006 `Blueprint` / `ComponentDescriptor` |
 | 1 | `projectkit`, `gearkit`, `machinekit-actuator`, `machinekit-core` | Pure-data schemas, actuator data, ADR-006 MachineKit blueprints (`ServoBlueprint`, `XyzStageBlueprint`, `GantryWelderBlueprint`) |
 | 2 | `manufacturing/*` (`manufacturingkit`), `machinekit-operator` *(1,388 LOC)*, `machinekit-panels`, `collisionkit` | Kernel-free manufacturing/tooling data, operator profiles/wire protocol, panel layouts |
-| 3 | `cadkit`, `collisionkit-native` | OCCT B-Rep modeling, Coal/V-HACD collision |
+| 3 | `materia-cad`, `collisionkit-native` | OCCT B-Rep modeling, Coal/V-HACD collision |
 | 4 | **`machinekit-catalog`** *(1,792 LOC)* | Shared caches (`Memo`/`Memos`), supplier catalogs, `MetricThreadCatalog`, `HzMotionCatalog`/`RbkMountData`, `BomSchema` |
 | 5 | **`machinekit-component`** *(6,515 LOC)* | `MachineComponent`, `ComponentRegistry`, `Bom`, `ManufacturingRoute`, `GroundStock`, `BlockBracket`, `MachinedPlate`, `MountingFace`, `BoltedFace`, `machinekit.contracts` (`Diagnostics`, `AxisDriveBuilder`, …), `sensing` facets |
 | 6 | **`machinekit-standard`** *(2,775 LOC)*, **`machinekit-power`** *(1,434 LOC)*, **`machinekit-fluid`** *(340 LOC)* | ISO/DIN fasteners/bearings/keys, electrical power & supplies, shared fluid bodies/manifolds/rods |

@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.assembly.AssemblyIntegrity.IntegrityOptions;
 import machinekit.assembly.AssemblyIntegrity.IntegrityReport;

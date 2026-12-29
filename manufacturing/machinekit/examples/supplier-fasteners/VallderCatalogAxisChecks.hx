@@ -1,4 +1,3 @@
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.ScrewAxisComponents;
@@ -16,6 +15,7 @@ import machinekit.motion.NemaStepper;
 import machinekit.motion.ScrewSupportUnit;
 import machinekit.motion.SfuDrawingScrew;
 import machinekit.motion.SfuNut;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import sourcing.SourcingPlan;
 import sourcing.SupplierOffer;
@@ -40,7 +40,7 @@ class VallderCatalogAxisChecks {
     final text = std.fs.Files.readText(directory + "recipes.json").unwrap();
     final bindings = SupplierRecipeLibrary(text,
       registry);
-    final rows = SupplierJson.rows(cadkit.parametric.DocumentCodec.parseJsonObject(text), "recipes");
+    final rows = SupplierJson.rows(materia.cad.parametric.DocumentCodec.parseJsonObject(text), "recipes");
     var bound = 0;
     for (row in rows) {
       if ((switch SupplierJson.text(row, "type_id") {
@@ -130,11 +130,12 @@ class VallderCatalogAxisChecks {
     final output = root + "/build/suppliers/configurable-axis/";
     std.fs.Files.writeText(output + "vallder-catalog.assembly.json", saved).unwrap();
     std.fs.Files.writeText(output + "vallder-catalog.bom.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()),
+      "  ")).unwrap();
     std.fs.Files.writeText(output + "vallder-catalog.sourcing.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(sourcing), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(sourcing), "  ")).unwrap();
     std.fs.Files.writeText(output + "vallder-catalog.checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         checks: checks,
         boundRecipes: bound,
         clearances: clearances

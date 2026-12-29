@@ -1,6 +1,5 @@
 package hobber;
 
-import cadkit.modeling.Vector;
 import machinekit.component.BoltedFace;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /**
@@ -49,8 +49,8 @@ class HobberCoolantPort extends HobberMadePart {
   override public function componentType():Null<ComponentType> return portType();
   override public function machinable():Bool return false;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final width = b.length("width", values().number("width"));
     final height = b.length("height", values().number("height"));
     final depth = b.length("depth", values().number("depth"));

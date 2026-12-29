@@ -13,7 +13,7 @@ class RegisteredCellPreview {
     f.qx, f.qy, f.qz, f.qw);
   static function frozen(file:String, toolOnly:Bool = false):SceneArtifactData {
     final scene = SceneArtifact.decode(std.fs.Files.read(ROOT + "/" + file).unwrap());
-    final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
+    final state = materia.cad.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
     final flat = AssemblyDefinitionFlattener.flatten(SceneDefinitions.of(scene));
     final definition:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
@@ -195,7 +195,7 @@ class RegisteredCellPreview {
       });
     }
     final moving = [for (j in definition.joints) if (j.type != "fixed") j];
-    var state = cadkit.modeling.AssemblyState(definition);
+    var state = materia.cad.modeling.AssemblyState(definition);
     for (i in 0...moving.length) state.setJoint(moving[i].id, q[i]);
     final terminal = [for (o in definition.occurrences) for (d in definition.definitions) if (d.id == o.definition
       && d.robotFlangeConnector != null) o];
@@ -229,12 +229,12 @@ class RegisteredCellPreview {
         defaultValue: 0
       });
     }
-    state = cadkit.modeling.AssemblyState(definition);
+    state = materia.cad.modeling.AssemblyState(definition);
     for (i in 0...moving.length) state.setJoint(moving[i].id, q[i]);
     output.assemblyState = state.record();
     final bytes = SceneArtifact.encode(output);
     final saved = SceneArtifact.decode(bytes);
-    final actual = cadkit.modeling.AssemblyState(SceneDefinitions.of(saved), saved.assemblyState);
+    final actual = materia.cad.modeling.AssemblyState(SceneDefinitions.of(saved), saved.assemblyState);
     final expectedTcp = AssemblyFrames.compose(worldFlange, AssemblyFrames.compose(inverseMount, scaled(tcpA, 0.001)));
     final savedTcp = actual.worldConnector("eoat/tool/gripperA/body", "tcp");
     if (Math.abs(expectedTcp.x - savedTcp.x) + Math.abs(expectedTcp.y

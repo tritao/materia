@@ -1,4 +1,4 @@
-import cadkit.modeling.Part;
+import materia.cad.modeling.Part;
 import machinekit.component.BomRevision;
 import machinekit.component.ComponentDetail;
 import machinekit.component.EngineeringMetadata;
@@ -159,9 +159,9 @@ class PressFrame extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final features:Array<cadkit.parametric.Feature> = [for (plate in plates) {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final features:Array<materia.cad.parametric.Feature> = [for (plate in plates) {
       final box = plate.box;
       b.label(b.boxBetween(box.minX, box.maxX, box.minY, box.maxY, box.minZ, box.maxZ), plate.name);
     }];

@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** One flat T plate. Origin at column rail tops, centre X/Y.
@@ -41,8 +41,8 @@ class MillZDriveAdapter extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final t = parameterNumber("thickness");
     final w = parameterNumber("width");
     final stem = parameterNumber("stemWidth");
@@ -51,7 +51,7 @@ class MillZDriveAdapter extends MachineComponent {
       b.label(b.boxBetween(-w / 2, w / 2, -t / 2, t / 2, 0, 40), "Plate"),
       b.label(b.boxBetween(-stem / 2, stem / 2, -t / 2, t / 2, -drop, 0), "Stem")
     ]), "Plate and stem");
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     function across(r:Float, y0:Float, x:Float, z:Float, label:String):Void {
       tools.push(b.cylinderAlong(Vector(x, 0, z), Vector.Y(), r, y0, t / 2 + 1));

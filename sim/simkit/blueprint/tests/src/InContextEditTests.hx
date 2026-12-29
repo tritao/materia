@@ -1,10 +1,10 @@
 import app.core.editor.viewport.ActiveViewportTool;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
-import cadkit.parametric.FaceTopologyQuery;
-import cadkit.ui.HxonPartProject;
-import cadkit.ui.ModelessFaceSketchController;
-import cadkit.ui.ModelessFaceSketchController.FacePointer;
+import materia.cad.parametric.FaceTopologyQuery;
+import materia.cad.ui.HxonPartProject;
+import materia.cad.ui.ModelessFaceSketchController;
+import materia.cad.ui.ModelessFaceSketchController.FacePointer;
 import componentkit.ComponentRegistry;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;

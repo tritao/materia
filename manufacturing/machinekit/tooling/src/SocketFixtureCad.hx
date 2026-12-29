@@ -42,10 +42,10 @@ class SocketFixtureCad {
     return InsertFixtureCad.checkAssembly(plan,
       assembly(plan, true),
       [
-        {id: "south-wall", direction: cadkit.modeling.Vector(0, -1, 0)},
-        {id: "north-wall", direction: cadkit.modeling.Vector(0, 1, 0)},
-        {id: "west-wall", direction: cadkit.modeling.Vector(-1, 0, 0)},
-        {id: "east-wall", direction: cadkit.modeling.Vector(1, 0, 0)}
+        {id: "south-wall", direction: materia.cad.modeling.Vector(0, -1, 0)},
+        {id: "north-wall", direction: materia.cad.modeling.Vector(0, 1, 0)},
+        {id: "west-wall", direction: materia.cad.modeling.Vector(-1, 0, 0)},
+        {id: "east-wall", direction: materia.cad.modeling.Vector(1, 0, 0)}
       ]);
   }
 

@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /** Plate-mounted swivel caster: a square top plate, a swivel boss, a fork and a wheel on its axle.
@@ -91,14 +91,14 @@ class CasterWheel extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** The top plate, swivel, crown and two legs, the wheel on its axle; the axle holds the wheel to the fork, so the envelope keeps it too. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final axleZ = wheelDiameter / 2 - height;
     final crownTop = -PLATE_THICKNESS - SWIVEL_HEIGHT;
     final crownBottom = crownTop - 4;
     final halfFork = wheelWidth / 2 + LEG_GAP + LEG_THICKNESS;
     final half = plateSize / 2;
-    final pieces:Array<cadkit.parametric.Feature> = [
+    final pieces:Array<materia.cad.parametric.Feature> = [
       b.boxBetween(-half, half, -half, half, -PLATE_THICKNESS, 0),
       b.cylinderZ(plateSize * 0.3, crownTop, -PLATE_THICKNESS),
       b.boxBetween(8 - (trail + 16), 8, -halfFork, halfFork, crownBottom, crownBottom + 4),

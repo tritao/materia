@@ -1,4 +1,3 @@
-import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.catalog.HzMotionCatalog;
@@ -9,6 +8,7 @@ import machinekit.motion.LeadshineServo;
 import machinekit.motion.MotorAdapterPlate;
 import machinekit.motion.MotorMount;
 import machinekit.motion.ScrewSupportUnit;
+import materia.cad.modeling.Part;
 
 class HzMotionChecks {
   static function check(ok:Bool, label:String):Void {
@@ -49,8 +49,9 @@ class HzMotionChecks {
           final datum = mount.connector(id).frame;
           near(datum.x, hole.x, "Base hole X datum");
           near(datum.z, hole.z, "Base hole Z datum");
-          final holeProbe = PartRecordings.evaluate(b -> b.cylinderAlong(cadkit.modeling.Vector(hole.x, -1, hole.z),
-            cadkit.modeling.Vector.Y(), hole.diameter / 2 - 0.1, 0, s.rearHeight + 2));
+          final holeProbe =
+            PartRecordings.evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(hole.x, -1, hole.z),
+            materia.cad.modeling.Vector.Y(), hole.diameter / 2 - 0.1, 0, s.rearHeight + 2));
           near(overlap(p, holeProbe), 0, 'Actual base bore $model/$id');
           holeProbe.close();
         }
@@ -90,8 +91,9 @@ class HzMotionChecks {
       near(bounds.get_max().get_z(), s.length / 2, "Supplier support length");
       for (c in support.connectors()) {
         if (c.name.startsWith("mount") && c.name != "mount") {
-          final probe = PartRecordings.evaluate(b -> b.cylinderAlong(cadkit.modeling.Vector(c.frame.x,
-            -s.shaftHeight - 1, c.frame.z), cadkit.modeling.Vector.Y(), support.footHoles()[0].diameter / 2 - 0.1, 0,
+          final probe = PartRecordings.evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(c.frame.x,
+            -s.shaftHeight - 1, c.frame.z), materia.cad.modeling.Vector.Y(), support.footHoles()[0].diameter / 2 - 0.1,
+            0,
             s.height + 2));
           near(overlap(p, probe), 0, "Supplier base hole matches connector");
           probe.close();

@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -10,6 +9,7 @@ import machinekit.component.MachineComponent;
 import machinekit.motion.RoundHousing.HousingStep;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /**
@@ -115,8 +115,8 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
    * The envelope is the housing cylinder. The preview has a clamping flange at the mount, the housing, a rear
    * cover and the hollow bore it rides the shaft on.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final d = bodyDiameter;
     final l = bodyLength;
     final flange = Math.min(2.5, l * 0.15);

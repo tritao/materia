@@ -1,6 +1,5 @@
 rootPackage = "machinekit.motion"
 dependencies = [
-  "cadkit",
   "haxeon-schema",
   "machinekit-catalog",
   "machinekit-component",
@@ -8,6 +7,7 @@ dependencies = [
   "machinekit-power",
   "machinekit-standard",
   "machinekit-transmission",
+  "materia-cad",
   "materialkit",
   "projectkit",
   "spatialkit",

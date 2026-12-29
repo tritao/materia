@@ -1,9 +1,9 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.component.Dimension;
 import machinekit.component.PartRecordings;
 import machinekit.structural.FrameAssembly.SectionBounds;
+import materia.cad.modeling.Part;
 
 /** Rectangular (or, with `width == height`, square) hollow structural tube, extruded along
  * local +Z from z=0 to z=`length`, cross-section centred on the axis.
@@ -20,7 +20,8 @@ class RectTube implements FrameAssembly.RecordedProfile {
     description = 'Rectangular tube $size';
   }
 
-  public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
+  public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      length:Float):materia.cad.parametric.Feature {
     if (!(length > 0)) throw "Rect tube needs a positive length";
     final outer = b.label(b.boxBetween(-width / 2, width / 2, -height / 2, height / 2, 0, length), "Tube");
     final w = width / 2 - wall;

@@ -1,5 +1,5 @@
 rootPackage = "machinekit.printing"
-dependencies = ["cadkit", "machinekit-catalog", "machinekit-component", "projectkit"]
+dependencies = ["machinekit-catalog", "machinekit-component", "materia-cad", "projectkit"]
 
 [package]
 name = "machinekit-printing"

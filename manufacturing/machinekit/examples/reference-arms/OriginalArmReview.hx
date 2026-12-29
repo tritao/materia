@@ -13,7 +13,7 @@ class OriginalArmReview {
     final probePath = root + "/build/straight/required-probes.json";
     final loadProbePath = root + "/build/original-evaluation/load-probes.json";
     function table(path:String,
-        name:String):Array<Array<Float>> return StudyInput.tableOf(cadkit.parametric.DocumentCodec
+        name:String):Array<Array<Float>> return StudyInput.tableOf(materia.cad.parametric.DocumentCodec
       .parseJsonValue(std.fs.Files.readText(path).unwrap()), name);
     final probes = table(probePath, "probeData");
     final loadProbes = table(loadProbePath, "loadProbeData");
@@ -78,7 +78,7 @@ class OriginalArmReview {
       scope: "Same 60 source-zero joint configurations; enclosing visual hulls and standard adjacent-body exclusions. Modified-arm restrictions removed only for this diagnostic. No tool or fixtures."
     };
     std.fs.Files.writeText(root + "/build/original-evaluation/hull-comparison.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
     for (r in reports) println('${r.string("model")}: ${r.int("clearPoses")}/${r.int("poses")} hull-clear poses');
   }
 }

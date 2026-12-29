@@ -1,4 +1,4 @@
-import cadkit.Shape;
+import materia.cad.Shape;
 import std.text.StringBuilder;
 
 private typedef StepSolid = {index:Int, volume:Float, min:Array<Float>, max:Array<Float>};
@@ -16,11 +16,11 @@ private typedef StepAudit = {
 };
 
 class HzMotionCadAudit {
-  static function machinePlacement(p:cadkit.modeling.Part,
-      x:Float, y:Float, z:Float, r:Array<Float>):cadkit.modeling.Part {
-    return p.placed(cadkit.modeling.Location(cadkit.modeling.Plane(cadkit.modeling.Vector(x, y, z),
-      cadkit.modeling.Vector(r[0], r[3], r[6]),
-      cadkit.modeling.Vector(r[2], r[5], r[8]))));
+  static function machinePlacement(p:materia.cad.modeling.Part,
+      x:Float, y:Float, z:Float, r:Array<Float>):materia.cad.modeling.Part {
+    return p.placed(materia.cad.modeling.Location(materia.cad.modeling.Plane(materia.cad.modeling.Vector(x, y, z),
+      materia.cad.modeling.Vector(r[0], r[3], r[6]),
+      materia.cad.modeling.Vector(r[2], r[5], r[8]))));
   }
   public static function main() {
     final root = std.process.Environment.variable("MATERIA_ROOT");
@@ -156,7 +156,7 @@ class HzMotionCadAudit {
         if (!motor || !base || !pilot || !bearing) throw "BK15 datums or bearing bore changed";
         // Regression: copying trimmed geometry during two rigid placements used to
         // pass local import validation, then fail at the installed machine datum.
-        final source = cadkit.modeling.Part(s);
+        final source = materia.cad.modeling.Part(s);
         final normalized = machinePlacement(source, 0, 28, 109, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
         for (height in [1040.0, 1440.0]) {
           final installed = machinePlacement(normalized, 0, 300, height, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
@@ -225,7 +225,7 @@ class HzMotionCadAudit {
       s.close();
     }
     std.fs.Files.writeText(root + "/build/suppliers/hzmotion/cad/import-audit.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(out), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(out), "  ")).unwrap();
     println("Imported " + out.length + " HZMotion STEP files");
   }
 }

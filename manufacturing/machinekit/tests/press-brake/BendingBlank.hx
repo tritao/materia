@@ -1,14 +1,14 @@
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.features.ProfileFeature.ProfileEdge;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDefinitionCodec;
 import drawingkit.dxf.Segment;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumbers;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.features.ProfileFeature.ProfileEdge;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.sheetmetal.FlatPattern;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetDefinitionCodec;
 import materia.sheetmetal.SheetDefinition.SheetDefinitions;
 import materialkit.MaterialLibrary;
 

@@ -1,7 +1,7 @@
 package machinekit.process.pressbrake;
 
-import cadkit.sheetmetal.SheetDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.cad.sheetmetal.SheetDefinitionCodec;
 import materia.project.SceneArtifactSheet;
 import nativekit.scene.GeometryData;
 import nativekit.sim.SimObject;

@@ -64,12 +64,12 @@ class ToolingPanel extends MachineComponent {
   public function plan():PanelPlan return PanelCodec.copy(panelPlan);
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final t = panelPlan.stock.measuredThickness;
     final outer = panelPlan.operations.filter(o -> o.kind == OutsideProfile)[0];
     final body = b.label(PanelCad.recordPrism(b, outer, 0, t), "Panel");
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     for (op in panelPlan.operations) {
       if (op.kind != OutsideProfile) {

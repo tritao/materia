@@ -1,13 +1,13 @@
 package machinekit.assembly;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Vector;
 import machinekit.assembly.FlatAssembly.BomEntry;
 import machinekit.assembly.MachineAssembly.MachineAssemblyMassProperties;
 import machinekit.component.Bom;
 import machinekit.component.MassProperties;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Vector;
 
 /**
  * One level's BOM lines beyond its members (hoses, wire, consumables), each with an optional point

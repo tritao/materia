@@ -15,7 +15,7 @@ import machinekit.transmission.PreloadedPinionMount;
 import machinekit.transmission.TimingBeltProfile;
 import machinekit.structural.RectTube;
 import machinekit.structural.RectTubeMember;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 
 class SheetRouterNewAxesChecks {
   static var assertions = 0;
@@ -216,7 +216,7 @@ class SheetRouterNewAxesChecks {
       supplyCurrent: machinekit.power.DcCurrent(1)
     };
     reject(() -> {
-      final assembly = cadkit.modeling.AssemblyModel('mm');
+      final assembly = materia.cad.modeling.AssemblyModel('mm');
       fixture(starved).addTo(assembly, '');
     }, 'undersized shared supply rejected');
     final belt = options();

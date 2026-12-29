@@ -1,8 +1,8 @@
 package machinekit.motion;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -321,16 +321,16 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
    * Each side turned round the hollow axis: the housing with its rear spigot, or the output flange's pilot disc; the outside and
    * the bore are named. The drawing taps the M4 holes of the face that side is bolted by (`fasteningFaces`).
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final bore = D.BORE_DIAMETER / 2;
     final face = variant == HOUSING ? SEAT_Z : 0.0;
-    final section = variant == HOUSING ? cadkit.parametric.recording.Outline(bore,
+    final section = variant == HOUSING ? materia.cad.parametric.recording.Outline(bore,
       -D.BODY_LENGTH).line(D.REAR_SPIGOT_DIAMETER / 2, -D.BODY_LENGTH)
       .line(D.REAR_SPIGOT_DIAMETER / 2, D.REAR_SPIGOT_HEIGHT - D.BODY_LENGTH).line(D.BODY_DIAMETER / 2,
       D.REAR_SPIGOT_HEIGHT - D.BODY_LENGTH)
       .to("outside", D.BODY_DIAMETER / 2, SEAT_Z).line(bore,
-      SEAT_Z).close("bore") : cadkit.parametric.recording.Outline(bore, SEAT_Z)
+      SEAT_Z).close("bore") : materia.cad.parametric.recording.Outline(bore, SEAT_Z)
       .line(D.OUTPUT_PILOT_DIAMETER / 2, SEAT_Z).to("outside", D.OUTPUT_PILOT_DIAMETER / 2, 0).line(bore,
       0).close("bore");
     final body = b.label(section.turned(b), variant == HOUSING ? "Housing" : "Output flange");
@@ -443,9 +443,9 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       runningGap, pilotClearance, depth, outputClearance)));
 
   /** The same cylinders recorded in a host's recording, the actuator at `pose` in the host's frame; labelled by name. */
-  public function recordMountingCutout(b:cadkit.parametric.recording.DocumentBuilder, pose:AssemblyFrame,
+  public function recordMountingCutout(b:materia.cad.parametric.recording.DocumentBuilder, pose:AssemblyFrame,
       pocketDepth:Float = 8, runningGap:Float = 1,
-      pilotClearance:Float = 0.4, depth:Float = 0, ?outputClearance:Float):Array<cadkit.parametric.Feature> {
+      pilotClearance:Float = 0.4, depth:Float = 0, ?outputClearance:Float):Array<materia.cad.parametric.Feature> {
     final axis = AssemblyFrames.transformVector(pose, 0, 0, 1);
     return [for (c in cutoutCylinders(pocketDepth, runningGap, pilotClearance, depth, outputClearance)) {
       final o = AssemblyFrames.transformPoint(pose, c.x, c.y, 0);

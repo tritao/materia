@@ -1,6 +1,5 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport;
@@ -11,6 +10,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.structural.FrameAssembly.StructuralProfile;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 

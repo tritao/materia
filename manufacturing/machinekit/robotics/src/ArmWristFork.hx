@@ -53,10 +53,10 @@ class ArmWristFork extends MachineComponent {
     depth).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final half = span / 2 + wall;
-    final pieces:Array<cadkit.parametric.Feature> =
+    final pieces:Array<materia.cad.parametric.Feature> =
       [b.label(b.boxBetween(-half, half, -depth / 2, depth / 2, length - wall, length), "Crossbar")];
     for (side in [-1, 1]) {
       final x = side * (span + wall) / 2;

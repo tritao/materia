@@ -8,11 +8,11 @@ import app.project.ProjectDocumentSession;
 import app.scene.InspectorPanel;
 import app.simulation.ApplicationSimulation;
 import archkit.WindowBlueprint;
-import cadkit.Shape;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintIntegrity;
-import cadkit.parametric.CompiledBlueprintCache;
-import cadkit.ui.MechanicalDrawingPanel;
+import materia.cad.Shape;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintIntegrity;
+import materia.cad.parametric.CompiledBlueprintCache;
+import materia.cad.ui.MechanicalDrawingPanel;
 import componentkit.Blueprint;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
@@ -2638,7 +2638,7 @@ assembly "Locked Drive Cell" {
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(1100, 800);
     final root = ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor,
-      cadkit.ui.MechanicalDrawingSession.of(editor), editor.scene,
+      materia.cad.ui.MechanicalDrawingSession.of(editor), editor.scene,
       editor.session.blueprintAssembly, ctx)), frame);
     root.walk(node -> {
       final txt = node.text;
@@ -2662,7 +2662,7 @@ assembly "Locked Drive Cell" {
 
       final bp = editor.session.blueprintAssembly
         ?? throw Exception("EditorApp did not open xyz-stage as blueprintAssembly");
-      final drawing = cadkit.ui.MechanicalDrawingSession.of(editor);
+      final drawing = materia.cad.ui.MechanicalDrawingSession.of(editor);
 
       // 1. Lazy skip when the 2D Drawing dock is closed (zero HLR work during hidden frames or live drags!)
       check(!editor.workspace.isOpen("drawing") && !EditorWorkspaceLayout.panelVisible(editor.workspace.root,
@@ -3977,7 +3977,7 @@ assembly "Locked Drive Cell" {
       Files.writeText(Path.of(partsDir).join("bearing-topo.part.hxon").toString(), topoBearingSource).unwrap();
 
       final topoReg = BlueprintAssemblySession.discoverRegistry([], partsDir, null, "parts").unwrap();
-      final topoStore = cadkit.parametric.AssetStore.fromMap(["supplier/bearings/608-topo.step" => stepFile]);
+      final topoStore = materia.cad.parametric.AssetStore.fromMap(["supplier/bearings/608-topo.step" => stepFile]);
       defer topoStore.close();
 
       final topoAsm =

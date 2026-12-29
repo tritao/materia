@@ -3633,6 +3633,34 @@
      "doc": "Optional length, specification, and label metadata for an assembly service connection."
     },
     {
+     "name": "AssemblyEditorExtension",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/AssemblyEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Blueprint assemblies: the `assembly` workbench, its documents, and publishing a part as a family.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    },
+    {
      "name": "AssemblyMateEditSpec",
      "kind": "typedef",
      "file": "sim/simkit/blueprint/ui/src/BlueprintSessionEdits.hx",
@@ -3779,42 +3807,10 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(?options:AssemblyWorkbenchOptions):Workbench",
+       "signature": "(?contributed:WorkbenchContributions):Workbench",
        "static": true
       }
      ]
-    },
-    {
-     "name": "AssemblyWorkbenchOptions",
-     "kind": "typedef",
-     "file": "sim/simkit/blueprint/ui/src/AssemblyWorkbench.hx",
-     "fields": [
-      {
-       "name": "extraCatalogSources",
-       "kind": "var",
-       "signature": ":(WorkbenchHost) -> Array<CatalogSource>",
-       "optional": true
-      },
-      {
-       "name": "extraKinds",
-       "kind": "var",
-       "signature": ":Array<ObjectKindProvider>",
-       "optional": true
-      },
-      {
-       "name": "onDocumentChanged",
-       "kind": "var",
-       "signature": ":(WorkbenchHost) -> Void",
-       "optional": true
-      },
-      {
-       "name": "registerExtraCommands",
-       "kind": "var",
-       "signature": ":(CommandRegistry, WorkbenchHost) -> Void",
-       "optional": true
-      }
-     ],
-     "doc": "Contributions to `AssemblyWorkbench` from other kits. Host services come from `WorkbenchHost.extensions`."
     },
     {
      "name": "BlueprintAssemblyCommands",
@@ -6605,6 +6601,12 @@
        "kind": "method",
        "signature": "():ProjectVariantModel",
        "doc": "Makes the host's variant view-model, wired to its document and simulation. Called once per host."
+      },
+      {
+       "name": "familyDraft",
+       "kind": "method",
+       "signature": "():Null<FamilyPublishDraft>",
+       "doc": "The draft that publishes the open part as a family; null unless the open project links the part."
       }
      ]
     },
@@ -13617,7 +13619,7 @@
       {
        "name": "toCncJob",
        "kind": "method",
-       "signature": "(attachment:MachiningJobAttachment):DeclarativeCncJob",
+       "signature": "(attachment:MachiningJobAttachment):Result<DeclarativeCncJob, String>",
        "static": true
       },
       {
@@ -15625,6 +15627,28 @@
      ]
     },
     {
+     "name": "MachineControlCapability",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/MachineCapabilities.hx",
+     "implements": [
+      "WorkbenchCapability"
+     ],
+     "doc": "Contributed to the simulation workbench, adds a machine's own controls to each host's `MachineControlPanel`.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":() -> MachineControlExtension",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(create:() -> MachineControlExtension)"
+      }
+     ]
+    },
+    {
      "name": "MachineControlExtension",
      "kind": "interface",
      "file": "sim/simkit/ui/src/MachineControlPanel.hx",
@@ -15904,6 +15928,28 @@
        "name": "previewAssemblyJoints",
        "kind": "method",
        "signature": "(values:Map<String, Float>):Void"
+      }
+     ]
+    },
+    {
+     "name": "MachineGuardCapability",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/MachineCapabilities.hx",
+     "implements": [
+      "WorkbenchCapability"
+     ],
+     "doc": "Contributed to the simulation workbench, sets the guard section of each host's `MachineControlPanel`.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":() -> MachineGuardSection",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(create:() -> MachineGuardSection)"
       }
      ]
     },
@@ -16190,6 +16236,28 @@
        "name": "status",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "ProcessReportCapability",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/MachineCapabilities.hx",
+     "implements": [
+      "WorkbenchCapability"
+     ],
+     "doc": "Contributed to the CNC workbench, adds a process report to each host's CNC panel.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":() -> MachineProcessReport",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(create:() -> MachineProcessReport)"
       }
      ]
     },
@@ -17004,6 +17072,34 @@
      ]
     },
     {
+     "name": "SimulationEditorExtension",
+     "kind": "class",
+     "file": "sim/simkit/ui/src/SimulationEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Running machines, robots, and missions: the `simulation` workbench and the robot launch options.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    },
+    {
      "name": "SimulationFrameSummary",
      "kind": "interface",
      "file": "sim/simkit/ui/src/SimulationControlSurface.hx",
@@ -17192,99 +17288,12 @@
        "doc": "Returns the active laser profiler failure message for a simulation session, or null."
       },
       {
-       "name": "defaultSessionProviders",
-       "kind": "method",
-       "signature": "(?extraProviders:Array<SessionProvider>):Array<SessionProvider>",
-       "static": true,
-       "doc": "Default simulation session providers, with optional kit-contributed providers appended after them."
-      },
-      {
        "name": "create",
        "kind": "method",
-       "signature": "(?options:SimulationWorkbenchOptions):Workbench",
+       "signature": "(?contributed:WorkbenchContributions):Workbench",
        "static": true
       }
      ]
-    },
-    {
-     "name": "SimulationWorkbenchOptions",
-     "kind": "typedef",
-     "file": "sim/simkit/ui/src/SimulationWorkbench.hx",
-     "fields": [
-      {
-       "name": "capabilities",
-       "kind": "var",
-       "signature": ":Array<WorkbenchCapability>",
-       "optional": true
-      },
-      {
-       "name": "extraKinds",
-       "kind": "var",
-       "signature": ":Array<ObjectKindProvider>",
-       "optional": true
-      },
-      {
-       "name": "extraPanels",
-       "kind": "var",
-       "signature": ":Array<DockPanelDescriptor>",
-       "optional": true
-      },
-      {
-       "name": "extraSessionProviders",
-       "kind": "var",
-       "signature": ":Array<SessionProvider>",
-       "optional": true
-      },
-      {
-       "name": "machineExtensions",
-       "kind": "var",
-       "signature": ":Array<() -> MachineControlExtension>",
-       "optional": true
-      },
-      {
-       "name": "machineGuard",
-       "kind": "var",
-       "signature": ":() -> MachineGuardSection",
-       "optional": true
-      },
-      {
-       "name": "onDispose",
-       "kind": "var",
-       "signature": ":(WorkbenchHost) -> Void",
-       "optional": true
-      },
-      {
-       "name": "onFrameUpdate",
-       "kind": "var",
-       "signature": ":(WorkbenchHost) -> Void",
-       "optional": true
-      },
-      {
-       "name": "onPresentationTick",
-       "kind": "var",
-       "signature": ":(WorkbenchHost, Float) -> Void",
-       "optional": true
-      },
-      {
-       "name": "registerExtraCommands",
-       "kind": "var",
-       "signature": ":(CommandRegistry, WorkbenchHost) -> Void",
-       "optional": true
-      },
-      {
-       "name": "registerExtraPanels",
-       "kind": "var",
-       "signature": ":(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void",
-       "optional": true
-      },
-      {
-       "name": "viewportHudLayers",
-       "kind": "var",
-       "signature": ":(WorkbenchHost, Float) -> Array<StackChild>",
-       "optional": true
-      }
-     ],
-     "doc": "Contributions to `SimulationWorkbench` from other kits. Host services come from `WorkbenchHost.extensions`."
     },
     {
      "name": "TelemetryPanel",

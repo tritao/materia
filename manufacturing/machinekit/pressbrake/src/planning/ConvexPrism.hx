@@ -1,7 +1,7 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Vector;
 import materialkit.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 

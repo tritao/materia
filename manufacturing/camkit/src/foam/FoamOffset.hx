@@ -1,9 +1,9 @@
 package camkit.foam;
 
-import cadkit.PlanarRegion;
-import cadkit.modeling.Curve;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
+import materia.cad.PlanarRegion;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 

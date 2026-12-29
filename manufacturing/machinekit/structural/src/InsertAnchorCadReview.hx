@@ -1,8 +1,8 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
 import materia.casting.InsertAnchorage.AnchorEdge;
 import materia.casting.InsertAnchorage.AnchorFace;
 
@@ -151,12 +151,12 @@ class InsertAnchorCadReview {
     final bounds = bulk.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
     final dx = hi.get_x() - lo.get_x(), dy = hi.get_y() - lo.get_y(), dz = hi.get_z() - lo.get_z();
     final length = 2 * Math.sqrt(dx * dx + dy * dy + dz * dz);
-    final ray = cadkit.modeling.Curve.line(cadkit.modeling.Vector(point.x, point.y, point.z),
-      cadkit.modeling.Vector(point.x + direction.x * length,
+    final ray = materia.cad.modeling.Curve.line(materia.cad.modeling.Vector(point.x, point.y, point.z),
+      materia.cad.modeling.Vector(point.x + direction.x * length,
       point.y + direction.y * length,
       point.z + direction.z * length));
     var depth = Math.POSITIVE_INFINITY;
-    var intersection:Null<cadkit.Shape> = null;
+    var intersection:Null<materia.cad.Shape> = null;
     try {
       intersection = bulk.shape.common(ray.shape);
       for (vertex in intersection.vertices().all()) {

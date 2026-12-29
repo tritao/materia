@@ -1,11 +1,11 @@
 rootPackage = "camkit.commands"
 dependencies = [
-  "cadkit",
   "camkit",
   "cnckit",
   "haxeon-document",
   "haxeon-mcp",
   "manufacturingkit.sheet",
+  "materia-cad",
   "materia-jobs",
   "materialkit",
   "projectkit",

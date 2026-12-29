@@ -1,7 +1,7 @@
 # CAD authoring roadmap
 
 > **Active kernel & direct-modeling roadmap:** see
-> [`core/cadkit/ROADMAP.md`](../../core/cadkit/ROADMAP.md) for current status
+> [`cad/ROADMAP.md`](../../cad/ROADMAP.md) for current status
 > of `C-1..C-4` and Direct Modeling Waves 1–2 (`S-1..S-10`, including in-context
 > part editing `S-5`, tape measure guides `S-6`, live section plane `S-7`,
 > paint-bucket materials `S-8`, X-Ray `S-9`, and protractor/emboss `S-10`).
@@ -58,20 +58,20 @@ must still refer to the intended geometry.
   section editing while retaining the existing preview and transaction.
 - [ ] Highlight the selected guide curve and section origin during a sweep.
 - [x] Support planar multi-edge guides through the shared constrained sketch.
-  Verify [the bent tube](../../cadkit/examples/bent-tube.part.hxon) through
+  Verify [the bent tube](../../cad/examples/bent-tube.part.hxon) through
   dimension changes, rollback, undo and reopening.
 - [ ] Extend guide authoring to non-planar paths and explicit section orientation.
 
 ## 3. Regeneration and repair
 
-The [tube elbow](../../cadkit/examples/tube-elbow.part.hxon) exercises two
+The [tube elbow](../../cad/examples/tube-elbow.part.hxon) exercises two
 sweeps with a shared guide. Opening the broken file, cancelling, staging
 both picks, undoing, redoing and saving are covered by `recoverElbow`.
 A blocked consumer is checked again after its producer is repaired.
 Further work includes diagnosing missing producers and showing the
 dependency chain for blocked operations.
 
-Apply [topological naming](../../cadkit/plans/TOPOLOGICAL_NAMING.md) as each new
+Apply [topological naming](../../cad/plans/TOPOLOGICAL_NAMING.md) as each new
 operation lands. Test upstream edits that split, remove or move a referenced face.
 Surface ambiguous references with a repair pick and a preview of affected features.
 Profile larger histories before changing incremental evaluation or mesh caching.
@@ -85,7 +85,7 @@ MachineKit mechanism. Keep shared definition changes distinct from instance edit
 ## 5. Document and manufacture
 
 Derive dimensioned views and sections from the same evaluated part. Carry the
-bracket through [sheet metal](../../cadkit/plans/SHEET_METAL.md) or a machined
+bracket through [sheet metal](../../cad/plans/SHEET_METAL.md) or a machined
 toolpath as appropriate. Verify that changing a driving dimension invalidates
 dependent outputs.
 

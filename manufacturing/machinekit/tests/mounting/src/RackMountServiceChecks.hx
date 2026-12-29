@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Plane;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Plane;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.component.PartRecordings;
@@ -54,7 +54,7 @@ class RackMountServiceChecks {
     final handle = b.translate(b.block(10.4, 90, thickness), 0, -45, z);
     final stock = b.unionAll([b.cylinderZ(outer, z, z + thickness), handle]);
     final mouth = b.translate(b.block(af + 0.4, outer + 2, thickness + 2), 0, (outer + 2) / 2, z - 1);
-    final hex = b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6, af + 0.4), Plane.XY().offset(z - 1)),
+    final hex = b.extrude(b.polygon(materia.cad.modeling.Polygon.regular(6, af + 0.4), Plane.XY().offset(z - 1)),
       thickness + 2);
     return b.cutAll(stock, [hex, mouth]);
   }
@@ -237,7 +237,7 @@ class RackMountServiceChecks {
       }
     });
     std.fs.Files.writeText('build/router-mount-implementation/service-' + bed.toInt() + '.json',
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         bedMm: bed,
         toolTrials: tools,
         nativePairs: tested,

@@ -1,12 +1,12 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 
 /** A hollow structural elbow between perpendicular wrist modules. The section is
  * sized from the modules, independently of the gap between them. A saddle relief
@@ -89,9 +89,9 @@ class CobotWristLink extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Broad elbow before the saddle is relieved. The end caps remain solid. */
-  function envelope(b:cadkit.parametric.recording.DocumentBuilder, section:Float,
-      inset:Float):cadkit.parametric.Feature {
-    final pieces:Array<cadkit.parametric.Feature> = [b.cylinderZ(section, inset, route[0].z)];
+  function envelope(b:materia.cad.parametric.recording.DocumentBuilder, section:Float,
+      inset:Float):materia.cad.parametric.Feature {
+    final pieces:Array<materia.cad.parametric.Feature> = [b.cylinderZ(section, inset, route[0].z)];
     for (i in 0...route.length) {
       pieces.push(b.sphere(route[i], section));
       if (i < route.length - 1) {
@@ -107,7 +107,7 @@ class CobotWristLink extends MachineComponent {
   }
 
   /** Keep the entire next housing and its rotating face out of the shell. */
-  function relief(b:cadkit.parametric.recording.DocumentBuilder, extra:Float):cadkit.parametric.Feature {
+  function relief(b:materia.cad.parametric.recording.DocumentBuilder, extra:Float):materia.cad.parametric.Feature {
     final clearance = CLEARANCE + extra;
     return b.cylinderAlong(seat3().subtract(axis.scale(clearance)), axis, output.diameter / 2 + clearance, 0,
       output.length + 2 * radius + 2 * clearance);
@@ -115,8 +115,8 @@ class CobotWristLink extends MachineComponent {
 
   function seat3():Vector return Vector(seat.x, seat.y, seat.z);
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     var body = b.cutAll(envelope(b, radius, 0), [relief(b, 0)], ["Relief"]);
     if (detail != Envelope) {
       // Expanding the exclusion as well as shrinking the cavity leaves a wall
@@ -124,14 +124,14 @@ class CobotWristLink extends MachineComponent {
       final cavity = b.cutAll(envelope(b, radius - WALL, HUB_DEPTH), [relief(b, WALL)], ["Cavity relief"]);
       body = b.cutAll(body, [cavity], ["Cavity"]);
     }
-    final pieces:Array<cadkit.parametric.Feature> = [
+    final pieces:Array<materia.cad.parametric.Feature> = [
       b.label(body, "Shell"),
       b.label(softenedHub(b, CobotWristMount.hubRadius(input), 0), "Input hub"),
       b.label(atOutput(b, softenedHub(b, CobotWristMount.hubRadius(output), -HUB_DEPTH)), "Output hub"),
       b.label(CobotWristMount.recordPilot(b, input, 0, 0, -CobotWristMount.PILOT_DEPTH), "Input pilot"),
       b.label(atOutput(b, CobotWristMount.recordPilot(b, output, 0, 0, 0)), "Output pilot")
     ];
-    final holes:Array<cadkit.parametric.Feature> = [];
+    final holes:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     for (k => point in CobotWristMount.points(input)) {
       holes.push(b.cylinderZ(CobotWristMount.HOLE_RADIUS, -0.1, HUB_DEPTH + 0.1, point.x, point.y));
@@ -149,19 +149,19 @@ class CobotWristLink extends MachineComponent {
   }
 
   /** A hub `HUB_DEPTH` deep from `z`, its edges broken by a turned bevel. */
-  static function softenedHub(b:cadkit.parametric.recording.DocumentBuilder, radius:Float,
-      z:Float):cadkit.parametric.Feature {
+  static function softenedHub(b:materia.cad.parametric.recording.DocumentBuilder, radius:Float,
+      z:Float):materia.cad.parametric.Feature {
     // A turned edge break remains well conditioned where the shell and
     // screw pockets join the hub; a toroidal fillet there creates sliver faces.
     final bevel = 1.0;
-    return cadkit.parametric.recording.Outline(0, z).line(radius - bevel, z).line(radius, z + bevel).to("hub",
+    return materia.cad.parametric.recording.Outline(0, z).line(radius - bevel, z).line(radius, z + bevel).to("hub",
       radius, z + HUB_DEPTH - bevel)
       .line(radius - bevel, z + HUB_DEPTH).line(0, z + HUB_DEPTH).close().turned(b);
   }
 
   /** `feature`, authored in the next module's frame, placed there. */
-  function atOutput(b:cadkit.parametric.recording.DocumentBuilder,
-      feature:cadkit.parametric.Feature):cadkit.parametric.Feature {
+  function atOutput(b:materia.cad.parametric.recording.DocumentBuilder,
+      feature:materia.cad.parametric.Feature):materia.cad.parametric.Feature {
     final x = AssemblyFrames.transformVector(seat, 1, 0, 0);
     return b.placeIn(feature, Plane(seat3(), Vector(x.x, x.y, x.z), axis));
   }

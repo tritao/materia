@@ -4,9 +4,6 @@ import PressBrake;
 import RobotKitRuntime;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import cadkit.modeling.AssemblyState;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
@@ -14,6 +11,9 @@ import machinekit.process.pressbrake.PressBrakeControllerPlayer;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
 import machinekit.process.pressbrake.PressCarrier;
 import machinekit.process.pressbrake.SimulatedSheet;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.process.ProcessBendRule;
 import processkit.pressbrake.PressBrakeAlarm;
 import processkit.pressbrake.PressBrakeChannels;
 import processkit.pressbrake.PressBrakeDevice;
@@ -76,7 +76,7 @@ class PressBrakeSimulationChecks {
     final fixtureStation = fixturePress.toolLayout.stations()[0];
     final fixtureInstalled = fixtureGeometry.stations()[0];
     final fixtureStock = SheetDemoParts.materialA();
-    final fixtureDepth = cadkit.sheetmetal.process.AirBending().predict(fixtureStock,
+    final fixtureDepth = materia.cad.sheetmetal.process.AirBending().predict(fixtureStock,
       fixtureStation.processTooling(), Math.PI / 2, 100).depth;
     final fixtureGap = fixtureInstalled.openTipHeight - fixtureInstalled.dieTopHeight;
     cellPress.steps = [{

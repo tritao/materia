@@ -1,13 +1,13 @@
 package bimkit.ifc;
 
 import bimkit.IfcWallPart;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import framingkit.ConcreteJoint;
 import framingkit.ResolvedFraming;
 import framingkit.geometry.AnchorGeometry;
 import framingkit.geometry.JointGeometry;
 import framingkit.geometry.SolidInterference;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 /** Drilled concrete with the anchors and dowels that enter it. */
 internal class BuildingIfcConcrete {

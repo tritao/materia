@@ -1,11 +1,11 @@
 package machinekit.robot;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.ProcurementIntent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 
 /** Laser-sheet emitter: +X central ray and +Z sheet normal at its window. */
 class LaserLineProjector extends MachineComponent {

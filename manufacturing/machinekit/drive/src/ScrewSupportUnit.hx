@@ -1,8 +1,5 @@
 package machinekit.motion;
 
-import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -12,6 +9,9 @@ import machinekit.motion.ScrewSupportCatalog.ScrewSupportRow;
 import machinekit.motion.ScrewSupportCatalog.ScrewSupportSource;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.InertiaTensor;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /**
@@ -137,7 +137,7 @@ class ScrewSupportUnit extends MachineComponent {
   override public function massGeometry():Null<Part> {
     if (drawing == NOMINAL) return null;
     return machinekit.component.PartRecordings
-      .solid(cadkit.parametric.recording.DocumentBuilder.build(b -> b.output(spec.base ? footDrawing(b)
+      .solid(materia.cad.parametric.recording.DocumentBuilder.build(b -> b.output(spec.base ? footDrawing(b)
       : flangeDrawing(b))));
   }
 
@@ -298,8 +298,8 @@ class ScrewSupportUnit extends MachineComponent {
    * For nominal drawings the envelope is the table's box; for a maker's pinned model the envelope encloses the complete placed
    * supplier assembly (including locknuts and seals) as one conservative solid.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (detail == Envelope) {
       if (drawing == NOMINAL) {
         final e = envelopeBox();
@@ -342,21 +342,22 @@ class ScrewSupportUnit extends MachineComponent {
    * A foot support: one section along the screw, a full-width foot up to the shaft and a narrower chamfered housing above it;
    * the bore, and counterbored bolts down through the foot.
    */
-  function footDrawing(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
+  function footDrawing(b:materia.cad.parametric.recording.DocumentBuilder):materia.cad.parametric.Feature {
     final s = spec;
     final foot = -s.shaftHeight + s.shaftHeight * 0.55;
     final upper = s.width * 0.58 / 2;
     final top = s.height - s.shaftHeight;
     final c = upper * 0.24;
     final half = s.width / 2;
-    final body = b.label(cadkit.parametric.recording.Outline(-half, -s.shaftHeight).to("base", half, -s.shaftHeight)
+    final body = b.label(materia.cad.parametric.recording.Outline(-half, -s.shaftHeight).to("base", half,
+      -s.shaftHeight)
       .to("foot-right", half, foot).to("ledge-right", upper, foot).to("housing-right", upper,
       top - c).to("chamfer-right", upper - c, top)
       .to("top", -upper + c, top).to("chamfer-left", -upper, top - c).to("housing-left", -upper, foot).to("ledge-left",
       -half, foot)
-      .close("foot-left").extruded(b, cadkit.modeling.Plane(Vector(0, 0, -s.length / 2), Vector.X(),
+      .close("foot-left").extruded(b, materia.cad.modeling.Plane(Vector(0, 0, -s.length / 2), Vector.X(),
       Vector.Z()), s.length), "Foot and housing");
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(Vector(0, 0, 0), Vector.Z(), s.bore / 2,
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderAlong(Vector(0, 0, 0), Vector.Z(), s.bore / 2,
       -s.length / 2 - 0.1, s.length / 2 + 0.1)];
     final labels = ["bore"];
     for (k => p in mountingPositions()) {
@@ -371,23 +372,23 @@ class ScrewSupportUnit extends MachineComponent {
   }
 
   /** A flange support: the square flange with chamfered corners and its bolt holes, a round boss behind, the bore. */
-  function flangeDrawing(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
+  function flangeDrawing(b:materia.cad.parametric.recording.DocumentBuilder):materia.cad.parametric.Feature {
     final s = spec;
     final half = s.width / 2;
     final c = half * 0.25;
     final boss = Math.min(s.width * 0.8, s.pitch - s.sources[0].holeDiameter) / 2;
-    final flange = b.label(cadkit.parametric.recording.Outline(-half + c, -half).to("south", half - c,
+    final flange = b.label(materia.cad.parametric.recording.Outline(-half + c, -half).to("south", half - c,
       -half).to("south-east", half, -half + c)
       .to("east", half, half - c).to("north-east", half - c, half).to("north", -half + c, half).to("north-west", -half,
       half - c)
       .to("west", -half, -half + c).close("south-west").extruded(b,
-      cadkit.modeling.Plane(Vector(0, 0, 0), Vector.X(), Vector.Z()), s.height),
+      materia.cad.modeling.Plane(Vector(0, 0, 0), Vector.X(), Vector.Z()), s.height),
       "Flange");
     final up = Vector.Z();
     final axis = Vector(0, 0, 0);
     final body = b.label(b.unionAll([flange, b.label(b.cylinderAlong(axis, up, boss, 0, s.length), "Boss")]),
       "Flange and boss");
-    final tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(axis, up, s.bore / 2, -0.1, s.length + 0.1)];
+    final tools:Array<materia.cad.parametric.Feature> = [b.cylinderAlong(axis, up, s.bore / 2, -0.1, s.length + 0.1)];
     final labels = ["bore"];
     for (k => p in mountingPositions()) {
       tools.push(b.cylinderAlong(Vector(p.x, p.y, 0), up, s.sources[0].holeDiameter / 2, -0.1, s.height + 0.1));

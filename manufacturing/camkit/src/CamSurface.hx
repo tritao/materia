@@ -1,6 +1,6 @@
 package camkit;
 
-import cadkit.Shape;
+import materia.cad.Shape;
 import spatialkit.LengthUnit;
 import spatialkit.Vec3;
 

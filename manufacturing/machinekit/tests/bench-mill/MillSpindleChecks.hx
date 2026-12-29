@@ -1,5 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.milling.MillBeltSpindle;
@@ -12,6 +10,8 @@ import machinekit.milling.MillSpindleMotorLayout;
 import machinekit.milling.MillXYStageLayout;
 import machinekit.milling.MillingComponents;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 
 /** Spindle packaging, release inspection motion and persistence regressions. */
 class MillSpindleChecks {
@@ -44,7 +44,7 @@ class MillSpindleChecks {
     for (role in ["piston", "pistonRod"]) {
       final part = MillPowerDrawbarPart(machinekit.component.ComponentValues().setToken("role", role)).geometry();
       for (stroke in [MillDrawbarLayout.RELEASE_STROKE, MillDrawbarLayout.STUDY_STROKE]) {
-        final shifted = part.translated(cadkit.modeling.Vector(0, 0, -stroke));
+        final shifted = part.translated(materia.cad.modeling.Vector(0, 0, -stroke));
         final common = compact.intersect(shifted);
         near(common.volume(), 0, 'compact $role clears cylinder at $stroke mm stroke');
         common.close();

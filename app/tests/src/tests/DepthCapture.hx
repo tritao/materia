@@ -175,11 +175,11 @@ import std.bytes.Bytes;
           final drawn = viewport.captureFrame(width, height);
           std.fs.Files.write(outDir + "/frame.png", materia.image.Png.rgba(width, height, drawn)).unwrap();
           // The same frame without edge strokes separates stroke artefacts from surface ones.
-          final edges = cadkit.ui.CadRenderContributor.edgeMode(editor.scene);
-          cadkit.ui.CadRenderContributor.setEdgeMode(editor.scene, Shaded);
+          final edges = materia.cad.ui.CadRenderContributor.edgeMode(editor.scene);
+          materia.cad.ui.CadRenderContributor.setEdgeMode(editor.scene, Shaded);
           final shaded = viewport.captureFrame(width, height);
           std.fs.Files.write(outDir + "/frame-shaded.png", materia.image.Png.rgba(width, height, shaded)).unwrap();
-          cadkit.ui.CadRenderContributor.setEdgeMode(editor.scene, edges);
+          materia.cad.ui.CadRenderContributor.setEdgeMode(editor.scene, edges);
           final density = strokeDensity(editor, viewport, depth);
           final ink = lineInk(drawn, shaded, width, height);
           std.fs.Files.write(outDir + "/density.png", density.image).unwrap();
@@ -297,7 +297,7 @@ import std.bytes.Bytes;
         catch (_:Exception)
         null;
       if (runtime == null) continue;
-      final entry = cadkit.ui.CadRenderContributor.CadSceneState.of(scene).entryFor(runtime.geometry);
+      final entry = materia.cad.ui.CadRenderContributor.CadSceneState.of(scene).entryFor(runtime.geometry);
       if (entry == null) continue;
       final t = viewport.displayTransform(item), tm = [for (i in 0...16) t.element(i)];
       final scale = (Math.sqrt(tm[0] * tm[0] + tm[1] * tm[1] + tm[2] * tm[2])
@@ -387,7 +387,7 @@ import std.bytes.Bytes;
         null;
       if (runtime == null) continue;
       withRuntime++;
-      final entry = cadkit.ui.CadRenderContributor.CadSceneState.of(scene).entryFor(runtime.geometry);
+      final entry = materia.cad.ui.CadRenderContributor.CadSceneState.of(scene).entryFor(runtime.geometry);
       if (entry == null) continue;
       withCad++;
       final t = viewport.displayTransform(item);

@@ -1,9 +1,5 @@
 package machinekit.pressbrake;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.WallOutline;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -12,6 +8,10 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.sheetmetal.OutlineBoolean;
+import materia.cad.sheetmetal.WallOutline;
 import spatialkit.Vec2;
 import std.thread.Once;
 

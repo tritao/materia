@@ -1,8 +1,8 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.PartRecordings;
 import machinekit.motion.ScrewSupportUnit;
 import machinekit.motion.VallderSupportData;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 class SupportFamilyChecks {
   public static function main():Void {
     final rows:Array<std.json.JsonValue> = [];
@@ -11,7 +11,7 @@ class SupportFamilyChecks {
       final path = machinekit.catalog.SupplierLibraries.vallder() + "/cad/assets/" + s.sha256 + ".step";
       if (machinekit.catalog.PinnedCad.sha256(path) != s.sha256) throw "Unreviewed support: " + model;
       final part = (model == "FK17"
-        || model == "FF17") ? Part(cadkit.Shape.importStep(path)) : ScrewSupportUnit.model(model,
+        || model == "FF17") ? Part(materia.cad.Shape.importStep(path)) : ScrewSupportUnit.model(model,
         "vallder").geometry();
       final holes:Array<{position:Array<Float>, overlapMm3:Float, controlMm3:Float, pass:Bool}> = [];
       final positions:Array<Vector> = [];
@@ -78,7 +78,7 @@ class SupportFamilyChecks {
       part.close();
     }
     std.fs.Files.writeText(machinekit.catalog.SupplierLibraries.vallder() + "/support-bore-checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(rows), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(rows), "  ")).unwrap();
     trace("Support bore probe report written");
   }
 }

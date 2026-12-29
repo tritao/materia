@@ -3,10 +3,10 @@ import DrillTapProcessPlan.PlannedOperation;
 import DrillTapTooling.DrillTapCutter;
 import DrillTapTooling.DrillTapTool;
 import ReferenceHousing.HousingFeature;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import camkit.CamContour;
 import camkit.CamJob;
 import camkit.CamSurface;
@@ -565,7 +565,7 @@ class DrillTapHousingProgram {
     }
     checkOnMachine(l, programs, tips);
     std.fs.Files.writeText('$dir/housing-program.json',
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "DT9b indexed programs; motion timing and the editor cut follow",
         joint: A_JOINT,
         programs: summary,

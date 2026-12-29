@@ -71,15 +71,15 @@ class VacuumTable extends AssumedCatalogComponent {
    * grooves in the top: one pocket over the grooved area less the islands between the grooves, so the grid's floor is one
    * connected face.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final width = n("width");
     final length = n("length");
     final height = n("height");
     final wall = n("wall");
     final w = width / parameterCount("columns");
     final l = length / parameterCount("rows");
-    final tools:Array<cadkit.parametric.Feature> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
     for (i in 0...zoneCount()) {
       final f = zoneFrame(i);
@@ -98,7 +98,7 @@ class VacuumTable extends AssumedCatalogComponent {
         final nx = ((w - 2 * wall) / pitch).toInt();
         final ny = ((l - 2 * wall) / pitch).toInt();
         if (nx + ny > 0) {
-          final islands:Array<cadkit.parametric.Feature> =
+          final islands:Array<materia.cad.parametric.Feature> =
             [for (x in between(f.x - hx, f.x + hx, [for (k in 0...nx) f.x + (k - (nx - 1) / 2) * pitch], gw))
             for (y in between(f.y - hy, f.y + hy, [for (k in 0...ny) f.y + (k - (ny - 1) / 2) * pitch], gw))
             b.boxBetween(x.from, x.to, y.from, y.to, floor - 1,
@@ -110,7 +110,7 @@ class VacuumTable extends AssumedCatalogComponent {
           labels.push('groove grid ${i + 1}');
         }
         // A nominal through-port ties each zone's top grid to its plenum.
-        tools.push(b.cylinderAlong(cadkit.modeling.Vector(f.x, f.y, 0), cadkit.modeling.Vector.Z(),
+        tools.push(b.cylinderAlong(materia.cad.modeling.Vector(f.x, f.y, 0), materia.cad.modeling.Vector.Z(),
           n("zonePortDiameter") / 2, -1, height + 1));
         labels.push('port ${i + 1}');
       }

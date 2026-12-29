@@ -1,7 +1,7 @@
 import RobotKitRuntime;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyModel;
 import machinekit.motionbridge.MachineKitRobotCompiler;
 import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.event.ChannelKind;

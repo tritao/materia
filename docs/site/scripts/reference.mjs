@@ -20,7 +20,7 @@ const KITS = {
 	"haxeon-animation": "Skeletal animation and rigs",
 	scenekit: "Retained scene, rendering and picking",
 	projectkit: "Shared data: scene artifacts, assembly records, units",
-	cadkit: "CAD documents, sketches, shapes and assemblies",
+	cad: "CAD documents, sketches, shapes and assemblies",
 	machinekit: "Machine components, catalogs, transmissions and assemblies",
 	collisionkit: "Collision worlds and distance queries",
 	gearkit: "Gear geometry and metrology",

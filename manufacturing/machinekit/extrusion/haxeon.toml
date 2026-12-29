@@ -1,6 +1,5 @@
 rootPackage = "machinekit.extrusion"
 dependencies = [
-  "cadkit",
   "haxeon-schema",
   "machinekit",
   "machinekit-catalog",
@@ -8,6 +7,7 @@ dependencies = [
   "machinekit-document",
   "machinekit-standard",
   "machinekit-structural",
+  "materia-cad",
   "projectkit",
 ]
 

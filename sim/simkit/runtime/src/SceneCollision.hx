@@ -1,6 +1,6 @@
 package simkit.runtime;
 
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import collisionkit.CollisionBuild;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;

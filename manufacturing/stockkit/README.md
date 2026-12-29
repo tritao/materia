@@ -311,7 +311,7 @@ and `sk_stock_cut` returns per-move results and a summary.
 
 Haxeon builds `stockkit_core` automatically from `stockkit/haxeon.toml` when
 StockKit, CamKit, or the app needs it. Haxeon also adds the built library to
-the test runtime path, and builds CadKit's core the same way (`cadkit/haxeon.toml`). CadKit finds its prebuilt OCCT
+the test runtime path, and builds CadKit's core the same way (`cad/haxeon.toml`). CadKit finds its prebuilt OCCT
 automatically (see the CadKit README), so the Haxe tests run with:
 
 ```sh

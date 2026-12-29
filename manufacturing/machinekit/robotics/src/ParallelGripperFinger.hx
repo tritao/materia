@@ -92,8 +92,8 @@ class ParallelGripperFinger extends MachineComponent {
   }
 
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final w = spec.fingerWidth / 2;
     final d = spec.fingerDepth / 2;
     final finger = b.label(b.boxBetween(-w, w, -d, d, 0, spec.fingerLength), "Finger");

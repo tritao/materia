@@ -1,13 +1,13 @@
 package machinekit.screwdriving;
 
 import CadKit;
-import cadkit.Shape;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.threads.Threads;
-import cadkit.threads.Threads.ResolvedThread;
+import materia.cad.Shape;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.threads.Threads;
+import materia.cad.threads.Threads.ResolvedThread;
 import machinekit.assembly.Diagnostics;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;

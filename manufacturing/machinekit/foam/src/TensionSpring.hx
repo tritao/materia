@@ -1,9 +1,5 @@
 package machinekit.foam;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -14,6 +10,10 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import machinekit.component.Procurement.ProcurementCodec;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
 import std.thread.Once;
 
 typedef TensionSpringSpec = {

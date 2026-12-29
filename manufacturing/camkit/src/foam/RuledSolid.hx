@@ -1,9 +1,9 @@
 package camkit.foam;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
 import camkit.foam.RuledProfiles.ProfileSync;
 import camkit.foam.Ruledness.RulednessReport;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
 
 typedef RuledSolidOptions = {
   ?tolerance:Float,

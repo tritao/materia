@@ -1,7 +1,7 @@
-import cadkit.sheetmetal.SheetDefinitionCodec;
 import machinekit.milling.MillPanel;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyFrames;
+import materia.cad.sheetmetal.SheetDefinitionCodec;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 

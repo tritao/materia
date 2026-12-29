@@ -46,8 +46,8 @@ class RectTubeMember extends MachineComponent {
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return InsertHoles.recordDrilled(b, profile.record(b, length), drilling, profile.width, profile.height, length);
 
   public static function recipeType():ComponentType {

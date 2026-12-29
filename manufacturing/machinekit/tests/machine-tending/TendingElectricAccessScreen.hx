@@ -3,11 +3,11 @@ import TendingElectricAccessSupport.AccessHit;
 import TendingElectricAccessSupport.AccessResult;
 import TendingElectricAccessSupport.AccessStation;
 import TendingElectricRecords;
-import cadkit.modeling.AssemblyState;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact.SceneArtifactData;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
@@ -190,7 +190,7 @@ class TendingElectricAccessScreen {
         hidden: null
       });
       std.fs.Files.writeText(directory + "/geometry-report.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           status: "Tool/fixture screen only; no IK or arm motion approval",
           traySetbackMm: setback,
           results: results
@@ -561,7 +561,7 @@ class TendingElectricAccessScreen {
           world.setBodyRule(toolBody, body.body, Allow, Allowed);
         }
         std.fs.Files.writeText(directory + "/progress.json",
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
             status: "partial sampled study; proposals only",
             traySetbackMm: setback,
             results: results
@@ -572,7 +572,7 @@ class TendingElectricAccessScreen {
     }
     if (exact != null) {
       std.fs.Files.writeText(directory + "/exact-vise-checks.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
           toolSha256: TendingElectricAccessSupport.digest(toolBytes),
           sources: exact.sources,
           checks: exact.checks

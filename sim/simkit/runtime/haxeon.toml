@@ -1,7 +1,6 @@
 rootPackage = "simkit.runtime"
 dependencies = [
   "cadbridge",
-  "cadkit",
   "collisionkit",
   "collisionkit-native",
   "componentkit.extensions",
@@ -10,6 +9,7 @@ dependencies = [
   "machinekit-process-foam",
   "machinekit-process-pressbrake",
   "machinekit-process-session",
+  "materia-cad",
   "materia-jobs",
   "materialkit",
   "motionkit",

@@ -26,8 +26,8 @@ class PressMotorPlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final plate = b.label(b.boxBetween(-40, 40, -40, 40, 0, 10), "plate");
     return b.label(b.cutAll(plate, [b.cylinderZ(6.5, -1, 11)], ["journal-clearance"]), "Motor plate");
   }

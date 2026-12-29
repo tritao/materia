@@ -7,16 +7,16 @@ import app.HxonDocumentSessionTests.pickTool;
 import app.HxonDocumentSessionTests.publishSketch;
 import app.HxonDocumentSessionTests.sketchClick;
 import app.project.ProjectDocumentSession;
-import cadkit.scene.PartSketch;
-import cadkit.ui.HxonPartProject;
+import materia.cad.scene.PartSketch;
+import materia.cad.ui.HxonPartProject;
 import std.fs.Files;
 
-/** Sketch drafting, constraint, pattern, and profile editing tests for `cadkit.ui.HxonDocumentSession`. */
+/** Sketch drafting, constraint, pattern, and profile editing tests for `materia.cad.ui.HxonDocumentSession`. */
 class HxonSketchSessionTests {
   public static function patternsAndSplit(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/lug.part.hxon");
+    session.open(root + "/cad/examples/lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing part");
     function volume(host:HxonPartProject):Float
@@ -182,7 +182,7 @@ class HxonSketchSessionTests {
     final path =
       std.process.Environment.temporaryDirectory().join("offset-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
-    final lug = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
+    final lug = Files.readText(root + "/cad/examples/lug.part.hxon").unwrap();
     final guides =
       '
     point #70 { x = -44mm y = -4mm }
@@ -245,7 +245,7 @@ class HxonSketchSessionTests {
     final path =
       std.process.Environment.temporaryDirectory().join("modify-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
-    final lug = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
+    final lug = Files.readText(root + "/cad/examples/lug.part.hxon").unwrap();
     final extra =
       '
     // Repère — these IDs and comments must survive
@@ -309,7 +309,7 @@ class HxonSketchSessionTests {
   public static function defineAndFillet(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/lug.part.hxon");
+    session.open(root + "/cad/examples/lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing part");
     function volume(host:HxonPartProject):Float
@@ -355,7 +355,7 @@ class HxonSketchSessionTests {
   public static function drivingDimensions(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/lug.part.hxon");
+    session.open(root + "/cad/examples/lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing part");
     final original = part.current.source;
@@ -419,7 +419,7 @@ class HxonSketchSessionTests {
   public static function dimensionsAndClipboard(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/lug.part.hxon");
+    session.open(root + "/cad/examples/lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing lug");
     function volume(host:HxonPartProject):Float
@@ -505,7 +505,7 @@ class HxonSketchSessionTests {
   public static function tangentChain(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/lug.part.hxon");
+    session.open(root + "/cad/examples/lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing part");
     pickTool(part, "line");
@@ -533,7 +533,7 @@ class HxonSketchSessionTests {
 
     // Off-axis pointer positions trigger horizontal inference. Warm starts used to
     // place this free arc differently from a fresh solve of the same source.
-    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
+    session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final free = session.scene.part ?? throw Exception("Missing second part");
     drawProfile(free, "line", -38.112, -4.58, -25.16, -4.388, {pixel: 0.3});
     check(session.scene.sketchKey("a"), "tangent shortcut after inference");
@@ -547,7 +547,7 @@ class HxonSketchSessionTests {
   public static function arcDraft(root:String, clockwise:Bool):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("arcs-" + std.time.Clock.unixTime() + ".part.hxon").toString();
-    final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
+    final source = Files.readText(root + "/cad/examples/lug.part.hxon").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
     final session = ProjectDocumentSession(false);
@@ -589,7 +589,7 @@ class HxonSketchSessionTests {
     near(volume(loaded), initial - (Math.PI / 3 - Math.sin(Math.PI / 3)) * 25 * 6, "edited sweep");
     check(loaded.editDimension("a1", sweep.id, "" + sign * 90, loaded.revision).unwrap(), "restore sweep in degrees");
     near(volume(loaded), initial - (Math.PI / 4 - 0.5) * 25 * 12, "restored sweep");
-    final row = cadkit.ui.PartInspector.rows(loaded).find(r -> r.id == "part." + sweep.id + ".angle")
+    final row = materia.cad.ui.PartInspector.rows(loaded).find(r -> r.id == "part." + sweep.id + ".angle")
       ?? throw Exception("Missing sweep inspector");
     final commit = row.commit ?? throw Exception("Missing edit");
     final context = haxeon.ui.core.Command.CommandContext(session.document);
@@ -604,7 +604,7 @@ class HxonSketchSessionTests {
   public static function geometricConstraints(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/lug.part.hxon");
+    session.open(root + "/cad/examples/lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing lug");
     drawProfile(part, "guide", -40, 0, -30, 0, {ctrl: true});
@@ -641,7 +641,7 @@ class HxonSketchSessionTests {
   public static function lineChain(root:String):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("chain-" + std.time.Clock.unixTime() + ".part.hxon").toString();
-    final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
+    final source = Files.readText(root + "/cad/examples/lug.part.hxon").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
     final session = ProjectDocumentSession(false);
@@ -726,7 +726,7 @@ class HxonSketchSessionTests {
   public static function mixedSketch(root:String, cm:Bool):Void {
     final path =
       std.process.Environment.temporaryDirectory().join("mixed-" + std.time.Clock.unixTime() + ".part.hxon").toString();
-    final fixture = Files.readText(root + "/core/cadkit/examples/two-sketch-lug.part.hxon").unwrap();
+    final fixture = Files.readText(root + "/cad/examples/two-sketch-lug.part.hxon").unwrap();
     final source = cm ? fixture.replace("#aa03 {", '#aa03 { length_unit = "cm"') : fixture;
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
@@ -780,10 +780,10 @@ class HxonSketchSessionTests {
   public static function sketchMoves(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/lug.part.hxon");
+    session.open(root + "/cad/examples/lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing part host");
-    function pose():cadkit.sketch.SolvedSketch return scene.sketchDraftSolution()
+    function pose():materia.cad.sketch.SolvedSketch return scene.sketchDraftSolution()
       ?? throw Exception("Missing pose");
     function start(x:Float, y:Float, shift:Bool):Void {
       pickTool(part, "move");
@@ -850,7 +850,7 @@ class HxonSketchSessionTests {
   public static function sketchRelationships(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/lug.part.hxon");
+    session.open(root + "/cad/examples/lug.part.hxon");
     final part = session.scene.part ?? throw Exception("Missing part host");
     final scene = session.scene;
     function volume():Float return (part.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
@@ -938,7 +938,7 @@ class HxonSketchSessionTests {
   public static function sketchProfiles(root:String):Void {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
-    session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
+    session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final part = session.scene.part ?? throw Exception("Missing part host");
     function active():PartSketch return part.activeSketch ?? throw Exception("No selected sketch");
     function volume():Float return (part.current.partDocument ?? throw Exception("Missing CAD")).result().volume();

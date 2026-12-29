@@ -1,7 +1,5 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.CompiledAssembly;
 import machinekit.assembly.MachineAssembly.PortRef;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition;
@@ -9,6 +7,8 @@ import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.CompiledAssembly;
 
 /** Validation, path lookups, pose solving, and group inspection helpers for `MachineAssembly`. */
 class MachineAssemblyQueries {

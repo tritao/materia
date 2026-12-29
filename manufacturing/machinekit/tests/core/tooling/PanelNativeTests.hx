@@ -1,4 +1,3 @@
-import cadkit.modeling.Vector;
 import drawingkit.dxf.DrawingEntity;
 import drawingkit.dxf.Dxf;
 import drawingkit.dxf.Svg;
@@ -9,6 +8,7 @@ import machinekit.tooling.SweptRemoval;
 import machinekit.tooling.ToolingPanel;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Vector;
 import materia.casting.CastingProfileGeometry;
 import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.panel.PanelAssemblyPlan;

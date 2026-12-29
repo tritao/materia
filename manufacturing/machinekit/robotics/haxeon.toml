@@ -1,6 +1,5 @@
 rootPackage = "machinekit.robotics"
 dependencies = [
-  "cadkit",
   "machinekit",
   "machinekit-catalog",
   "machinekit-component",
@@ -11,6 +10,7 @@ dependencies = [
   "machinekit-standard",
   "machinekit-structural",
   "machinekit-vision",
+  "materia-cad",
   "projectkit",
   "spatialkit",
 ]

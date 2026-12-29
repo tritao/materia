@@ -485,7 +485,7 @@ Run the smoke tests after building CadKit's native library:
 ```
 
 Set `CADKIT_BUILD_ROOT` when CadKit was built somewhere other than
-`core/cadkit/build/debug`.
+`cad/build/debug`.
 
 The [flexspline hobber reference parts](../machines/flexspline-hobber/docs/PARTS.md) add
 recipe-backed precision rotary drives, bearings, encoders and hobbing packages.

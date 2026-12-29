@@ -1,10 +1,10 @@
 package app.headless;
 
 import app.persistence.ProjectManifestSnapshot;
-import cadkit.cache.DiskStore;
-import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
+import materia.cad.cache.DiskStore;
+import materia.cad.modeling.AssemblyState;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;

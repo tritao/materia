@@ -1,6 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.milling.MillBeltSpindle;
@@ -19,6 +16,9 @@ import machinekit.milling.MillingComponents;
 import machinekit.testing.AxisBuilderChecks;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
 
 /** Exact CAD of conservative swept envelopes proves clearance over the entire
  * translation interval; sampled kinematics additionally checks the actual joint.
@@ -124,8 +124,8 @@ class MillZAxisChecks {
         noOverlap(headWorld, bolt, "head bolt clears flange bore and counterbore");
         bolt.close();
         final access =
-          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(cadkit.modeling.Vector(boltPose.x,
-          0, boltPose.z), cadkit.modeling.Vector.Y(), 5.5, l.headBack - axis.head.parameterNumber("reach") - 20,
+          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(boltPose.x,
+          0, boltPose.z), materia.cad.modeling.Vector.Y(), 5.5, l.headBack - axis.head.parameterNumber("reach") - 20,
           l.headBack - 12));
         noOverlap(headWorld, access, "outboard head bolts admit a straight tool approach");
         access.close();
@@ -137,8 +137,9 @@ class MillZAxisChecks {
       check(shape.valid() && shape.solidCount() >= 1, 'valid connected ${member.id}');
       shape.close();
     }
-    final crossShaft = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(cadkit.modeling.Vector(0, 0,
-      f.railPlane + l.block.spec.blockHeight), cadkit.modeling.Vector.Y(), 8, f.columnFront - 30, l.screwY + 40));
+    final crossShaft =
+      machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(0, 0,
+      f.railPlane + l.block.spec.blockHeight), materia.cad.modeling.Vector.Y(), 8, f.columnFront - 30, l.screwY + 40));
     for (id in ["floatingMount", "floatingBearing", "screw"]) {
       final fixed = posed.posed(axis.component(id), pose(poses, id));
       noOverlap(crossShaft, fixed, "raised Y shaft clears lower Z hardware: " + id);

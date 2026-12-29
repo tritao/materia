@@ -1,5 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
@@ -16,6 +14,8 @@ import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 
 /** What the check report says of one catalogue model. */
 typedef HzMotionCatalogNote = {model:String, status:String};
@@ -160,9 +160,10 @@ class HzMotionAxis extends MachineAssembly {
     if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/y-drive.assembly.json", saved).unwrap();
     std.fs.Files.writeText(dir + "/y-drive.bom.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()),
+      "  ")).unwrap();
     std.fs.Files.writeText(dir + "/checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         status: "nominal drawing-based geometry checks only; procurement and manufacturing not qualified",
         catalog: catalogRows,
         driveClearances: report,

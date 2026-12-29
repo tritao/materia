@@ -1,10 +1,10 @@
 import CadKit;
-import cadkit.modeling.Vector;
 import machinekit.component.PartRecordings;
 import machinekit.extrusion.ExtrusionMember;
 import machinekit.extrusion.ExtrusionMount;
 import machinekit.extrusion.SupplierHardware;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import std.fs.Files;
 
 /** Independent fit checks against pinned supplier profile sections and original hardware CAD. */
@@ -192,7 +192,7 @@ class SupplierHardwareVerification {
     inMount.close();
     raw.close();
     Files.writeText("build/extrusion-supplier-research/hardware-verification.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     println("Supplier hardware: four pinned solids, screw references, slot stations, cap ends and nominal interference verified");
   }
 }

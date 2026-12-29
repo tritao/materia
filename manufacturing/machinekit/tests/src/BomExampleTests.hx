@@ -124,7 +124,7 @@ class BomExampleTests {
     final encoded = materia.project.CanonicalJson.write(document);
     final parsed = machinekit.component.BomJson.parse(encoded);
     if (parsed.schema != "machinekit.bom" || parsed.version != 1) throw 'Invalid $name BOM envelope';
-    final json = cadkit.parametric.DocumentCodec.parseJsonObject(encoded);
+    final json = materia.cad.parametric.DocumentCodec.parseJsonObject(encoded);
     if (json.string("schema") != "machinekit.bom" || json.int("version") != 1 || json.string("machineId") != name
       || json.string("sourceCommit") != "test-commit"
       || json.object("assembly")?.string("path") != "") {

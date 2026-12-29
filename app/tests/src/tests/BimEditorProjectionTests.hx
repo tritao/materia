@@ -1,8 +1,8 @@
 package tests;
 
 import app.project.ProjectDocumentSession;
-import cadkit.parametric.DefinitionInput;
-import cadkit.parametric.TypedProperty;
+import materia.cad.parametric.DefinitionInput;
+import materia.cad.parametric.TypedProperty;
 
 class BimEditorProjectionTests {
   static function check(value:Bool, message:String):Void {

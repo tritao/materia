@@ -1,8 +1,5 @@
 package machinekit.motion;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -10,6 +7,9 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MountingHoles;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 import std.thread.Once;
 
 /** Servo housing with its declared mounting flange and pilot. Existing generic

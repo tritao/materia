@@ -190,11 +190,12 @@ class DrillTapErrorBudget {
     final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/tests/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/error-budget.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-      status: "DT10 analytical budget; FEM compliance, modes and measured thermal map pending",
-      screw: SCREW,
-      budgets: rows
-    }), "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/error-budget.json",
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
+        status: "DT10 analytical budget; FEM compliance, modes and measured thermal map pending",
+        screw: SCREW,
+        budgets: rows
+      }), "  ")).unwrap();
     println('Drill-tap error budget: $assertions assertions');
   }
 }

@@ -1,11 +1,11 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.Diagnostics;
 import machinekit.assembly.PosedParts;
 import machinekit.component.PartRecordings;
 import machinekit.structural.FoundationIntegrity;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 
 /** Conservative CAD swept envelopes for all translating Z structural parts.
  * Checks the entire interval against castings, inserts and stationary Z mounts.

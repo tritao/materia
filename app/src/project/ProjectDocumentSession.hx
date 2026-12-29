@@ -29,10 +29,10 @@ import app.workbench.BuiltinWorkbenches;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.BimDocumentOpeners.BimOpenHost;
 import bimkit.ui.SiteSession;
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.CompiledBlueprintCache;
-import cadkit.parametric.GeometricConnectors;
-import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.CompiledBlueprintCache;
+import materia.cad.parametric.GeometricConnectors;
+import materia.cad.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.ui.ExtrusionFrameEditing;
@@ -112,8 +112,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   public private(set) var edits:ProjectEditCoordinator;
   public private(set) var scene:EditorScene;
   public private(set) var sensors:SensorConfiguration;
-  public private(set) var recipeDocument:Null<cadkit.parametric.Document> = null;
-  internal final retainedFrameRecipes:Array<cadkit.parametric.Document> = [];
+  public private(set) var recipeDocument:Null<materia.cad.parametric.Document> = null;
+  internal final retainedFrameRecipes:Array<materia.cad.parametric.Document> = [];
   public private(set) var path:Null<String> = null;
   public private(set) var generation:Int = 0;
   public private(set) var scriptOwnership:Null<ScriptOwnership> = null;
@@ -209,7 +209,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
     robotMotions = motions;
   }
   internal function setVariant(value:Null<DocumentVariant>):Void variant = value;
-  internal function setRecipeDocument(value:Null<cadkit.parametric.Document>):Void recipeDocument = value;
+  internal function setRecipeDocument(value:Null<materia.cad.parametric.Document>):Void recipeDocument = value;
   internal function setProjectReference(value:Null<String>):Void projectReference = value;
   internal function setProjectVariant(value:Null<String>):Void projectVariant = value;
 
@@ -648,7 +648,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements BimOpe
   public function extrusionFrameResizeContext():ExtrusionFrameResizeContext
     return ProjectSceneInstaller.extrusionFrameResizeContext(this);
 
-  public function retainFrameRecipe(recipe:cadkit.parametric.Document):Void {
+  public function retainFrameRecipe(recipe:materia.cad.parametric.Document):Void {
     if (!retainedFrameRecipes.contains(recipe)) retainedFrameRecipes.push(recipe);
   }
 

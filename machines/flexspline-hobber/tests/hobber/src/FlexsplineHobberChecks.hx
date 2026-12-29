@@ -1,4 +1,3 @@
-import cadkit.modeling.AssemblyModel;
 import gearkit.GearSpec;
 import gearkit.Involute;
 import machinekit.assembly.PosedParts;
@@ -6,6 +5,7 @@ import machinekit.hobbing.ExpandingMandrel;
 import machinekit.hobbing.MandrelRadialSupport;
 import machinekit.structural.FoundationIntegrity;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.AssemblyModel;
 import stockkit.hobbing.HobbingAxes;
 
 private typedef SupportSensitivityInput = {
@@ -542,7 +542,7 @@ class FlexsplineHobberChecks {
   /** Recheck the measured full-stroke envelope against installed continuous ratings.
       This is a static process-load reserve check, not a loaded dynamics simulation. */
   static function referenceLoads(path:String):Void {
-    final report = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
+    final report = materia.cad.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
     function number(key:String):Float {
       final value = materia.casting.CastingRecordCodec.optionalNumber(report, key);
       if (value == null || !Math.isFinite(value) || value < 0) throw 'invalid reference load $key';

@@ -1,5 +1,5 @@
-import cadkit.PlanarRegion;
-import cadkit.Shape;
+import materia.cad.PlanarRegion;
+import materia.cad.Shape;
 
 /** Extract exact line/arc running sections between holes; never scale another rail. */
 class HgReferenceAudit {
@@ -48,7 +48,7 @@ class HgReferenceAudit {
       }
     }
     std.fs.Files.writeText(cache + "geometry-audit.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(rows), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(rows), "  ")).unwrap();
     trace("Audited 18 HG references and extracted six exact rail sections");
   }
 }

@@ -32,19 +32,19 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   scoped var temp = TempDir.create().unwrap();
   final path = temp.path.join("materia.project.hxon");
   Files.writeText(path, mixed).unwrap();
-  for (dir in ["aec/archkit/examples", "machines/xyz-stage", "core/cadkit/examples"])
+  for (dir in ["aec/archkit/examples", "machines/xyz-stage", "cad/examples"])
     Files.createDirectory(temp.path.join(dir)).unwrap();
   Files.writeText(temp.path.join("aec/archkit/examples/house.hxon"),
     Embed.text("../../../../../aec/archkit/examples/house.hxon")).unwrap();
   Files.writeText(temp.path.join("machines/xyz-stage/xyz-stage.assembly.hxon"),
     Embed.text("../../../../../machines/xyz-stage/xyz-stage.assembly.hxon")).unwrap();
   rejects(ProjectFiles.open(path), "#c1");
-  final part = temp.path.join("core/cadkit/examples/lug.part.hxon");
+  final part = temp.path.join("cad/examples/lug.part.hxon");
   Files.writeText(part, 'assembly "Wrong" {}').unwrap();
   rejects(ProjectFiles.open(path), "expected one part");
   Files.writeText(part, "part {").unwrap();
   rejects(ProjectFiles.open(path), "lug.part.hxon");
-  Files.writeText(part, Embed.text("../../../../cadkit/examples/lug.part.hxon")).unwrap();
+  Files.writeText(part, Embed.text("../../../../../cad/examples/lug.part.hxon")).unwrap();
   rejects(ProjectFiles.setRoot(path, mixed, "missing"), "Unknown project document");
   final updated = ProjectFiles.setRoot(path, mixed, "c1").unwrap();
   Expect.equal(updated, mixed.replace('root = #a1', 'root = #c1'));
@@ -54,13 +54,13 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   rejects(ProjectFiles.edit(path, mixed, RemoveLink("a1")), "startup");
   rejects(ProjectFiles.edit(path, mixed, AddLink("Escape", "../escape.hxon")), "relative");
   rejects(ProjectFiles.edit(path, mixed, RenameLink("b1", "  ")), "Empty label");
-  rejects(ProjectFiles.edit(path, mixed, AddLink("Duplicate", "core/cadkit/examples/lug.part.hxon")), "Duplicate");
+  rejects(ProjectFiles.edit(path, mixed, AddLink("Duplicate", "cad/examples/lug.part.hxon")), "Duplicate");
   final renamed = ProjectFiles.edit(path, mixed, RenameLink("c1", 'Lug "A"')).unwrap();
   Expect.that(renamed.byId("c1")?.link?.label == 'Lug "A"');
   final removed = ProjectFiles.edit(path, renamed.source, RemoveLink("c1")).unwrap();
   Expect.that(removed.byId("c1") == null && removed.source.startsWith("// The root"));
   final added = ProjectFiles.edit(path, removed.source,
-    AddLink("Pivot lug", "core/cadkit/examples/lug.part.hxon")).unwrap();
+    AddLink("Pivot lug", "cad/examples/lug.part.hxon")).unwrap();
   Expect.equal(added.documents.length, 3);
   Expect.that(added.documents[2].link.id != "c1" && added.documents[2].link.kind == Part);
   rejects(ProjectFiles.edit(path, removed.source, RenameLink("a1", "Old")), "manifest changed");

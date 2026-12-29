@@ -631,12 +631,12 @@ import materia.tooling.casting.MoldRegions;
   }
 
   static function transverseBore():Void {
-    final scope = cadkit.modeling.Scope();
+    final scope = materia.cad.modeling.Scope();
     defer scope.close();
     final outer = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.cylinder(5, 8)));
     final tube = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.subtract(b.cylinder(5, 8),
       b.cylinder(3, 8))));
-    final delta = cadkit.modeling.Vector(20, 0, 0);
+    final delta = materia.cad.modeling.Vector(20, 0, 0);
     final swept = scope.own(machinekit.tooling.SweptRemoval.sweep(tube, delta));
     final expected = scope.own(machinekit.tooling.SweptRemoval.sweep(outer, delta));
     final missing = scope.own(expected.subtractAll([swept]));
@@ -668,7 +668,7 @@ import materia.tooling.casting.MoldRegions;
       {primaryId: "pin", secondaryId: "slot", baselineMm: 20});
     final direction = machinekit.tooling.CastingMoldCad.maskAssemblyDirection(hole, protection, support);
     check(direction.z == 1, "A plain through mask enters from the open far end above its bed datum");
-    final scope = cadkit.modeling.Scope();
+    final scope = materia.cad.modeling.Scope();
     {
       defer scope.close();
       final bed = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.translate(b.block(100, 100, 18), 0, 0,
@@ -678,9 +678,9 @@ import materia.tooling.casting.MoldRegions;
         20), b.cylinder(4, 20)), 0, 0, 40)));
       final mask = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(4, 40, 60)));
       final members:Array<machinekit.tooling.SweptRemoval.RemovalMember> = [
-        {id: "bed", part: bed, direction: cadkit.modeling.Vector(0, 0, 1)},
-        {id: "datum", part: datum, direction: cadkit.modeling.Vector(0, 0, 1)},
-        {id: "steel", part: steel, direction: cadkit.modeling.Vector(0, 0, 1)},
+        {id: "bed", part: bed, direction: materia.cad.modeling.Vector(0, 0, 1)},
+        {id: "datum", part: datum, direction: materia.cad.modeling.Vector(0, 0, 1)},
+        {id: "steel", part: steel, direction: materia.cad.modeling.Vector(0, 0, 1)},
         {id: "mask", part: mask, direction: direction}
       ];
       final assembly = machinekit.tooling.SweptRemoval.analyze(members, 1e-4);
@@ -693,7 +693,7 @@ import materia.tooling.casting.MoldRegions;
           members[i] = {
             id: members[i].id,
             part: members[i].part,
-            direction: cadkit.modeling.Vector(0, 0, -1)
+            direction: materia.cad.modeling.Vector(0, 0, -1)
           };
         }
       }

@@ -1,9 +1,9 @@
-import cadkit.modeling.Curve;
-import cadkit.modeling.Part;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
 import camkit.CamCastingContours;
 import camkit.CamJob;
+import materia.cad.modeling.Curve;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import materia.casting.CastingProfiles;
 import spatialkit.Vec3;
 import stockkit.CutMoves;

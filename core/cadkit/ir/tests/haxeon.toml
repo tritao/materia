@@ -1,5 +1,0 @@
-rootPackage = "cadkit.ir.tests"
-dependencies = ["cadkit.ir", "componentkit"]
-
-[package]
-name = "cadkit-ir-tests"

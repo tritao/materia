@@ -1,11 +1,11 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Bend;
-import cadkit.sheetmetal.BendZone;
-import cadkit.sheetmetal.WallOutline;
 import drawingkit.dxf.Segment;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.Bend;
+import materia.cad.sheetmetal.BendZone;
+import materia.cad.sheetmetal.WallOutline;
 import spatialkit.Vec2;
 
 /** Exact bend material projected through a bed interval when its axis is parallel to the press X axis. */

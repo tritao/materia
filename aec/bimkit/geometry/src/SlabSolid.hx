@@ -2,15 +2,15 @@ package bimkit.geometry;
 
 import bimkit.BimSchema;
 import bimkit.core.Slab;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Document;
-import cadkit.parametric.Element;
-import cadkit.parametric.Feature;
-import cadkit.parametric.TypedProperty;
-import cadkit.parametric.features.BlockFeature;
-import cadkit.parametric.features.BooleanFeature;
-import cadkit.parametric.features.PlaceFeature;
-import cadkit.parametric.features.ToolCollectionFeature;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.Element;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.TypedProperty;
+import materia.cad.parametric.features.BlockFeature;
+import materia.cad.parametric.features.BooleanFeature;
+import materia.cad.parametric.features.PlaceFeature;
+import materia.cad.parametric.features.ToolCollectionFeature;
 
 /** One selectable slab. Each layer owns its block and placement, so dimensions
     and offsets can change in place while the ordered layer IDs are stable. */

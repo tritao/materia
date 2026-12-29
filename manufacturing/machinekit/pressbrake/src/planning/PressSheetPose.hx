@@ -1,13 +1,13 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetEvaluation;
-import cadkit.sheetmetal.SheetState;
-import cadkit.sheetmetal.process.BendProcessResult;
-import cadkit.sheetmetal.process.ProcessTooling;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.Sheet;
+import materia.cad.sheetmetal.SheetEvaluation;
+import materia.cad.sheetmetal.SheetState;
+import materia.cad.sheetmetal.process.BendProcessResult;
+import materia.cad.sheetmetal.process.ProcessTooling;
 import materialkit.sheetmetal.SheetDiagnosis;
 
 private typedef PressBendContext = {
@@ -28,14 +28,14 @@ class PressSheetPose {
     return PressSheetPose(released, wall(root).compose(released.wall(root).inverse()), depth);
   }
 
-  final bendSections:Map<Int, Null<Array<cadkit.sheetmetal.WallOutline>>> = [];
+  final bendSections:Map<Int, Null<Array<materia.cad.sheetmetal.WallOutline>>> = [];
 
   /**
    * Exact sections of uncut bend `record` with its axis on canonical X (`canonical` maps the press frame there),
    * through the bend's full width; computed once per pose and bend. Null when the axis does not align.
    */
-  public function canonicalBendSections(record:cadkit.sheetmetal.Bend,
-      canonical:Location):Null<Array<cadkit.sheetmetal.WallOutline>> {
+  public function canonicalBendSections(record:materia.cad.sheetmetal.Bend,
+      canonical:Location):Null<Array<materia.cad.sheetmetal.WallOutline>> {
     if (bendSections.exists(record.id)) return bendSections.get(record.id);
     final zone = evaluation.bend(record.id);
     final sections = PressBendSection.of(record, zone, canonical, 0, zone.width);

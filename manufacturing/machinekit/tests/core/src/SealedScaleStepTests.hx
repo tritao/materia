@@ -1,7 +1,7 @@
-import cadkit.Shape;
 import machinekit.component.ComponentValues;
 import machinekit.motion.SealedScalePart;
 import machinekit.motion.YuhengScaleCad;
+import materia.cad.Shape;
 
 /**
  * `SealedScalePart` (JFT-40) against the maker's STEP models of ML 70, 120 and 220 (`YuhengScaleCad`, not committed): length, housing section, fixing holes and

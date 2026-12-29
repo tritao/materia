@@ -1,6 +1,4 @@
 package machinekit.standard;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentType;
@@ -10,6 +8,8 @@ import machinekit.component.MachineComponent;
 import machinekit.component.MountingFace;
 import machinekit.component.MountingHoles;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 /** Assumed procurement envelope, not a vendor claim. A moulded NBR push-in

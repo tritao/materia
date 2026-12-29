@@ -1,6 +1,6 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import framingkit.geometry.SolidInterference;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import std.test.Expect;
 
 @:test function framingContactAndSmallVolumes():Void {

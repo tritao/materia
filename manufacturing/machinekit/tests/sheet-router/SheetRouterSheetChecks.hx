@@ -160,7 +160,7 @@ class SheetRouterSheetChecks {
       final finalReport = vacuum.analyze(stock, SheetRouterCutting.forceEnvelopeN(), null, coverage);
       check(finalReport.components.length == 1 && finalReport.retainedWebNeedsForceQualification,
         "tabs retain every part; web strength remains a commissioning/tooling gate");
-      reports.push(cadkit.parametric.DocumentCodec.toJsonValue({
+      reports.push(materia.cad.parametric.DocumentCodec.toJsonValue({
         workY: bed,
         spacingMm: 1,
         forcePerPartN: SheetRouterCutting.forceEnvelopeN(),
@@ -177,7 +177,7 @@ class SheetRouterSheetChecks {
     final output = {assertions: assertions, reports: reports};
     if (args.length > 0) {
       std.fs.Files.writeText(args[0],
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ") + "\n").unwrap();
+        std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(output), "  ") + "\n").unwrap();
     }
     println('Router cabinet checks passed ($assertions assertions)');
   }

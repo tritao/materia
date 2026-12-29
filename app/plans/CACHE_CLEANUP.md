@@ -40,7 +40,7 @@ because none of them was complete.
   `/proc/self/maps`), the `occt.identity` stamp of the OCCT install the mapped `libTK*` came from (next to its `lib` directory), and
   the naming-scheme version. A missing CadKit library, OCCT stamp or OCCT library prints `kernel cache off: no native identity
   (<what is missing>)` and turns the persistent tiers off.
-- `cadkit/scripts/build-occt-prefix.sh` writes `occt.identity` (a hash of the installed `libTK*` content) after installing, and
+- `cad/scripts/build-occt-prefix.sh` writes `occt.identity` (a hash of the installed `libTK*` content) after installing, and
   stamps an existing install that has none. The stamp of the prebuilt install was written once, without rebuilding.
 - The record (version 3) holds content digests, not size and mtime, for the native libraries and the toolchain binaries (Haxe,
   HashLink, the runtime library), and the tool's identity hashes the Haxe compiler by content. Touching a file or rebuilding it

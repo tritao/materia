@@ -1,11 +1,11 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.PartRecordings;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import materia.project.FileAccess;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;

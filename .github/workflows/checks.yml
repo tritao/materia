@@ -841,7 +841,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-cadkit-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'core/cadkit/CMakeLists.txt', 'core/cadkit/cmake/**', 'core/cadkit/core/**', 'core/cadkit/vendor/manifold/**', 'core/cadkit/tests/**', 'core/cadkit/benchmarks/**') }}
+          key: ccache-${{ runner.os }}-cadkit-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'cad/CMakeLists.txt', 'cad/cmake/**', 'cad/core/**', 'cad/vendor/manifold/**', 'cad/tests/**', 'cad/benchmarks/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-cadkit-
       - name: Install build tools
@@ -856,7 +856,7 @@ jobs:
         run: |
           set -euo pipefail
           export MATERIA_CACHE_DIR="$RUNNER_TEMP/materia-cache"
-          occt=$(core/cadkit/scripts/build-occt-prefix.sh --print-prefix)
+          occt=$(cad/scripts/build-occt-prefix.sh --print-prefix)
           echo "occt=$occt" >> "$GITHUB_OUTPUT"
           {
             echo "MATERIA_CACHE_DIR=$MATERIA_CACHE_DIR"
@@ -867,10 +867,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.native.outputs.occt }}
-          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/cadkit/scripts/build-occt-prefix.sh') }}-${{ steps.native.outputs.occt }}
+          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cad/scripts/build-occt-prefix.sh') }}-${{ steps.native.outputs.occt }}
       - name: Build CadKit's OCCT
         if: steps.cadkit-occt.outputs.cache-hit != 'true'
-        run: core/cadkit/scripts/build-occt-prefix.sh
+        run: cad/scripts/build-occt-prefix.sh
       - name: Save CadKit's OCCT
         if: steps.cadkit-occt.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -880,7 +880,7 @@ jobs:
       - name: Build and test cadkit
         id: release
         run: |
-          cmake -S core/cadkit -B build/ci/cadkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DCADKIT_BUILD_TESTS=ON \
+          cmake -S cad -B build/ci/cadkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DCADKIT_BUILD_TESTS=ON \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/cadkit --parallel "$(nproc)"
@@ -898,7 +898,7 @@ jobs:
           # aligning them, which its inline header code reports here; keep only alignment recoverable so the suppression
           # matches OCCT's headers alone while halt_on_error=1 still aborts on any alignment UB in CadKit.
           echo "alignment:include/opencascade/" > /tmp/occt_ubsan.supp
-          cmake -S core/cadkit -B build/ci-asan/cadkit -G Ninja \
+          cmake -S cad -B build/ci-asan/cadkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCADKIT_BUILD_TESTS=ON \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -950,7 +950,7 @@ jobs:
             app/scripted/haxeon.toml
             app/tests/performance/haxeon.toml
             app/web/examples/haxeon.toml
-            core/cadkit/haxeon.benchmarks.toml
+            cad/haxeon.benchmarks.toml
             core/projectkit/tests/decoding/haxeon.toml
             core/scenekit/haxeon.bindings-test.toml
             machines/flexspline-hobber/haxeon.toml
@@ -1132,9 +1132,9 @@ jobs:
         run: |
           set -euo pipefail
           export MATERIA_CACHE_DIR="$RUNNER_TEMP/materia-cache"
-          occt=$(core/cadkit/scripts/build-occt-prefix.sh --print-prefix)
+          occt=$(cad/scripts/build-occt-prefix.sh --print-prefix)
           sources=$(git ls-files --stage -- haxeon '*/vendor/*' '*CMakeLists.txt' '*.cmake' '*.c' '*.cpp' '*.h' '*.hpp' \
-            ':(exclude)core/cadkit/third_party' | git hash-object --stdin)
+            ':(exclude)cad/third_party' | git hash-object --stdin)
           echo "occt=$occt" >> "$GITHUB_OUTPUT"
           echo "sources=$sources" >> "$GITHUB_OUTPUT"
           {
@@ -1156,10 +1156,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.native.outputs.occt }}
-          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/cadkit/scripts/build-occt-prefix.sh') }}-${{ steps.native.outputs.occt }}
+          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cad/scripts/build-occt-prefix.sh') }}-${{ steps.native.outputs.occt }}
       - name: Build CadKit's OCCT
         if: steps.cadkit-occt.outputs.cache-hit != 'true'
-        run: core/cadkit/scripts/build-occt-prefix.sh
+        run: cad/scripts/build-occt-prefix.sh
       - name: Save CadKit's OCCT
         if: steps.cadkit-occt.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4

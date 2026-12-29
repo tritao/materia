@@ -3,7 +3,6 @@ package machinekit.tooling;
 import materia.project.FileAccess;
 import materia.tooling.casting.CastingMoldPlanner;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.component.Solids;
@@ -11,6 +10,7 @@ import machinekit.tooling.CastingMoldCad.CastingMoldReview;
 import machinekit.tooling.CastingMoldCad.DemoldingStepKind;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.tooling.ToolingCodec;
@@ -260,7 +260,7 @@ class MoldPlayback {
           final center = p.handling.centerOfMassMoldMm;
           final worldCenter = F.transformPoint(frame.castingPose, center.x, center.y, center.z);
           final mass = machinekit.component.MassProperties(p.handling.castingMassKg,
-            cadkit.modeling.Vector(worldCenter.x, worldCenter.y, worldCenter.z),
+            materia.cad.modeling.Vector(worldCenter.x, worldCenter.y, worldCenter.z),
             machinekit.component.MassProperties.MassSource.Declared);
           final basePart = AssemblyPreview.part(id,
             "Cured casting and embedded steel",

@@ -1,7 +1,5 @@
 package machinekit.standard;
 
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -10,6 +8,8 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.threads.ThreadSpec;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 import std.thread.Once;
 
 /**
@@ -56,8 +56,8 @@ class ThreadedRod extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     // The envelope is the thread root, which is what clears a tapped hole once the rod is unscrewed.
     final radius = (detail == Envelope ? thread.externalMinorDiameter() : thread.majorDiameter) / 2;
     return b.label(b.thread(b.cylinderZ(radius, -length, 0), "cyl.side", thread, AxisMinimum, length), "Threaded rod");

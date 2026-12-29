@@ -1,0 +1,15 @@
+rootPackage = "materia.cad.ui.tests"
+dependencies = [
+  "componentkit.commands",
+  "drawingkit",
+  "haxeon-schema",
+  "haxeon-ui-hxon",
+  "materia-cad",
+  "materia-cad-commands",
+  "materia-cad-scene",
+  "materia-cad-ui",
+  "projectkit.drawing",
+]
+
+[package]
+name = "materia-cad-ui-tests"

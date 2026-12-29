@@ -1,5 +1,5 @@
-import cadkit.modeling.Part;
 import machinekit.power.CableHarness;
+import materia.cad.modeling.Part;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -53,14 +53,14 @@ class CableHarnessCheck {
     final expected = 2 * Math.PI * 0.7 * 0.7 * 200 + 2 * 7.3 * 7.75 * 5.7;
     require(Math.abs(part.volume() - expected) < 1e-5, "Cable volume mismatch");
     part.exportStep(directory + "harness.step");
-    final roundtrip = Part(cadkit.Shape.importStep(directory + "harness.step"));
+    final roundtrip = Part(materia.cad.Shape.importStep(directory + "harness.step"));
     {
       defer roundtrip.close();
       require(roundtrip.valid() && roundtrip.solidCount() == 4, "STEP roundtrip failed");
       require(Math.abs(roundtrip.volume() - expected) < 1e-5, "STEP volume changed");
     }
     // Moving both connector and route endpoints must change geometry without changing volume.
-    final plan = cadkit.parametric.DocumentCodec.parseJsonObject(text);
+    final plan = materia.cad.parametric.DocumentCodec.parseJsonObject(text);
     final moved = withEach(withEach(plan, "wires", (wire, _) -> raisedWire(wire)),
       "ends",
       (end, _) -> with(end, "origin", raised(end.field("origin"))));
@@ -86,7 +86,7 @@ class CableHarnessCheck {
     }
     require(rejected, "Invalid wire diameter accepted");
     std.fs.Files.writeText(directory + "cad-checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         valid: true,
         solids: 4,
         volume_mm3: part.volume(),

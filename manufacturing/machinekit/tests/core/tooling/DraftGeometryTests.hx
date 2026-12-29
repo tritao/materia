@@ -1,8 +1,8 @@
-import cadkit.modeling.Model;
-import cadkit.modeling.Scope;
-import cadkit.modeling.Vector;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Model;
+import materia.cad.modeling.Scope;
+import materia.cad.modeling.Vector;
 import materia.casting.CastingDraftSections;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns as P;
@@ -45,7 +45,7 @@ class DraftGeometryTests {
         [feature])[0]);
       final restored = scope.own(machinekit.structural.CastingRegionCad
         .part(materia.casting.CastingRegion.CastingRegionCodec
-        .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(materia.project.CanonicalJson
+        .snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(materia.project.CanonicalJson
         .write(materia.casting.CastingRegion.CastingRegionCodec.record(expression))))));
       final lost = scope.own(cavity.subtractAll([restored])), added = scope.own(restored.subtractAll([cavity]));
       check(lost.volume() + added.volume() < 1e-7,

@@ -1,5 +1,5 @@
-import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.cad.modeling.AssemblyState;
 
 class BackplateSceneTests {
   static function check(ok:Bool, message:String):Void {

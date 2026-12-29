@@ -1,6 +1,5 @@
 package machinekit.routing;
 
-import cadkit.modeling.Part;
 import machinekit.component.AssumedCatalogComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
@@ -11,6 +10,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineIo;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** Assumed catalogue-class side-channel vacuum blower. Dimensions mm; SI ratings unless stated.
@@ -55,7 +55,7 @@ class VacuumBlower extends AssumedCatalogComponent {
     final port = Math.min(n("portDiameter"), 0.4 * r) / 2;
     return PartRecordings.evaluate(b -> {
       if (detail == Envelope) return b.label(b.cylinder(r, l), "blower-envelope");
-      final outline = cadkit.parametric.recording.Outline(0.0, 0.0).line(r, 0.0).line(r, 0.3 * l).line(0.62 * r,
+      final outline = materia.cad.parametric.recording.Outline(0.0, 0.0).line(r, 0.0).line(r, 0.3 * l).line(0.62 * r,
         0.3 * l);
       // Cooling fins along the motor.
       final fins = 8, pitch = 0.6 * l / fins;

@@ -200,7 +200,7 @@ class SheetRouterPartsTests {
     final collet = Collet();
     final h = holder.geometry();
     final c = collet.geometry();
-    final placed = c.translated(cadkit.modeling.Vector(0,
+    final placed = c.translated(materia.cad.modeling.Vector(0,
       0,
       holder.connector('collet').frame.z - collet.connector('holder').frame.z));
     c.close();

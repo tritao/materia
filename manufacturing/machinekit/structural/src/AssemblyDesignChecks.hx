@@ -1,8 +1,8 @@
 package machinekit.structural;
 
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Part;
 import machinekit.assembly.Diagnostics;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;

@@ -1,5 +1,3 @@
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MotorPlate;
 import machinekit.component.ComponentValues;
@@ -9,6 +7,8 @@ import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
 import machinekit.motion.NemaStepper;
 import materia.assembly.AssemblyFrames;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
 import sourcing.SourcingPlan;
 import std.json.JsonObject;
 
@@ -114,7 +114,7 @@ class MotorMountChecks {
     final instance = document.createInstance("Mount", MachineKitDocuments.define(document, type, plate.values()));
     final volume = instance.shape().volume();
     final restored = DocumentCodec.decode(DocumentCodec.encode(document));
-    final editable = cast(restored.element(instance.id), cadkit.parametric.InstanceElement);
+    final editable = cast(restored.element(instance.id), materia.cad.parametric.InstanceElement);
     editable.setTypedOverride("thickness", 9);
     check(Math.abs(editable.shape().volume() / volume - 1.5) < 0.000001
       && editable.connector("bolt1").location.plane.origin.z == 9,

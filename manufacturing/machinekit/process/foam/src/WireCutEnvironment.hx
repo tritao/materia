@@ -1,10 +1,10 @@
 package machinekit.process.foam;
 
-import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyPhysical;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneWireCutting;
 import processkit.session.AssemblyRobot;
 import toolpathkit.setup.Fixture;

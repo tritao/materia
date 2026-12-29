@@ -79,8 +79,8 @@ import std.fs.Files;
     reject(() -> {
       machinekit.ui.CadExtrusionModel.open(snapshot.replace('S5IBR2020', 'S5IBR2021'));
     });
-    final changed = machinekit.ui.CadExtrusionModel(cadkit.parametric.DocumentCodec.decode(snapshot));
-    changed.document.add(cadkit.parametric.features.BlockFeature(1, 1, 1));
+    final changed = machinekit.ui.CadExtrusionModel(materia.cad.parametric.DocumentCodec.decode(snapshot));
+    changed.document.add(materia.cad.parametric.features.BlockFeature(1, 1, 1));
     reject(() -> changed.component());
     changed.close();
     browser.useExisting(scene, child);

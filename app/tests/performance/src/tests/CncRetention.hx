@@ -1,7 +1,6 @@
 package tests;
 
 import app.EditorApp;
-import cadkit.modeling.AssemblyModel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
@@ -10,6 +9,7 @@ import machinekit.ui.CncWorkbench;
 import machinekit.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
 import tests.HeadlessEditorProfile.Target;
 import toolpathkit.motion.CncSessionProvider;
 

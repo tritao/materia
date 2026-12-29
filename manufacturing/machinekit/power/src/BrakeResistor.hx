@@ -43,8 +43,8 @@ class BrakeResistor extends AssumedCatalogComponent {
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.BrakeResistor;
 
   /** A finned aluminium extrusion on slotted mounting tabs (`DeviceHousing.finnedResistor`). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, n("width"), n("length"),
       n("height")) : machinekit.power.DeviceHousing.finnedResistor(b, n("width"), n("length"), n("height"));
   }

@@ -1,10 +1,10 @@
-import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import nativekit.sim.SimObject;
 import robotkit.simulation.Simulation;
 import spatialkit.Transform3;

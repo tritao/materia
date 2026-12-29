@@ -1,6 +1,5 @@
 package machinekit.transmission;
 
-import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.BomItem;
 import machinekit.component.BomRevision;
 import machinekit.component.ComponentDetail;
@@ -11,6 +10,7 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.component.Procurement.ProcurementCodec;
 import machinekit.component.ProcurementIntent;
+import materia.cad.threads.ThreadedFace.ThreadStart;
 
 /** Machined spring adjuster, M10x1.5 stem. Threads have a nominal envelope;
  * the unverified disc-stack ratings are carried separately by the carrier spec. */
@@ -30,14 +30,14 @@ class PinionPreloadAdjuster extends MachineComponent {
   ].join("|"), 1);
   override public function hasGeometry():Bool return true;
   /** The threaded stem below the head, the head with real 20 mm wrench flats (a plain round seat cannot set preload), the guide pilot. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final stem = cadkit.parametric.recording.Outline(0, -30).line(5, -30).to("stem", 5, 0).line(0,
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final stem = materia.cad.parametric.recording.Outline(0, -30).line(5, -30).to("stem", 5, 0).line(0,
       0).close().turned(b);
-    final threaded = b.thread(stem, cadkit.parametric.recording.DocumentBuilder.sweptFace(stem, "stem"),
+    final threaded = b.thread(stem, materia.cad.parametric.recording.DocumentBuilder.sweptFace(stem, "stem"),
       machinekit.standard.FastenerThreads.coarse(10),
       AxisMaximum, 30);
-    final head = b.extrude(b.polygonSketch(cadkit.modeling.Polygon.regular(6, WRENCH_AF)), HEAD_HEIGHT);
+    final head = b.extrude(b.polygonSketch(materia.cad.modeling.Polygon.regular(6, WRENCH_AF)), HEAD_HEIGHT);
     return b.label(b.unionAll([
       b.label(threaded, "Threaded stem"),
       b.label(head, "Hex head"),
@@ -89,9 +89,9 @@ class PinionDiscSpringPack extends MachineComponent {
     ComponentNumberKey.encode(loadedHeight)
   ].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(cadkit.parametric.recording.Outline(5, 0).line(11, 0).to("outside", 11, loadedHeight).line(5,
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
+    return b.label(materia.cad.parametric.recording.Outline(5, 0).line(11, 0).to("outside", 11, loadedHeight).line(5,
       loadedHeight).close("bore").turned(b),
       "Disc pack");
 }
@@ -111,8 +111,8 @@ class PinionSpringCup extends MachineComponent {
     materialSpec()
   ].join("|"), 1);
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(cadkit.parametric.recording.Outline(4.25, 0).line(12, 0).to("outside", 12, 3).line(4.25,
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
+    return b.label(materia.cad.parametric.recording.Outline(4.25, 0).line(12, 0).to("outside", 12, 3).line(4.25,
       3).close("bore").turned(b), "Spring cup");
 }

@@ -11,7 +11,7 @@ import machinekit.transmission.RadialPinionCarrier;
 import machinekit.structural.LinearMountCleat;
 import machinekit.structural.MountDrilledPlate;
 import machinekit.structural.RectTubeMember;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.MachineAssemblyComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -107,7 +107,7 @@ class SheetRouterRackMountExport {
         c.z);
       floorIds.push(member.id);
       floorMass += mass.mass;
-      floorParts.push(cadkit.parametric.DocumentCodec.toJsonValue({
+      floorParts.push(materia.cad.parametric.DocumentCodec.toJsonValue({
         id: member.id,
         parentId: parents.get(member.id),
         massKg: mass.mass,
@@ -242,7 +242,7 @@ class SheetRouterRackMountExport {
       ]
     };
     std.fs.Files.writeText(folder + "/mount-input.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
     println('Built rack mount inputs ' + machine.routerSpec.workY
       + ': ' + bodies.totalMassKg + ' kg carried-body ledger; ' + floorMass + ' kg independent floor equipment');
     _ = std.io.Stdio.stdout().flush();

@@ -56,8 +56,8 @@ class MountDrilledPlate extends MachinedPlate {
     InsertHoles.fromNeutral(drilling)).setToken("hostMaterial",
     materialSpec()).setToken("partId",
     partId);
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
     return InsertHoles.recordDrilled(b, plate, drilling, width, depth, height);
   }

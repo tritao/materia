@@ -1,4 +1,3 @@
-import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
@@ -13,6 +12,7 @@ import machinekit.robotics.ParallelGripperJaw;
 import machinekit.robotics.ParallelGripperSpec;
 import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 
 /** Physical support and clearances of the installed pneumatic tools through jaw travel. */
 class GripperIntegrityTests {

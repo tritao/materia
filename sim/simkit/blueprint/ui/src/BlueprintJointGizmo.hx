@@ -1,9 +1,9 @@
 package simkit.blueprint.ui;
 
-import cadkit.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
 import kinematicskit.AssemblyMateInference.InferredJointKind;
 import kinematicskit.AssemblyMateInference.InferredMateJoint;
+import materia.cad.scene.CadSceneGeometry;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;

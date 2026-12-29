@@ -1,11 +1,11 @@
 package componentkit.commands;
 
-import cadkit.Shape;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.BlueprintIntegrity;
-import cadkit.parametric.CompiledBlueprintCache;
-import cadkit.parametric.PlacementFrames;
+import materia.cad.Shape;
+import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
+import materia.cad.parametric.BlueprintIntegrity;
+import materia.cad.parametric.CompiledBlueprintCache;
+import materia.cad.parametric.PlacementFrames;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
@@ -236,7 +236,7 @@ class BlueprintInspection {
     };
   }
 
-  static function statusName(status:Null<cadkit.parametric.BlueprintCompiler.TopologyAnchorStatus>):String
+  static function statusName(status:Null<materia.cad.parametric.BlueprintCompiler.TopologyAnchorStatus>):String
     return switch status {
       case null, ResolvedExact: "ResolvedExact";
       case ResolvedAlias: "ResolvedAlias";

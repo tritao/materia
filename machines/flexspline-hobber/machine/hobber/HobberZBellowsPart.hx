@@ -103,8 +103,8 @@ class HobberZBellowsPart extends WayCoverSection {
       holes(), plan.row.clearance, plan.row.flangeThickness, {size: plan.row.screw, drawn: false})];
   }
   /** The shared flange, trimmed to the host face: never the skins (checked when made). */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = super.record(b, detail);
     if (role == Sleeve || body == null) return body;
     final half = plan.fullPlateHalf() - ScrewLinearModuleSpec.GAP;

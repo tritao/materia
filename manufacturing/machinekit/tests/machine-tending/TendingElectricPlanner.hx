@@ -1,12 +1,12 @@
 import TendingElectricRecords;
 import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
-import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.kinematics.ModelBodies;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact.SceneArtifactData;
 import motionkit.planner.CachedPlannerSpace;
 import motionkit.planner.RrtConnect;

@@ -1,9 +1,9 @@
 import archkit.Plan;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import framingkit.ResolvedFraming;
 import framingkit.geometry.AnchorGeometry;
 import framingkit.geometry.SolidInterference;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import std.test.Expect;
 
 @:test function blindBoresMatchAnchorsAndCatchOffset():Void {

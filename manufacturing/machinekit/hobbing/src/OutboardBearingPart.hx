@@ -81,9 +81,9 @@ class OutboardBearingPart extends MachineComponent {
       OutboardSupport.CAP_THICKNESS, {size: "M4", drawn: false})
   ] : [];
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    function cut(body:cadkit.parametric.Feature, tools:Array<cadkit.parametric.Feature>, labels:Array<String>,
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    function cut(body:materia.cad.parametric.Feature, tools:Array<materia.cad.parametric.Feature>, labels:Array<String>,
         name:String)
       return b.label(b.cutAll(body, tools, labels), name);
     return switch values().token("role") {

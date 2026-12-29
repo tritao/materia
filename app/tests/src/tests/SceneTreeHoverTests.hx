@@ -96,7 +96,7 @@ class SceneTreeHoverTests {
       final definition = dragHost.session.projectAssemblyDefinition;
       final record = dragHost.session.projectAssemblyState;
       if (definition == null || record == null) throw "Hobber has no assembly state";
-      final state = cadkit.modeling.AssemblyState(definition, record);
+      final state = materia.cad.modeling.AssemblyState(definition, record);
       final model = state.kinematicModel().model;
       final jointId = item.id == "project:Xbridge" ? "X" : "machine/X";
       final snapshot = kinematicskit.KinematicSnapshot.of(state.kinematicSeed());

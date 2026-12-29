@@ -152,7 +152,7 @@ class MillLiftingPattern {
                   solid: Insert(candidate.part.insertSpec().body),
                   pose: candidate.pose
                 }));
-                var outside:Null<cadkit.modeling.Part> = null;
+                var outside:Null<materia.cad.modeling.Part> = null;
                 var missing = 0.0;
                 try {
                   outside = placed.subtract(resin);

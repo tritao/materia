@@ -2,9 +2,9 @@ package tests;
 
 import app.persistence.SceneCodec;
 import app.scene.EditorScene;
-import cadkit.sheetmetal.BendDimensions;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.ui.SheetMetalAuthoring;
+import materia.cad.sheetmetal.BendDimensions;
+import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.ui.SheetMetalAuthoring;
 import materialkit.MaterialDef;
 import materialkit.MaterialLibrary;
 import materialkit.sheetmetal.SheetDiagnosis;

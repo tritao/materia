@@ -1,8 +1,8 @@
 rootPackage = "app.headless"
 dependencies = [
   "app-persistence",
-  "cadkit",
-  "cadkit.scene",
+  "materia-cad",
+  "materia-cad-scene",
   "materialkit",
   "processkit-session",
   "processkit.foam",

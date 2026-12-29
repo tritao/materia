@@ -3,20 +3,20 @@ package machinekit.contracts;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingHoles;
 
-import cadkit.modeling.Part;
 import machinekit.contracts.ElectricalRatings.MotorFlange;
+import materia.cad.modeling.Part;
 
 /** Mechanical interface of an axis motor: its mounting flange, its shaft, and the holes a plate is cut with to receive it. */
 class AxisMotor {
   public final face:Float;
-  final tappedHoles:Null<(Float) -> Array<cadkit.parametric.HoleSpec>>;
+  final tappedHoles:Null<(Float) -> Array<materia.cad.parametric.HoleSpec>>;
 
   public function new(public final part:MachineComponent,
       public final flange:MotorFlange,
       public final shaftDiameter:Float,
       public final shaftLength:Float,
-      final holes:(Float) -> Array<cadkit.parametric.HoleSpec>,
-      ?tappedHoles:(Float) -> Array<cadkit.parametric.HoleSpec>) {
+      final holes:(Float) -> Array<materia.cad.parametric.HoleSpec>,
+      ?tappedHoles:(Float) -> Array<materia.cad.parametric.HoleSpec>) {
     this.tappedHoles = tappedHoles;
     if (part.motorDrive() == null) throw 'Axis motor ' + part.designation + ' has no drive ratings';
     final face = flange.face;
@@ -28,13 +28,13 @@ class AxisMotor {
   }
 
   /** The holes a plate `depth` thick ahead of the flange is cut with: the pilot and the bolt clearances. */
-  public function mountingHoles(depth:Float):Array<cadkit.parametric.HoleSpec> return holes(depth);
+  public function mountingHoles(depth:Float):Array<materia.cad.parametric.HoleSpec> return holes(depth);
 
   /** Those holes' tools as one owned solid in the flange frame; the caller closes it. */
   public function mountingCutout(depth:Float):Part return MountingHoles.tool(holes(depth));
 
   /** The holes for a tapped host (tap-drill holes), where the flange has clearance holes; null otherwise. */
-  public function tappedHostHoles():Null<(Float) -> Array<cadkit.parametric.HoleSpec>> return tappedHoles;
+  public function tappedHostHoles():Null<(Float) -> Array<materia.cad.parametric.HoleSpec>> return tappedHoles;
 
   public static function of(part:MachineComponent):AxisMotor {
     final result = part.axisMotor();

@@ -1,10 +1,10 @@
 package camkit.additive;
 
-import cadkit.Geometry;
-import cadkit.PlanarRegion;
-import cadkit.PlanarRegion.PlanarLoop;
-import cadkit.PlanarRegion.PlanarSegment;
-import cadkit.modeling.Part;
+import materia.cad.Geometry;
+import materia.cad.PlanarRegion;
+import materia.cad.PlanarRegion.PlanarLoop;
+import materia.cad.PlanarRegion.PlanarSegment;
+import materia.cad.modeling.Part;
 import camkit.CamContour;
 import camkit.CamPocketPlanner;
 import spatialkit.Vec3;
@@ -74,7 +74,7 @@ private typedef FillPassSpec = {
 private class SliceRun implements std.Disposable {
   public final report:SliceReport = SliceReport();
   final regions:Array<PlanarRegion> = [];
-  var placed:Null<cadkit.Shape> = null;
+  var placed:Null<materia.cad.Shape> = null;
   final ops:Array<ToolpathOp> = [];
   // Nozzle and extruder state; the nozzle starts where homing leaves it.
   var x = 0.0;

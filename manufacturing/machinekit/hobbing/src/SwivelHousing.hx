@@ -46,8 +46,8 @@ class SwivelHousing extends MachineComponent {
 
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature>
     return b.label(b.cutAll(ComponentEnvelopes.recordAnnular(b, values()), [
       b.cylinderZ(90, 5, 15),
       b.cylinderZ(100, 15, 25.1)

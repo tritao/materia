@@ -3,8 +3,6 @@ sourceRoots = ["scripts", "tests/src"]
 outputDir = "scripts/build"
 dependencies = [
   "cadbridge",
-  "cadkit",
-  "cadkit.sheetmetal",
   "camkit",
   "casting-shop",
   "cnckit",
@@ -41,6 +39,8 @@ dependencies = [
   "machinekit-tooling",
   "machinekit-welding",
   "manufacturingkit",
+  "materia-cad",
+  "materia-cad-sheetmetal",
   "materialkit",
   "processkit",
   "processkit.pressbrake",

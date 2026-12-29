@@ -1,15 +1,15 @@
 package machinekit.design;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 import machinekit.design.DesignRequirement.DesignEnvelope;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 
 /** +Z enters the material from the drilling face. Drill depth includes the point envelope. */
 typedef BlindThreadInterface = {
-  var spec:cadkit.threads.ThreadSpec;
+  var spec:materia.cad.threads.ThreadSpec;
   var tapDrill:Float;
   var usableDepth:Float;
   var cylindricalDepth:Float;
@@ -186,15 +186,15 @@ class DesignInterfaces implements ComponentFacet {
    * What `drillingTools` cuts, as features `b` records for a part that records: each hole's bore, relief and counterbore
    * along its frame's +Z, labelled by hole.
    */
-  public function recordDrilling(b:cadkit.parametric.recording.DocumentBuilder):{
-    tools:Array<cadkit.parametric.Feature>,
+  public function recordDrilling(b:materia.cad.parametric.recording.DocumentBuilder):{
+    tools:Array<materia.cad.parametric.Feature>,
     labels:Array<String>
   } {
-    final tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final tools:Array<materia.cad.parametric.Feature> = [], labels:Array<String> = [];
     function drill(frame:AssemblyFrame, radius:Float, from:Float, to:Float, label:String):Void {
       final axis = materia.assembly.AssemblyFrames.transformVector(frame, 0, 0, 1);
-      tools.push(b.cylinderAlong(cadkit.modeling.Vector(frame.x, frame.y, frame.z),
-        cadkit.modeling.Vector(axis.x, axis.y, axis.z), radius, from, to));
+      tools.push(b.cylinderAlong(materia.cad.modeling.Vector(frame.x, frame.y, frame.z),
+        materia.cad.modeling.Vector(axis.x, axis.y, axis.z), radius, from, to));
       labels.push(label);
     }
     for (h in holes) {

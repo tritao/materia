@@ -2,8 +2,6 @@ package app;
 
 import BendingPartPlan;
 import NativeKitSim;
-import cadkit.modeling.Location;
-import cadkit.sheetmetal.process.AirBending;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
@@ -12,6 +10,8 @@ import machinekit.process.pressbrake.PressBendFollowTarget;
 import machinekit.process.pressbrake.PressCarrier;
 import machinekit.process.pressbrake.SimulatedSheet;
 import machinekit.process.pressbrake.SimulatedSheetStroke;
+import materia.cad.modeling.Location;
+import materia.cad.sheetmetal.process.AirBending;
 import materialkit.sheetmetal.SheetDiagnosis;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;

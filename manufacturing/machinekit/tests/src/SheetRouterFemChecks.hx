@@ -1,7 +1,7 @@
-import cadkit.modeling.Vector;
 import machinekit.structural.FrameAssembly;
 import machinekit.structural.RectTube;
 import machinekit.structural.fem.AssemblyFemExport;
+import materia.cad.modeling.Vector;
 
 class SheetRouterFemChecks {
   static var assertions = 0;

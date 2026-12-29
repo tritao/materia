@@ -1,9 +1,9 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.OutlineGeometry;
-import cadkit.sheetmetal.Sheet;
 import drawingkit.dxf.Segment;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.OutlineGeometry;
+import materia.cad.sheetmetal.Sheet;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 import std.collections.ReadonlyArray;

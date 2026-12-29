@@ -46,9 +46,9 @@ class TableHousing extends MachineComponent {
 
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final tools:Array<cadkit.parametric.Feature> = [
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    final tools:Array<materia.cad.parametric.Feature> = [
       b.cylinderZ(75, -0.1, 45),
       b.cylinderZ(parameterNumber("bearingSeat") / 2, 45, 45 + parameterNumber("bearingWidth"))
     ];

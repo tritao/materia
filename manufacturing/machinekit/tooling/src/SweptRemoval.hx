@@ -1,8 +1,8 @@
 package machinekit.tooling;
 
-import cadkit.Shape;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.panel.PanelAssemblyPlan;
 import materia.tooling.panel.PanelAssemblyPlan.PanelBlockingRelation;

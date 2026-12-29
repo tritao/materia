@@ -1,8 +1,8 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact.SceneArtifactData;
 
 /**

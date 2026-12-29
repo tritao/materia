@@ -268,7 +268,7 @@ class HobberDrives {
       pose:AssemblyFrame):Array<Float> {
     final body = mount.geometry();
     final slab = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-200, 200, -10, 0, -100, 300));
-    final hanging = body.combineKept(slab, cadkit.modeling.Mode.Intersect);
+    final hanging = body.combineKept(slab, materia.cad.modeling.Mode.Intersect);
     body.close();
     slab.close();
     final bounds = hanging.shape.bounds();

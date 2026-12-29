@@ -1,9 +1,9 @@
 rootPackage = "machinekit.process.screwdriving"
 dependencies = [
-  "cadkit",
   "machinekit",
   "machinekit-screwdriving",
   "machinekit-standard",
+  "materia-cad",
   "processkit.screwdriving",
   "projectkit",
 ]

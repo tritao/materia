@@ -1,5 +1,4 @@
 import MillProject;
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
 import machinekit.component.PartRecordings;
@@ -7,6 +6,7 @@ import machinekit.structural.MineralCasting;
 import machinekit.testing.SupplierCadAvailability;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 import materia.casting.CastingCavities;
 import materia.casting.CastingPatterns;
 
@@ -31,7 +31,7 @@ class FoundationDesignTests {
     final details = MillCastingDetails();
     details.columnFootCornerRadiusMm = 3.2;
     final previous = BenchMillFrame.create(frame.layout, frame.zAxis, frame.xyAxis, details);
-    final scope = cadkit.modeling.Scope();
+    final scope = materia.cad.modeling.Scope();
     defer scope.close();
     final radius = frame.casting.columnFootCornerRadiusMm;
     assertions++;
@@ -511,7 +511,7 @@ class FoundationDesignTests {
       throw "Six directly authored underside pockets and four foot-access pockets need ten individual core units";
     }
     final reference =
-      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(root + "/reference.json").unwrap());
+      materia.cad.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(root + "/reference.json").unwrap());
     if (std.process.Environment.arguments().contains("--audit-openings")) {
       for (source in [
         frame.base.body,
@@ -535,7 +535,7 @@ class FoundationDesignTests {
       foundations.push({id: "hobber-bed", part: hobber.MineralCastBed(hobber.HobberSkeleton.reference())});
       foundations.push({id: "hobber-column", part: hobber.MineralCastColumn(hobber.HobberSkeleton.reference())});
     }
-    final baseline = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(root
+    final baseline = materia.cad.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(root
       + "/../../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").unwrap());
     if (baseline.string("format") != "machinekit.foundation-baseline"
       || baseline.int("version") != 3) {
@@ -563,7 +563,7 @@ class FoundationDesignTests {
         != materia.casting.CastingRecordCodec.number(matches[0], "stepBytes")) {
         throw "Frozen migration CAD fixture fingerprint mismatch: " + row.id;
       }
-      final previous = Part(cadkit.Shape.importStepText(text));
+      final previous = Part(materia.cad.Shape.importStepText(text));
       final actual = row.part.body.geometry();
       same(previous, actual, row.id + " approved source simplification");
       final sourceDatums = row.part.body.foundationDatumScheme();

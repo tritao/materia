@@ -1,10 +1,5 @@
 package machinekit.standard;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Polygon;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.threads.ThreadSpec;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -15,6 +10,11 @@ import machinekit.component.MachineComponent;
 import machinekit.standard.PropertyClass.PropertyClasses;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Polygon;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.threads.ThreadSpec;
 import std.thread.Once;
 
 /** ISO 4162 Type F, non-serrated, full-form (non-indented) hex flange bolt. The nominal CAD uses a

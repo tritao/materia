@@ -8,7 +8,7 @@ Today there are three engines, each with its own linear algebra:
 
 | Where | Model | What it does |
 |---|---|---|
-| `cadkit/haxe/src/cadkit/modeling/AssemblyState.hx`, `AssemblyLoopSolver.hx` | `materia.assembly.AssemblyDefinition` (projectkit) | Forest of occurrences joined by tree joints; couplings (`target = ratio * source + offset`); root poses; closure joints solved as residuals (never FK edges) by Levenberg-Marquardt with trial-step acceptance, tolerance-scaled residuals, **finite-difference** Jacobians, rank-based DOF count and `converged` / `limit-blocked` / `conflicting` / `nonconvergent` statuses. |
+| `cad/src/modeling/AssemblyState.hx`, `AssemblyLoopSolver.hx` | `materia.assembly.AssemblyDefinition` (projectkit) | Forest of occurrences joined by tree joints; couplings (`target = ratio * source + offset`); root poses; closure joints solved as residuals (never FK edges) by Levenberg-Marquardt with trial-step acceptance, tolerance-scaled residuals, **finite-difference** Jacobians, rank-based DOF count and `converged` / `limit-blocked` / `conflicting` / `nonconvergent` statuses. |
 | `robotkit/haxe/robotkit/manipulation/KinematicChain.hx`, `InverseKinematics.hx` | `robotkit.model.RobotModel` | One base-to-tip serial chain; analytic 6×n Jacobian; fixed-damping DLS IK with clamping. FK runs twice per iteration; every call allocates `Array<Array<Float>>`. |
 | `motionkit/robot/haxe/motionkit/robot/ManipulatorKinematics.hx` | `Manipulator` | A second DLS normal-equation solver for `solveDifferential`, plus a hand-written flange→TCP Jacobian shift because the TCP is not a frame. |
 
@@ -49,7 +49,7 @@ out to be wrong.
   are in the model's unit, and tolerances are passed in that unit.
 - **KK-D2 — Authored models compile into it; compilers live with the
   authored model.** `robotkit.kinematics.RobotKinematics.compile(RobotModel)`
-  and `cadkit.modeling.AssemblyKinematics.compile(AssemblyDefinition)`. Each
+  and `materia.cad.modeling.AssemblyKinematics.compile(AssemblyDefinition)`. Each
   keeps the map from its stable IDs (`JointId`, occurrence ID, `FrameId`,
   connector) to compiled indices; indices never leak into public RobotKit or
   CadKit APIs.
@@ -203,7 +203,7 @@ kinematicskit/
 
 Every consumer manifest gains `"kinematicskit": {"path": "../kinematicskit"}`
 (haxeon resolves dependencies transitively, so only direct users need it).
-`cadkit/scripts/test-haxeon` lists source roots by hand and needs the new
+`cad/scripts/test-haxeon` lists source roots by hand and needs the new
 root too.
 
 ## K0 — Compiled model and snapshot; both engines' FK on it
@@ -239,7 +239,7 @@ Do:
   root pose as variable (used in K5).
 - `KinematicChain` becomes a façade: compile once, evaluate once per call
   (fixing the double FK in IK), same public API and exceptions.
-- `cadkit.modeling.AssemblyKinematics.compile(flattened definition)`;
+- `materia.cad.modeling.AssemblyKinematics.compile(flattened definition)`;
   `AssemblyState.forwardKinematics` / `worldPose` / `worldConnector` read a
   snapshot. The loop solver is unchanged in K0.
 
@@ -469,7 +469,7 @@ Steps, each its own commit with all suites green:
   with rotated joint/child frames: FK and Jacobians within 6e-15, IK `q`
   within 6e-14 with identical convergence and iteration counts in all 80
   cases. FK + Jacobian is 3.7× faster (70 ms vs 257 ms for 20 000 calls).
-- CadKit: `cadkit.modeling.AssemblyKinematics.compile` (occurrences →
+- CadKit: `materia.cad.modeling.AssemblyKinematics.compile` (occurrences →
   bodies, connectors → frames, tree joints, couplings, closures).
   `AssemblyState.forwardKinematics`/`worldPose` read a snapshot; the
   recursive tree walk is gone. **Behaviour change:** a coupled joint's pose
@@ -772,7 +772,7 @@ Steps, each its own commit with all suites green:
 
 ### E1a — Assembly drag session, headless (2026-09-30)
 
-- `cadkit.modeling.AssemblyDrag`: grab an occurrence (or one of its
+- `materia.cad.modeling.AssemblyDrag`: grab an occurrence (or one of its
   connectors), move world targets, get preview coordinates and a reason when
   it cannot follow (`Following`, `OutOfReach` with the distance, `Limited`
   naming the joints, `ClosureBroken` naming the linkages). Movable joints:

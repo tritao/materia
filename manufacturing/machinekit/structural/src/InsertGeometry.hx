@@ -1,7 +1,7 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.component.PartRecordings;
+import materia.cad.modeling.Part;
 import materia.casting.InsertSpec;
 import materia.casting.InsertStages.InsertStage;
 

@@ -5,7 +5,7 @@ import machinekit.testing.RobotArmFixture.ArmTable;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.CellCollisionSnapshot;
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;

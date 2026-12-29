@@ -1,6 +1,6 @@
 package machinekit.process.screwdriving;
 
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Vector;
 import machinekit.assembly.Diagnostics;
 import machinekit.screwdriving.Fastening;
 import machinekit.screwdriving.Fastenings;

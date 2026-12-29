@@ -11,10 +11,10 @@ class HobGeometryTests {
     checks++;
     if (!ok) throw message;
   }
-  static function probeVolume(shape:cadkit.modeling.Part, x:Float, y:Float, z:Float):Float {
-    final probe = PartRecordings.evaluate(b -> b.sphere(cadkit.modeling.Vector(x, y, z), 0.01));
+  static function probeVolume(shape:materia.cad.modeling.Part, x:Float, y:Float, z:Float):Float {
+    final probe = PartRecordings.evaluate(b -> b.sphere(materia.cad.modeling.Vector(x, y, z), 0.01));
     defer probe.close();
-    final common = shape.combine(probe, cadkit.modeling.Mode.Intersect);
+    final common = shape.combine(probe, materia.cad.modeling.Mode.Intersect);
     final volume = common.volume();
     common.close();
     return volume;
@@ -49,7 +49,8 @@ class HobGeometryTests {
     println("HOB_DETAIL_BUILD_START reference=" + reference + " short=" + short);
     _ = std.io.Stdio.stdout().flush();
     final input = std.process.Environment.variable("HOB_DETAIL_INPUT_STEP");
-    final shape = input == null ? hob.geometry(Preview) : cadkit.modeling.Part(cadkit.Shape.importStep(input));
+    final shape = input == null
+      ? hob.geometry(Preview) : materia.cad.modeling.Part(materia.cad.Shape.importStep(input));
     var edgeError = 0.0;
     var ownsShape = true;
     defer {
@@ -90,21 +91,21 @@ class HobGeometryTests {
     check(probeVolume(shape, tip.x, tip.y, tip.z + hob.parameterNumber("height") / 2) < 1e-10,
       "back of land actually clears the unrelieved cutting surface");
     if (short) {
-      final edges:Array<cadkit.Shape> = [];
+      final edges:Array<materia.cad.Shape> = [];
       for (i in 0...shape.shape.subshapeCount(CadKit.ShapeKind.Edge)) {
         edges.push(shape.shape.subshape(CadKit.ShapeKind.Edge,
           i));
       }
-      final boundary = cadkit.Shape.compound(edges);
+      final boundary = materia.cad.Shape.compound(edges);
       for (edge in edges) edge.close();
       defer boundary.close();
       for (g in 0...2) {
         final expected = design.rakeFaceRegion(g);
         for (sample in 0...8) {
           final p = expected[(sample * (expected.length - 1) / 8).toInt()];
-          final line = cadkit.modeling.Curve.line(cadkit.modeling.Vector(p.x, p.y,
+          final line = materia.cad.modeling.Curve.line(materia.cad.modeling.Vector(p.x, p.y,
             p.z + hob.parameterNumber("height") / 2),
-            cadkit.modeling.Vector(p.x, p.y, p.z + hob.parameterNumber("height") / 2 + 1));
+            materia.cad.modeling.Vector(p.x, p.y, p.z + hob.parameterNumber("height") / 2 + 1));
           final vertex = line.shape.subshape(CadKit.ShapeKind.Vertex, 0);
           line.close();
           final distance = vertex.distance(boundary);

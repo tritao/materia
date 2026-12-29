@@ -28,9 +28,9 @@ function compare(length:Float, operations:Array<MachiningOperation>, capture:Jso
     final section = item.asList() ?? throw Exception("Expected section pair");
     final station = section[0].asNumber() ?? throw Exception("Expected number");
     final sectionVolume = section[1].asNumber() ?? throw Exception("Expected number");
-    final blank = cadkit.modeling.Part.box(web + 2, 0.5, flange + 2, Min, Min, Min);
+    final blank = materia.cad.modeling.Part.box(web + 2, 0.5, flange + 2, Min, Min, Min);
     defer blank.close();
-    final slab = blank.translated(cadkit.modeling.Vector(-1, station - 0.25, -1));
+    final slab = blank.translated(materia.cad.modeling.Vector(-1, station - 0.25, -1));
     defer slab.close();
     final slice = part.intersect(slab);
     defer slice.close();

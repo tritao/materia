@@ -1,4 +1,4 @@
-import cadkit.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyModel;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssemblyDescription;
 import machinekit.assembly.MachineAssemblyDescription.SavedValue;

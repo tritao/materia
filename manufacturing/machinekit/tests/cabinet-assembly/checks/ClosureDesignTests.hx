@@ -1,6 +1,6 @@
-import cadkit.threads.Threads;
 import machinekit.component.CollisionHullFacet;
 import machinekit.screwdriving.Fastenings;
+import materia.cad.threads.Threads;
 
 /** Real product discovery, including the formerly untyped cover bosses. */
 class ClosureDesignTests {

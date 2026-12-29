@@ -1,11 +1,11 @@
 package machinekit.structural;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Sketch;
-import cadkit.modeling.Vector;
 import machinekit.component.Solids;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Sketch;
+import materia.cad.modeling.Vector;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 
@@ -31,7 +31,7 @@ interface StructuralProfile {
 
 /** A profile a recording can extrude: `record` adds the same body as `geometry(length)` to `b` and returns it. */
 interface RecordedProfile extends StructuralProfile {
-  function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature;
+  function record(b:materia.cad.parametric.recording.DocumentBuilder, length:Float):materia.cad.parametric.Feature;
 }
 
 /** Where a member's stock sits: its length node to node, the stock added for mitres, and the plane its section is placed in. */
@@ -241,7 +241,8 @@ class FrameAssembly {
   }
 
   /** What `geometry(name)` builds, recorded in `b`: the member's profile, its mitres, placed, then its copes. */
-  public function recordMember(b:cadkit.parametric.recording.DocumentBuilder, name:String):cadkit.parametric.Feature {
+  public function recordMember(b:materia.cad.parametric.recording.DocumentBuilder,
+      name:String):materia.cad.parametric.Feature {
     final m = find(name);
     final at = placement(m);
     final profile = m.profile as? RecordedProfile ?? throw 'Member "$name" has a profile a recording cannot extrude';
@@ -266,9 +267,9 @@ class FrameAssembly {
   }
 
   /** The members `names` recorded in `b` and joined into one body labelled `label`, each member's steps grouped under its name. */
-  public function recordMembers(b:cadkit.parametric.recording.DocumentBuilder, names:Array<String>,
-      label:String):cadkit.parametric.Feature {
-    final bodies:Array<cadkit.parametric.Feature> = [];
+  public function recordMembers(b:materia.cad.parametric.recording.DocumentBuilder, names:Array<String>,
+      label:String):materia.cad.parametric.Feature {
+    final bodies:Array<materia.cad.parametric.Feature> = [];
     for (name in names) b.group(name, () -> bodies.push(b.label(recordMember(b, name), "Member")));
     return bodies.length == 1 ? bodies[0] : b.label(b.unionAll(bodies), label);
   }

@@ -1,7 +1,7 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssemblyDescription;
 import machinekit.assembly.MachineAssemblyDescription.SavedValue;

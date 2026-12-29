@@ -1,7 +1,7 @@
 rootPackage = "machinekit.process.foam"
 dependencies = [
-  "cadkit",
   "cnckit",
+  "materia-cad",
   "motionkit",
   "motionkit-robot",
   "processkit-session",

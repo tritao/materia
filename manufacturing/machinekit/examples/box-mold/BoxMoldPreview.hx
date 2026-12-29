@@ -51,7 +51,7 @@ class BoxMoldPreview {
     if (bedCore) dir += "-bed";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/review.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         phase: 3,
         fingerprint: CastingMoldPlanner.fingerprint(p),
         geometry: report,
@@ -106,7 +106,7 @@ class BoxMoldPreview {
         fp.shape.exportStep(dir + "/" + c.id + "-foot.step");
         fp.close();
         std.fs.Files.writeText(dir + "/" + c.id + "-foot.cutting.json",
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(foot), "\t") + "\n").unwrap();
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(foot), "\t") + "\n").unwrap();
         final fd = Drawing2D([
           Curve(Outline, Segment.line(Vec2(0, 0), Vec2(fb.width, 0))),
           Curve(Outline, Segment.line(Vec2(fb.width, 0), Vec2(fb.width, fb.height))),

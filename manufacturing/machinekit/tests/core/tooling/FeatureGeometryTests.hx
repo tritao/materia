@@ -35,11 +35,11 @@ class FeatureGeometryTests {
   static function fillGeometry():Void {
     final pose = materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
     final wedge = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon([
-      cadkit.modeling.Vector(0, 0),
-      cadkit.modeling.Vector(40, 0),
-      cadkit.modeling.Vector(40, 20),
-      cadkit.modeling.Vector(10, 40),
-      cadkit.modeling.Vector(0, 40)
+      materia.cad.modeling.Vector(0, 0),
+      materia.cad.modeling.Vector(40, 0),
+      materia.cad.modeling.Vector(40, 20),
+      materia.cad.modeling.Vector(10, 40),
+      materia.cad.modeling.Vector(0, 40)
     ]), 30), pose));
     var geometry = machinekit.tooling.CastingFillGeometry("sloped-ceiling", wedge);
     var heights = geometry.criticalHeights();

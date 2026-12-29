@@ -23,7 +23,7 @@ class ProjectSourceTests {
 
   static function checks():Int {
     var root = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(root + "/core/cadkit/examples/modeling/materia.project.hxon").isOk()) {
+    while (!std.fs.Files.metadata(root + "/cad/examples/modeling/materia.project.hxon").isOk()) {
       final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });

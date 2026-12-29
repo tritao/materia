@@ -1,6 +1,5 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssemblyDescription.BeltPathRecord;
 import machinekit.assembly.MachineAssemblyDescription.CounterbalanceRecord;
 import machinekit.assembly.MachineAssemblyDescription.CylinderRecord;
@@ -12,6 +11,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblySensor;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyState;
 
 /** Switch geometry, sensor compilation, and drive record copy helpers for `DriveSystem`. */
 class DriveFeedback {

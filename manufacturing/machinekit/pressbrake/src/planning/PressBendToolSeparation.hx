@@ -1,11 +1,11 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendZone;
-import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.WallOutline;
 import machinekit.pressbrake.ToolContactPrism;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.BendZone;
+import materia.cad.sheetmetal.OutlineBoolean;
+import materia.cad.sheetmetal.WallOutline;
 import spatialkit.Vec2;
 
 /** Exact support intervals certify clearance; failure to separate is not a collision verdict. */

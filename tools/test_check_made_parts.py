@@ -79,7 +79,7 @@ class MadePartsGuardrailTests(unittest.TestCase):
                         '  override function geometry():Part return Part.box(1, 1, 1);\n'
                         '}\n'
                     ),
-                    'core/cadkit/Ignored.hx': (
+                    'cad/Ignored.hx': (
                         'class CadPrimitive {\n'
                         '  override public function geometry():Part return Part.box(1, 1, 1);\n'
                         '}\n'

@@ -1,10 +1,10 @@
 package machinekit.motion;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.HolePattern;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
 import machinekit.component.MountingHoles;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.HolePattern;
+import materia.cad.parametric.recording.DocumentBuilder;
+import materia.cad.parametric.recording.Outline;
 
 /**
  * Drawings of annular purchased parts inside their envelope, the ring from `bore` to `outside` diameter and z from 0 to

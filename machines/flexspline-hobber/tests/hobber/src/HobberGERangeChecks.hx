@@ -12,7 +12,7 @@ class HobberGERangeChecks {
       GearSpec(0.5, 278, 20, Involute(20 * Math.PI / 180))
     ]) {
       final machine = FlexsplineHobber(spec);
-      final model = cadkit.modeling.AssemblyModel("mm");
+      final model = materia.cad.modeling.AssemblyModel("mm");
       machine.addTo(model, "");
       final state = model.initialState();
       try {

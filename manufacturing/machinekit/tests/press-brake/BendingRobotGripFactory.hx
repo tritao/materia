@@ -47,7 +47,7 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
     return result;
   }
 
-  public function checkedApproach(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep, previous:SheetGrip,
+  public function checkedApproach(sheet:materia.cad.sheetmetal.Sheet, step:BendProgramStep, previous:SheetGrip,
       entry:ReadonlyArray<Float>):Null<Array<Float>> {
     for (sample in approaches) {
       if (sample.setup == step.setup && BendTimeModel.sameGrip(sample.previous, previous)
@@ -68,7 +68,7 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
     throw "Clamp transfer has no stroke checker";
   }
 
-  public function checkedClamp(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep,
+  public function checkedClamp(sheet:materia.cad.sheetmetal.Sheet, step:BendProgramStep,
       grip:SheetGrip):Null<ReadonlyArray<Float>> {
     for (sample in clamps) {
       if (sample.setup == step.setup && BendTimeModel.sameGrip(sample.grip, grip))
@@ -88,7 +88,7 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
   }
 
   /** A clamp-entry grip is accepted conservatively against the complete stroke before authoring a handoff. */
-  public function checkedGrip(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep,
+  public function checkedGrip(sheet:materia.cad.sheetmetal.Sheet, step:BendProgramStep,
       grip:SheetGrip):Null<BendingReachStroke> {
     for (check in checks) {
       for (result in check.checkCandidates(sheet, step.setup, [grip], step.gauge)) {
@@ -101,7 +101,8 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
   }
 
   /** Transfer feasibility participates in grip selection, before a program is accepted. */
-  public function supportRejection(placement:BendingSupportPlacement, cell:BendingCell, sheet:cadkit.sheetmetal.Sheet,
+  public function supportRejection(placement:BendingSupportPlacement, cell:BendingCell,
+      sheet:materia.cad.sheetmetal.Sheet,
       previous:SheetGrip, next:BendProgramStep):Null<String> {
     final evaluation = next.setup.stroke()[0].evaluation;
     final reason = placement.rejection(evaluation, previous, next.grip);

@@ -40,7 +40,7 @@ class RbkSfuAxisPreview {
         };
       }
     }
-    final state = cadkit.modeling.AssemblyState(definition);
+    final state = materia.cad.modeling.AssemblyState(definition);
     if (state.dependentJoints().contains("travel")) throw "Travel must remain an input";
     for (position in [0.0, 100, 200]) {
       state.setJoint("travel", position);
@@ -60,7 +60,7 @@ class RbkSfuAxisPreview {
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
       assemblyDefinition: scene.assemblyDefinition,
-      assemblyState: cadkit.modeling.AssemblyState(definition).record(),
+      assemblyState: materia.cad.modeling.AssemblyState(definition).record(),
       presentation: projectkit.presentation.Presentations.assembled(definition,
         Math.PI - 0.9652516631899266,
         0.5639426413606289,

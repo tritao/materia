@@ -1,8 +1,5 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentFamily;
 import machinekit.component.ComponentRecipeSupport;
@@ -12,6 +9,9 @@ import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingVariant;
 import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
+import materia.cad.parametric.Feature;
 import std.thread.Once;
 
 /** One functional part family; manufacturing variants own geometry and hardware. */
@@ -85,7 +85,7 @@ class OffsetGripperFinger extends MachineComponent {
     super.setMaterial(material);
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<Feature>
     return OffsetFingerGeometry.record(b, spec.left, variant.id);
   /** Owned sleeve solids; explicitly instantiate them in an assembly/BOM as hardware. */

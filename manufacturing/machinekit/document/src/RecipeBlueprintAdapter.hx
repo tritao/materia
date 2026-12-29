@@ -1,6 +1,6 @@
 package machinekit.document;
 
-import cadkit.parametric.BlueprintCompiler.ExternalFeatureProvider;
+import materia.cad.parametric.BlueprintCompiler.ExternalFeatureProvider;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;

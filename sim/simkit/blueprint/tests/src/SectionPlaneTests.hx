@@ -1,10 +1,10 @@
 import StubScene.StubItem;
 import app.core.editor.viewport.ActiveViewportTool;
 import app.core.editor.viewport.ViewportSectionState;
-import cadkit.ui.MechanicalDrawingSession;
-import cadkit.ui.SectionPlaneTool;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
+import materia.cad.ui.MechanicalDrawingSession;
+import materia.cad.ui.SectionPlaneTool;
 import projectkit.scene.SceneObjectData;
 import simkit.blueprint.ui.BlueprintScene;
 import spatialkit.Vec3;

@@ -1,12 +1,12 @@
 package machinekit.motion;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.collections.ReadonlyArray;
 import std.thread.Once;
 
@@ -336,7 +336,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
    * The pilot and the tap-drill holes of the flange's bolts: what a tapped host (a motor mount) is cut with. The host's bore is
    * the pilot's nominal diameter, so the tool is 0.1 mm smaller: it asks for the hole, not for a clearance on top of it.
    */
-  public function mountingTappedHoles(depth:Float, pilotClearance:Float = -0.1):Array<cadkit.parametric.HoleSpec> {
+  public function mountingTappedHoles(depth:Float, pilotClearance:Float = -0.1):Array<materia.cad.parametric.HoleSpec> {
     final face = mounting();
     if (face == null || !Math.isFinite(depth)
       || depth <= 0) {
@@ -348,7 +348,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   }
 
   /** Pilot and fastener clearances from the declared interface, in the mounting face, for a plate `depth` thick. */
-  public function mountingHoles(depth:Float, pilotClearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
+  public function mountingHoles(depth:Float, pilotClearance:Float = 0.2):Array<materia.cad.parametric.HoleSpec> {
     final face = mounting();
     if (face == null
       || !Math.isFinite(depth) || depth <= 0) {
@@ -457,8 +457,8 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
    * The envelope is the box behind the mounting face, square to the flange; the preview the motor body
    * (`MotorBody`), with bolt holes only where the mounting interface is declared. A family may record its own.
    */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final face = rating.bodyDiameter;
     final length = rating.bodyLength;
     if (detail == Envelope) {
@@ -494,7 +494,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   override public function massGeometry():Null<Part> return machinekit.component.PartRecordings.evaluate(massBody);
 
   /** The body the mass is computed from: a cylinder of the body diameter behind the mounting face. */
-  public function massBody(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature
+  public function massBody(b:materia.cad.parametric.recording.DocumentBuilder):materia.cad.parametric.Feature
     return b.cylinderZ(rating.bodyDiameter / 2, -rating.bodyLength, 0);
 }
 

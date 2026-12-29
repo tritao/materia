@@ -97,10 +97,10 @@ class LaserCadTests {
       {member: "post", face: "side"},
       machinekit.welding.WeldSeam.JointType.Fillet,
       {
-        start: cadkit.modeling.Vector(0, 0, 0),
-        stop: cadkit.modeling.Vector(0, 40, 0),
-        normalA: cadkit.modeling.Vector(0, 0, 1),
-        normalB: cadkit.modeling.Vector(1, 0, 0)
+        start: materia.cad.modeling.Vector(0, 0, 0),
+        stop: materia.cad.modeling.Vector(0, 40, 0),
+        normalA: materia.cad.modeling.Vector(0, 0, 1),
+        normalB: materia.cad.modeling.Vector(1, 0, 0)
       },
       {legSize: 5.0, passes: 1, travelAngle: machinekit.welding.WeldSeam.PUSH_ANGLE, workAngle: 0.0});
     final seamFrame = seam.frameAtParameter(0.0).toAssemblyFrame();

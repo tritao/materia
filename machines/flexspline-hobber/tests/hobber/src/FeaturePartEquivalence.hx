@@ -239,7 +239,7 @@ class FeaturePartEquivalence {
       final seen = Map<String, Bool>();
       final weak:Array<String> = [];
       for (n in names) {
-        if (!cadkit.ElementNames.isStrong(n) || seen.exists(n)) weak.push(n);
+        if (!materia.cad.ElementNames.isStrong(n) || seen.exists(n)) weak.push(n);
         seen.set(n, true);
       }
       if (weak.length > 0) throw '$id has ${weak.length} weak or repeated face names: ${weak.slice(0, 4).join(" | ")}';

@@ -1,7 +1,7 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.WallOutline;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.WallOutline;
 import spatialkit.Vec2;
 
 /** Y/Z projection clipped to an open bed interval; sub-resolution bevels close outwards. */

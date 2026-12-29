@@ -10,7 +10,7 @@ class FlexsplineHobberCam {
     final y = machine.travel.filter(t -> t.id == "Y")[0];
     final z = machine.travel.filter(t -> t.id == "Z")[0];
     // A's actual installed joint range, rather than the swivel recipe's generic maximum.
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     final tilt = model.definition("hobber").joints.filter(j -> j.id == FlexsplineHobber.A)[0].limits;
     if (tilt.lower == null || tilt.upper == null) throw "Hobber needs installed swivel limits";

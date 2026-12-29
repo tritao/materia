@@ -1,6 +1,5 @@
 package eoat;
 
-import cadkit.modeling.Vector;
 import machinekit.pneumatic.PushInFitting;
 import machinekit.pneumatic.RoutedHose;
 import machinekit.pneumatic.SuctionCup;
@@ -10,6 +9,7 @@ import machinekit.robotics.EndEffectorPlate;
 import machinekit.robotics.FrameBar;
 import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 
 /** One fixed EOAT using a catalog cup, ejector and matching threaded fitting. */
 class SchmalzEndEffectorExample {

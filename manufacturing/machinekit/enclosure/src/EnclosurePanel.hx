@@ -1,6 +1,5 @@
 package machinekit.enclosure;
 
-import cadkit.modeling.Vector;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -11,6 +10,7 @@ import machinekit.component.MachineComponent;
 import machinekit.panels.LaminatedPanel;
 import machinekit.panels.PanelCatalogue;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import materialkit.MaterialLibrary;
 import std.thread.Once;
 
@@ -56,8 +56,8 @@ class EnclosurePanel extends MachineComponent {
     if (spec != materialSpec()) throw "Select a panel construction to change its material stack";
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final t = construction.thicknessMm() / 2;
     return b.label(b.boxBetween(-width / 2, width / 2, -t, t, 0, height), "Panel");
   }

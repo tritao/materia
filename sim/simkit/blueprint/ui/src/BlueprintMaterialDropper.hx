@@ -3,7 +3,7 @@ package simkit.blueprint.ui;
 import app.core.editor.viewport.ActiveViewportTool.ViewportToolHandle;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import cadkit.ui.PartMaterialDropper;
+import materia.cad.ui.PartMaterialDropper;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import std.document.Document;
 import std.expression.Value;

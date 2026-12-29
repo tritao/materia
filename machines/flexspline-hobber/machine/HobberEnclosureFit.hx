@@ -48,7 +48,7 @@ class HobberEnclosureFit {
     paddingMm:Float,
     excluded:Array<String>
   } {
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     final state = model.initialState(), definition = state.definition;
     final parents:Map<String, String> = [], rotors:Map<String, String> = [];

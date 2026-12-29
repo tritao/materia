@@ -1,9 +1,9 @@
-import cadkit.modeling.Axis;
-import cadkit.modeling.Location;
-import cadkit.modeling.Vector;
 import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.SheetCollisionQuery;
+import materia.cad.modeling.Axis;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Vector;
 import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Independent contact, containment and skew-edge fixtures for the CollisionKit convex-prism query. */

@@ -1412,7 +1412,7 @@ machines/flexspline-hobber/checks/check-quick.sh
   Logs, times and native provenance are in `build/flexspline-quick/`.
 - On this workspace native providers are discovered from the app build or the
   sibling machine-tending cache. Override `HOBBER_NATIVE_CACHE` (the directory
-  containing `app`, `cadkit`, etc.) and `HOBBER_STOCK_NATIVE` if needed. A missing
+  containing `app`, `materia-cad`, etc.) and `HOBBER_STOCK_NATIVE` if needed. A missing
   cache is reported; the runner does not silently launch a full dependency build.
 - Force smoke: complete m 0.3/z40/1 mm cut, 391 windows, **72.13 N**, **360.66 W**,
   **1.154 Nm** hob torque; 20% spindle reserve and volume conservation pass in

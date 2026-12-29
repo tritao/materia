@@ -99,7 +99,7 @@ class LinearMountSteel extends MachineComponent {
       }
     }
     lineage =
-      InsertMountHoleRequirements.snapshot(cadkit.parametric.DocumentCodec
+      InsertMountHoleRequirements.snapshot(materia.cad.parametric.DocumentCodec
       .parseJsonValue(v.token("mountingRequirements")));
     InsertMountHoleRequirements.references(lineage, drilling);
     final box = {x: -width / 2, y: -length / 2, z: 0.0, width: width, depth: length, height: thickness};
@@ -161,10 +161,10 @@ class LinearMountSteel extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     // Drilling is structural at every detail; no solid blind hole in Envelope.
-    var body:cadkit.parametric.Feature = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0,
+    var body:materia.cad.parametric.Feature = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0,
       thickness), "Steel");
     if (flangeWidth > 0) {
       body = b.label(b.unionAll([

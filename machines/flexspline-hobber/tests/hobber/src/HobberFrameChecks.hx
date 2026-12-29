@@ -354,9 +354,9 @@ class HobberFrameChecks {
   public static function zBellowsTools(machine:FlexsplineHobber):Array<String> {
     final derived = machine.derivedFasteners();
     if (derived == null) throw "Missing Z bellows fasteners";
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
-    final state = cadkit.modeling.AssemblyState(model.definition("z-bellows-tools"));
+    final state = materia.cad.modeling.AssemblyState(model.definition("z-bellows-tools"));
     final members = machine.components();
     var count = 0;
     state.setJoint("X", HobberSkeleton.reference().xRetract);
@@ -1087,7 +1087,7 @@ class HobberFrameChecks {
     final relief = HobberSpindleRelief.result(HobberSkeleton.reference());
     final lines = [];
     function r(v:Float, d:Int = 2):Float return Math.fround(v * Math.pow(10, d)) / Math.pow(10, d);
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     final state = model.initialState();
     final toMachine = HobberSkeleton.reference().workFrame();

@@ -1,9 +1,9 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Sheet;
 import machinekit.pressbrake.ToolContactPrism;
 import machinekit.pressbrake.ToolRow;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.Sheet;
 import materialkit.sheetmetal.SheetDiagnosis;
 
 private typedef ToolRowPlacement = {
@@ -22,8 +22,8 @@ class PressCollisionGeometry {
 
   /** Rebuild the same material pieces at an arbitrary evaluated sheet placement. */
   public static function placed(source:Sheet,
-      evaluation:cadkit.sheetmetal.SheetEvaluation,
-      placement:cadkit.modeling.Location,
+      evaluation:materia.cad.sheetmetal.SheetEvaluation,
+      placement:materia.cad.modeling.Location,
       maximumError:Float = 0.01):Array<PressCollisionBody> {
     final result:Array<PressCollisionBody> = [];
     for (wall in source.walls()) {

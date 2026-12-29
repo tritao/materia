@@ -1,7 +1,7 @@
 package camkit.additive;
 
-import cadkit.modeling.Axis;
-import cadkit.modeling.Part;
+import materia.cad.modeling.Axis;
+import materia.cad.modeling.Part;
 
 /**
  * Parts to print for testing, built in code so tests need no files. Millimetres, standing on z = 0 and

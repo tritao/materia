@@ -5,8 +5,8 @@ import cadbridge.CadCollision;
 import cadbridge.CadCollision.CadCollisionMesh;
 import cadbridge.CadCollision.CadDecompositionCache;
 import cadbridge.CadCollision.CadPartCollision;
-import cadkit.Shape;
-import cadkit.modeling.AssemblyModel;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyModel;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPair;
@@ -99,7 +99,7 @@ class CellCollisionTests {
       ]
     };
     final captured = cadbridge.CellCollisionSnapshot.fromAssembly("slider", definition, physical,
-      cadkit.modeling.AssemblyState(definition), slider(), []);
+      materia.cad.modeling.AssemblyState(definition), slider(), []);
     check(captured.parts.length == 1, "only the independent fixture enters the CAD snapshot");
     check(switch captured.parts[0].collision {
       case Pieces(hulls): hulls.length == pieces.length;

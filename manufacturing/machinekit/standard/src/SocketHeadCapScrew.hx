@@ -1,6 +1,5 @@
 package machinekit.standard;
 
-import cadkit.threads.ThreadSpec;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -12,10 +11,8 @@ import machinekit.component.ToolSpec;
 import machinekit.standard.FastenerTightening.TighteningTableRow;
 import machinekit.standard.PropertyClass.PropertyClasses;
 import materia.assembly.AssemblyFrames;
+import materia.cad.threads.ThreadSpec;
 
-import cadkit.modeling.Part;
-import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.threads.Threads;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -24,6 +21,9 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
+import materia.cad.threads.ThreadedFace.ThreadStart;
+import materia.cad.threads.Threads;
 import std.thread.Once;
 
 /** ISO 4762 socket head cap screw. Threads are semantic (diameter, pitch, length), not modelled.
@@ -328,8 +328,8 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   /** Dimensioned from the standard and datasheets cited above. */
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final shank = b.thread(b.cylinderZ(diameter / 2, -length, 0), "cyl.side", thread, AxisMaximum, threadLength,
       length - threadLength);
     final body = b.unionAll([
@@ -341,11 +341,11 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   }
 
   /** The hex socket, from the drive floor up through the head's top. */
-  function socket(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
+  function socket(b:materia.cad.parametric.recording.DocumentBuilder):materia.cad.parametric.Feature {
     final floor = driveFrame().z;
-    return b.extrude(b.polygonSketch(cadkit.modeling.Polygon.regular(6, spec.socketSize),
-      cadkit.modeling.Plane(cadkit.modeling.Vector(0, 0,
-      floor), cadkit.modeling.Vector.X(), cadkit.modeling.Vector.Z())), spec.headHeight + 0.1 - floor);
+    return b.extrude(b.polygonSketch(materia.cad.modeling.Polygon.regular(6, spec.socketSize),
+      materia.cad.modeling.Plane(materia.cad.modeling.Vector(0, 0,
+      floor), materia.cad.modeling.Vector.X(), materia.cad.modeling.Vector.Z())), spec.headHeight + 0.1 - floor);
   }
 
   public function clearanceDiameter(fit:ClearanceFit = Medium):Float {

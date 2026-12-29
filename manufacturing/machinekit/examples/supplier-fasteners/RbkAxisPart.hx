@@ -1,4 +1,3 @@
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
@@ -8,6 +7,7 @@ import machinekit.motion.BallScrew;
 import machinekit.motion.SfuNut;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Vector;
 
 /** Fabricated parts for the worked 200 mm axis. X across, Y up, Z travel. */
 class RbkAxisPart extends MachineComponent {
@@ -45,15 +45,15 @@ class RbkAxisPart extends MachineComponent {
     }
   }
   override public function hasGeometry():Bool return true;
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
+    function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):materia.cad.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
     final tappedRevision = revision == "v2-tapped";
-    var body:cadkit.parametric.Feature;
-    final tools:Array<cadkit.parametric.Feature> = [];
+    var body:materia.cad.parametric.Feature;
+    final tools:Array<materia.cad.parametric.Feature> = [];
     final labels:Array<String> = [];
-    final holes:Array<cadkit.parametric.HoleSpec> = [];
+    final holes:Array<materia.cad.parametric.HoleSpec> = [];
     function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
       tools.push(b.cylinderAlong(Vector(x, 0, z), Vector.Y(), radius, y0, y1));
       labels.push(label);

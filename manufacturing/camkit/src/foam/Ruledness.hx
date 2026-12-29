@@ -1,7 +1,7 @@
 package camkit.foam;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
 import spatialkit.Vec3;
 
 /** Evidence at the checked section planes, not a proof between those planes.

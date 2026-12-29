@@ -50,7 +50,7 @@ class DesignProjectTests {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
     final base = directory + "/lug.part.hxon";
-    Files.writeText(base, Embed.text("../../../../core/cadkit/examples/lug.part.hxon")).unwrap();
+    Files.writeText(base, Embed.text("../../../../cad/examples/lug.part.hxon")).unwrap();
     final session = app.project.ProjectDocumentSession(false);
     defer session.dispose();
     function amount(target:app.project.ProjectDocumentSession, id:String, field:String, mm:Float):Void {
@@ -111,11 +111,11 @@ class DesignProjectTests {
     final source = Embed.text("../../../../examples.project.hxon")
       .replace("aec/archkit/examples/house.hxon", "house.hxon")
       .replace("machines/xyz-stage/xyz-stage.assembly.hxon", "motor.assembly.hxon")
-      .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon");
+      .replace("cad/examples/lug.part.hxon", "lug.part.hxon");
     Files.writeText(manifest, source).unwrap();
     Files.writeText(directory + "/house.hxon", Embed.text("../../../../aec/archkit/examples/house.hxon")).unwrap();
     Files.writeText(directory + "/motor.assembly.hxon", Embed.text("../../../templates/motor.assembly.hxon")).unwrap();
-    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
+    final lug = Embed.text("../../../../cad/examples/lug.part.hxon");
     final partPath = directory + "/lug.part.hxon";
     Files.writeText(partPath, lug).unwrap();
     final fonts = FontCollection.create();

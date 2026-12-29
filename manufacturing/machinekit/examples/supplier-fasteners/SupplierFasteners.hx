@@ -1,5 +1,3 @@
-import cadkit.Shape;
-import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
 import machinekit.component.SupplierCadComponent;
@@ -10,6 +8,8 @@ import machinekit.structural.FrameAssembly.StructuralProfile;
 import machinekit.structural.ProfileMember;
 import machinekit.structural.TSlotExtrusion;
 import materia.assembly.AssemblyFrames;
+import materia.cad.Shape;
+import materia.cad.modeling.Part;
 import materia.project.CanonicalJson;
 import sourcing.SourcingPlan;
 import std.json.JsonField;
@@ -272,5 +272,5 @@ class SupplierFasteners {
   }
 
   static function save(path:String, value:Any):Void std.fs.Files.writeText(path,
-    std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(value), "  ") + "\n").unwrap();
+    std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(value), "  ") + "\n").unwrap();
 }

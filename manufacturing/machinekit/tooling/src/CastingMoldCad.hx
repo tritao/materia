@@ -6,14 +6,14 @@ import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
 import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
 import materia.tooling.casting.MoldCores;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
 import machinekit.tooling.SweptRemoval.RemovalMember;
 import machinekit.tooling.SweptRemoval.RemovalReport;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Vector;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.casting.CastingMoldPlanner;
@@ -603,7 +603,7 @@ class CastingMoldCad {
       final panelId = MoldCores.receiverId(core);
       final receivers = p.panels.members.filter(member -> member.panel.id == panelId);
       if (receivers.length != 1) throw "Unknown EPS access receiver: " + core.id + "/" + panelId;
-      final scope = cadkit.modeling.Scope();
+      final scope = materia.cad.modeling.Scope();
       defer scope.close();
       final panel = scope.own(panelWorld(receivers[0]));
       final foam = scope.own(machinekit.structural.CastingRegionCad.part(MoldCores.physical(core)));

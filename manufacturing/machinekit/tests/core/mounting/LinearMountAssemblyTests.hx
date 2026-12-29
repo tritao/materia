@@ -1,4 +1,3 @@
-import cadkit.modeling.Part;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
@@ -11,6 +10,7 @@ import machinekit.structural.MountThroughBolts;
 import machinekit.structural.MountedElement;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Part;
 
 /** Review assembly only; frozen router remains untouched. Shared stock, source
  * holes, real hardware and assumed replication all retain their own identities. */
@@ -263,7 +263,7 @@ class LinearMountAssemblyTests {
         assembly.addComponent('adjuster${i+1}', screw, pose);
         final keyPose = F.fromRotationMatrix(-20, stations[i], 31.1, [0, 0, -1, 0, 1, 0, 1, 0, 0]);
         final keyBody =
-          own(PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6,
+          own(PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon(materia.cad.modeling.Polygon.regular(6,
           1.9)), 80), keyPose)));
         clear(keyBody, padBody, "adjuster key passes the real outboard pad opening");
         clear(keyBody, layerBody, "adjuster key passes the replicated datum opening");
@@ -289,7 +289,7 @@ class LinearMountAssemblyTests {
       check(reload.encode() == assembly.encode(),
         "physical support and all catalogue hardware survive saved assembly reload");
       final fem = machinekit.structural.fem.AssemblyFemExport.bodies(reload,
-        cadkit.modeling.AssemblyState(reload.definition()),
+        materia.cad.modeling.AssemblyState(reload.definition()),
         ".",
         _ -> false);
       var mass = 0.0;
@@ -301,9 +301,9 @@ class LinearMountAssemblyTests {
         layerBody.shape.exportStep(output + "/replication.step");
         std.fs.Files.writeText(output + "/assembly.json", assembly.encode()).unwrap();
         std.fs.Files.writeText(output + "/mass.json",
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
         std.fs.Files.writeText(output + "/geometry.json",
-          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+          std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
             reviewOnly: true,
             sourceRack: rack.spec.designation,
             lengthMm: length,

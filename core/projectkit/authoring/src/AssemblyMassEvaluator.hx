@@ -1,8 +1,8 @@
 package projectkit.authoring;
 
-import cadkit.ir.FeatureGraphLowerer;
-import cadkit.ir.FeatureGraphProgram;
-import cadkit.ir.FeatureGraphProgram.FeatureGraphBounds;
+import materia.cad.ir.FeatureGraphLowerer;
+import materia.cad.ir.FeatureGraphProgram;
+import materia.cad.ir.FeatureGraphProgram.FeatureGraphBounds;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintChild;
 import componentkit.Blueprint.BlueprintPose;

@@ -1,8 +1,8 @@
 package machinekit.assembly;
 
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.Part;
-import cadkit.threads.Threads;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.Part;
+import materia.cad.threads.Threads;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentNumberKey;
 import machinekit.component.MassProperties;
@@ -410,7 +410,7 @@ class AssemblyPreview {
         driverJoint: driverJoint,
         driverWrap: driver,
         driverSign: machinekit.transmission.BeltStretch.axisSign(assembly.definition(),
-          cadkit.modeling.AssemblyState(assembly.definition()),
+          materia.cad.modeling.AssemblyState(assembly.definition()),
           path.belt,
           driverJoint,
           path.wraps[driver].instanceId),
@@ -738,7 +738,7 @@ class AssemblyPreview {
     final material = MaterialLibrary.require(materialId);
     final color = material.visual.baseColor;
     defer part.close();
-    var physical:cadkit.PhysicalProperties;
+    var physical:materia.cad.PhysicalProperties;
     if (!inspectionGeometry && massProperties != null && massProperties.inertia != null
       && switch massProperties.source {
         case Computed(_): true;
@@ -746,7 +746,7 @@ class AssemblyPreview {
       }) {
       final density = material.physical.density * 1e-9;
       final inertia = massProperties.inertia;
-      physical = cadkit.PhysicalProperties(massProperties.mass / density,
+      physical = materia.cad.PhysicalProperties(massProperties.mass / density,
         0,
         massProperties.centreOfMass,
         inertia.scaled(1 / density));
@@ -756,7 +756,7 @@ class AssemblyPreview {
     // Semantic thread packets refer to actual tessellated face ranges.
     final threads = Threads.renderData(part.shape);
     final proxy = proxyHulls == null || (threads != null && threads.length > 0) ? null : boundsMesh(proxyHulls);
-    var mesh:Null<cadkit.Mesh> = null;
+    var mesh:Null<materia.cad.Mesh> = null;
     var surface:{vertices:std.bytes.Bytes, normals:std.bytes.Bytes, indices:std.bytes.Bytes};
     if (proxy != null) {
       surface = proxy;
@@ -829,10 +829,10 @@ class AssemblyPreview {
         edgeIds: mesh?.edgeIds,
         faceDescriptors: if (!inspectionGeometry) null else if (maxGeometricFaces > 0
         && part.shape.subshapeCount(CadKit.ShapeKind.Face) > maxGeometricFaces) null
-      else cadkit.parametric.GeometricConnectors.describeFaces(part.shape),
+      else materia.cad.parametric.GeometricConnectors.describeFaces(part.shape),
         threads: threads,
         details: proxy != null ? Array<materia.project.SurfaceDetailRenderData>()
-        : cadkit.threads.Details.renderData(part.shape),
+        : materia.cad.threads.Details.renderData(part.shape),
         faceRanges: mesh == null ? [] : [for (range in mesh.faceRanges) {
           faceIndex: range.faceIndex, firstIndex: range.firstIndex, indexCount: range.indexCount
         }]};

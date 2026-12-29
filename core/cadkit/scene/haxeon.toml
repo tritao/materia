@@ -1,5 +1,0 @@
-rootPackage = "cadkit.scene"
-dependencies = ["cadkit", "projectkit", "projectkit.scene", "scenekit"]
-
-[package]
-name = "cadkit.scene"

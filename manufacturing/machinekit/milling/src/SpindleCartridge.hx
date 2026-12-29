@@ -1,11 +1,11 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Part;
 import std.thread.Once;
 
 /** ER20 cartridge, origin at its gauge line and body along +Z. Bearing and nose envelopes are
@@ -27,11 +27,11 @@ class SpindleCartridge extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
   /** One turned section: the nose behind the holder, the body and the drive shaft. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final nose = Er20Holder.DIAMETER / 2;
     final body = DIAMETER / 2;
-    return b.label(cadkit.parametric.recording.Outline(0, Er20Holder.LENGTH).to("nose-end", nose,
+    return b.label(materia.cad.parametric.recording.Outline(0, Er20Holder.LENGTH).to("nose-end", nose,
       Er20Holder.LENGTH).to("nose", nose, 30).to("shoulder", body, 30)
       .to("body", body, LENGTH).to("rear", 10, LENGTH).to("drive-shaft", 10, LENGTH + 30).to("shaft-end", 0,
       LENGTH + 30).close("axis").turned(b),
@@ -68,29 +68,29 @@ class Er20Holder extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   /** The collet nut with its four wrench notches, and the holder body above it. Envelope detail is the cylinder, which also sets the mass. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     if (detail == Envelope) return envelope(b);
     final r = DIAMETER / 2;
     final bore = BORE_DIAMETER / 2;
     final nut = 10.0;
     final depth = r - 2.5;
-    final body = b.label(cadkit.parametric.recording.Outline(bore, 0).to("nut-face", r - 1, 0).to("nut-chamfer", r,
+    final body = b.label(materia.cad.parametric.recording.Outline(bore, 0).to("nut-face", r - 1, 0).to("nut-chamfer", r,
       1).to("nut", r, nut).to("nut-shoulder", 0.85 * r, nut + 1)
       .to("holder", 0.85 * r, LENGTH).to("top", bore, LENGTH).close("bore").turned(b), "Collet nut and holder");
     // A wrench notch across the nut's rim, 6 wide and 3.5 deep, turned to each quarter.
-    final notches:Array<cadkit.parametric.Feature> = [for (i in 0...4)
-      b.rotate(b.boxBetween(-3, 3, depth, depth + 3.5, -0.1, nut + 0.1), cadkit.modeling.Vector(0, 0, 0),
-      cadkit.modeling.Vector.Z(), Math.PI * i / 2)];
+    final notches:Array<materia.cad.parametric.Feature> = [for (i in 0...4)
+      b.rotate(b.boxBetween(-3, 3, depth, depth + 3.5, -0.1, nut + 0.1), materia.cad.modeling.Vector(0, 0, 0),
+      materia.cad.modeling.Vector.Z(), Math.PI * i / 2)];
     return b.label(b.cutAll(body, notches, [for (i in 0...4) 'wrench notch ${i + 1}']), "Wrench notches");
   }
 
   override public function massGeometry():Null<Part>
     return machinekit.component.PartRecordings
-      .solid(cadkit.parametric.recording.DocumentBuilder.build(b -> b.output(envelope(b))));
+      .solid(materia.cad.parametric.recording.DocumentBuilder.build(b -> b.output(envelope(b))));
 
-  function envelope(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature
-    return b.label(cadkit.parametric.recording.Outline(BORE_DIAMETER / 2, 0).to("nut-face", DIAMETER / 2,
+  function envelope(b:materia.cad.parametric.recording.DocumentBuilder):materia.cad.parametric.Feature
+    return b.label(materia.cad.parametric.recording.Outline(BORE_DIAMETER / 2, 0).to("nut-face", DIAMETER / 2,
       0).to("side", DIAMETER / 2, LENGTH).to("top", BORE_DIAMETER / 2, LENGTH)
       .close("bore").turned(b), "Envelope");
   static final holderRecipe = Once<ComponentType>();

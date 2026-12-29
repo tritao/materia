@@ -1,8 +1,8 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Scope;
 import materia.casting.CastingRegion;
 import materia.casting.CastingSection.CastingSectionBand;
 import materia.tooling.ToolingRecipe;
@@ -367,7 +367,7 @@ class FormerManufacturing {
     final localAir = scope.own(machinekit.assembly.PosedParts.moved(air, F.inverse(construction.stockToMold)));
     var minimum = resin == null ? Math.POSITIVE_INFINITY : air.shape.distance(resin.shape);
     for (index in 0...(resin == null ? local.shape.subshapeCount(CadKit.ShapeKind.Face) : 0)) {
-      final face = scope.own(cadkit.modeling.Model(local.shape.subshape(CadKit.ShapeKind.Face, index)));
+      final face = scope.own(materia.cad.modeling.Model(local.shape.subshape(CadKit.ShapeKind.Face, index)));
       final bounds = face.shape.bounds();
       final opening = face.shape.surfaceKind() == CadKit.SurfaceKind.Plane && Math.abs(face.shape.faceNormal().get_z())
         > 1 - 1e-7 && Math.abs(bounds.get_min().get_z()) < 1e-6 && Math.abs(bounds.get_max().get_z()) < 1e-6;

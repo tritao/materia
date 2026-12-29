@@ -1,7 +1,5 @@
 package cadbridge;
 
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.CompiledAssembly;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
@@ -13,6 +11,8 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.CompiledAssembly;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive;

@@ -11195,6 +11195,34 @@
      ]
     },
     {
+     "name": "FramingEditorExtension",
+     "kind": "class",
+     "file": "aec/framingkit/ui/src/FramingEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Light-gauge steel framing: the `lgs` workbench that every open building has of its own.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    },
+    {
      "name": "FramingInspector",
      "kind": "class",
      "file": "aec/framingkit/ui/src/FramingInspector.hx",

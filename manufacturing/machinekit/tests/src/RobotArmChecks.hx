@@ -1,9 +1,9 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.motion.ServoMotor;
 import machinekit.testing.RobotArmFixture;
 import machinekit.testing.RobotArmPreviewFixture;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 
 /** Geometry builds, and forward kinematics puts the tool where the layout says. */

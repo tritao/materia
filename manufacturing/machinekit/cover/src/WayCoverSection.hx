@@ -1,7 +1,5 @@
 package machinekit.cover;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.BoltedFace;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
@@ -14,6 +12,8 @@ import machinekit.component.Procurement.ProcurementCodec;
 import machinekit.component.Procurement.ProcurementRequirement;
 import machinekit.cover.WayCoverCatalog.WayCoverRow;
 import machinekit.cover.WayCoverPlan.CoverShape;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.thread.Once;
 
 private typedef SectionRect = {

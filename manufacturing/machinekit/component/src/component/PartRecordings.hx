@@ -1,12 +1,12 @@
 package machinekit.component;
 
-import cadkit.modeling.Part;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.Feature;
-import cadkit.parametric.ParameterRole;
-import cadkit.parametric.recording.DocumentBuilder;
-using cadkit.sheetmetal.SheetDocumentBuilder;
+import materia.cad.modeling.Part;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.DocumentCodec;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.ParameterRole;
+import materia.cad.parametric.recording.DocumentBuilder;
+using materia.cad.sheetmetal.SheetDocumentBuilder;
 import std.collections.ReadonlyArray;
 
 /** A part's saved recording and its top-level steps (history row id, label with its group, faces it made). */
@@ -40,7 +40,7 @@ class PartRecordings {
   }
 
   /** The id a recording is saved under to be hashed (`content`): the saved document takes its id from that hash. */
-  static final KEYED = cadkit.parametric.DocumentId("document-recording");
+  static final KEYED = materia.cad.parametric.DocumentId("document-recording");
 
   /**
    * What `component` records at `detail`, as the hash of the recording saved before it is evaluated, with the datums it
@@ -76,7 +76,7 @@ class PartRecordings {
 
   /** `component`'s steps at `detail` recorded into a new builder for document `id`, its output set; null when it does not record. */
   static function recorder(component:MachineComponent, detail:ComponentDetail,
-      id:cadkit.parametric.DocumentId):Null<DocumentBuilder> {
+      id:materia.cad.parametric.DocumentId):Null<DocumentBuilder> {
     final builder = DocumentBuilder(id, machinekit.catalog.SupplierLibraries.assetStore());
     try {
       // The recipe's inputs are the document's editable parameters, declared before the part draws.
@@ -87,12 +87,12 @@ class PartRecordings {
         return null;
       }
       // The envelope is the part's outer clearance volume: the joints' holes are not part of it.
-      final cuts:ReadonlyArray<cadkit.parametric.HoleSpec> = detail == ComponentDetail.Envelope
+      final cuts:ReadonlyArray<materia.cad.parametric.HoleSpec> = detail == ComponentDetail.Envelope
         ? [] : component.machinedCuts();
       final recordedBody = body;
       var result = recordedBody;
       // A sheet part's holes are cut in its blank, so its flat pattern carries them.
-      final sheet = recordedBody as? cadkit.sheetmetal.SheetFeature;
+      final sheet = recordedBody as? materia.cad.sheetmetal.SheetFeature;
       if (cuts.length > 0) {
         builder.group("Fasteners", () -> {
           final target = sheet;
@@ -173,7 +173,7 @@ class PartRecordings {
       }
     }
     for (name => value in inputs) {
-      final named:Null<cadkit.parametric.NamedParameter> = try document.parameter(name) catch (_:Exception) null;
+      final named:Null<materia.cad.parametric.NamedParameter> = try document.parameter(name) catch (_:Exception) null;
       if (named == null)
         throw 'Recorded part "$designation": recipe input "$name" is not a named parameter of its document';
       if (named.role != ParameterRole.Editable)

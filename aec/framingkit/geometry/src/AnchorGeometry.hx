@@ -1,9 +1,9 @@
 package framingkit.geometry;
 
 import bimkit.core.Slab;
-import cadkit.modeling.Part;
 import framingkit.BaseAnchor;
 import framingkit.ConnectionPattern.Rivet;
+import materia.cad.modeling.Part;
 
 /** Local origin is the top of the supporting panel. */
 class AnchorGeometry {
@@ -64,7 +64,7 @@ class AnchorGeometry {
       if (box.path != null) throw Exception("Unsupported polygon anchor course");
       final block = Part.box(box.east - box.west, box.north - box.south, box.top - box.bottom, Min, Min, Min);
       defer block.close();
-      courses.push(block.translated(cadkit.modeling.Vector(box.west, box.south, box.bottom - s.bottom)));
+      courses.push(block.translated(materia.cad.modeling.Vector(box.west, box.south, box.bottom - s.bottom)));
       volume += box.volume();
     }
     final stock = Part.fuseAll(courses);

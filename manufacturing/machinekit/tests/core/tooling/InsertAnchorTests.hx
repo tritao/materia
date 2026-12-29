@@ -385,14 +385,14 @@ class InsertAnchorTests {
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
       "exact fill export checks the actual foundation CAD independently of a swept-graph review");
     final exportedFill =
-      cadkit.parametric.DocumentCodec
+      materia.cad.parametric.DocumentCodec
       .parseJsonObject(std.fs.Files.readText(processDirectory + "/fill-analysis.json").unwrap());
     check(exportedFill.string("model") == "exact-brep-flat-free-surface",
       "export retains the available native fill report when section geometry is unsupported");
-    check(cadkit.parametric.DocumentCodec
+    check(materia.cad.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(processDirectory + "/pour-plan.json").unwrap()) != null,
       "export retains native fill quantities and pending mixer planning");
-    check(cadkit.parametric.DocumentCodec
+    check(materia.cad.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(processDirectory + "/section-geometry.json").unwrap()) == null,
       "unimplemented non-box orthogonal sections remain explicitly unavailable");
     final baseChangedSpec = materia.tooling.process.CastingProcessSpec.ProcessSpecs.copy(processSpec);
@@ -486,7 +486,7 @@ class InsertAnchorTests {
     final restored = machinekit.assembly.MachineAssembly.decode(foundation.encode());
     check(restored.billOfMaterials().quantity(anchors[0].screw.partNumber) == 2,
       "source assembly round trip preserves actual anchor hardware");
-    final owned:Array<cadkit.modeling.Part> = [];
+    final owned:Array<materia.cad.modeling.Part> = [];
     defer {
       for (part in owned) part.close();
     }
@@ -578,7 +578,7 @@ class InsertAnchorTests {
       final part = cache.posed(hardware.part, F.compose(F.translation(0, 0, 60), hardware.pose));
       owned.push(part);
       part.shape.setThreadedFaces([]);
-      final common = cadkit.modeling.Part(actual.shape.common(part.shape));
+      final common = materia.cad.modeling.Part(actual.shape.common(part.shape));
       owned.push(common);
       check(common.volume() < 1e-6, "casting resin excludes actual " + hardware.kind + " hardware");
     }
@@ -700,24 +700,25 @@ class InsertAnchorTests {
       }
     ];
     for (target in targets) {
-      final vectors = [for (p in target.points) cadkit.modeling.Vector(p.x,
+      final vectors = [for (p in target.points) materia.cad.modeling.Vector(p.x,
         p.y, p.z)];
-      final wire = cadkit.modeling.Curve.polyline(vectors,
+      final wire = materia.cad.modeling.Curve.polyline(vectors,
         true);
-      var sketch:Null<cadkit.modeling.Sketch> = null;
-      var cylinder:Null<cadkit.modeling.Part> = null;
-      var hex:Null<cadkit.modeling.Part> = null;
+      var sketch:Null<materia.cad.modeling.Sketch> = null;
+      var cylinder:Null<materia.cad.modeling.Part> = null;
+      var hex:Null<materia.cad.modeling.Part> = null;
       defer {
         hex?.close();
         cylinder?.close();
         sketch?.close();
         wire.close();
       }
-      final normal = cadkit.modeling.Vector(target.normal.x, target.normal.y, target.normal.z);
-      final plane = cadkit.modeling.Plane(vectors[0], vectors[1].subtract(vectors[0]), normal);
-      sketch = cadkit.modeling.Sketch.face(wire, [], plane);
+      final normal = materia.cad.modeling.Vector(target.normal.x, target.normal.y, target.normal.z);
+      final plane = materia.cad.modeling.Plane(vectors[0], vectors[1].subtract(vectors[0]), normal);
+      sketch = materia.cad.modeling.Sketch.face(wire, [], plane);
       cylinder = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(1, 0, 1));
-      hex = machinekit.component.PartRecordings.evaluate(b -> b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6,
+      hex =
+        machinekit.component.PartRecordings.evaluate(b -> b.extrude(b.polygon(materia.cad.modeling.Polygon.regular(6,
         4)), 1));
       final face:materia.casting.InsertAnchorage.AnchorFace = {
         normal: target.normal,
@@ -747,8 +748,8 @@ class InsertAnchorTests {
     final source = CastInsert(CastInsert.boxValues(60, 50, 20).setToken("role",
       materia.casting.InsertSpec.InsertRole.GenericMount));
     final rule = InsertAnchorSelection.sourceDemandRule("remote-boundary-regression");
-    final owned:Array<cadkit.modeling.Part> = [];
-    function keep(part:cadkit.modeling.Part):cadkit.modeling.Part {
+    final owned:Array<materia.cad.modeling.Part> = [];
+    function keep(part:materia.cad.modeling.Part):materia.cad.modeling.Part {
       owned.push(part);
       return part;
     }
@@ -858,7 +859,7 @@ class InsertAnchorTests {
       "Insert seat: Anchor");
     final encoded = materia.project.CanonicalJson.write(C.record(spec.anchorage));
     check(materia.project.CanonicalJson
-      .write(C.record(C.snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(encoded))))
+      .write(C.record(C.snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(encoded))))
       == encoded,
       "strict source anchor round trip");
     var copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));

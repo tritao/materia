@@ -76,7 +76,7 @@ class Gantry extends AxisBuilder {
     throw "No cable chain for axis " + axis;
   }
 
-  public function cableChainGeometry(axis:String, position:Float):cadkit.modeling.Part {
+  public function cableChainGeometry(axis:String, position:Float):materia.cad.modeling.Part {
     for (binding in cableChainBindings) {
       if (binding.axis
         == axis) {

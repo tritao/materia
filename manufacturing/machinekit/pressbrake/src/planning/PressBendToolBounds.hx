@@ -1,9 +1,9 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.modeling.Location;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendZone;
 import machinekit.pressbrake.ToolContactPrism;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Vector;
+import materia.cad.sheetmetal.BendZone;
 
 /** Exact coordinate extrema can certify separation even when extrusion axes differ. */
 class PressBendToolBounds {

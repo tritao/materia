@@ -1,8 +1,8 @@
 package framingkit.geometry;
 
 import bimkit.core.Slab;
-import cadkit.modeling.Plane;
 import framingkit.MemberPose;
+import materia.cad.modeling.Plane;
 
 /** Map shop coordinates to plan coordinates. Mesh instances rotate about their own centre. */
 class HorizontalPlacement {

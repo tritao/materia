@@ -2,8 +2,6 @@ package hobber;
 
 import machinekit.hobbing.Bt30SpindleData;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.component.ComponentDetail;
@@ -13,6 +11,8 @@ import machinekit.component.ManufacturingRoute;
 import machinekit.component.RouteHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 import std.thread.Once;
 
 /**
@@ -138,8 +138,8 @@ class HobberSpindleSeat extends HobberMadePart {
   }
   override public function componentType():Null<ComponentType> return spindleSeatType();
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final block = b.label(b.boxBetween(SEAT_X0, SEAT_X1, seatY0(skeleton), SEAT_Y1, SEAT_LOW, SEAT_HALF),
       "Clamp block");
     final tongue = b.label(b.boxBetween(SEAT_X0, SEAT_TONGUE_X1, SEAT_Y1 - 1, SEAT_TONGUE_Y1, SEAT_TONGUE_Z0,

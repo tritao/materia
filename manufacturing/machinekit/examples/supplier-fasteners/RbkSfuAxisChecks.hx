@@ -1,15 +1,15 @@
-import cadkit.Shape;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.PartRecordings;
 import machinekit.motion.BallNut;
 import machinekit.motion.NemaStepper;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.Shape;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.modeling.Location;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 
 private typedef TravelClearance = {travel_mm:Float, a:String, b:String, intersection_mm3:Float};
 private typedef ScrewEngagement = {
@@ -182,9 +182,9 @@ class RbkSfuAxisChecks {
     }
     std.fs.Files.writeText(dir + "rbk-sfu1605-axis.assembly.json", saved).unwrap();
     std.fs.Files.writeText(dir + "rbk-sfu1605-axis.bom.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(before), "  ")).unwrap();
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue(before), "  ")).unwrap();
     std.fs.Files.writeText(dir + "rbk-sfu1605-axis-checks.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
         schema_version: 2,
         compatibility_basis: "supplier_intended",
         custom_end_machining: false,

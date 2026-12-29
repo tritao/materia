@@ -1,7 +1,7 @@
-import cadkit.modeling.Scope;
 import machinekit.component.PartRecordings;
 import machinekit.tooling.CastingSectionContours as S;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Scope;
 import materia.casting.CastingProfileGeometry as G;
 
 class SectionContourTests {

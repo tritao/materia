@@ -1,12 +1,12 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.cad.modeling.Part;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
@@ -34,7 +34,8 @@ class ToolingVolume extends MachineComponent {
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.tooling.volume",
       parameters(), v -> ToolingVolume(v)).numbered(v -> {
-        final volume = MoldVolumeRecords.snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("volume")));
+        final volume =
+          MoldVolumeRecords.snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("volume")));
         return machinekit.component.PartNumbers.bounded('MOLD-${volume.id.toUpperCase()}');
       }));
   }
@@ -72,7 +73,7 @@ class ToolingVolume extends MachineComponent {
 
   public function new(?input:ComponentValues) {
     final v = P.resolve(parameters(), input);
-    final record = MoldVolumeRecords.snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("volume")));
+    final record = MoldVolumeRecords.snapshot(materia.cad.parametric.DocumentCodec.parseJsonValue(v.token("volume")));
     final material = v.token("stockMaterial");
     final digest = ToolingCodec.digest({
       volume: MoldVolumeRecords.record(record),

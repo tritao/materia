@@ -2,10 +2,10 @@ package app;
 
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectArtifactLoader;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 import projectkit.scene.PreparedSceneCaches;
 

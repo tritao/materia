@@ -1,5 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.motion.LinearRail;
 import machinekit.motion.NemaStepper;
@@ -7,6 +5,8 @@ import machinekit.testing.CoreXyPrinterFixture;
 import machinekit.testing.CoreXyPrinterPreviewFixture;
 import machinekit.transmission.TimingBelt;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 import materia.project.SceneArtifact;
 
 /** A pulley's coefficients on x and y: it turns `x * x + y * y` pitch radii per millimetre. */

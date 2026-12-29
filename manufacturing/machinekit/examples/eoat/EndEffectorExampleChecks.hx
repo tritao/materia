@@ -1,7 +1,5 @@
 package eoat;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
@@ -9,6 +7,8 @@ import machinekit.component.MachineComponent;
 import machinekit.component.Same;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorSet;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.recording.DocumentBuilder;
 import std.wire.JsonWire;
 
 private class ExampleAirSource extends MachineComponent {

@@ -275,19 +275,20 @@ class DrillTapProcessPlan {
     final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/tests/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/process-plan.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-      status: "DT9a process plan; toolpaths and the editor cut are DT9b",
-      cycleMinutes: minutes,
-      partsPerTwoShiftDay: perDay,
-      targetMinutes: [TARGET_LOW, TARGET_HIGH],
-      roughingCm3PerMin: mrr,
-      powerLimitedCm3PerMin: powerMrr,
-      rigidityCapCm3PerMin: RIGIDITY_CAP,
-      toolChangeSeconds: change,
-      transferSeconds: TRANSFER_SECONDS,
-      setups: p.setups,
-      operations: ops
-    }), "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/process-plan.json",
+      std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
+        status: "DT9a process plan; toolpaths and the editor cut are DT9b",
+        cycleMinutes: minutes,
+        partsPerTwoShiftDay: perDay,
+        targetMinutes: [TARGET_LOW, TARGET_HIGH],
+        roughingCm3PerMin: mrr,
+        powerLimitedCm3PerMin: powerMrr,
+        rigidityCapCm3PerMin: RIGIDITY_CAP,
+        toolChangeSeconds: change,
+        transferSeconds: TRANSFER_SECONDS,
+        setups: p.setups,
+        operations: ops
+      }), "  ")).unwrap();
     println('Drill-tap process plan: $assertions assertions, ${ops.length} operations');
   }
 }

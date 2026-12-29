@@ -36,7 +36,7 @@ class MachineGroupTreeTests {
   }
   static function verify(machine:MachineAssembly, name:String, group:String, fixed:String, moving:String):Void {
     expect(machine.checkGroups().items.length == 0, name + " every member has functional ownership");
-    final model = cadkit.modeling.AssemblyModel("mm");
+    final model = materia.cad.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     final definition = model.definition(name.toLowerCase().split(" ").join("-"));
     machinekit.assembly.AssemblyPreview.preserveOwnership(definition, machine.definition());

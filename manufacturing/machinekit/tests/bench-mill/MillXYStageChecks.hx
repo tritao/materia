@@ -1,5 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.milling.MillCapacityLayout;
@@ -16,6 +14,8 @@ import machinekit.motion.BallScrew;
 import machinekit.testing.AxisBuilderChecks;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 
 class MillXYStageChecks {
   static var assertions = 0;
@@ -208,8 +208,8 @@ class MillXYStageChecks {
         final stem = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(2.5,
           l.saddleBottom + 14, l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT, point.x, point.y));
         final handle =
-          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(cadkit.modeling.Vector(point.x,
-          point.y, l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT), cadkit.modeling.Vector(0, sy, 0), 2.5, 0,
+          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(point.x,
+          point.y, l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT), materia.cad.modeling.Vector(0, sy, 0), 2.5, 0,
           l.saddleDepth / 2 - Math.abs(point.y - l.centreY) + 40));
         for (tool in [stem, handle]) {
           for (body in [saddleBody, rebuiltSaddle, motorBody]) {
@@ -302,8 +302,8 @@ class MillXYStageChecks {
       }
     }
     for (p in MillYNutMount.anchors()) {
-      final tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(cadkit.modeling.Vector(p.x, 0,
-        l.saddleBottom + p.y), cadkit.modeling.Vector.Y(), 3, mountPose.y - 70, mountPose.y - 9));
+      final tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(p.x, 0,
+        l.saddleBottom + p.y), materia.cad.modeling.Vector.Y(), 3, mountPose.y - 70, mountPose.y - 9));
       for (body in [adapter, nutBody]) {
         final common = tool.intersect(body);
         near(common.volume(), 0, "front key reaches recessed saddle bolt");

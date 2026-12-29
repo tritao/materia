@@ -858,7 +858,7 @@ import std.collections.ReadonlyArray;
         throw "External weld lost CAD physical geometry";
       }
       final before = frame.pose();
-      final designed = cadkit.modeling.AssemblyState(Present.of(generated.assemblyDefinition),
+      final designed = materia.cad.modeling.AssemblyState(Present.of(generated.assemblyDefinition),
         generated.assemblyState).worldPose(Present.of(step.frame));
       for (axis in 0...3) {
         if (Math.abs(before.position[axis] - [designed.x,

@@ -6,9 +6,9 @@ import bimkit.IfcSolidMesh;
 import bimkit.IfcWallPart;
 import bimkit.IfcWallPart.IfcPartGeometry;
 import bimkit.IfcWallPart.IfcWallPartKind;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import materia.cad.modeling.Part;
+import materia.cad.modeling.Plane;
+import materia.cad.modeling.Vector;
 
 /** Conversions from CAD frames and solids to the pure-data types of `bimkit`, and the origins that IFC hosts use. */
 internal class BuildingIfcGeometry {

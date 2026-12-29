@@ -1,5 +1,3 @@
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.control.ControlCabinet;
@@ -7,6 +5,8 @@ import machinekit.cover.BellowsCover;
 import machinekit.cover.TelescopicCover;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyModel;
+import materia.cad.modeling.AssemblyState;
 
 /** A box in world millimetres. */
 typedef ServiceBox = {min:Array<Float>, max:Array<Float>};
@@ -166,7 +166,7 @@ class DrillTapServices {
         println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, steel, ${steel.sections} sections of '
           + '${round(steel.sectionLength)} mm (${round(steel.compressed())}-${round(steel.extended())}), ${round(steel.width)} wide, '
           + 'nest ${round(steel.stackHeight())} high');
-        rows.push(cadkit.parametric.DocumentCodec.toJsonValue({
+        rows.push(materia.cad.parametric.DocumentCodec.toJsonValue({
           id: gap.id,
           kind: "telescopic steel",
           gapMm: gap.range,
@@ -184,7 +184,7 @@ class DrillTapServices {
       final steelNeeds = TelescopicCover.shortestFor(gap.range[1]);
       println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, bellows (${round(bellows.compressed())} compressed); '
         + 'steel would need the gap to open to ${round(steelNeeds)} mm, ${round(steelNeeds - gap.range[0])} more');
-      rows.push(cadkit.parametric.DocumentCodec.toJsonValue({
+      rows.push(materia.cad.parametric.DocumentCodec.toJsonValue({
         id: gap.id,
         kind: "bellows",
         gapMm: gap.range,
@@ -295,7 +295,7 @@ class DrillTapServices {
     final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/tests/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText('$dir/services.json', std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+    std.fs.Files.writeText('$dir/services.json', std.json.Json.print(materia.cad.parametric.DocumentCodec.toJsonValue({
       status: "DT8 services sized from the model",
       covers: rows,
       tableEndPlateMm: plate,

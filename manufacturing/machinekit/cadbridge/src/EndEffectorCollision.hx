@@ -1,6 +1,6 @@
 package cadbridge;
 
-import cadkit.modeling.AssemblyState;
+import materia.cad.modeling.AssemblyState;
 import machinekit.component.ComponentDetail;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffector.EndEffectorSolvedContext;
@@ -63,7 +63,7 @@ class EndEffectorCollision {
       if (pose == null) throw 'Missing solved pose for "${member.id}"';
       final relative = AssemblyFrames.compose(inverse, pose);
       final part = member.component.geometry(Envelope);
-      var mesh:cadkit.Mesh;
+      var mesh:materia.cad.Mesh;
       {
         defer part.close();
         mesh = part.shape.tessellateRelative();

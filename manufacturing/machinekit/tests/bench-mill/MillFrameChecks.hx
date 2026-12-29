@@ -187,7 +187,7 @@ class MillFrameChecks {
         near(foot.z, layout.footPockets ? frame.casting.footRoof : 0, "foot steel plane");
       }
     }
-    final insertState = cadkit.modeling.AssemblyState(frame.definition());
+    final insertState = materia.cad.modeling.AssemblyState(frame.definition());
     check(!frame.column.insertLocations().any(row -> row.id.startsWith("drive")),
       "Z bearing regions are not extra physical inserts");
     for (side in ["Left", "Right"]) {
@@ -265,8 +265,8 @@ class MillFrameChecks {
         final bit = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(6, bolt.z + 6,
           layout.columnMountPlane + 68, bolt.x, bolt.y));
         final handle =
-          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(cadkit.modeling.Vector(bolt.x,
-          bolt.y, layout.columnMountPlane + 68), cadkit.modeling.Vector(sign, 0, 0), 6, 0,
+          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(materia.cad.modeling.Vector(bolt.x,
+          bolt.y, layout.columnMountPlane + 68), materia.cad.modeling.Vector(sign, 0, 0), 6, 0,
           layout.columnFootWidth / 2 - Math.abs(bolt.x) + 60));
         for (access in [bit, handle]) {
           final common = casting.intersect(access);

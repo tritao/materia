@@ -127,9 +127,10 @@ class FoundationJointDesignTests {
   /** One hash-integrity regression covers every listed package artifact. */
   static function packageIntegrity(directory:String):Void {
     final manifest =
-      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(directory + "/manifest.json").unwrap());
+      materia.cad.parametric.DocumentCodec
+      .parseJsonObject(std.fs.Files.readText(directory + "/manifest.json").unwrap());
     check(manifest.int("version") == 16, "the package has one strict boundary format");
-    final report = cadkit.parametric.DocumentCodec
+    final report = materia.cad.parametric.DocumentCodec
       .parseJsonObject(std.fs.Files.readText(directory + "/tooling-section-drawings.json").unwrap());
     final records = materia.casting.CastingRecordCodec.array(report, "drawings");
     final rendered = records.filter(record -> materia.casting.CastingRecordCodec
@@ -176,8 +177,9 @@ class FoundationJointDesignTests {
       "the input summary preserves every detailed validation record");
 
     final manifest =
-      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(directory + "/manifest.json").unwrap());
-    final rows = cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(directory + "/"
+      materia.cad.parametric.DocumentCodec
+      .parseJsonObject(std.fs.Files.readText(directory + "/manifest.json").unwrap());
+    final rows = materia.cad.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(directory + "/"
       + materia.casting.CastingRecordCodec.string(manifest, "validation")).unwrap()).asList()
       ?? throw "Validation report is not a list";
     check(rows.count(row -> materia.casting.CastingRecordCodec.string(row,

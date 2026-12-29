@@ -14,20 +14,20 @@ import app.scene.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import app.scene.EditorSceneRenderBridge.RuntimeGeometryParts;
 import app.scene.EditorSceneRenderBridge.SceneBridge;
 import app.scene.SelectionReference.PickedFace;
-import cadkit.Shape;
-import cadkit.modeling.Plane;
-import cadkit.parametric.Feature;
-import cadkit.parametric.TopologyFingerprint;
-import cadkit.ui.CadDocumentSession;
-import cadkit.ui.CadFeatureEditing;
-import cadkit.ui.CadReferenceRepair.PendingReferenceChoice;
-import cadkit.ui.CadRenderContributor;
-import cadkit.ui.CadRenderContributor.CadSessionModelRef;
-import cadkit.ui.CadSketchEditSession;
-import cadkit.ui.CadSketchPicking;
-import cadkit.ui.CadSketchPicking.CadSketchPickingSurface;
-import cadkit.ui.HxonPartProject;
-import cadkit.ui.SketchEditController;
+import materia.cad.Shape;
+import materia.cad.modeling.Plane;
+import materia.cad.parametric.Feature;
+import materia.cad.parametric.TopologyFingerprint;
+import materia.cad.ui.CadDocumentSession;
+import materia.cad.ui.CadFeatureEditing;
+import materia.cad.ui.CadReferenceRepair.PendingReferenceChoice;
+import materia.cad.ui.CadRenderContributor;
+import materia.cad.ui.CadRenderContributor.CadSessionModelRef;
+import materia.cad.ui.CadSketchEditSession;
+import materia.cad.ui.CadSketchPicking;
+import materia.cad.ui.CadSketchPicking.CadSketchPickingSurface;
+import materia.cad.ui.HxonPartProject;
+import materia.cad.ui.SketchEditController;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -135,7 +135,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
       if (session != null) visitor(id, session);
     }
   }
-  public function partHistoriesRef():cadkit.ui.PartHistories return histories;
+  public function partHistoriesRef():materia.cad.ui.PartHistories return histories;
   public function sourceMapRef():Null<materia.project.SceneSourceMap> return sourceMap;
   public function notifySelectionChanged():Void selection.changed(this);
   public function clearFaceHover(id:String):Void presentation.faceHoverIndexes.remove(id);
@@ -285,7 +285,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   /** Optional hierarchy selection, including members of a selected assembly group. */
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
   /** Recorded histories of generated parts; rolling one back swaps that part's geometry and step rows. */
-  public final histories:cadkit.ui.PartHistories = cadkit.ui.PartHistories();
+  public final histories:materia.cad.ui.PartHistories = materia.cad.ui.PartHistories();
   public var sourceSelection:Null<() -> Array<materia.project.SceneSourceMap.SceneSourceFeature>> = null;
   public var selectionObjects:Null<() -> Array<String>> = null;
   /** Temporary viewport emphasis without changing the editable selection. */
@@ -299,7 +299,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
   }
   public var extrusionTargetProvider:Null<(String) -> Null<ExtrusionTarget>> = null;
   /** A sheet base uses an explicitly chosen stock and development rule. */
-  public final sheetAuthoring = cadkit.ui.SheetMetalAuthoring();
+  public final sheetAuthoring = materia.cad.ui.SheetMetalAuthoring();
   /** The face recorded by the last click on the selected part, or null. */
   public var pickedFace:Null<PickedFace> {
     get return selection.pickedFace;
@@ -411,7 +411,7 @@ class EditorScene implements SceneRenderHost implements CadSketchPickingSurface 
     return model.replaceRecordsWithUndo(this, "Rotate worker", after, id, 256);
   }
 
-  // ---- Sketch tools (the headless editor of cadkit.sketch.edit behind the viewport) ----
+  // ---- Sketch tools (the headless editor of materia.cad.sketch.edit behind the viewport) ----
   public function createSketch():Bool return CadSketchPicking.createSketch(this);
   public function beginSketchDraftPointDrag(pointId:String):Bool
     return CadSketchPicking.beginSketchDraftPointDrag(this, pointId);

@@ -24,7 +24,8 @@ class FlexsplineHobberLayoutReport {
     final data = materia.project.SceneArtifact.decode(FileAccess.read(path));
     final definition = data.assemblyDefinition;
     if (definition == null) throw "scene definition required";
-    final state = cadkit.modeling.AssemblyState.fromModel(cadkit.modeling.CompiledAssembly.takeOwnership(definition),
+    final state =
+      materia.cad.modeling.AssemblyState.fromModel(materia.cad.modeling.CompiledAssembly.takeOwnership(definition),
       data.assemblyState);
     state.forwardKinematics();
     var loX = Math.POSITIVE_INFINITY;

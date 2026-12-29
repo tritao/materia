@@ -1,11 +1,11 @@
 package machinekit.pressbrake;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materia.cad.modeling.Vector;
 import materia.project.SceneContactFilter;
 import materia.project.SceneContactSurface;
 import std.thread.Once;
@@ -50,8 +50,8 @@ class GaugeFinger extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Raised nose clears the die shoulder at X=0, including the gravity-drop angle. */
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:materia.cad.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<materia.cad.parametric.Feature> {
     final body = b.unionAll([
       b.label(b.boxBetween(-WIDTH_MM / 2, WIDTH_MM / 2, 31, DEPTH_MM, -DATUM_HEIGHT_MM, HEIGHT_MM - DATUM_HEIGHT_MM),
         "Rear body"),

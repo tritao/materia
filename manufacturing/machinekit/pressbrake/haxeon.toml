@@ -1,7 +1,5 @@
 rootPackage = "machinekit.pressbrake"
 dependencies = [
-  "cadkit",
-  "cadkit.sheetmetal",
   "collisionkit",
   "collisionkit-native",
   "drawingkit",
@@ -9,6 +7,8 @@ dependencies = [
   "machinekit-catalog",
   "machinekit-component",
   "machinekit-fluid",
+  "materia-cad",
+  "materia-cad-sheetmetal",
   "materialkit",
   "projectkit",
   "spatialkit",

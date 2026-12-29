@@ -1,9 +1,3 @@
-import cadkit.sheetmetal.SheetBuilder;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.WallOutline;
-import cadkit.sheetmetal.process.AirBending;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import machinekit.pressbrake.ToolLayout;
 import machinekit.pressbrake.ToolRow;
 import machinekit.pressbrake.ToolSegment;
@@ -15,6 +9,12 @@ import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.GeometricGripCheck;
 import machinekit.pressbrake.planning.GripperBox;
 import machinekit.pressbrake.planning.PressGeometry;
+import materia.cad.sheetmetal.SheetBuilder;
+import materia.cad.sheetmetal.SheetDemoParts;
+import materia.cad.sheetmetal.SheetMaterial;
+import materia.cad.sheetmetal.WallOutline;
+import materia.cad.sheetmetal.process.AirBending;
+import materia.cad.sheetmetal.process.ProcessBendRule;
 
 /** A narrow channel must name the physical punch interference after exhausting both orders. */
 class BendSequenceFailureChecks {
