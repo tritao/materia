@@ -1,6 +1,7 @@
 package tests;
 
 import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
+import materia.cad.ui.SceneCadAdapter;
 import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 import app.EditorApp;
 import app.Present;
@@ -41,7 +42,7 @@ class ExtrusionLibraryTests {
   }
 
   static function length(scene:EditorScene, id:String):Float {
-    final model = cast(scene.cad.cadSession(id).model, CadExtrusionModel);
+    final model = cast(SceneCadAdapter.of(scene).cadSession(id).model, CadExtrusionModel);
     final result = model.length();
     if (result == null) throw "Missing cut length";
     return result;
@@ -381,14 +382,15 @@ class ExtrusionLibraryTests {
     fixture.close();
     final session = app.project.ProjectDocumentSession(false);
     defer session.dispose();
-    check(session.scene.cad.importStep(step, product.id), "User-selected STEP imports with explicit supplier identity");
+    check(SceneCadAdapter.of(session.scene).importStep(step, product.id),
+      "User-selected STEP imports with explicit supplier identity");
     final id = session.scene.selectedId;
     check([for (p in session.scene.properties()) if (p.label == "Motedis SKU"
       || p.label == "CAD correspondence") p].length == 2,
       "Inspector exposes supplier identity and unverified STEP correspondence");
     final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene, null, null,
       BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
-    final model = cast(saved.cad.cadSession(id).model, materia.cad.ui.CadImportedModel);
+    final model = cast(SceneCadAdapter.of(saved).cadSession(id).model, materia.cad.ui.CadImportedModel);
     final retained = CadExtrusionModel.readSupplierProduct(model);
     check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
     saved.dispose();
@@ -401,7 +403,8 @@ class ExtrusionLibraryTests {
     check(session.document.redo() && session.scene.object(id) != null,
       "Supplier import redo restores geometry and identity");
     ExtrusionEditing.insertExtrusion(session.scene.extrusion, "profile:MOTEDIS-20x20-I5", 100);
-    final nativeModel = cast(session.scene.cad.cadSession(session.scene.selectedId).model, CadExtrusionModel);
+    final nativeModel = cast(SceneCadAdapter.of(session.scene).cadSession(session.scene.selectedId).model,
+      CadExtrusionModel);
     final nativeProduct = nativeModel.supplierProduct();
     check(nativeProduct != null && nativeProduct.sku == "1076",
       "Native supplier profile also carries real SKU metadata");
@@ -607,7 +610,7 @@ class ExtrusionLibraryTests {
     final changed = scene.object(second);
     check(changed != null && Math.abs(changed.depth - 0.25) < 0.001,
       "Published scene bounds follow length: " + (changed == null ? "missing" : '${changed.depth}') + " / "
-      + scene.cad.cadSession(second).model.sceneDimensions().depth);
+      + SceneCadAdapter.of(scene).cadSession(second).model.sceneDimensions().depth);
     reject(() -> scene.extrusion.setExtrusionLength(second, Math.NaN));
     check(length(scene, second) == 250, "Failed edit preserves geometry");
     final encoded = SceneCodec.encode(scene, null, null, BuiltinSceneValidators.all());

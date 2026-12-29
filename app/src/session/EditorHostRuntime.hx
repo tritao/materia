@@ -16,6 +16,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.cad.CadKitError;
 import materia.cad.parametric.ParametricError;
 import materia.cad.parametric.RecomputeError;
+import materia.cad.ui.SceneCadAdapter;
 
 /** Optional startup parameters for `EditorApp`. */
 typedef EditorAppOptions = {
@@ -60,7 +61,7 @@ internal class EditorHostRuntime {
     app.playback.pollBuild();
     app.projectVariants.tick();
     if (app.thumbnails.poll() > 0) app.invalidateView();
-    final part = app.scene.cad.part;
+    final part = SceneCadAdapter.existing(app.scene)?.part;
     final draft = part?.featureDraft;
     if (part != null && draft != null && draft.pending) {
       if (draft.ready(PlatformClock.now())) {
@@ -75,7 +76,7 @@ internal class EditorHostRuntime {
     if (!app.refinementFrameSubmitted) return;
     app.refinementFrameSubmitted = false;
     final before = app.scene.visualRevision;
-    final needsFrame = app.scene.cad.advanceCadMeshRefinement();
+    final needsFrame = SceneCadAdapter.existing(app.scene)?.advanceCadMeshRefinement() == true;
     if ((needsFrame || app.scene.visualRevision != before) && app.hostContext != null) app.hostContext.requestFrame();
   }
 
@@ -114,7 +115,7 @@ internal class EditorHostRuntime {
   }
 
   public static function extrusionDocumentLock(app:EditorApp):Null<String> {
-    if (app.scene.cad.part != null)
+    if (SceneCadAdapter.existing(app.scene)?.part != null)
       return "This document is a single part. Extrusions can be added to scene documents.";
     if (app.session.hasScriptOwnership()) {
       return "A script generates this scene, so parts cannot be added by hand. Extrusions can be added to scene documents.";

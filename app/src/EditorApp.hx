@@ -1,6 +1,7 @@
 package app;
 
 import app.core.ui.HxonCodeFont;
+import materia.cad.ui.SceneCadAdapter;
 import app.core.ui.SimulationPlaybackHost;
 import app.core.ui.SimulationPlaybackHost.NullSimulationPlaybackHost;
 import app.core.project.DocumentSessionSurface;
@@ -662,7 +663,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     EditorHostRuntime.refreshScriptMaterialization(this, message);
 
   public function canEditObjects():Bool return activeDomain()?.allowsGenericObjectEdits(session) != false
-    && scene.cad.part == null && !session.hasScriptOwnership() && !documents.blocked()
+    && SceneCadAdapter.existing(scene)?.part == null && !session.hasScriptOwnership() && !documents.blocked()
     && !playback.isActive() && !playback.isPreviewOpen()
     && (perspectiveViewport == null || !perspectiveViewport.dragging());
 
@@ -671,7 +672,8 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   /** Follows the current document's scene: its selection, and the objects created in it. */
   internal function observeScene():Void {
     scene.onSelectionChanged = updateCommandContext;
-    scene.cad.onSketchRefused = reason -> reportFailure("Could not apply sketch: " + reason);
+    final cadAdapter = SceneCadAdapter.existing(scene);
+    if (cadAdapter != null) cadAdapter.onSketchRefused = reason -> reportFailure("Could not apply sketch: " + reason);
     scene.model.onCreated = id -> PresentationViewportController.revealCreated(this, id);
   }
 

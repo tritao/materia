@@ -1,6 +1,7 @@
 package tests;
 
 import app.scene.EditorScene;
+import materia.cad.ui.SceneCadAdapter;
 
 /** Failure-injection regressions for the editor's SceneKit publication boundary. */
 class SceneAtomicityTests {
@@ -105,7 +106,7 @@ class SceneAtomicityTests {
     scene.failureInjection = point -> {
       if (point == "prepare.cad-session") throw "injected CAD session preparation failure";
     };
-    rejects(() -> scene.cad.createMountingPlate(), "CAD session preparation failure is injected");
+    rejects(() -> SceneCadAdapter.of(scene).createMountingPlate(), "CAD session preparation failure is injected");
     scene.failureInjection = null;
     check(scene.items().length == oldObjects && scene.object("plate-1") == null,
       "failed CAD preparation publishes no object");

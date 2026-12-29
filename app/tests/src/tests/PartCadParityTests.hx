@@ -1,6 +1,7 @@
 package tests;
 
 import app.chrome.SceneAddMenu;
+import materia.cad.ui.SceneCadAdapter;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
@@ -56,12 +57,12 @@ import app.scene.GeneratedMeshes;
 @:access(materia.cad.ui.PartHandles) @:access(app.scene.EditorScene)
 class PartCadParityTests {
   static function editorScene(part:HxonPartProject):app.scene.EditorScene
-    return ((part.scene as? materia.cad.ui.SceneCadAdapter)?.host as? app.scene.EditorScene)
+    return ((part.scene as? SceneCadAdapter)?.host as? app.scene.EditorScene)
       ?? throw Exception("Expected EditorScene");
 
   static function openPart(source:String, owner:EditorDocument):HxonPartProject
-    return HxonPartProject.openWith(source, owner, (item, doc, meshes) -> app.scene.EditorScene([item], doc, null,
-      GeneratedMeshes(meshes)).cad).part;
+    return HxonPartProject.openWith(source, owner, (item, doc,
+      meshes) -> SceneCadAdapter.of(app.scene.EditorScene([item], doc, null, GeneratedMeshes(meshes)))).part;
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw "PartCadParityTests failed: " + message;
   }
@@ -317,24 +318,27 @@ class PartCadParityTests {
     final scene = editorScene(part);
     // 1. All unlocked CadKit tools and G1/G2 continuity constraints are available in .part.hxon sketches.
     for (tool in ["slot", "polygon", "point", "ellipse", "spline", "conic", "blend", "project-edge", "project-face"])
-      check(scene.cad.sketchSupportsTool(tool), '.part.hxon sketch enables tool "$tool"');
-    for (kind in materia.cad.sketch.edit.SketchConstrainer.kinds())
-      check(scene.cad.sketchSupportsCommand("constrain", kind), '.part.hxon sketch enables constraint "$kind"');
-    check(!scene.cad.sketchSupportsCommand("constrain", "unknown"), ".part.hxon sketch rejects unknown constraint");
+      check(SceneCadAdapter.of(scene).sketchSupportsTool(tool), '.part.hxon sketch enables tool "$tool"');
+    for (kind in materia.cad.sketch.edit.SketchConstrainer.kinds()) {
+      check(SceneCadAdapter.of(scene).sketchSupportsCommand("constrain", kind),
+        '.part.hxon sketch enables constraint "$kind"');
+    }
+    check(!SceneCadAdapter.of(scene).sketchSupportsCommand("constrain", "unknown"),
+      ".part.hxon sketch rejects unknown constraint");
 
     // 2. Multi-body projection exposes edges from BOTH upstream bodies (b1 box = 12 edges, b2 cylinder = 3 edges).
-    check(scene.cad.sketchSetTool("tool:project-edge"), "Switches to project-edge tool");
-    final projTool = scene.cad.sketchController.projectionTool() ?? throw "Missing ProjectGeometryTool";
+    check(SceneCadAdapter.of(scene).sketchSetTool("tool:project-edge"), "Switches to project-edge tool");
+    final projTool = SceneCadAdapter.of(scene).sketchController.projectionTool() ?? throw "Missing ProjectGeometryTool";
     check(projTool.edges.length >= 15,
       'Multi-body projection collects edges from both bodies, got ${projTool.edges.length}');
 
     // 3. Direct point drag in Select mode moves unconstrained corner p3 from (20, 10) -> (35, 18) and commits cleanly!
-    check(scene.cad.sketchSetTool("tool:select"), "Switches back to select tool");
-    final editor = scene.cad.sketchEditor() ?? throw "Missing SketchEditor";
+    check(SceneCadAdapter.of(scene).sketchSetTool("tool:select"), "Switches back to select tool");
+    final editor = SceneCadAdapter.of(scene).sketchEditor() ?? throw "Missing SketchEditor";
     check(editor.dragOnSelect, "dragOnSelect is enabled for .part.hxon sketches");
-    scene.cad.sketchController.pointer(0, 20.0, 10.0, 0.5);
-    scene.cad.sketchController.pointer(1, 35.0, 18.0, 0.5);
-    scene.cad.sketchController.pointer(2, 35.0, 18.0, 0.5);
+    SceneCadAdapter.of(scene).sketchController.pointer(0, 20.0, 10.0, 0.5);
+    SceneCadAdapter.of(scene).sketchController.pointer(1, 35.0, 18.0, 0.5);
+    SceneCadAdapter.of(scene).sketchController.pointer(2, 35.0, 18.0, 0.5);
     switch part.applySketch() {
       case Ok(true):
       case other: throw 'Expected dragged sketch commit, got $other';
@@ -462,15 +466,15 @@ class PartCadParityTests {
     final part = openPart(rectSketchSource(), EditorDocument("test-unified-sheet"));
     defer part.close();
     final sheetScene = editorScene(part);
-    check(CadFeatureEditing.canCreateSheetBase(sheetScene.cad),
+    check(CadFeatureEditing.canCreateSheetBase(SceneCadAdapter.of(sheetScene)),
       "CadFeatureEditing.canCreateSheetBase works on .part.hxon");
     final stock = SheetMaterial("steel.mild", 2.0);
-    check(CadFeatureEditing.createSheetBase(sheetScene.cad, stock),
+    check(CadFeatureEditing.createSheetBase(SceneCadAdapter.of(sheetScene), stock),
       "CadFeatureEditing.createSheetBase creates .part.hxon sheetBase");
     check(part.isSheetPart, "Part becomes sheet-metal via unified CadFeatureEditing");
-    CadFeatureEditing.setSelectedSheetFlatView(sheetScene.cad, true);
+    CadFeatureEditing.setSelectedSheetFlatView(SceneCadAdapter.of(sheetScene), true);
     check(part.sheetFlatView, "CadFeatureEditing.setSelectedSheetFlatView toggles .part.hxon flat view");
-    CadFeatureEditing.setSelectedSheetFlatView(sheetScene.cad, false);
+    CadFeatureEditing.setSelectedSheetFlatView(SceneCadAdapter.of(sheetScene), false);
     check(!part.sheetFlatView, "CadFeatureEditing.setSelectedSheetFlatView restores folded view");
 
     final doc = part.current.partDocument ?? throw "Missing sheet doc";
@@ -486,9 +490,10 @@ class PartCadParityTests {
     }
     sheetScene.select(part.objectId);
     sheetScene.selection.pickedFace = PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
-    check(CadFeatureEditing.canCreateSheetFlange(sheetScene.cad),
+    check(CadFeatureEditing.canCreateSheetFlange(SceneCadAdapter.of(sheetScene)),
       "CadFeatureEditing.canCreateSheetFlange works on .part.hxon");
-    check(CadFeatureEditing.createSheetFlange(sheetScene.cad, Millimetres.of(20.0), Radians.of(Math.PI * 0.5),
+    check(CadFeatureEditing.createSheetFlange(SceneCadAdapter.of(sheetScene), Millimetres.of(20.0),
+      Radians.of(Math.PI * 0.5),
       Millimetres.of(2.0)), "CadFeatureEditing.createSheetFlange creates .part.hxon sheetFlange");
     check(part.sheetBends().length == 1, "Unified CadFeatureEditing flange creates 1 bend");
   }
@@ -806,7 +811,7 @@ class PartCadParityTests {
     final asmDrawing = MechanicalDrawingSession();
     final emptyScene = app.scene.EditorScene();
     defer emptyScene.dispose();
-    final packSheets = asmDrawing.composePack(emptyScene.cad, bp).unwrap();
+    final packSheets = asmDrawing.composePack(SceneCadAdapter.of(emptyScene), bp).unwrap();
     check(packSheets.length == 3,
       'Multi-sheet assembly pack generated 3 sheets (1 asm + 2 parts), got ${packSheets.length}');
     check(packSheets[0].views.exists(v -> v.id == "bom"), "Assembly sheet 1 includes PARTS LIST BOM");
@@ -833,25 +838,25 @@ class PartCadParityTests {
     check(topFaceIdx >= 0, "Found planar top face for context popover test");
     scene.select(part.objectId);
     scene.selection.pickedFace = PickedFace(topFaceIdx, [0.0, 0.0, 12.0], "b1.top");
-    final faceCtx = PartContextPopover.describe(scene.cad);
+    final faceCtx = PartContextPopover.describe(SceneCadAdapter.of(scene));
     check(faceCtx != null && faceCtx.actions.exists(a -> a.id == "sketch-on-face")
       && faceCtx.actions.exists(a -> a.id == "hole") && faceCtx.actions.exists(a -> a.id == "offset-plane"),
       "Planar face pick exposes Sketch on face, Hole, and Offset plane contextual actions");
 
     // Pick a CAD edge -> contextual popover switches to Fillet / Chamfer and executes cleanly.
     scene.selection.selectedCadEdgeIndex = 0;
-    final edgeCtx = PartContextPopover.describe(scene.cad);
+    final edgeCtx = PartContextPopover.describe(SceneCadAdapter.of(scene));
     check(edgeCtx != null && edgeCtx.actions.exists(a -> a.id == "fillet")
       && edgeCtx.actions.exists(a -> a.id == "chamfer"),
       "CAD edge pick exposes Fillet and Chamfer contextual actions");
-    check(PartContextPopover.execute(scene.cad, "fillet") && part.editingFeature,
+    check(PartContextPopover.execute(SceneCadAdapter.of(scene), "fillet") && part.editingFeature,
       "Contextual Fillet action opens interactive fillet draft");
     part.cancelFeature();
 
     // 2. Click-to-type inline dimension pill editing on 3D PartHandles (no mouse drag required!).
     final padIdx = part.timeline.map(s -> s.id).indexOf("b1");
     check(padIdx >= 0 && part.beginFeature(padIdx), "Opens Pad 1 feature draft for inline handle test");
-    final handles = PartHandles(part, scene.cad);
+    final handles = PartHandles(part, SceneCadAdapter.of(scene));
     defer handles.dispose();
     check(handles.beginInlineEdit() && handles.isEditingInline(), "Clicking handle pill activates inline edit mode");
     // Clear initial "12", type "24", commit with Enter -> updates Pad 1 depth to 24 mm!

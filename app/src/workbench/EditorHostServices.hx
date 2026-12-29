@@ -22,6 +22,7 @@ import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
 import materia.cad.ui.CadHostService;
+import materia.cad.ui.SceneCadAdapter;
 import materia.cad.ui.CadHostService.CadHostServices;
 import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
 import materia.material.MaterialDef;
@@ -247,7 +248,7 @@ private class SimulationServices implements SimulationHostService implements Sim
   public function framePresentation():Null<SimulationFrameSummary>
     return simState.currentFramePresentation(runtime.isActive());
   public function isGeometryPreviewOpen():Bool return simState.kinematicPreview != null;
-  public function isPartDocument():Bool return app.scene.cad.part != null;
+  public function isPartDocument():Bool return SceneCadAdapter.existing(app.scene)?.part != null;
   public function isDemoDocument():Bool return app.session.demoContent;
 
   public function isPreviewPlaying():Bool return simState.kinematicPreview?.isPlaying() == true;

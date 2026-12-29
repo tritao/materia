@@ -11,6 +11,7 @@ import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
 import haxeon.ui.editing.EditorDocument;
 import materia.cad.modeling.AssemblyState;
+import materia.cad.ui.SceneCadAdapter;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
 import materia.project.scene.SceneObjectData;
@@ -58,7 +59,8 @@ class ProjectSceneInstaller {
   static function registerGeneratedMetadata(session:ProjectDocumentSession,
       generated:GeneratedAssemblyScene):Void {
     session.scene.partNumbers = generated.partNumbers ?? Map();
-    session.scene.cad.histories.clear();
+    final cad = SceneCadAdapter.existing(session.scene);
+    cad?.histories?.clear();
     final histories = generated.histories;
     final definition = generated.assemblyDefinition;
     if (histories == null || definition == null) return;
@@ -76,7 +78,7 @@ class ProjectSceneInstaller {
       if (document == null) continue;
       final centre = generated.localCentersByDefinition.get(occurrence.definition);
       if (centre != null) {
-        session.scene.cad.histories.register("project:" + occurrence.id, document, centre,
+        SceneCadAdapter.of(session.scene).histories.register("project:" + occurrence.id, document, centre,
           generated.metresPerUnit);
       }
     }

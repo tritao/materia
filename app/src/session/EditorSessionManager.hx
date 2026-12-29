@@ -29,6 +29,7 @@ import app.scene.HierarchyPanel;
 import app.scene.InspectorPanel;
 import app.workbench.BuiltinWorkbenches;
 import materia.cad.ui.CadEditorExtension;
+import materia.cad.ui.SceneCadAdapter;
 import materia.cad.ui.SketchCommands;
 import materia.sim.ui.SimulationEditorExtension;
 import haxeon.ui.Insets;
@@ -62,11 +63,9 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import hobber.ui.HobbingScenarioState;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
-import materia.sim.ui.MachineArtifactState;
 import materia.sim.ui.MachineControlModel;
 import materia.sim.ui.SimulationWorkbench;
 import std.collections.ReadonlyArray;
@@ -189,7 +188,7 @@ class EditorSessionManager {
       viewport.setLightingPreset(app.lightingPreset);
       PresentationViewportController.configure(app);
     }
-    for (line in if (app.scene.cad.part != null) [
+    for (line in if (SceneCadAdapter.existing(app.scene)?.part != null) [
       "Part ready",
       "Double-click a dimension, type a value and press Enter to apply it. Escape cancels."
     ] else if (startup.demo) [
@@ -325,7 +324,8 @@ class EditorSessionManager {
 
   /** Synchronizes sketch and plan command scopes and sketch dock panel with the active document state. */
   public static function syncScopes(app:EditorApp):Void {
-    final sketching = app.scene.cad.hasActiveSketchEdit();
+    final cad = SceneCadAdapter.existing(app.scene);
+    final sketching = cad?.hasActiveSketchEdit() == true;
     if (sketching != app.sketchScopeActive) {
       app.sketchScopeActive = sketching;
       if (sketching) {
@@ -337,7 +337,7 @@ class EditorSessionManager {
         app.workspace.activate("sketch");
         // Starting a sketch turns the view to face its plane; the Look at button does it again after orbiting.
         // In a part only a face sketch turns the view, and it keeps the zoom so the face stays in sight.
-        final part = app.scene.cad.part;
+        final part = cad?.part;
         if (part == null) app.perspectiveViewport?.enterSketchView(true);
         else if (part.activeSketch?.onOutput == true && !part.editingOnlyDimension)
           app.perspectiveViewport?.enterSketchView();
@@ -575,7 +575,7 @@ class EditorSessionManager {
         nextViewport.setLightingPreset(app.lightingPreset);
         PresentationViewportController.configure(app);
         app.activeDomain()?.onDocumentLoaded(app.session, app.workspace, nextViewport);
-        if (app.scene.cad.part != null) {
+        if (SceneCadAdapter.existing(app.scene)?.part != null) {
           app.workspace.activate("perspective");
           app.scene.select("scene");
           nextViewport.frameSelected();
@@ -600,9 +600,8 @@ class EditorSessionManager {
     if (next != EditorMode.Simulate) app.closeGeometryPreview("Simulate mode was left");
     app.modeSnapshots.set(app.mode.id, layoutSnapshot(app));
     app.setMode(next);
-    final artifactState = MachineArtifactState.existing(app.session);
-    final hasMissions = artifactState?.missions != null;
-    final hasHobbing = HobbingScenarioState.existing(app.session)?.scenario != null;
+    final hasMissions = app.session.hasMissions();
+    final hasHobbing = app.session.prefersInspectionCamera();
     // The mode's default layout backs "Reset workspace" while it is active.
     app.workspace.setDefaultLayout(EditorWorkspaceLayout.layoutForWorkspace(app.workspace,
       next.layout(EditorWorkspaceLayout.placementsOf(app.workspace),

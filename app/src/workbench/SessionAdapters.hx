@@ -10,6 +10,7 @@ import app.persistence.SceneCodec.SensorRecordSource;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
 import materia.cad.ui.HxonPartProject;
+import materia.cad.ui.SceneCadAdapter;
 import materia.machine.ui.ProcessJobCapabilities;
 import materia.machine.ui.RecipeDocuments;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
@@ -44,8 +45,6 @@ import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributorMembers
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import hobber.ui.HobbingScenarioState;
-import materia.sim.ui.MachineArtifactState;
 import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Observable;
@@ -108,7 +107,7 @@ class SessionSurfaces {
       final editorScene = EditorScene([item], doc, null, GeneratedMeshes(meshes), plugins: session.plugins,
         objectKinds: session.objectKinds);
       createdScene = editorScene;
-      return editorScene.cad;
+      return SceneCadAdapter.of(editorScene);
     });
     final partScene = createdScene ?? throw Exception("Expected EditorScene");
     try session.replaceDocument({
@@ -254,19 +253,19 @@ class SessionSimulationAdapter extends SessionContributorMembers implements Simu
     get return session.mobileBase;
   }
   public var missions:Null<Array<SceneArtifactMission>> {
-    get return MachineArtifactState.existing(session)?.missions;
+    get return session.surfaces.machine.missions;
   }
   public var robotTools:Array<SceneArtifactRobotTool> {
     get return session.robotTools;
   }
   public var robotSensors:Array<SceneArtifactRobotSensor> {
-    get return MachineArtifactState.existing(session)?.robotSensors ?? [];
+    get return session.surfaces.machine.robotSensors;
   }
   public var machineMotion:Null<SceneArtifactMachineMotion> {
-    get return MachineArtifactState.existing(session)?.machineMotion;
+    get return session.surfaces.machine.machineMotion;
   }
   public var controllers:Array<SceneArtifactCellController> {
-    get return MachineArtifactState.existing(session)?.controllers ?? [];
+    get return session.surfaces.machine.controllers;
   }
   public var artifactExtensions:Array<SceneArtifactExtension> {
     get return session.artifactExtensions;
@@ -275,9 +274,9 @@ class SessionSimulationAdapter extends SessionContributorMembers implements Simu
     get return session.signals;
   }
   public var hobbingScenario:Null<String> {
-    get return HobbingScenarioState.existing(session)?.scenario;
+    get return session.lifecycle.sessionMetadata(session, "hobbing.scenario");
     set(value) {
-      HobbingScenarioState.of(session).scenario = value;
+      _ = session.lifecycle.setSessionMetadata(session, "hobbing.scenario", value);
       return value;
     }
   }

@@ -1,6 +1,7 @@
 package tests;
 
 import CadKit;
+import materia.cad.ui.SceneCadAdapter;
 import app.Present;
 import app.core.ui.PerspectiveCamera;
 import app.persistence.SceneCodec;
@@ -57,7 +58,7 @@ class CadPlateWorkflowTests {
   }
 
   static function parameter(scene:EditorScene, name:String):Float {
-    final values:CadPlateParameters = scene.cad.cadParameters(scene.selectedId);
+    final values:CadPlateParameters = SceneCadAdapter.of(scene).cadParameters(scene.selectedId);
     return switch name {
       case CadPlateModel.WIDTH:
         values.width;
@@ -81,13 +82,13 @@ class CadPlateWorkflowTests {
    * read-only and frees a degree of freedom; made driving again it keeps that value.
    */
   static function checkReferenceDimension(scene:EditorScene):Void {
-    final height = scene.cad.sketchDraftSolution();
+    final height = SceneCadAdapter.of(scene).sketchDraftSolution();
     if (height == null) throw "the draft has no solution";
     final measuredHeight = height.y("p2") - height.y("p1");
     check((toggle(scene, "Reference height (measured)", true)).isApplied(),
       "the height can become a reference");
-    check(Present.of(scene.cad.sketchEditSummary()).contains("1 degree"),
-      'a reference height frees the rectangle: ${scene.cad.sketchEditSummary()}');
+    check(Present.of(SceneCadAdapter.of(scene).sketchEditSummary()).contains("1 degree"),
+      'a reference height frees the rectangle: ${SceneCadAdapter.of(scene).sketchEditSummary()}');
     final row = [for (descriptor in scene.properties()) if (descriptor.label == "Reference height") descriptor];
     check(row.length == 1 && row[0].readOnly, "the reference height is shown read-only");
     final shown = switch (row[0].readValue()) {
@@ -99,34 +100,36 @@ class CadPlateWorkflowTests {
     near(shown, Math.abs(measuredHeight), "and shows the measured height");
 
     // Soft drag (plan C5.3): with the height measured, dragging the top corner stretches the rectangle.
-    final before = scene.cad.sketchDraftSolution();
+    final before = SceneCadAdapter.of(scene).sketchDraftSolution();
     if (before == null) throw "the draft has no solution";
     final top = before.point("p2");
     final bottom = before.point("p1");
-    check(scene.cad.sketchDraftPointNear(top[0] + 0.01, top[1], 0.1) == "p2", "a press near a corner finds it");
-    check(scene.cad.beginSketchDraftPointDrag("p2"), "the corner can be dragged");
-    check(scene.cad.dragSketchDraftPoint(top[0] + 3, top[1] + 4), "the drag solves");
-    final dragging = scene.cad.sketchDraftSolution();
+    check(SceneCadAdapter.of(scene).sketchDraftPointNear(top[0] + 0.01, top[1], 0.1) == "p2",
+      "a press near a corner finds it");
+    check(SceneCadAdapter.of(scene).beginSketchDraftPointDrag("p2"), "the corner can be dragged");
+    check(SceneCadAdapter.of(scene).dragSketchDraftPoint(top[0] + 3, top[1] + 4), "the drag solves");
+    final dragging = SceneCadAdapter.of(scene).sketchDraftSolution();
     if (dragging == null) throw "the drag has no solution";
     near(dragging.y("p2"), top[1] + 4, "the corner rises with the cursor");
     near(dragging.x("p2"), top[0], "but stays on its vertical edge");
     near(dragging.y("p1"), bottom[1], "the bottom corner stays put");
-    scene.cad.endSketchDraftPointDrag(false);
-    final restored = scene.cad.sketchDraftSolution();
+    SceneCadAdapter.of(scene).endSketchDraftPointDrag(false);
+    final restored = SceneCadAdapter.of(scene).sketchDraftSolution();
     if (restored == null) throw "the cancelled drag left no solution";
     near(restored.y("p2"), top[1], "a cancelled drag restores the draft");
-    check(scene.cad.beginSketchDraftPointDrag("p2") && scene.cad.dragSketchDraftPoint(top[0], top[1] + 4),
+    check(SceneCadAdapter.of(scene).beginSketchDraftPointDrag("p2")
+      && SceneCadAdapter.of(scene).dragSketchDraftPoint(top[0], top[1] + 4),
       "drag again");
-    scene.cad.endSketchDraftPointDrag(true);
-    final kept = scene.cad.sketchDraftSnapshot();
+    SceneCadAdapter.of(scene).endSketchDraftPointDrag(true);
+    final kept = SceneCadAdapter.of(scene).sketchDraftSnapshot();
     if (kept == null) throw "the kept drag left no draft";
     near([for (point in kept.points()) if (point.id == "p2") point.y][0],
       top[1] + 4,
       "a finished drag becomes the draft");
 
     check((toggle(scene, "Reference height (measured)", false)).isApplied(), "and driving again");
-    check(Present.of(scene.cad.sketchEditSummary()).contains("0 degrees of freedom"),
-      'which fixes the rectangle again: ${scene.cad.sketchEditSummary()}');
+    check(Present.of(SceneCadAdapter.of(scene).sketchEditSummary()).contains("0 degrees of freedom"),
+      'which fixes the rectangle again: ${SceneCadAdapter.of(scene).sketchEditSummary()}');
   }
 
   static function toggle(scene:EditorScene, label:String, value:Bool):PropertyEditResult {
@@ -152,10 +155,10 @@ class CadPlateWorkflowTests {
   static function emptyCadPartWorkflow():Void {
     final scene = EditorScene([]);
     defer scene.dispose();
-    check(scene.cad.createCadPart(), "editor creates a generic empty CAD part");
+    check(SceneCadAdapter.of(scene).createCadPart(), "editor creates a generic empty CAD part");
     final id = scene.selectedId;
     check(object(scene, id).kind == "cad-part", "empty CAD part has its own persistent object kind");
-    final session = scene.cad.cadSession(id);
+    final session = SceneCadAdapter.of(scene).cadSession(id);
     check(session.document.featureCount() == 0 && session.document.outputFeatureOrNull() == null,
       "new CAD part starts with no features or selected output");
     check(session.geometry().vertexCount() == 0, "empty CAD part publishes an empty render resource");
@@ -164,36 +167,40 @@ class CadPlateWorkflowTests {
       BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     defer reopened.dispose();
     final restoredId = reopened.selectedId;
-    check(object(reopened, restoredId).kind == "cad-part" && reopened.cad.cadSession(restoredId).document.featureCount()
-      == 0 && reopened.cad.cadSession(restoredId).document.outputFeatureOrNull() == null,
+    check(object(reopened,
+      restoredId).kind == "cad-part" && SceneCadAdapter.of(reopened).cadSession(restoredId).document.featureCount()
+      == 0 && SceneCadAdapter.of(reopened).cadSession(restoredId).document.outputFeatureOrNull() == null,
       "empty authored CAD documents survive editor save and reopen");
   }
 
   static function sketchCreationWorkflow():Void {
     final scene = EditorScene([]);
     defer scene.dispose();
-    check(scene.cad.createCadPart(), "create a CAD part for sketch authoring");
+    check(SceneCadAdapter.of(scene).createCadPart(), "create a CAD part for sketch authoring");
     final id = scene.selectedId;
-    check(scene.cad.createSketch(), "start a new sketch draft in an empty part");
-    check(scene.cad.hasActiveSketchEdit()
-      && Present.of(scene.cad.sketchEditSummary()).contains("empty")
-      && scene.cad.cadSession(id).document.featureCount() == 0,
+    check(SceneCadAdapter.of(scene).createSketch(), "start a new sketch draft in an empty part");
+    check(SceneCadAdapter.of(scene).hasActiveSketchEdit()
+      && Present.of(SceneCadAdapter.of(scene).sketchEditSummary()).contains("empty")
+      && SceneCadAdapter.of(scene).cadSession(id).document.featureCount() == 0,
       "an empty sketch remains a transient draft without creating an invalid feature");
-    check(!scene.cad.canApplySelectedSketchEdit(), "an empty draft cannot be applied as a profile");
-    final editor = scene.cad.sketchEditor();
-    final revision = scene.cad.cadSession(id).revision;
+    check(!SceneCadAdapter.of(scene).canApplySelectedSketchEdit(), "an empty draft cannot be applied as a profile");
+    final editor = SceneCadAdapter.of(scene).sketchEditor();
+    final revision = SceneCadAdapter.of(scene).cadSession(id).revision;
     var rejected = false;
-    try scene.cad.applySelectedSketchEdit() catch (_:Exception) rejected = true;
-    check(rejected && editor != null && scene.cad.sketchEditor() == editor
-      && scene.cad.cadSession(id).revision == revision
-      && scene.cad.cadSession(id).document.featureCount() == 0, "failed Apply keeps the unpublished draft editable");
-    check(!scene.cad.addSketchDraftRectangleBetween(4, 5, 4, 15), "a zero-width viewport rectangle is ignored");
-    check(scene.cad.addSketchDraftRectangleBetween(3, 4, -17, 24),
+    try SceneCadAdapter.of(scene).applySelectedSketchEdit() catch (_:Exception) rejected = true;
+    check(rejected && editor != null && SceneCadAdapter.of(scene).sketchEditor() == editor
+      && SceneCadAdapter.of(scene).cadSession(id).revision == revision
+      && SceneCadAdapter.of(scene).cadSession(id).document.featureCount() == 0,
+      "failed Apply keeps the unpublished draft editable");
+    check(!SceneCadAdapter.of(scene).addSketchDraftRectangleBetween(4, 5, 4, 15),
+      "a zero-width viewport rectangle is ignored");
+    check(SceneCadAdapter.of(scene).addSketchDraftRectangleBetween(3, 4, -17, 24),
       "draw a rectangle by dragging between arbitrary workplane points");
-    final drawn = scene.cad.sketchDraftSnapshot();
-    final drawnSolution = scene.cad.sketchDraftSolution();
+    final drawn = SceneCadAdapter.of(scene).sketchDraftSnapshot();
+    final drawnSolution = SceneCadAdapter.of(scene).sketchDraftSolution();
     check(drawn != null && drawn.points().length == 4 && drawn.entities().length == 4
-      && drawn.constraints().length == 7 && drawnSolution != null && scene.cad.canApplySelectedSketchEdit(),
+      && drawn.constraints().length == 7 && drawnSolution != null
+      && SceneCadAdapter.of(scene).canApplySelectedSketchEdit(),
       "the drawn rectangle becomes a solved, fully constrained profile");
     near(Present.of(drawnSolution).x("rect1.p0"), -17, "dragged rectangle preserves its lower-left point");
     near(Present.of(drawnSolution).y("rect1.p0"), 4, "dragged rectangle preserves its lower-left point height");
@@ -203,30 +210,33 @@ class CadPlateWorkflowTests {
     near(Present.of(drawnSolution).y("rect1.p2") - Present.of(drawnSolution).y("rect1.p1"),
       20,
       "dragged rectangle height follows the pointer span");
-    check(scene.cad.clearSketchDraft(), "clear an interactively drawn sketch before starting another profile");
-    check(scene.cad.addSketchDraftRectangle(), "add starter geometry to the empty draft");
-    check(scene.cad.canApplySelectedSketchEdit()
-      && Present.of(scene.cad.sketchEditSummary()).contains("0 degrees of freedom"),
+    check(SceneCadAdapter.of(scene).clearSketchDraft(),
+      "clear an interactively drawn sketch before starting another profile");
+    check(SceneCadAdapter.of(scene).addSketchDraftRectangle(), "add starter geometry to the empty draft");
+    check(SceneCadAdapter.of(scene).canApplySelectedSketchEdit()
+      && Present.of(SceneCadAdapter.of(scene).sketchEditSummary()).contains("0 degrees of freedom"),
       "the draft exposes solver state and enables apply after it forms a closed profile");
     check(edit(scene, "Dimension width", 30).isApplied(),
       "starter sketch width can be edited before the feature is created");
     checkReferenceDimension(scene);
-    check(scene.cad.applySelectedSketchEdit(), "apply the created sketch draft");
-    final feature = cast(scene.cad.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
+    check(SceneCadAdapter.of(scene).applySelectedSketchEdit(), "apply the created sketch draft");
+    final feature = cast(SceneCadAdapter.of(scene).cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
     near(feature.dimension("width").value, 30, "applied sketch width is authored in the document");
     check(object(scene, id).depth >= 0.000001,
       "planar sketch dimensions stay serializable: " + object(scene, id).depth);
-    check(scene.cad.cadSession(id).collisionBounds == null && !scene.cad.hasCollisionBody(id),
+    check(SceneCadAdapter.of(scene).cadSession(id).collisionBounds == null
+      && !SceneCadAdapter.of(scene).hasCollisionBody(id),
       "a part showing only a sketch profile has no collision body");
 
     final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
       BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     {
       defer reopened.dispose();
-      final restored = cast(reopened.cad.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
+      final restored = cast(SceneCadAdapter.of(reopened).cadSession(id).document.featureAt(0),
+        ConstrainedSketchFeature);
       near(restored.dimension("width").value, 30, "created sketch dimensions survive editor save and reopen");
     }
-    check(scene.treeSelectionKey() == id + ":feature:0" && scene.cad.beginSelectedSketchEdit(),
+    check(scene.treeSelectionKey() == id + ":feature:0" && SceneCadAdapter.of(scene).beginSelectedSketchEdit(),
       "an applied sketch can reopen as a separate transient draft");
     check(edit(scene, "Dimension width", 32).isApplied(),
       "an existing sketch dimension can be edited in the draft");
@@ -234,39 +244,41 @@ class CadPlateWorkflowTests {
       BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     {
       defer pendingEditReload.dispose();
-      final persistedFeature = cast(pendingEditReload.cad.cadSession(id).document.featureAt(0),
+      final persistedFeature = cast(SceneCadAdapter.of(pendingEditReload).cadSession(id).document.featureAt(0),
         ConstrainedSketchFeature);
       var pendingWidth:Float = -1;
-      final pendingDraft = pendingEditReload.cad.sketchDraftSnapshot();
+      final pendingDraft = SceneCadAdapter.of(pendingEditReload).sketchDraftSnapshot();
       if (pendingDraft == null) throw "reopened existing sketch draft is missing";
       for (constraint in pendingDraft.constraints()) {
         if (constraint.id == "width") pendingWidth = constraint.value;
       }
-      check(pendingEditReload.cad.hasActiveSketchEdit() && pendingEditReload.treeSelectionKey() == id + ":feature:0"
+      check(SceneCadAdapter.of(pendingEditReload).hasActiveSketchEdit()
+        && pendingEditReload.treeSelectionKey() == id + ":feature:0"
         && persistedFeature.dimension("width").value == 30 && pendingWidth == 32,
         "save and reopen retain an unapplied edit separately from the evaluated feature");
     }
-    check(scene.cad.applySelectedSketchEdit(), "apply the existing sketch edit");
+    check(SceneCadAdapter.of(scene).applySelectedSketchEdit(), "apply the existing sketch edit");
     near(feature.dimension("width").value, 32, "applied edit updates the authored dimension");
     check(scene.document.undo(), "undo sketch dimension edit");
     near(feature.dimension("width").value, 30, "undo restores the previous sketch width");
     check(scene.document.redo(), "redo sketch dimension edit");
     near(feature.dimension("width").value, 32, "redo restores the edited sketch width");
     check(scene.document.undo() && scene.document.undo(), "undo the dimension edit and sketch creation");
-    check(scene.cad.cadSession(id).document.outputFeatureOrNull() == null,
+    check(SceneCadAdapter.of(scene).cadSession(id).document.outputFeatureOrNull() == null,
       "undoing the only sketch restores the empty part output");
 
-    check(scene.cad.createSketch(), "create another sketch after undoing feature creation");
+    check(SceneCadAdapter.of(scene).createSketch(), "create another sketch after undoing feature creation");
     check(scene.treeSelectionKey() == id
-      && scene.cad.hasActiveSketchEdit() && scene.cad.addSketchDraftRectangle() && scene.cad.applySelectedSketchEdit(),
+      && SceneCadAdapter.of(scene).hasActiveSketchEdit() && SceneCadAdapter.of(scene).addSketchDraftRectangle()
+      && SceneCadAdapter.of(scene).applySelectedSketchEdit(),
       "a new draft can be applied after an earlier feature was undone");
     check(scene.treeSelectionKey() == id + ":feature:1",
       "tree selection retains stable document indexes across inactive undone nodes");
-    check(scene.treeSelectionKey() == id + ":feature:1" && scene.cad.beginSelectedSketchEdit(),
+    check(scene.treeSelectionKey() == id + ":feature:1" && SceneCadAdapter.of(scene).beginSelectedSketchEdit(),
       "the second sketch can be reopened for a draft");
-    check(scene.cad.clearSketchDraft() && !scene.cad.canApplySelectedSketchEdit(),
+    check(SceneCadAdapter.of(scene).clearSketchDraft() && !SceneCadAdapter.of(scene).canApplySelectedSketchEdit(),
       "clearing sketch geometry returns to an unappliable empty draft");
-    scene.cad.cancelSelectedSketchEdit();
+    SceneCadAdapter.of(scene).cancelSelectedSketchEdit();
   }
 
   static function sketchDraftPersistenceWorkflow():Void {
@@ -275,36 +287,38 @@ class CadPlateWorkflowTests {
     final session = ProjectDocumentSession();
     try {
       var scene = session.scene;
-      check(scene.cad.createCadPart(), "create a part for draft persistence");
+      check(SceneCadAdapter.of(scene).createCadPart(), "create a part for draft persistence");
       final id = scene.selectedId;
-      check(scene.cad.createSketch() && session.isDirty(), "starting an empty sketch marks the editor document dirty");
+      check(SceneCadAdapter.of(scene).createSketch() && session.isDirty(),
+        "starting an empty sketch marks the editor document dirty");
       session.save(file);
       check(!session.isDirty(), "saving an empty sketch draft establishes a savepoint");
       session.open(file);
       scene = session.scene;
-      check(scene.selectedId == id && scene.cad.hasActiveSketchEdit()
-        && scene.cad.cadSession(id).document.featureCount() == 0 && !scene.cad.canApplySelectedSketchEdit(),
+      check(scene.selectedId == id && SceneCadAdapter.of(scene).hasActiveSketchEdit()
+        && SceneCadAdapter.of(scene).cadSession(id).document.featureCount() == 0
+        && !SceneCadAdapter.of(scene).canApplySelectedSketchEdit(),
         "an empty, unappliable sketch draft survives save and reopen");
 
-      check(scene.cad.addSketchDraftRectangleBetween(1, 2, 11, 8) && session.isDirty(),
+      check(SceneCadAdapter.of(scene).addSketchDraftRectangleBetween(1, 2, 11, 8) && session.isDirty(),
         "editing a restored draft marks the document dirty");
       session.save(file);
       session.open(file);
       scene = session.scene;
-      final restoredDraft = Present.of(scene.cad.sketchDraftSnapshot());
-      final restoredSolution = scene.cad.sketchDraftSolution();
-      check(scene.cad.hasActiveSketchEdit() && scene.cad.canApplySelectedSketchEdit()
+      final restoredDraft = Present.of(SceneCadAdapter.of(scene).sketchDraftSnapshot());
+      final restoredSolution = SceneCadAdapter.of(scene).sketchDraftSolution();
+      check(SceneCadAdapter.of(scene).hasActiveSketchEdit() && SceneCadAdapter.of(scene).canApplySelectedSketchEdit()
         && restoredDraft.points().length == 4
-        && restoredSolution != null && scene.cad.cadSession(id).document.featureCount() == 0,
+        && restoredSolution != null && SceneCadAdapter.of(scene).cadSession(id).document.featureCount() == 0,
         "saved draft geometry reopens as an isolated, solved profile");
       near(Present.of(restoredSolution).x("rect1.p0"), 1, "saved draft retains its workplane position");
       near(Present.of(restoredSolution).y("rect1.p0"), 2, "saved draft retains its workplane position");
 
-      check(scene.cad.cancelSelectedSketchEdit() && session.isDirty(),
+      check(SceneCadAdapter.of(scene).cancelSelectedSketchEdit() && session.isDirty(),
         "cancelling a saved draft marks its removal for persistence");
       session.save(file);
       session.open(file);
-      check(!session.scene.cad.hasActiveSketchEdit() && !session.isDirty(),
+      check(!SceneCadAdapter.of(session.scene).hasActiveSketchEdit() && !session.isDirty(),
         "saving a cancelled draft removes its checkpoint on reopen");
     } catch (error:Exception) {
       session.dispose();
@@ -319,29 +333,35 @@ class CadPlateWorkflowTests {
     final scene = EditorScene([]);
     final file = artifactRoot() + "/sheet-editor-p2.dxf";
     try {
-      check(scene.cad.createCadPart() && scene.cad.createSketch() && scene.cad.addSketchDraftRectangle(),
+      check(SceneCadAdapter.of(scene).createCadPart() && SceneCadAdapter.of(scene).createSketch()
+        && SceneCadAdapter.of(scene).addSketchDraftRectangle(),
         "start an editor sheet sketch");
       final id = scene.selectedId;
       check(edit(scene, "Dimension width", 55).isApplied(), "set P2 web width");
       check(edit(scene, "Dimension height", 120).isApplied(), "set P2 web length");
-      check(scene.cad.applySelectedSketchEdit(), "publish P2 base profile");
+      check(SceneCadAdapter.of(scene).applySelectedSketchEdit(), "publish P2 base profile");
       final stock = materia.cad.sheetmetal.SheetDemoParts.materialA();
-      check(scene.cad.sheetAuthoring.materialId == "" && scene.cad.sheetAuthoring.kFactor == "",
+      check(SceneCadAdapter.of(scene).sheetAuthoring.materialId == ""
+        && SceneCadAdapter.of(scene).sheetAuthoring.kFactor == "",
         "the editor requires an explicit material identity and bend rule");
-      check(CadFeatureEditing.createSheetBase(scene.cad, stock), "create a sheet base with explicit stock");
-      check(CadFeatureEditing.selectedSheetFeature(scene.cad) != null, "sheet selection is typed");
+      check(CadFeatureEditing.createSheetBase(SceneCadAdapter.of(scene), stock),
+        "create a sheet base with explicit stock");
+      check(CadFeatureEditing.selectedSheetFeature(SceneCadAdapter.of(scene)) != null, "sheet selection is typed");
       check(edit(scene, "Sheet thickness", 1.2).isApplied(), "edit sheet thickness in inspector");
       check(edit(scene, "Sheet thickness", 1.5).isApplied(), "restore P2 stock thickness");
       check(scene.selectAtRay(0.1, 0.05, -0.00075, -1, 0, 0) == id, "pick P2 right wall-side face");
-      check(CadFeatureEditing.createSheetFlange(scene.cad, Millimetres.of(37.5), Degrees.of(90.0).toRadians(),
+      check(CadFeatureEditing.createSheetFlange(SceneCadAdapter.of(scene), Millimetres.of(37.5),
+        Degrees.of(90.0).toRadians(),
         Millimetres.of(1.0)),
         "bend first P2 flange through editor");
       check(scene.selectAtRay(-0.1, 0.05, -0.00075, 1, 0, 0) == id, "pick P2 left wall-side face");
-      check(CadFeatureEditing.createSheetFlange(scene.cad, Millimetres.of(37.5), Degrees.of(90.0).toRadians(),
+      check(CadFeatureEditing.createSheetFlange(SceneCadAdapter.of(scene), Millimetres.of(37.5),
+        Degrees.of(90.0).toRadians(),
         Millimetres.of(1.0)),
         "bend second P2 flange through editor");
-      check(CadFeatureEditing.selectedSheetBends(scene.cad).length == 2, "P2 exposes two sorted bend records");
-      final output = CadFeatureEditing.selectedSheetFeature(scene.cad);
+      check(CadFeatureEditing.selectedSheetBends(SceneCadAdapter.of(scene)).length == 2,
+        "P2 exposes two sorted bend records");
+      final output = CadFeatureEditing.selectedSheetFeature(SceneCadAdapter.of(scene));
       if (output == null) throw "P2 has no selected sheet output";
       final graph = output.sheet();
       final foldedBounds = graph.evaluate(graph.folded()).bounds();
@@ -350,11 +370,12 @@ class CadPlateWorkflowTests {
       nearWithin(foldedBounds.maxZ - foldedBounds.minZ, 40, 0.00001, "P2 outside height");
       check(edit(scene, "Flange length", 42).isApplied(), "edit flange length in inspector");
       check(edit(scene, "Flange length", 37.5).isApplied(), "restore P2 flange length");
-      final encoded = scene.cad.currentCadGraph(id);
-      CadFeatureEditing.setSelectedSheetFlatView(scene.cad, true);
-      check(scene.cad.cadSession(id).sheetFlatView && scene.cad.currentCadGraph(id) == encoded,
+      final encoded = SceneCadAdapter.of(scene).currentCadGraph(id);
+      CadFeatureEditing.setSelectedSheetFlatView(SceneCadAdapter.of(scene), true);
+      check(SceneCadAdapter.of(scene).cadSession(id).sheetFlatView
+        && SceneCadAdapter.of(scene).currentCadGraph(id) == encoded,
         "flat view leaves authored graph unchanged");
-      final flatShape = scene.cad.cadSession(id).copyPublishedShape();
+      final flatShape = SceneCadAdapter.of(scene).cadSession(id).copyPublishedShape();
       {
         defer flatShape.close();
         final bounds = flatShape.bounds();
@@ -363,12 +384,13 @@ class CadPlateWorkflowTests {
           0.00001,
           "flat viewport has stock thickness");
       }
-      CadFeatureEditing.exportSelectedSheet(scene.cad, file);
+      CadFeatureEditing.exportSelectedSheet(SceneCadAdapter.of(scene), file);
       check(std.fs.Files.readText(file).unwrap().contains("AC1009")
         && std.fs.Files.readText(file).unwrap().contains("BEND_UP"),
         "editor exports P2 DXF with bend layer");
-      CadFeatureEditing.setSelectedSheetFlatView(scene.cad, false);
-      check(!scene.cad.cadSession(id).sheetFlatView && scene.cad.currentCadGraph(id) == encoded,
+      CadFeatureEditing.setSelectedSheetFlatView(SceneCadAdapter.of(scene), false);
+      check(!SceneCadAdapter.of(scene).cadSession(id).sheetFlatView
+        && SceneCadAdapter.of(scene).currentCadGraph(id) == encoded,
         "folded view restores without authoring changes");
     } catch (error:Exception) {
       scene.dispose();
@@ -382,23 +404,23 @@ class CadPlateWorkflowTests {
   static function sketchExtrusionWorkflow():Void {
     final scene = EditorScene([]);
     defer scene.dispose();
-    check(scene.cad.createCadPart(), "create a CAD part for extrusion authoring");
+    check(SceneCadAdapter.of(scene).createCadPart(), "create a CAD part for extrusion authoring");
     final id = scene.selectedId;
-    check(scene.cad.createSketch(), "create a sketch to extrude");
-    check(scene.cad.addSketchDraftRectangle(), "draw a rectangular extrusion profile");
+    check(SceneCadAdapter.of(scene).createSketch(), "create a sketch to extrude");
+    check(SceneCadAdapter.of(scene).addSketchDraftRectangle(), "draw a rectangular extrusion profile");
     check(edit(scene, "Dimension width", 30).isApplied(), "edit the sketch before extrusion");
-    check(scene.cad.applySelectedSketchEdit(), "apply the sketch before extrusion");
-    check(scene.cad.canCreateExtrusion(), "a selected solved sketch offers an extrusion action");
-    check(scene.cad.createExtrusion(), "extrude the selected sketch into a solid");
-    final extrusion = cast(scene.cad.cadSession(id).document.featureAt(1), ExtrudeFeature);
-    nearWithin(scene.cad.cadSession(id).document.result().volume(),
+    check(SceneCadAdapter.of(scene).applySelectedSketchEdit(), "apply the sketch before extrusion");
+    check(SceneCadAdapter.of(scene).canCreateExtrusion(), "a selected solved sketch offers an extrusion action");
+    check(SceneCadAdapter.of(scene).createExtrusion(), "extrude the selected sketch into a solid");
+    final extrusion = cast(SceneCadAdapter.of(scene).cadSession(id).document.featureAt(1), ExtrudeFeature);
+    nearWithin(SceneCadAdapter.of(scene).cadSession(id).document.result().volume(),
       6000,
       0.001,
       "default extrusion uses the authored sketch dimensions");
     check(edit(scene, "Extrusion depth", 12).isApplied(),
       "extrusion depth can be edited from its feature inspector");
     near(extrusionDepth(extrusion), 12, "extrusion depth edit updates the authored feature");
-    nearWithin(scene.cad.cadSession(id).document.result().volume(),
+    nearWithin(SceneCadAdapter.of(scene).cadSession(id).document.result().volume(),
       7200,
       0.001,
       "editing extrusion depth recomputes the solid");
@@ -407,9 +429,9 @@ class CadPlateWorkflowTests {
       BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     {
       defer reopened.dispose();
-      check(reopened.cad.cadSession(id).document.featureCount() == 2,
+      check(SceneCadAdapter.of(reopened).cadSession(id).document.featureCount() == 2,
         "sketch and extrusion survive editor save and reopen");
-      nearWithin(reopened.cad.cadSession(id).document.result().volume(),
+      nearWithin(SceneCadAdapter.of(reopened).cadSession(id).document.result().volume(),
         7200,
         0.001,
         "reopened extrusion has the same expected solid volume");
@@ -420,9 +442,10 @@ class CadPlateWorkflowTests {
     near(extrusionDepth(extrusion), 12, "redo restores the edited extrusion depth");
     check(scene.document.undo() && scene.document.undo(), "undo depth edit then extrusion creation");
     check(!extrusion.active
-      && scene.cad.cadSession(id).document.outputFeatureOrNull() == scene.cad.cadSession(id).document.featureAt(0),
+      && SceneCadAdapter.of(scene).cadSession(id).document.outputFeatureOrNull()
+      == SceneCadAdapter.of(scene).cadSession(id).document.featureAt(0),
       "undoing extrusion restores the sketch as the active output");
-    check(scene.cad.cadFeatureNameAt(id, 1) == "Inactive · extrude",
+    check(SceneCadAdapter.of(scene).cadFeatureNameAt(id, 1) == "Inactive · extrude",
       "feature tree keeps the stable index of an undone extrusion");
     check(scene.document.redo() && scene.document.redo(), "redo extrusion then its depth edit");
     near(extrusionDepth(extrusion), 12, "redo restores the complete extrusion edit sequence");
@@ -432,54 +455,57 @@ class CadPlateWorkflowTests {
     final scene = EditorScene([]);
     var step = "create part";
     try {
-      check(scene.cad.createCadPart(), "create an editable part for a face-supported pocket");
+      check(SceneCadAdapter.of(scene).createCadPart(), "create an editable part for a face-supported pocket");
       final id = scene.selectedId;
       step = "create base sketch";
-      check(scene.cad.createSketch(), "create the base profile");
-      check(scene.cad.addSketchDraftRectangle(), "draw the base profile");
-      check(scene.cad.applySelectedSketchEdit(), "apply the base profile");
+      check(SceneCadAdapter.of(scene).createSketch(), "create the base profile");
+      check(SceneCadAdapter.of(scene).addSketchDraftRectangle(), "draw the base profile");
+      check(SceneCadAdapter.of(scene).applySelectedSketchEdit(), "apply the base profile");
       step = "create base extrusion";
-      check(scene.cad.createExtrusion(), "create the base solid");
-      nearWithin(scene.cad.cadSession(id).document.result().volume(),
+      check(SceneCadAdapter.of(scene).createExtrusion(), "create the base solid");
+      nearWithin(SceneCadAdapter.of(scene).cadSession(id).document.result().volume(),
         4000, 0.001, "base extrusion has the expected volume");
 
       step = "select support face";
       check(scene.selectAtRay(0, 0, 1, 0, 0, -1) == id, "ray selection identifies a face on the new solid");
-      check(scene.cad.canCreateFaceSketch(), "a selected solid face offers a face sketch");
+      check(SceneCadAdapter.of(scene).canCreateFaceSketch(), "a selected solid face offers a face sketch");
       step = "create attached sketch";
-      check(scene.cad.createFaceSketch() && scene.cad.hasActiveSketchEdit(),
+      check(SceneCadAdapter.of(scene).createFaceSketch() && SceneCadAdapter.of(scene).hasActiveSketchEdit(),
         "face sketch starts in the constrained sketch editor");
-      check(!scene.cad.canCreatePocket(), "an unfinished face sketch cannot create a pocket");
+      check(!SceneCadAdapter.of(scene).canCreatePocket(), "an unfinished face sketch cannot create a pocket");
       step = "apply attached sketch";
-      check(scene.cad.applySelectedSketchEdit(), "apply the face sketch while retaining the solid output");
-      check(scene.cad.cadSession(id).document.outputFeatureOrNull() == scene.cad.cadSession(id).document.featureAt(1),
+      check(SceneCadAdapter.of(scene).applySelectedSketchEdit(),
+        "apply the face sketch while retaining the solid output");
+      check(SceneCadAdapter.of(scene).cadSession(id).document.outputFeatureOrNull()
+        == SceneCadAdapter.of(scene).cadSession(id).document.featureAt(1),
         "face sketch remains an input while the base solid stays visible");
       step = "create pocket";
-      check(scene.cad.canCreatePocket() && scene.cad.createPocket(), "a solved face sketch creates a through pocket");
-      nearWithin(scene.cad.cadSession(id).document.result().volume(),
+      check(SceneCadAdapter.of(scene).canCreatePocket() && SceneCadAdapter.of(scene).createPocket(),
+        "a solved face sketch creates a through pocket");
+      nearWithin(SceneCadAdapter.of(scene).cadSession(id).document.result().volume(),
         3640,
         0.001,
         "through pocket removes the authored sketch area through the solid");
 
       step = "edit upstream sketch";
-      check(scene.selectTreeKey(id + ":feature:0") && scene.cad.beginSelectedSketchEdit(),
+      check(scene.selectTreeKey(id + ":feature:0") && SceneCadAdapter.of(scene).beginSelectedSketchEdit(),
         "the upstream base sketch remains editable after pocket creation");
       step = "change upstream dimension";
       check(edit(scene, "Dimension width", 24).isApplied(),
         "upstream sketch dimensions can change below a face-supported pocket");
       step = "recompute downstream pocket";
-      check(scene.cad.applySelectedSketchEdit(), "publish the upstream dimension change");
-      nearWithin(scene.cad.cadSession(id).document.result().volume(),
+      check(SceneCadAdapter.of(scene).applySelectedSketchEdit(), "publish the upstream dimension change");
+      nearWithin(SceneCadAdapter.of(scene).cadSession(id).document.result().volume(),
         4440,
         0.001,
         "the selected support face follows its extrusion when the base width changes");
       check(scene.document.undo(), "undo the upstream sketch edit");
-      nearWithin(scene.cad.cadSession(id).document.result().volume(),
+      nearWithin(SceneCadAdapter.of(scene).cadSession(id).document.result().volume(),
         3640,
         0.001,
         "undo restores the previous pocket result");
       check(scene.document.redo(), "redo the upstream sketch edit");
-      nearWithin(scene.cad.cadSession(id).document.result().volume(),
+      nearWithin(SceneCadAdapter.of(scene).cadSession(id).document.result().volume(),
         4440,
         0.001,
         "redo recomputes the face-supported pocket");
@@ -488,7 +514,7 @@ class CadPlateWorkflowTests {
       final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
         BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       defer reopened.dispose();
-      final document = reopened.cad.cadSession(id).document;
+      final document = SceneCadAdapter.of(reopened).cadSession(id).document;
       check(document.featureCount() == 4, "base, face sketch, and pocket survive save and reopen");
       nearWithin(document.result().volume(),
         4440,
@@ -510,15 +536,16 @@ class CadPlateWorkflowTests {
     final scene = EditorScene([]);
     var step = "create a face-supported sketch";
     try {
-      check(scene.cad.createCadPart(), "create an editable part for support-reference repair");
+      check(SceneCadAdapter.of(scene).createCadPart(), "create an editable part for support-reference repair");
       final id = scene.selectedId;
-      check(scene.cad.createSketch() && scene.cad.addSketchDraftRectangle() && scene.cad.applySelectedSketchEdit(),
+      check(SceneCadAdapter.of(scene).createSketch() && SceneCadAdapter.of(scene).addSketchDraftRectangle()
+        && SceneCadAdapter.of(scene).applySelectedSketchEdit(),
         "create the base sketch");
-      check(scene.cad.createExtrusion(), "create the source solid");
-      check(scene.selectAtRay(0, 0, 1, 0, 0, -1) == id && scene.cad.createFaceSketch(),
+      check(SceneCadAdapter.of(scene).createExtrusion(), "create the source solid");
+      check(scene.selectAtRay(0, 0, 1, 0, 0, -1) == id && SceneCadAdapter.of(scene).createFaceSketch(),
         "create a sketch attached to a selected planar face");
-      check(scene.cad.applySelectedSketchEdit(), "apply the attached sketch");
-      final feature = cast(scene.cad.cadSession(id).document.featureAt(2), ConstrainedSketchFeature);
+      check(SceneCadAdapter.of(scene).applySelectedSketchEdit(), "apply the attached sketch");
+      final feature = cast(SceneCadAdapter.of(scene).cadSession(id).document.featureAt(2), ConstrainedSketchFeature);
       final support = feature.support;
       final sourceReference:TopologyReference = Present.of(feature.supportFaceReference);
       if (support == null || sourceReference == null
@@ -534,7 +561,7 @@ class CadPlateWorkflowTests {
         flipped: feature.supportFlipped,
         face: sourceReference.currentShape()
       });
-      scene.cad.cadSession(id).perform(owner -> {
+      SceneCadAdapter.of(scene).cadSession(id).perform(owner -> {
         owner.document.add(repairTarget);
         owner.document.recompute();
       });
@@ -557,25 +584,25 @@ class CadPlateWorkflowTests {
         measure: 1.0
       });
       reference.restore(null, broken, ReferenceState.Unresolved);
-      check(CadReferenceRepair.selectedSketchSupportStatus(scene.cad) != null
-        && !CadReferenceRepair.canRepairSelectedSketchSupportFace(scene.cad),
+      check(CadReferenceRepair.selectedSketchSupportStatus(SceneCadAdapter.of(scene)) != null
+        && !CadReferenceRepair.canRepairSelectedSketchSupportFace(SceneCadAdapter.of(scene)),
         "broken support identity is explained and cannot be repaired without selecting a face");
 
       step = "select a replacement face";
       check(scene.selectAtRay(0, 0, 1,
         0, 0, -1) == id && scene.treeSelectionKey() == id + ":feature:3"
-        && CadReferenceRepair.canRepairSelectedSketchSupportFace(scene.cad),
+        && CadReferenceRepair.canRepairSelectedSketchSupportFace(SceneCadAdapter.of(scene)),
         "picking a replacement face keeps the target sketch selected for repair");
       // TN9: the generic list offers the pick for any reference of the right kind, and names it in words.
-      final pickIssues = CadReferenceRepair.selectedReferenceIssues(scene.cad);
+      final pickIssues = CadReferenceRepair.selectedReferenceIssues(SceneCadAdapter.of(scene));
       check(pickIssues.length == 1 && pickIssues[0].pickable && pickIssues[0].kind == "face",
         "the picked face can repair the broken reference: " + '$pickIssues');
-      final picked = CadReferenceRepair.selectedElementLabel(scene.cad);
+      final picked = CadReferenceRepair.selectedElementLabel(SceneCadAdapter.of(scene));
       final arrowAt = picked?.find("\u203A");
       check(picked != null && arrowAt != null && !arrowAt.equals(picked.startIndex()),
         "the picked face reads as words: " + picked);
       step = "repair the support face";
-      check(CadReferenceRepair.repairSelectedSketchSupportFace(scene.cad) && reference.isResolved(),
+      check(CadReferenceRepair.repairSelectedSketchSupportFace(SceneCadAdapter.of(scene)) && reference.isResolved(),
         "repair rebinds the sketch to the explicit face selection");
       final repairedFingerprint = reference.fingerprintData();
       check(scene.document.undo()
@@ -590,7 +617,8 @@ class CadPlateWorkflowTests {
       final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
         BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
       defer reopened.dispose();
-      final restored = cast(reopened.cad.cadSession(id).document.featureAt(3), ConstrainedSketchFeature);
+      final restored = cast(SceneCadAdapter.of(reopened).cadSession(id).document.featureAt(3),
+        ConstrainedSketchFeature);
       final restoredReference:TopologyReference = Present.of(restored.supportFaceReference);
       check(restoredReference != null && restoredReference.isResolved(),
         "the repaired face identity survives save and reopen");
@@ -610,9 +638,9 @@ class CadPlateWorkflowTests {
     final scene = EditorScene([]);
     var step = "build a plate that a slot will split";
     try {
-      check(scene.cad.createCadPart(), "create an editable part for split-face repair");
+      check(SceneCadAdapter.of(scene).createCadPart(), "create an editable part for split-face repair");
       final id = scene.selectedId;
-      final session = scene.cad.cadSession(id);
+      final session = SceneCadAdapter.of(scene).cadSession(id);
       var slot:Null<materia.cad.parametric.features.PlaceFeature> = null;
       var sketchIndex = -1;
       session.perform(owner -> {
@@ -658,7 +686,7 @@ class CadPlateWorkflowTests {
       });
       check(reference.state == ReferenceState.Ambiguous, "the split support face is ambiguous");
       check(scene.selectTreeKey(id + ":feature:" + sketchIndex), "select the broken sketch");
-      final issues = CadReferenceRepair.selectedReferenceIssues(scene.cad);
+      final issues = CadReferenceRepair.selectedReferenceIssues(SceneCadAdapter.of(scene));
       check(issues.length == 1
         && issues[0].broken && issues[0].candidates.length == 2 && issues[0].message.contains("2 elements"),
         "the inspector lists the two pieces: " + '$issues');
@@ -671,11 +699,12 @@ class CadPlateWorkflowTests {
       step = "choose the right-hand piece";
       final candidates = reference.candidates();
       final right = candidates[0].x > candidates[1].x ? 0 : 1;
-      check(CadReferenceRepair.repairSelectedReference(scene.cad, 0, right),
+      check(CadReferenceRepair.repairSelectedReference(SceneCadAdapter.of(scene), 0, right),
         "repair the reference with the chosen piece");
       check(reference.isResolved() && Present.of(reference.currentShape()).center().get_x() > 30,
         "the sketch now sits on the chosen piece");
-      check(CadReferenceRepair.selectedReferenceIssues(scene.cad).length == 0, "nothing is left to repair");
+      check(CadReferenceRepair.selectedReferenceIssues(SceneCadAdapter.of(scene)).length == 0,
+        "nothing is left to repair");
 
       step = "undo and redo the repair";
       check(scene.document.undo() && reference.state == ReferenceState.Ambiguous,
@@ -698,9 +727,9 @@ class CadPlateWorkflowTests {
     final scene = EditorScene([]);
     var step = "build a plate with a slot beside it";
     try {
-      check(scene.cad.createCadPart(), "create an editable part for an edit that splits a face");
+      check(SceneCadAdapter.of(scene).createCadPart(), "create an editable part for an edit that splits a face");
       final id = scene.selectedId;
-      final session = scene.cad.cadSession(id);
+      final session = SceneCadAdapter.of(scene).cadSession(id);
       var slotId = -1;
       var sketchIndex = -1;
       session.perform(owner -> {
@@ -732,35 +761,35 @@ class CadPlateWorkflowTests {
       });
       final feature = cast(session.document.featureAt(sketchIndex), ConstrainedSketchFeature);
       final reference:TopologyReference = Present.of(feature.supportFaceReference);
-      check(reference.isResolved() && CadReferenceRepair.pendingReferenceChoice(scene.cad) == null,
+      check(reference.isResolved() && CadReferenceRepair.pendingReferenceChoice(SceneCadAdapter.of(scene)) == null,
         "the sketch sits on the top face");
 
       step = "move the slot across the plate";
       var failed = false;
-      try scene.cad.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) failed = true;
-      final asked = CadReferenceRepair.pendingReferenceChoice(scene.cad);
+      try SceneCadAdapter.of(scene).setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) failed = true;
+      final asked = CadReferenceRepair.pendingReferenceChoice(SceneCadAdapter.of(scene));
       check(failed && asked != null, "the edit stops and asks which piece the sketch means");
       final pending:{message:String, candidates:Array<String>} = Present.of(asked);
       check(pending.candidates.length == 2 && pending.message.contains("2 elements"),
         "it offers the two pieces: " + '$pending');
 
       step = "cancel the edit";
-      CadReferenceRepair.cancelPendingReferenceChoice(scene.cad);
+      CadReferenceRepair.cancelPendingReferenceChoice(SceneCadAdapter.of(scene));
       final slot = Present.of(session.document.featureById(slotId));
-      check(CadReferenceRepair.pendingReferenceChoice(scene.cad) == null
+      check(CadReferenceRepair.pendingReferenceChoice(SceneCadAdapter.of(scene)) == null
         && slot.parameter("place.x").value == -50
         && reference.isResolved(),
         "cancelling keeps the previous model");
 
       step = "make the edit again and choose the right-hand piece";
-      try scene.cad.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) {
+      try SceneCadAdapter.of(scene).setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) {
         // The edit fails with a choice to make, which is checked next.
       }
-      check(CadReferenceRepair.pendingReferenceChoice(scene.cad) != null, "the edit asks again");
+      check(CadReferenceRepair.pendingReferenceChoice(SceneCadAdapter.of(scene)) != null, "the edit asks again");
       final choices = reference.candidates();
       check(choices.length == 2, "the reference holds both pieces");
       final right = choices[0].x > choices[1].x ? 0 : 1;
-      check(CadReferenceRepair.resolvePendingReferenceChoice(scene.cad, right),
+      check(CadReferenceRepair.resolvePendingReferenceChoice(SceneCadAdapter.of(scene), right),
         "apply the edit with the chosen piece");
       check(Present.of(session.document.featureById(slotId)).parameter("place.x").value == 28
         && reference.isResolved() && Present.of(reference.currentShape()).center().get_x() > 30,
@@ -787,9 +816,9 @@ class CadPlateWorkflowTests {
     final scene = EditorScene([]);
     var step = "fillet one edge of a box";
     try {
-      check(scene.cad.createCadPart(), "create an editable part for edge repair");
+      check(SceneCadAdapter.of(scene).createCadPart(), "create an editable part for edge repair");
       final id = scene.selectedId;
-      final session = scene.cad.cadSession(id);
+      final session = SceneCadAdapter.of(scene).cadSession(id);
       var filletIndex = -1;
       var boxId = -1;
       session.perform(owner -> {
@@ -836,17 +865,17 @@ class CadPlateWorkflowTests {
       final pickedEdge = output.elementNames(CadKit.ShapeKind.Edge).indexOf(wanted);
       check(pickedEdge >= 0, "the untouched top/back edge is on the output");
       @:privateAccess scene.selection.selectedCadEdgeIndex = pickedEdge;
-      final issues = CadReferenceRepair.selectedReferenceIssues(scene.cad);
+      final issues = CadReferenceRepair.selectedReferenceIssues(SceneCadAdapter.of(scene));
       check(issues.length == 1 && issues[0].kind == "edge" && issues[0].pickable,
         "the picked edge can repair it: " + '$issues');
-      final selectedEdgeLabel = Present.of(CadReferenceRepair.selectedElementLabel(scene.cad));
+      final selectedEdgeLabel = Present.of(CadReferenceRepair.selectedElementLabel(SceneCadAdapter.of(scene)));
       final edgeRoleAt = selectedEdgeLabel.find("edge between back and top");
       check(selectedEdgeLabel.startsWith("block ") && edgeRoleAt != null
         && !edgeRoleAt.equals(selectedEdgeLabel.startIndex()),
-        "the pick reads as words: " + CadReferenceRepair.selectedElementLabel(scene.cad));
+        "the pick reads as words: " + CadReferenceRepair.selectedElementLabel(SceneCadAdapter.of(scene)));
 
       step = "repair with the picked edge";
-      check(CadReferenceRepair.repairSelectedReferenceWithPick(scene.cad, 0)
+      check(CadReferenceRepair.repairSelectedReferenceWithPick(SceneCadAdapter.of(scene), 0)
         && reference.isResolved() && reference.fingerprintData().name == wanted,
         "the fillet now rounds the picked edge");
       check(scene.document.undo() && reference.state == ReferenceState.Unresolved, "undo restores the broken edge");
@@ -875,42 +904,43 @@ class CadPlateWorkflowTests {
   static function verticalFilletWorkflow():Void {
     final scene = EditorScene([]);
     defer scene.dispose();
-    check(scene.cad.createCadPart(), "create an editable part for edge finishing");
+    check(SceneCadAdapter.of(scene).createCadPart(), "create an editable part for edge finishing");
     final id = scene.selectedId;
-    check(scene.cad.createSketch(), "create the base profile for edge finishing");
-    check(scene.cad.addSketchDraftRectangle(), "draw the edge-finishing profile");
-    check(scene.cad.applySelectedSketchEdit(), "apply the edge-finishing profile");
-    check(scene.cad.createExtrusion(), "create the solid to fillet");
-    final unfilletedVolume = scene.cad.cadSession(id).document.result().volume();
-    check(scene.cad.canCreateVerticalFillet() && scene.cad.createVerticalFillet(),
+    check(SceneCadAdapter.of(scene).createSketch(), "create the base profile for edge finishing");
+    check(SceneCadAdapter.of(scene).addSketchDraftRectangle(), "draw the edge-finishing profile");
+    check(SceneCadAdapter.of(scene).applySelectedSketchEdit(), "apply the edge-finishing profile");
+    check(SceneCadAdapter.of(scene).createExtrusion(), "create the solid to fillet");
+    final unfilletedVolume = SceneCadAdapter.of(scene).cadSession(id).document.result().volume();
+    check(SceneCadAdapter.of(scene).canCreateVerticalFillet() && SceneCadAdapter.of(scene).createVerticalFillet(),
       "the editor creates an explicit vertical-edge fillet query");
-    final fillet = cast(scene.cad.cadSession(id).document.featureAt(2), materia.cad.parametric.features.FilletFeature);
-    final defaultVolume = scene.cad.cadSession(id).document.result().volume();
+    final fillet = cast(SceneCadAdapter.of(scene).cadSession(id).document.featureAt(2),
+      materia.cad.parametric.features.FilletFeature);
+    final defaultVolume = SceneCadAdapter.of(scene).cadSession(id).document.result().volume();
     check(defaultVolume > 0 && defaultVolume < unfilletedVolume,
       "filleting the outside vertical edges preserves a solid and removes corner material");
 
     check(edit(scene, "Fillet radius", 1).isApplied(),
       "fillet radius can be edited from the feature inspector");
     near(fillet.radius.value, 1, "fillet radius edit updates the authored feature");
-    final editedVolume = scene.cad.cadSession(id).document.result().volume();
+    final editedVolume = SceneCadAdapter.of(scene).cadSession(id).document.result().volume();
     check(editedVolume > 0 && editedVolume < defaultVolume, "a larger fillet recomputes the part");
     check(scene.document.undo(), "undo fillet radius edit");
     near(fillet.radius.value, 0.5, "undo restores the starter fillet radius");
     check(scene.document.redo(), "redo fillet radius edit");
     near(fillet.radius.value, 1, "redo restores the edited fillet radius");
 
-    check(scene.selectTreeKey(id + ":feature:0") && scene.cad.beginSelectedSketchEdit(),
+    check(scene.selectTreeKey(id + ":feature:0") && SceneCadAdapter.of(scene).beginSelectedSketchEdit(),
       "the sketch remains editable below the fillet");
     check(edit(scene, "Dimension width", 24).isApplied(),
       "upstream profile dimensions can change below the fillet");
-    check(scene.cad.applySelectedSketchEdit(), "recompute the fillet after the upstream edit");
-    final resizedVolume = scene.cad.cadSession(id).document.result().volume();
+    check(SceneCadAdapter.of(scene).applySelectedSketchEdit(), "recompute the fillet after the upstream edit");
+    final resizedVolume = SceneCadAdapter.of(scene).cadSession(id).document.result().volume();
     check(resizedVolume > editedVolume, "the vertical-edge query follows the resized extrusion");
 
     final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene, null, null,
       BuiltinSceneValidators.all()), BuiltinSceneValidators.all()));
     defer reopened.dispose();
-    final document = reopened.cad.cadSession(id).document;
+    final document = SceneCadAdapter.of(reopened).cadSession(id).document;
     check(document.featureCount() == 3, "sketch, extrusion, and fillet survive save and reopen");
     final restored = cast(document.featureAt(2), materia.cad.parametric.features.FilletFeature);
     near(restored.radius.value, 1, "fillet radius survives save and reopen");
@@ -940,11 +970,11 @@ class CadPlateWorkflowTests {
       source.exportStep(sourceFile);
     }
     var scene = session.scene;
-    check(scene.cad.importStep(sourceFile), "import generic STEP body");
+    check(SceneCadAdapter.of(scene).importStep(sourceFile), "import generic STEP body");
     final id = scene.selectedId;
     final importedObject:app.scene.EditorScene.EditorSceneObject = Present.of(scene.object(id));
     check(importedObject.kind == "cad-step", "imported body has a persistent generic CAD kind");
-    final cadSession = scene.cad.cadSession(id);
+    final cadSession = SceneCadAdapter.of(scene).cadSession(id);
     final imported = cadSession.copyPublishedShape();
     near(imported.volume(), 48000, "generic STEP body has the expected volume");
     imported.close();
@@ -965,7 +995,7 @@ class CadPlateWorkflowTests {
     check(reopenedObject != null && reopenedObject.kind == "cad-step",
       "scene save and reopen retain a generic imported CAD body");
     scene.select(id);
-    scene.cad.exportSelectedCad(exportFile);
+    SceneCadAdapter.of(scene).exportSelectedCad(exportFile);
     check(std.fs.Files.metadata(exportFile).isOk()
       && std.fs.Files.readText(exportFile).unwrap().contains("ISO-10303-21"),
       "generic imported body exports STEP after reopening");
@@ -1013,10 +1043,10 @@ class CadPlateWorkflowTests {
     final stepFile = root + "/plate-workflow.step";
     try {
       var scene = session.scene;
-      check(scene.cad.createMountingPlate(), "create CAD plate");
+      check(SceneCadAdapter.of(scene).createMountingPlate(), "create CAD plate");
       final id = scene.selectedId;
       final plate = object(scene, id);
-      final cadSession = scene.cad.cadSession(id);
+      final cadSession = SceneCadAdapter.of(scene).cadSession(id);
       final initialCollision:materia.cad.scene.CadCollisionBounds = Present.of(cadSession.collisionBounds);
       near(initialCollision.center.x, 0.0, "plate collision proxy is centered on the visual origin");
       near(initialCollision.halfExtents.x, 0.04, "plate collision proxy uses the CAD body's width");
@@ -1028,7 +1058,7 @@ class CadPlateWorkflowTests {
       check(plate.kind == "cad-plate", "selected plate has CAD kind");
       check(scene.pick(0.0, 0.0) == "scene", "initial hole is pick-through");
       check(edit(scene, "Width", 0.1).isApplied(), "edit width");
-      check(scene.cad.cadSession(id) == cadSession && cadSession.revision > sessionRevision,
+      check(SceneCadAdapter.of(scene).cadSession(id) == cadSession && cadSession.revision > sessionRevision,
         "parameter editing keeps one live CAD document session and publishes a new result revision");
       near(retainedShape.volume(),
         retainedVolume,
@@ -1051,10 +1081,10 @@ class CadPlateWorkflowTests {
         "resized mesh and picking agree at the boundary");
 
       object(scene, id);
-      final graph = scene.cad.currentCadGraph(id);
+      final graph = SceneCadAdapter.of(scene).currentCadGraph(id);
       final undoCount = scene.document.history.undoCount;
       check(!edit(scene, "Hole diameter", 0.2).isApplied(), "invalid hole recompute is rejected");
-      check(scene.cad.currentCadGraph(id) == graph && scene.document.history.undoCount == undoCount,
+      check(SceneCadAdapter.of(scene).currentCadGraph(id) == graph && scene.document.history.undoCount == undoCount,
         "failed recompute keeps last valid mesh and history");
       check(scene.document.undo(), "undo hole Y");
       near(parameter(scene, CadPlateModel.HOLE_Y), 0.0, "undo restores hole Y");
@@ -1063,7 +1093,8 @@ class CadPlateWorkflowTests {
 
       check(scene.duplicateSelected(), "duplicate CAD plate");
       final copyId = scene.selectedId;
-      check(copyId != id && scene.cad.currentCadGraph(copyId) == scene.cad.currentCadGraph(id),
+      check(copyId != id
+        && SceneCadAdapter.of(scene).currentCadGraph(copyId) == SceneCadAdapter.of(scene).currentCadGraph(id),
         "duplicate preserves editable feature graph");
       session.save(sceneFile);
       check(!session.isDirty(), "save marks plate document clean");
@@ -1073,7 +1104,7 @@ class CadPlateWorkflowTests {
       scene.select(id);
       near(parameter(scene, CadPlateModel.WIDTH), 0.1, "reopen restores width parameter");
       near(parameter(scene, CadPlateModel.HOLE_X), 0.02, "reopen restores hole position");
-      scene.cad.exportSelectedCad(stepFile);
+      SceneCadAdapter.of(scene).exportSelectedCad(stepFile);
       check(std.fs.Files.metadata(stepFile).isOk()
         && std.fs.Files.readText(stepFile).unwrap().contains("ISO-10303-21"),
         "selected plate exports STEP");
@@ -1096,7 +1127,7 @@ class CadPlateWorkflowTests {
     final sceneFile = root + "/face-hole-workflow.scene";
     try {
       var scene = session.scene;
-      check(scene.cad.createMountingPlate(), "create plate for face operation");
+      check(SceneCadAdapter.of(scene).createMountingPlate(), "create plate for face operation");
       final id = scene.selectedId;
       final camera = PerspectiveCamera();
       camera.frame(0.02, 0.0, 0.0, 0.08, 0.05, 0.006, 4.0 / 3.0);
@@ -1107,28 +1138,29 @@ class CadPlateWorkflowTests {
       check(scene.selectAtRay(ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY, ray.directionZ)
         == id,
         "perspective ray selects CAD plate material");
-      check(scene.cad.canAddHoleOnSelectedFace(), "ray hit retains a selectable CAD face");
+      check(SceneCadAdapter.of(scene).canAddHoleOnSelectedFace(), "ray hit retains a selectable CAD face");
       final hitX = scene.selectedCadFaceX;
       final hitY = scene.selectedCadFaceY;
       check(scene.pick(hitX, hitY) == id, "picked face location initially contains material");
-      final originalGraph = scene.cad.currentCadGraph(id);
-      final originalFeatures = scene.cad.cadFeatureNames(id);
+      final originalGraph = SceneCadAdapter.of(scene).currentCadGraph(id);
+      final originalFeatures = SceneCadAdapter.of(scene).cadFeatureNames(id);
       final undoCount = scene.document.history.undoCount;
       var rejected = false;
-      try scene.cad.addHoleOnSelectedFace(0.2) catch (error:ParametricError) {
+      try SceneCadAdapter.of(scene).addHoleOnSelectedFace(0.2) catch (error:ParametricError) {
         rejected = error.message == "Hole must fit inside the plate";
       }
-      check(rejected && scene.cad.currentCadGraph(id) == originalGraph
-        && scene.document.history.undoCount == undoCount && scene.cad.canAddHoleOnSelectedFace(),
+      check(rejected && SceneCadAdapter.of(scene).currentCadGraph(id) == originalGraph
+        && scene.document.history.undoCount == undoCount && SceneCadAdapter.of(scene).canAddHoleOnSelectedFace(),
         "invalid face hole preserves geometry, selection, and history");
-      check(scene.cad.addHoleOnSelectedFace(), "add through hole at selected face point");
+      check(SceneCadAdapter.of(scene).addHoleOnSelectedFace(), "add through hole at selected face point");
       check(scene.document.history.undoCount == undoCount + 1, "face operation creates exactly one undo step");
-      check(scene.cad.currentCadGraph(id) != originalGraph, "face operation updates feature graph");
-      check(scene.cad.canAddHoleOnSelectedFace(), "top face selection remaps after recompute");
+      check(SceneCadAdapter.of(scene).currentCadGraph(id) != originalGraph, "face operation updates feature graph");
+      check(SceneCadAdapter.of(scene).canAddHoleOnSelectedFace(), "top face selection remaps after recompute");
       check(scene.pick(hitX, hitY) == "scene", "new hole is pick-through at the picked point");
       check(scene.pick(hitX + 0.01, hitY) == id, "material beside new hole stays pickable");
       check(scene.document.undo(), "undo face operation");
-      check(scene.cad.cadFeatureNames(id).length == originalFeatures.length && scene.pick(hitX, hitY) == id,
+      check(SceneCadAdapter.of(scene).cadFeatureNames(id).length == originalFeatures.length && scene.pick(hitX,
+        hitY) == id,
         "undo restores the active feature tree and geometry");
       check(scene.document.redo(), "redo face operation");
       check(scene.pick(hitX, hitY) == "scene", "redo restores new hole geometry");
@@ -1155,9 +1187,9 @@ class CadPlateWorkflowTests {
     final sceneFile = root + "/bracket-workflow.scene";
     try {
       var scene = session.scene;
-      check(scene.cad.createBracket(), "create constrained L bracket");
+      check(SceneCadAdapter.of(scene).createBracket(), "create constrained L bracket");
       final id = scene.selectedId;
-      final modelSession = scene.cad.cadSession(id);
+      final modelSession = SceneCadAdapter.of(scene).cadSession(id);
       final metrics = modelSession.performanceMetrics();
       check(metrics.recomputeAttempts > 0 && metrics.evaluatedFeatures > 0 && metrics.sketchSolveCount >= 2,
         "published bracket metrics include feature and sketch work");
@@ -1168,7 +1200,7 @@ class CadPlateWorkflowTests {
       check(metrics.nativeShapeHandles >= 0 && metrics.nativeMeshHandles >= 0 && metrics.nativeOperationHandles >= 0,
         "native live-handle diagnostics are available for editing-session memory checks");
       final expected = ["constrained-sketch", "extrude", "constrained-sketch", "pocket", "fillet"];
-      final actual = scene.cad.cadFeatureNames(id);
+      final actual = SceneCadAdapter.of(scene).cadFeatureNames(id);
       check(actual.length == expected.length, "bracket exposes its authored feature tree");
       for (index in 0...expected.length) {
         check(actual[index] == expected[index],
@@ -1185,9 +1217,9 @@ class CadPlateWorkflowTests {
       var bracketModel = cast(modelSession.model, CadBracketModel);
       final retained = modelSession.copyPublishedShape();
       final volume = retained.volume();
-      check(scene.selectTreeKey(id + ":feature:0") && scene.cad.canBeginSelectedSketchEdit(),
+      check(scene.selectTreeKey(id + ":feature:0") && SceneCadAdapter.of(scene).canBeginSelectedSketchEdit(),
         "feature-tree sketch selection exposes constrained sketch editing");
-      check(scene.cad.beginSelectedSketchEdit(), "feature-tree command opens a sketch draft");
+      check(SceneCadAdapter.of(scene).beginSelectedSketchEdit(), "feature-tree command opens a sketch draft");
       final historyBeforeDraftEdit = scene.document.history.undoCount;
       var draftPropertyFound = false;
       for (descriptor in scene.properties()) {
@@ -1202,10 +1234,11 @@ class CadPlateWorkflowTests {
       check(scene.document.history.undoCount == historyBeforeDraftEdit,
         "transient sketch draft edits do not enter project undo history: " + historyBeforeDraftEdit
         + " -> " + scene.document.history.undoCount + " (" + scene.document.history.undoLabel() + ")");
-      near(scene.cad.cadSession(id).document.parameter(CadBracketModel.WIDTH).valueIn("mm"),
+      near(SceneCadAdapter.of(scene).cadSession(id).document.parameter(CadBracketModel.WIDTH).valueIn("mm"),
         60,
         "inspector draft leaves the part unchanged before apply");
-      final authoredBeforeApply = cast(scene.cad.cadSession(id).document.featureAt(0), ConstrainedSketchFeature);
+      final authoredBeforeApply = cast(SceneCadAdapter.of(scene).cadSession(id).document.featureAt(0),
+        ConstrainedSketchFeature);
       var rawBeforeApply = 0.0;
       for (constraint in authoredBeforeApply.sketch().constraints()) {
         if (constraint.id
@@ -1214,17 +1247,17 @@ class CadPlateWorkflowTests {
         }
       }
       near(rawBeforeApply, 60, "inspector draft does not edit the authored constraint before apply: " + rawBeforeApply);
-      check(scene.cad.applySelectedSketchEdit(), "applying the sketch inspector draft succeeds");
+      check(SceneCadAdapter.of(scene).applySelectedSketchEdit(), "applying the sketch inspector draft succeeds");
       check(scene.document.history.undoCount == historyBeforeDraftEdit + 1,
         "applying a sketch draft creates exactly one project undo operation");
-      bracketModel = cast(scene.cad.cadSession(id).model, CadBracketModel);
+      bracketModel = cast(SceneCadAdapter.of(scene).cadSession(id).model, CadBracketModel);
       near(bracketModel.document.parameter(CadBracketModel.WIDTH).valueIn("mm"),
         61,
         "applying the sketch inspector draft updates its bound model parameter");
       check(scene.document.history.undoLabel() == "Edit constrained sketch",
         "applying the sketch draft contributes one project undo operation");
       check(scene.document.undo(), "undo sketch inspector draft");
-      bracketModel = cast(scene.cad.cadSession(id).model, CadBracketModel);
+      bracketModel = cast(SceneCadAdapter.of(scene).cadSession(id).model, CadBracketModel);
       final undoWidth = bracketModel.document.parameter(CadBracketModel.WIDTH).valueIn("mm");
       final restoredProfile = cast(bracketModel.document.featureAt(0), ConstrainedSketchFeature);
       var restoredRawWidth = 0.0;
@@ -1236,12 +1269,12 @@ class CadPlateWorkflowTests {
       }
       near(undoWidth, 60, "project undo restores the prior sketch graph: " + undoWidth + " raw " + restoredRawWidth);
       check(scene.document.redo(), "redo sketch inspector draft");
-      bracketModel = cast(scene.cad.cadSession(id).model, CadBracketModel);
+      bracketModel = cast(SceneCadAdapter.of(scene).cadSession(id).model, CadBracketModel);
       near(bracketModel.document.parameter(CadBracketModel.WIDTH).valueIn("mm"),
         61,
         "project redo restores the edited sketch graph");
       check(scene.document.undo(), "return sketch inspector test to its baseline");
-      bracketModel = cast(scene.cad.cadSession(id).model, CadBracketModel);
+      bracketModel = cast(SceneCadAdapter.of(scene).cadSession(id).model, CadBracketModel);
       final initialRadius = bracketModel.holeRadius();
       check(edit(scene, "Hole radius", 0.002).isApplied(),
         "inspector edits the bracket's supported hole sketch");
@@ -1278,12 +1311,12 @@ class CadPlateWorkflowTests {
       session.open(sceneFile);
       scene = session.scene;
       scene.select(id);
-      check(scene.cad.cadFeatureNames(id).length == expected.length,
+      check(SceneCadAdapter.of(scene).cadFeatureNames(id).length == expected.length,
         "save and reopen preserve the complete bracket feature graph");
-      near(scene.cad.cadSession(id).model.sceneDimensions().height,
+      near(SceneCadAdapter.of(scene).cadSession(id).model.sceneDimensions().height,
         0.045,
         "save and reopen preserve upstream sketch dimensions");
-      final reopenedBracket = cast(scene.cad.cadSession(id).model, CadBracketModel);
+      final reopenedBracket = cast(SceneCadAdapter.of(scene).cadSession(id).model, CadBracketModel);
       near(reopenedBracket.wallThickness(), 0.007, "save and reopen preserve bracket feature parameters");
       near(reopenedBracket.holeRadius(), 0.00175, "save and reopen preserve the supported pocket dimension");
     } catch (error:Exception) {
@@ -1301,8 +1334,8 @@ class CadPlateWorkflowTests {
     {
       defer session.dispose();
       final scene = session.scene;
-      check(scene.cad.createBracket(), "create bracket for cancellation checks");
-      final cadSession = scene.cad.cadSession(scene.selectedId);
+      check(SceneCadAdapter.of(scene).createBracket(), "create bracket for cancellation checks");
+      final cadSession = SceneCadAdapter.of(scene).cadSession(scene.selectedId);
       final dimensions = cadSession.model.sceneDimensions();
       final revision = cadSession.revision;
       final published = cadSession.copyPublishedShape();

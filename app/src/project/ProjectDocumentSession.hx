@@ -36,6 +36,7 @@ import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.SessionAdapters.SessionSurfaces;
 import materia.cad.modeling.AssemblyState;
+import materia.cad.ui.SceneCadAdapter;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.cad.parametric.GeometricConnectors;
 import materia.cad.parametric.GeometricConnectors.PlanarFaceDescriptor;
@@ -49,7 +50,6 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.presentation.AssemblyPresentation.Procedure;
-import hobber.ui.HobbingScenarioState;
 import materia.project.LiveDisplay.LiveJog;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
@@ -58,7 +58,6 @@ import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactExtension;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.SceneSourceMap.SceneNavigation;
-import materia.sim.ui.MachineArtifactState;
 import materia.material.MaterialDef;
 import materia.scene.GeometryData;
 import materia.project.presentation.PresentationEdits.AuthoredPresentation;
@@ -195,7 +194,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public function adoptSavedSource(source:Null<String>):Void savedSource = source;
   public function markSaved():Void {
     document.markSaved();
-    scene.cad.markSaved();
+    SceneCadAdapter.existing(scene)?.markSaved();
   }
 
   /** The open document as the kit that owns it sees it; null for a plain scene. */
@@ -215,25 +214,16 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     robotTools = data.tools == null ? [] : data.tools.copy();
     signals = data.cellSignals == null ? [] : data.cellSignals.copy();
     artifactExtensions = data.artifactExtensions == null ? [] : data.artifactExtensions.copy();
-    final hasArtifacts = data.work != null || (data.sensors != null && data.sensors.length > 0)
-      || data.machine != null || (data.cellControllers != null && data.cellControllers.length > 0);
-    if (hasArtifacts) {
-      final artifacts = MachineArtifactState.of(this);
-      artifacts.missions = data.work?.copy();
-      artifacts.robotSensors = data.sensors == null ? [] : data.sensors.copy();
-      artifacts.machineMotion = data.machine;
-      artifacts.controllers = data.cellControllers == null ? [] : data.cellControllers.copy();
-    } else {
-      MachineArtifactState.existing(this)?.reset();
-    }
-    final scenario = data.machine?.hobbing?.scenario;
-    if (scenario != null) {
-      HobbingScenarioState.of(this).scenario = scenario;
-    } else {
-      final existingHobber = HobbingScenarioState.existing(this);
-      if (existingHobber != null) existingHobber.scenario = null;
-    }
+    lifecycle.artifactInstalled(this, {
+      missions: data.work,
+      robotSensors: data.sensors,
+      machineMotion: data.machine,
+      controllers: data.cellControllers
+    });
   }
+
+  public function hasMissions():Bool return lifecycle.hasMissions(this);
+  public function prefersInspectionCamera():Bool return lifecycle.prefersInspectionCamera(this);
 
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
   public var beforeReplace:Null<() -> Void> = null;
@@ -256,7 +246,6 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     surfaces = SessionSurfaces(this);
     surfaces.register(surfaces.createDocumentState(document));
     this.plugins.notifySessionInit(this);
-    this.plugins.notifySceneInit(scene);
   }
 
   /** Source name before applying the document's explicit label override. */
@@ -549,7 +538,8 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     projectReference = null;
     projectVariant = null;
     scene.sourceMap = null;
-    scene.cad.histories.clear();
+    final cad = SceneCadAdapter.existing(scene);
+    cad?.histories?.clear();
     navigation = null;
     presentation = null;
     generatedPresentation = null;
@@ -564,7 +554,13 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     initialAssemblyState = null;
     assemblyRuntimeDefinition = null;
     customMaterials = [];
-    setGeneratedSimulationData({});
+    projectPhysical = null;
+    robotMotions = [];
+    mobileBase = null;
+    robotTools = [];
+    signals = [];
+    artifactExtensions = [];
+    lifecycle.documentReset(this);
     assemblyRuntime = null;
     assemblyLocalCentersByDefinition = null;
     assemblyMetresPerUnit = 1.0;
@@ -599,7 +595,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     final ownership = scriptOwnership;
     // Disposes every vertical session state, sensors and retained frame recipes included.
     extensions.dispose();
-    scene.cad.part?.close();
+    SceneCadAdapter.existing(scene)?.part?.close();
     sharedBlueprintCache.dispose();
     scene.dispose();
     ownership?.dispose();

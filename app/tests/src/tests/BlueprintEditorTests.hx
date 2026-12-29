@@ -1,6 +1,7 @@
 package tests;
 
 import materia.sim.blueprint.ui.AssemblyWorkbench;
+import materia.cad.ui.SceneCadAdapter;
 import materia.sim.ui.SensorConfiguration;
 import app.core.testing.ContextView;
 import app.EditorApp;
@@ -2659,7 +2660,7 @@ assembly "Locked Drive Cell" {
     final ui = UiContext(null, TestPaths.hostFonts());
     final frame = LayoutFrame(1100, 800);
     final root = ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor,
-      materia.cad.ui.MechanicalDrawingSession.of(editor), editor.scene.cad,
+      materia.cad.ui.MechanicalDrawingSession.of(editor), SceneCadAdapter.of(editor.scene),
       editor.session.extensions.get(BlueprintAssemblySession.DOC_KEY), ctx)), frame);
     root.walk(node -> {
       final txt = node.text;
@@ -2723,7 +2724,7 @@ assembly "Locked Drive Cell" {
         "Rendering dock panel reused cached source and projected views");
 
       // Inspect live composed sheet: 4 views + BOM table, non-empty projected linework, title block, and BlueprintBom match!
-      final sheet1 = drawing.compose(editor.scene.cad, bp).unwrap();
+      final sheet1 = drawing.compose(SceneCadAdapter.of(editor.scene), bp).unwrap();
       final hasTitleLabel = sheet1.marks.exists(m -> if (m is Label(_, _, text, _, _)) text.contains("XYZ Stage")
         else false);
       check(hasTitleLabel, "Sheet title block marks include assembly title XYZ Stage");
@@ -2789,7 +2790,7 @@ assembly "Locked Drive Cell" {
       _ = bp.setJointPreview("j_x_axis", 50.0).unwrap();
       for (_ in 0...5) {
         editor.updatePresentation(0.016);
-        _ = drawing.syncForDock(true, editor.scene.cad, bp);
+        _ = drawing.syncForDock(true, SceneCadAdapter.of(editor.scene), bp);
       }
       _ = renderDrawingDockLabels(editor);
       check(drawing.sourceExtractCount == 1 && drawing.projectionRunCount == 4
@@ -2808,7 +2809,7 @@ assembly "Locked Drive Cell" {
         && drawing.sourceExtractCount == 2 && drawing.projectionRunCount == 8,
         'Committed parameter edit refreshed live drawing (rev=$revAfterCommit, extracts=${drawing.sourceExtractCount}, '
         + 'projections=${drawing.projectionRunCount})');
-      final sheet2 = drawing.compose(editor.scene.cad, bp).unwrap();
+      final sheet2 = drawing.compose(SceneCadAdapter.of(editor.scene), bp).unwrap();
       final frontDim2 = frontWidthMm(sheet2);
       near(frontDim2.value - frontDim1.value, 250.0,
         'Front overall width grew by +250mm (${frontDim1.label} -> ${frontDim2.label})', 2.0);
@@ -2822,7 +2823,7 @@ assembly "Locked Drive Cell" {
       check(drawing.lastDrawingRevision == bp.drawingRevision && drawing.sourceExtractCount == 3
         && drawing.projectionRunCount == 12,
         "Direct setInput refreshed live drawing automatically");
-      final sheet3 = drawing.compose(editor.scene.cad, bp).unwrap();
+      final sheet3 = drawing.compose(SceneCadAdapter.of(editor.scene), bp).unwrap();
       final frontDim3 = frontWidthMm(sheet3);
       near(frontDim3.value - frontDim2.value, 70.0,
         'Direct setInput grew Front overall width by +70mm (${frontDim2.label} -> ${frontDim3.label})', 2.0);

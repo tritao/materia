@@ -10,6 +10,7 @@ import app.scene.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.cad.ui.SceneCadAdapter;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
@@ -120,7 +121,8 @@ internal class ProjectSessionLifecycle {
   public static function workbenchContext(session:ProjectDocumentSession,
       ?files:SceneFileDialogs):WorkbenchContext {
     return session.openDocument()?.workbenchContext(files)
-      ?? WorkbenchContext(if (session.scene.cad.hasActiveSketchEdit()) Sketch else Cad, session.scene, null, files);
+      ?? WorkbenchContext(if (SceneCadAdapter.existing(session.scene)?.hasActiveSketchEdit() == true) Sketch else Cad,
+      session.scene, null, files);
   }
 
   public static function reloadScript(session:ProjectDocumentSession):ScriptMaterialization {
@@ -164,7 +166,7 @@ internal class ProjectSessionLifecycle {
   }
 
   public static function isDirty(session:ProjectDocumentSession):Bool
-    return session.document.isDirty || session.scene.cad.hasUnsavedSketchDraftChanges()
+    return session.document.isDirty || SceneCadAdapter.existing(session.scene)?.hasUnsavedSketchDraftChanges() == true
       || session.openDocument()?.hasUnsavedChanges() == true;
 
   public static function replace(session:ProjectDocumentSession, replacement:SessionReplacement):Void {
@@ -196,8 +198,7 @@ internal class ProjectSessionLifecycle {
     session.extensions.clear();
     session.resetDocumentFields(replacement);
     session.surfaces.register(nextSensors);
-    session.plugins.notifySceneInit(next);
-    previous.cad.part?.close();
+    SceneCadAdapter.existing(previous)?.part?.close();
     previous.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
     session.surfaces.closeRecipe(previousRecipe);

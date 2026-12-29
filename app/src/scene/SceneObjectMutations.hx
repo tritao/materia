@@ -8,6 +8,7 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.properties.PropertyDescriptor;
 import materia.cad.ui.CadDocumentSession;
 import materia.cad.ui.CadRenderContributor;
+import materia.cad.ui.SceneCadAdapter;
 import materia.project.Appearance;
 import materia.project.PatternTexture;
 import materia.project.scene.ProjectSceneId;
@@ -80,7 +81,7 @@ class SceneObjectMutations {
         s.bridge.attach(id, node, geometry, material);
         if (data.type == "") data.type = kind;
         s.appendObject(EditorSceneObject(data, storedCadGraph));
-        if (session != null) s.cad.cadSessions.set(id, session);
+        if (session != null) SceneCadAdapter.of(s).cadSessions.set(id, session);
         EditorSceneRenderBridge.profileLoadEnd(s, "applicationBookkeeping", phaseStarted);
       } catch (error:Exception) {
         transaction.dispose();
@@ -116,7 +117,7 @@ class SceneObjectMutations {
         if (storedCadGraph == null) storedCadGraph = session.encode();
         geometryIndex = geometryData.length;
         geometryData.push(session.geometry());
-        s.cad.cadSessions.set(item.id, session);
+        SceneCadAdapter.of(s).cadSessions.set(item.id, session);
       } else if (geometryIndex == null && s.objectKinds.require(item.type).hasGeneratedGeometry()) {
         final meshSnapshot = item.meshSnapshot;
         if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
@@ -204,7 +205,7 @@ class SceneObjectMutations {
       for (key => mesh in old) s.generatedGeometry.set(key, mesh);
       throw failure;
     }
-    s.cad.clearSelectedCadFace();
+    SceneCadAdapter.existing(s)?.clearSelectedCadFace();
   }
 
   public static function refreshGenerated(s:EditorScene,
@@ -427,9 +428,10 @@ class SceneObjectMutations {
     final target = s.object(id);
     if (target == null) throw "Unknown scene object: " + id;
     if (s.isCadKind(target.kind)) {
-      final before = s.cad.requireCadSession(id).model.sceneDimensions();
+      final cad = SceneCadAdapter.of(s);
+      final before = cad.requireCadSession(id).model.sceneDimensions();
       if (before.width == width && before.height == height && before.depth == chosenDepth) return;
-      s.cad.applyCadEdit(id,
+      cad.applyCadEdit(id,
         "Edit CAD dimensions",
         session -> session.model.setSceneDimensions(width, height, chosenDepth),
         session -> session.model.setSceneDimensions(before.width, before.height, before.depth));
@@ -541,7 +543,7 @@ class SceneObjectMutations {
   }
 
   public static function deleteSelected(owner:EditorScene):Bool {
-    if (owner.cad.part != null) return false;
+    if (SceneCadAdapter.existing(owner)?.part != null) return false;
     if (owner.extrusion.extrusionPlacement.dependents(owner.selectedId).length > 0) {
       throw "Detach mounted accessories before deleting their profile";
     }

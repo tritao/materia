@@ -5,6 +5,7 @@ import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
+import materia.cad.ui.SceneCadAdapter;
 
 /** Commands on any scene object, whichever workbench its kind belongs to. */
 class SceneObjectCommands {
@@ -24,6 +25,7 @@ class SceneObjectCommands {
           ? domain.deleteSelection(app) : app.scene.deleteSelected();
       });
     }, Shortcut(UiKey.Delete), () -> app.activeDomain()?.canDeleteSelection(app) == true || (app.canEditObjects()
-      && !app.scene.cad.hasActiveSketchEdit() && app.scene.object(app.scene.selectedId) != null)));
+      && SceneCadAdapter.existing(app.scene)?.hasActiveSketchEdit() != true
+      && app.scene.object(app.scene.selectedId) != null)));
   }
 }

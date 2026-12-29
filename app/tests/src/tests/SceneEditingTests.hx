@@ -3,6 +3,7 @@ package tests;
 import NativeKitScene;
 import app.Present;
 import app.core.testing.UiQuery;
+import materia.cad.ui.SceneCadAdapter;
 
 import haxeon.ui.widgets.text.Text;
 
@@ -501,7 +502,7 @@ import app.scene.GeneratedMeshes;
 
   static function cadPlateMesh():Void {
     final scene = EditorScene();
-    check(scene.cad.createMountingPlate(), "CAD mounting plate creation succeeds");
+    check(SceneCadAdapter.of(scene).createMountingPlate(), "CAD mounting plate creation succeeds");
     final plate:app.scene.EditorScene.EditorSceneObject = Present.of(scene.object(scene.selectedId));
     check(plate != null && plate.kind == "cad-plate", "CAD plate retains its stable document kind");
     near(plate.width, 0.08, "CadKit millimetres convert to scene metres");
@@ -1644,7 +1645,7 @@ import app.scene.GeneratedMeshes;
   static function cadFaceHoverPresentation():Void {
     final scene = EditorScene();
     defer scene.dispose();
-    check(scene.cad.createMountingPlate(), "CAD plate is available for face hover");
+    check(SceneCadAdapter.of(scene).createMountingPlate(), "CAD plate is available for face hover");
     final hit = scene.hoverHit(0.03, 0.0);
     check(hit.id != "scene", "CAD face hover resolves the object under the cursor (" + hit.id + ")");
     check(hit.faceIndex >= 0, "CAD face hover preserves the picked face identity");

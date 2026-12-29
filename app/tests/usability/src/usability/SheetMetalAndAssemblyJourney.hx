@@ -187,7 +187,8 @@ class SheetMetalAndAssemblyJourney {
     editor.click("Reset perspective view", AccessibilityRole.Button);
     editor.click("Frame", AccessibilityRole.Button);
     waitForCamera();
-    final feature = materia.cad.ui.CadFeatureEditing.selectedSheetFeature(editor.app.scene.cad)
+    final feature =
+      materia.cad.ui.CadFeatureEditing.selectedSheetFeature(materia.cad.ui.SceneCadAdapter.of(editor.app.scene))
       ?? throw "No sheet is selected";
     final graph = feature.sheet();
     final box = graph.evaluate(graph.folded()).bounds();

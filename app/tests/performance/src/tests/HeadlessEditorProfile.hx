@@ -18,6 +18,7 @@ import haxeon.ui.docking.DockNode;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.host.FrameGcScheduler;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.cad.ui.SceneCadAdapter;
 import materia.project.CanonicalJson;
 import materia.project.scene.SceneObjectData;
 import materia.robot.model.CollisionApproximation;
@@ -100,7 +101,7 @@ private typedef InputProbe = {
   static function beginActionCensus(name:String):Void {
     if (name != actionCensusFilter) return;
     if (actionCensusOutput == null
-      || actionCensusOutput.length == 0) {
+      || actionCensusOutput.isEmpty()) {
       throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
     }
     drainCensusWorkspaces();
@@ -130,7 +131,7 @@ private typedef InputProbe = {
   static function beginCncProgressCensus():Void {
     if (actionCensusFilter != "cnc-progress" || actionCensusCaptured || actionCensusSeen == 0) return;
     if (actionCensusOutput == null
-      || actionCensusOutput.length == 0) {
+      || actionCensusOutput.isEmpty()) {
       throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
     }
     drainCensusWorkspaces();
@@ -369,7 +370,7 @@ private typedef InputProbe = {
       if (!shows("Create sketch")) throw "The inspector does not offer a sketch for the new part";
       editor.commands.execute("scene.create-sketch");
       submit(editor, frame, frames, "create-sketch", cycle);
-      if (!editor.scene.cad.hasActiveSketchEdit()) throw "The sketch edit did not start";
+      if (!SceneCadAdapter.of(editor.scene).hasActiveSketchEdit()) throw "The sketch edit did not start";
       if (!shows("Add rectangle"))
         throw "The inspector does not show the sketch tools of the edit that started";
       editor.commands.execute("scene.cancel-sketch");
@@ -840,7 +841,7 @@ private typedef InputProbe = {
     final only = std.process.Environment.variable("MATERIA_INTERACTION_ONLY");
     final measure = (name:String, input:() -> Void) -> {
       final filter = only;
-      if (filter != null && filter.length > 0 && !filter.split(",").contains(name)) return;
+      if (filter != null && !filter.isEmpty() && !filter.split(",").contains(name)) return;
       beginActionCensus(name);
       final before = Collector.allocatedBytes().toFloat();
       input();
@@ -872,7 +873,7 @@ private typedef InputProbe = {
       final beforeY = targetCenter(editor, nameKey).y;
       measure("scroll-inspector", () -> editor.ui.scroll(field.x, field.y, 0.0, 30.0 * wobble));
       // A scroll must still move the content: it is applied by layout feedback, not by rebuilding.
-      if (cycle == 0 && (only == null || only.length == 0) && targetCenter(editor,
+      if (cycle == 0 && (only == null || only.isEmpty()) && targetCenter(editor,
         nameKey).y == beforeY) {
         throw "Scrolling the inspector did not move its content";
       }
@@ -885,7 +886,7 @@ private typedef InputProbe = {
     for (cycle in 0...cycles) {
       measure("type-char", () -> editor.ui.text(UiEventKind.TextInput, "a"));
       // The typed frame patched the field in place. Rebuilding everything from scratch must give the same tree.
-      if ((cycle == 1 || cycle == 7) && (only == null || only.length == 0)) {
+      if ((cycle == 1 || cycle == 7) && (only == null || only.isEmpty())) {
         // The event dispatcher writes hover and press flags onto live nodes, and a fresh build only sets them on widgets that read
         // them, so those two annotations are not compared; everything else (structure, text, geometry, focus) is.
         final pointerFlags = std.regex.Regex.compile(" ?(states=)?(hovered|pressed)").unwrap();
@@ -1005,9 +1006,10 @@ private typedef InputProbe = {
       frames:Array<String>,
       actions:Array<String>):Void {
     var started = std.time.Clock.unixTime();
-    editor.scene.cad.createBracket();
+    SceneCadAdapter.of(editor.scene).createBracket();
     final bracketId = editor.scene.selectedId;
-    for (cycle in 0...cycles) editor.scene.cad.setBracketWallThickness(bracketId, 0.003 + (cycle % 7) * 0.0001);
+    for (cycle in 0...cycles)
+      SceneCadAdapter.of(editor.scene).setBracketWallThickness(bracketId, 0.003 + (cycle % 7) * 0.0001);
     action(actions, "cad-parameter-edits", 0);
     submit(editor, frame, frames, "architecture:cad-parameter-edits", 0);
     final cadSeconds = std.time.Clock.unixTime() - started;

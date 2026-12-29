@@ -6,6 +6,10 @@ import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import haxeon.ui.editing.EditorDocument;
+import materia.project.SceneArtifact.SceneArtifactCellController;
+import materia.project.SceneArtifact.SceneArtifactMachineMotion;
+import materia.project.SceneArtifact.SceneArtifactMission;
+import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensionValidator;
 import materia.project.scene.ProjectSceneId;
 import std.document.DocumentVariant;
@@ -158,6 +162,14 @@ typedef VariantDocumentSpec = {
   final kind:String;
 }
 
+/** Generated robotics/machine artifact payloads hydrated onto a session by lifecycle contributors. */
+typedef GeneratedArtifactPayload = {
+  ?missions:Array<SceneArtifactMission>,
+  ?robotSensors:Array<SceneArtifactRobotSensor>,
+  ?machineMotion:SceneArtifactMachineMotion,
+  ?controllers:Array<SceneArtifactCellController>
+}
+
 /**
  * What one kit does when a session saves, reloads, watches, or creates documents. Each session makes its own
  * contributors, which keep their state in `session.extensions`.
@@ -183,6 +195,19 @@ interface DocumentLifecycleContributor {
     return null;
   /** The records of that state to save beside the scene, or null. */
   public function documentRecords(_session:DocumentSessionSurface):Null<JsonValue> return null;
+  /** Hydrates per-document generated artifact state owned by this kit onto `session`. */
+  public function onArtifactInstalled(_session:DocumentSessionSurface, _payload:GeneratedArtifactPayload):Void {}
+  /** Clears per-document generated artifact state owned by this kit when a document is reset or replaced. */
+  public function onDocumentReset(_session:DocumentSessionSurface):Void {}
+  /** Whether this kit owns active mission records on `session` (used by Simulate mode layout). */
+  public function hasMissions(_session:DocumentSessionSurface):Bool return false;
+  /** Whether this kit wants the inspection camera opened by default in Simulate mode for `session`. */
+  public function prefersInspectionCamera(_session:DocumentSessionSurface):Bool return false;
+  /** Reads a named session metadata value owned by this kit, or null. */
+  public function sessionMetadata(_session:DocumentSessionSurface, _key:String):Null<String> return null;
+  /** Writes a named session metadata value owned by this kit; returns true if handled. */
+  public function setSessionMetadata(_session:DocumentSessionSurface, _key:String, _value:Null<String>):Bool
+    return false;
 }
 
 /** The lifecycle contributors of one session, asked in the order their extensions were composed. */
@@ -238,5 +263,35 @@ final class DocumentLifecycleContributors {
       for (validator in contributor.artifactValidators()) result.push(validator);
     }
     return result;
+  }
+
+  public function artifactInstalled(session:DocumentSessionSurface, payload:GeneratedArtifactPayload):Void {
+    for (contributor in contributors) contributor.onArtifactInstalled(session, payload);
+  }
+
+  public function documentReset(session:DocumentSessionSurface):Void {
+    for (contributor in contributors) contributor.onDocumentReset(session);
+  }
+
+  public function hasMissions(session:DocumentSessionSurface):Bool
+    return contributors.any(contributor -> contributor.hasMissions(session));
+
+  public function prefersInspectionCamera(session:DocumentSessionSurface):Bool
+    return contributors.any(contributor -> contributor.prefersInspectionCamera(session));
+
+  public function sessionMetadata(session:DocumentSessionSurface, key:String):Null<String> {
+    for (contributor in contributors) {
+      final found = contributor.sessionMetadata(session, key);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
+  public function setSessionMetadata(session:DocumentSessionSurface, key:String, value:Null<String>):Bool {
+    var handled = false;
+    for (contributor in contributors) {
+      if (contributor.setSessionMetadata(session, key, value)) handled = true;
+    }
+    return handled;
   }
 }

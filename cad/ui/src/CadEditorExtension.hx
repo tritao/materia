@@ -1,5 +1,7 @@
 package materia.cad.ui;
 
+import app.core.ui.SceneAuthoringSurface;
+import app.core.ui.SceneSurface;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
@@ -47,6 +49,11 @@ class CadEditorExtension implements EditorExtension {
       .withViewportInputHandler(() -> PartMaterialDropperInput());
     for (validator in CadSceneObjectValidators.all()) result = result.withObjectValidator(validator);
     return result;
+  }
+
+  public function onSceneInit(scene:SceneSurface):Void {
+    final host = scene as? SceneAuthoringSurface;
+    if (host != null) SceneCadAdapter.register(host);
   }
 
   public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return [CadThumbnailProvider.meshItemsForPath];

@@ -5,6 +5,7 @@ import app.scene.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import app.scene.EditorSceneRenderBridge.SceneBridge;
 import materia.cad.ui.CadDocumentSession;
 import materia.cad.ui.CadRenderContributor;
+import materia.cad.ui.SceneCadAdapter;
 import materia.project.scene.SceneObjectData;
 import materia.scene.ChangeSet;
 import materia.scene.Geometry;
@@ -53,18 +54,19 @@ class SceneReconciler {
         staleFaceHoverIds.push(id);
       }
     }
+    final ownerCad = SceneCadAdapter.of(owner);
     final prepared = PreparedSceneEdit(owner.scene.beginTransaction(),
       [],
       owner.bridge.entries().copy(),
       owner.bridge.nodeIndex().copy(),
-      owner.cad.cadSessions.copy());
+      ownerCad.cadSessions.copy());
     var committedChanges:Null<ChangeSet> = null;
     for (id in staleFaceHoverIds) {
       final node = owner.faceHoverNodes.get(id);
       if (node != null) prepared.transaction.destroyNode(node);
     }
-    final previousFace = owner.selection.selectedCadFaceFingerprint;
-    final previousFaceShape = owner.selection.selectedCadFace;
+    final previousFace = ownerCad.selectedCadFaceFingerprintValue();
+    final previousFaceShape = ownerCad.selectedCadFaceShape();
     final previousFaceX = owner.selectedCadFaceX;
     final previousFaceY = owner.selectedCadFaceY;
     final retained:Map<String, Bool> = Map();
@@ -79,7 +81,7 @@ class SceneReconciler {
         if (item == null && record.hiddenBy == null && sceneHidden) record.hiddenBy = ["scene"];
         var session = (item == null || !owner.isCadKind(item.kind)
           || item.kind != record.type || item.cadGraph != record.cadGraph)
-          ? null : owner.cad.cadSessions.get(record.id);
+          ? null : ownerCad.cadSessions.get(record.id);
         var storedGraph = record.cadGraph;
         if (owner.isCadKind(record.type) && session == null) {
           session = CadRenderContributor.createCadSession(owner.objectKinds, storedGraph, record.width, record.height,
@@ -279,7 +281,7 @@ class SceneReconciler {
           prepared.changed = true;
         }
       }
-      for (id => value in owner.cad.cadSessions) {
+      for (id => value in ownerCad.cadSessions) {
         final previous = value;
         if (previous != null && prepared.cadSessions.get(id) != previous) prepared.retiredCadSessions.push(previous);
       }
@@ -299,7 +301,7 @@ class SceneReconciler {
     for (id in retiredThreadIds) owner.renderContributors.releaseDetails(owner, id);
     final hadObjects = owner.objects.length > 0;
     owner.objects = prepared.objects;
-    owner.cad.cadSessions = prepared.cadSessions;
+    ownerCad.cadSessions = prepared.cadSessions;
     owner.bridge.replaceEntries(prepared.bridgeEntries, prepared.nodeEntries);
     owner.pruneRuntimeGeometry();
     if (data.length == 0 && hadObjects) {
@@ -316,10 +318,10 @@ class SceneReconciler {
     if (previousFace != null) {
       final selected = owner.object(selection);
       if (selected != null && owner.isCadKind(selected.kind)) {
-        final session = owner.cad.cadSessions.get(selected.id);
+        final session = ownerCad.cadSessions.get(selected.id);
         if (session != null) {
           try {
-            restoredFace = owner.cad.remapSelectedCadFace(session, previousFaceShape, previousFace);
+            restoredFace = ownerCad.remapSelectedCadFace(session, previousFaceShape, previousFace);
             if (restoredFace >= 0) {
               owner.selection.selectedCadFaceX = previousFaceX;
               owner.selection.selectedCadFaceY = previousFaceY;
@@ -331,7 +333,7 @@ class SceneReconciler {
       }
     }
     if (restoredFace < 0) {
-      try owner.cad.clearSelectedCadFace() catch (_:Exception) {
+      try ownerCad.clearSelectedCadFace() catch (_:Exception) {
         // The face belonged to an object this scene no longer has, so there is nothing to clear.
       }
     }

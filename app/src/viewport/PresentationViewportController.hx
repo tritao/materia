@@ -4,6 +4,7 @@ import app.EditorApp;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.cad.ui.SceneCadAdapter;
 import materia.presentation.AssemblyPresentation.PartSelector;
 import materia.presentation.AssemblyPresentation.PresentationMotion;
 import materia.presentation.AssemblyPresentation.PresentationSource;
@@ -145,7 +146,7 @@ class PresentationViewportController {
     final collected = app.session.workbenches().collectViewportOverlays(wbContext);
     activeViewport.overlayLayers.clear();
     for (layer in collected) activeViewport.overlayLayers.add(layer);
-    final part = app.scene.cad.part;
+    final part = SceneCadAdapter.existing(app.scene)?.part;
     if (part != null && part.previewScheduler == null) part.previewScheduler = activeViewport.host.scheduler;
     if (activeViewport.parameters == null) {
       final handles = app.session.workbenches().collectViewportHandles(wbContext);

@@ -17,6 +17,7 @@ import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityAction;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics.AccessibilityState;
+import materia.cad.ui.SceneCadAdapter;
 
 /**
  * Drives the editor the way a person at the desk does: it reads the submitted frame, finds a control by its visible
@@ -290,7 +291,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 
   /** The HXON source of the open part as last accepted, to compare in checks only. */
   public function partSource():String {
-    final part = app.scene.cad.part;
+    final part = SceneCadAdapter.of(app.scene).part;
     if (part == null) throw "The open document is not a part";
     return part.current.source;
   }
@@ -456,7 +457,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     if (viewport == null) throw "The editor has no 3D view: open it with a host";
     final view:EditorPerspectiveViewport = viewport;
     if (view.cameraAnimating()) waitFor("the view to stop turning", _ -> !view.cameraAnimating(), 5.0);
-    final space = app.scene.cad.sketchSpace();
+    final space = SceneCadAdapter.of(app.scene).sketchSpace();
     if (space == null) throw "No sketch is open to click in";
     final node = require(MODEL_VIEW, AccessibilityRole.Image);
     final bounds = node.viewportBounds();

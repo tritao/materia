@@ -4,6 +4,7 @@ import app.persistence.SceneCodec;
 import app.scene.EditorScene.EditorSceneObject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import materia.cad.ui.CadRenderContributor;
+import materia.cad.ui.SceneCadAdapter;
 import materia.project.scene.SceneObjectData;
 
 typedef SceneRecordChange = {
@@ -116,7 +117,8 @@ class SceneModel {
     }
     if (source == null) return false;
     final id = allocateId(owner);
-    final cadGraph = owner.isCadKind(source.type) ? owner.cad.currentCadGraph(source.id) : source.cadGraph;
+    final cadGraph = owner.isCadKind(source.type)
+      ? SceneCadAdapter.of(owner).currentCadGraph(source.id) : source.cadGraph;
     data.push(SceneObjectData {
       id,
       label = source.label + " copy",
@@ -167,7 +169,7 @@ class SceneModel {
       final item = objects[index];
       if (!afterIds.exists(item.id)) {
         final previous = SceneModel.recordForObject(item);
-        if (owner.isCadKind(previous.type)) previous.cadGraph = owner.cad.currentCadGraph(previous.id);
+        if (owner.isCadKind(previous.type)) previous.cadGraph = SceneCadAdapter.of(owner).currentCadGraph(previous.id);
         changes.push({id: previous.id, before: previous, after: null, beforeIndex: index, afterIndex: -1});
       }
     }
@@ -314,14 +316,15 @@ class SceneModel {
   public function recordsForSave(owner:EditorScene):Array<SceneObjectData> {
     final result = records();
     for (record in result) {
-      if (owner.isCadKind(record.type)) record.cadGraph = owner.cad.currentCadGraph(record.id);
+      if (owner.isCadKind(record.type)) record.cadGraph = SceneCadAdapter.of(owner).currentCadGraph(record.id);
     }
-    final draft = owner.cad.activeSketchEdit;
-    if (draft != null) {
-      final encoded = CadRenderContributor.encodeSketchDraft(owner.cad, draft);
+    final cad = SceneCadAdapter.existing(owner);
+    final draft = cad?.activeSketchEdit;
+    if (cad != null && draft != null) {
+      final encoded = CadRenderContributor.encodeSketchDraft(cad, draft);
       var foundOwner = false;
       for (record in result) {
-        if (record.id == owner.cad.activeSketchObjectId) {
+        if (record.id == cad.activeSketchObjectId) {
           record.sketchDraft = encoded;
           foundOwner = true;
         }

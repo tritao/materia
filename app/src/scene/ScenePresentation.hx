@@ -1,6 +1,7 @@
 package app.scene;
 
 import CadKit;
+import materia.cad.ui.SceneCadAdapter;
 import app.core.editor.viewport.ViewportSectionState;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneRenderBridge.SceneBridge;
@@ -175,7 +176,8 @@ class ScenePresentation {
   /** Common face-hover geometry boundary for live CAD and serialized preview objects. */
   function faceHoverGeometry(owner:EditorScene, id:String, item:EditorSceneObject, faceIndex:Int):Null<GeometryData> {
     if (owner.isCadKind(item.kind)) {
-      final session = owner.cad.cadSessions.get(id);
+      final cad = SceneCadAdapter.existing(owner);
+      final session = cad?.cadSessions?.get(id);
       if (session == null) return null;
       final output = session.document.outputFeatureOrNull();
       final currentShape = output?.currentShape();
@@ -265,7 +267,7 @@ class ScenePresentation {
     }
     for (selected in owner.objects) {
       if (!selectedKeys.exists(selected.id)) continue;
-      if (owner.cad.part?.focusedStep != null || owner.partEdgeSegments != null) continue;
+      if (SceneCadAdapter.existing(owner)?.part?.focusedStep != null || owner.partEdgeSegments != null) continue;
       final customHighlight = owner.renderContributors.highlightNodesFor(owner, selected.id);
       final selectedMaterial = selectionMaterial;
       if (customHighlight == null) {

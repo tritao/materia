@@ -1,6 +1,7 @@
 package app.viewport;
 
 import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
+import materia.cad.ui.SceneCadAdapter;
 import app.core.ui.ViewportParameters.InlineNumericEdit;
 import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
@@ -215,7 +216,7 @@ class ViewportInputController {
   static function clickAt(vp:EditorPerspectiveViewport, x:Float, y:Float, toggle:Bool = false):Void {
     final prior = vp.lastPartClick;
     vp.lastPartClick = null;
-    final part = vp.scene.cad.part;
+    final part = SceneCadAdapter.existing(vp.scene)?.part;
     final before = part?.focusedStep;
     final face = vp.scene.pickedFace?.index;
     final id = selectAt(vp, x, y, toggle);
@@ -563,7 +564,7 @@ class ViewportInputController {
     if (contextClick && openMenu != null) {
       // The menu's commands act on the selected object, so the click selects what is under it first. In a part
       // document a pick can feed the feature being edited, so there the selection stays.
-      if (vp.scene.cad.part == null) selectAt(vp, event.localX, event.localY);
+      if (SceneCadAdapter.existing(vp.scene)?.part == null) selectAt(vp, event.localX, event.localY);
       openMenu(event.x, event.y);
     }
   }

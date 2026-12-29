@@ -2,6 +2,7 @@ package tests;
 
 import NativeKitScene;
 import materia.cad.ui.CadRenderContributor;
+import materia.cad.ui.SceneCadAdapter;
 
 import app.scene.EditorSceneTree;
 import materia.project.SceneArtifact;
@@ -49,7 +50,8 @@ import materia.scene.GeometryData;
     {
       defer session.dispose();
       final plate = "project:case/plate";
-      check(scene.cad.histories.has(plate) && scene.cad.histories.has("project:case/shell"),
+      check(SceneCadAdapter.of(scene).histories.has(plate)
+        && SceneCadAdapter.of(scene).histories.has("project:case/shell"),
         "Parts carry their recorded histories");
       var base:Null<SceneSourceFeature> = null;
       var later:Null<SceneSourceFeature> = null;
@@ -64,15 +66,16 @@ import materia.scene.GeometryData;
       final laterLabel = later.label;
       final laterFaces = later.faces.length;
       final baseFaces = base.faces.length;
-      check(laterFaces > 0 && !scene.cad.isHistoryRolledBack(plate), "The whole plate is shown at first");
-      check(scene.cad.canRollBackToStep(baseId), "The base step can be rolled back to");
-      final full = scene.cad.histories.session(plate).geometry();
+      check(laterFaces > 0 && !SceneCadAdapter.of(scene).isHistoryRolledBack(plate),
+        "The whole plate is shown at first");
+      check(SceneCadAdapter.of(scene).canRollBackToStep(baseId), "The base step can be rolled back to");
+      final full = SceneCadAdapter.of(scene).histories.session(plate).geometry();
       final fullVertices = full.vertexCount();
       final fullZ = zRange(full);
 
-      check(scene.cad.rollBackToStep(baseId), "Rolling back to a step succeeds");
-      check(scene.cad.isHistoryRolledBack(plate), "The part reports being rolled back");
-      final rolled = scene.cad.histories.session(plate).geometry();
+      check(SceneCadAdapter.of(scene).rollBackToStep(baseId), "Rolling back to a step succeeds");
+      check(SceneCadAdapter.of(scene).isHistoryRolledBack(plate), "The part reports being rolled back");
+      final rolled = SceneCadAdapter.of(scene).histories.session(plate).geometry();
       check(rolled.vertexCount() < fullVertices, "The shown geometry is the smaller, earlier shape");
       final scale = generated.metresPerUnit;
       final rolledZ = zRange(rolled);
@@ -83,7 +86,7 @@ import materia.scene.GeometryData;
       final rolledBase = step(map, baseId);
       check(rolledLater.label.startsWith("Rolled back · ") && rolledLater.faces.length == 0,
         "Later steps are marked and own no faces");
-      final shown = scene.cad.histories.session(plate).copyPublishedShape();
+      final shown = SceneCadAdapter.of(scene).histories.session(plate).copyPublishedShape();
       final shownFaces = shown.subshapeCount(CadKit.ShapeKind.Face);
       shown.close();
       check(rolledBase.faces.length == shownFaces,
@@ -92,15 +95,16 @@ import materia.scene.GeometryData;
       scene.prepareFrame();
       check(CadRenderContributor.of(scene.renderContributors).sourceFaces.active.length == shownFaces,
         "Selecting the base step lights the shown shape's faces");
-      check(!scene.cad.canRollBackToStep(baseId) && scene.cad.isHistoryRolledBack(plate),
+      check(!SceneCadAdapter.of(scene).canRollBackToStep(baseId)
+        && SceneCadAdapter.of(scene).isHistoryRolledBack(plate),
         "Rolling to the shown step again is not offered");
 
-      check(scene.cad.rollHistoryForward(plate), "Rolling forward succeeds");
-      check(!scene.cad.isHistoryRolledBack(plate), "The marker is cleared");
+      check(SceneCadAdapter.of(scene).rollHistoryForward(plate), "Rolling forward succeeds");
+      check(!SceneCadAdapter.of(scene).isHistoryRolledBack(plate), "The marker is cleared");
       final restoredLater = step(map, laterId);
       check(restoredLater.label == laterLabel && restoredLater.faces.length == laterFaces, "Later steps are restored");
       check(step(map, baseId).faces.length == baseFaces, "The base step's faces are restored");
-      final forward = zRange(scene.cad.histories.session(plate).geometry());
+      final forward = zRange(SceneCadAdapter.of(scene).histories.session(plate).geometry());
       check(Math.abs(forward.low - fullZ.low) < 1e-6 && Math.abs(forward.high - fullZ.high) < 1e-6,
         "The full plate is shown again");
     }

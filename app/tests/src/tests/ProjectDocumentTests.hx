@@ -6,6 +6,7 @@ import app.scene.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import materia.cad.scene.CadPlateModel;
+import materia.cad.ui.SceneCadAdapter;
 import materia.sim.ui.SensorConfiguration;
 
 class ProjectDocumentTests {
@@ -25,16 +26,18 @@ class ProjectDocumentTests {
     check(session.scene.nudgeSelected(0.1, 0.0), "project scene move applies");
     final sensor = SensorConfiguration.of(session).add("imu");
     check(sensor != null, "project sensor change applies");
-    check(session.scene.cad.createMountingPlate(), "project CAD feature object applies");
+    check(SceneCadAdapter.of(session.scene).createMountingPlate(), "project CAD feature object applies");
     final cadId = session.scene.selectedId;
-    final before = session.scene.cad.cadParameters(cadId).holeDiameter;
-    session.scene.cad.setCadParameter(cadId, CadPlateModel.HOLE_DIAMETER, before * 1.25);
+    final before = SceneCadAdapter.of(session.scene).cadParameters(cadId).holeDiameter;
+    SceneCadAdapter.of(session.scene).setCadParameter(cadId, CadPlateModel.HOLE_DIAMETER, before * 1.25);
     check(session.document.history.undoCount == 4,
       "scene, sensor, CAD creation and CAD parameter edits share one ordered history");
-    near(session.scene.cad.cadParameters(cadId).holeDiameter, before * 1.25, "CAD feature edit publishes before undo");
+    near(SceneCadAdapter.of(session.scene).cadParameters(cadId).holeDiameter, before * 1.25,
+      "CAD feature edit publishes before undo");
 
     check(session.document.undo(), "global project undo restores CAD parameter");
-    near(session.scene.cad.cadParameters(cadId).holeDiameter, before, "CAD parameter undo restores its prior value");
+    near(SceneCadAdapter.of(session.scene).cadParameters(cadId).holeDiameter, before,
+      "CAD parameter undo restores its prior value");
     check(session.document.undo(), "global project undo removes CAD object");
     check(session.scene.object(cadId) == null, "CAD creation undo removes its object");
     check(session.document.undo(), "global project undo removes sensor");
@@ -45,7 +48,7 @@ class ProjectDocumentTests {
 
     check(session.scene.nudgeSelected(0.05, 0.0), "savepoint scene edit applies");
     SensorConfiguration.of(session).add("imu");
-    check(session.scene.cad.createMountingPlate(), "savepoint CAD edit applies");
+    check(SceneCadAdapter.of(session.scene).createMountingPlate(), "savepoint CAD edit applies");
 
     if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
     final path = "build/project-document-" + std.random.Random.fromEntropy().int(100000000) + ".materia.json";

@@ -1,6 +1,7 @@
 package app.viewport;
 
 import app.scene.EditorScene;
+import materia.cad.ui.SceneCadAdapter;
 
 import app.scene.EditorSceneTree;
 
@@ -308,7 +309,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
       ?style:LayoutStyle, final accessibleName:String = "Scene perspective GPU view", ?plugins:EditorPluginBundle) {
     inputHandlers = (plugins ?? BuiltinWorkbenches.defaultBundle()).createViewportInputHandlers();
     overlays = ViewportOverlays(scene, camera);
-    sketchOverlay = ViewportSketchOverlay(scene.cad, camera, host.fonts);
+    sketchOverlay = ViewportSketchOverlay(SceneCadAdapter.of(scene), camera, host.fonts);
     this.style = style ?? ViewportRenderSurface.defaultStyle();
     inputHost.extensions.set(materia.cad.ui.SketchViewportInputHandler.OVERLAY_KEY, sketchOverlay);
   }
@@ -405,7 +406,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
    * Slice: while sketching, the part of the model between the camera and the sketch plane is cut away, so the geometry behind the plane
    * can be seen and snapped to. It is one clip plane in every render and pick view (the renderer clips per fragment).
    */
-  public function isSliced():Bool return sliceEnabled && scene.cad.hasActiveSketchEdit();
+  public function isSliced():Bool return sliceEnabled && SceneCadAdapter.existing(scene)?.hasActiveSketchEdit() == true;
 
   public function toggleSlice():Void {
     sliceEnabled = !sliceEnabled;

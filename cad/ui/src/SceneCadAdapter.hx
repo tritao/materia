@@ -1,8 +1,9 @@
 package materia.cad.ui;
 
 import app.core.ui.ForwardingSceneSurface;
-import app.core.ui.SceneDetailSurface;
-import app.core.ui.SceneEditSurface;
+import app.core.ui.SceneAuthoringSurface;
+import app.core.ui.SceneAuthoringSurface.ScenePartHooks;
+import app.core.ui.SceneAuthoringSurface.ScenePartHookSlots;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.editing.EditorDocument;
@@ -11,6 +12,7 @@ import materia.cad.modeling.Plane;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.TopologyFingerprint;
 import materia.cad.ui.CadEditSurface.CadEditSurfaces;
+import materia.cad.ui.CadEditSurface.CadSceneQueries;
 import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import materia.cad.ui.CadReferenceRepair.PendingReferenceChoice;
 import materia.cad.ui.CadRenderContributor.CadOverlayScene;
@@ -25,78 +27,39 @@ import materia.project.SceneSourceMap;
 import materia.project.scene.SceneObjectData;
 import materia.scene.GeometryData;
 import materia.scene.NodeId;
+import materia.spatial.ConvexHullVertices.CollisionHullResult;
+import std.Disposable;
 import std.Observable;
 
-/** Bounding dimensions published with updated CAD object geometry. */
-typedef CadGeometryBounds = {
-  final width:Float;
-  final height:Float;
-  final depth:Float;
-}
-
-/** What `SceneCadAdapter` needs from its host editor scene beyond `SceneEditSurface` and `SceneDetailSurface`. */
-interface CadSceneHost extends SceneEditSurface, SceneDetailSurface {
-  public final document:EditorDocument;
-  public var sourceMap:Null<SceneSourceMap>;
-  public var selectionRevision:Int {
-    get;
-  }
-  public private(set) var visualRevision:Int;
-  public var selectedCadFaceIndex:Int {
-    get;
-  }
-  public var selectedCadFaceX:Float {
-    get;
-  }
-  public var selectedCadFaceY:Float {
-    get;
-  }
-  public var selectedCadEdgeIndex:Int {
-    get;
-  }
-  public private(set) var partEdgeSegments:Null<Array<Array<Float>>>;
-  public private(set) var partEdgeIndices:Array<Int>;
-
-  public function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void;
-  public function partFocusChanged():Void;
-  public function setPartEdgeSelection(indices:Array<Int>, segments:Null<Array<Array<Float>>>):Void;
-  public function showPartEdges(id:String, indices:Array<Int>):Void;
-  public function publishCadObjectGeometry(id:String, data:GeometryData, ?bounds:CadGeometryBounds):Void;
-  public function clearFaceHover(id:String):Void;
-  @:borrowed public function selectedCadFaceShape():Null<Shape>;
-  public function selectedCadFaceFingerprintValue():Null<TopologyFingerprint>;
-  public function setSelectedFeatureKeyState(key:Null<String>):Void;
-  public function setSelectedIdValue(id:String):Void;
-  public function clearPartEdgeAndFaceState():Void;
-  public function setSelectedCadFaceState(face:Shape, index:Int, x:Float, y:Float,
-      fingerprint:TopologyFingerprint):Void;
-  public function clearPickedFaceState():Void;
-  public function setSelectedCadEdgeIndexValue(index:Int):Void;
-  public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}>;
-  public function importStep(path:String, ?supplierId:String):Bool;
-}
-
 /** The CAD features, sketches, and part projects of one editable scene: their state and the surface CAD tools edit. */
-class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPickingSurface implements CadEditSurface implements CadOverlayScene implements Observable {
+class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPickingSurface implements CadEditSurface implements CadSceneQueries implements CadOverlayScene implements ScenePartHooks implements Disposable implements Observable {
   public static final SCENE_KEY = ExtensionKey<SceneCadAdapter>("cad.scene-adapter",
     raw -> raw as? SceneCadAdapter);
 
-  public static function forScene(host:CadSceneHost):SceneCadAdapter
+  public static function forScene(host:SceneAuthoringSurface):SceneCadAdapter
     return host.extensions.getOrCreate(SCENE_KEY, () -> SceneCadAdapter(host));
 
   public static function existing(scene:SceneSurface):Null<SceneCadAdapter>
     return scene.extensions.get(SCENE_KEY);
 
+  /** Returns the scene's registered `SceneCadAdapter`, throwing if `CadEditorExtension` did not initialize it. */
+  public static function of(scene:SceneSurface):SceneCadAdapter
+    return existing(scene) ?? throw "The scene's cad surface is not built yet";
+
   /** Creates or reuses the scene's `SceneCadAdapter` and registers all CAD extension slots on `host.extensions`. */
-  public static function register(host:CadSceneHost):SceneCadAdapter {
+  public static function register(host:SceneAuthoringSurface):SceneCadAdapter {
     final adapter = forScene(host);
     host.extensions.set<CadPartSceneSurface>(CadSceneSurfaces.KEY, adapter);
     host.extensions.set<CadEditSurface>(CadEditSurfaces.KEY, adapter);
+    host.extensions.set<CadSceneQueries>(CadEditSurfaces.QUERIES_KEY, adapter);
+    host.extensions.set<ScenePartHooks>(ScenePartHookSlots.KEY, adapter);
     return adapter;
   }
 
   public final document:EditorDocument;
   var pendingChoice:Null<PendingReferenceChoice> = null;
+  var selectedCadFace:Null<Shape> = null;
+  var selectedCadFaceFingerprint:Null<TopologyFingerprint> = null;
   public final sketchController:SketchEditController;
   public var activeSketchEdit:Null<CadSketchEditSession> = null;
   public var activeSketchObjectId:Null<String> = null;
@@ -111,11 +74,23 @@ class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPicking
   /** Told why a part refused to apply its sketch draft. */
   public var onSketchRefused:Null<(String) -> Void> = null;
 
-  public function new(public final host:CadSceneHost) {
+  public function new(public final host:SceneAuthoringSurface) {
     super(host);
     document = host.document;
     sketchController = SketchEditController(() -> host.refreshSelectionRevision());
   }
+
+  public function dispose():Void {
+    final previousFace = selectedCadFace;
+    selectedCadFace = null;
+    selectedCadFaceFingerprint = null;
+    previousFace?.close();
+    histories.clear();
+    closeSessions();
+  }
+
+  public function hasActivePart():Bool return part != null;
+  public function cadCollisionHull(id:String):CollisionHullResult return cadSession(id).collisionHull();
 
   // ---- Detail overlays ----
   public function cosmeticThreadHost():CosmeticThreadHost
@@ -150,9 +125,8 @@ class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPicking
   public var partEdgeSegments:Null<Array<Array<Float>>> {
     get return host.partEdgeSegments;
   }
-  @:borrowed public function selectedCadFaceShape():Null<Shape> return host.selectedCadFaceShape();
-  public function selectedCadFaceFingerprintValue():Null<TopologyFingerprint>
-    return host.selectedCadFaceFingerprintValue();
+  @:borrowed public function selectedCadFaceShape():Null<Shape> return selectedCadFace;
+  public function selectedCadFaceFingerprintValue():Null<TopologyFingerprint> return selectedCadFaceFingerprint;
   public function selectCadFeatureKey(key:String):Void host.setSelectedFeatureKeyState(key);
   public function selectedFeatureKeyValue():Null<String> {
     final key = host.treeSelectionKey();
@@ -160,9 +134,21 @@ class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPicking
   }
   public function setSelectedFeatureKeyState(key:Null<String>):Void host.setSelectedFeatureKeyState(key);
   public function setSelectedIdValue(id:String):Void host.setSelectedIdValue(id);
-  public function clearPartEdgeAndFaceState():Void host.clearPartEdgeAndFaceState();
+  public function clearPartEdgeAndFaceState():Void {
+    final previousFace = selectedCadFace;
+    selectedCadFace = null;
+    selectedCadFaceFingerprint = null;
+    previousFace?.close();
+    host.clearPartEdgeAndFaceState();
+  }
   public function setSelectedCadFaceState(face:Shape, index:Int, x:Float, y:Float,
-      fingerprint:TopologyFingerprint):Void host.setSelectedCadFaceState(face, index, x, y, fingerprint);
+      fingerprint:TopologyFingerprint):Void {
+    final previousFace = selectedCadFace;
+    selectedCadFace = face;
+    selectedCadFaceFingerprint = fingerprint;
+    previousFace?.close();
+    host.setSelectedFaceState(index, x, y);
+  }
   public function clearPickedFaceState():Void host.clearPickedFaceState();
   public function setSelectedCadEdgeIndexValue(index:Int):Void host.setSelectedCadEdgeIndexValue(index);
   public function setPartEdgeState(indices:Array<Int>, segments:Null<Array<Array<Float>>>):Void

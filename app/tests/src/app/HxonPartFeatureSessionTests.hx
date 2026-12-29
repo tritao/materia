@@ -12,6 +12,7 @@ import materia.cad.ui.HxonDocumentSession;
 import materia.cad.ui.HxonPartProject;
 import materia.cad.ui.PartHoleDraft;
 import materia.cad.ui.PartSolidDraft;
+import materia.cad.ui.SceneCadAdapter;
 import std.expression.Units;
 import std.fs.Files;
 
@@ -22,32 +23,35 @@ class HxonPartFeatureSessionTests {
     defer session.dispose();
     session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
-    final part = scene.cad.part ?? throw Exception("Missing part");
+    final part = SceneCadAdapter.of(scene).part ?? throw Exception("Missing part");
     final source = part.current.source;
-    check(part.beginSketch() && !scene.cad.sketchSupportsTool("project-edge"), "no upstream solid for outline");
+    check(part.beginSketch() && !SceneCadAdapter.of(scene).sketchSupportsTool("project-edge"),
+      "no upstream solid for outline");
     part.cancelSketch();
     check(part.selectSketch("a2"), "choose downstream sketch");
     function pick(x:Float, y:Float):Void {
       pickTool(part, "project-edge");
-      final tool = scene.cad.sketchProjectionTool() ?? throw Exception("Missing projection tool");
+      final tool = SceneCadAdapter.of(scene).sketchProjectionTool() ?? throw Exception("Missing projection tool");
       tool.pick(x, y,
         v -> app.core.ui.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
       sketchClick(part, x / 10, y / 10, 0.1);
     }
     pick(-800, 0);
-    check(scene.cad.sketchToolName() == "project-edge" && !scene.cad.sketchUndo(), "miss leaves picker active");
+    check(SceneCadAdapter.of(scene).sketchToolName() == "project-edge" && !SceneCadAdapter.of(scene).sketchUndo(),
+      "miss leaves picker active");
     pick(-570, 200);
-    check(scene.cad.sketchToolName() == "project-edge" && !scene.cad.sketchUndo(),
+    check(SceneCadAdapter.of(scene).sketchToolName() == "project-edge" && !SceneCadAdapter.of(scene).sketchUndo(),
       "perpendicular edge leaves draft intact");
     pick(-540, 0);
-    check(scene.cad.sketchToolName() == "select" && part.current.source == source, "project into draft only");
-    near(scene.cad.sketchDraftSolution()?.x("e0.a") ?? 0, -60, "projected X");
-    check(scene.cad.sketchUndo() && !part.applySketch().unwrap() && part.current.source == source,
+    check(SceneCadAdapter.of(scene).sketchToolName() == "select" && part.current.source == source,
+      "project into draft only");
+    near(SceneCadAdapter.of(scene).sketchDraftSolution()?.x("e0.a") ?? 0, -60, "projected X");
+    check(SceneCadAdapter.of(scene).sketchUndo() && !part.applySketch().unwrap() && part.current.source == source,
       "undo leaves no selector");
     pick(-540, 0);
-    check(scene.cad.sketchUndo() && scene.cad.sketchRedo(), "restore draft projection");
+    check(SceneCadAdapter.of(scene).sketchUndo() && SceneCadAdapter.of(scene).sketchRedo(), "restore draft projection");
     pick(-540, 0);
-    check(scene.cad.sketchToolName() == "project-edge", "reject duplicate projection");
+    check(SceneCadAdapter.of(scene).sketchToolName() == "project-edge", "reject duplicate projection");
     publishSketch(part);
     final after = part.current.source;
     check(after.split("projectEdge #").length == 2 && after.contains('source = "b1" edge_geometry = "line"')
@@ -64,7 +68,7 @@ class HxonPartFeatureSessionTests {
       "undo projected edge replacement");
     check(part.edit("41", "length", Units.lengthMm(70), part.revision).unwrap(), "resize with picked projection");
     check(part.selectSketch("a2") && part.beginSketch(), "reopen picked projection");
-    near(scene.cad.sketchDraftSolution()?.x("e0.a") ?? 0, -70, "picked edge follows body");
+    near(SceneCadAdapter.of(scene).sketchDraftSolution()?.x("e0.a") ?? 0, -70, "picked edge follows body");
     part.cancelSketch();
   }
 
@@ -74,19 +78,20 @@ class HxonPartFeatureSessionTests {
     defer session.dispose();
     session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
-    final part = scene.cad.part ?? throw Exception("Missing part");
+    final part = SceneCadAdapter.of(scene).part ?? throw Exception("Missing part");
     final source = part.current.source;
     final original = scene.records()[0].meshSnapshot;
     check(scene.selectAtRay(-0.02, 0, 1, 0, 0, -1) == part.objectId && part.focusedStep?.id == "b1",
       "top face selects original body");
     final top = scene.pickedFace ?? throw Exception("Missing top pick");
-    check(top.name != null && scene.cad.canCreateFaceSketch() && part.highlightedFaces.contains(top.index),
+    check(top.name != null && SceneCadAdapter.of(scene).canCreateFaceSketch()
+      && part.highlightedFaces.contains(top.index),
       "retain exact named face as sketch target");
     scene.prepareFrame();
     check(CadRenderContributor.of(scene.renderContributors).sourceFaces.active.length == part.highlightedFaces.length
       && scene.items().length == 1,
       "display overlays belong to the same part");
-    check(part.focusStep(4) && scene.pickedFace == null && !scene.cad.canCreateFaceSketch(),
+    check(part.focusStep(4) && scene.pickedFace == null && !SceneCadAdapter.of(scene).canCreateFaceSketch(),
       "timeline focus invalidates stale face picks");
     final cut = part.highlightedFaces;
     check(cut.length > 0 && !cut.contains(top.index), "cut owns its wall only");
@@ -134,7 +139,7 @@ class HxonPartFeatureSessionTests {
       Files.writeText(path, source).unwrap();
       session.open(path);
       final scene = session.scene;
-      final part = scene.cad.part ?? throw Exception("Missing part");
+      final part = SceneCadAdapter.of(scene).part ?? throw Exception("Missing part");
       final initial = scene.records()[0].meshSnapshot;
       check(!part.beginHole() && scene.selectAtRay(0.026, 0.012, 1, 0, 0, -1) == part.objectId && part.beginHole(),
         "pick a point on the top face " + part.sketchMessage);
@@ -175,7 +180,7 @@ class HxonPartFeatureSessionTests {
         && part.current.source == source && session.document.redo(), "one undo restores source");
       session.save();
       session.open(path);
-      final reopened = session.scene.cad.part ?? throw Exception("Missing reopened part");
+      final reopened = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing reopened part");
       final saved = reopened.current.partDocument ?? throw Exception("Missing saved model");
       near(saved.result().volume(), expected, "reopen " + style);
       check(reopened.beginFeature(1), "edit " + style);
@@ -203,7 +208,7 @@ class HxonPartFeatureSessionTests {
     }');
     Files.writeText(path, driven).unwrap();
     session.open(path);
-    final part = session.scene.cad.part ?? throw Exception("Missing driven part");
+    final part = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing driven part");
     check(part.beginFeature(1), "edit a hole driven by a parameter");
     final drill = part.featureDraft?.hole ?? throw Exception("Missing driven hole");
     check(drill.fields.find(f -> f.key == "diameter")?.editable == false, "formula stays read-only");
@@ -232,7 +237,7 @@ class HxonPartFeatureSessionTests {
     for (kind in ["fillet", "chamfer"]) {
       Files.writeText(path, source).unwrap();
       session.open(path);
-      final part = session.scene.cad.part ?? throw Exception("Missing part");
+      final part = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing part");
       check(!part.beginEdgeSet(kind, []) && !part.beginEdgeSet(kind, [0, 0]), "reject empty and duplicate selections");
       check(part.beginEdgeSet(kind, [0, 4]) && part.previewLength("2mm", false) && part.applyFeature().unwrap(),
         "finish two edges " + part.sketchMessage);
@@ -254,7 +259,7 @@ class HxonPartFeatureSessionTests {
         "one undo for both edges");
       session.save();
       session.open(path);
-      final reopened = session.scene.cad.part ?? throw Exception("Missing reopened set");
+      final reopened = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing reopened set");
       check(reopened.focusStep(1) && reopened.referenceTargets().length == 2 && reopened.beginReferenceRepair("e1"),
         "individual picks");
       final input = reopened.featureDraft?.replacement ?? throw Exception("Missing repair");
@@ -283,7 +288,7 @@ class HxonPartFeatureSessionTests {
 
       Files.writeText(path, saved.replace("hxon-b1:box.", "hxon-dead:box.")).unwrap();
       session.open(path);
-      final damaged = session.scene.cad.part ?? throw Exception("Missing edge recovery");
+      final damaged = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing edge recovery");
       check(damaged.recovering && damaged.brokenPicks.length == 2, "identify both members of one set");
       check(damaged.beginReferenceRepair("e0"), "choose first member");
       session.scene.showPartEdges(damaged.objectId, [0]);
@@ -308,7 +313,7 @@ class HxonPartFeatureSessionTests {
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
-    final part = scene.cad.part ?? throw Exception("Missing blank");
+    final part = SceneCadAdapter.of(scene).part ?? throw Exception("Missing blank");
     function input(p:HxonPartProject):PartSolidDraft return p.featureDraft?.solid
       ?? throw Exception("Missing trial");
     function volume(p:HxonPartProject):Float return (p.current.partDocument
@@ -344,7 +349,7 @@ class HxonPartFeatureSessionTests {
       && part.current.source == tray, "one undo for shell");
     session.save();
     session.open(path);
-    final reopened = session.scene.cad.part ?? throw Exception("Missing tray");
+    final reopened = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing tray");
     check(reopened.beginFeature(2), "edit signed shell " + reopened.sketchMessage);
     input(reopened).dimensions[0].text = "-1";
     check(reopened.previewFeature() && reopened.applyFeature().unwrap() && volume(reopened) < 11602,
@@ -377,7 +382,7 @@ class HxonPartFeatureSessionTests {
     defer session.dispose();
     function open(file:String):HxonPartProject {
       session.open(file);
-      return session.scene.cad.part ?? throw Exception("Missing profiles");
+      return SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing profiles");
     }
     function volume(p:HxonPartProject):Float
       return (p.current.partDocument ?? throw Exception("Missing part")).result().volume();
@@ -444,7 +449,7 @@ class HxonPartFeatureSessionTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
-    final part = session.scene.cad.part ?? throw Exception("Recovery scene missing");
+    final part = SceneCadAdapter.of(session.scene).part ?? throw Exception("Recovery scene missing");
     function blocked():Void {
       var refused = false;
       try session.save() catch (_:Exception) refused = true;
@@ -502,7 +507,7 @@ class HxonPartFeatureSessionTests {
     check(session.document.undo() && part.current.source == source && !part.recovering,
       "one undo restores the good model");
     session.open(path);
-    check(session.scene.cad.part?.recovering == false, "saved document opens normally");
+    check(SceneCadAdapter.of(session.scene).part?.recovering == false, "saved document opens normally");
   }
 
   public static function openGuide(root:String):Void {
@@ -515,7 +520,7 @@ class HxonPartFeatureSessionTests {
     defer session.dispose();
     function open():HxonPartProject {
       session.open(path);
-      return session.scene.cad.part ?? throw Exception("Missing tube");
+      return SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing tube");
     }
     function volume(part:HxonPartProject):Float
       return (part.current.partDocument ?? throw Exception("Missing tube document")).result().volume();
@@ -580,7 +585,7 @@ class HxonPartFeatureSessionTests {
     defer session.dispose();
     function open():HxonPartProject {
       session.open(path);
-      return session.scene.cad.part ?? throw Exception("Missing elbow");
+      return SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing elbow");
     }
     function verify(part:HxonPartProject, radius:Float, wall:Float):Void {
       final doc = part.current.partDocument ?? throw Exception("Missing tube");
@@ -622,7 +627,7 @@ class HxonPartFeatureSessionTests {
     for (kind in ["linearPattern", "circularPattern", "mirror"]) {
       Files.writeText(path, source).unwrap();
       session.open(path);
-      final part = session.scene.cad.part ?? throw Exception("Missing seed");
+      final part = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing seed");
       check(part.beginSolid(kind) && part.featureDraft?.validSource != null,
         "preview " + kind + " " + part.sketchMessage);
       final draft = input(part);
@@ -662,7 +667,7 @@ class HxonPartFeatureSessionTests {
       check(session.document.undo() && part.current.source == saved, "restore pattern");
       session.save();
       session.open(path);
-      final reopened = session.scene.cad.part ?? throw Exception("Missing pattern");
+      final reopened = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing pattern");
       check(reopened.beginFeature(1), "edit " + kind + " " + reopened.sketchMessage);
       switch kind {
         case "mirror":
@@ -688,7 +693,7 @@ class HxonPartFeatureSessionTests {
       }
     }
     session.open(root + "/cad/examples/bolt-circle.part.hxon");
-    final flange = session.scene.cad.part ?? throw Exception("Missing flange");
+    final flange = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing flange");
     near(model(flange).result().volume(), Math.PI * 8 * (36 * 36 - 6 * 9), "six patterned cuts");
     check(flange.beginFeature(2), "edit patterned tool");
     input(flange).dimensions[0].text = "8";
@@ -706,7 +711,7 @@ class HxonPartFeatureSessionTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
-    final part = session.scene.cad.part ?? throw Exception("Missing blank");
+    final part = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing blank");
     function volume(p:HxonPartProject):Float return (p.current.partDocument
       ?? throw Exception("Missing solid")).result().volume();
     function input(p:HxonPartProject):PartSolidDraft return p.featureDraft?.solid
@@ -746,7 +751,7 @@ class HxonPartFeatureSessionTests {
     check(half.contains('source = "a1"') && half.contains('output = "b3"'), "stable profile and output");
     session.save();
     session.open(path);
-    final reopened = session.scene.cad.part ?? throw Exception("Missing sleeve");
+    final reopened = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing sleeve");
     check(reopened.beginFeature(3), "edit revolve");
     input(reopened).dimensions[0].text = "360";
     check(reopened.previewFeature() && reopened.applyFeature().unwrap(), "full sleeve " + reopened.sketchMessage);
@@ -769,7 +774,7 @@ class HxonPartFeatureSessionTests {
     check(computed != half, "literal half turn");
     Files.writeText(path, computed).unwrap();
     session.open(path);
-    final driven = session.scene.cad.part ?? throw Exception("Missing driven sleeve");
+    final driven = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing driven sleeve");
     check(driven.beginFeature(3) && !input(driven).dimensions[0].editable, "protect angle formula");
     input(driven).dimensions[1].text = "2mm";
     check(driven.previewFeature() && driven.applyFeature().unwrap()
@@ -796,7 +801,7 @@ class HxonPartFeatureSessionTests {
     for (kind in ["fillet", "chamfer"]) {
       Files.writeText(path, source).unwrap();
       session.open(path);
-      final part = session.scene.cad.part ?? throw Exception("Missing part");
+      final part = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing part");
       final original = session.scene.records()[0].meshSnapshot;
       check(!part.beginEdgeFeature(kind, 99) && !part.editingFeature, "reject stale edge");
       check(part.beginEdgeFeature(kind, 0) && part.current.source == source && session.isDirty()
@@ -826,7 +831,7 @@ class HxonPartFeatureSessionTests {
       check(part.current.source.contains('edge_name = "E(hxon-b1:box.+x|hxon-b1:box.-y)"'), "save new edge");
       session.save();
       session.open(path);
-      final reopened = session.scene.cad.part ?? throw Exception("Missing reopened part");
+      final reopened = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing reopened part");
       near(volume(reopened), result, "reopen " + kind);
       check(reopened.beginFeature(1) && reopened.previewLength("1", false) && reopened.applyFeature().unwrap()
         && volume(reopened) > result, "reduce " + kind + " after reopening");
@@ -844,7 +849,7 @@ class HxonPartFeatureSessionTests {
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
-    final part = scene.cad.part ?? throw Exception("Missing part");
+    final part = SceneCadAdapter.of(scene).part ?? throw Exception("Missing part");
     final original = scene.records()[0].meshSnapshot;
     check(!part.beginFeature(3) && part.lengthDraft == null, "protect formula depth");
     check(part.beginFeature(1) && part.lengthDraft?.canReverse == true && !part.showStep(0)
@@ -878,13 +883,14 @@ class HxonPartFeatureSessionTests {
       "one undo restores depth and formula");
     check(part.beginFeature(0) && part.editingSketch && part.historyStep?.id == "a1" && !scene.records()[0].visible,
       "draft replaces historical profile");
-    check(scene.cad.sketchBeginDimensionEdit("41"), "edit historical dimension");
-    for (key in ["7", "0", "Enter"]) scene.cad.sketchKey(key);
-    check(scene.cad.applySelectedSketchEdit() && part.current.source.contains("70mm") && part.historyStep == null
+    check(SceneCadAdapter.of(scene).sketchBeginDimensionEdit("41"), "edit historical dimension");
+    for (key in ["7", "0", "Enter"]) SceneCadAdapter.of(scene).sketchKey(key);
+    check(SceneCadAdapter.of(scene).applySelectedSketchEdit() && part.current.source.contains("70mm")
+      && part.historyStep == null
       && scene.records()[0].visible,
       "commit sketch through common draft");
     session.open(root + "/cad/examples/lug.part.hxon");
-    final lug = session.scene.cad.part ?? throw Exception("Missing lug");
+    final lug = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing lug");
     check(lug.beginFeature(1) && lug.previewLength("12", true) && lug.applyFeature().unwrap()
       && lug.current.source.contains("reversed = true"), "reverse independent extrusion");
   }
@@ -893,7 +899,7 @@ class HxonPartFeatureSessionTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/cad/examples/face-sketch-lug.part.hxon");
-    final part = session.scene.cad.part ?? throw Exception("Missing part");
+    final part = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing part");
     final doc = part.current.partDocument ?? throw Exception("Missing CAD");
     final source = part.current.source;
     final targets = doc.moveTargets("a2");
@@ -925,7 +931,7 @@ class HxonPartFeatureSessionTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/cad/examples/face-sketch-lug.part.hxon");
-    final part = session.scene.cad.part ?? throw Exception("Missing part");
+    final part = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing part");
     final source = part.current.source;
     function volume(host:HxonPartProject):Float
       return (host.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
@@ -966,7 +972,7 @@ class HxonPartFeatureSessionTests {
     final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     reopened.open(path);
-    final loaded = reopened.scene.cad.part ?? throw Exception("Missing saved part");
+    final loaded = SceneCadAdapter.of(reopened.scene).part ?? throw Exception("Missing saved part");
     check(!loaded.timeline[6].active && loaded.timeline[1].id == "a2" && !reopened.isDirty(), "reopen saved timeline");
     near(volume(loaded), base, "reopen base solid");
     check(loaded.toggleStep("b4", 0).unwrap() && loaded.timeline[6].active, "restore pad");
@@ -977,7 +983,7 @@ class HxonPartFeatureSessionTests {
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/cad/examples/face-sketch-lug.part.hxon");
-    final part = session.scene.cad.part ?? throw Exception("Missing part");
+    final part = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing part");
     final doc = part.current.partDocument ?? throw Exception("Missing CAD");
     final source = part.current.source;
     final volume = doc.result().volume();
@@ -1018,7 +1024,7 @@ class HxonPartFeatureSessionTests {
       final session = ProjectDocumentSession(false);
       defer session.dispose();
       session.open(fixture);
-      final part = session.scene.cad.part ?? throw Exception("Missing part");
+      final part = SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing part");
       final initial = volume(part);
       final area = (operation == "pad" ? 1 : -1) * Math.PI * 9;
       check(part.extrudeSketch(operation, "3").isErr(), "reject a freestanding sketch");
@@ -1049,7 +1055,8 @@ class HxonPartFeatureSessionTests {
       near(volume(part), initial + area * 32 / 9, "updated profile");
       session.save(path);
       session.open(path);
-      near(volume(session.scene.cad.part ?? throw Exception("Missing reopened part")), initial + area * 32 / 9,
+      near(volume(SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing reopened part")),
+        initial + area * 32 / 9,
         "reopen " + operation);
       final side = after.replace("[0, 0, 1]", "[-1, 0, 0]").replace('  output = "b4"', "");
       final vertical = materia.cad.parametric.DocumentHxon.parse(side).unwrap();
@@ -1069,7 +1076,7 @@ class HxonPartFeatureSessionTests {
     defer session.dispose();
     session.open(root + "/cad/examples/stepped-plate.part.hxon");
     final scene = session.scene;
-    final part = scene.cad.part ?? throw Exception("Missing plate");
+    final part = SceneCadAdapter.of(scene).part ?? throw Exception("Missing plate");
     scene.selectAtRay(0.015, 0, 1, 0, 0, -1);
     check(part.beginHole() && part.applyFeature().unwrap(), "drill boss");
     final before = part.current.source;
@@ -1105,7 +1112,7 @@ class HxonPartFeatureSessionTests {
     for (floor in [false, true]) {
       session.open(fixture);
       final scene = session.scene;
-      final part = scene.cad.part ?? throw Exception("Missing stepped plate");
+      final part = SceneCadAdapter.of(scene).part ?? throw Exception("Missing stepped plate");
       final x = floor ? -0.015 : 0.0;
       final z = floor ? 6.0 : 10.0;
       final model = part.current.partDocument ?? throw Exception("Missing stepped model");
@@ -1127,8 +1134,8 @@ class HxonPartFeatureSessionTests {
       near(roundTrip.result().volume(), cut.result().volume(), "named hole through the native document codec");
       check(session.document.undo() && !session.document.canUndo, "undo named hole");
       scene.selectAtRay(x, 0, 1, 0, 0, -1);
-      check(scene.cad.createFaceSketch(), "sketch on a stepped face " + part.sketchMessage);
-      near((scene.cad.sketchSpace() ?? throw Exception("Missing draft plane")).plane.origin.z, z,
+      check(SceneCadAdapter.of(scene).createFaceSketch(), "sketch on a stepped face " + part.sketchMessage);
+      near((SceneCadAdapter.of(scene).sketchSpace() ?? throw Exception("Missing draft plane")).plane.origin.z, z,
         "correct picked level");
       drawProfile(part, "circle", 0, 0, 2, 0, {ctrl: true});
       publishSketch(part);
@@ -1185,8 +1192,8 @@ class HxonPartFeatureSessionTests {
     session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
     function plane():materia.cad.modeling.Plane
-      return (scene.cad.sketchSpace() ?? throw Exception("Missing workplane")).plane;
-    final part = scene.cad.part ?? throw Exception("Missing part");
+      return (SceneCadAdapter.of(scene).sketchSpace() ?? throw Exception("Missing workplane")).plane;
+    final part = SceneCadAdapter.of(scene).part ?? throw Exception("Missing part");
     final source = part.current.source;
     final doc = part.current.partDocument ?? throw Exception("Missing CAD document");
     final shape = doc.result();
@@ -1239,32 +1246,36 @@ class HxonPartFeatureSessionTests {
     defer session.dispose();
     session.open(root + "/cad/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
-    final part = scene.cad.part ?? throw Exception("Missing part");
+    final part = SceneCadAdapter.of(scene).part ?? throw Exception("Missing part");
     final source = part.current.source;
-    check(part.beginSketch() && !scene.cad.sketchSupportsTool("project-face"), "outline has no solid to project");
+    check(part.beginSketch() && !SceneCadAdapter.of(scene).sketchSupportsTool("project-face"),
+      "outline has no solid to project");
     part.cancelSketch();
     check(part.selectSketch("a2"), "select drill sketch");
     function pick(x:Float, action:String):Void {
       pickTool(part, action);
-      final tool = scene.cad.sketchProjectionTool() ?? throw Exception("Missing projection tool");
+      final tool = SceneCadAdapter.of(scene).sketchProjectionTool() ?? throw Exception("Missing projection tool");
       tool.pick(x, 0,
         v -> app.core.ui.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
       sketchClick(part, x / 10, 0, 0.1);
     }
     pick(30, "project-face");
-    check(scene.cad.sketchProjectionTool()?.hovered == -1 && !scene.cad.sketchUndo(), "see through the pin hole");
+    check(SceneCadAdapter.of(scene).sketchProjectionTool()?.hovered == -1 && !SceneCadAdapter.of(scene).sketchUndo(),
+      "see through the pin hole");
     pick(-570, "project-face");
-    check(scene.cad.sketchToolName() == "project-face" && !scene.cad.sketchUndo(),
+    check(SceneCadAdapter.of(scene).sketchToolName() == "project-face" && !SceneCadAdapter.of(scene).sketchUndo(),
       "edge-on face leaves draft unchanged");
     pick(-300, "project-face");
-    final editor = scene.cad.sketchEditor() ?? throw Exception("Missing editor");
+    final editor = SceneCadAdapter.of(scene).sketchEditor() ?? throw Exception("Missing editor");
     check(editor.selection.entities().length == 5 && part.current.source == source,
       "select outer profile and inner loop");
-    check(scene.cad.sketchUndo() && editor.peek().entities().length == 1 && !scene.cad.sketchUndo(),
+    check(SceneCadAdapter.of(scene).sketchUndo() && editor.peek().entities().length == 1
+      && !SceneCadAdapter.of(scene).sketchUndo(),
       "undo whole boundary");
-    check(scene.cad.sketchRedo() && editor.peek().entities().length == 6, "redo whole boundary");
+    check(SceneCadAdapter.of(scene).sketchRedo() && editor.peek().entities().length == 6, "redo whole boundary");
     pick(-300, "project-face");
-    check(scene.cad.sketchToolName() == "project-face" && scene.cad.sketchUndo(), "duplicate outline adds no history");
+    check(SceneCadAdapter.of(scene).sketchToolName() == "project-face" && SceneCadAdapter.of(scene).sketchUndo(),
+      "duplicate outline adds no history");
     pick(-540, "project-edge");
     pick(-300, "project-face");
     check(editor.selection.entities().length == 4 && editor.peek().entities().length == 6,
@@ -1279,8 +1290,8 @@ class HxonPartFeatureSessionTests {
       "publish as one document edit");
     check(part.edit("41", "length", Units.lengthMm(70), part.revision).unwrap(), "resize upstream solid");
     check(part.selectSketch("a2") && part.beginSketch(), "reopen projected outline");
-    final pose = scene.cad.sketchDraftSolution() ?? throw Exception("Missing outline solution");
-    final sketch = scene.cad.sketchDraftSnapshot() ?? throw Exception("Missing projected outline");
+    final pose = SceneCadAdapter.of(scene).sketchDraftSolution() ?? throw Exception("Missing outline solution");
+    final sketch = SceneCadAdapter.of(scene).sketchDraftSnapshot() ?? throw Exception("Missing projected outline");
     check(sketch.points().count(p -> p.id.startsWith("e") && Math.abs(pose.x(p.id) + 70) < 0.01) == 4,
       "both adjoining edges follow the extended end");
     part.cancelSketch();
@@ -1301,23 +1312,24 @@ class HxonPartFeatureSessionTests {
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
-    final part = scene.cad.part ?? throw Exception("Missing projected edge lug");
+    final part = SceneCadAdapter.of(scene).part ?? throw Exception("Missing projected edge lug");
     check(part.selectSketch("a2") && part.beginSketch(), "edit downstream sketch");
-    near(scene.cad.sketchDraftSolution()?.x("50") ?? 0, -46, "original inset");
-    final editor = scene.cad.sketchEditor() ?? throw Exception("Missing sketch editor");
+    near(SceneCadAdapter.of(scene).sketchDraftSolution()?.x("50") ?? 0, -46, "original inset");
+    final editor = SceneCadAdapter.of(scene).sketchEditor() ?? throw Exception("Missing sketch editor");
     editor.selection.selectEntity("e1");
     check(editor.toggleConstruction() && part.applySketch().isErr() && part.current.source == source,
       "projected geometry is read-only");
     part.cancelSketch();
     check(part.edit("41", "length", Units.lengthMm(70), part.revision).unwrap(), "extend upstream solid");
-    check(part.selectSketch("a2") && scene.cad.sketchBeginDimensionEdit("51"), "edit inset from projected endpoint");
-    near(scene.cad.sketchDraftSolution()?.x("e1.a") ?? 0, -70, "projection follows upstream edge");
-    near(scene.cad.sketchDraftSolution()?.x("50") ?? 0, -56, "preserve inset");
-    for (key in ["1", "6", "Enter"]) check(scene.cad.sketchKey(key), "type inset");
+    check(part.selectSketch("a2") && SceneCadAdapter.of(scene).sketchBeginDimensionEdit("51"),
+      "edit inset from projected endpoint");
+    near(SceneCadAdapter.of(scene).sketchDraftSolution()?.x("e1.a") ?? 0, -70, "projection follows upstream edge");
+    near(SceneCadAdapter.of(scene).sketchDraftSolution()?.x("50") ?? 0, -56, "preserve inset");
+    for (key in ["1", "6", "Enter"]) check(SceneCadAdapter.of(scene).sketchKey(key), "type inset");
     check(part.applySketch().unwrap() && part.current.source == source.replace("60mm", "70mm").replace("14mm", "16mm"),
       "only edit the authored dimensions");
     check(part.selectSketch("a2") && part.beginSketch(), "reopen projected sketch");
-    near(scene.cad.sketchDraftSolution()?.x("50") ?? 0, -54, "updated inset");
+    near(SceneCadAdapter.of(scene).sketchDraftSolution()?.x("50") ?? 0, -54, "updated inset");
     part.cancelSketch();
   }
 }

@@ -6,6 +6,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import materia.cad.ui.MechanicalDrawingPanel;
 import materia.cad.ui.MechanicalDrawingSession;
+import materia.cad.ui.SceneCadAdapter;
 import materia.drawing.Sheet.Mark;
 import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;
@@ -47,7 +48,7 @@ class DrawingsWave3Tests {
       drawing.showBalloons = true;
       drawing.showBom = true;
 
-      final sheet = drawing.compose(editor.scene.cad, bp).unwrap();
+      final sheet = drawing.compose(SceneCadAdapter.of(editor.scene), bp).unwrap();
       check(sheet.problem() == "", 'XYZ Stage sheet valid (${sheet.problem()})');
       check(sheet.viewportById("bom") != null, "XYZ Stage sheet includes BOM Table");
 
@@ -67,7 +68,8 @@ class DrawingsWave3Tests {
       // Verify MechanicalDrawingPanel builds cleanly with Wave 3 tools
       final ui = UiContext(null, TestPaths.hostFonts());
       final root =
-        ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor, drawing, editor.scene.cad, bp, ctx)),
+        ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor, drawing, SceneCadAdapter.of(editor.scene), bp,
+        ctx)),
         LayoutFrame(1200, 820));
       final texts:Array<String> = [];
       root.walk(node -> {

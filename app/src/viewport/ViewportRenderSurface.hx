@@ -21,6 +21,7 @@ import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.cad.ui.SceneCadAdapter;
 import materia.project.CanonicalJson;
 import materia.scene.ScenePoseOverride;
 import materia.scene.SceneRenderer;
@@ -89,7 +90,8 @@ class ViewportRenderSurface {
   public function presentationKey(vp:EditorPerspectiveViewport):String {
     return vp.scene.visualRevision + ":" + vp.parameterKey() + ":" + vp.camera.revision + ":" + vp.lightingRevision
       + ":" + vp.sliceRevision + ":" + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":"
-      + vp.sketchDragRevision + ":" + vp.scene.cad.sketchRevision() + ":" + vp.scene.cad.sketchPreviewRevision() + ":"
+      + vp.sketchDragRevision + ":" + (SceneCadAdapter.existing(vp.scene)?.sketchRevision() ?? 0) + ":"
+      + (SceneCadAdapter.existing(vp.scene)?.sketchPreviewRevision() ?? 0) + ":"
       + vp.assemblyDragRevision + ":"
       + vp.matePickRevision + ":" + vp.presentationRevision + ":" + vp.hoverRevision + ":" + vp.orientationCube.revision
       + ":" + vp.overlayLayers.key() + ":orbit:" + vp.orbiting() + ":" + vp.gridVisible + ":" + vp.gridStep + ":"
@@ -118,11 +120,13 @@ class ViewportRenderSurface {
 
   internal function paintKey(vp:EditorPerspectiveViewport):String return "perspective:" + vp.scene.visualRevision + ":"
     + vp.parameterKey() + ":" + vp.runtimeRevision + ":" + vp.presentationRevision + ":"
-    + vp.scene.cad.part?.overlaySketch?.id + ":cosmetic:" + vp.cosmeticThreadsVisible + ":overlays:"
+    + SceneCadAdapter.existing(vp.scene)?.part?.overlaySketch?.id + ":cosmetic:" + vp.cosmeticThreadsVisible
+    + ":overlays:"
     + vp.overlaysVisible
     + ":annotations:" + vp.annotations.key() + ":" + vp.sliceRevision + ":"
     + vp.sectionClip.revision + ":section:" + sectionRevision(vp) + ":" + vp.sketchDragRevision + ":"
-    + vp.scene.cad.sketchRevision() + ":" + vp.scene.cad.sketchPreviewRevision() + ":" + vp.assemblyDragRevision
+    + (SceneCadAdapter.existing(vp.scene)?.sketchRevision() ?? 0) + ":"
+    + (SceneCadAdapter.existing(vp.scene)?.sketchPreviewRevision() ?? 0) + ":" + vp.assemblyDragRevision
     + ":hover:"
     + vp.hoverRevision + ":"
     + vp.orientationCube.revision + ":" + vp.overlayLayers.key() + ":" + vp.camera.revision + ":orbit:" + vp.orbiting()
@@ -387,7 +391,8 @@ class ViewportRenderSurface {
       + vp.runtimeRevision + ":" + vp.simulationActive
       + ":" + vp.presentationRevision + ":" + vp.lightingRevision + ":" + vp.sliceRevision + ":"
       + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":" + vp.camera.orthographic + ":"
-      + vp.scene.cad.hasActiveSketchEdit() + ":" + vp.hoverRevision + ":" + vp.collisionRevision
+      + (SceneCadAdapter.existing(vp.scene)?.hasActiveSketchEdit() == true) + ":" + vp.hoverRevision + ":"
+      + vp.collisionRevision
       + ":" + vp.cosmeticThreadsVisible + ":" + vp.readOnly + ":" + vp.gridVisible + ":" + vp.gridStep + ":"
       + vp.previewKey();
   }
@@ -400,7 +405,7 @@ class ViewportRenderSurface {
         vp.hoveredObjectId, vp.hoveredFaceIndex, vp.collisionPairs, vp.cosmeticThreadsVisible));
       final sourceSelection = vp.scene.sourceSelection;
       final sourceFeatures = sourceSelection == null ? null : sourceSelection();
-      view.setFullDetail(vp.readOnly || vp.scene.cad.part?.focusedStep != null
+      view.setFullDetail(vp.readOnly || SceneCadAdapter.existing(vp.scene)?.part?.focusedStep != null
         || (sourceFeatures != null && sourceFeatures.length > 0));
       vp.visiblePreview()?.applyPreview(view);
       retainedRenderView = view;

@@ -1,7 +1,7 @@
 package app.workbench;
 
 import app.scene.EditorScene;
-import materia.cad.ui.SceneCadAdapter;
+import materia.cad.ui.CadEditSurface.CadEditSurfaces;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import materia.project.scene.SceneObjectData;
@@ -26,7 +26,6 @@ typedef SceneExtrusionAdapter = materia.machine.ui.EditorExtrusionScene;
 /** Puts the surfaces that workbenches and render contributors look up into `scene.extensions`. */
 class SceneSurfaceSlots {
   public static function register(scene:EditorScene):Void {
-    SceneCadAdapter.register(scene);
     scene.extensions.set<ExtrusionSceneSurface>(ExtrusionSceneSurfaces.KEY, scene.extrusion);
     scene.extensions.set<SimulationSceneHost>(SimulationHostServices.SCENE, scene.simulated);
     scene.extensions.set<SceneCollisionSource>(SimulationHostServices.COLLISION, scene.simulated);
@@ -54,11 +53,12 @@ class SceneSimulationAdapter implements SimulationSceneHost implements SceneColl
   public function objectRotation(id:String):Null<Array<Float>> return scene.objectRotation(id);
   public function objectFlags(id:String):Null<{final dynamicBody:Bool, final collisionEnabled:Bool}>
     return scene.objectFlags(id);
-  public function isCadPart(id:String):Bool return scene.cad.isCadPart(id);
-  public function hasCollisionBody(id:String):Bool return scene.cad.hasCollisionBody(id);
+  public function isCadPart(id:String):Bool return CadEditSurfaces.queries(scene).isCadPart(id);
+  public function hasCollisionBody(id:String):Bool return CadEditSurfaces.queries(scene).hasCollisionBody(id);
   public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>
-    return scene.cad.partCollisionBounds(id);
-  public function cadCollisionHull(id:String):CollisionHullResult return scene.cad.cadSession(id).collisionHull();
+    return CadEditSurfaces.queries(scene).partCollisionBounds(id);
+  public function cadCollisionHull(id:String):CollisionHullResult
+    return CadEditSurfaces.queries(scene).cadCollisionHull(id);
   public function setWorkerVisualsVisible(visible:Bool):Void scene.setRuntimeVisualsVisible(visible);
   public function prepareFrame(cosmeticThreads:Bool = true):Void scene.prepareFrame(cosmeticThreads);
   public function renderSnapshot():SceneSnapshot return scene.renderSnapshot();

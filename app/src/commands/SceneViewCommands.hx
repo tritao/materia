@@ -10,6 +10,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.properties.PropertyValue;
 import materia.cad.ui.CadEditorExtension;
+import materia.cad.ui.SceneCadAdapter;
 import materia.sim.ui.SimulationEditorExtension;
 
 /**
@@ -130,7 +131,7 @@ class SceneViewCommands {
 
     }, Shortcut(UiKey.Escape), () -> (app.perspectiveViewport != null
       && app.perspectiveViewport.dragging())
-      || app.scene.cad.hasActiveSketchEdit()));
+      || SceneCadAdapter.existing(app.scene)?.hasActiveSketchEdit() == true));
   }
 
   static function registerGridSpacing(app:EditorApp, id:String, label:String, spacing:Float):Void {

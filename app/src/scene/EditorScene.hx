@@ -1,14 +1,12 @@
 package app.scene;
 
-import materia.cad.Shape;
-import materia.cad.parametric.TopologyFingerprint;
-import materia.cad.ui.SceneCadAdapter;
-import materia.cad.ui.SceneCadAdapter.CadGeometryBounds;
-import materia.cad.ui.SceneCadAdapter.CadSceneHost;
 import app.workbench.SceneAdapters.SceneSurfaceSlots;
 import app.workbench.SceneAdapters.SceneExtrusionAdapter;
 import app.workbench.SceneAdapters.SceneSimulationAdapter;
 import app.core.editor.ObjectKindRegistry;
+import app.core.ui.SceneAuthoringSurface;
+import app.core.ui.SceneAuthoringSurface.SceneObjectBounds;
+import app.core.ui.SceneAuthoringSurface.ScenePartHookSlots;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.SceneDetailSurface;
 import app.core.ui.SceneDetailSurface.SceneDetailItem;
@@ -50,7 +48,7 @@ import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements SceneEditSurface implements SceneDetailSurface implements CadSceneHost implements Observable implements std.Disposable {
+class EditorScene implements SceneAuthoringSurface implements Observable implements std.Disposable {
   // ---- SceneRenderHost & domain capability surface adapters ----
   @:borrowed public function nativeScene():Scene return scene;
   public function objectNode(id:String):Null<NodeId> return bridge.runtime(id)?.node;
@@ -199,11 +197,7 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
   }
 
   public final objectKinds:ObjectKindRegistry;
-  /** What each domain edits and reads of this scene. The first three are also in `extensions` for their workbenches. */
-  public var cad:SceneCadAdapter {
-    get return cadValue ?? throw "The scene's cad surface is not built yet";
-  }
-  var cadValue:Null<SceneCadAdapter> = null;
+  /** What each domain edits and reads of this scene. Both are also in `extensions` for their workbenches. */
   public var extrusion:SceneExtrusionAdapter {
     get return extrusionValue ?? throw "The scene's extrusion surface is not built yet";
   }
@@ -233,10 +227,10 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     model = SceneModel();
     presentation = ScenePresentation();
     objects = [];
-    cadValue = SceneCadAdapter.register(this);
     extrusionValue = SceneExtrusionAdapter(this);
     simulatedValue = SceneSimulationAdapter(this);
     SceneSurfaceSlots.register(this);
+    resolvedPlugins.notifySceneInit(this);
     EditorSceneRenderBridge.initialize(this, data);
   }
 
@@ -281,10 +275,11 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     return EditorSceneRenderBridge.previewGeometry(this, snapshot);
 
   internal function addObjects(data:Array<SceneObjectData>):Void SceneObjectMutations.addObjects(this, data);
+  function hasActivePart():Bool return extensions.get(ScenePartHookSlots.KEY)?.hasActivePart() == true;
   // ---- Object creation and worker edits ----
-  public function canCreate():Bool return cad.part == null && objects.length < 10000;
+  public function canCreate():Bool return !hasActivePart() && objects.length < 10000;
   public function createRectangle():Bool return model.createDefault(this, "rectangle", "rectangle", "Create rectangle");
-  public function duplicateSelected():Bool return cad.part == null && model.duplicateSelected(this);
+  public function duplicateSelected():Bool return !hasActivePart() && model.duplicateSelected(this);
   public function deleteSelected():Bool return SceneObjectMutations.deleteSelected(this);
   public function partFocusChanged():Void selection.partFocusChanged(this);
   public function refreshSelectionRevision():Void selection.changed(this);
@@ -325,7 +320,7 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     return SceneObjectMutations.beginAssemblyDrag(this, id, worldPoint);
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
   public function canMoveObject(id:String):Bool
-    return !viewOnly && !id.startsWith("hxon:") && cad.part == null && object(id) != null
+    return !viewOnly && !id.startsWith("hxon:") && !hasActivePart() && object(id) != null
       && !kinematicOccurrences.exists(id) && !extrusion.extrusionPlacement.isMounted(id);
   public function refreshAssemblyProperties():Void if (assemblyPropertyProvider != null) selection.changed(this);
   public function setAssemblyOccurrenceTransforms(transforms:Array<SceneOccurrenceTransform>):Void
@@ -351,7 +346,7 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
   public function replaceRecordsWithUndo(label:String, after:Array<SceneObjectData>, selection:String,
       cost:Int):Bool return model.replaceRecordsWithUndo(this, label, after, selection, cost);
   public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>
-    return cad.partCollisionBounds(id);
+    return extensions.get(ScenePartHookSlots.KEY)?.partCollisionBounds(id);
   public function detailItems():Array<SceneDetailItem> return [for (item in objects) detailOf(item)];
   public function detailItem(id:String):Null<SceneDetailItem> {
     final item = object(id);
@@ -433,7 +428,7 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     return ScenePickingAndSketch.selectAtRay(this, originX, originY, originZ, directionX, directionY, directionZ);
   public function showPartEdges(id:String, indices:Array<Int>):Void
     ScenePickingAndSketch.showPartEdges(this, id, indices);
-  public function publishCadObjectGeometry(id:String, data:GeometryData, ?bounds:CadGeometryBounds):Void {
+  public function publishCadObjectGeometry(id:String, data:GeometryData, ?bounds:SceneObjectBounds):Void {
     if (bounds != null) {
       final item = requiredObject(id);
       item.width = Math.max(Math.abs(bounds.width), 0.000001);
@@ -444,14 +439,10 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     publish();
   }
   public function clearFaceHover(id:String):Void presentation.faceHoverIndexes.remove(id);
-  @:borrowed public function selectedCadFaceShape():Null<Shape> return selection.selectedCadFace;
-  public function selectedCadFaceFingerprintValue():Null<TopologyFingerprint>
-    return selection.selectedCadFaceFingerprint;
   public function setSelectedFeatureKeyState(key:Null<String>):Void selection.selectedFeatureKey = key;
   public function setSelectedIdValue(id:String):Void selection.selectedId = id;
   public function clearPartEdgeAndFaceState():Void selection.clearPartEdgeAndFace();
-  public function setSelectedCadFaceState(face:Shape, index:Int, x:Float, y:Float,
-      fingerprint:TopologyFingerprint):Void selection.setSelectedCadFace(face, index, x, y, fingerprint);
+  public function setSelectedFaceState(index:Int, x:Float, y:Float):Void selection.setSelectedFaceState(index, x, y);
   public function clearPickedFaceState():Void selection.pickedFace = null;
   public function setSelectedCadEdgeIndexValue(index:Int):Void selection.selectedCadEdgeIndex = index;
   public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}> return selection.pickedFaceInfo();
@@ -558,7 +549,6 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     disposed = true;
     renderContributors.disposeAll(this);
     extensions.dispose();
-    cad.histories.clear();
     for (geometry in ownedRuntimeGeometry) geometry.dispose();
     ownedRuntimeGeometry.clear();
     for (parts in runtimeParts) {
@@ -568,12 +558,6 @@ class EditorScene implements SceneEditSurface implements SceneDetailSurface impl
     final changes = presentation.pendingRenderChanges;
     changes?.dispose();
     presentation.pendingRenderChanges = null;
-    final face = selection.selectedCadFace;
-    if (face != null) {
-      face.close();
-      selection.selectedCadFace = null;
-    }
-    cad.closeSessions();
     presentation.spatial.dispose();
     presentation.snapshot.dispose();
     bridge.dispose();

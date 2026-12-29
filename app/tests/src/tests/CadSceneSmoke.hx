@@ -1,6 +1,7 @@
 package tests;
 
 import app.persistence.SceneCodec;
+import materia.cad.ui.SceneCadAdapter;
 import app.scene.EditorScene;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneTree;
@@ -21,7 +22,7 @@ class CadSceneSmoke {
       final geometry = scene.createGeometry();
       scene.setGeometryData(geometry, CadSceneGeometry.mountingPlate(0.08, 0.05, 0.006, 0.012));
       final editor = EditorScene();
-      if (!editor.cad.createMountingPlate() || editor.pick(0.0,
+      if (!SceneCadAdapter.of(editor).createMountingPlate() || editor.pick(0.0,
         0.0) != "scene" || editor.pick(0.03, 0.0) == "scene" || editor.pickRay(0.0,
         0.0,
         1.0,
@@ -50,7 +51,7 @@ class CadSceneSmoke {
       }
       final changedPlate = editor.object(editor.selectedId);
       if (changedPlate == null || changedPlate.cadGraph == null) throw "CAD plate disappeared after recompute";
-      final changedGraph = editor.cad.currentCadGraph(editor.selectedId);
+      final changedGraph = SceneCadAdapter.of(editor).currentCadGraph(editor.selectedId);
       final changed = CadPlateModel.decode(changedGraph);
       if (Math.abs(changed.parameters().holeDiameter - 0.016)
         > 0.000000001) {
@@ -69,7 +70,7 @@ class CadSceneSmoke {
       if (!editor.document.undo()) throw "CAD parameter edit was not undoable";
       final undonePlate = editor.object(editor.selectedId);
       if (undonePlate == null || undonePlate.cadGraph == null) throw "CAD plate disappeared after undo";
-      final undone = CadPlateModel.decode(editor.cad.currentCadGraph(editor.selectedId));
+      final undone = CadPlateModel.decode(SceneCadAdapter.of(editor).currentCadGraph(editor.selectedId));
       if (Math.abs(undone.parameters().holeDiameter - 0.012) > 0.000000001) throw "CAD undo did not restore the graph";
       undone.close();
       if (!editor.document.redo()) throw "CAD parameter edit was not redoable";
@@ -80,7 +81,7 @@ class CadSceneSmoke {
         if (item.kind == "cad-plate") restoredPlate = item;
       }
       if (restoredPlate == null || restoredPlate.cadGraph == null) throw "CAD plate disappeared after reopen";
-      final restored = CadPlateModel.decode(reopened.cad.currentCadGraph(restoredPlate.id));
+      final restored = CadPlateModel.decode(SceneCadAdapter.of(reopened).currentCadGraph(restoredPlate.id));
       if (Math.abs(restored.parameters().holeDiameter - 0.016)
         > 0.000000001) {
         throw "CAD graph did not survive save/reopen";
@@ -94,15 +95,15 @@ class CadSceneSmoke {
         throw "CAD top face was not selected by mesh picking";
       }
       if (editor.document.isDirty != dirtyBeforeFacePick) throw "Face selection changed document history";
-      final featureCount = editor.cad.cadFeatureNames(plateId).length;
+      final featureCount = SceneCadAdapter.of(editor).cadFeatureNames(plateId).length;
       final hierarchy = EditorSceneTree(editor);
       if (hierarchy.childCount(plateId) != featureCount || !editor.selectTreeKey(hierarchy.childKeyAt(plateId,
         0)) || editor.selectedId != plateId) {
         throw "CAD hierarchy did not expose selectable feature nodes";
       }
       editor.selectAtRay(0.025, 0.0, 1.0, 0.0, 0.0, -1.0);
-      if (!editor.cad.addHoleOnSelectedFace(0.008)
-        || editor.cad.cadFeatureNames(plateId).length != featureCount + 2 || editor.pick(0.025,
+      if (!SceneCadAdapter.of(editor).addHoleOnSelectedFace(0.008)
+        || SceneCadAdapter.of(editor).cadFeatureNames(plateId).length != featureCount + 2 || editor.pick(0.025,
         0.0) != "scene") {
         throw "Face operation did not cut the selected location";
       }
@@ -123,13 +124,14 @@ class CadSceneSmoke {
       if (editor.pick(0.025, 0.0) != "scene") throw "Added hole was lost when plate dimensions changed";
       if (!editor.duplicateSelected()) throw "CAD plate duplication failed";
       final duplicate = editor.object(editor.selectedId);
-      if (duplicate == null || duplicate.cadGraph == null || editor.cad.cadFeatureNames(duplicate.id).length
+      if (duplicate == null || duplicate.cadGraph == null
+        || SceneCadAdapter.of(editor).cadFeatureNames(duplicate.id).length
         != featureCount + 2) {
         throw "CAD plate duplicate lost its feature sequence";
       }
       editor.select(plateId);
       final stepPath = std.fs.Files.workingDirectory().toString() + "/cad-plate-smoke.step";
-      editor.cad.exportSelectedCad(stepPath);
+      SceneCadAdapter.of(editor).exportSelectedCad(stepPath);
       final imported = Shape.importStep(stepPath);
       if (imported.volume() <= 0) throw "STEP export did not contain a solid";
       imported.close();

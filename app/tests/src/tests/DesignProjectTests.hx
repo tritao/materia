@@ -7,6 +7,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.bim.ui.ArchitectureSession;
+import materia.cad.ui.SceneCadAdapter;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import std.expression.Units;
 import std.fs.Files;
@@ -56,7 +57,7 @@ class DesignProjectTests {
     final session = app.project.ProjectDocumentSession(false);
     defer session.dispose();
     function amount(target:app.project.ProjectDocumentSession, id:String, field:String, mm:Float):Void {
-      final part = target.scene.cad.part ?? throw Exception("Missing part");
+      final part = SceneCadAdapter.of(target.scene).part ?? throw Exception("Missing part");
       check(part.edit(id, field, Units.lengthMm(mm), part.revision).unwrap(), "Part edit refused");
     }
     session.open(base);
@@ -86,7 +87,7 @@ class DesignProjectTests {
     final wide = directory + "/wide.part.hxon";
     Files.writeText(wide, 'variant "Wide" { base = "lug.part.hxon" set "42" { length = 9mm } }').unwrap();
     session.open(base);
-    final field = (session.scene.cad.part ?? throw Exception("Missing base")).current.source;
+    final field = (SceneCadAdapter.of(session.scene).part ?? throw Exception("Missing base")).current.source;
     check(field.contains("length = 8mm"), "Unexpected base length");
     final open = app.project.ProjectDocumentSession(false);
     defer open.dispose();
@@ -147,7 +148,8 @@ class DesignProjectTests {
     Files.writeText(partPath, lug).unwrap();
     editor.openProjectLink(project, project.links[2]);
     editor.submit(frame);
-    check(editor.session.scene.cad.part != null && editor.session.path == partPath, "Part was not opened");
+    check(SceneCadAdapter.of(editor.session.scene).part != null && editor.session.path == partPath,
+      "Part was not opened");
     browserRows(project, editor);
     editor.editProject(project, project.links[2], SetStartup(project.links[2].id));
     editor.submit(frame);
@@ -241,7 +243,7 @@ class DesignProjectTests {
       check(switch kind {
         case Building: editor.session.extensions.get(ArchitectureSession.DOC_KEY) != null;
         case Assembly: editor.session.extensions.get(BlueprintAssemblySession.DOC_KEY) != null;
-        case Part: editor.session.scene.cad.part != null;
+        case Part: SceneCadAdapter.of(editor.session.scene).part != null;
       }, "Wrong editor for " + title);
       final reopened = app.persistence.DesignProject.inspect(target) ?? throw Exception("Missing startup design");
       check(reopened.item.link.id == starter.rootId

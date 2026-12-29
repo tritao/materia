@@ -3,6 +3,7 @@ package app.scene;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.SelectionReference.PickedFace;
 import materia.cad.ui.CadSketchPicking;
+import materia.cad.ui.SceneCadAdapter;
 import materia.scene.PerspectiveCamera.PerspectiveRay;
 import materia.scene.PickResult;
 import materia.scene.SceneView;
@@ -104,10 +105,11 @@ class ScenePickingAndSketch {
 
   public static function showPartEdges(s:EditorScene, id:String, indices:Array<Int>):Void {
     s.select(id);
-    CadSketchPicking.clearSelectedCadFace(s.cad);
+    final cad = SceneCadAdapter.of(s);
+    CadSketchPicking.clearSelectedCadFace(cad);
     final snapshot = s.object(id)?.meshSnapshot;
     final mesh = snapshot == null ? null : s.generatedGeometry.get(snapshot);
-    CadSketchPicking.setPartEdgesFromGeometry(s.cad, mesh, indices);
+    CadSketchPicking.setPartEdgesFromGeometry(cad, mesh, indices);
     s.selection.changed(s);
   }
 
@@ -116,14 +118,15 @@ class ScenePickingAndSketch {
     final previousFace = s.selectedCadFaceIndex;
     final previousEdge = s.selectedCadEdgeIndex;
     final id = idForHit(s, hit);
+    final cad = SceneCadAdapter.of(s);
     // A missed toggle must leave the current edge set intact.
-    if ((s.cad.part?.pickingEdges == true || (toggle && prior.length > 0))
+    if ((cad.part?.pickingEdges == true || (toggle && prior.length > 0))
       && (id != s.selectedId || hit.subelement() < 0 || (hit.subelement() & 0x40000000) == 0)) {
       return s.selectedId;
     }
     // Keep a selected feature-tree row while picking a replacement face on the same part.
-    if (id != s.selectedId || (s.cad.activeSketchEdit != null && s.selectedFeatureKey != null)) s.select(id);
-    CadSketchPicking.clearSelectedCadFace(s.cad);
+    if (id != s.selectedId || (cad.activeSketchEdit != null && s.selectedFeatureKey != null)) s.select(id);
+    CadSketchPicking.clearSelectedCadFace(cad);
     final item = s.object(id);
     var subelement = hit.subelement();
     final sourceFace = s.renderContributors.overlayFaceFor(hit.node());
@@ -133,20 +136,20 @@ class ScenePickingAndSketch {
       || s.objectKinds.require(item.kind).hasGeneratedGeometry()) && (subelement & 0x40000000) != 0) {
       s.selection.selectedCadEdgeIndex = (subelement & 0x3fffffff) - 1;
       final snapshot = item.meshSnapshot;
-      final project = s.cad.part;
+      final project = cad.part;
       if (project != null && id == project.objectId && (!project.editingFeature || project.pickingReference
         || project.pickingEdges) && !project.rolledBack && snapshot != null) {
         final mesh = s.generatedGeometry.get(snapshot);
         final index = s.selectedCadEdgeIndex;
         final next = (toggle || project.pickingEdges) && !project.pickingReference ? prior.copy() : [];
         if (!next.remove(index)) next.push(index);
-        CadSketchPicking.setPartEdgesFromGeometry(s.cad, mesh, next);
+        CadSketchPicking.setPartEdgesFromGeometry(cad, mesh, next);
       }
     } else if (item != null && s.isCadKind(item.kind) && subelement >= 0) {
-      CadSketchPicking.selectCadFaceHit(s.cad, id, hit.subelement(), hit.worldX() - item.x, hit.worldY() - item.y);
+      CadSketchPicking.selectCadFaceHit(cad, id, hit.subelement(), hit.worldX() - item.x, hit.worldY() - item.y);
     }
     if (item != null && item.kind == "cad-preview" && subelement >= 0
-      && (subelement & 0x40000000) == 0 && CadSketchPicking.hasSourcePreviewOccurrence(s.cad, id)) {
+      && (subelement & 0x40000000) == 0 && CadSketchPicking.hasSourcePreviewOccurrence(cad, id)) {
       s.selection.selectedCadFaceIndex = subelement;
     }
     final previousPicked = s.selection.pickedFace;
@@ -181,14 +184,15 @@ class ScenePickingAndSketch {
     } catch (_:Exception) {
       // Leave the local hit point null when the node transform is unavailable.
     }
-    var name:Null<String> = CadSketchPicking.cadFaceName(s.cad, id, index);
-    final project = s.cad.part;
+    final cad = SceneCadAdapter.existing(s);
+    var name:Null<String> = cad == null ? null : CadSketchPicking.cadFaceName(cad, id, index);
+    final project = cad?.part;
     if (project != null && id == project.objectId) name = project.faceName(index);
     return PickedFace(index, point, name);
   }
 
   static function syncPartPick(s:EditorScene, id:String):Bool {
-    final project = s.cad.part;
+    final project = SceneCadAdapter.existing(s)?.part;
     if (project == null) return false;
     return project.focusPickedFace(id == project.objectId ? (s.pickedFace?.index ?? -1) : -1);
   }
