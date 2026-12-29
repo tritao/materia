@@ -15826,11 +15826,6 @@
        "signature": "(get, never):Array<SceneArtifactCellController>"
       },
       {
-       "name": "hobbingScenario",
-       "kind": "var",
-       "signature": "(get, set):Null<String>"
-      },
-      {
        "name": "projectAssemblyDefinition",
        "kind": "var",
        "signature": "(get, never):Null<AssemblyDefinition>"
@@ -16212,6 +16207,69 @@
      ]
     },
     {
+     "name": "MachineArtifactState",
+     "kind": "class",
+     "file": "sim/sim/ui/src/MachineArtifactState.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Per-document robotics and machine artifact state stored in `session.extensions` so\n`app.core.project.AssemblyDocumentSurface` stays free of domain-specific fields.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<MachineArtifactState>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "missions",
+       "kind": "var",
+       "signature": ":Null<Array<SceneArtifactMission>>"
+      },
+      {
+       "name": "machineMotion",
+       "kind": "var",
+       "signature": ":Null<SceneArtifactMachineMotion>"
+      },
+      {
+       "name": "robotSensors",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactRobotSensor>"
+      },
+      {
+       "name": "controllers",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactCellController>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clears all robotics and machine artifact records for this document."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):MachineArtifactState",
+       "static": true,
+       "doc": "Returns this session's artifact state, creating it on first use."
+      },
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<MachineArtifactState>",
+       "static": true,
+       "doc": "Returns this session's existing artifact state, or `null` if none has been attached yet."
+      }
+     ]
+    },
+    {
      "name": "MachineControlAxis",
      "kind": "typedef",
      "file": "sim/sim/ui/src/MachineControlModel.hx",
@@ -16527,11 +16585,6 @@
        "name": "controllers",
        "kind": "var",
        "signature": "(get, never):Array<SceneArtifactCellController>"
-      },
-      {
-       "name": "hobbingScenario",
-       "kind": "var",
-       "signature": "(get, set):Null<String>"
       },
       {
        "name": "projectAssemblyDefinition",
@@ -17077,12 +17130,6 @@
        "final": true
       },
       {
-       "name": "delegatedToRenderSurface",
-       "kind": "var",
-       "signature": ":Bool",
-       "doc": "True while the host render surface still paints robots directly after the GPU scene pass."
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -17116,6 +17163,12 @@
        "name": "paint",
        "kind": "method",
        "signature": "(canvas:Canvas, _fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float):Void"
+      },
+      {
+       "name": "paintWithOcclusion",
+       "kind": "method",
+       "signature": "(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float, isVisible:Null<(Vec3, Float, Float, Float, Float) -> Bool>):Void",
+       "doc": "Paints link frames, sensor mounts, and LiDAR rays with an optional occlusion predicate."
       },
       {
        "name": "paintRobots",

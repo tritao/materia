@@ -66,8 +66,6 @@ jobs:
               'tools/*.hx' 'app/core/*.hx' 'app/persistence/*.hx' 'app/headless/*.hx' 'app/src/*.hx' 'app/scripted/*.hx' \
               'docs/*.hx' ':!*/tests/*' ':!*/examples/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only unclosed-disposable,undisposed-field,discarded-result,shared-mutable-static,throw-non-exception,unbound-local,no-typedef-mutation --no-server --workspace materia.workspace.toml
-      # Guards the entire workspace (production, tests, and examples) against integer-based String indexing and sizing (ADR 0012).
-      - run: haxeon/scripts/haxeon lint --only integer-text --no-server --workspace materia.workspace.toml
       # Guards non-test, non-example library packages and tools against dead private/internal functions.
       # Standalone executables whose single `entry` does not reach downstream/test/web/live-host callers
       # (app/src, aec/bim/ifc, machines/flexspline-hobber/machine top-level preview entry, and

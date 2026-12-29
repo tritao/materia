@@ -1,0 +1,10 @@
+rootPackage = "materia.extensions.runtime"
+dependencies = [
+  "haxeon-plugins",
+  "materia-cad",
+  "materia-component-commands",
+  "materia-component-extensions",
+]
+
+[package]
+name = "materia-extensions-runtime"

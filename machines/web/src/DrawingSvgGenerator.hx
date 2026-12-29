@@ -688,7 +688,7 @@ class DrawingSvgGenerator {
   }
 
   static function truncate(text:String, maxLen:Int):String {
-    if (text.length <= maxLen) return text;
+    if (text.codePointCount() <= maxLen) return text;
     var out = "";
     var count = 0;
     for (cp in text.codePoints()) {

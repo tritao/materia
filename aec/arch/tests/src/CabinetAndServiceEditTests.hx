@@ -190,8 +190,8 @@ function pathOf(plan:Plan, run:String):Array<String>
   final base = bareWall();
   final wall = wallId(base);
   final source = base.binding.document.source;
-  final close = source.lastIndexOf("}");
-  final plan = Plan.load(source.substring(0, close)
+  final prefix = source.splitOnceLast("}")?.before ?? source;
+  final plan = Plan.load(prefix
     + '  servicePoint "On wall" #w1 { wall = "$wall" along = 1000mm height = 500mm }\n'
     + '  servicePoint "From end" #w2 { wall = "$wall" fromEnd = 1000mm height = 500mm }\n'
     + '  servicePoint "Follower" #w3 { from = "w1" dx = 0.2m }\n}\n').unwrap();
@@ -384,8 +384,8 @@ function threePoints():{plan:Plan, runId:String, pointIds:Array<String>} return 
   Expect.that(reloaded(less).binding.document.byId(joint) != null);
   Expect.equal(pathOf(less, branch.runId)[0], joint);
   final source = drawn.plan.binding.document.source;
-  final close = source.lastIndexOf("}");
-  final followed = Plan.load(source.substring(0, close)
+  final prefix = source.splitOnceLast("}")?.before ?? source;
+  final followed = Plan.load(prefix
     + '  servicePoint "Follower" #w1 { from = "$joint" dx = 0.2m }\n}\n').unwrap();
   final kept = ServiceEdit.removeWaypoint(followed, drawn.runId, joint).unwrap();
   Expect.that(reloaded(kept).binding.document.byId(joint) != null);

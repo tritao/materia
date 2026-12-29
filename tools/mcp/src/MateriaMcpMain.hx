@@ -5,6 +5,8 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import materia.cad.parametric.DocumentHxon;
 import materia.extensions.MateriaExtensions;
+import materia.extensions.runtime.SourceExtensionLoader;
+import materia.extensions.runtime.SourceMateriaExtension;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactError.SceneArtifactErrors;
 import materia.project.commands.ProjectCommandHandler;
@@ -118,7 +120,8 @@ function run():Result<Void, String> {
     .option("building", "Open a building .hxon file, or a variant of one")
     .option("part", "Open a .part.hxon parametric part")
     .option("domains",
-    'Comma-separated command domains to expose (default: all; options: ${McpSession.ALL_DOMAINS.join(",")})');
+    'Comma-separated command domains to expose (default: all; options: ${McpSession.ALL_DOMAINS.join(",")})')
+    .option("extensions", "Load user-authored .hx Materia extensions from a file or directory");
   final given = switch arguments.parse(mcpArgs) {
     case Ok(parsed): parsed;
     case Err(HelpRequested):
@@ -130,7 +133,16 @@ function run():Result<Void, String> {
   final project = try openProject(given.value("project"));
   final plan = try openPlan(given.value("building"));
   final openedPart = try openPart(given.value("part"));
-  final session = McpSession(project?.document, null, plan?.plan, plan?.variant, openedPart);
+  final rawExtPath = given.value("extensions");
+  final loadedExtensions:Array<SourceMateriaExtension> = rawExtPath == null
+    ? [] : try SourceExtensionLoader.loadPath(rawExtPath);
+  defer {
+    for (ext in loadedExtensions) ext.dispose();
+  }
+  final catalog = loadedExtensions.length > 0
+    ? SourceExtensionLoader.registerInto(MateriaExtensions.createBuiltin(), loadedExtensions)
+    : MateriaExtensions.createBuiltin();
+  final session = McpSession(project?.document, null, plan?.plan, plan?.variant, openedPart, catalog);
   defer session.dispose();
   Stdio.setBinary();
   return serve(session.protocol(domains), Stdio.stdin(), Stdio.stdout()).mapErr(error -> '$error');

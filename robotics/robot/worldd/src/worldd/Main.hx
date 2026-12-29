@@ -39,9 +39,9 @@ class Main {
     }
     for (index in 0...robotCount) host.addSimulatedRobot('sim-$index', demoModel('sim-$index'));
     if (remoteAddress != null && deploymentPath != null) {
-      final separator = remoteAddress.lastIndexOf(":");
-      if (separator <= 0) throw "worldd: --remote must be HOST:PORT";
-      final port = (switch Int.parse(remoteAddress.substr(separator + 1).trim()) {
+      final split = remoteAddress.splitOnceLast(":");
+      if (split == null || split.before.isEmpty()) throw "worldd: --remote must be HOST:PORT";
+      final port = (switch Int.parse(split.after.trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -55,7 +55,7 @@ class Main {
         false,
         SerialDeployment(deploymentPath),
         materia.robot.auth.ClientCredentials(identity, token));
-      remote.connect(remoteAddress.substr(0, separator), port, runtime.events);
+      remote.connect(split.before, port, runtime.events);
     }
     var snapshot:Null<WorldSnapshot> = null;
     for (tick in 0...tickCount) {
@@ -81,8 +81,8 @@ class Main {
 
   static function option(args:Array<String>, prefix:String, fallback:Int):Int {
     for (arg in args) {
-      if (arg.indexOf(prefix) != 0) continue;
-      final value = (switch Int.parse(arg.substr(prefix.length).trim()) {
+      if (!arg.startsWith(prefix)) continue;
+      final value = (switch Int.parse(arg.removePrefix(prefix).trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -94,9 +94,9 @@ class Main {
 
   static function stringOption(args:Array<String>, prefix:String):Null<String> {
     for (arg in args) {
-      if (arg.indexOf(prefix) == 0) {
-        final value = arg.substr(prefix.length);
-        if (value.length == 0) throw 'worldd: $prefix requires a value';
+      if (arg.startsWith(prefix)) {
+        final value = arg.removePrefix(prefix);
+        if (value.isEmpty()) throw 'worldd: $prefix requires a value';
         return value;
       }
     }

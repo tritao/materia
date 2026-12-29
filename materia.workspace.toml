@@ -37,7 +37,6 @@ enable = [
 # Rules of `strict` that .github/workflows/format.yml runs in steps of their own, but for `missing-import`, which it does not run.
 # They stay out of the default `haxeon lint` to keep it quick: CI scopes them to the sources each can pass on.
 disable = [
-  "integer-text",
   "missing-import",
   "throw-non-exception",
   "unbound-local",
@@ -99,7 +98,7 @@ layers = [
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
   ["materia-bim-ifc", "materia-cad-ui", "materia-building-commands", "materia-robot-sim", "materia-sim-blueprint", "materia-motion-robot", "materia-automation", "materia-machine", "materia-machine-structural"],
   # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
-  ["manufacturing/machine/*", "materia-extensions", "materia-bim-ui", "materia-sim-blueprint-ui", "materia-robot", "materia-robot-inference", "materia-process", "materia-process-foam", "materia-process-modbus", "materia-process-pressbrake", "materia-process-screwdriving", "materia-human-facility"],
+  ["manufacturing/machine/*", "materia-extensions", "materia-extensions-runtime", "materia-bim-ui", "materia-sim-blueprint-ui", "materia-robot", "materia-robot-inference", "materia-process", "materia-process-foam", "materia-process-modbus", "materia-process-pressbrake", "materia-process-screwdriving", "materia-human-facility"],
   # L8: Session, CAD & framing UI bridges
   ["materia-process-session", "materia-cadbridge", "materia-machine-motion", "materia-framing-ui"],
   # L9: Cell/motion/human simulation integration
@@ -138,6 +137,7 @@ app = [
   "materia-machine-process*",
   "materia-cad-scene",
   "materia-extensions",
+  "materia-extensions-runtime",
   "materia-jobs",
   "materia-motion",
   "materia-motion-robot",
@@ -764,3 +764,8 @@ name = "machines-web-tests"
 [[projects]]
 path = "aec/web/tests/haxeon.toml"
 name = "aec-web-tests"
+
+[[projects]]
+path = "tools/extension-runtime/tests/haxeon.toml"
+name = "materia-extensions-runtime-tests"
+tags = ["native"]

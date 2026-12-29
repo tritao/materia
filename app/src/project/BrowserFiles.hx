@@ -112,8 +112,10 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
       }
       var content = MateriaWebFiles.materia_files_restore_content(index);
       if (content.status != 0) continue;
-      var separator = name.lastIndexOf("/");
-      if (separator > 0) createDirectories(name.substr(0, separator));
+      switch name.splitOnceLast("/") {
+        case {before: parent} if (!parent.isEmpty()): createDirectories(parent);
+        default:
+      }
       MemoryFileSystem.saveBytes(name, content.data);
     }
     MateriaWebFiles.materia_files_restore_done();
@@ -147,19 +149,20 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
     var resource = Resource(uri, null, null, ResourceFlags.Writable).nativeValue();
     var opened = NativeKit.nk_resource_open(resource,
       ResourceOpenFlags.Write | ResourceOpenFlags.Create | ResourceOpenFlags.Truncate);
+    final fileName = path.splitOnceLast("/")?.after ?? path;
     if (opened.status != Result.Ok) {
-      trace('Could not write ${path.substr(path.lastIndexOf("/") + 1)} to the chosen file: ${opened.status}');
+      trace('Could not write $fileName to the chosen file: ${opened.status}');
       return;
     }
     var stream = opened.out_stream;
     var written = NativeKit.nk_resource_write(stream.borrow(), content);
     if (written.status != Result.Ok || std.Int64.toInt(written.out_written) != content.length)
-      trace('Could not write ${path.substr(path.lastIndexOf("/") + 1)} to the chosen file: ${written.status}');
+      trace('Could not write $fileName to the chosen file: ${written.status}');
     // Committing hands the bytes to the file handle or starts the download; closing alone would only flush to a
     // file handle. NativeKit reports the outcome asynchronously.
     var committed = NativeKit.nk_resource_commit(stream.borrow());
     if (committed.status != Result.Ok)
-      trace('Could not save ${path.substr(path.lastIndexOf("/") + 1)} to the chosen file: ${committed.status}');
+      trace('Could not save $fileName to the chosen file: ${committed.status}');
     stream.close();
   }
 }

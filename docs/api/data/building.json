@@ -1866,7 +1866,7 @@
        "kind": "method",
        "signature": "(programs:Array<SheetCncProgram>):String",
        "static": true,
-       "doc": "Deterministic CNC sheet program summary CSV (metrics, cutout count, pass count, estimated time, warnings)."
+       "doc": "Deterministic CNC sheet program summary CSV (metrics, cutouts, dados, drills, hinge bores, pass count, time, warnings)."
       },
       {
        "name": "exportFiles",

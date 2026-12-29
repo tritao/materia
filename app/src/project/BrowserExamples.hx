@@ -52,7 +52,7 @@ class BrowserExamples {
         if (!validDigest(file.sha256) || file.bytes <= 0 || file.bytes > 150000000
           || !file.url.startsWith("objects/" + file.sha256) || !(file.path.startsWith("/files/examples/")
           || file.path.startsWith("/app/examples/") || file.path.startsWith("/sim/anim/assets/"))
-          || file.path.indexOf("..") >= 0) {
+          || file.path.contains("..")) {
           throw "Invalid browser example resource";
         }
         entry.files.push(file);
@@ -65,9 +65,11 @@ class BrowserExamples {
     }
   }
   static function validDigest(value:String):Bool {
-    if (value == null || value.length != 64) return false;
-    for (i in 0...value.length) {
-      if ("0123456789abcdef".indexOf(value.charAt(i)) < 0) return false;
+    if (value == null || value.byteLength() != 64) return false;
+    for (cp in value.codePoints()) {
+      final isDigit = cp >= 48 && cp <= 57;
+      final isHexLower = cp >= 97 && cp <= 102;
+      if (!isDigit && !isHexLower) return false;
     }
     return true;
   }

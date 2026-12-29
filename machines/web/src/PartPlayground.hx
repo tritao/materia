@@ -563,11 +563,10 @@ class PartPlayground {
     final lower = label.trim().toLowerCase();
     final chars:Array<String> = [];
     var prevUnderscore = false;
-    for (i in 0...lower.length) {
-      final ch = lower.charAt(i);
-      final isAlnum = (ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9");
+    for (cp in lower.codePoints()) {
+      final isAlnum = (cp >= 97 && cp <= 122) || (cp >= 48 && cp <= 57);
       if (isAlnum) {
-        chars.push(ch);
+        chars.push(String.fromCharCode(cp));
         prevUnderscore = false;
       } else if (!prevUnderscore && chars.length > 0) {
         chars.push("_");
@@ -581,11 +580,13 @@ class PartPlayground {
   }
 
   static function offsetToLineCol(source:String, offset:Int):{line:Int, column:Int} {
-    final clamped = if (offset < 0) 0 else if (offset > source.length) source.length else offset;
+    final view = source.view();
+    final total = view.byteLength();
+    final clamped = if (offset < 0) 0 else if (offset > total) total else offset;
     var line = 1;
     var col = 1;
     for (i in 0...clamped) {
-      if (source.charAt(i) == "\n") {
+      if (view.byteAt(i) == 10) {
         line++;
         col = 1;
       } else {

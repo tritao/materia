@@ -56278,6 +56278,29 @@
      ]
     },
     {
+     "name": "CadGeometryBounds",
+     "kind": "typedef",
+     "file": "cad/ui/src/SceneCadAdapter.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Bounding dimensions published with updated CAD object geometry."
+    },
+    {
      "name": "CadHierarchyView",
      "kind": "class",
      "file": "cad/ui/src/CadHierarchyView.hx",
@@ -57240,6 +57263,149 @@
        "kind": "method",
        "signature": "(host:SceneRenderHost):Void",
        "doc": "Releases contributor-managed resources tied to `host` when the scene disposes."
+      }
+     ]
+    },
+    {
+     "name": "CadSceneHost",
+     "kind": "interface",
+     "file": "cad/ui/src/SceneCadAdapter.hx",
+     "extends": [
+      "SceneEditSurface",
+      "SceneDetailSurface"
+     ],
+     "doc": "What `SceneCadAdapter` needs from its host editor scene beyond `SceneEditSurface` and `SceneDetailSurface`.",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":EditorDocument",
+       "final": true
+      },
+      {
+       "name": "sourceMap",
+       "kind": "var",
+       "signature": ":Null<SceneSourceMap>"
+      },
+      {
+       "name": "selectionRevision",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "visualRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "selectedCadFaceIndex",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "selectedCadFaceX",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "selectedCadFaceY",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "selectedCadEdgeIndex",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "partEdgeSegments",
+       "kind": "var",
+       "signature": "(default, null):Null<Array<Array<Float>>>"
+      },
+      {
+       "name": "partEdgeIndices",
+       "kind": "var",
+       "signature": "(default, null):Array<Int>"
+      },
+      {
+       "name": "replacePartGeometry",
+       "kind": "method",
+       "signature": "(item:SceneObjectData, meshes:Map<String, GeometryData>):Void"
+      },
+      {
+       "name": "partFocusChanged",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "setPartEdgeSelection",
+       "kind": "method",
+       "signature": "(indices:Array<Int>, segments:Null<Array<Array<Float>>>):Void"
+      },
+      {
+       "name": "showPartEdges",
+       "kind": "method",
+       "signature": "(id:String, indices:Array<Int>):Void"
+      },
+      {
+       "name": "publishCadObjectGeometry",
+       "kind": "method",
+       "signature": "(id:String, data:GeometryData, ?bounds:CadGeometryBounds):Void"
+      },
+      {
+       "name": "clearFaceHover",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "selectedCadFaceShape",
+       "kind": "method",
+       "signature": "():Null<Shape>"
+      },
+      {
+       "name": "selectedCadFaceFingerprintValue",
+       "kind": "method",
+       "signature": "():Null<TopologyFingerprint>"
+      },
+      {
+       "name": "setSelectedFeatureKeyState",
+       "kind": "method",
+       "signature": "(key:Null<String>):Void"
+      },
+      {
+       "name": "setSelectedIdValue",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "clearPartEdgeAndFaceState",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "setSelectedCadFaceState",
+       "kind": "method",
+       "signature": "(face:Shape, index:Int, x:Float, y:Float, fingerprint:TopologyFingerprint):Void"
+      },
+      {
+       "name": "clearPickedFaceState",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "setSelectedCadEdgeIndexValue",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "pickedFaceInfo",
+       "kind": "method",
+       "signature": "():Null<{index:Int, pointMm:Null<Array<Float>>}>"
+      },
+      {
+       "name": "importStep",
+       "kind": "method",
+       "signature": "(path:String, ?supplierId:String):Bool"
       }
      ]
     },
@@ -65270,6 +65436,538 @@
       }
      ],
      "doc": "The extrusion whose end cap is being pulled: its depth can simply be changed."
+    },
+    {
+     "name": "SceneCadAdapter",
+     "kind": "class",
+     "file": "cad/ui/src/SceneCadAdapter.hx",
+     "extends": [
+      "ForwardingSceneSurface"
+     ],
+     "implements": [
+      "CadSketchPickingSurface",
+      "CadEditSurface",
+      "CadOverlayScene",
+      "Observable"
+     ],
+     "doc": "The CAD features, sketches, and part projects of one editable scene: their state and the surface CAD tools edit.",
+     "fields": [
+      {
+       "name": "SCENE_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<SceneCadAdapter>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":EditorDocument",
+       "final": true
+      },
+      {
+       "name": "sketchController",
+       "kind": "var",
+       "signature": ":SketchEditController",
+       "final": true
+      },
+      {
+       "name": "activeSketchEdit",
+       "kind": "var",
+       "signature": ":Null<CadSketchEditSession>"
+      },
+      {
+       "name": "activeSketchObjectId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "cadSessions",
+       "kind": "var",
+       "signature": ":Map<String, CadDocumentSession>"
+      },
+      {
+       "name": "histories",
+       "kind": "var",
+       "signature": ":PartHistories",
+       "final": true,
+       "doc": "Recorded histories of generated parts; rolling one back swaps that part's geometry and step rows."
+      },
+      {
+       "name": "sheetAuthoring",
+       "kind": "var",
+       "signature": ":SheetMetalAuthoring",
+       "final": true,
+       "doc": "A sheet base uses an explicitly chosen stock and development rule."
+      },
+      {
+       "name": "onSketchRefused",
+       "kind": "var",
+       "signature": ":Null<(String) -> Void>",
+       "doc": "Told why a part refused to apply its sketch draft."
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":CadSceneHost",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": "(get, never):Null<HxonPartProject>"
+      },
+      {
+       "name": "selectedCadFaceIndex",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "selectedCadFaceX",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "selectedCadFaceY",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "selectedCadEdgeIndex",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "partEdgeSegments",
+       "kind": "var",
+       "signature": "(get, never):Null<Array<Array<Float>>>"
+      },
+      {
+       "name": "forScene",
+       "kind": "method",
+       "signature": "(host:CadSceneHost):SceneCadAdapter",
+       "static": true
+      },
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Null<SceneCadAdapter>",
+       "static": true
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(host:CadSceneHost):SceneCadAdapter",
+       "static": true,
+       "doc": "Creates or reuses the scene's `SceneCadAdapter` and registers all CAD extension slots on `host.extensions`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:CadSceneHost)"
+      },
+      {
+       "name": "cosmeticThreadHost",
+       "kind": "method",
+       "signature": "():CosmeticThreadHost"
+      },
+      {
+       "name": "sourceFaceHost",
+       "kind": "method",
+       "signature": "(detailNode:(String, Int) -> Null<NodeId>):SourceFaceHost",
+       "doc": "`detailNode` is the thread or detail overlay drawn over a face, which a source highlight must not cover."
+      },
+      {
+       "name": "cadModelFor",
+       "kind": "method",
+       "signature": "(id:String):Null<CadSessionModel>"
+      },
+      {
+       "name": "attachPart",
+       "kind": "method",
+       "signature": "(value:HxonPartProject):Void"
+      },
+      {
+       "name": "activePart",
+       "kind": "method",
+       "signature": "():Null<HxonPartProject>"
+      },
+      {
+       "name": "replacePartGeometry",
+       "kind": "method",
+       "signature": "(item:SceneObjectData, meshes:Map<String, GeometryData>):Void"
+      },
+      {
+       "name": "partFocusChanged",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "selectedCadFaceShape",
+       "kind": "method",
+       "signature": "():Null<Shape>"
+      },
+      {
+       "name": "selectedCadFaceFingerprintValue",
+       "kind": "method",
+       "signature": "():Null<TopologyFingerprint>"
+      },
+      {
+       "name": "selectCadFeatureKey",
+       "kind": "method",
+       "signature": "(key:String):Void"
+      },
+      {
+       "name": "selectedFeatureKeyValue",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "setSelectedFeatureKeyState",
+       "kind": "method",
+       "signature": "(key:Null<String>):Void"
+      },
+      {
+       "name": "setSelectedIdValue",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "clearPartEdgeAndFaceState",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "setSelectedCadFaceState",
+       "kind": "method",
+       "signature": "(face:Shape, index:Int, x:Float, y:Float, fingerprint:TopologyFingerprint):Void"
+      },
+      {
+       "name": "clearPickedFaceState",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "setSelectedCadEdgeIndexValue",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "setPartEdgeState",
+       "kind": "method",
+       "signature": "(indices:Array<Int>, segments:Null<Array<Array<Float>>>):Void"
+      },
+      {
+       "name": "pickedFaceInfo",
+       "kind": "method",
+       "signature": "():Null<{index:Int, pointMm:Null<Array<Float>>}>"
+      },
+      {
+       "name": "partEdgeSelection",
+       "kind": "method",
+       "signature": "():Array<Int>"
+      },
+      {
+       "name": "showPartEdges",
+       "kind": "method",
+       "signature": "(id:String, indices:Array<Int>):Void"
+      },
+      {
+       "name": "notifySelectionChanged",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "refreshSelectionRevision",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "selectionRevisionValue",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "visualRevisionValue",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "clearFaceHover",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "clearSelectedCadFace",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "publishCadSessionGeometry",
+       "kind": "method",
+       "signature": "(id:String, data:GeometryData, width:Float, height:Float, depth:Float):Void"
+      },
+      {
+       "name": "publishCadHistoryGeometry",
+       "kind": "method",
+       "signature": "(id:String, data:GeometryData):Void"
+      },
+      {
+       "name": "forEachCadSession",
+       "kind": "method",
+       "signature": "(visitor:(String, CadDocumentSession) -> Void):Void"
+      },
+      {
+       "name": "cadSession",
+       "kind": "method",
+       "signature": "(id:String):CadDocumentSession"
+      },
+      {
+       "name": "requireCadSession",
+       "kind": "method",
+       "signature": "(id:String):CadDocumentSession"
+      },
+      {
+       "name": "closeSessions",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "partHistoriesRef",
+       "kind": "method",
+       "signature": "():PartHistories"
+      },
+      {
+       "name": "sourceMapRef",
+       "kind": "method",
+       "signature": "():Null<SceneSourceMap>"
+      },
+      {
+       "name": "pendingChoiceState",
+       "kind": "method",
+       "signature": "():Null<PendingReferenceChoice>"
+      },
+      {
+       "name": "setPendingChoiceState",
+       "kind": "method",
+       "signature": "(choice:Null<PendingReferenceChoice>):Void"
+      },
+      {
+       "name": "canCreate",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createMountingPlate",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createBracket",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createCadPart",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "importStep",
+       "kind": "method",
+       "signature": "(path:String, ?supplierId:String):Bool"
+      },
+      {
+       "name": "setCadParameter",
+       "kind": "method",
+       "signature": "(id:String, name:String, value:Float):Void"
+      },
+      {
+       "name": "selectedCadFeature",
+       "kind": "method",
+       "signature": "(id:String):Null<Feature>"
+      },
+      {
+       "name": "applyCadEdit",
+       "kind": "method",
+       "signature": "(id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool"
+      },
+      {
+       "name": "syncCadSession",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "advanceCadMeshRefinement",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "remapSelectedCadFace",
+       "kind": "method",
+       "signature": "(session:CadDocumentSession, priorFace:Null<Shape>, fingerprint:TopologyFingerprint):Int"
+      },
+      {
+       "name": "cadFeatureNames",
+       "kind": "method",
+       "signature": "(id:String):Array<String>"
+      },
+      {
+       "name": "cadFeatureCount",
+       "kind": "method",
+       "signature": "(id:String):Int"
+      },
+      {
+       "name": "cadFeatureNameAt",
+       "kind": "method",
+       "signature": "(id:String, index:Int):String"
+      },
+      {
+       "name": "canRollBackToStep",
+       "kind": "method",
+       "signature": "(sourceId:String):Bool"
+      },
+      {
+       "name": "rollBackToStep",
+       "kind": "method",
+       "signature": "(sourceId:String):Bool"
+      },
+      {
+       "name": "isHistoryRolledBack",
+       "kind": "method",
+       "signature": "(objectId:String):Bool"
+      },
+      {
+       "name": "rollHistoryForward",
+       "kind": "method",
+       "signature": "(objectId:String):Bool"
+      },
+      {
+       "name": "canRollBackToSelectedFeature",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "rollBackToSelectedFeature",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canRollForward",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "rollForward",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "activeSketchEditFor",
+       "kind": "method",
+       "signature": "(id:String):Null<CadSketchEditSession>"
+      },
+      {
+       "name": "hasActiveCadSketchDraft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "activeSketchEditState",
+       "kind": "method",
+       "signature": "():Null<CadSketchEditSession>"
+      },
+      {
+       "name": "activeSketchObjectIdState",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "setActiveSketchEditState",
+       "kind": "method",
+       "signature": "(session:Null<CadSketchEditSession>, objectId:Null<String>):Void"
+      },
+      {
+       "name": "sketchPointDragState",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "setSketchPointDragState",
+       "kind": "method",
+       "signature": "(pointId:Null<String>):Void"
+      },
+      {
+       "name": "markSketchDraftSaved",
+       "kind": "method",
+       "signature": "(present:Bool, revision:Int):Void"
+      },
+      {
+       "name": "hasUnsavedSketchDraftChanges",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "markSaved",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "sketchControllerRef",
+       "kind": "method",
+       "signature": "():SketchEditController"
+      },
+      {
+       "name": "createSketch",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "beginSketchDraftPointDrag",
+       "kind": "method",
+       "signature": "(pointId:String):Bool"
+      },
+      {
+       "name": "dragSketchDraftPoint",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Bool"
+      },
+      {
+       "name": "endSketchDraftPointDrag",
+       "kind": "method",
+       "signature": "(keep:Bool):Void"
+      },
+      {
+       "name": "sketchDraftPointNear",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, radius:Float):Null<String>"
+      },
+      {
+       "name": "canBeginSelectedSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "beginSelectedSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "openCadSketch",
+       "kind": "method",
+       "signature": "(id:String, session:CadSketchEditSession, plane:Plane):Void"
+      },
+      {
+       "name": "cancelSelectedSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "applySelectedSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
     },
     {
      "name": "SceneCosmeticThreadHost",

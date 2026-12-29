@@ -4156,6 +4156,80 @@
      ]
     },
     {
+     "name": "WorkerObjectData",
+     "kind": "typedef",
+     "file": "sim/human/sim/src/WorkerObjectData.hx",
+     "fields": [
+      {
+       "name": "asset",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "zones",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ],
+     "doc": "Authored worker content stored in `SceneObjectData.extensions[\"materia.human.worker\"]`."
+    },
+    {
+     "name": "WorkerObjectDataCodec",
+     "kind": "class",
+     "file": "sim/human/sim/src/WorkerObjectData.hx",
+     "doc": "Codec and `SceneObjectData.extensions` helpers for `WorkerObjectData`.",
+     "fields": [
+      {
+       "name": "EXTENSION_KEY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "`SceneObjectData` extension key storing serialized `WorkerObjectData` JSON."
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(data:WorkerObjectData):String",
+       "static": true,
+       "doc": "Encode `data` as deterministic JSON for `SceneObjectData.extensions`."
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(encoded:String):WorkerObjectData",
+       "static": true,
+       "doc": "Parse and validate JSON stored under `EXTENSION_KEY`."
+      },
+      {
+       "name": "fromExtensions",
+       "kind": "method",
+       "signature": "(extensions:Null<Map<String, String>>):Null<WorkerObjectData>",
+       "static": true,
+       "doc": "Read and decode worker data from an extension map, or `null` when absent."
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(record:SceneObjectData):Null<WorkerObjectData>",
+       "static": true,
+       "doc": "Read and decode worker data from `record`, or `null` when absent."
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(record:SceneObjectData, data:Null<WorkerObjectData>):Void",
+       "static": true,
+       "doc": "Write encoded worker data into `record.extensions`, or remove it when `null`."
+      }
+     ]
+    },
+    {
      "name": "WorkerSceneTargets",
      "kind": "class",
      "file": "sim/human/sim/src/WorkerSceneTargets.hx",

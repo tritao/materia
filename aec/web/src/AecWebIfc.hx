@@ -198,7 +198,8 @@ internal class AecWebIfc {
       final positionsMm:Array<JsonValue> = [for (v in m.positions) Number(round2(v * 1000.0))];
       final indicesJson:Array<JsonValue> = [for (idx in m.indices) Integer(idx)];
       final rawHex = Format.hex(m.colorHex & 0xFFFFFF);
-      final paddedHex = rawHex.length >= 6 ? rawHex : ("000000".substr(0, 6 - rawHex.length) + rawHex);
+      var paddedHex = rawHex;
+      while (paddedHex.byteLength() < 6) paddedHex = "0" + paddedHex;
       out.push(Object(JsonObject.of([
         JsonField("id", Text('ifc:#${m.entityId}')),
         JsonField("label", Text(m.name != "" ? m.name : m.entityType)),

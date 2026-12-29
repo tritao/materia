@@ -11516,7 +11516,7 @@
       {
        "name": "plan",
        "kind": "method",
-       "signature": "(session:DocumentSessionSurface, ?files:SceneFileDialogs, ?themeTokens:ThemeTokens):View",
+       "signature": "(session:DocumentSessionSurface, ?files:SceneFileDialogs, ?themeTokens:ThemeTokens, ?commands:CommandRegistry):View",
        "static": true
       },
       {
@@ -17847,7 +17847,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(editor:ArchitectureSession, scene:SceneSurface, files:Null<SceneFileDialogs>):View"
+       "signature": "(editor:ArchitectureSession, scene:SceneSurface, files:Null<SceneFileDialogs>, ?commands:CommandRegistry):View"
       }
      ]
     },

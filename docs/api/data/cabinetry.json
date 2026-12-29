@@ -1084,6 +1084,69 @@
        "final": true
       },
       {
+       "name": "SYSTEM32_PITCH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SYSTEM32_EDGE_SETBACK_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SYSTEM32_END_MARGIN_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SHELF_PIN_DIAMETER_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SHELF_PIN_DEPTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BACK_DADO_SETBACK_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BACK_DADO_DEPTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DRAWER_DADO_SETBACK_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DRAWER_DADO_DEPTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "baseCabinet",
        "kind": "method",
        "signature": "(spec:BaseCabinetSpec):Result<MillworkUnit, String>",
@@ -2301,9 +2364,9 @@
       {
        "name": "targetPanelMesh",
        "kind": "method",
-       "signature": "(sheet:NestedSheet):TargetTriangleMesh",
+       "signature": "(sheet:NestedSheet, ?profile:RouterProfile):TargetTriangleMesh",
        "static": true,
-       "doc": "Build a closed outward-CCW triangle mesh (in metres, centred in the sheet's stock frame) representing every\nplaced panel on `sheet`, subtracting any internal rectangular `cutouts`. Suitable for `materia.stock.Stock.fromTriangles`\ndeviation and gouge verification without any CAD/OCCT dependency."
+       "doc": "Build a closed outward-CCW triangle mesh (in metres, centred in the sheet's stock frame) representing every\nplaced panel on `sheet`, subtracting internal rectangular `cutouts` plus active blind dados and bores matching\n`profile`. Suitable for `materia.stock.Stock.fromTriangles` deviation and gouge verification without OCCT."
       }
      ]
     },
@@ -2365,6 +2428,129 @@
      ]
     },
     {
+     "name": "PanelDado",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Straight blind rectangular groove / dado (e.g. recessed back-panel or drawer-bottom dado) in panel-local mm.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Feature category: `\"back_dado\"`, `\"drawer_bottom_dado\"`, etc."
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance along the panel's `lengthMm` axis from the blank origin to the dado corner (mm)."
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance along the panel's `widthMm` axis from the blank origin to the dado corner (mm)."
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Dado extent along the panel's `lengthMm` axis (mm)."
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Dado extent along the panel's `widthMm` axis (mm)."
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Groove depth below the machined top face in mm (e.g. 8.0 mm back dado in an 18 mm gable)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:String, xMm:Float, yMm:Float, lengthMm:Float, widthMm:Float, depthMm:Float)",
+       "doc": "Straight blind rectangular groove / dado (e.g. recessed back-panel or drawer-bottom dado) in panel-local mm."
+      }
+     ]
+    },
+    {
+     "name": "PanelDrill",
+     "kind": "class",
+     "file": "aec/cabinetry/src/CabinetUnits.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Vertical blind or through drill/bore feature (e.g. 5 mm System-32 shelf pin or 35 mm hinge cup) in panel-local mm.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Feature category: `\"shelf_pin\"`, `\"hinge_cup\"`, `\"confirmat\"`, `\"dowel\"`, etc."
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Bore centre along the panel's `lengthMm` axis from the blank origin (mm)."
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Bore centre along the panel's `widthMm` axis from the blank origin (mm)."
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Nominal bore diameter in mm (e.g. 5.0 mm shelf pin, 35.0 mm hinge cup)."
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Bore depth below the machined top face in mm (e.g. 12.0 mm shelf pin, 12.5 mm hinge cup)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:String, xMm:Float, yMm:Float, diameterMm:Float, depthMm:Float)",
+       "doc": "Vertical blind or through drill/bore feature (e.g. 5 mm System-32 shelf pin or 35 mm hinge cup) in panel-local mm."
+      }
+     ]
+    },
+    {
      "name": "PanelNesting",
      "kind": "class",
      "file": "aec/cabinetry/src/PanelNesting.hx",
@@ -2407,7 +2593,7 @@
      "implements": [
       "Equatable"
      ],
-     "doc": "One CNC-ready millwork panel blank with orientation, grain direction, 4-edge banding, and optional cutouts.",
+     "doc": "One CNC-ready millwork panel blank with orientation, grain direction, 4-edge banding, and machining features.",
      "fields": [
       {
        "name": "id",
@@ -2470,6 +2656,18 @@
        "final": true
       },
       {
+       "name": "drills",
+       "kind": "var",
+       "signature": ":ReadonlyArray<PanelDrill>",
+       "final": true
+      },
+      {
+       "name": "dados",
+       "kind": "var",
+       "signature": ":ReadonlyArray<PanelDado>",
+       "final": true
+      },
+      {
        "name": "areaM2",
        "kind": "method",
        "signature": "():Float",
@@ -2484,8 +2682,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, unitId:String, label:String, material:String, lengthMm:Float, widthMm:Float, thicknessMm:Float, grain:GrainDirection, banding:EdgeBanding, cutouts:ReadonlyArray<PanelCutout> = [])",
-       "doc": "One CNC-ready millwork panel blank with orientation, grain direction, 4-edge banding, and optional cutouts."
+       "signature": "(id:String, unitId:String, label:String, material:String, lengthMm:Float, widthMm:Float, thicknessMm:Float, grain:GrainDirection, banding:EdgeBanding, cutouts:ReadonlyArray<PanelCutout> = [], drills:ReadonlyArray<PanelDrill> = [], dados:ReadonlyArray<PanelDado> = [])",
+       "doc": "One CNC-ready millwork panel blank with orientation, grain direction, 4-edge banding, and machining features."
       }
      ]
     },
@@ -2618,6 +2816,20 @@
        "doc": "Internal rectangular cutouts already transformed into placed-panel `(x, y, width, height)` coordinates (mm)."
       },
       {
+       "name": "drills",
+       "kind": "var",
+       "signature": ":ReadonlyArray<PanelDrill>",
+       "final": true,
+       "doc": "Vertical drills/bores already transformed into placed-panel `(x, y)` coordinates (mm)."
+      },
+      {
+       "name": "dados",
+       "kind": "var",
+       "signature": ":ReadonlyArray<PanelDado>",
+       "final": true,
+       "doc": "Blind rectangular dados already transformed into placed-panel `(x, y, width, height)` coordinates (mm)."
+      },
+      {
        "name": "areaM2",
        "kind": "method",
        "signature": "():Float"
@@ -2625,7 +2837,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(panelId:String, unitId:String, label:String, x:Float, y:Float, width:Float, height:Float, rotated:Bool, thicknessMm:Float, banding:EdgeBanding, cutouts:ReadonlyArray<PanelCutout> = [])",
+       "signature": "(panelId:String, unitId:String, label:String, x:Float, y:Float, width:Float, height:Float, rotated:Bool, thicknessMm:Float, banding:EdgeBanding, cutouts:ReadonlyArray<PanelCutout> = [], drills:ReadonlyArray<PanelDrill> = [], dados:ReadonlyArray<PanelDado> = [])",
        "doc": "One panel placement on a nested CNC cutting sheet (coordinates in mm from sheet bottom-left)."
       }
      ]
@@ -2728,7 +2940,7 @@
        "kind": "var",
        "signature": ":Bool",
        "final": true,
-       "doc": "When true, drill System-32 vertical shelf-pin bores on side/gable panels before perimeter profiling."
+       "doc": "When true, drill System-32 vertical shelf-pin bores (`T2`) before perimeter profiling."
       },
       {
        "name": "drillDiameterMm",
@@ -2742,12 +2954,47 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Shelf-pin bore depth below sheet top in mm."
+       "doc": "Default shelf-pin bore depth below sheet top in mm."
+      },
+      {
+       "name": "includeHingeBores",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "When true, bore 35 mm concealed hinge cups (`T3`) on door panels before profiling."
+      },
+      {
+       "name": "hingeBoreDiameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Hinge-cup boring bit diameter in mm (standard European concealed hinge = 35 mm)."
+      },
+      {
+       "name": "hingeBoreDepthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Default hinge-cup bore depth below sheet top in mm."
+      },
+      {
+       "name": "includeDados",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "When true, mill blind back-panel and drawer-bottom dados (`T1`) before cutouts and outer release."
+      },
+      {
+       "name": "shopFloor",
+       "kind": "method",
+       "signature": "(dialect:String = \"grbl\"):RouterProfile",
+       "static": true,
+       "doc": "Full shop-floor CNC profile enabling System-32 drilling (`T2`), 35 mm hinge cups (`T3`), and blind dados (`T1`)."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(toolDiameterMm:Float = 6.0, cutDepthPerPassMm:Float = 6.0, spindleRpm:Float = 18000.0, feedMmMin:Float = 3000.0, plungeMmMin:Float = 900.0, safeZMm:Float = 20.0, rapidClearanceZMm:Float = 5.0, tabCount:Int = 2, tabWidthMm:Float = 12.0, tabHeightMm:Float = 2.5, spoilboardClearanceMm:Float = 0.2, dialect:String = \"grbl\", includeDrilling:Bool = false, drillDiameterMm:Float = 5.0, shelfPinDepthMm:Float = 12.0)",
+       "signature": "(toolDiameterMm:Float = 6.0, cutDepthPerPassMm:Float = 6.0, spindleRpm:Float = 18000.0, feedMmMin:Float = 3000.0, plungeMmMin:Float = 900.0, safeZMm:Float = 20.0, rapidClearanceZMm:Float = 5.0, tabCount:Int = 2, tabWidthMm:Float = 12.0, tabHeightMm:Float = 2.5, spoilboardClearanceMm:Float = 0.2, dialect:String = \"grbl\", includeDrilling:Bool = false, drillDiameterMm:Float = 5.0, shelfPinDepthMm:Float = 12.0, includeHingeBores:Bool = false, hingeBoreDiameterMm:Float = 35.0, hingeBoreDepthMm:Float = 12.5, includeDados:Bool = true)",
        "doc": "Pure-data woodworking CNC router cutting profile (all lengths in mm, feeds in mm/min)."
       }
      ]
@@ -2933,9 +3180,27 @@
        "final": true
       },
       {
+       "name": "dadoCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "drillCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "hingeBoreCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(sheetIndex:Int, material:String, thicknessMm:Float, panelCount:Int, passCount:Int, cutLengthMm:Float, rapidLengthMm:Float, estimatedMinutes:Float, dialect:String, warnings:ReadonlyArray<String>, cutoutCount:Int = 0)",
+       "signature": "(sheetIndex:Int, material:String, thicknessMm:Float, panelCount:Int, passCount:Int, cutLengthMm:Float, rapidLengthMm:Float, estimatedMinutes:Float, dialect:String, warnings:ReadonlyArray<String>, cutoutCount:Int = 0, dadoCount:Int = 0, drillCount:Int = 0, hingeBoreCount:Int = 0)",
        "doc": "Summary metrics and diagnostics for one generated CNC sheet program."
       }
      ]

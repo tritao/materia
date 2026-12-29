@@ -14,6 +14,7 @@ dependencies = [
   "materia-component-commands",
   "materia-component-extensions",
   "materia-extensions",
+  "materia-extensions-runtime",
   "materia-jobs",
   "materia-project",
   "materia-project-authoring",

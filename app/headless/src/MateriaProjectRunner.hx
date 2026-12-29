@@ -533,7 +533,7 @@ class MateriaProjectRunner {
     #if wasm
     // Projects are compiled by child processes, which the browser cannot start. The guard keeps callers'
     // following statements reachable for the compiler's no-return analysis.
-    if (command.length >= 0) throw description + ": external commands are not available in the browser build";
+    if (command.byteLength() >= 0) throw description + ": external commands are not available in the browser build";
     return "";
     #else
     final prepared = std.process.Command(command).args(arguments).stdin(Discard).stdout(Pipe).stderr(Pipe).group();

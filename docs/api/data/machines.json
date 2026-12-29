@@ -787,8 +787,50 @@
       {
        "name": "select",
        "kind": "method",
-       "signature": "(simulation:SimulationControlSurface, project:MachineDocumentSurface, id:String):Void",
+       "signature": "(simulation:SimulationControlSurface, project:MachineDocumentSurface, session:DocumentSessionSurface, id:String):Void",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "HobbingScenarioState",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobbingScenarioState.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Per-document active flexspline-hobber scenario stored in `session.extensions` so\n`app.core.project.AssemblyDocumentSurface` and `materia.sim.ui` stay free of hobber state.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<HobbingScenarioState>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "scenario",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?scenario:String)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):HobbingScenarioState",
+       "static": true,
+       "doc": "Returns this session's hobber scenario state, creating it on first use."
+      },
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<HobbingScenarioState>",
+       "static": true,
+       "doc": "Returns this session's existing hobber scenario state, or `null` if none has been attached yet."
       }
      ]
     },

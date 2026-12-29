@@ -1,0 +1,7 @@
+dependencies = [
+  "materia-component-commands",
+  "materia-extensions-runtime",
+]
+
+[package]
+name = "materia-extensions-runtime-tests"

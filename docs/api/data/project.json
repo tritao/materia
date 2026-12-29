@@ -19766,15 +19766,10 @@
        "signature": ":Null<String>"
       },
       {
-       "name": "worker",
-       "kind": "var",
-       "signature": ":Null<WorkerObjectData>"
-      },
-      {
        "name": "extensions",
        "kind": "var",
        "signature": ":Null<Map<String, String>>",
-       "doc": "Domain-owned string metadata keyed by namespaced ID (e.g. `\"materia.stock.source\"`)."
+       "doc": "Domain-owned string metadata keyed by namespaced ID (e.g. `\"materia.stock.source\"`, `\"materia.human.worker\"`)."
       },
       {
        "name": "new",
@@ -19965,29 +19960,6 @@
        "static": true
       }
      ]
-    },
-    {
-     "name": "WorkerObjectData",
-     "kind": "typedef",
-     "file": "core/project/scene/src/WorkerObjectData.hx",
-     "fields": [
-      {
-       "name": "asset",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "job",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "zones",
-       "kind": "var",
-       "signature": ":Array<String>"
-      }
-     ],
-     "doc": "Authored worker content stored on a scene object."
     }
    ]
   }
