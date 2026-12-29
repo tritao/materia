@@ -34,48 +34,32 @@ typedef HeadlessSceneBounds = {
 class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Disposable {
   static inline final PERSPECTIVE_FOV_DEG:Float = 35.0;
 
-  var gpu:Null<Renderer> = null;
-  var sceneRenderer:Null<SceneRenderer> = null;
+  @:processWide("shared headless GPU renderer device, reference-counted across live HeadlessSceneRenderer instances")
+  static final shared:SharedHeadlessGpu = SharedHeadlessGpu();
+
   var disposed:Bool = false;
 
-  public function new() {}
+  public function new() {
+    shared.owners++;
+  }
 
-  /** Release the persistent headless GPU context and scene renderer (idempotent). */
+  /** Release this owner's reference to the shared headless GPU context (idempotent). */
   public function dispose():Void {
     if (disposed) return;
     disposed = true;
-    resetRenderer();
+    shared.owners--;
+    if (shared.owners <= 0) {
+      shared.owners = 0;
+      shared.reset();
+    }
   }
 
   function ensureRenderer():Result<SceneRenderer, String> {
     if (disposed) return Err("HeadlessSceneRenderer has been disposed");
-    final existing = sceneRenderer;
-    if (existing != null) return Ok(existing);
-    final r = switch Renderer.createHeadless() {
-      case Ok(created): created;
-      case Err(err): return Err('Headless GPU renderer unavailable: $err');
-    };
-    try {
-      final sr = SceneRenderer.create(r.nativeHandle());
-      gpu = r;
-      sceneRenderer = sr;
-      return Ok(sr);
-    } catch (error:Exception) {
-      r.dispose();
-      return Err('Headless GPU renderer unavailable: ${error.message}');
-    }
+    return shared.ensure();
   }
 
-  function resetRenderer():Void {
-    final sr = sceneRenderer;
-    final r = gpu;
-    sceneRenderer = null;
-    gpu = null;
-    defer {
-      r?.dispose();
-    }
-    sr?.dispose();
-  }
+  function resetRenderer():Void shared.reset();
 
   public function renderPng(items:Array<ShadedMeshItem>,
       ?options:ShadedRenderOptions):Result<ShadedRenderResult, String> {
@@ -418,5 +402,47 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
     if (norm <= 3.5) return base * 2.0;
     if (norm <= 7.5) return base * 5.0;
     return base * 10.0;
+  }
+}
+
+/**
+ * Process-wide lazy headless GPU device and `SceneRenderer`, reference-counted across live
+ * `HeadlessSceneRenderer` instances so disposing one session never calls `eglTerminate` on the
+ * singleton `EGLDisplay` out from under another live session.
+ */
+private class SharedHeadlessGpu {
+  public var gpu:Null<Renderer> = null;
+  public var sceneRenderer:Null<SceneRenderer> = null;
+  public var owners:Int = 0;
+
+  public function new() {}
+
+  public function ensure():Result<SceneRenderer, String> {
+    final existing = sceneRenderer;
+    if (existing != null) return Ok(existing);
+    final r = switch Renderer.createHeadless() {
+      case Ok(created): created;
+      case Err(err): return Err('Headless GPU renderer unavailable: $err');
+    };
+    try {
+      final sr = SceneRenderer.create(r.nativeHandle());
+      gpu = r;
+      sceneRenderer = sr;
+      return Ok(sr);
+    } catch (error:Exception) {
+      r.dispose();
+      return Err('Headless GPU renderer unavailable: ${error.message}');
+    }
+  }
+
+  public function reset():Void {
+    final sr = sceneRenderer;
+    final r = gpu;
+    sceneRenderer = null;
+    gpu = null;
+    defer {
+      r?.dispose();
+    }
+    sr?.dispose();
   }
 }
