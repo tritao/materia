@@ -315,8 +315,8 @@ class ZeroErrArmPreview {
     var shard = 0;
     var shards = 1;
     for (arg in std.process.Environment.arguments()) {
-      if (arg.startsWith("--shard=")) shard = Int.parse(arg.substr(8).trim()).unwrapOr(-1);
-      if (arg.startsWith("--shards=")) shards = Int.parse(arg.substr(9).trim()).unwrapOr(-1);
+      if (arg.startsWith("--shard=")) shard = Int.parse(arg.removePrefix("--shard=").trim()).unwrapOr(-1);
+      if (arg.startsWith("--shards=")) shards = Int.parse(arg.removePrefix("--shards=").trim()).unwrapOr(-1);
     }
     if (shards < 1 || shard < 0 || shard >= shards) throw "Invalid motion screen shard";
     samples = [for (i in 0...samples.length) if (i % shards == shard) samples[i]];
@@ -324,7 +324,7 @@ class ZeroErrArmPreview {
     var poseFile:Null<String> = null;
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--pose-file=")) {
-        poseFile = arg.substr(12);
+        poseFile = arg.removePrefix("--pose-file=");
         final rows =
           materia.cad.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(poseFile).unwrap()).asList();
         if (rows == null) throw "Motion probes must be a list of poses";

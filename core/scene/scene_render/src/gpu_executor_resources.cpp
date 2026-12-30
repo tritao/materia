@@ -689,7 +689,7 @@ bool install_batch(GpuExecutorState &state, const DesiredBatch &desired, GpuExec
     const auto byte_size = data.size() * sizeof(InstanceData);
     if (byte_size > std::numeric_limits<std::uint32_t>::max())
         return set_failure(state, stats, NKGPU_ERROR_INVALID_ARGUMENT);
-    if (previous && state.instances.retain(previous, offset, data.data(), byte_size)) {
+    if (previous && state.instances.retain(previous, offset, data.data(), static_cast<std::uint32_t>(byte_size))) {
         target.buffer = std::move(previous);
     } else {
         previous = {};

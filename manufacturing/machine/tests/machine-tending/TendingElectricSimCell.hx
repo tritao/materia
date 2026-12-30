@@ -264,7 +264,7 @@ class TendingElectricSimCell implements std.Disposable {
       names.set(object.handle.rawValue, o.id);
       bodyNames.set(harness.simulation.objectBody(object).rawValue, o.id);
       if (blank) {
-        final slot = o.id.substr("infeed/blank-".length).split("-");
+        final slot = o.id.removePrefix("infeed/blank-").split("-");
         final index = Int.parse(slot[0].trim()).unwrap() * 3 + Int.parse(slot[1].trim()).unwrap();
         stock.set(index, object);
         if (properties != null) stockMassProperties.set(index, properties);

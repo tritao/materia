@@ -774,9 +774,16 @@ class BuildingMillwork {
     final groups:Array<SheetGroupCount> = [];
     for (sheet in nesting.sheets) {
       var found = false;
-      for (g in groups) {
+      for (i in 0...groups.length) {
+        final g = groups[i];
         if (g.material == sheet.material && Math.abs(g.thicknessMm - sheet.thicknessMm) < 1e-6) {
-          g.count++;
+          groups[i] = {
+            material: g.material,
+            thicknessMm: g.thicknessMm,
+            boardLengthMm: g.boardLengthMm,
+            boardWidthMm: g.boardWidthMm,
+            count: g.count + 1
+          };
           found = true;
           break;
         }

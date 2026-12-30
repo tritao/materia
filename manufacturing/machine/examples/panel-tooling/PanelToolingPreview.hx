@@ -101,7 +101,7 @@ class PanelToolingPreview {
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--thickness=")) {
         t =
-          Float.parse(arg.substr(12).trim()).unwrapOr(Float.NaN);
+          Float.parse(arg.removePrefix("--thickness=").trim()).unwrapOr(Float.NaN);
       }
     }
     final stock = PanelJoints.stock(t);

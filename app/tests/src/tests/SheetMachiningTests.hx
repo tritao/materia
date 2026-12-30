@@ -73,9 +73,9 @@ class SheetMachiningTests {
         joints: []
       }
     };
-    MachiningArtifact.attach(artifact, job);
+    final attached = MachiningArtifact.attach(artifact, job);
     var requested = "";
-    final loaded = ProcessJobDecoder.machiningJob(artifact, [], 0.001, p -> {
+    final loaded = ProcessJobDecoder.machiningJob(attached, [], 0.001, p -> {
       requested = p;
       return source;
     });
@@ -96,8 +96,8 @@ class SheetMachiningTests {
       }
     }
     check(found, "target rotation acts after CAD-to-SI scaling and before SI translation");
-    check(ProjectScenePreparation.components(artifact).length == 1
-      && ProjectScenePreparation.components(artifact)[0].id == "raw",
+    check(ProjectScenePreparation.components(attached).length == 1
+      && ProjectScenePreparation.components(attached)[0].id == "raw",
       "host and browser prepare physical components without target bodies");
     println('Sheet machining checks passed ($assertions assertions)');
   }

@@ -266,7 +266,19 @@ class KinematicModelBuilder {
   public function setClosureAxisSign(closure:Int, sign:Float):Void {
     if (closure < 0 || closure >= closures.length) throw 'Kinematic closure index $closure is out of range';
     final normalized = if (sign > 0.0) 1.0 else if (sign < 0.0) -1.0 else 0.0;
-    closures[closure].axisSign = normalized;
+    final c = closures[closure];
+    closures[closure] = {
+      id: c.id,
+      kind: c.kind,
+      frameA: c.frameA,
+      frameB: c.frameB,
+      ax: c.ax,
+      ay: c.ay,
+      az: c.az,
+      tolerance: c.tolerance,
+      value: c.value,
+      axisSign: normalized
+    };
   }
 
   /** Typed builder for a `ClosureKind.Distance` closure with `Length` target and optional tolerance. */

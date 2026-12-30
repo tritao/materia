@@ -46,6 +46,30 @@ class SceneArtifactExtensions {
     return result;
   }
 
+  /** A copy of `data` with `entry` in place of any extension record of the same ID. */
+  public static function withExtension(data:SceneArtifactData,
+      entry:SceneArtifactExtension):SceneArtifactData {
+    return {
+      extensions: put(data.extensions, entry),
+      lengthUnit: data.lengthUnit,
+      metresPerUnit: data.metresPerUnit,
+      parts: data.parts,
+      assemblyDefinition: data.assemblyDefinition,
+      assemblyState: data.assemblyState,
+      presentation: data.presentation,
+      recipeDocument: data.recipeDocument,
+      recipeDiagnostics: data.recipeDiagnostics,
+      mobileBase: data.mobileBase,
+      missions: data.missions,
+      robotTools: data.robotTools,
+      robotSensors: data.robotSensors,
+      machineMotion: data.machineMotion,
+      controllers: data.controllers,
+      signals: data.signals,
+      project: data.project
+    };
+  }
+
   public static function validateWith(artifact:SceneArtifactData, validation:SceneArtifactValidation):Void {
     if (validation is ValidateExtensions(validators)) {
       for (validator in validators) validator(artifact);

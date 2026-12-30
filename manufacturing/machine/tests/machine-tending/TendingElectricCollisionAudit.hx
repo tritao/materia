@@ -182,16 +182,16 @@ class TendingElectricCollisionAudit {
     final cableCheck = Part(cableLocal.cloneShape());
     if (!cableCheck.valid() || cableCheck.solidCount() != 1) throw "Cable CAD audit needs one valid solid";
     cableCheck.close();
-    final cable = place(cableLocal, AssemblyFrames.compose(wrist, ts.worldPose(toolName.substr(5))));
+    final cable = place(cableLocal, AssemblyFrames.compose(wrist, ts.worldPose(toolName.removePrefix("tool/"))));
     cableLocal.close();
     var linkPart:Null<Part> = null;
     for (entry in source.components()) {
-      if (entry.id == armName.substr(4)) linkPart = entry.component.geometry();
+      if (entry.id == armName.removePrefix("arm/")) linkPart = entry.component.geometry();
     }
     if (linkPart == null) throw "Reported arm part has no CAD geometry";
     final part:Part = linkPart;
     if (!part.valid() || part.solidCount() != 1) throw "Arm CAD audit needs one valid solid";
-    final link = place(part.shape, AssemblyFrames.compose(placement, state.worldPose(armName.substr(4))));
+    final link = place(part.shape, AssemblyFrames.compose(placement, state.worldPose(armName.removePrefix("arm/"))));
     part.close();
     final exactDistance = cable.distance(link);
     final common = cable.common(link);

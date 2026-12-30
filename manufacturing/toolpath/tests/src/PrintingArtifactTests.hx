@@ -154,13 +154,12 @@ class PrintingArtifactTests {
       heaters: [heater("hotend", 0, "sensor", "fan.part"), heater("bed", 1, "bedSensor")],
       controller: {stepTickHz: 40000}
     };
-    final data:materia.project.SceneArtifact.SceneArtifactData = {
+    final data = PrintingArtifact.attach({
       lengthUnit: "mm",
       metresPerUnit: 0.001,
       parts: [part("body")],
       assemblyDefinition: printer
-    };
-    PrintingArtifact.attach(data, job);
+    }, job);
     function withPrint(j:SceneArtifactPrinting, ?axes:Array<String>, ?extruder:String, ?gearRadius:Float,
         ?pressureAdvance:Float, ?heaters:Array<SceneArtifactHeater>,
         ?shaping:Array<SceneArtifactShaper>):SceneArtifactPrinting return {

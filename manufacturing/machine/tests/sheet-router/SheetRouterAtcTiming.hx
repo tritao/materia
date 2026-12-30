@@ -88,7 +88,7 @@ class SheetRouterAtcTiming {
       for (line in output.split("\n")) {
         line = line.trim();
         if (line.startsWith("# duration ")) {
-          duration = Float.parse(line.substr(11).trim()).unwrapOr(Float.NaN);
+          duration = Float.parse(line.removePrefix("# duration ").trim()).unwrapOr(Float.NaN);
         }
         else {
           final values = [for (value in line.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)];

@@ -65,8 +65,7 @@ class MachineFixture {
     slide("x", "gantry", "carriage", 0, 0, TRAVEL, START);
     slide("z", "carriage", "spindle", 2, -60, 0, 0);
 
-    final scene = AssemblyPreview.scene(machine, "usability-mill");
-    MachiningArtifact.attach(scene, {
+    final scene = MachiningArtifact.attach(AssemblyPreview.scene(machine, "usability-mill"), {
       kinematicPreview: true,
       mission: {id: "face-plate", label: JOB},
       program: program(),

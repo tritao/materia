@@ -35,9 +35,9 @@ class ModifiedInvoluteStudy {
 
   static function parseTip(tip:String):{rounding:Null<Float>, relief:Null<TipRelief>} {
     var rounding:Null<Float> = null, relief:Null<TipRelief> = null;
-    if (tip.charAt(0) == "r") rounding = Float.parse(tip.substr(1).trim()).unwrapOr(Float.NaN) / 1000 * M;
-    else if (tip.charAt(0) == "c") {
-      final q = tip.substr(1).split("x"), e = q[1].split("p");
+    if (tip.startsWith("r")) rounding = Float.parse(tip.removePrefix("r").trim()).unwrapOr(Float.NaN) / 1000 * M;
+    else if (tip.startsWith("c")) {
+      final q = tip.removePrefix("c").split("x"), e = q[1].split("p");
       relief = TipRelief(Float.parse(q[0].trim()).unwrapOr(Float.NaN) / 1000,
         Float.parse(e[0].trim()).unwrapOr(Float.NaN) / 1000,
         e.length > 1 ? Float.parse(e[1].trim()).unwrapOr(Float.NaN) : 1.0);

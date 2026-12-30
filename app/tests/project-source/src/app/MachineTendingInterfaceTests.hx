@@ -761,8 +761,8 @@ class MachineTendingInterfaceTests {
     final cellTargets = [for (part in cell.parts) if (part.id == targetId) part];
     if (cellTargets.length == 0) cell.parts.push(targetParts[0]);
     else if (cellTargets.length != 1) throw "Generated tending project has duplicate machining target geometry";
-    MachiningArtifact.attach(cell, job);
-    final generated = ProjectArtifactLoader(SkipExtensions).load(SceneArtifact.encode(cell));
+    final attached = MachiningArtifact.attach(cell, job);
+    final generated = ProjectArtifactLoader(SkipExtensions).load(SceneArtifact.encode(attached));
     if (generated.assemblyDefinition == null
       || generated.assemblyState == null) {
       throw "Generated tending CNC project has no assembly state";

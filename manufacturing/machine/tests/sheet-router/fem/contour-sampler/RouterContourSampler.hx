@@ -113,7 +113,7 @@ class RouterContourSampler {
   static function peakRssKiB():Int {
     for (line in Files.readText("/proc/self/status").unwrap().split("\n")) {
       if (line.startsWith("VmHWM:")) {
-        final value = (switch Int.parse(line.substr(6).split("kB")[0].trim()) {
+        final value = (switch Int.parse(line.removePrefix("VmHWM:").split("kB")[0].trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -168,11 +168,10 @@ class RouterContourSampler {
     if (config.shaping.kind != "none" && config.backend != "affine") throw "Distance shaping requires affine timing";
     if (!Math.isFinite(config.dt) || config.dt <= 0 || config.dt > 0.001) throw "Use a positive timestep at most 1 ms";
     if (config.jerkSource == null
-      || config.jerkSource.trim().length == 0) {
+      || config.jerkSource.trim().isEmpty()) {
       throw "Explicit jerk provenance required";
     }
-    if (config.clockAdmission.accelerationStepMPerS2 <= 0 || config.clockAdmission.source.trim().length
-      == 0) {
+    if (config.clockAdmission.accelerationStepMPerS2 <= 0 || config.clockAdmission.source.trim().isEmpty()) {
       throw "Positive clock acceleration allocation and provenance required";
     }
     final jerks = [config.jerkX, config.jerkY, config.jerkZ];

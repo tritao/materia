@@ -84,7 +84,7 @@ class TendingExactCad {
       var file = '/build/expert/' + id + '.step';
       if (id == 'adapter') file = '/build/dual/adapter.step';
       if (id.startsWith('a-') || id.startsWith('b-')) {
-        final member = id.substr(2);
+        final member = id.startsWith('a-') ? id.removePrefix('a-') : id.removePrefix('b-');
         if (member == 'pgc-140-50') file = '/build/pgc-140-50-local.step';
         if (member == 'jaw-left' || member == 'jaw-right') file = '/build/' + member + '.step';
         if (member == 'finger-left' || member == 'finger-right') file = '/build/cnc-aluminium/' + member + '.step';
@@ -123,10 +123,10 @@ class TendingExactCad {
   }
   public function toolPose(value:AssemblyFrame):Void wrist = value;
   function pose(id:String):AssemblyFrame {
-    return if (id.startsWith('cell/')) fs.worldPose(id.substr(5)) else if (id.startsWith('arm/'))
+    return if (id.startsWith('cell/')) fs.worldPose(id.removePrefix('cell/')) else if (id.startsWith('arm/'))
       AssemblyFrames.compose(placement,
-      armState.worldPose(id.substr(4))) else AssemblyFrames.compose(wrist,
-      ts.worldPose(id.substr(5)));
+      armState.worldPose(id.removePrefix('arm/'))) else AssemblyFrames.compose(wrist,
+      ts.worldPose(id.removePrefix('tool/')));
   }
   function world(id:String):Shape {
     var raw = local.get(id);

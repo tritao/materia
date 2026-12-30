@@ -140,7 +140,7 @@ class SfuFamilyChecks {
       }
       assembly.addComponent(model + "-screw",
         screw,
-        F.translation((large ? 800 : 650) + (model.indexOf("10") > 0 ? 75 : 0), 0, 0));
+        F.translation((large ? 800 : 650) + (model.contains("10") && !model.startsWith("10") ? 75 : 0), 0, 0));
       p.close();
     }
     assembly.validate();

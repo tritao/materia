@@ -151,7 +151,7 @@ class MillFramedCoverChecks {
       if (entry.id.startsWith("xyStage/cover") && entry.id.endsWith("-fixed")) {
         final section = cast(entry.component, materia.machine.enclosure.cover.WayCoverSection);
         final plan = section.plan;
-        final id = entry.id.substr(0, entry.id.length - 6);
+        final id = entry.id.removeSuffix("-fixed");
         final yAxis = id.contains("YFront");
         final axis = yAxis ? "xyStage/y" : "xyStage/x";
         final half = yAxis ? 80.0 : 125.0;

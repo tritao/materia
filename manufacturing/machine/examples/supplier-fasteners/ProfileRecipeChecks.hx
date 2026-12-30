@@ -93,7 +93,7 @@ class ProfileRecipeChecks {
       b.close();
       final bom = restored.bom;
       final valuesKey = bom.valuesKey;
-      check(bom.partNumber.length < 300 && valuesKey != null && valuesKey.length < 600,
+      check(bom.partNumber.byteLength() < 300 && valuesKey != null && valuesKey.byteLength() < 600,
         "Section data stays out of BOM identity text");
     }
     final values = plate.values();

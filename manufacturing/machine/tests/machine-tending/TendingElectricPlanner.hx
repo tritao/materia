@@ -286,7 +286,7 @@ class TendingElectricPlanner implements materia.motion.planner.PlannerSpace {
     }
     if (working) {
       for (id in toolObjects.keys()) {
-        final member = id.startsWith(side + "-") ? id.substr(2) : "";
+        final member = id.startsWith(side + "-") ? id.removePrefix(side + "-") : "";
         if ((switch member {
           case "pgc-140-50" | "jaw-left" | "jaw-right" | "finger-left" | "finger-right" | "blank-60": false;
           default: true;

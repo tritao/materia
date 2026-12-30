@@ -18,7 +18,7 @@
 namespace nkscene {
 namespace {
 
-std::size_t vertex_format_size(nkscene_vertex_format format) noexcept {
+std::uint32_t vertex_format_size(nkscene_vertex_format format) noexcept {
     switch (format) {
     case NKS_VERTEX_FORMAT_FLOAT32X2:
         return sizeof(float) * 2;

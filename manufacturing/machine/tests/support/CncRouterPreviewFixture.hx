@@ -74,7 +74,7 @@ class CncRouterPreviewFixture {
       signals: scene.signals,
       project: scene.project
     };
-    MachiningArtifact.attach(withMachining, {
+    return SceneArtifact.encode(MachiningArtifact.attach(withMachining, {
       program: program,
       axes: ["x", "y", "z"],
       spindle: "spindle",
@@ -90,8 +90,7 @@ class CncRouterPreviewFixture {
       target: TARGET_PART,
       loop: true,
       controller: {stepTickHz: CncRouterFixture.STEP_TICK_HZ}
-    });
-    return SceneArtifact.encode(withMachining);
+    }));
   }
 
   /** The same router with belts on X and Y instead of lead screws. */

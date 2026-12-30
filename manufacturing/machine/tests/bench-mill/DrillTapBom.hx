@@ -126,9 +126,18 @@ class DrillTapBom {
     final groups:Map<String, Array<BomItem>> = [];
     final unknown:Array<String> = [];
     for (line in lines) {
-      try classify(line) catch (_:Exception) unknown.push(line.partNumber.substr(0,
-        70) + " | type " + line.typeId
-        + " | family " + line.familyId + " | process " + line.manufacturingProcess + " | " + line.description);
+      try classify(line) catch (_:Exception) {
+        final part = line.partNumber;
+        var stop = part.startIndex();
+        final end = part.endIndex();
+        var count = 0;
+        while (count < 70 && stop.isBefore(end)) {
+          stop = part.indexAfter(stop);
+          count++;
+        }
+        unknown.push(part.slice(part.startIndex(), stop) + " | type " + line.typeId
+          + " | family " + line.familyId + " | process " + line.manufacturingProcess + " | " + line.description);
+      }
       if (unknown.length > 0) {
         for (u in unknown) println("UNCLASSIFIED " + u);
         throw '${unknown.length} unclassified parts-list lines';

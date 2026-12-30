@@ -31,7 +31,7 @@ class StraightBoundaryReview {
     final config = StudyInput.read(configPath);
     var label = "revised";
     for (arg in std.process.Environment.arguments()) {
-      if (arg.startsWith("--review-label=")) label = arg.substr(15);
+      if (arg.startsWith("--review-label=")) label = arg.removePrefix("--review-label=");
     }
     if ((switch label {
       case "baseline" | "revised": false;

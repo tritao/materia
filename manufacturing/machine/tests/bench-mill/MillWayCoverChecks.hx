@@ -117,8 +117,8 @@ class MillWayCoverChecks {
       check(Math.abs(apart(far) - plan.extended) < 0.01,
         '${entry.id}: at the far stop the flanges are ${r(apart(far))} mm apart, the plan says ${r(plan.extended)}');
       members = members.concat(cover.members());
-      members.push("wall" + entry.id.substr(5));
-      members.push("carrier" + entry.id.substr(5));
+      members.push("wall" + entry.id.removePrefix("cover"));
+      members.push("carrier" + entry.id.removePrefix("cover"));
     }
     // Every combination of the three axes at their ends and middles: the covers pass each other and the head at every one of them.
     final states = Array<Map<String, Float>>();

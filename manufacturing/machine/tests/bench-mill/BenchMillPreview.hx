@@ -43,7 +43,7 @@ class BenchMillPreview {
       signals: scene.signals,
       project: scene.project
     };
-    MachiningArtifact.attach(withMachining, {
+    return SceneArtifact.encode(MachiningArtifact.attach(withMachining, {
       mission: MillMachiningSetup.MISSION,
       program: program,
       axes: ["x", "y", "z"],
@@ -59,8 +59,7 @@ class BenchMillPreview {
       target: TARGET_PART,
       loop: false,
       controller: {stepTickHz: BenchMill.STEP_TICK_HZ}
-    });
-    return SceneArtifact.encode(withMachining);
+    }));
   }
   /** Enclosed mill with its pressure-clamped vise and bearing-block job. */
   public static function enclosure():Bytes return enclosed();
@@ -94,7 +93,7 @@ class BenchMillPreview {
       signals: scene.signals,
       project: scene.project
     };
-    MachiningArtifact.attach(withMachining, {
+    return SceneArtifact.encode(MachiningArtifact.attach(withMachining, {
       mission: MillMachiningSetup.MISSION,
       program: program,
       axes: ["mill/x", "mill/y", "mill/z"],
@@ -112,8 +111,7 @@ class BenchMillPreview {
       controller: {stepTickHz: BenchMill.STEP_TICK_HZ},
       controllerId: "cncController",
       loadPosition: [for (v in cell.loadPosition) v / 1000]
-    });
-    return SceneArtifact.encode(withMachining);
+    }));
   }
 
   /** Axis servo jerk limits follow the assembled motor/ballscrew loads and generic 400 V amplifier assumption. */

@@ -173,14 +173,14 @@ class ReferenceWristInterfaces {
     throw 'Function $functionName is not on $portId';
   }
   public static function validate(profile:WristProfile):Void {
-    if (profile.id.length == 0
+    if (profile.id.isEmpty()
       || profile.ratings.length == 0 || profile.ports.length == 0) {
       throw "Incomplete manufacturer wrist profile";
     }
     final ids = Map<String, Bool>();
     for (p in profile.ports) {
       if (ids.exists(p.id)
-        || p.pins.length != p.contactCount || p.sharedPowerGroup.length == 0) {
+        || p.pins.length != p.contactCount || p.sharedPowerGroup.isEmpty()) {
         throw "Invalid wrist connector inventory";
       }
       ids.set(p.id, true);
@@ -203,8 +203,8 @@ class ReferenceWristInterfaces {
     }
     final cableIds = Map<String, Bool>();
     for (c in profile.cables) {
-      if (c.id.length == 0 || c.selector.length == 0
-        || c.source.length == 0 || cableIds.exists(c.id)) {
+      if (c.id.isEmpty() || c.selector.isEmpty()
+        || c.source.isEmpty() || cableIds.exists(c.id)) {
         throw "Invalid cable evidence inventory";
       }
       cableIds.set(c.id, true);
@@ -327,8 +327,8 @@ class ReferenceWristInterfaces {
     final c:WristCableEvidence = found;
     final p = port(profile, c.portId);
     final gaps:Array<String> = [];
-    if (c.exactPartNumber == null || c.exactPartNumber.length == 0) gaps.push("exact cable/plug part number");
-    if (c.drawingSource == null || c.drawingSource.length == 0) gaps.push("dimensioned supplier drawing");
+    if (c.exactPartNumber == null || c.exactPartNumber.isEmpty()) gaps.push("exact cable/plug part number");
+    if (c.drawingSource == null || c.drawingSource.isEmpty()) gaps.push("dimensioned supplier drawing");
     final sha = c.geometrySha256;
     if (sha == null || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(sha))
       gaps.push("verified plug CAD/envelope hash");

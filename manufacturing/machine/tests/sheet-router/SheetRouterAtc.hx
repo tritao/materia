@@ -121,8 +121,8 @@ class SheetRouterAtc {
     pocketOwner = [for (_ in 0...machine.rack.parameterCount("pockets")) 0];
     final numbers:Map<Int, Bool> = Map();
     for (t in tools) {
-      if (t.lifeCount < 0 || t.holderId == null || t.holderId.length == 0
-        || t.cutterId == null || t.cutterId.length == 0 || t.number <= 0 || numbers.exists(t.number) || t.pocket < 1
+      if (t.lifeCount < 0 || t.holderId == null || t.holderId.isEmpty()
+        || t.cutterId == null || t.cutterId.isEmpty() || t.number <= 0 || numbers.exists(t.number) || t.pocket < 1
         || t.pocket > pocketOwner.length || pocketOwner[t.pocket - 1] != 0 || !Math.isFinite(t.nominalGaugeTipMm)
         || t.nominalGaugeTipMm <= 0 || t.nominalGaugeTipMm > machine.routerSpec.longestTool
         || !Math.isFinite(t.diameterMm) || t.diameterMm <= 0) {

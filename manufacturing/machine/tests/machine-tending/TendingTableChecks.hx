@@ -76,7 +76,9 @@ class TendingTableChecks {
     var angles = 0;
     check(table.subassemblies().length == (4 + (table.hasOutriggers ? 1 : 0) + (table.rearBrace ? 1 : 0)),
       "Semantic table subassemblies");
-    for (entry in components) check(entry.id.indexOf("/") > 0, "Every table part has assembly ownership");
+    for (entry in components) {
+      check(entry.id.contains("/") && !entry.id.startsWith("/"), "Every table part has assembly ownership");
+    }
     var connectionParts = 0;
     for (occurrence in table.definition().occurrences) {
       if (occurrence.includePath
@@ -112,7 +114,7 @@ class TendingTableChecks {
     final state = AssemblyState(table.definition());
     for (entry in components) {
       if (entry.id.endsWith("-screw")) {
-        final nutId = entry.id.substr(0, entry.id.length - 6) + "-nut";
+        final nutId = entry.id.removeSuffix("-screw") + "-nut";
         final head = state.worldPose(entry.id);
         final nut = state.worldPose(nutId);
         final local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(head), nut.x, nut.y, nut.z);
@@ -199,7 +201,7 @@ class TendingTableChecks {
       noClash(table, "foot-plate--1--1-mount--1-nut", "base-side--1", true);
       for (cut in crossCuts) {
         for (ix in [-1, 1]) {
-          final joint = 'base-joint-${cut.name.substr("base-cross-".length)}-$ix';
+          final joint = 'base-joint-${cut.name.removePrefix("base-cross-")}-$ix';
           noClash(table, joint + "-leg-nut", 'base-side-$ix', true);
           noClash(table, joint + "-rail-nut", cut.name, true);
         }
@@ -356,7 +358,7 @@ class TendingTableChecks {
       final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });
-      if (parent == root || parent.length == 0) throw "Could not locate repository";
+      if (parent == root || parent.isEmpty()) throw "Could not locate repository";
       root = parent;
     }
     final output = root + "/manufacturing/machine/tests/machine-tending/build/";

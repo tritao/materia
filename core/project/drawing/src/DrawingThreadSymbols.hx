@@ -254,12 +254,19 @@ internal class DrawingThreadSymbols {
   internal static function groupCallouts(callouts:Array<DrawingCallout>):Array<DrawingCallout> {
     final groups:Array<{anchor:DrawingCallout, count:Int}> = [];
     for (callout in callouts) {
-      final group = groups.find(entry -> entry.anchor.text == callout.text);
-      if (group == null) {
+      var index = -1;
+      for (i in 0...groups.length) {
+        if (groups[i].anchor.text == callout.text) {
+          index = i;
+          break;
+        }
+      }
+      if (index < 0) {
         groups.push({anchor: callout, count: 1});
       } else {
-        group.count++;
-        if (callout.leaderX > group.anchor.leaderX) group.anchor = callout;
+        final group = groups[index];
+        final anchor = callout.leaderX > group.anchor.leaderX ? callout : group.anchor;
+        groups[index] = {anchor: anchor, count: group.count + 1};
       }
     }
     return [

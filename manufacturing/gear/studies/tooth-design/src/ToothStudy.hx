@@ -380,7 +380,7 @@ class ToothStudy {
 
   public static function main():Void {
     final args = std.process.Environment.arguments();
-    if (args.length > 0 && args[0].substr(0, 4) == "mod-") {
+    if (args.length > 0 && args[0].startsWith("mod-")) {
       ModifiedInvoluteStudy.run(args[0], args.slice(1));
       return;
     }

@@ -177,7 +177,7 @@ int main(int argc, char **argv) {
         nkscene::GeometryVertexStream normals;
         normals.semantic=nkscene::VertexSemantic::Normal;
         normals.format=nkscene::VertexFormat::Float32x3;
-        normals.stride=sizeof(Vec); normals.count=mesh.normals.size();
+        normals.stride=sizeof(Vec); normals.count=static_cast<std::uint32_t>(mesh.normals.size());
         normals.data.resize(sizeof(Vec)*mesh.normals.size());
         std::memcpy(normals.data.data(),mesh.normals.data(),normals.data.size());
         resource.edit_payload().streams.push_back(std::move(normals));

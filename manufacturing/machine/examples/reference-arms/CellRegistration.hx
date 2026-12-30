@@ -325,7 +325,7 @@ class CellRegistration {
     var candidateIndex:Null<Int> = null;
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--plan-candidate-index=")) {
-        candidateIndex = (switch Int.parse(arg.substr(23).trim()) {
+        candidateIndex = (switch Int.parse(arg.removePrefix("--plan-candidate-index=").trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -357,7 +357,7 @@ class CellRegistration {
     var candidateCount = 1;
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--plan-candidate-count=")) {
-        final parsed = (switch Int.parse(arg.substr(23).trim()) {
+        final parsed = (switch Int.parse(arg.removePrefix("--plan-candidate-count=").trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -370,7 +370,7 @@ class CellRegistration {
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--registration-model=")) {
         selected =
-          arg.substr(21);
+          arg.removePrefix("--registration-model=");
       }
     }
     if (selected != null) {

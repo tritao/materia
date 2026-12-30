@@ -9,7 +9,7 @@ class Main {
     var path:Null<String> = null;
     var clip:Null<String> = null;
     for (arg in std.process.Environment.arguments()) {
-      if (arg.indexOf("--clip=") == 0) clip = arg.substr(7);
+      if (arg.startsWith("--clip=")) clip = arg.removePrefix("--clip=");
       else path = arg;
     }
     if (path == null) {

@@ -49,13 +49,13 @@ class TendingElectricAccess {
     for (arg in args) {
       if (arg.startsWith("--tray-setback=")) {
         setback =
-          Float.parse(arg.substr("--tray-setback=".length).trim()).unwrapOr(Float.NaN);
+          Float.parse(arg.removePrefix("--tray-setback=").trim()).unwrapOr(Float.NaN);
       }
     }
     if (!Math.isFinite(setback) || setback < 0 || setback > 80) throw "Tray setback study range is 0 to 80 mm";
     var selectedCase:Null<String> = null;
     for (arg in args) {
-      if (arg.startsWith("--case=")) selectedCase = arg.substr("--case=".length);
+      if (arg.startsWith("--case=")) selectedCase = arg.removePrefix("--case=");
     }
     var sides = ["a", "b"];
     if (selectedCase != null) {
@@ -77,7 +77,7 @@ class TendingElectricAccess {
     std.fs.Files.createDirectory(directory).unwrap();
     var proposalFile = (clearanceFirst ? baseDirectory : directory) + "/report.json";
     for (arg in args) {
-      if (arg.startsWith("--proposal-report=")) proposalFile = arg.substr("--proposal-report=".length);
+      if (arg.startsWith("--proposal-report=")) proposalFile = arg.removePrefix("--proposal-report=");
     }
     final priorRows:Array<TendingAccessRow> = [];
     if (args.contains("--reuse-endpoints")) {
@@ -164,7 +164,7 @@ class TendingElectricAccess {
       inventory.group("Cell fixtures");
       fixtures.include(tray.id, PartTray(2, 3, 60, 60, tray.pitchX, tray.pitchY), tray.frame);
       for (slot in tray.slots) {
-        final name = slot.name.substr(5);
+        final name = slot.name.startsWith("slot-") ? slot.name.removePrefix("slot-") : slot.name;
         final local = AssemblyFrames.compose(AssemblyFrames.inverse(tray.frame), slot.frame);
         if (tray.id == "infeedTray" || fillOutfeed) {
           inventory.addComponent("blank-" + name,
@@ -406,11 +406,13 @@ class TendingElectricAccess {
           final active = "tool/" + side + "-blank-60";
           final other = if (a == active) b else if (b == active) a else "";
           final intentional = contact && other != ""
-            && (station.vise ? viseContacts.contains(other) : other.startsWith("cell/" + station.id.substr(0,
-            station.id.lastIndexOf("-", station.id.lastIndexOf("-") - 1)) + "/seat-"));
+            && (station.vise
+            ? viseContacts.contains(other) : other.startsWith("cell/" + ({final parts = station.id.split("-");
+          parts.length > 2 ? parts.slice(0, parts.length - 2).join("-") : station.id;
+          }) + "/seat-"));
           if (intentional && distance.distance >= -0.02) continue;
-          final member = if (a.startsWith("tool/" + side + "-")) a.substr(("tool/" + side + "-").length)
-            else if (b.startsWith("tool/" + side + "-")) b.substr(("tool/" + side + "-").length) else "";
+          final member = if (a.startsWith("tool/" + side + "-")) a.removePrefix("tool/" + side + "-")
+            else if (b.startsWith("tool/" + side + "-")) b.removePrefix("tool/" + side + "-") else "";
           final fixture = if (a.startsWith("cell/")) a else if (b.startsWith("cell/")) b else "";
           final selectedFixture = station.vise
             ? fixture.startsWith("cell/mill/mill/vise/") : fixture.startsWith("cell/" + station.id.split("-")[0] + "/");

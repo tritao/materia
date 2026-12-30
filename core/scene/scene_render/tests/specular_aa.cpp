@@ -116,7 +116,7 @@ Mesh flat() {Mesh m;m.quad({-.7f,-.7f,0},{.7f,-.7f,0},{.7f,.7f,0},{-.7f,.7f,0},{
 void save(const std::filesystem::path &path,const std::vector<uint8_t>&pixels,int side){std::ofstream f(path,std::ios::binary);f<<"P6\n"<<side<<" "<<side<<"\n255\n";for(size_t i=0;i<pixels.size();i+=4)f.write((const char*)pixels.data()+i,3);}
 void check_mesh(nkgpu_renderer renderer,Mesh mesh,const char *name,const std::filesystem::path &output) {
     auto scene=std::make_shared<Scene>();auto id=scene->reserve_geometry_id();auto &g=scene->geometry_store().create(id);g.edit_payload().vertices=mesh.vertices;
-    GeometryVertexStream n;n.semantic=VertexSemantic::Normal;n.format=VertexFormat::Float32x3;n.stride=12;n.count=mesh.normals.size();n.data.resize(n.count*12);std::memcpy(n.data.data(),mesh.normals.data(),n.data.size());g.edit_payload().streams={n};g.bounds={{{-1,-1,-1}},{{1,1,1}},true};
+    GeometryVertexStream n;n.semantic=VertexSemantic::Normal;n.format=VertexFormat::Float32x3;n.stride=12;n.count=static_cast<std::uint32_t>(mesh.normals.size());n.data.resize(n.count*12);std::memcpy(n.data.data(),mesh.normals.data(),n.data.size());g.edit_payload().streams={n};g.bounds={{{-1,-1,-1}},{{1,1,1}},true};
     auto material=scene->reserve_material_id();auto &mat=scene->material_store().create(material).edit_state();mat.base_color={.74f,.77f,.81f,1};mat.metallic=.95f;mat.roughness=.06f;
     auto node=scene->reserve_node_id();ChangeSet changes;Transaction create(scene);create.add_create(node);assert(scene->commit(create,changes)==NKS_OK);create.close();Transaction config(scene);config.add_geometry(node,id);config.add_material(node,material);assert(scene->commit(config,changes)==NKS_OK);config.close();scene->publish();
     NativeKitGpuExecutor gpu(renderer);constexpr int side=256;
@@ -163,7 +163,7 @@ void check_mesh(nkgpu_renderer renderer,Mesh mesh,const char *name,const std::fi
 void normal_map_variance(nkgpu_renderer renderer) {
     auto scene=std::make_shared<Scene>();auto geometry=scene->reserve_geometry_id();auto &g=scene->geometry_store().create(geometry);
     auto mesh=flat();g.edit_payload().vertices=mesh.vertices;g.bounds={{{-.7f,-.7f,0}},{{.7f,.7f,0}},true};
-    GeometryVertexStream n;n.semantic=VertexSemantic::Normal;n.format=VertexFormat::Float32x3;n.stride=12;n.count=mesh.normals.size();n.data.resize(n.count*12);std::memcpy(n.data.data(),mesh.normals.data(),n.data.size());
+    GeometryVertexStream n;n.semantic=VertexSemantic::Normal;n.format=VertexFormat::Float32x3;n.stride=12;n.count=static_cast<std::uint32_t>(mesh.normals.size());n.data.resize(n.count*12);std::memcpy(n.data.data(),mesh.normals.data(),n.data.size());
     GeometryVertexStream uv;uv.semantic=VertexSemantic::Texcoord0;uv.format=VertexFormat::Float32x2;uv.stride=8;uv.count=n.count;uv.data.resize(uv.count*8);
     // Nondegenerate UVs are required for the normal map's cotangent frame.
     float coords[12]={0,0,1,0,1,1,0,0,1,1,0,1};std::memcpy(uv.data.data(),coords,sizeof(coords));g.edit_payload().streams={n,uv};

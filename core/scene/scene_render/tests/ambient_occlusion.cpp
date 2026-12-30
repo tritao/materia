@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
         quad(0.1f,0.3f,-0.6f,0.6f,0.2f);
         nkscene::GeometryVertexStream stream;
         stream.semantic=nkscene::VertexSemantic::Normal;stream.format=nkscene::VertexFormat::Float32x3;
-        stream.stride=sizeof(Vec);stream.count=normals.size();stream.data.resize(normals.size()*sizeof(Vec));
+        stream.stride=sizeof(Vec);stream.count=static_cast<std::uint32_t>(normals.size());stream.data.resize(normals.size()*sizeof(Vec));
         std::memcpy(stream.data.data(),normals.data(),stream.data.size());
         resource.edit_payload().streams.push_back(stream);
         resource.bounds.valid=true;resource.bounds.minimum={-.8f,-.8f,0};resource.bounds.maximum={.8f,.8f,.2f};
@@ -91,7 +91,7 @@ int main(int argc, char **argv) {
             vertex.position[2]=0.1f*vertex.position[0]+0.3f*vertex.position[1];
         for(auto &normal:normals)normal={-0.1f/normal_length,-0.3f/normal_length,1.f/normal_length};
         auto &normal_stream=resource.edit_payload().streams[0];
-        normal_stream.count=normals.size();normal_stream.data.resize(normals.size()*sizeof(Vec));
+        normal_stream.count=static_cast<std::uint32_t>(normals.size());normal_stream.data.resize(normals.size()*sizeof(Vec));
         std::memcpy(normal_stream.data.data(),normals.data(),normal_stream.data.size());
         resource.bounds.minimum={-4,-4,-1.6f};resource.bounds.maximum={4,4,1.6f};
         scene->publish();

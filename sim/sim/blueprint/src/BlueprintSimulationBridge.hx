@@ -625,10 +625,28 @@ class BlueprintSimulationBridge {
       coordByJointId.set(c.drivenJointId, coupledSum);
     }
 
-    for (joint in joints) {
+    for (i in 0...joints.length) {
+      final joint = joints[i];
       if (!AssemblyDefinitionCodec.hasCoordinate(joint.type)) continue;
       final val = coordByJointId.get(joint.id) ?? joint.defaultValue;
-      joint.defaultValue = val;
+      joints[i] = {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: val,
+        closureTolerance: joint.closureTolerance,
+        driven: joint.driven,
+        includePath: joint.includePath,
+        passive: joint.passive,
+        stop: joint.stop,
+        biasForce: joint.biasForce
+      };
       coordinates.push({joint: joint.id, value: val});
     }
 

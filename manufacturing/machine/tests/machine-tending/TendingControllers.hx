@@ -244,8 +244,7 @@ class TendingControllers extends MachineAssembly {
       signals: scene.signals,
       project: scene.project
     };
-    MachiningArtifact.attach(scene, updatedJob);
-    return SceneArtifact.encode(scene);
+    return SceneArtifact.encode(MachiningArtifact.attach(scene, updatedJob));
   }
 
   /**

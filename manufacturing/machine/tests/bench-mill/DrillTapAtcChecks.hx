@@ -26,7 +26,7 @@ class DrillTapAtcChecks {
   /** Head members that move with Z: the spindle package and the Z axis's translating members. */
   static function head(id:String):Bool
     return id.startsWith("spindle/")
-      || (id.startsWith("zAxis/") && MillZAxis.isTranslating(id.substr(6)));
+      || (id.startsWith("zAxis/") && MillZAxis.isTranslating(id.removePrefix("zAxis/")));
 
   static function turretSide(id:String):Bool return id.startsWith("turret/")
     || id.startsWith("turretTool");

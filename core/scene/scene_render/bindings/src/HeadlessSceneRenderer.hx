@@ -100,6 +100,7 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
 
     try {
       final tx = scene.beginTransaction();
+      defer tx.dispose();
       for (item in items) {
         final geomData = buildGeometryData(item, plan.showEdges);
         if (geomData == null) continue;

@@ -244,9 +244,16 @@ class SupplierFasteners {
         try SupplierCadComponent(output + "/" + file,
           "invalid", "test", "Test") catch (_:Exception) wrongHashRejected = true;
         if (!wrongHashRejected) throw "Supplier CAD hash mismatch accepted";
+        var prefixStop = sha256.startIndex();
+        final shaEnd = sha256.endIndex();
+        var prefixCount = 0;
+        while (prefixCount < 16 && prefixStop.isBefore(shaEnd)) {
+          prefixStop = sha256.indexAfter(prefixStop);
+          prefixCount++;
+        }
         final reference = SupplierCadComponent(output + "/" + file,
           sha256,
-          "CAD-" + sha256.substr(0, 16).toUpperCase(),
+          "CAD-" + sha256.slice(sha256.startIndex(), prefixStop).toUpperCase(),
           "Supplier reference; mounting interfaces unqualified");
         final shape = reference.geometry();
         reference.close();

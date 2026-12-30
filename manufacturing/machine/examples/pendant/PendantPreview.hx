@@ -21,7 +21,7 @@ class PendantPreview {
       final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });
-      if (parent == root || parent.length == 0) throw "Cannot locate pendant example repository";
+      if (parent == root || parent.isEmpty()) throw "Cannot locate pendant example repository";
       root = parent;
     }
     final output = root + "/manufacturing/machine/examples/pendant/build";

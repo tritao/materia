@@ -74,7 +74,7 @@ class TendingContactSearchAction {
       throw "Invalid locating identity or penetration policy";
     }
     for (i in 0...expected.length) {
-      if (expected[i].length == 0
+      if (expected[i].isEmpty()
         || expected.indexOf(expected[i]) != i) {
         throw "Invalid contact search identity";
       }

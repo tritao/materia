@@ -82,10 +82,9 @@ class PrintingArtifact {
     };
   }
 
-  /** Gives `data` the job, and answers `data`. */
+  /** Returns a copy of `data` with the job attached. */
   public static function attach(data:SceneArtifactData, job:SceneArtifactPrinting):SceneArtifactData {
-    data.extensions = SceneArtifactExtensions.put(data.extensions, printingExtension(job));
-    return data;
+    return SceneArtifactExtensions.withExtension(data, printingExtension(job));
   }
 
   public static function validator():SceneArtifactExtensionValidator return validate;

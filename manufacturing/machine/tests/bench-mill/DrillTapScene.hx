@@ -81,7 +81,7 @@ class DrillTapScene {
       signals: data.signals,
       project: data.project
     };
-    MachiningArtifact.attach(result, {
+    return SceneArtifact.encode(MachiningArtifact.attach(result, {
       mission: MISSION,
       program: op1.source,
       axes: ["xyStage/x", "xyStage/y", "zAxis/z"],
@@ -95,7 +95,6 @@ class DrillTapScene {
       toolPart: "spindle/tool",
       target: "machining-target",
       loop: false
-    });
-    return SceneArtifact.encode(result);
+    }));
   }
 }

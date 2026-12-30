@@ -19,18 +19,19 @@ class TendingElectricPhysicsPlayback {
   static function fileDigest(path:String):String {
     final result = std.process.Command("sha256sum").arg(path).output().unwrap();
     final output = result.stdoutText();
-    if (!result.succeeded() || output.length < 64) throw "Cannot hash simulation input";
-    return output.substr(0, 64);
+    if (!result.succeeded() || output.byteLength() < 64) throw "Cannot hash simulation input";
+    final trimmed = output.trim();
+    return trimmed.split(" ")[0];
   }
   public static function main():Void {
     println("Electric physics playback: locating inputs");
     var repo = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(repo + "/manufacturing/machine/tests/machine-tending").isOk()) {
       final parent =
-        ({final _p = std.fs.Path.of(repo.endsWith("/") ? repo.substr(0, repo.length - 1) : repo).parent();
+        ({final _p = std.fs.Path.of(repo.endsWith("/") ? repo.removeSuffix("/") : repo).parent();
       _p?.toString() ?? "";
       });
-      if (parent == repo || parent.length == 0) throw "Run playback within the Materia checkout";
+      if (parent == repo || parent.isEmpty()) throw "Run playback within the Materia checkout";
       repo = parent;
     }
     std.fs.Files.setWorkingDirectory(repo).unwrap();
@@ -91,7 +92,7 @@ class TendingElectricPhysicsPlayback {
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--vise-pickup-smoke=")) {
         pickupSide =
-          arg.substr("--vise-pickup-smoke=".length);
+          arg.removePrefix("--vise-pickup-smoke=");
       }
     }
     if (pickupSide != null && (!clearanceFirst || (switch pickupSide {
@@ -104,7 +105,7 @@ class TendingElectricPhysicsPlayback {
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--tray-placement-smoke=")) {
         traySide =
-          arg.substr("--tray-placement-smoke=".length);
+          arg.removePrefix("--tray-placement-smoke=");
       }
     }
     if (traySide != null && (!clearanceFirst || (switch traySide {
@@ -117,7 +118,7 @@ class TendingElectricPhysicsPlayback {
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--locating-smoke=")) {
         locatingSide =
-          arg.substr("--locating-smoke=".length);
+          arg.removePrefix("--locating-smoke=");
       }
     }
     if (locatingOffsetCheck

@@ -210,7 +210,7 @@ class MillMachiningSetup {
       signals: data.signals,
       project: data.project
     };
-    MachiningArtifact.attach(result, {
+    return SceneArtifact.encode(MachiningArtifact.attach(result, {
       setupJoints: [{joint: "workholding/half-opening", position: block.width / 2000, tolerance: 0.00005}],
       kinematicPreview: true,
       mission: MISSION,
@@ -225,7 +225,6 @@ class MillMachiningSetup {
       loadedTool: 1,
       target: "machining-target",
       loop: false
-    });
-    return SceneArtifact.encode(result);
+    }));
   }
 }

@@ -34,16 +34,63 @@ class MachiningArtifact {
   }
 
   /**
-   * Gives `data` the job and marks the parts it compares the stock with as comparison targets, so that no consumer
-   * renders or simulates them as bodies. Answers `data`.
+   * Returns a copy of `data` with the job attached and the parts it compares the stock with marked as comparison
+   * targets, so that no consumer renders or simulates them as bodies.
    */
   public static function attach(data:SceneArtifactData, job:SceneArtifactMachining):SceneArtifactData {
-    data.extensions = SceneArtifactExtensions.put(data.extensions, machiningExtension(job));
     final targets = targetParts(job);
-    for (part in data.parts) {
-      if (targets.exists(part.id)) part.comparisonTarget = true;
-    }
-    return data;
+    final parts = [
+      for (part in data.parts)
+        if (targets.exists(part.id)) {
+          id: part.id,
+          name: part.name,
+          closed: part.closed,
+          comparisonTarget: true,
+          red: part.red,
+          green: part.green,
+          blue: part.blue,
+          appearance: part.appearance,
+          materialId: part.materialId,
+          materialDensity: part.materialDensity,
+          materialSpec: part.materialSpec,
+          volume: part.volume,
+          centerOfMass: part.centerOfMass,
+          inertia: part.inertia,
+          physicalMassKg: part.physicalMassKg,
+          physicalMassDeclared: part.physicalMassDeclared,
+          physicalInertiaKgM2: part.physicalInertiaKgM2,
+          vertexCount: part.vertexCount,
+          indexCount: part.indexCount,
+          vertices: part.vertices,
+          normals: part.normals,
+          indices: part.indices,
+          edgeSegments: part.edgeSegments,
+          edgeIds: part.edgeIds,
+          faceRanges: part.faceRanges,
+          faceDescriptors: part.faceDescriptors,
+          threads: part.threads,
+          details: part.details
+        } else part
+    ];
+    return SceneArtifactExtensions.withExtension({
+      extensions: data.extensions,
+      lengthUnit: data.lengthUnit,
+      metresPerUnit: data.metresPerUnit,
+      parts: parts,
+      assemblyDefinition: data.assemblyDefinition,
+      assemblyState: data.assemblyState,
+      presentation: data.presentation,
+      recipeDocument: data.recipeDocument,
+      recipeDiagnostics: data.recipeDiagnostics,
+      mobileBase: data.mobileBase,
+      missions: data.missions,
+      robotTools: data.robotTools,
+      robotSensors: data.robotSensors,
+      machineMotion: data.machineMotion,
+      controllers: data.controllers,
+      signals: data.signals,
+      project: data.project
+    }, machiningExtension(job));
   }
 
   static function targetParts(job:SceneArtifactMachining):Map<String, Bool> {

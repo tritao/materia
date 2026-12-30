@@ -94,7 +94,7 @@ class DhExpertRouteAudit {
     final sourceHashes:Array<{id:String, sha256:String}> = [];
     for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) {
       if (file.endsWith(".step")) {
-        services.push({id: file.substr(0, file.length - 5), shape: Shape.importStep(directory + "/" + file)});
+        services.push({id: file.removeSuffix(".step"), shape: Shape.importStep(directory + "/" + file)});
         sourceHashes.push({id: file, sha256: hashFile(directory + "/" + file)});
       }
     }
@@ -141,7 +141,7 @@ class DhExpertRouteAudit {
           }
           var file = o.id == "adapter" ? "/build/dual/adapter.step" : "";
           if (o.id.startsWith("a-") || o.id.startsWith("b-")) {
-            final local = o.id.substr(2);
+            final local = o.id.startsWith("a-") ? o.id.removePrefix("a-") : o.id.removePrefix("b-");
             if (local == "blank-60") file = "/build/blank-60-local.step";
             if (local == "pgc-140-50") file = "/build/pgc-140-50-local.step";
             if (local == "jaw-left" || local == "jaw-right") file = "/build/" + local + ".step";

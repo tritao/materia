@@ -231,8 +231,7 @@ class FeatureGraph {
       return Err('FeatureGraph "$ownerLabel" compile failed: ${error.message}');
     }
     for (name in bodyNames) {
-      final solid = result.body(name);
-      if (solid == null || solid.subshapeCount(CadKit.ShapeKind.Solid) == 0)
+      if ((result.body(name)?.subshapeCount(CadKit.ShapeKind.Solid) ?? 0) == 0)
         return Err('FeatureGraph "$ownerLabel" body "$name" has no solid');
     }
     committed = true;
