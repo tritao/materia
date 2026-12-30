@@ -396,6 +396,7 @@ import std.rpc.ServiceDispatch;
   public final section_offset_mm:Null<Float> = null;
   public final show_edges:Null<Bool> = null;
   public final show_axes:Null<Bool> = null;
+  public final show_labels:Null<Bool> = null;
   public final perspective:Null<Bool> = null;
   public final show_grid:Null<Bool> = null;
   @:pattern("^(light|dark)$") public final background:Null<String> = null;

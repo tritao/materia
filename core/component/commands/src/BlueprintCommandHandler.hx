@@ -813,6 +813,8 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       sectionAxis: request.sectionAxis,
       sectionOffsetMm: request.sectionOffsetMm,
       showEdges: request.showEdges,
+      showAxes: request.showAxes,
+      showLabels: request.showLabels,
       background: request.background,
       backend: request.backend,
       perspective: request.perspective,

@@ -483,10 +483,11 @@ class AecCommandHandler implements AecCommandService {
       sectionOffsetMm: request.section_offset_mm,
       showEdges: request.show_edges,
       showAxes: request.show_axes,
-      perspective: request.perspective,
-      showGrid: request.show_grid,
+      showLabels: request.show_labels,
       background: request.background,
-      backend: request.backend
+      backend: request.backend,
+      perspective: request.perspective,
+      showGrid: request.show_grid
     };
     final rendered = try ShadedMeshRenderer.renderWithBackend(items, opts, renderBackend)
       .mapErr(msg -> CommandError("render_failed", msg));

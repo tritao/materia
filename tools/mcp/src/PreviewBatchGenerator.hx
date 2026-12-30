@@ -1,5 +1,6 @@
 import CliDocumentHandler.CliDocumentArgs;
 import CliDocumentHandler.CliJson;
+import app.persistence.ExampleCatalogData;
 import materia.component.commands.BlueprintAssemblyExport;
 import materia.component.commands.ExtensionCatalog;
 import std.collections.ReadonlyArray;
@@ -13,12 +14,14 @@ import std.json.JsonValue;
 typedef PreviewTarget = {
   final id:String;
   final source:String;
+  @:optional final variantId:String;
 }
 
 private typedef ParsedPreviewArgs = {
   final outDir:String;
   final root:String;
   final only:Null<Array<String>>;
+  final useCatalog:Bool;
   final width:Int;
   final height:Int;
   final backend:String;
@@ -26,13 +29,14 @@ private typedef ParsedPreviewArgs = {
 
 /**
  * Batch headless preview generator (`materia-mcp previews`) covering all Materia verticals
- * through one shared `McpSession` (and persistent ref-counted `HeadlessSceneRenderer`).
+ * and Start-page `ExampleCatalogData` document/design entries through one shared `McpSession`
+ * (and persistent ref-counted `HeadlessSceneRenderer`).
  */
 class PreviewBatchGenerator {
   public static final DEFAULT_WIDTH:Int = 480;
   public static final DEFAULT_HEIGHT:Int = 270;
 
-  /** Curated canonical Materia preview targets across CAD, assemblies, projects, CAM, and AEC. */
+  /** Curated canonical CLI preview targets for non-Start-page smoke/regression renders. */
   public static final catalogTargets:ReadonlyArray<PreviewTarget> = [
     {id: "mounting-plate", source: "cad/examples/mounting-plate.part.hxon"},
     {id: "xyz-stage", source: "machines/xyz-stage/xyz-stage.assembly.hxon"},
@@ -42,9 +46,24 @@ class PreviewBatchGenerator {
     {id: "estate-site", source: "aec/building/examples/plot-two-houses-warehouse.hxon"}
   ];
 
+  /** Start-page preview targets derived directly from `ExampleCatalogData.entries`. */
+  public static function exampleTargets():Array<PreviewTarget> {
+    final out:Array<PreviewTarget> = [];
+    for (entry in ExampleCatalogData.entries) {
+      switch entry.kind {
+        case DocumentProject(path) | DesignFile(path):
+          final variant = entry.variantId;
+          out.push(variant == null ? {id: entry.id, source: path}
+            : {id: entry.id, source: path, variantId: variant});
+        case Project(_) | Script(_) | WorkerRackToTable | WorkerGallery:
+      }
+    }
+    return out;
+  }
+
   public static function execute(args:Array<String>, ?catalog:ExtensionCatalog):Result<String, String> {
     final parsed = try parseArgs(args);
-    final selected = try selectTargets(parsed.only);
+    final selected = try selectTargets(parsed.only, parsed.useCatalog);
     try BlueprintAssemblyExport.ensureDirectory(parsed.outDir);
 
     final session = McpSession(catalog:);
@@ -68,19 +87,28 @@ class PreviewBatchGenerator {
         "views" => "iso",
         "perspective" => "true",
         "no-axes" => "true",
+        "no-labels" => "true",
         "backend" => parsed.backend
       ];
+      final variantId = target.variantId;
+      if (variantId != null && variantId != "") {
+        renderFlags.set("variant", variantId);
+      }
       final rawJson = try handler.render(CliDocumentArgs(sourcePath, renderFlags, []), session)
         .mapErr(e -> 'Preview render failed for "${target.id}" ("$sourcePath"): $e');
       final info = extractRenderInfo(rawJson, outputPath, parsed.width, parsed.height);
-      rendered.push(CliJson.obj([
+      final fields:Array<JsonField> = [
         JsonField("id", Text(target.id)),
         JsonField("source", Text(target.source)),
         JsonField("outputPath", Text(outputPath)),
         JsonField("width", Integer(info.width)),
         JsonField("height", Integer(info.height)),
         JsonField("byteSize", Integer(info.byteSize))
-      ]));
+      ];
+      if (variantId != null && variantId != "") {
+        fields.push(JsonField("variant", Text(variantId)));
+      }
+      rendered.push(CliJson.obj(fields));
     }
 
     return Ok(Json.print(CliJson.obj([
@@ -95,16 +123,18 @@ class PreviewBatchGenerator {
     return Path.of(root).join(relative).toString();
   }
 
-  static function selectTargets(only:Null<Array<String>>):Result<Array<PreviewTarget>, String> {
-    if (only == null) return Ok(catalogTargets.copy());
+  static function selectTargets(only:Null<Array<String>>, useCatalog:Bool):Result<Array<PreviewTarget>, String> {
+    final catalogEntries = exampleTargets();
+    if (only == null) return Ok(useCatalog ? catalogEntries : catalogTargets.copy());
     final byId = Map<String, PreviewTarget>();
     for (t in catalogTargets) byId.set(t.id, t);
+    for (t in catalogEntries) byId.set(t.id, t);
     final selected:Array<PreviewTarget> = [];
     final seen = Map<String, Bool>();
     for (id in only) {
       final target = byId.get(id);
       if (target == null) {
-        final available = [for (t in catalogTargets) t.id].join(", ");
+        final available = [for (k in byId.keys()) k].join(", ");
         return Err('Unknown preview target "$id" in --only (available: $available)');
       }
       if (!seen.exists(id)) {
@@ -148,6 +178,7 @@ class PreviewBatchGenerator {
     var outDir:Null<String> = null;
     var root = ".";
     var onlyRaw:Null<String> = null;
+    var useCatalog = false;
     var width = DEFAULT_WIDTH;
     var height = DEFAULT_HEIGHT;
     var backend = "auto";
@@ -161,6 +192,16 @@ class PreviewBatchGenerator {
       final keyAndVal = arg.removePrefix("--");
       final eq = keyAndVal.splitOnce("=");
       final key = eq != null ? eq.before : keyAndVal;
+      if (key == "catalog") {
+        if (eq == null) {
+          useCatalog = true;
+        } else {
+          final norm = eq.after.trim().toLowerCase();
+          useCatalog = norm != "false" && norm != "0";
+        }
+        i++;
+        continue;
+      }
       var value:Null<String> = eq?.after;
       if (value == null) {
         if (i + 1 >= args.length) {
@@ -213,6 +254,7 @@ class PreviewBatchGenerator {
       outDir: outDir,
       root: root,
       only: only,
+      useCatalog: useCatalog,
       width: width,
       height: height,
       backend: backend

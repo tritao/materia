@@ -232,7 +232,7 @@ class CliJson {
     return Files.writeAtomic(outPath, bytes).mapErr(e -> 'Cannot write "$outPath": ${e.describe()}');
   }
 
-  /** Parse shared CLI flags (`--width`, `--height`, `--views`, `--azimuth`, `--elevation`, `--section-axis`, `--section-offset`, `--no-edges`, `--no-axes`, `--background`) into `ShadedRenderOptions`. */
+  /** Parse shared CLI flags (`--width`, `--height`, `--views`, `--azimuth`, `--elevation`, `--section-axis`, `--section-offset`, `--no-edges`, `--no-axes`, `--no-labels`, `--background`, `--backend`, `--perspective`, `--grid`) into `ShadedRenderOptions`. */
   public static function parseShadedRenderOptions(flags:Map<String, String>):Result<ShadedRenderOptions, String> {
     var width:Null<Int> = null;
     final rawW = flags.get("width");
@@ -290,6 +290,7 @@ class CliJson {
     }
     final showEdges:Null<Bool> = if (flags.exists("no-edges")) false else if (flags.exists("edges")) true else null;
     final showAxes:Null<Bool> = flags.exists("no-axes") ? false : null;
+    final showLabels:Null<Bool> = flags.exists("no-labels") ? false : null;
     var background:Null<String> = null;
     final rawBg = flags.get("background");
     if (rawBg != null && rawBg.trim() != "") {
@@ -320,6 +321,7 @@ class CliJson {
       sectionOffsetMm: sectionOffsetMm,
       showEdges: showEdges,
       showAxes: showAxes,
+      showLabels: showLabels,
       background: background,
       backend: backend,
       perspective: perspective,

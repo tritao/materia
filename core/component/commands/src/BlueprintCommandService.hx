@@ -431,6 +431,10 @@ import std.rpc.ServiceDispatch;
   public final sectionOffsetMm:Null<Float> = null;
   /** `render_png`: overlay crisp depth-buffered B-Rep edges (default true). */
   public final showEdges:Null<Bool> = null;
+  /** `render_png`: draw RGB orientation triad axes in each panel corner (default true). */
+  public final showAxes:Null<Bool> = null;
+  /** `render_png`: draw view title labels in each panel corner (default true). */
+  public final showLabels:Null<Bool> = null;
   /** `render_png`: backdrop theme (`light` or `dark`, default `light`). */
   @:pattern("^(light|dark)$") public final background:Null<String> = null;
   /** `render_png`: render backend (`auto`, `gpu`, or `cpu`, default `auto`). */

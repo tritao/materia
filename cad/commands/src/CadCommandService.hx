@@ -230,6 +230,10 @@ import std.rpc.ServiceDispatch;
   public final sectionOffsetMm:Null<Float> = null;
   /** `png_views` only: overlay crisp depth-tested B-Rep feature edges (default true). */
   public final showEdges:Null<Bool> = null;
+  /** `png_views` only: draw RGB orientation triad axes in each panel corner (default true). */
+  public final showAxes:Null<Bool> = null;
+  /** `png_views` only: draw view title labels in each panel corner (default true). */
+  public final showLabels:Null<Bool> = null;
   /** `png_views` only: studio backdrop theme (`light` or `dark`, default `light`). */
   public final background:Null<String> = null;
   /** `png_views` only: render backend (`auto`, `gpu`, or `cpu`, default `auto`). */

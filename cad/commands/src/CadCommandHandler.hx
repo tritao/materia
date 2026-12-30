@@ -311,6 +311,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     if (format != "png_views"
       && (request.views != null || request.azimuthDeg != null || request.elevationDeg != null
       || request.sectionAxis != null || request.sectionOffsetMm != null || request.showEdges != null
+      || request.showAxes != null || request.showLabels != null
       || request.background != null || request.backend != null || request.perspective != null
       || request.showGrid != null)) {
       return Err(CadCommandError("invalid_input", 'Format $format does not take shaded PNG render options'));
@@ -338,6 +339,8 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
         sectionAxis: request.sectionAxis,
         sectionOffsetMm: request.sectionOffsetMm,
         showEdges: request.showEdges ?? true,
+        showAxes: request.showAxes,
+        showLabels: request.showLabels,
         background: request.background ?? "light",
         backend: request.backend,
         perspective: request.perspective,

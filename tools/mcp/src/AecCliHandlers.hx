@@ -75,8 +75,8 @@ class SiteCliHandler implements CliDocumentHandler {
       else if (args.flags.exists("no-services")) false else null;
     final res = try session.aec.render(AecRenderRequest(outPath, args.path, null, null, opts.width, opts.height,
       opts.views, opts.azimuthDeg, opts.elevationDeg, opts.sectionAxis, opts.sectionOffsetMm, opts.showEdges,
-      opts.showAxes, opts.perspective, opts.showGrid, opts.background, opts.backend, includeFraming,
-      includeServices)).mapErr(e -> e.toString());
+      opts.showAxes, opts.showLabels, opts.perspective, opts.showGrid, opts.background, opts.backend,
+      includeFraming, includeServices)).mapErr(e -> e.toString());
     return Ok(formatAecRenderResult(res));
   }
 
@@ -274,8 +274,8 @@ class BuildingCliHandler implements CliDocumentHandler {
     final includeServices:Null<Bool> = args.flags.exists("no-services") ? false : null;
     final res = try session.aec.render(AecRenderRequest(outPath, args.path, null, null, opts.width, opts.height,
       opts.views, opts.azimuthDeg, opts.elevationDeg, opts.sectionAxis, opts.sectionOffsetMm, opts.showEdges,
-      opts.showAxes, opts.perspective, opts.showGrid, opts.background, opts.backend, includeFraming,
-      includeServices)).mapErr(e -> e.toString());
+      opts.showAxes, opts.showLabels, opts.perspective, opts.showGrid, opts.background, opts.backend,
+      includeFraming, includeServices)).mapErr(e -> e.toString());
     return Ok(formatAecRenderResult(res));
   }
 

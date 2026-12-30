@@ -1,5 +1,6 @@
 entry = "MateriaMcpMain"
 dependencies = [
+  "app-persistence",
   "haxeon-document",
   "haxeon-mcp",
   "materia-arch",

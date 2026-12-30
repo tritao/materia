@@ -86,7 +86,7 @@ class MateriaCli {
       "  render  <file> --out <preview.png|preview.svg> [--width 960] [--height 720] [--views front,top,right,iso]",
       "          [--azimuth <deg>] [--elevation <deg>] [--perspective] [--grid] [--section-axis x|y|z]",
       "          [--section-offset <mm>] [--explode <0..1>] [--explode-mode radial|mate_axis] [--rapids]",
-      "          [--no-edges] [--background light|dark] [--backend auto|gpu|cpu] [--variant <id>]",
+      "          [--no-edges] [--no-axes] [--no-labels] [--background light|dark] [--backend auto|gpu|cpu] [--variant <id>]",
       "          [--body <name>] [--param k=v ...] [--no-framing] [--no-services]",
       "                                       Render headless shaded multi-angle PNG (GPU SceneRenderer + CPU fallback)",
       "                                       for .part.hxon, .assembly.hxon, .project.hxon, .job.hxon, .mtrg,",
@@ -106,10 +106,11 @@ class MateriaCli {
       "                                       millwork/MEP, budget) or a .site.hxon / Site .hxon (urbanism, buildings, budget)",
       "  verify  <model.ifc> [--strict-warnings] [--json|--human]",
       "                                       Parse and validate an IFC4 STEP file using the pure-data IfcReader",
-      "  previews --out-dir <dir> [--root <repo-root>] [--only <id1,id2>] [--width 480] [--height 270]",
+      "  previews --out-dir <dir> [--root <repo-root>] [--catalog] [--only <id1,id2>] [--width 480] [--height 270]",
       "          [--backend auto|gpu|cpu]",
       "                                       Batch-render shipped canonical perspective iso PNG previews across all",
-      "                                       verticals using a single shared headless render backend",
+      "                                       verticals (or all Start-page ExampleCatalogData entries with --catalog)",
+      "                                       using a single shared headless render backend",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
     ].join("\n");

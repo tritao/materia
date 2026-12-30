@@ -169,6 +169,27 @@ private class VisualRefHelpers {
     }
     return {grid: out, nonBgCells: nonBgCells};
   }
+
+  /** Count pixels inside the top-left corner label box (`x=10..27, y=8..14`) that differ from the row background. */
+  public static function countLabelInkPixels(png:DecodedPng):Int {
+    final rowStride = 1 + png.width * 4;
+    var ink = 0;
+    for (y in 8...15) {
+      final rowBase = y * rowStride + 1;
+      final bgPx = rowBase + 5 * 4;
+      final bgR = png.raw.get(bgPx);
+      final bgG = png.raw.get(bgPx + 1);
+      final bgB = png.raw.get(bgPx + 2);
+      for (x in 10...28) {
+        final px = rowBase + x * 4;
+        final diff = Math.abs(png.raw.get(px) - bgR)
+          + Math.abs(png.raw.get(px + 1) - bgG)
+          + Math.abs(png.raw.get(px + 2) - bgB);
+        if (diff > 24) ink++;
+      }
+    }
+    return ink;
+  }
 }
 
 @:test function headlessVisualRegressionAllVerticals():Void {
@@ -265,6 +286,7 @@ private class VisualRefHelpers {
   defer dir.dispose();
 
   final repoRoot = VisualRefHelpers.findRepoRoot();
+  final requested = ["house", "mounting-plate", "machine-cnc-router"];
   final result = MateriaCli.execute([
     "previews",
     "--out-dir",
@@ -272,7 +294,7 @@ private class VisualRefHelpers {
     "--root",
     repoRoot,
     "--only",
-    "house,mounting-plate",
+    requested.join(","),
     "--width",
     "240",
     "--height",
@@ -283,19 +305,72 @@ private class VisualRefHelpers {
   Expect.that(result.isOk(), 'previews command failed: $result');
 
   final payload = Json.parse(result.unwrap()).unwrap();
-  Expect.equal(payload.field("count")?.asInteger()?.toInt() ?? -1, 2);
+  Expect.equal(payload.field("count")?.asInteger()?.toInt() ?? -1, requested.length);
   final rendered = payload.field("rendered")?.asList() ?? [];
-  Expect.equal(rendered.length, 2);
+  Expect.equal(rendered.length, requested.length);
 
-  for (id in ["house", "mounting-plate"]) {
+  for (id in requested) {
     final entry = rendered.find(item -> item.field("id")?.asText() == id);
     Expect.that(entry != null, 'Missing rendered entry for "$id"');
     final outPath = entry?.field("outputPath")?.asText() ?? "";
     Expect.that(outPath != "" && Files.metadata(outPath).isOk(), 'Missing output PNG for "$id": $outPath');
     final pngBytes = Files.read(outPath).unwrap();
-    final header = VisualRefHelpers.decodePngHeader(pngBytes);
-    Expect.equal(header.width, 240);
-    Expect.equal(header.height, 160);
+    final decoded = VisualRefHelpers.decodeRgbaPng(pngBytes);
+    Expect.equal(decoded.width, 240);
+    Expect.equal(decoded.height, 160);
+    Expect.equal(VisualRefHelpers.countLabelInkPixels(decoded), 0);
     Expect.that((entry?.field("byteSize")?.asInteger()?.toInt() ?? 0) > 0);
   }
+}
+
+@:test function previewCatalogTargetsSourceExampleCatalogData():Void {
+  final targets = PreviewBatchGenerator.exampleTargets();
+  Expect.that(targets.length > 0, "Expected ExampleCatalogData document/design preview targets");
+  Expect.that(targets.any(t -> t.id == "machine-cnc-router"), "Expected machine-cnc-router in exampleTargets()");
+  Expect.that(targets.any(t -> t.id == "housing-t2"), "Expected housing-t2 in exampleTargets()");
+}
+
+@:test function noLabelsFlagSuppressesCornerLabel():Void {
+  final dir = TempDir.create().unwrap();
+  defer dir.dispose();
+
+  final sourcePath = VisualRefHelpers.repoPath("cad/examples/mounting-plate.part.hxon");
+  final withLabelsPath = Path.of(dir.path).join("with-labels.png").toString();
+  final noLabelsPath = Path.of(dir.path).join("no-labels.png").toString();
+
+  final session = McpSession();
+  defer session.dispose();
+  final handler = MateriaCli.resolveHandler(sourcePath, null, session.catalog);
+  Expect.that(handler != null, 'No handler for $sourcePath');
+  if (handler == null) return;
+
+  final withLabelsRes = handler.render(CliDocumentArgs(sourcePath, [
+    "out" => withLabelsPath,
+    "width" => "240",
+    "height" => "160",
+    "views" => "iso",
+    "perspective" => "true",
+    "no-axes" => "true",
+    "backend" => "cpu"
+  ], []), session);
+  Expect.that(withLabelsRes.isOk(), 'Render with labels failed: $withLabelsRes');
+
+  final noLabelsRes = handler.render(CliDocumentArgs(sourcePath, [
+    "out" => noLabelsPath,
+    "width" => "240",
+    "height" => "160",
+    "views" => "iso",
+    "perspective" => "true",
+    "no-axes" => "true",
+    "no-labels" => "true",
+    "backend" => "cpu"
+  ], []), session);
+  Expect.that(noLabelsRes.isOk(), 'Render without labels failed: $noLabelsRes');
+
+  final withLabelsInk =
+    VisualRefHelpers.countLabelInkPixels(VisualRefHelpers.decodeRgbaPng(Files.read(withLabelsPath).unwrap()));
+  final noLabelsInk =
+    VisualRefHelpers.countLabelInkPixels(VisualRefHelpers.decodeRgbaPng(Files.read(noLabelsPath).unwrap()));
+  Expect.that(withLabelsInk > 0, 'Expected visible ISO label ink pixels, got $withLabelsInk');
+  Expect.equal(noLabelsInk, 0);
 }

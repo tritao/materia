@@ -105,8 +105,9 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
       variant: args.flags.get("variant"), params: paramList, width: opts.width, height: opts.height,
       views: opts.views, azimuthDeg: opts.azimuthDeg, elevationDeg: opts.elevationDeg,
       sectionAxis: opts.sectionAxis, sectionOffsetMm: opts.sectionOffsetMm, showEdges: opts.showEdges,
-      background: opts.background, backend: opts.backend, perspective: opts.perspective,
-      showGrid: opts.showGrid, explode: expOpts.explode, explodeMode: expOpts.explodeMode))
+      showAxes: opts.showAxes, showLabels: opts.showLabels, background: opts.background,
+      backend: opts.backend, perspective: opts.perspective, showGrid: opts.showGrid,
+      explode: expOpts.explode, explodeMode: expOpts.explodeMode))
       .mapErr(e -> e.toString());
     final viewList = if (opts.azimuthDeg != null || opts.elevationDeg != null) {
       ['AZ ${Math.round(opts.azimuthDeg ?? -45.0)} EL ${Math.round(opts.elevationDeg ?? 35.264)}'];
@@ -150,9 +151,10 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
       variant: args.flags.get("variant"), params: paramList, linearDeflection: deflection,
       width: opts?.width, height: opts?.height, views: opts?.views, azimuthDeg: opts?.azimuthDeg,
       elevationDeg: opts?.elevationDeg, sectionAxis: opts?.sectionAxis,
-      sectionOffsetMm: opts?.sectionOffsetMm, showEdges: opts?.showEdges, background: opts?.background,
-      backend: opts?.backend, perspective: opts?.perspective, showGrid: opts?.showGrid,
-      explode: expOpts.explode, explodeMode: expOpts.explodeMode))
+      sectionOffsetMm: opts?.sectionOffsetMm, showEdges: opts?.showEdges, showAxes: opts?.showAxes,
+      showLabels: opts?.showLabels, background: opts?.background, backend: opts?.backend,
+      perspective: opts?.perspective, showGrid: opts?.showGrid, explode: expOpts.explode,
+      explodeMode: expOpts.explodeMode))
       .mapErr(e -> e.toString());
     return Ok(Json.encode(res));
   }
