@@ -68,19 +68,8 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
         case Ok(n) if (n >= 2 && n <= 8): n;
         default: return Err('Invalid --sweep-frames "$rawSweepFrames" (expected integer 2..8)');
       };
-      final filmstrip = try session.blueprint.renderSweepFilmstrip(args.path, outPath, sweepFrames, {
-        width: opts.width,
-        height: opts.height,
-        views: opts.views,
-        azimuthDeg: opts.azimuthDeg,
-        elevationDeg: opts.elevationDeg,
-        showEdges: opts.showEdges,
-        showAxes: opts.showAxes,
-        background: opts.background,
-        backend: opts.backend,
-        perspective: opts.perspective,
-        showGrid: opts.showGrid
-      }, paramList, args.flags.get("variant")).mapErr(e -> e.toString());
+      final filmstrip = try session.blueprint.renderSweepFilmstrip(args.path, outPath, sweepFrames, opts, paramList,
+        args.flags.get("variant")).mapErr(e -> e.toString());
       return Ok(CliJson.renderResult({
         kind: "assembly",
         path: filmstrip.outputPath,
@@ -109,19 +98,14 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
       backend: opts.backend, perspective: opts.perspective, showGrid: opts.showGrid,
       explode: expOpts.explode, explodeMode: expOpts.explodeMode))
       .mapErr(e -> e.toString());
-    final viewList = if (opts.azimuthDeg != null || opts.elevationDeg != null) {
-      ['AZ ${Math.round(opts.azimuthDeg ?? -45.0)} EL ${Math.round(opts.elevationDeg ?? 35.264)}'];
-    } else {
-      [for (v in (opts.views ?? ["front", "top", "right", "iso"])) v.toUpperCase()];
-    };
     return Ok(CliJson.renderResult({
       kind: "assembly",
       path: res.outputPath,
       format: "png",
-      width: opts.width ?? 960,
-      height: opts.height ?? 720,
+      width: res.width ?? opts.width ?? 960,
+      height: res.height ?? opts.height ?? 720,
       byteSize: res.byteSize,
-      views: viewList,
+      views: res.views ?? [],
       triangleCount: res.triangleCount,
       bodyCount: res.bodyCount,
       extras: [

@@ -20,21 +20,6 @@ typedef BlueprintMotionKeyframe = {
   final clashingIds:Null<Array<String>>;
 }
 
-/** Options controlling a horizontal multi-keyframe filmstrip PNG render. */
-typedef BlueprintMotionRenderOptions = {
-  final ?width:Int;
-  final ?height:Int;
-  final ?views:Array<String>;
-  final ?azimuthDeg:Float;
-  final ?elevationDeg:Float;
-  final ?showEdges:Bool;
-  final ?showAxes:Bool;
-  final ?background:String;
-  final ?backend:String;
-  final ?perspective:Bool;
-  final ?showGrid:Bool;
-}
-
 /** Summary metadata returned after writing a keyframe filmstrip PNG. */
 typedef BlueprintMotionRenderResult = {
   final byteSize:Int;
@@ -181,7 +166,7 @@ class BlueprintMotionRender {
   public static function renderFilmstripPng(assembly:EvaluatedAssembly,
       compiledOf:(String) -> Null<CompiledBlueprint>,
       keyframes:Array<BlueprintMotionKeyframe>, outputPath:String,
-      ?options:BlueprintMotionRenderOptions,
+      ?options:ShadedRenderOptions,
       ?backend:ShadedMeshRenderBackend):Result<BlueprintMotionRenderResult, String> {
     final frames = try buildFilmstripFrames(assembly, compiledOf, keyframes);
     _ = try BlueprintAssemblyExport.ensureParentDirectory(outputPath);
@@ -200,8 +185,11 @@ class BlueprintMotionRender {
       views: defaultViews,
       azimuthDeg: options?.azimuthDeg,
       elevationDeg: options?.elevationDeg,
+      sectionAxis: options?.sectionAxis,
+      sectionOffsetMm: options?.sectionOffsetMm,
       showEdges: options?.showEdges,
       showAxes: options?.showAxes ?? false,
+      showLabels: options?.showLabels,
       background: options?.background,
       backend: options?.backend,
       perspective: options?.perspective,

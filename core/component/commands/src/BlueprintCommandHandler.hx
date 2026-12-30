@@ -431,6 +431,9 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     }
 
     final dest = request.outputPath;
+    var renderWidth:Null<Int> = null;
+    var renderHeight:Null<Int> = null;
+    var renderViews:Null<Array<String>> = null;
     final info = switch fmt {
       case "step":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
@@ -463,14 +466,18 @@ class BlueprintCommandHandler implements BlueprintCommandService {
         try writeDrawingFile(composed, dest, "drawing_dxf", request.overwrite, SheetDxf.write);
       case "render_png":
         if (ctx == null) return Err(CommandError("compile_failed", "Compiled OCCT context missing"));
-        try exportRenderPngFile(assembly, ctx.compiledByOcc, dest, request, renderBackend);
+        final rendered = try exportRenderPngFile(assembly, ctx.compiledByOcc, dest, request, renderBackend);
+        renderWidth = rendered.width;
+        renderHeight = rendered.height;
+        renderViews = rendered.views;
+        rendered.file;
       default:
         return Err(CommandError("invalid_format", 'Unsupported format "$fmt"'));
     };
 
     return Ok(BlueprintExportResult("component_assembly", fmt, assembly.name, slug, info.path,
       assembly.resolved.length, info.byteSize, info.triangleCount, info.bomLineCount, info.bodyCount,
-      info.jointCount, [info]));
+      info.jointCount, [info], renderWidth, renderHeight, renderViews));
   }
 
   public function populateFasteners(request:BlueprintPopulateFastenersRequest):Result<BlueprintPopulateFastenersResult, CommandError> {
@@ -491,7 +498,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
 
   /** Evaluate, sweep kinematic joints across `frameCount` poses, and write a horizontal filmstrip PNG. */
   public function renderSweepFilmstrip(path:String, outputPath:String, frameCount:Int,
-      ?options:BlueprintMotionRender.BlueprintMotionRenderOptions,
+      ?options:ShadedRenderOptions,
       ?params:Array<BlueprintParamOverride>,
       ?variant:String):Result<{
         assembly:String,
@@ -802,7 +809,12 @@ class BlueprintCommandHandler implements BlueprintCommandService {
 
   static function exportRenderPngFile(assembly:EvaluatedAssembly, compiledByOcc:Map<String, CompiledBlueprint>,
       outputPath:String, request:BlueprintExportRequest,
-      renderBackend:Null<ShadedMeshRenderBackend>):Result<BlueprintExportFileInfo, CommandError> {
+      renderBackend:Null<ShadedMeshRenderBackend>):Result<{
+        file:BlueprintExportFileInfo,
+        width:Int,
+        height:Int,
+        views:Array<String>
+      }, CommandError> {
     _ = try checkOverwrite(outputPath, request.overwrite);
     final opts:ShadedRenderOptions = {
       width: request.width,
@@ -827,7 +839,12 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       explode > 0.0 ? {explode: explode, explodeMode: explodeMode} : null;
     final res = try BlueprintAssemblyExport.renderShadedPng(assembly, id -> compiledByOcc.get(id), outputPath, opts,
       renderBackend, explodeCfg).mapErr(msg -> CommandError("export_failed", msg));
-    return Ok(BlueprintExportFileInfo("render_png", outputPath, res.byteSize, res.triangleCount, 0, res.bodyCount, 0));
+    return Ok({
+      file: BlueprintExportFileInfo("render_png", outputPath, res.byteSize, res.triangleCount, 0, res.bodyCount, 0),
+      width: res.width,
+      height: res.height,
+      views: res.views
+    });
   }
 
   static function exportBomJsonFile(assembly:EvaluatedAssembly, slug:String, outputPath:String,

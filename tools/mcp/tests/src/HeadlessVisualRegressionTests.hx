@@ -1,4 +1,5 @@
 import CliDocumentHandler.CliDocumentArgs;
+import materia.component.commands.BlueprintCommandService.BlueprintExportRequest;
 import std.bytes.Bytes;
 import std.compression.Deflate;
 import std.encoding.Base64;
@@ -324,10 +325,32 @@ private class VisualRefHelpers {
 }
 
 @:test function previewCatalogTargetsSourceExampleCatalogData():Void {
-  final targets = PreviewBatchGenerator.exampleTargets();
-  Expect.that(targets.length > 0, "Expected ExampleCatalogData document/design preview targets");
-  Expect.that(targets.any(t -> t.id == "machine-cnc-router"), "Expected machine-cnc-router in exampleTargets()");
-  Expect.that(targets.any(t -> t.id == "housing-t2"), "Expected housing-t2 in exampleTargets()");
+  final examples = PreviewBatchGenerator.exampleTargets();
+  Expect.that(examples.length > 0, "Expected ExampleCatalogData document/design preview targets");
+  Expect.that(examples.any(t -> t.id == "machine-cnc-router"), "Expected machine-cnc-router in exampleTargets()");
+  Expect.that(examples.any(t -> t.id == "housing-t2"), "Expected housing-t2 in exampleTargets()");
+
+  // Default target selection matches ExampleCatalogData.entries directly.
+  final defaultTargets = PreviewBatchGenerator.selectTargets(null).unwrap();
+  Expect.equal(defaultTargets.length, examples.length);
+  for (i in 0...examples.length) Expect.equal(defaultTargets[i].id, examples[i].id);
+
+  // --smoke selects the 6 cross-vertical smoke targets.
+  final smoke = PreviewBatchGenerator.selectTargets(null, true).unwrap();
+  Expect.equal(smoke.length, 6);
+  Expect.equal(smoke.length, PreviewBatchGenerator.smokeTargets.length);
+  for (i in 0...smoke.length) Expect.equal(smoke[i].id, PreviewBatchGenerator.smokeTargets[i].id);
+
+  // --only resolves across both smokeTargets and exampleTargets(), deduplicating IDs.
+  final mixed = PreviewBatchGenerator.selectTargets(["mounting-plate", "machine-cnc-router", "mounting-plate"])
+    .unwrap();
+  Expect.equal([for (t in mixed) t.id].join(","), "mounting-plate,machine-cnc-router");
+  Expect.that(PreviewBatchGenerator.selectTargets(["does-not-exist"]).isErr());
+  Expect.that(PreviewBatchGenerator.selectTargets([]).isErr());
+
+  final help = MateriaCli.usage();
+  Expect.that(help.contains("--smoke"), "Expected usage to document --smoke");
+  Expect.that(help.contains("--catalog"), "Expected usage to document --catalog");
 }
 
 @:test function noLabelsFlagSuppressesCornerLabel():Void {
@@ -373,4 +396,96 @@ private class VisualRefHelpers {
     VisualRefHelpers.countLabelInkPixels(VisualRefHelpers.decodeRgbaPng(Files.read(noLabelsPath).unwrap()));
   Expect.that(withLabelsInk > 0, 'Expected visible ISO label ink pixels, got $withLabelsInk');
   Expect.equal(noLabelsInk, 0);
+}
+
+@:test function sweepFramesNoLabelsFlagSuppressesCornerLabel():Void {
+  final dir = TempDir.create().unwrap();
+  defer dir.dispose();
+
+  final sourcePath = VisualRefHelpers.repoPath("machines/xyz-stage/xyz-stage.assembly.hxon");
+  final withLabelsPath = Path.of(dir.path).join("sweep-with-labels.png").toString();
+  final noLabelsPath = Path.of(dir.path).join("sweep-no-labels.png").toString();
+
+  final session = McpSession();
+  defer session.dispose();
+  final handler = MateriaCli.resolveHandler(sourcePath, null, session.catalog);
+  Expect.that(handler != null, 'No handler for $sourcePath');
+  if (handler == null) return;
+
+  final withLabelsRes = handler.render(CliDocumentArgs(sourcePath, [
+    "out" => withLabelsPath,
+    "sweep-frames" => "2",
+    "width" => "480",
+    "height" => "200",
+    "views" => "iso",
+    "perspective" => "true",
+    "no-axes" => "true",
+    "backend" => "cpu"
+  ], []), session);
+  Expect.that(withLabelsRes.isOk(), 'Sweep render with labels failed: $withLabelsRes');
+
+  final noLabelsRes = handler.render(CliDocumentArgs(sourcePath, [
+    "out" => noLabelsPath,
+    "sweep-frames" => "2",
+    "width" => "480",
+    "height" => "200",
+    "views" => "iso",
+    "perspective" => "true",
+    "no-axes" => "true",
+    "no-labels" => "true",
+    "backend" => "cpu"
+  ], []), session);
+  Expect.that(noLabelsRes.isOk(), 'Sweep render without labels failed: $noLabelsRes');
+
+  final withLabelsInk =
+    VisualRefHelpers.countLabelInkPixels(VisualRefHelpers.decodeRgbaPng(Files.read(withLabelsPath).unwrap()));
+  final noLabelsInk =
+    VisualRefHelpers.countLabelInkPixels(VisualRefHelpers.decodeRgbaPng(Files.read(noLabelsPath).unwrap()));
+  Expect.that(withLabelsInk > 0, 'Expected visible sweep label ink pixels, got $withLabelsInk');
+  Expect.equal(noLabelsInk, 0);
+}
+
+@:test function blueprintExportResultReportsClampedDimensionsAndViews():Void {
+  final dir = TempDir.create().unwrap();
+  defer dir.dispose();
+
+  final asmPath = VisualRefHelpers.repoPath("machines/xyz-stage/xyz-stage.assembly.hxon");
+  final clampedPng = Path.of(dir.path).join("clamped.png").toString();
+  final cliPng = Path.of(dir.path).join("cli-orbit.png").toString();
+
+  final session = McpSession();
+  defer session.dispose();
+
+  final exportRes = session.blueprint.export(BlueprintExportRequest("render_png", clampedPng, asmPath,
+    width: 100, height: 100, backend: "cpu")).unwrap();
+  Expect.equal(exportRes.width ?? -1, 160);
+  Expect.equal(exportRes.height ?? -1, 120);
+  Expect.equal((exportRes.views ?? []).join(","), "FRONT,TOP,RIGHT,ISO");
+  final decodedClamped = VisualRefHelpers.decodeRgbaPng(Files.read(clampedPng).unwrap());
+  Expect.equal(decodedClamped.width, 160);
+  Expect.equal(decodedClamped.height, 120);
+
+  final cliRes = Json.parse(MateriaCli.execute([
+    "render",
+    asmPath,
+    "--out",
+    cliPng,
+    "--width",
+    "240",
+    "--height",
+    "180",
+    "--azimuth",
+    "30",
+    "--elevation",
+    "25",
+    "--backend",
+    "cpu"
+  ]).unwrap()).unwrap();
+  Expect.equal(cliRes.field("width")?.asInteger()?.toInt() ?? 0, 240);
+  Expect.equal(cliRes.field("height")?.asInteger()?.toInt() ?? 0, 180);
+  final cliViews = [for (v in (cliRes.field("views")?.asList() ?? [])) v.asText() ?? ""];
+  Expect.equal(cliViews.join(","), "AZ 30 EL 25");
+  final decodedCli = VisualRefHelpers.decodeRgbaPng(Files.read(cliPng).unwrap());
+  Expect.equal(decodedCli.width, 240);
+  Expect.equal(decodedCli.height, 180);
 }

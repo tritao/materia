@@ -13,9 +13,9 @@ import materia.component.MassBudget.BodyMassProps;
 import materia.component.MassBudget.InertiaTensor6;
 import materia.component.commands.BlueprintCommandService;
 import materia.component.commands.BlueprintMotionRender.BlueprintMotionKeyframe;
-import materia.component.commands.BlueprintMotionRender.BlueprintMotionRenderOptions;
 import materia.component.commands.BlueprintMotionRender.BlueprintMotionRenderResult;
 import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
+import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.project.authoring.AssemblyMassEvaluator;
 import materia.project.authoring.ComponentAssembly.AssemblyMate;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -247,7 +247,7 @@ final class BlueprintMotionSweep {
       final frameCount = (request.renderFrames ?? 4).clamp(2, 8);
       final keyframes = try sampleSweepKeyframes(solved, registry, joints, bodies, allowed, sharedVolumes,
         frameCount);
-      final renderOpts:BlueprintMotionRenderOptions = {
+      final renderOpts:ShadedRenderOptions = {
         width: request.renderWidth,
         height: request.renderHeight,
         perspective: request.perspective,
@@ -269,7 +269,7 @@ final class BlueprintMotionSweep {
    */
   public static function renderFilmstrip(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledByOcc:Map<String, CompiledBlueprint>, outputPath:String, frameCount:Int,
-      ?options:BlueprintMotionRenderOptions,
+      ?options:ShadedRenderOptions,
       ?renderBackend:ShadedMeshRenderBackend):Result<{
         render:BlueprintMotionRenderResult,
         jointCount:Int,

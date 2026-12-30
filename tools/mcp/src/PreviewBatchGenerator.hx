@@ -21,23 +21,23 @@ private typedef ParsedPreviewArgs = {
   final outDir:String;
   final root:String;
   final only:Null<Array<String>>;
-  final useCatalog:Bool;
+  final useSmoke:Bool;
   final width:Int;
   final height:Int;
   final backend:String;
 }
 
 /**
- * Batch headless preview generator (`materia-mcp previews`) covering all Materia verticals
- * and Start-page `ExampleCatalogData` document/design entries through one shared `McpSession`
- * (and persistent ref-counted `HeadlessSceneRenderer`).
+ * Batch headless preview generator (`materia-mcp previews`) sourcing the authoritative
+ * `ExampleCatalogData` document/design entries (plus a fast 6-target `--smoke` subset covering
+ * all 6 verticals) through one shared `McpSession` (and persistent ref-counted `HeadlessSceneRenderer`).
  */
 class PreviewBatchGenerator {
   public static final DEFAULT_WIDTH:Int = 480;
   public static final DEFAULT_HEIGHT:Int = 270;
 
-  /** Curated canonical CLI preview targets for non-Start-page smoke/regression renders. */
-  public static final catalogTargets:ReadonlyArray<PreviewTarget> = [
+  /** Fast 6-target cross-vertical regression subset (part, assembly, project, cam job, building, site). */
+  public static final smokeTargets:ReadonlyArray<PreviewTarget> = [
     {id: "mounting-plate", source: "cad/examples/mounting-plate.part.hxon"},
     {id: "xyz-stage", source: "machines/xyz-stage/xyz-stage.assembly.hxon"},
     {id: "cnc-router", source: "machines/cnc-router/materia.project.hxon"},
@@ -63,7 +63,7 @@ class PreviewBatchGenerator {
 
   public static function execute(args:Array<String>, ?catalog:ExtensionCatalog):Result<String, String> {
     final parsed = try parseArgs(args);
-    final selected = try selectTargets(parsed.only, parsed.useCatalog);
+    final selected = try selectTargets(parsed.only, parsed.useSmoke);
     try BlueprintAssemblyExport.ensureDirectory(parsed.outDir);
 
     final session = McpSession(catalog:);
@@ -123,11 +123,13 @@ class PreviewBatchGenerator {
     return Path.of(root).join(relative).toString();
   }
 
-  static function selectTargets(only:Null<Array<String>>, useCatalog:Bool):Result<Array<PreviewTarget>, String> {
+  /** Resolve targets from `ExampleCatalogData` (default), `smokeTargets` (`--smoke`), or `--only`. */
+  public static function selectTargets(only:Null<Array<String>>,
+      useSmoke:Bool = false):Result<Array<PreviewTarget>, String> {
     final catalogEntries = exampleTargets();
-    if (only == null) return Ok(useCatalog ? catalogEntries : catalogTargets.copy());
+    if (only == null) return Ok(useSmoke ? smokeTargets.copy() : catalogEntries);
     final byId = Map<String, PreviewTarget>();
-    for (t in catalogTargets) byId.set(t.id, t);
+    for (t in smokeTargets) byId.set(t.id, t);
     for (t in catalogEntries) byId.set(t.id, t);
     final selected:Array<PreviewTarget> = [];
     final seen = Map<String, Bool>();
@@ -178,7 +180,7 @@ class PreviewBatchGenerator {
     var outDir:Null<String> = null;
     var root = ".";
     var onlyRaw:Null<String> = null;
-    var useCatalog = false;
+    var useSmoke = false;
     var width = DEFAULT_WIDTH;
     var height = DEFAULT_HEIGHT;
     var backend = "auto";
@@ -192,12 +194,22 @@ class PreviewBatchGenerator {
       final keyAndVal = arg.removePrefix("--");
       final eq = keyAndVal.splitOnce("=");
       final key = eq != null ? eq.before : keyAndVal;
-      if (key == "catalog") {
+      if (key == "smoke") {
         if (eq == null) {
-          useCatalog = true;
+          useSmoke = true;
         } else {
           final norm = eq.after.trim().toLowerCase();
-          useCatalog = norm != "false" && norm != "0";
+          useSmoke = norm != "false" && norm != "0";
+        }
+        i++;
+        continue;
+      }
+      if (key == "catalog") {
+        if (eq == null) {
+          useSmoke = false;
+        } else {
+          final norm = eq.after.trim().toLowerCase();
+          if (norm != "false" && norm != "0") useSmoke = false;
         }
         i++;
         continue;
@@ -254,7 +266,7 @@ class PreviewBatchGenerator {
       outDir: outDir,
       root: root,
       only: only,
-      useCatalog: useCatalog,
+      useSmoke: useSmoke,
       width: width,
       height: height,
       backend: backend

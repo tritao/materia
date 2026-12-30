@@ -465,6 +465,9 @@ import std.rpc.ServiceDispatch;
   public final bodyCount:Int;
   public final jointCount:Int;
   public final files:Array<BlueprintExportFileInfo>;
+  public final width:Null<Int> = null;
+  public final height:Null<Int> = null;
+  public final views:Null<Array<String>> = null;
 }
 
 /** Travel to sweep for one joint instead of its declared limits, in mm or degrees. */

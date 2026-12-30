@@ -106,10 +106,9 @@ class MateriaCli {
       "                                       millwork/MEP, budget) or a .site.hxon / Site .hxon (urbanism, buildings, budget)",
       "  verify  <model.ifc> [--strict-warnings] [--json|--human]",
       "                                       Parse and validate an IFC4 STEP file using the pure-data IfcReader",
-      "  previews --out-dir <dir> [--root <repo-root>] [--catalog] [--only <id1,id2>] [--width 480] [--height 270]",
-      "          [--backend auto|gpu|cpu]",
-      "                                       Batch-render shipped canonical perspective iso PNG previews across all",
-      "                                       verticals (or all Start-page ExampleCatalogData entries with --catalog)",
+      "  previews --out-dir <dir> [--smoke] [--catalog] [--only <id,...>] [--width W] [--height H] [--backend auto|gpu|cpu] [--root <dir>]",
+      "                                       Batch-render shipped canonical perspective iso PNG previews from",
+      "                                       ExampleCatalogData (or the 6 cross-vertical smoke targets with --smoke)",
       "                                       using a single shared headless render backend",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
