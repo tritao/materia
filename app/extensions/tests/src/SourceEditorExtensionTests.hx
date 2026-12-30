@@ -12,6 +12,7 @@ import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
 import app.extensions.SourceEditorExtensionLoader;
+import app.extensions.SourceEditorExtensionManager;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
@@ -545,4 +546,95 @@ private class MockEditorHost implements WorkbenchHost {
   Expect.equal(loaded[0].executeCommand("test.ro.write", host), true);
   Expect.equal(scene.selectedId, "");
   Expect.equal((host.lastFailureMessage() ?? "").contains("scene.write"), true);
+}
+
+@:test function extensionManagerAutoDiscoversUserDirIsolatesBrokenAndDrivesCommandsAndPanel():Void {
+  final userDir = Files.workingDirectory().join("build/tmp-user-ext-dir");
+  _ = Files.removeTree(userDir);
+  _ = Files.createDirectory(userDir);
+  defer _ = Files.removeTree(userDir);
+
+  final goodDir = userDir.join("good-ext");
+  final brokenDir = userDir.join("broken-ext");
+  final headlessDir = userDir.join("headless-only");
+  _ = Files.createDirectory(goodDir);
+  _ = Files.createDirectory(brokenDir);
+  _ = Files.createDirectory(headlessDir);
+
+  _ = Files.writeText(goodDir.join("plugin.toml"), [
+    'id = "user.good"',
+    'version = "1.2.0"',
+    'apiVersion = 1',
+    'displayName = "Good User Ext"',
+    'source = "Good.hx"',
+    'targets = ["editor"]',
+    '[[commands]]',
+    'id = "user.good.ping"',
+    'label = "Good Ping"',
+    'handler = "ping"'
+  ].join("\n"));
+  _ = Files.writeText(goodDir.join("Good.hx"), [
+    'import materia.EditorHost;',
+    'function ping():String {',
+    '  _ = EditorHost.log("good-v1");',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+
+  _ = Files.writeText(brokenDir.join("plugin.toml"), [
+    'id = "user.broken"',
+    'apiVersion = 1',
+    'source = "Broken.hx"',
+    'targets = ["editor"]'
+  ].join("\n"));
+  _ = Files.writeText(brokenDir.join("Broken.hx"), "function broken( { }\n");
+
+  _ = Files.writeText(headlessDir.join("plugin.toml"), [
+    'id = "user.headless"',
+    'apiVersion = 1',
+    'source = "Headless.hx"',
+    'targets = ["headless"]'
+  ].join("\n"));
+  _ = Files.writeText(headlessDir.join("Headless.hx"), "function main():Void {}\n");
+
+  // Auto-discovery loads the valid extension, skips headless-only, and isolates the broken one into diagnostics.
+  final manager = SourceEditorExtensionManager.open([], null, true, userDir);
+  defer manager.dispose();
+  Expect.equal(manager.extensions.length, 1);
+  Expect.equal(manager.extensions[0].manifest().id, "user.good");
+  Expect.equal(manager.diagnostics().length, 1);
+  Expect.equal(manager.diagnostics()[0].contains("user.broken"), true);
+
+  final bundle = manager.applyTo(EditorPluginBundle.empty());
+  final registry = bundle.createWorkbenches();
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  _ = registry.registerCommands(host.commands, host);
+
+  Expect.equal(host.commands.execute("user.good.ping"), true);
+  Expect.equal(host.consoleLog[host.consoleLog.length - 1], "good-v1");
+
+  // Edit source on disk and trigger Extensions: Reload All via the editor command registry.
+  _ = Files.writeText(goodDir.join("Good.hx"), [
+    'import materia.EditorHost;',
+    'function ping():String {',
+    '  _ = EditorHost.log("good-v2");',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+  Expect.equal(host.commands.execute(SourceEditorExtensionManager.CMD_RELOAD_ALL), true);
+  Expect.equal(host.commands.execute("user.good.ping"), true);
+  Expect.equal(host.consoleLog[host.consoleLog.length - 1], "good-v2");
+
+  Expect.equal(manager.autoHotReload, true);
+  Expect.equal(host.commands.execute(SourceEditorExtensionManager.CMD_TOGGLE_AUTO_RELOAD), true);
+  Expect.equal(manager.autoHotReload, false);
+  Expect.equal(manager.extensions[0].autoHotReload, false);
+
+  Expect.equal(host.commands.execute(SourceEditorExtensionManager.CMD_SHOW_DIAGNOSTICS), true);
+  Expect.equal((host.lastFailureMessage() ?? "").contains("user.broken"), true);
+
+  Expect.equal(manager.buildPanelView(host) is Column, true);
 }

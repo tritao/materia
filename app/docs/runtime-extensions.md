@@ -38,9 +38,20 @@ menuOrder = 95
 
 You can also embed the same fields under a `[plugin]` table inside a standard `haxeon.toml`, or pass a standalone `.hx` file directly. Static desktop metadata (`[workbench]`, `[[commands]]`, `[[panels]]`, `contributeTo`) declared in `plugin.toml` is inspectable before compiling any `.hx` code, and may optionally be overridden dynamically by `.hx` exports.
 
-## Desktop Editor Extensions (`--extensions=PATH`)
+## Desktop Editor Extensions (User Folder & `--extensions=PATH`)
 
-Launch the desktop editor with one or more comma-separated files or directories (dependencies across directories are resolved globally before compilation):
+Interactive desktop launches automatically discover editor-compatible extensions from your user extensions directory (beside `Materia/workspace.json`):
+- **Linux:** `$XDG_CONFIG_HOME/Materia/extensions` (or `~/.config/Materia/extensions`)
+- **macOS:** `~/Library/Application Support/Materia/extensions`
+- **Windows:** `%APPDATA%\Materia\extensions`
+- Override the directory with `MATERIA_EXTENSIONS_DIR=/path/to/extensions`, or pass `--no-user-extensions` to skip auto-discovery.
+
+Broken user extensions are isolated into diagnostics rather than blocking startup, and are visible in the built-in **Extensions** dock panel alongside commands:
+- `extensions.reload-all` — synchronously reload all loaded extensions
+- `extensions.toggle-auto-reload` — toggle automatic frame-loop hot-reloading
+- `extensions.show-diagnostics` — print startup and compile/reload diagnostics
+
+You can also pass one or more comma-separated files or directories explicitly (dependencies across directories are resolved globally before compilation):
 
 ```sh
 materia --extensions=app/examples/extensions

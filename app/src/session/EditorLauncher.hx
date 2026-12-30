@@ -34,6 +34,7 @@ import std.json.JsonValue;
 #if !wasm
 import app.extensions.SourceEditorExtension;
 import app.extensions.SourceEditorExtensionLoader;
+import app.extensions.SourceEditorExtensionManager;
 #end
 
 /** Narrow `LaunchHost` adapter exposing `EditorApp` to domain `LaunchContributor`s. */
@@ -110,7 +111,7 @@ class EditorLauncher {
       || arg.startsWith("--project=") || arg.startsWith("--project-action=") || arg.startsWith("--variant=")
       || arg.startsWith("--example=") || arg.startsWith("--example-settle=") || arg == "--example-play"
       || arg.startsWith("--frame=") || arg == "--record" || arg.startsWith("--record=")
-      || arg.startsWith("--extensions=");
+      || arg.startsWith("--extensions=") || arg == "--no-user-extensions";
 
   static function usageText(contributors:LaunchContributors):String {
     final extras = contributors.usageSummaries();
@@ -118,7 +119,7 @@ class EditorLauncher {
     return "Usage: materia [--reset-workspace] [--snapshot [--simulate]] [--demo] "
       + "[--lab] [--dark] [--perspective] [--story=ID] [--width=PX] [--height=PX] "
       + "[--capture-dir=PATH] [--frames=N|--capture-seconds=N] [--orbit-benchmark] [--msaa=SAMPLES] [--frame=OBJECT-ID] "
-      + "[--setup-script=REFERENCE] [--project=PATH] [--project-action=ID] [--record[=PATH]] [--extensions=PATH]"
+      + "[--setup-script=REFERENCE] [--project=PATH] [--project-action=ID] [--record[=PATH]] [--extensions=PATH] [--no-user-extensions]"
       + suffix + " [--example=ID[,ID...] [--example-settle=SECONDS] [--example-play]]";
   }
 
@@ -126,7 +127,12 @@ class EditorLauncher {
       bundle:EditorPluginBundle):Int {
     var activeBundle = bundle;
     #if !wasm
-    final runtimeExtensions = loadEditorExtensions(args, activeBundle);
+    final explicitPaths = parseExtensionPaths(args);
+    final runtimeExtensions = explicitPaths.length == 0
+      ? [] : switch SourceEditorExtensionLoader.loadPaths(explicitPaths, null, activeBundle) {
+        case Ok(batch): batch;
+        case Err(err): throw Exception('Failed to load --extensions: $err');
+      };
     defer {
       for (ext in runtimeExtensions) ext.dispose();
     }
@@ -220,14 +226,13 @@ class EditorLauncher {
       ?onEditorCreated:(EditorApp) -> Void):EditorSession {
     var bundle = plugins ?? BuiltinWorkbenches.defaultBundle();
     #if !wasm
-    final runtimeExtensions = loadEditorExtensions(args, bundle);
+    final extensionManager = SourceEditorExtensionManager.open(parseExtensionPaths(args), bundle,
+      !args.contains("--no-user-extensions"));
     var ownershipTransferred = false;
     defer {
-      if (!ownershipTransferred) {
-        for (ext in runtimeExtensions) ext.dispose();
-      }
+      if (!ownershipTransferred) extensionManager.dispose();
     }
-    if (runtimeExtensions.length > 0) bundle = SourceEditorExtensionLoader.applyTo(bundle, runtimeExtensions);
+    bundle = extensionManager.applyTo(bundle);
     #end
     final contributors = bundle.createLaunchContributors();
     final launch = ReferenceEditorLaunchOptions.fromArgs(args);
@@ -339,14 +344,13 @@ class EditorLauncher {
     }, () -> {
       hosted.dispose();
       #if !wasm
-      for (ext in runtimeExtensions) ext.dispose();
+      extensionManager.dispose();
       #end
     });
   }
 
   #if !wasm
-  static function loadEditorExtensions(args:Array<String>,
-      existingBundle:EditorPluginBundle):Array<SourceEditorExtension> {
+  static function parseExtensionPaths(args:Array<String>):Array<std.fs.Path> {
     final paths:Array<std.fs.Path> = [];
     for (arg in args) {
       if (!arg.startsWith("--extensions=")) continue;
@@ -357,12 +361,7 @@ class EditorLauncher {
         paths.push(materia.project.LaunchPaths.resolve(trimmed));
       }
     }
-    if (paths.length == 0) return [];
-    return switch SourceEditorExtensionLoader.loadPaths(paths, null, existingBundle) {
-      case Ok(batch): batch;
-      case Err(err):
-        throw Exception('Failed to load --extensions: $err');
-    };
+    return paths;
   }
   #end
 
