@@ -7,14 +7,17 @@ import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RootModifier;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.style.StyleEnvironment.ScrollbarVisibility;
+import haxeon.ui.theme.TextRole;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button;
@@ -115,16 +118,20 @@ private class PartToolsBuilder {
   static function explained(button:Button, reason:Null<String>):View
     return reason == null ? button : Tooltip(button, Text(reason), placement: TooltipPlacement.Below);
 
+  static final UnitTextStyle = TextStyleOverride.paragraph(TextWrap.None);
+
   /** A text field where Enter runs `apply`, which keeps a refused text open with its reason, and Escape `cancel`. */
-  static function submitField(text:String, label:String, editable:Bool, changed:(String) -> Void,
-      apply:() -> Void, cancel:() -> Void):View {
+  function submitField(text:String, label:String, editable:Bool, changed:(String) -> Void,
+      apply:() -> Void, cancel:() -> Void, ?unitSuffix:String):View {
+    final trailingUnit:Null<View> = unitSuffix == null ? null
+      : Text(unitSuffix, null, host.themeTokens().textSecondary, UnitTextStyle, TextRole.Caption);
     return RootModifier().on(UiEventKind.KeyDown, event -> {
       if (event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
       event.preventDefault();
       event.stopPropagation();
       cancel();
     }).modify(TextField(text, changed, style: stretchWidthStyle(), label:, enabled: editable,
-      onSubmit: _ -> apply()));
+      onSubmit: _ -> apply(), trailing: trailingUnit));
   }
 
   function appendEdgeSelection():Void {
@@ -202,7 +209,7 @@ private class PartToolsBuilder {
   }
 
   function appendSolidDraft(solid:PartSolidDraft, queue:() -> Void,
-      field:(String, String, Bool, String -> Void) -> View):Void {
+      field:(String, String, Bool, String -> Void, ?String) -> View):Void {
     final style = stretchWidthStyle();
     final sections = solid.sections;
     if (sections != null) appendLoftSections(sections, queue);
@@ -227,7 +234,7 @@ private class PartToolsBuilder {
   }
 
   function appendHoleDraft(hole:PartHoleDraft, unit:String, queue:() -> Void,
-      field:(String, String, Bool, String -> Void) -> View):Void {
+      field:(String, String, Bool, String -> Void, ?String) -> View):Void {
     final selectStyle = stretchWidthStyle();
     rows.push(Keyed("style", Select<String>([
       SelectOption<String>("plain", "Plain", "plain"),
@@ -246,12 +253,13 @@ private class PartToolsBuilder {
     }, selectStyle, enabled && hole.modeEditable, "Depth mode")));
     for (dimension in hole.fields) {
       if (hole.visible(dimension.key)) {
-        final label = dimension.label + " (" + (dimension.key == "included_angle" ? "deg" : unit) + ")";
-        rows.push(keyedText(dimension.key + "-label", label));
+        final suffix = dimension.key == "included_angle" ? "deg" : unit;
+        final label = dimension.label + " (" + suffix + ")";
+        rows.push(keyedText(dimension.key + "-label", dimension.label));
         rows.push(Keyed(dimension.key, field(dimension.text, label, enabled && dimension.editable, text -> {
           dimension.text = text;
           queue();
-        })));
+        }, suffix)));
       }
     }
   }
@@ -277,8 +285,8 @@ private class PartToolsBuilder {
       part.cancelFeature();
       host.invalidateView();
     }
-    function field(text:String, label:String, editable:Bool, changed:(String) -> Void):View
-      return submitField(text, label, editable, changed, apply, cancel);
+    function field(text:String, label:String, editable:Bool, changed:(String) -> Void, ?unitSuffix:String):View
+      return submitField(text, label, editable, changed, apply, cancel, unitSuffix);
 
     final change = state.replacement;
     if (change != null) {

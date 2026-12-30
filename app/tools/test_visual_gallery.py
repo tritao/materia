@@ -106,6 +106,22 @@ class VisualGalleryTests(unittest.TestCase):
         dom, sub, title = vg.classify_journey("bimCustomRoofTest")
         self.assertEqual((dom, sub, title), ("Architecture & BIM", "General", "BIM Custom Roof Test"))
 
+    def test_manifest_taxonomy_overrides_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cap = Path(tmp) / "cap"
+            write_capture(cap, (240, 240, 240), theme="light")
+            manifest_path = cap / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["journeys"][0]["domain"] = "Custom Domain"
+            manifest["journeys"][0]["subcategory"] = "Custom Group"
+            manifest["journeys"][0]["title"] = "Custom Title"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            data = vg.build_gallery_data(cap)
+            j = data["journeys"][0]
+            self.assertEqual((j["domain"], j["subcategory"], j["title"]),
+                             ("Custom Domain", "Custom Group", "Custom Title"))
+
     def test_export_viewport_crop_shot(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)

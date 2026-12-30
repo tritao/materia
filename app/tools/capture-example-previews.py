@@ -32,8 +32,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 ROOT = Path(__file__).resolve().parents[2]
 LAUNCHER = ROOT / "app/run-built.sh"
 BUILT_APP = ROOT / "app/build/linux/app/app"
-CATALOG = ROOT / "app/src/editor/ExampleCatalog.hx"
-BROWSER = ROOT / "app/src/editor/ExampleBrowser.hx"
+CATALOG = ROOT / "app/persistence/src/ExampleCatalogData.hx"
+BROWSER = ROOT / "app/src/chrome/ExampleBrowser.hx"
 DOCS = ROOT / "docs/site/public/screens"
 PREVIEWS = ROOT / "app/assets/previews"
 WORK = ROOT / "app/build/example-previews"

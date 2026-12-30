@@ -43,46 +43,265 @@ private class SeenFinding {
  * Arguments after `--`: journey names to run only those, and `--strict`.
  */
 class UsabilitySuite {
-  static final journeys:Array<{name:String, run:(UsabilitySuite) -> Void}> = [
-    {name: "startPageDiscovery", run: suite -> suite.startPageDiscovery()},
-    {name: "basicSceneEditing", run: suite -> suite.basicSceneEditing()},
-    {name: "hierarchySearchAndVisibility", run: suite -> suite.hierarchySearchAndVisibility()},
-    {name: "designSimulateLoop", run: suite -> suite.designSimulateLoop()},
-    {name: "responsiveShellWidths", run: suite -> suite.responsiveShellWidths()},
-    {name: "reopenClosedPanels", run: suite -> suite.reopenClosedPanels()},
-    {name: "tabUnification", run: suite -> suite.tabUnification()},
-    {name: "errorStatusBar", run: suite -> suite.errorStatusBar()},
-    {name: "sketchPreservation", run: suite -> suite.sketchPreservation()},
-    {name: "keyboardAndEscape", run: suite -> suite.keyboardAndEscape()},
-    {name: "minimalWidth600", run: suite -> suite.minimalWidth600()},
-    {name: "cadPartInspectAndEdit", run: suite -> CadAndBimBasicsJourneys.cadPartInspectAndEdit(suite)},
-    {name: "cadPartHistoryAndRecovery", run: suite -> CadAndBimBasicsJourneys.cadPartHistoryAndRecovery(suite)},
-    {name: "cadPartBrokenReference", run: suite -> CadAndBimBasicsJourneys.cadPartBrokenReference(suite)},
-    {name: "cadNewPartAndDeleteFeature", run: suite -> CadAndBimBasicsJourneys.cadNewPartAndDeleteFeature(suite)},
-    {name: "cadSketchAndFeatureKeyboard", run: suite -> CadAndBimBasicsJourneys.cadSketchAndFeatureKeyboard(suite)},
-    {name: "sheetMetalAndAssemblyJourney", run: suite -> SheetMetalAndAssemblyJourney.run(suite)},
-    {name: "hobberAndSketchJourney", run: suite -> HobberAndSketchJourney.run(suite)},
-    {name: "bimAndTelemetryBasics", run: suite -> CadAndBimBasicsJourneys.bimAndTelemetryBasics(suite)},
-    {name: "bimBeginnerWorkflow", run: suite -> CadAndBimBasicsJourneys.bimBeginnerWorkflow(suite)},
-    {name: "bimOpeningsJourney", run: suite -> BimOpeningsJourney.run(suite)},
-    {name: "bimStructureWorkflow", run: suite -> BimStructureJourney.run(suite)},
-    {name: "bimLgsJourney", run: suite -> BimLgsJourney.run(suite)},
-    {name: "bimRenovationJourney", run: suite -> BimRenovationJourney.run(suite)},
-    {name: "bimTerrainJourney", run: suite -> BimTerrainJourney.run(suite)},
-    {name: "bimCabinetryJourney", run: suite -> BimCabinetryJourney.run(suite)},
-    {name: "bimDeliverablesJourney", run: suite -> BimDeliverablesJourney.run(suite)},
-    {name: "printingCncExtrusionJourney", run: suite -> PrintingCncExtrusionJourney.run(suite)},
+  static final journeys:Array<{
+    name:String,
+    domain:String,
+    subcategory:String,
+    title:String,
+    run:(UsabilitySuite) -> Void
+  }> = [
+    {
+      name: "startPageDiscovery",
+      domain: "Workspace & Shell",
+      subcategory: "Onboarding & Editing",
+      title: "Start Page & Templates",
+      run: suite -> suite.startPageDiscovery()
+    },
+    {
+      name: "basicSceneEditing",
+      domain: "Workspace & Shell",
+      subcategory: "Onboarding & Editing",
+      title: "Basic Scene Editing",
+      run: suite -> suite.basicSceneEditing()
+    },
+    {
+      name: "hierarchySearchAndVisibility",
+      domain: "Workspace & Shell",
+      subcategory: "Onboarding & Editing",
+      title: "Hierarchy, Search & Visibility",
+      run: suite -> suite.hierarchySearchAndVisibility()
+    },
+    {
+      name: "designSimulateLoop",
+      domain: "Workspace & Shell",
+      subcategory: "Onboarding & Editing",
+      title: "Design & Simulate Loop",
+      run: suite -> suite.designSimulateLoop()
+    },
+    {
+      name: "responsiveShellWidths",
+      domain: "Workspace & Shell",
+      subcategory: "Layout & Chrome",
+      title: "Responsive Shell Widths",
+      run: suite -> suite.responsiveShellWidths()
+    },
+    {
+      name: "reopenClosedPanels",
+      domain: "Workspace & Shell",
+      subcategory: "Layout & Chrome",
+      title: "Reopen Closed Panels",
+      run: suite -> suite.reopenClosedPanels()
+    },
+    {
+      name: "tabUnification",
+      domain: "Workspace & Shell",
+      subcategory: "Layout & Chrome",
+      title: "Tab Unification",
+      run: suite -> suite.tabUnification()
+    },
+    {
+      name: "errorStatusBar",
+      domain: "Workspace & Shell",
+      subcategory: "Settings & Input",
+      title: "Error Status Bar",
+      run: suite -> suite.errorStatusBar()
+    },
+    {
+      name: "sketchPreservation",
+      domain: "CAD & Mechanical",
+      subcategory: "Sketching",
+      title: "Sketch Preservation",
+      run: suite -> suite.sketchPreservation()
+    },
+    {
+      name: "keyboardAndEscape",
+      domain: "Workspace & Shell",
+      subcategory: "Settings & Input",
+      title: "Keyboard & Escape",
+      run: suite -> suite.keyboardAndEscape()
+    },
+    {
+      name: "minimalWidth600",
+      domain: "Workspace & Shell",
+      subcategory: "Layout & Chrome",
+      title: "Minimal Width (600px)",
+      run: suite -> suite.minimalWidth600()
+    },
+    {
+      name: "cadPartInspectAndEdit",
+      domain: "CAD & Mechanical",
+      subcategory: "Parametric Modeling",
+      title: "Part Inspect & Edit",
+      run: suite -> CadAndBimBasicsJourneys.cadPartInspectAndEdit(suite)
+    },
+    {
+      name: "cadPartHistoryAndRecovery",
+      domain: "CAD & Mechanical",
+      subcategory: "Parametric Modeling",
+      title: "Part History & Recovery",
+      run: suite -> CadAndBimBasicsJourneys.cadPartHistoryAndRecovery(suite)
+    },
+    {
+      name: "cadPartBrokenReference",
+      domain: "CAD & Mechanical",
+      subcategory: "Parametric Modeling",
+      title: "Broken Reference Recovery",
+      run: suite -> CadAndBimBasicsJourneys.cadPartBrokenReference(suite)
+    },
+    {
+      name: "cadNewPartAndDeleteFeature",
+      domain: "CAD & Mechanical",
+      subcategory: "Parametric Modeling",
+      title: "New Part & Delete Feature",
+      run: suite -> CadAndBimBasicsJourneys.cadNewPartAndDeleteFeature(suite)
+    },
+    {
+      name: "cadSketchAndFeatureKeyboard",
+      domain: "CAD & Mechanical",
+      subcategory: "Sketching",
+      title: "Sketch & Feature Keyboard",
+      run: suite -> CadAndBimBasicsJourneys.cadSketchAndFeatureKeyboard(suite)
+    },
+    {
+      name: "sheetMetalAndAssemblyJourney",
+      domain: "CAD & Mechanical",
+      subcategory: "Sheet Metal & Assemblies",
+      title: "Sheet Metal & Assembly",
+      run: suite -> SheetMetalAndAssemblyJourney.run(suite)
+    },
+    {
+      name: "hobberAndSketchJourney",
+      domain: "CAD & Mechanical",
+      subcategory: "Sketching",
+      title: "Hobber & Sketch",
+      run: suite -> HobberAndSketchJourney.run(suite)
+    },
+    {
+      name: "bimAndTelemetryBasics",
+      domain: "Architecture & BIM",
+      subcategory: "Core Workflow & Plan",
+      title: "BIM & Telemetry Basics",
+      run: suite -> CadAndBimBasicsJourneys.bimAndTelemetryBasics(suite)
+    },
+    {
+      name: "bimBeginnerWorkflow",
+      domain: "Architecture & BIM",
+      subcategory: "Core Workflow & Plan",
+      title: "Beginner Floor Plan",
+      run: suite -> CadAndBimBasicsJourneys.bimBeginnerWorkflow(suite)
+    },
+    {
+      name: "bimOpeningsJourney",
+      domain: "Architecture & BIM",
+      subcategory: "Core Workflow & Plan",
+      title: "Doors, Windows & Openings",
+      run: suite -> BimOpeningsJourney.run(suite)
+    },
+    {
+      name: "bimStructureWorkflow",
+      domain: "Architecture & BIM",
+      subcategory: "Structure, Terrain & Interiors",
+      title: "Structural Framing",
+      run: suite -> BimStructureJourney.run(suite)
+    },
+    {
+      name: "bimLgsJourney",
+      domain: "Architecture & BIM",
+      subcategory: "Structure, Terrain & Interiors",
+      title: "Light-Gauge Steel (LGS)",
+      run: suite -> BimLgsJourney.run(suite)
+    },
+    {
+      name: "bimRenovationJourney",
+      domain: "Architecture & BIM",
+      subcategory: "Phasing & Deliverables",
+      title: "Renovation Phasing",
+      run: suite -> BimRenovationJourney.run(suite)
+    },
+    {
+      name: "bimTerrainJourney",
+      domain: "Architecture & BIM",
+      subcategory: "Structure, Terrain & Interiors",
+      title: "Site & Terrain",
+      run: suite -> BimTerrainJourney.run(suite)
+    },
+    {
+      name: "bimCabinetryJourney",
+      domain: "Architecture & BIM",
+      subcategory: "Structure, Terrain & Interiors",
+      title: "Cabinetry & Interiors",
+      run: suite -> BimCabinetryJourney.run(suite)
+    },
+    {
+      name: "bimDeliverablesJourney",
+      domain: "Architecture & BIM",
+      subcategory: "Phasing & Deliverables",
+      title: "Sheets & Deliverables",
+      run: suite -> BimDeliverablesJourney.run(suite)
+    },
+    {
+      name: "printingCncExtrusionJourney",
+      domain: "Manufacturing & CNC",
+      subcategory: "Printing, CNC & Control",
+      title: "Printing, CNC & Extrusion",
+      run: suite -> PrintingCncExtrusionJourney.run(suite)
+    },
     {
       name: "previewAvailabilityAndTelemetry",
+      domain: "Manufacturing & CNC",
+      subcategory: "Printing, CNC & Control",
+      title: "Preview & Telemetry",
       run: suite -> MachineAndWorkbenchJourneys.previewAvailabilityAndTelemetry(suite)
     },
-    {name: "machineControlAndCnc", run: suite -> MachineAndWorkbenchJourneys.machineControlAndCnc(suite)},
-    {name: "editorSettingsAndShortcuts", run: suite -> suite.editorSettingsAndShortcuts()},
-    {name: "sensorsAndInspectionCamera", run: suite -> MachineAndWorkbenchJourneys.sensorsAndInspectionCamera(suite)},
-    {name: "roboticsTendingVisionJourney", run: suite -> RoboticsTendingVisionJourney.run(suite)},
-    {name: "roboticsMissionJourney", run: suite -> RoboticsTendingVisionJourney.runMission(suite)},
-    {name: "codeTabsAndMaterials", run: suite -> MachineAndWorkbenchJourneys.codeTabsAndMaterials(suite)},
-    {name: "extrusionsAndCuttingPlan", run: suite -> MachineAndWorkbenchJourneys.extrusionsAndCuttingPlan(suite)}
+    {
+      name: "machineControlAndCnc",
+      domain: "Manufacturing & CNC",
+      subcategory: "Printing, CNC & Control",
+      title: "Machine Control & CNC",
+      run: suite -> MachineAndWorkbenchJourneys.machineControlAndCnc(suite)
+    },
+    {
+      name: "editorSettingsAndShortcuts",
+      domain: "Workspace & Shell",
+      subcategory: "Settings & Input",
+      title: "Settings & Shortcuts",
+      run: suite -> suite.editorSettingsAndShortcuts()
+    },
+    {
+      name: "sensorsAndInspectionCamera",
+      domain: "Robotics & Vision",
+      subcategory: "Sensors & Automation",
+      title: "Sensors & Inspection Camera",
+      run: suite -> MachineAndWorkbenchJourneys.sensorsAndInspectionCamera(suite)
+    },
+    {
+      name: "roboticsTendingVisionJourney",
+      domain: "Robotics & Vision",
+      subcategory: "Sensors & Automation",
+      title: "Robotics Tending & Vision",
+      run: suite -> RoboticsTendingVisionJourney.run(suite)
+    },
+    {
+      name: "roboticsMissionJourney",
+      domain: "Robotics & Vision",
+      subcategory: "Sensors & Automation",
+      title: "Robotics Mission Planning",
+      run: suite -> RoboticsTendingVisionJourney.runMission(suite)
+    },
+    {
+      name: "codeTabsAndMaterials",
+      domain: "Manufacturing & CNC",
+      subcategory: "Code, Materials & Cutting",
+      title: "Code Tabs & Materials",
+      run: suite -> MachineAndWorkbenchJourneys.codeTabsAndMaterials(suite)
+    },
+    {
+      name: "extrusionsAndCuttingPlan",
+      domain: "Manufacturing & CNC",
+      subcategory: "Code, Materials & Cutting",
+      title: "Extrusions & Cutting Plan",
+      run: suite -> MachineAndWorkbenchJourneys.extrusionsAndCuttingPlan(suite)
+    }
   ];
 
   /** The accessible name of the open command palette. */
@@ -232,15 +451,16 @@ class UsabilitySuite {
     var failures = attempt("auditRules", auditRules, false) ? 0 : 1;
     for (entry in journeys) {
       if (wanted.length > 0 && !wanted.contains(entry.name)) continue;
-      if (!attempt(entry.name, () -> entry.run(this), true)) failures++;
+      if (!attempt(entry.name, () -> entry.run(this), true, entry.domain, entry.subcategory, entry.title)) failures++;
     }
     return failures;
   }
 
   /** Runs one journey, so that one failing leaves the others to run. */
-  function attempt(name:String, body:() -> Void, record:Bool):Bool {
+  function attempt(name:String, body:() -> Void, record:Bool, ?domain:String, ?subcategory:String,
+      ?title:String):Bool {
     journey = name;
-    if (record) recorder?.beginJourney(name);
+    if (record) recorder?.beginJourney(name, domain, subcategory, title);
     final started = PlatformClock.now();
     var passed = true;
     var failureText:Null<String> = null;

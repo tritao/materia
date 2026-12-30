@@ -181,7 +181,10 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
     enriched_journeys = []
     for journey in manifest.get("journeys", []):
         jname = journey["name"]
-        domain, subcategory, title = classify_journey(jname)
+        fallback_domain, fallback_subcat, fallback_title = classify_journey(jname)
+        domain = journey.get("domain") or fallback_domain
+        subcategory = journey.get("subcategory") or fallback_subcat
+        title = journey.get("title") or fallback_title
         enriched_steps = []
         total_findings = 0
         max_diff = 0.0

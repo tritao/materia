@@ -53,6 +53,9 @@ private typedef RecordedStep = {
 
 private typedef RecordedJourney = {
   final name:String;
+  final domain:Null<String>;
+  final subcategory:Null<String>;
+  final title:Null<String>;
   final passed:Bool;
   final error:Null<String>;
   final durationMs:Int;
@@ -100,6 +103,9 @@ class VisualRecorder implements std.Disposable {
   final journeys:Array<RecordedJourney> = [];
 
   var currentJourney:String = "";
+  var currentDomain:Null<String> = null;
+  var currentSubcategory:Null<String> = null;
+  var currentTitle:Null<String> = null;
   var currentSteps:Array<RecordedStep> = [];
   var currentCues:Array<RecordedCue> = [];
   var currentVideoRel:Null<String> = null;
@@ -128,8 +134,11 @@ class VisualRecorder implements std.Disposable {
 
   public function theme():Null<Theme> return options.darkTheme ? Theme.dark() : null;
 
-  public function beginJourney(name:String):Void {
+  public function beginJourney(name:String, ?domain:String, ?subcategory:String, ?title:String):Void {
     currentJourney = name;
+    currentDomain = domain;
+    currentSubcategory = subcategory;
+    currentTitle = title;
     currentSteps = [];
     currentCues = [];
     currentVideoRel = null;
@@ -154,6 +163,9 @@ class VisualRecorder implements std.Disposable {
     host.runFrameSteps();
     journeys.push({
       name: currentJourney,
+      domain: currentDomain,
+      subcategory: currentSubcategory,
+      title: currentTitle,
       passed: passed,
       error: error,
       durationMs: durationMs,
@@ -579,25 +591,27 @@ class VisualRecorder implements std.Disposable {
   }
 
   static function journeyJson(entry:RecordedJourney):JsonValue {
-    return JsonValue.Object(JsonObject.of([
-      JsonField("name", JsonValue.Text(entry.name)),
-      JsonField("passed", JsonValue.Bool(entry.passed)),
-      JsonField("error", entry.error == null ? JsonValue.Null : JsonValue.Text(entry.error)),
-      JsonField("durationMs", JsonValue.Integer(entry.durationMs)),
-      JsonField("video", entry.video == null ? JsonValue.Null : JsonValue.Text(entry.video)),
-      JsonField("captions", entry.captions == null ? JsonValue.Null : JsonValue.Text(entry.captions)),
-      JsonField("steps", JsonValue.List([for (step in entry.steps) JsonValue.Object(JsonObject.of([
-        JsonField("index", JsonValue.Integer(step.index)),
-        JsonField("name", JsonValue.Text(step.name)),
-        JsonField("slug", JsonValue.Text(step.slug)),
-        JsonField("image", JsonValue.Text(step.image)),
-        JsonField("meta", JsonValue.Text(step.meta)),
-        JsonField("width", JsonValue.Integer(step.width)),
-        JsonField("height", JsonValue.Integer(step.height)),
-        JsonField("findings", JsonValue.Integer(step.findings)),
-        JsonField("videoTimeSeconds", JsonValue.Number(step.videoTimeSeconds))
-      ]))]))
-    ]));
+    final fields:Array<JsonField> = [JsonField("name", JsonValue.Text(entry.name))];
+    if (entry.domain != null) fields.push(JsonField("domain", JsonValue.Text(entry.domain)));
+    if (entry.subcategory != null) fields.push(JsonField("subcategory", JsonValue.Text(entry.subcategory)));
+    if (entry.title != null) fields.push(JsonField("title", JsonValue.Text(entry.title)));
+    fields.push(JsonField("passed", JsonValue.Bool(entry.passed)));
+    fields.push(JsonField("error", entry.error == null ? JsonValue.Null : JsonValue.Text(entry.error)));
+    fields.push(JsonField("durationMs", JsonValue.Integer(entry.durationMs)));
+    fields.push(JsonField("video", entry.video == null ? JsonValue.Null : JsonValue.Text(entry.video)));
+    fields.push(JsonField("captions", entry.captions == null ? JsonValue.Null : JsonValue.Text(entry.captions)));
+    fields.push(JsonField("steps", JsonValue.List([for (step in entry.steps) JsonValue.Object(JsonObject.of([
+      JsonField("index", JsonValue.Integer(step.index)),
+      JsonField("name", JsonValue.Text(step.name)),
+      JsonField("slug", JsonValue.Text(step.slug)),
+      JsonField("image", JsonValue.Text(step.image)),
+      JsonField("meta", JsonValue.Text(step.meta)),
+      JsonField("width", JsonValue.Integer(step.width)),
+      JsonField("height", JsonValue.Integer(step.height)),
+      JsonField("findings", JsonValue.Integer(step.findings)),
+      JsonField("videoTimeSeconds", JsonValue.Number(step.videoTimeSeconds))
+    ]))])));
+    return JsonValue.Object(JsonObject.of(fields));
   }
 
   function currentVideoTime():Float return options.fps > 0 ? videoFramesWritten / options.fps : 0.0;
