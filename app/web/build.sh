@@ -161,7 +161,7 @@ exports="$build_dir/exports.json"
 node - "$guest" "$exports" "$memory_mode" <<'NODE'
 const fs = require("fs");
 const [guestPath, exportsPath, memoryMode] = process.argv.slice(2);
-const linked = new Set(["nativekit", "nativekit_gpu", "nativekit_canvas", "nativekit_ui", "nativekit_scene", "nativekit_scene_render",
+const linked = new Set(["nativekit", "nativekit_gpu", "nativekit_canvas", "nativekit_image", "nativekit_ui", "nativekit_scene", "nativekit_scene_render",
   "nativekit_sim_core", "nativekit_sim_mujoco", "nativekit_sensor_sim", "robotkit_runtime", "animkit_core", "stockkit_core", "motionkit_core", "trajectory_core", "kinematicskit_core",
   "collisionkit_core"]);
 // CadKit links only with a browser build of OCCT (MATERIA_WEB_OCCT_DIR); otherwise it stays unavailable.
