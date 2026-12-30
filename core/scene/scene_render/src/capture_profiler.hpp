@@ -2,6 +2,7 @@
 
 #include "nativekit_gpu.h"
 #include "nativekit_time.h"
+#include "env_util.hpp"
 #include <chrono>
 #include <cstdlib>
 #include <cstdint>
@@ -54,10 +55,10 @@ public:
     };
 
     explicit CaptureProfiler(const char *path) : output_(path, std::ios::app), inventory_path_(std::string(path) + ".inventory.tsv") {
-        if (const auto *value = std::getenv("NK_SCENE_GPU_TIMING_INTERVAL"); value && *value) {
+        if (const auto value = env_value("NK_SCENE_GPU_TIMING_INTERVAL")) {
             char *end = nullptr;
-            const auto parsed = std::strtoul(value, &end, 10);
-            if (end != value && !*end && parsed > 0)
+            const auto parsed = std::strtoul(value->c_str(), &end, 10);
+            if (end != value->c_str() && !*end && parsed > 0)
                 sample_interval_ = parsed;
         }
     }

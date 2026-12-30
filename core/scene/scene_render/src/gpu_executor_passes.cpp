@@ -213,7 +213,7 @@ void prepare_display_detail(GpuExecutorState &state, const RenderPlan &plan,
             [scale](const auto &edge) { return edge.diameter * scale >= threshold; });
         if (end != gpu.edges.end())
             batch.display_stroke_elements = end == gpu.edges.begin() ? 0 :
-                std::prev(end)->end_segment * stroke_corners.size();
+                static_cast<std::uint32_t>(std::prev(end)->end_segment * stroke_corners.size());
         batch.skip_display = diameter * scale < threshold && !batch.display_stroke_elements;
         if (gpu.simple_occluder && diameter * scale > 100) {
             const auto &lo = bounds.minimum, &hi = bounds.maximum;

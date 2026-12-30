@@ -2,6 +2,7 @@
 
 #include "nativekit_scene_render.hpp"
 #include "capture_profiler.hpp"
+#include "env_util.hpp"
 #include "buffer_pages.hpp"
 #include "display_detail.hpp"
 #include "material_batches.hpp"
@@ -534,15 +535,15 @@ struct GpuExecutorState {
     }
 
     GpuExecutorState() {
-        const char *path = std::getenv("NK_SCENE_GPU_TIMINGS");
-        if (path && *path) {
-            capture_profiler = std::make_unique<render_internal::CaptureProfiler>(path);
+        if (const auto path = render_internal::env_value("NK_SCENE_GPU_TIMINGS")) {
+            capture_profiler = std::make_unique<render_internal::CaptureProfiler>(path->c_str());
             if (!capture_profiler->enabled()) capture_profiler.reset();
         }
-        if (const char *merge = std::getenv("NK_SCENE_SURFACE_MULTI_DRAW"); merge && *merge && *merge != '0')
+        if (const auto merge = render_internal::env_value("NK_SCENE_SURFACE_MULTI_DRAW");
+            merge && merge->front() != '0')
             merging.enabled = true;
-        if (const char *hide = std::getenv("NK_SCENE_SKIP_HIDDEN"); hide && *hide)
-            hiding.enabled = *hide != '0';
+        if (const auto hide = render_internal::env_value("NK_SCENE_SKIP_HIDDEN"))
+            hiding.enabled = hide->front() != '0';
     }
     ~GpuExecutorState() { release_gpu(); }
 

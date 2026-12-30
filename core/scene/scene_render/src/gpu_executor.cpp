@@ -899,7 +899,7 @@ std::uint32_t NativeKitGpuExecutor::poll_pick_pixel(GpuPickRequest &request,
     std::array<std::uint8_t, 4> pixel{};
     std::uint32_t read_size = 0;
     result = nkgpu_readback_read(request_state.renderer, request_state.color_readback, pixel.data(),
-                                 pixel.size(), &read_size);
+                                 static_cast<std::uint32_t>(pixel.size()), &read_size);
     if (result != NKGPU_OK || read_size < pixel.size()) {
         request_state.state = NKS_RENDER_PICK_FAILED;
         request_state.error = result != NKGPU_OK ? result : NKGPU_ERROR_UNKNOWN;
@@ -909,7 +909,7 @@ std::uint32_t NativeKitGpuExecutor::poll_pick_pixel(GpuPickRequest &request,
     std::array<std::uint8_t, 4> subelement_pixel{};
     read_size = 0;
     result = nkgpu_readback_read(request_state.renderer, request_state.subelement_readback,
-                                 subelement_pixel.data(), subelement_pixel.size(), &read_size);
+                                 subelement_pixel.data(), static_cast<std::uint32_t>(subelement_pixel.size()), &read_size);
     if (result != NKGPU_OK || read_size < subelement_pixel.size()) {
         request_state.state = NKS_RENDER_PICK_FAILED;
         request_state.error = result != NKGPU_OK ? result : NKGPU_ERROR_UNKNOWN;

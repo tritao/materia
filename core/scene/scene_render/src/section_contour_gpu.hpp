@@ -3,8 +3,8 @@
 template<class StateT>
 bool prepare_contours(StateT &state,const RenderPlan &plan,const SceneSnapshot &snapshot,
                       unsigned samples,GpuExecutionStats &stats) {
-    const auto *diagnostic=std::getenv("NK_SCENE_SECTION_CONTOURS");
-    if(diagnostic && std::string(diagnostic)=="0")return true;
+    const auto diagnostic = render_internal::env_value("NK_SCENE_SECTION_CONTOURS");
+    if (diagnostic && *diagnostic == "0") return true;
     for(auto it=state.contours.begin();it!=state.contours.end();) {
         if(!snapshot.find_node(NodeId{it->first.first})) {
             it=state.contours.erase(it);
@@ -36,8 +36,8 @@ bool prepare_contours(StateT &state,const RenderPlan &plan,const SceneSnapshot &
 template<class StateT>
 bool draw_contours(StateT &state,const RenderPlan &plan,const SceneSnapshot &snapshot,
                    unsigned samples,GpuExecutionStats &stats) {
-    const auto *diagnostic=std::getenv("NK_SCENE_SECTION_CONTOURS");
-    if(diagnostic && std::string(diagnostic)=="0")return true;
+    const auto diagnostic = render_internal::env_value("NK_SCENE_SECTION_CONTOURS");
+    if (diagnostic && *diagnostic == "0") return true;
     if(state.caps.empty())return true;
     if(!state.surface_buffer_ready)return set_failure(state,stats,NKGPU_ERROR_WRONG_STATE);
     const StrokeUniformData viewport{{float(std::max(state.viewport_width,1u)),float(std::max(state.viewport_height,1u)),0.85f,0.0f}};

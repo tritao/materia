@@ -54,14 +54,14 @@ class FlatPatternView {
         for (segment in loop) add(segment, "visible");
       }
     }
-    final notes:Array<{text:String, bend:FlatBend, count:Int}> = [];
+    final notes:Array<BendNote> = [];
     for (bend in flat.bends()) {
       final segments = bend.lines();
       for (segment in segments) add(segment, "centre");
       if (segments.length == 0) continue;
       final text = note(bend, mm);
       final existing = notes.find(entry -> entry.text == text);
-      if (existing == null) notes.push({text: text, bend: bend, count: 1});
+      if (existing == null) notes.push(BendNote(text, bend, 1));
       else existing.count++;
     }
     final callouts = [for (entry in notes) {
@@ -87,4 +87,8 @@ class FlatPatternView {
     final radius = '${(bend.innerRadius * unitScale).roundTo(2)}';
     return '${bend.up() ? "UP" : "DOWN"} $degrees° R${radius.contains(".") ? radius : '$radius.0'}';
   }
+}
+
+private class BendNote {
+  public function new(public final text:String, public final bend:FlatBend, public var count:Int) {}
 }
