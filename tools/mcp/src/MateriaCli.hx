@@ -69,7 +69,7 @@ class MateriaCli {
 
   public static function isSubcommand(arg:String):Bool {
     return switch arg {
-      case "check" | "inspect" | "render" | "export" | "verify" | "help": true;
+      case "check" | "inspect" | "render" | "export" | "verify" | "previews" | "help": true;
       default: false;
     };
   }
@@ -106,6 +106,10 @@ class MateriaCli {
       "                                       millwork/MEP, budget) or a .site.hxon / Site .hxon (urbanism, buildings, budget)",
       "  verify  <model.ifc> [--strict-warnings] [--json|--human]",
       "                                       Parse and validate an IFC4 STEP file using the pure-data IfcReader",
+      "  previews --out-dir <dir> [--root <repo-root>] [--only <id1,id2>] [--width 480] [--height 270]",
+      "          [--backend auto|gpu|cpu]",
+      "                                       Batch-render shipped canonical perspective iso PNG previews across all",
+      "                                       verticals using a single shared headless render backend",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
     ].join("\n");
@@ -130,6 +134,7 @@ class MateriaCli {
       case "export": dispatch("export", "export requires an input file path", rest,
         (h, a, s) -> h.exportDocument(a, s), catalog);
       case "verify": ProjectVerifyCliHandler.execute(rest, catalog);
+      case "previews": PreviewBatchGenerator.execute(rest, catalog);
       default: Err('Unknown command "$cmd"\n\n' + usage());
     };
   }
