@@ -158,17 +158,57 @@ class DocumentThumbnails implements Observable {
     return true;
   }
 
+  /**
+   * Whether `sourcePath` is strictly newer on disk than the cached thumbnail at `thumbFile`. Returns `false` when
+   * either file's metadata cannot be read or when the thumbnail is at least as new.
+   */
+  public function isStale(sourcePath:String, thumbFile:String):Bool {
+    final source = switch Files.metadata(sourcePath) {
+      case Ok(meta): meta.modified;
+      case Err(_): return false;
+    };
+    final thumb = switch Files.metadata(thumbFile) {
+      case Ok(meta): meta.modified;
+      case Err(_): return false;
+    };
+    return source > thumb;
+  }
+
+  /**
+   * Invalidates the cached thumbnail for `path` so the next `load()` can regenerate it. Keeps any currently loaded
+   * image alive in `replaced` until the next `load()` swaps it out, and bumps `revision` so observing views rebuild.
+   */
+  public function invalidate(path:String):Void {
+    final file = fileFor(path);
+    if (file == null) return;
+    attempted.remove(file);
+    final old = images.get(file);
+    if (old != null) replaced.set(file, old);
+    images.remove(file);
+    revision++;
+  }
+
   /** The picture of the document at `path`; null without one, or without a renderer to hold it. */
   public function load(path:String, generateIfMissing:Bool = true):Null<Image> {
     // Read for its dependency: the calling view builds again after the next capture.
     final _ = revision;
     final file = fileFor(path);
     if (file == null) return null;
-    if (images.exists(file)) return images.get(file);
+    if (images.exists(file)) {
+      if (generateIfMissing && autoGenerate && !attempted.exists(file) && isStale(path, file)) {
+        attempted.set(file, true);
+        thumbnailer.enqueue(path, file);
+      }
+      return images.get(file);
+    }
     var image:Null<Image> = null;
     if (Files.metadata(file).isOk()) {
       try image = Image.loadFile(file, ImageFilter.Linear) catch (_:Exception) {
         // Unreadable or corrupt cached thumbnail falls back to no image.
+      }
+      if (generateIfMissing && autoGenerate && !attempted.exists(file) && isStale(path, file)) {
+        attempted.set(file, true);
+        thumbnailer.enqueue(path, file);
       }
     } else if (generateIfMissing && autoGenerate && !attempted.exists(file)) {
       attempted.set(file, true);

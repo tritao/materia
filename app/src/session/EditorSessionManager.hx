@@ -249,7 +249,19 @@ class EditorSessionManager {
     if (!app.hxonWatcher.isWatching() || app.documents.blocked() || app.playback.isActive()) return;
     final pending = app.hxonWatcher.takePending();
     if (pending.paths.length == 0 && !pending.rescan) return;
-    if (app.session.applyExternalHxonChanges(pending.paths, pending.rescan)) {
+    final reloaded = app.session.applyExternalHxonChanges(pending.paths, pending.rescan);
+    final invalidatedFiles:Map<String, Bool> = Map();
+    function invalidateOnce(path:Null<String>):Void {
+      if (path == null || path == "") return;
+      final file = app.thumbnails.fileFor(path);
+      if (file == null || invalidatedFiles.exists(file)) return;
+      invalidatedFiles.set(file, true);
+      app.thumbnails.invalidate(path);
+    }
+    for (changedPath in pending.paths) invalidateOnce(changedPath);
+    if (reloaded) {
+      invalidateOnce(app.recentPath());
+      invalidateOnce(app.session.path);
       app.syncHxonWatcher();
       if (app.session.externalChangeNotice != null) app.log(app.session.externalChangeNotice);
       else app.log("Hot-reloaded external HXON change");

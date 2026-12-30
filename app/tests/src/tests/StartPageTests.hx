@@ -12,7 +12,9 @@ import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
-@:access(app.EditorApp) class StartPageTests {
+@:access(app.EditorApp)
+@:access(app.chrome.DocumentThumbnails)
+class StartPageTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
@@ -253,6 +255,57 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
         check(w == app.chrome.DocumentThumbnails.WIDTH && h == app.chrome.DocumentThumbnails.HEIGHT,
           'headless ${sample.label} thumbnail has expected dimensions (${w}x${h})');
       }
+    }
+    // Stale thumbnail detection (mtime) and explicit invalidation re-queue background regeneration.
+    final tempSource = directory + "/freshness-plate.part.hxon";
+    final plateSource = std.fs.Files.readText("cad/examples/mounting-plate.part.hxon").unwrap();
+    std.fs.Files.writeText(tempSource, plateSource).unwrap();
+    check(headlessThumbs.generateAndSave(tempSource), "headless thumbnailer generates temp part thumbnail");
+    final tempThumbFile = headlessThumbs.fileFor(tempSource);
+    check(tempThumbFile != null && std.fs.Files.metadata(tempThumbFile).isOk(),
+      "temp part thumbnail PNG exists on disk");
+    if (tempThumbFile != null) {
+      check(!headlessThumbs.isStale(tempSource, tempThumbFile),
+        "freshly generated thumbnail is not stale");
+      check(!headlessThumbs.isStale(directory + "/missing.part.hxon", tempThumbFile),
+        "isStale returns false when source document is missing");
+      check(!headlessThumbs.isStale(tempSource, directory + "/missing.png"),
+        "isStale returns false when cached thumbnail is missing");
+      // Advance source mtime strictly beyond the cached thumbnail's mtime.
+      final thumbModified = std.fs.Files.metadata(tempThumbFile).unwrap().modified;
+      var attempts = 0;
+      while (attempts < 60 && std.fs.Files.metadata(tempSource).unwrap().modified <= thumbModified) {
+        std.time.Clock.sleep(0.02);
+        std.fs.Files.writeText(tempSource, plateSource).unwrap();
+        attempts++;
+      }
+      check(headlessThumbs.isStale(tempSource, tempThumbFile),
+        "rewriting source file after thumbnail marks it stale");
+      _ = headlessThumbs.load(tempSource, false);
+      check(!headlessThumbs.attempted.exists(tempThumbFile),
+        "load with generateIfMissing=false does not queue stale regeneration");
+      _ = headlessThumbs.load(tempSource, true);
+      check(headlessThumbs.attempted.exists(tempThumbFile),
+        "load with generateIfMissing=true queues stale regeneration");
+      final revBeforeEmpty = headlessThumbs.revision;
+      headlessThumbs.invalidate("");
+      check(headlessThumbs.revision == revBeforeEmpty,
+        "invalidate ignores empty path");
+      final revBefore = headlessThumbs.revision;
+      headlessThumbs.invalidate(tempSource);
+      check(headlessThumbs.revision == revBefore + 1,
+        "invalidate increments revision");
+      check(!headlessThumbs.attempted.exists(tempThumbFile),
+        "invalidate clears attempted flag so regeneration can run again");
+      check(!headlessThumbs.images.exists(tempThumbFile),
+        "invalidate clears cached image entry");
+      _ = headlessThumbs.load(tempSource, true);
+      check(headlessThumbs.attempted.exists(tempThumbFile),
+        "load after invalidate re-queues stale regeneration");
+      check(headlessThumbs.generateAndSave(tempSource),
+        "re-generating stale thumbnail succeeds");
+      check(!headlessThumbs.isStale(tempSource, tempThumbFile),
+        "re-generated thumbnail is fresh again");
     }
     headlessThumbs.close();
 

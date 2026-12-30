@@ -116,8 +116,11 @@ class TabSessionController {
     if (path == null) return;
     // Saving can refresh the assembly, which disposes the scene that the viewport shows.
     if (app.sceneGeneration != app.session.generation) EditorSessionManager.documentChanged(app);
-    try app.thumbnails.captureAndSave(path, app.perspectiveViewport) catch (failure:Exception)
+    try {
+      if (!app.thumbnails.captureAndSave(path, app.perspectiveViewport)) app.thumbnails.invalidate(path);
+    } catch (failure:Exception) {
       app.log('No thumbnail for this save: $failure');
+    }
   }
 
   public static function requestOpenInTab(app:EditorApp):Void {
