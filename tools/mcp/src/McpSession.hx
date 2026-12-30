@@ -9,7 +9,6 @@ import materia.cad.commands.CadCommandService.cadCommands;
 import materia.cad.commands.CadDrawingSourceProvider;
 import materia.cad.parametric.Document;
 import materia.cad.parametric.DocumentHxon;
-import materia.cad.sheetmetal.commands.SheetCommandHandler;
 import materia.cam.commands.CamCommandHandler;
 import materia.cam.commands.CamCommandService.camCommands;
 import materia.cnc.commands.CncCommandHandler;
@@ -51,8 +50,6 @@ class McpSession implements std.Disposable {
   public final aec:AecCommandHandler;
   /** Owns the open part. */
   public final cad:CadCommandHandler;
-  /** Sheet-metal extension commands operating on the open part. */
-  public final sheet:SheetCommandHandler;
   public final cnc = CncCommandHandler();
   /** Cuts the open CNC program, and compares with the open part. */
   public final stock:StockCommandHandler;
@@ -79,7 +76,6 @@ class McpSession implements std.Disposable {
     verifier = ProjectVerificationGate(this.catalog);
     cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions(), renderBackend);
     cam = CamCommandHandler(this.catalog.partExtensions());
-    sheet = SheetCommandHandler(() -> cad.hxonDocument);
     arch = ArchCommandHandler(plan, variant == null ? null : VariantFiles(variant).text,
       MateriaExtensions.buildingExtensions(this.catalog));
     this.project = ProjectCommandHandler(project, OpenDocuments(cad, arch, cnc));

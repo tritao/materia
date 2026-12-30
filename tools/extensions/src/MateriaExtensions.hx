@@ -8,8 +8,6 @@ import materia.building.commands.AecCommandHandler;
 import materia.building.commands.AecCommandService.aecCommands;
 import materia.cad.parametric.PartHxonExtension;
 import materia.cad.sheetmetal.SheetHxon;
-import materia.cad.sheetmetal.commands.SheetCommandHandler;
-import materia.cad.sheetmetal.commands.SheetCommandService.sheetCommands;
 import materia.component.ComponentRegistry;
 import materia.component.commands.ExtensionCatalog.DocumentKindExtension;
 import materia.component.commands.ExtensionCatalog.ExtensionCommandDomain;
@@ -83,13 +81,6 @@ private class SheetMetalExtension implements MateriaExtension {
   public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Sheet metal");
 
   public function partExtensions():Array<PartHxonExtension> return SheetHxon.extensions();
-
-  public function sessionCommandDomains(access:ExtensionSessionAccess):Array<ExtensionCommandDomain> return [
-    {
-      name: "cad",
-      build: () -> sheetCommands(SheetCommandHandler(access.currentPartHxon))
-    }
-  ];
 }
 
 private class FramingExtensionPlugin implements MateriaExtension {

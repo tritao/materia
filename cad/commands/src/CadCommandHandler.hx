@@ -36,14 +36,15 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   final hxonRedo:Array<String> = [];
   final partExtensions:Array<PartHxonExtension>;
   final renderBackend:Null<ShadedMeshRenderBackend>;
-  final directOps:CadDirectOps;
+  final inspector:CadPartInspector;
+  final faceEditor = CadFaceEditor();
 
   /** Takes over `document` (or `hxonDoc`), whose features have been evaluated. */
   public function new(?document:Document, ?hxonDoc:DocumentHxon, ?partExtensions:Array<PartHxonExtension>,
       ?renderBackend:ShadedMeshRenderBackend) {
     this.partExtensions = partExtensions ?? hxonDoc?.extensions ?? [];
     this.renderBackend = renderBackend;
-    directOps = CadDirectOps(this);
+    inspector = CadPartInspector(this);
     if (hxonDoc != null) {
       this.hxonDocument = hxonDoc;
       this.document = hxonDoc.document;
@@ -83,7 +84,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   }
 
   public function dispose():Void {
-    directOps.dispose();
+    inspector.dispose();
     closeCurrent();
     hxonUndo.truncate(0);
     hxonRedo.truncate(0);
@@ -164,13 +165,13 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     return Ok(CadHxonSource((try currentHxon()).source));
 
   public function inspect(request:InspectRequest):Result<PartInspection, CadCommandError>
-    return directOps.inspect(request);
+    return inspector.inspect(request);
 
   public function editFace(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>
-    return directOps.editFace(request);
+    return faceEditor.editFace(this, request);
 
   public function setMaterial(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>
-    return directOps.setMaterial(request);
+    return faceEditor.setMaterial(this, request);
 
   public function editHxonField(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError> {
     final active = try currentHxon();
@@ -228,8 +229,8 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       || request.showGrid != null)) {
       return Err(CadCommandError("invalid_input", 'Format $format does not take shaded PNG render options'));
     }
-    if (format == "flat_dxf" && request.body != null)
-      return Err(CadCommandError("invalid_input", "Format flat_dxf does not take body"));
+    if ((format == "flat_dxf" || format == "flat_svg") && request.body != null)
+      return Err(CadCommandError("invalid_input", 'Format $format does not take body'));
     if (format != "stl" && request.deflection != null)
       return Err(CadCommandError("invalid_input", 'Format $format does not take deflection'));
     if (request.path == null && request.source == null) return exportPart(this, request);
@@ -280,11 +281,11 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
           final rendered = CadExportHelpers.renderOrthoViewsSvg(shape, request.width ?? 800, request.height ?? 600,
             open.lengthUnit);
           try writeExport(path, Bytes.ofString(rendered.svg));
-        case "flat_dxf":
+        case "flat_dxf" | "flat_svg":
           final doc = part.hxonDocument;
           if (doc == null || SheetHxon.sheetFeature(doc) == null)
             return Err(CadCommandError("not_sheet_metal", "The part has no sheet-metal output feature"));
-          try writeExport(path, Bytes.ofString(SheetHxon.exportFlat(doc)));
+          try writeExport(path, Bytes.ofString(SheetHxon.exportFlat(doc, request.format == "flat_svg")));
         default:
           return Err(CadCommandError("invalid_input", 'Unknown format "${request.format}"'));
       }

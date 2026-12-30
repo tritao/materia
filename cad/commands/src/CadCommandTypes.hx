@@ -117,6 +117,24 @@ import materia.cad.commands.CadCommandService.CadTopologySummary;
   public final source:String;
 }
 
+/** One bend of a developed sheet-metal part. */
+@:wire struct SheetBendInfo {
+  public final id:Int;
+  /** `up` or `down`. */
+  public final direction:String;
+  public final angleDeg:Float;
+  public final innerRadiusMm:Float;
+  public final allowanceMm:Float;
+  public final lengthMm:Float;
+}
+
+@:wire struct SheetFlatInspection {
+  /** False when the part has no sheet-metal output feature; the rest is then empty. */
+  public final isSheetMetal:Bool;
+  public final materialId:Null<String>;
+  public final bends:Array<SheetBendInfo>;
+}
+
 /** Parameters of `cad.inspect`. */
 @:wire struct InspectRequest {
   /** A `.part.hxon` file to work on instead of the open part, which is not changed. */
@@ -128,8 +146,8 @@ import materia.cad.commands.CadCommandService.CadTopologySummary;
   /** A feature ID to measure for `bounds`, `mass` with a `density`, and `topology`; the result when left out. */
   @:min(1) public final feature:Null<Int> = null;
   /**
-   * Any of `summary`, `bounds`, `mass`, `topology`, `faces`, `bodies`, `manifold`, `fast_preview`; `bounds`, `bodies`
-   * and `faces` when left out.
+   * Any of `summary`, `bounds`, `mass`, `topology`, `faces`, `bodies`, `manifold`, `fast_preview`, `sheet_flat` (the
+   * sheet-metal material and bend table); `bounds`, `bodies` and `faces` when left out.
    */
   public final include:Null<Array<String>> = null;
   /** A uniform density in kg/m³ for `mass`: steel is about 7850. Body materials are used when left out. */
@@ -154,6 +172,7 @@ import materia.cad.commands.CadCommandService.CadTopologySummary;
   public final manifold:Null<ManifoldFeatures> = null;
   /** Whether the part lowers to the Manifold fast preview, and its volume parity with OCCT. */
   public final fastPreview:Null<CadFastPreviewCheck> = null;
+  public final sheetFlat:Null<SheetFlatInspection> = null;
 }
 
 /**

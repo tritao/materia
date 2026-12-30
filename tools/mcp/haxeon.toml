@@ -9,7 +9,6 @@ dependencies = [
   "materia-building-commands",
   "materia-cad",
   "materia-cad-commands",
-  "materia-cad-sheetmetal-commands",
   "materia-cam-commands",
   "materia-cnc-commands",
   "materia-component-commands",

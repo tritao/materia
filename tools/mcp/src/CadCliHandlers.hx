@@ -5,7 +5,6 @@ import MateriaMcpMain.openProject;
 import materia.cad.commands.CadCommandService.CadExportRequest;
 import materia.cad.commands.CadCommandService.CadHxonInput;
 import materia.cad.commands.CadCommandTypes.InspectRequest;
-import materia.cad.sheetmetal.commands.SheetCommandService.ExportSheetFlatRequest;
 import materia.component.commands.BlueprintAssemblyExport;
 import materia.jobs.CamPostProcessor;
 import materia.project.commands.DrawingCommandService.ExportDrawingRequest;
@@ -41,7 +40,7 @@ class PartCliHandler implements CliDocumentHandler {
 
   public function inspect(args:CliDocumentArgs, session:McpSession):Result<String, String> {
     _ = try session.cad.openHxon(CadHxonInput(args.path, null)).mapErr(e -> e.toString());
-    final include = ["summary", "bounds"];
+    final include = ["summary", "bounds", "sheet_flat"];
     if (args.flags.exists("mass")) include.push("mass");
     if (args.flags.exists("topology")) include.push("topology");
     if (args.flags.exists("fast-preview")) include.push("fast_preview");
@@ -58,10 +57,7 @@ class PartCliHandler implements CliDocumentHandler {
     if (summary == null || bounds == null || document == null) return Err('Cannot inspect "${args.path}"');
     final extensions:Array<String> = summary.extensions;
     final unitMm = document.metresPerUnit * 1000.0;
-    final sheetInfo = switch session.sheet.inspectSheetFlat() {
-      case Ok(info): info;
-      case Err(_): null;
-    };
+    final sheetInfo = report.sheetFlat;
     final fields:Array<JsonField> = [
       JsonField("kind", Text("part")),
       JsonField("path", Text(args.path)),
@@ -154,7 +150,6 @@ class PartCliHandler implements CliDocumentHandler {
     final overwrite = args.flags.exists("overwrite");
     final fmt = (args.flags.get("format") ?? "").trim().toLowerCase();
     final lowerOut = outPath.toLowerCase();
-    _ = try session.cad.openHxon(CadHxonInput(args.path, null)).mapErr(e -> e.toString());
     if (fmt == "flat-dxf" || fmt == "flat-svg") {
       final isSvg = fmt == "flat-svg";
       if (!isSvg && lowerOut.endsWith(".svg")) {
@@ -167,20 +162,23 @@ class PartCliHandler implements CliDocumentHandler {
       if (parent != null && parent.toString() != "") {
         try BlueprintAssemblyExport.ensureDirectory(parent.toString());
       }
-      final exp = try session.sheet.exportSheetFlat(ExportSheetFlatRequest(outPath, true)).mapErr(e -> e.toString());
-      final text = try Files.readText(exp.path).mapErr(e -> 'Cannot read "${exp.path}": ${e.describe()}');
+      final exp = try session.cad.export(CadExportRequest(isSvg ? "flat_svg" : "flat_dxf", outPath, path: args.path,
+        overwrite: true)).mapErr(e -> e.toString());
+      final text = try Files.readText(exp.outputPath)
+        .mapErr(e -> 'Cannot read "${exp.outputPath}": ${e.describe()}');
       return Ok(Json.print(CliJson.obj([
         JsonField("kind", Text("sheet-flat")),
         JsonField("format", Text(fmt)),
         JsonField("extension", Text(isSvg ? "svg" : "dxf")),
-        JsonField("path", Text(exp.path)),
-        JsonField("output_path", Text(exp.path)),
+        JsonField("path", Text(exp.outputPath)),
+        JsonField("output_path", Text(exp.outputPath)),
         JsonField("line_count", Integer(text.split("\n").length)),
         JsonField("estimated_cycle_time_s", Number(0.0)),
         JsonField("preview_head", Text(CamPostProcessor.previewHead(text))),
         JsonField("valid", Bool(true))
       ])));
     }
+    _ = try session.cad.openHxon(CadHxonInput(args.path, null)).mapErr(e -> e.toString());
     var solidFormat:Null<String> = null;
     if (lowerOut.endsWith(".step") || lowerOut.endsWith(".stp")) solidFormat = "step";
     if (lowerOut.endsWith(".stl")) solidFormat = "stl";
@@ -193,9 +191,9 @@ class PartCliHandler implements CliDocumentHandler {
       return render(args, session);
     }
     if (args.flags.exists("sheet-flat")) {
-      final exp = try session.sheet.exportSheetFlat(ExportSheetFlatRequest(outPath,
-        overwrite)).mapErr(e -> e.toString());
-      return Ok(Json.print(CliJson.obj([JsonField("path", Text(exp.path))])));
+      final exp = try session.cad.export(CadExportRequest(lowerOut.endsWith(".svg") ? "flat_svg" : "flat_dxf", outPath,
+        path: args.path, overwrite:)).mapErr(e -> e.toString());
+      return Ok(Json.print(CliJson.obj([JsonField("path", Text(exp.outputPath))])));
     }
     return CliJson.exportMechanicalDrawing(session, "part", outPath, args.flags);
   }

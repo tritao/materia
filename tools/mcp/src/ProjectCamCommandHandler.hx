@@ -1,7 +1,6 @@
 import CliDocumentHandler.CliJson;
 import haxeon.mcp.CommandError;
-import materia.cad.commands.CadCommandService.CadHxonInput;
-import materia.cad.sheetmetal.commands.SheetCommandService.ExportSheetFlatRequest;
+import materia.cad.commands.CadCommandService.CadExportRequest;
 import materia.cam.commands.CamCommandService.CamCompileRequest;
 import materia.component.commands.BlueprintAssemblyExport;
 import materia.component.extensions.ExtensionCapability;
@@ -238,14 +237,11 @@ class ProjectCamCommandHandler implements ProjectCamCommandService {
       try BlueprintAssemblyExport.ensureDirectory(parent.toString())
         .mapErr(e -> CommandError("io_error", e));
     }
-    final partSession = McpSession(catalog: session.catalog);
-    defer partSession.dispose();
-    _ = try partSession.cad.openHxon(CadHxonInput(request.path, null))
-      .mapErr(e -> CommandError("parse_error", e.toString()));
-    final exp = try partSession.sheet.exportSheetFlat(ExportSheetFlatRequest(outPath, true));
-    final text = try Files.readText(exp.path)
-      .mapErr(e -> CommandError("io_error", 'Cannot read "${exp.path}": ${e.describe()}'));
-    return Ok(ExportCamResult("sheet-flat", effectiveFmt, ext, exp.path, text.split("\n").length, 0.0,
+    final exp = try session.cad.export(CadExportRequest(isSvg ? "flat_svg" : "flat_dxf", outPath, path: request.path,
+      overwrite: true)).mapErr(e -> CommandError(e.code, e.message, e.details));
+    final text = try Files.readText(exp.outputPath)
+      .mapErr(e -> CommandError("io_error", 'Cannot read "${exp.outputPath}": ${e.describe()}'));
+    return Ok(ExportCamResult("sheet-flat", effectiveFmt, ext, exp.outputPath, text.split("\n").length, 0.0,
       CamPostProcessor.previewHead(text), true));
   }
 }

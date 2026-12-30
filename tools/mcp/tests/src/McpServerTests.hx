@@ -428,11 +428,11 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   final cadOnlyServer = session.protocol(["cad"]);
   final cadOnlyReply = cadOnlyServer.handle('{"jsonrpc":"2.0","id":77,"method":"tools/list","params":{}}') ?? "";
   final cadOnlyTools = Json.parse(cadOnlyReply).unwrap().field("result")?.field("tools")?.asList() ?? [];
-  // One CAD service and the drawing commands, plus what the sheet-metal extension adds to the domain.
+  // One CAD service and the drawing commands.
   final names = [for (tool in cadOnlyTools) tool.field("name")?.asText() ?? ""];
   names.sort((a, b) -> a < b ? -1 : 1);
   Expect.equal(names.join(" "), "cad.edit_face cad.edit_hxon_field cad.export cad.export_drawing "
-    + "cad.export_sheet_flat cad.inspect cad.inspect_sheet_flat cad.open_hxon cad.read_hxon cad.redo "
+    + "cad.inspect cad.open_hxon cad.read_hxon cad.redo "
     + "cad.save_document cad.set_material cad.undo cad.validate_drawing cad.validate_hxon");
   for (tool in cadOnlyTools) {
     final name = tool.field("name")?.asText() ?? "";
@@ -468,14 +468,36 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
     + '}\n';
   final sheetInfo = call(server, "cad.open_hxon", '{"source":${Json.print(Text(sheetSource))}}');
   Expect.that(sheetInfo.field("extensions")?.at(0)?.asText() == "cadkit.sheetmetal");
-  final flatInfo = call(server, "cad.inspect_sheet_flat", "{}");
-  Expect.that(flatInfo.field("isSheetMetal")?.asBool() == true);
+  final flatInfo = call(server, "cad.inspect", '{"include":["sheet_flat"]}').field("sheetFlat");
+  Expect.that(flatInfo?.field("isSheetMetal")?.asBool() == true);
+  Expect.equal(flatInfo?.field("materialId")?.asText() ?? "", "steel.mild");
   final dxfPath = '${directory.path}/bracket.dxf';
   final flatSvgPath = '${directory.path}/bracket.svg';
-  _ = call(server, "cad.export_sheet_flat", '{"path":"$dxfPath"}');
-  _ = call(server, "cad.export_sheet_flat", '{"path":"$flatSvgPath"}');
+  _ = call(server, "cad.export", '{"format":"flat_dxf","outputPath":"$dxfPath"}');
+  _ = call(server, "cad.export", '{"format":"flat_svg","outputPath":"$flatSvgPath"}');
   Expect.that(Files.readText(dxfPath).unwrap().contains("SECTION"));
   Expect.that(Files.readText(flatSvgPath).unwrap().contains("<svg"));
+  Expect.equal(refusal(server, "cad.export", '{"format":"flat_svg","body":"Wall","outputPath":"$flatSvgPath"}'),
+    "invalid_input");
+
+  // The same without opening the part: a session with nothing open reads it from `source` or `path`.
+  final sheetPath = '${directory.path}/bracket.part.hxon';
+  Files.writeText(sheetPath, sheetSource).unwrap();
+  final statelessSession = McpSession();
+  defer statelessSession.dispose();
+  final stateless = statelessSession.protocol(["cad"]);
+  for (input in ['"source":${Json.print(Text(sheetSource))}', '"path":${Json.print(Text(sheetPath))}']) {
+    final inspected = call(stateless, "cad.inspect", '{$input,"include":["sheet_flat"]}').field("sheetFlat");
+    Expect.that(inspected?.field("isSheetMetal")?.asBool() == true);
+    for (format in ["flat_dxf", "flat_svg"]) {
+      final written = call(stateless, "cad.export",
+        '{$input,"format":"$format","overwrite":true,"outputPath":"$flatSvgPath"}');
+      Expect.equal(written.field("format")?.asText() ?? "", format);
+      Expect.that(Files.readText(flatSvgPath).unwrap().contains(format == "flat_svg" ? "<svg" : "SECTION"));
+    }
+  }
+  final solid = call(stateless, "cad.inspect", '{"source":${Json.print(Text(plateSource))},"include":["sheet_flat"]}');
+  Expect.that(solid.field("sheetFlat")?.field("isSheetMetal")?.asBool() == false);
 }
 
 @:test function servingEndsWhenProgressCannotBeWritten():Void {

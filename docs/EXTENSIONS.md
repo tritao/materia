@@ -22,7 +22,7 @@ Materia separates its core kernels (`core/`) from concrete domain kits (`aec/`, 
   - Provides typed AEC helpers (`buildingExtensions`, `framingExtension`, `loadPlan`, `loadPlanWithImports`) backed by `BuildingExtensionCapability`.
   - Delegates AEC + cabinetry blueprint registration to `materia.building.KitLockfile.registerDefaultBlueprints` so there is one source of truth.
 - **MCP & CLI hosts (`tools/mcp/`):**
-  - `McpSession` auto-registers both stateless and session-bound command domains from its `ExtensionCatalog` (e.g. `cad` sheet-metal commands from `materia.cad.sheetmetal.commands.SheetCommandHandler` and `aec` delivery commands from `materia.building.commands.AecCommandHandler`).
+  - `McpSession` auto-registers both stateless and session-bound command domains from its `ExtensionCatalog` (e.g. `aec` delivery commands from `materia.building.commands.AecCommandHandler`).
   - `MateriaCli` dispatches `check`, `inspect`, `render`, and `export` across pluggable `CliDocumentHandler`s (`CadCliHandlers`, `ProjectCliHandlers`, `AecCliHandlers`, plus custom handlers contributed through `ExtensionCatalog` via `DocumentKindContribution` or `CliHandlerCapability`).
 
 ## 2. Editor Extensions (`EditorExtension` & `EditorPluginBundle`)

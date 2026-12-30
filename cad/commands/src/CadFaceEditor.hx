@@ -2,69 +2,31 @@ package materia.cad.commands;
 
 import materia.cad.ElementNames;
 import materia.cad.Shape;
-import materia.cad.commands.CadCommandService.CadBounds;
 import materia.cad.commands.CadCommandService.CadCommandError;
-import materia.cad.commands.CadCommandService.CadEdgeInfo;
-import materia.cad.commands.CadCommandService.CadFaceInfo;
-import materia.cad.commands.CadCommandService.CadFastPreviewCheck;
-import materia.cad.commands.CadCommandService.CadHxonInput;
-import materia.cad.commands.CadCommandService.CadHxonSummary;
-import materia.cad.commands.CadCommandService.CadInertia;
-import materia.cad.commands.CadCommandService.CadPoint;
-import materia.cad.commands.CadCommandService.CadTopologySummary;
-import materia.cad.commands.CadCommandTypes.DirectBody;
-import materia.cad.commands.CadCommandTypes.DirectBodyList;
-import materia.cad.commands.CadCommandTypes.DirectFace;
-import materia.cad.commands.CadCommandTypes.DirectFaceList;
-import materia.cad.commands.CadCommandTypes.DirectMass;
 import materia.cad.commands.CadCommandTypes.EditFaceRequest;
 import materia.cad.commands.CadCommandTypes.EditFaceResult;
-import materia.cad.commands.CadCommandTypes.InspectRequest;
-import materia.cad.commands.CadCommandTypes.ManifoldFeatures;
-import materia.cad.commands.CadCommandTypes.PartInspection;
 import materia.cad.commands.CadCommandTypes.SetMaterialRequest;
 import materia.cad.commands.CadCommandTypes.SetMaterialResult;
-import materia.cad.ir.FeatureGraphProgram;
-import materia.cad.ir.SolidEdit.FaceChoice;
+import materia.cad.commands.CadPartTargets.PartInput;
+import materia.cad.commands.CadPartTargets.Solid;
 import materia.cad.ir.SolidEdit.RadiusStop;
 import materia.cad.ir.SolidEdit.SolidEdits;
-import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.DocumentHxon;
-import materia.cad.parametric.DocumentHxonCompiler.BodyOutput;
 import materia.cad.parametric.FaceSketchWriter.FaceSketchTarget;
-import materia.cad.parametric.FaceTopologyQuery;
 import materia.cad.parametric.FaceTopologyQuery.FaceSelector;
+import materia.cad.parametric.FaceTopologyQuery;
 import materia.cad.parametric.Feature;
-import materia.cad.parametric.FeatureGraph.ManifoldPreviewSession;
-import materia.cad.parametric.FeatureGraphLowerer;
 import materia.cad.parametric.HxonBlockWriter;
 import materia.cad.parametric.HxonEdgePicks;
 import materia.cad.parametric.ReferenceState;
-import materia.cad.parametric.ShapeSnapIndex;
 import materia.cad.parametric.TopologyResolver;
 import materia.material.MaterialLibrary;
-import materia.spatial.Vec3;
 import std.bytes.Bytes;
-import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.StructureEdit;
 import std.fs.Files;
 import std.json.Json;
 import std.schema.HxonDocument;
-
-/** The part a command was given instead of the open one; both null for the open part. */
-private struct PartInput {
-  public final path:Null<String>;
-  public final source:Null<String>;
-}
-
-/** A solid that faces are picked on: a named body, or the part's result. */
-private struct Solid {
-  /** The body's name; null for the result of a part without named bodies. */
-  public final body:Null<String>;
-  @:borrowed public final shape:Shape;
-  @:borrowed public final feature:Feature;
-}
 
 /** A flat face picked for an edit, with the solid it is on. */
 private struct PickedFace {
@@ -120,45 +82,20 @@ private struct Edited {
 }
 
 /**
- * Inspection, face editing and materials for `CadCommandHandler`, on the part that `cad` has open or on one a request
- * gives, which lives in a handler of its own for the call.
+ * Face editing and materials for `CadCommandHandler`, on the part that it has open or on one a request gives, which
+ * lives in a handler of its own for the call.
  */
-class CadDirectOps implements std.Disposable {
-  /** Kept between inspections of the open part so that a run reuses what the last one computed. */
-  var preview:Null<ManifoldPreviewSession> = null;
+class CadFaceEditor {
+  public function new() {}
 
-  static final SECTIONS:ReadonlyArray<String> = [
-    "summary", "bounds", "mass", "topology", "faces", "bodies", "manifold", "fast_preview"
-  ];
-
-  public function new(@:borrowed final cad:CadCommandHandler) {}
-
-  public function dispose():Void {
-    preview?.close();
-    preview = null;
-  }
-
-  public function inspect(request:InspectRequest):Result<PartInspection, CadCommandError> {
-    final include = request.include ?? ["bounds", "bodies", "faces"];
-    for (section in include) {
-      if (!SECTIONS.contains(section))
-        return Err(CadCommandError("invalid_input", 'Unknown section "$section"', "Known: " + SECTIONS.join(", ")));
-    }
-    if (request.feature != null) {
-      if (request.body != null) return Err(CadCommandError("invalid_input", "Give either feature or body, not both"));
-      if (include.contains("mass") && request.density == null)
-        return Err(CadCommandError("invalid_input", "The mass of a feature needs a density"));
-    }
-    return on(PartInput(request.path, request.source), part -> inspectPart(part, request, include));
-  }
-
-  public function editFace(request:EditFaceRequest):Result<EditFaceResult, CadCommandError> {
+  public function editFace(cad:CadCommandHandler, request:EditFaceRequest):Result<EditFaceResult, CadCommandError> {
     try checkModeFields(request);
-    return editing(PartInput(request.path, request.source), request.write, part -> applyEdit(part, request));
+    return editing(cad, PartInput(request.path, request.source), request.write, part -> applyEdit(part, request));
   }
 
-  public function setMaterial(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>
-    return editing(PartInput(request.path, request.source), request.write, part -> setMaterialOf(part, request));
+  public function setMaterial(cad:CadCommandHandler,
+      request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>
+    return editing(cad, PartInput(request.path, request.source), request.write, part -> setMaterialOf(part, request));
 
   static function applyEdit(part:CadCommandHandler,
       request:EditFaceRequest):Result<EditFaceResult, CadCommandError> {
@@ -177,7 +114,7 @@ class CadDirectOps implements std.Disposable {
       request:EditFaceRequest):Result<EditFaceResult, CadCommandError> {
     final delta = request.deltaMm;
     if (delta == null) return Err(needs(request.mode, "deltaMm"));
-    final doc = try open(part);
+    final doc = try CadPartTargets.open(part);
     if (!Math.isFinite(delta) || (Math.abs(delta) < 1e-4 && !request.throughAll))
       return Err(CadCommandError("invalid_input", "deltaMm must be a distance other than zero"));
     final picked = try pick(doc, request.face, request.faceIndex, request.body);
@@ -209,7 +146,7 @@ class CadDirectOps implements std.Disposable {
       request:EditFaceRequest):Result<EditFaceResult, CadCommandError> {
     final offset = request.offsetMm;
     if (offset == null) return Err(needs(request.mode, "offsetMm"));
-    final doc = try open(part);
+    final doc = try CadPartTargets.open(part);
     final depth = request.extrudeMm;
     if (!Math.isFinite(offset) || (depth != null && (!Math.isFinite(depth) || Math.abs(depth) < 1e-4)))
       return Err(CadCommandError("invalid_input", "offsetMm and extrudeMm must be finite, and extrudeMm not zero"));
@@ -239,7 +176,7 @@ class CadDirectOps implements std.Disposable {
 
   static function deleteFaceOf(part:CadCommandHandler,
       request:EditFaceRequest):Result<EditFaceResult, CadCommandError> {
-    final doc = try open(part);
+    final doc = try CadPartTargets.open(part);
     final edit = try faceEdit(doc, FaceRequest(request.faces, request.faceIndices, request.feature, request.select,
       request.radiusMm, request.block, request.body));
     final alloc = HxonBlockWriter.nextId(doc, "df", labels(doc), "Delete face");
@@ -255,7 +192,7 @@ class CadDirectOps implements std.Disposable {
       request:EditFaceRequest):Result<EditFaceResult, CadCommandError> {
     final distance = request.distanceMm;
     if (distance == null) return Err(needs(request.mode, "distanceMm"));
-    final doc = try open(part);
+    final doc = try CadPartTargets.open(part);
     if (!Math.isFinite(distance) || Math.abs(distance) < 1e-4)
       return Err(CadCommandError("invalid_input", "distanceMm must be a distance other than zero"));
     final edit = try faceEdit(doc, FaceRequest(request.faces, request.faceIndices, null, request.select, null,
@@ -269,7 +206,7 @@ class CadDirectOps implements std.Disposable {
 
   static function filletShapedOf(part:CadCommandHandler,
       request:EditFaceRequest):Result<EditFaceResult, CadCommandError> {
-    final doc = try open(part);
+    final doc = try CadPartTargets.open(part);
     final center = request.centerFace;
     var fallback = "variable";
     if (center != null) fallback = "full_round";
@@ -323,7 +260,7 @@ class CadDirectOps implements std.Disposable {
 
   static function setMaterialOf(part:CadCommandHandler,
       request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError> {
-    final doc = try open(part);
+    final doc = try CadPartTargets.open(part);
     final material = MaterialLibrary.resolve(request.material);
     if (material == null) {
       return Err(CadCommandError("unknown_material", 'Unknown material "${request.material}"',
@@ -331,312 +268,24 @@ class CadDirectOps implements std.Disposable {
     }
     final source = try withMaterial(doc, request.body, material.id);
     final next = try part.commitHxonSourceEdit(source, "a material change");
-    return Ok(SetMaterialResult(true, material.id, material.physical.density, try bodiesOf(next, null), next.source));
-  }
-
-  static function manifoldFeatures(doc:DocumentHxon, session:ManifoldPreviewSession, body:Null<String>,
-      circularSegments:Int):Result<ManifoldFeatures, CadCommandError> {
-    final profiles = FeatureGraphLowerer.solvedProfilesFromDocument(doc, 32);
-    final lowered = FeatureGraphLowerer.tryLowerDocument(doc.hxon, profiles, null, null, body != null);
-    if (lowered == null) {
-      return Ok(ManifoldFeatures(false, "Part uses B-Rep features outside the flat FeatureGraph subset", false, 0, 0,
-        0, 0, 0, Map()));
-    }
-    final program = try FeatureGraphProgram.fromFeatures(lowered.features, circularSegments, lowered.tagPrefix,
-      lowered.outputFeatureId, "mcp", lowered.importedMeshes, lowered.bodies)
-      .mapErr(reason -> CadCommandError("preview_failed", reason));
-    var output:Null<Int> = null;
-    if (body != null) {
-      output = program.bodyOutputs.get(body);
-      if (output == null) return Err(unknownBody(body, doc));
-    }
-    final run = try session.execute(program, {outputOpIndex: output, circularSegments: circularSegments})
-      .mapErr(reason -> CadCommandError("preview_failed", reason));
-    final counts = Map<String, Int>();
-    for (face in 0...run.faceOpMap.length) {
-      final id = run.featureIdForFace(program, face);
-      if (id == null) continue;
-      final block = authoredId(doc, id);
-      counts.set(block, (counts.get(block) ?? 0) + 1);
-    }
-    final mm = doc.document.metresPerUnit * 1000.0;
-    return Ok(ManifoldFeatures(true, null, run.watertight, run.volume * mm * mm * mm, run.triangleCount,
-      run.skippedBrepOps, run.reusedOps, run.executedOps, counts));
-  }
-
-  /** The block that lowering made `id` from, which it suffixes for a tool, half or step of that block. */
-  static function authoredId(doc:DocumentHxon, id:String):String {
-    final split = id.splitOnce("__");
-    final block = split != null && !split.before.isEmpty() ? split.before : id;
-    return doc.blockById(block) == null ? id : block;
-  }
-
-  static function open(part:CadCommandHandler):Result<DocumentHxon, CadCommandError> {
-    final active = part.hxonDocument;
-    return active == null
-      ? Err(CadCommandError("no_document", "No .part.hxon document is open; call cad.open_hxon first")) : Ok(active);
-  }
-
-  /** Runs `run` on the open part, or on the one `input` gives, which is closed afterwards. */
-  function on<T>(input:PartInput,
-      run:(CadCommandHandler) -> Result<T, CadCommandError>):Result<T, CadCommandError> {
-    if (input.path == null && input.source == null) return run(cad);
-    final text = try CadCommandHandler.resolveHxonInput(CadHxonInput(input.path, input.source));
-    final part = try cad.detached(text);
-    defer part.dispose();
-    return run(part);
+    return Ok(SetMaterialResult(true, material.id, material.physical.density, try CadPartTargets.bodiesOf(next, null),
+      next.source));
   }
 
   /** As `on`, and writes the edited text back to the input's `path` when `write` is set. */
-  function editing<T>(input:PartInput, write:Bool,
+  function editing<T>(cad:CadCommandHandler, input:PartInput, write:Bool,
       run:(CadCommandHandler) -> Result<T, CadCommandError>):Result<T, CadCommandError> {
     final path = input.path;
     if (write && path == null) return Err(CadCommandError("invalid_input", "write needs a path"));
-    return on(input, part -> {
+    return CadPartTargets.on(cad, input, part -> {
       final result = run(part);
       if (write && path != null && result.isOk()) {
-        final content = Bytes.ofString((try open(part)).source);
+        final content = Bytes.ofString((try CadPartTargets.open(part)).source);
         try Files.writeAtomic(path, content)
           .mapErr(error -> CadCommandError("save_failed", 'Cannot write $path: $error'));
       }
       return result;
     });
-  }
-
-  // --- Inspection ---------------------------------------------------------------------------
-
-  function inspectPart(part:CadCommandHandler, request:InspectRequest,
-      include:Array<String>):Result<PartInspection, CadCommandError> {
-    final doc = try open(part);
-    final body = request.body;
-    final density = request.density;
-    final mm = doc.document.metresPerUnit * 1000.0;
-    var measured:Array<Solid> = [];
-    if (request.feature != null) measured = [try featureSolid(doc, request.feature)];
-    else measured = try solids(doc, body);
-    var summary:Null<CadHxonSummary> = null;
-    if (include.contains("summary")) summary = CadCommandHandler.summarizeHxon(doc);
-    var bounds:Null<CadBounds> = null;
-    if (include.contains("bounds")) bounds = boundsOf(measured, mm);
-    var bodies:Null<DirectBodyList> = null;
-    var mass:Null<DirectMass> = null;
-    final weighted = include.contains("mass") && density == null;
-    if (include.contains("bodies") || weighted) {
-      final listed = try bodiesOf(doc, body);
-      if (include.contains("bodies")) bodies = listed;
-      if (weighted) mass = massOf(listed, body != null);
-    }
-    if (include.contains("mass") && density != null) {
-      var counted = measured;
-      if (body == null && counted.length > 1) {
-        counted = counted.filter(solid -> doc.bodies.exists(item -> item.name == solid.body && item.metadata.export));
-      }
-      mass = uniformMass(counted, density, doc.document.metresPerUnit);
-    }
-    var topology:Null<CadTopologySummary> = null;
-    if (include.contains("topology")) {
-      var shape:Null<Shape> = null;
-      var whole = false;
-      if (request.feature != null || body != null) {
-        shape = measured[0].shape;
-      } else {
-        shape = doc.document.outputFeatureOrNull()?.currentShape();
-        whole = true;
-      }
-      if (shape == null) return Err(CadCommandError("no_shape", "The document has no evaluated shape"));
-      try topology = topologyOf(doc, shape, whole, request.limit)
-      catch (error:Exception) return Err(CadCommandError("measure_failed", error.message));
-    }
-    var faces:Null<DirectFaceList> = null;
-    if (include.contains("faces")) faces = try listFaces(doc, body, request.faceKind, request.limit);
-    var manifold:Null<ManifoldFeatures> = null;
-    if (include.contains("manifold")) manifold = try meshFeatures(part, doc, body, request.circularSegments);
-    var fastPreview:Null<CadFastPreviewCheck> = null;
-    if (include.contains("fast_preview")) fastPreview = checkFastPreview(doc, request.circularSegments);
-    return Ok(PartInspection(summary, bounds, mass, topology, faces, bodies, manifold, fastPreview));
-  }
-
-  /** Meshes `doc` on Manifold, keeping the session between calls on the open part only. */
-  function meshFeatures(part:CadCommandHandler, doc:DocumentHxon, body:Null<String>,
-      circularSegments:Int):Result<ManifoldFeatures, CadCommandError> {
-    if (part == cad) {
-      final kept = preview ?? ManifoldPreviewSession();
-      preview = kept;
-      return manifoldFeatures(doc, kept, body, circularSegments);
-    }
-    final session = ManifoldPreviewSession();
-    defer session.close();
-    return manifoldFeatures(doc, session, body, circularSegments);
-  }
-
-  @:borrowed static function featureSolid(doc:DocumentHxon, id:Int):Result<Solid, CadCommandError> {
-    final feature = doc.document.featureById(id);
-    if (feature == null || !feature.active) return Err(CadCommandError("unknown_feature", 'No feature $id'));
-    final shape = feature.currentShape();
-    return shape == null
-      ? Err(CadCommandError("no_shape", "The document has no evaluated shape")) : Ok(Solid(null, shape, feature));
-  }
-
-  /** Mass properties of `picked` as solids of one `density`, about their common centre of mass. */
-  static function uniformMass(picked:Array<Solid>, density:Float, metres:Float):DirectMass {
-    final parts = [for (solid in picked) solid.shape.massProperties()];
-    var volume = 0.0;
-    var area = 0.0;
-    var moment = Vec3(0.0, 0.0, 0.0);
-    for (properties in parts) {
-      final center = properties.centerOfMass;
-      volume += properties.volume;
-      area += properties.surfaceArea;
-      moment = Vec3(moment.x + center.x * properties.volume, moment.y + center.y * properties.volume,
-        moment.z + center.z * properties.volume);
-    }
-    final center = volume > 0.0 ? moment.scale(1.0 / volume) : moment;
-    // Inertia for unit density is a length to the fifth power.
-    final unit = density * metres.pow(5);
-    var xx = 0.0;
-    var yy = 0.0;
-    var zz = 0.0;
-    var xy = 0.0;
-    var xz = 0.0;
-    var yz = 0.0;
-    for (properties in parts) {
-      final own = properties.centerOfMass;
-      final inertia = properties.inertia;
-      final weight = properties.volume;
-      final x = own.x - center.x;
-      final y = own.y - center.y;
-      final z = own.z - center.z;
-      xx += inertia.xx + weight * (y * y + z * z);
-      yy += inertia.yy + weight * (x * x + z * z);
-      zz += inertia.zz + weight * (x * x + y * y);
-      xy += inertia.xy - weight * x * y;
-      xz += inertia.xz - weight * x * z;
-      yz += inertia.yz - weight * y * z;
-    }
-    final mm = metres * 1000.0;
-    return DirectMass(volume * mm * mm * mm, volume * metres.pow(3) * density,
-      CadPoint(center.x * mm, center.y * mm, center.z * mm), area * metres * metres,
-      CadInertia(xx * unit, yy * unit, zz * unit, xy * unit, xz * unit, yz * unit));
-  }
-
-  /** Faces and edges of `shape`; `whole` when it is the part's result, whose faces have owners. */
-  static function topologyOf(doc:DocumentHxon, shape:Shape, whole:Bool, limit:Int):CadTopologySummary {
-    final faceIndex = whole ? doc.faceIndex() : null;
-    final faceNames = shape.elementNames(CadKit.ShapeKind.Face);
-    final edgeNames = shape.elementNames(CadKit.ShapeKind.Edge);
-    final faceCount = shape.subshapeCount(CadKit.ShapeKind.Face);
-    final edgeCount = shape.subshapeCount(CadKit.ShapeKind.Edge);
-
-    final faces:Array<CadFaceInfo> = [];
-    for (i in 0...(faceCount < limit ? faceCount : limit)) {
-      final face = shape.subshape(CadKit.ShapeKind.Face, i);
-      defer face.close();
-      final c = face.center();
-      final n = face.faceNormal();
-      var name = faceIndex?.names?.get(i);
-      if (name == null && i < faceNames.length && faceNames[i] != "") name = faceNames[i];
-      faces.push(CadFaceInfo(i, name, faceIndex?.owners?.get(i), surfaceLabel(face.surfaceKind()), face.faceArea(),
-        CadPoint(c.get_x(), c.get_y(), c.get_z()), CadPoint(n.get_x(), n.get_y(), n.get_z())));
-    }
-
-    final edges:Array<CadEdgeInfo> = [];
-    for (i in 0...(edgeCount < limit * 2 ? edgeCount : limit * 2)) {
-      final edge = shape.subshape(CadKit.ShapeKind.Edge, i);
-      defer edge.close();
-      final box = edge.bounds();
-      final low = box.get_min();
-      final high = box.get_max();
-      final tangent = edge.tangentAt(0.5);
-      final name = i < edgeNames.length && edgeNames[i] != "" ? edgeNames[i] : null;
-      edges.push(CadEdgeInfo(i, name, curveLabel(edge.curveKind()), edge.edgeLength(),
-        CadPoint((low.get_x() + high.get_x()) * 0.5, (low.get_y() + high.get_y()) * 0.5,
-        (low.get_z() + high.get_z()) * 0.5),
-        CadPoint(tangent.get_x(), tangent.get_y(), tangent.get_z())));
-    }
-
-    return CadTopologySummary(shape.subshapeCount(CadKit.ShapeKind.Solid), faceCount, edgeCount,
-      shape.subshapeCount(CadKit.ShapeKind.Vertex), shape.hasSolidBoundary(), faces, edges);
-  }
-
-  /** Whether `doc` lowers to the Manifold fast preview, and how its volume compares with the OCCT one. */
-  static function checkFastPreview(doc:DocumentHxon, circularSegments:Int):CadFastPreviewCheck {
-    final occtVolume = doc.result().volume();
-    final profiles = FeatureGraphLowerer.solvedProfilesFromDocument(doc, 32);
-    final lowered = FeatureGraphLowerer.tryLowerDocument(doc.hxon, profiles);
-    if (lowered == null) {
-      return CadFastPreviewCheck(false, false, 0, 0, 0.0, occtVolume, 0.0,
-        "Part uses B-Rep features outside the flat FeatureGraph subset (uses OCCT or prefix cache during drag)");
-    }
-    return switch BlueprintCompiler.compileLoweredFastPreviewMesh("mcp-check", lowered, circularSegments, false) {
-      case Ok(mesh):
-        final error = Math.abs(occtVolume) > 1e-9 ? Math.abs(mesh.volume - occtVolume) / Math.abs(occtVolume) : 0.0;
-        CadFastPreviewCheck(true, mesh.watertight, mesh.triangleCount, mesh.skippedBrepOps, mesh.volume, occtVolume,
-          error, null);
-      case Err(reason):
-        CadFastPreviewCheck(true, false, 0, 0, 0.0, occtVolume, 1.0, reason);
-    };
-  }
-
-  static function surfaceLabel(kind:CadKit.SurfaceKind):String return switch kind {
-    case Plane: "plane";
-    case Cylinder: "cylinder";
-    case Cone: "cone";
-    case Sphere: "sphere";
-    case Torus: "torus";
-    case Bezier: "bezier";
-    case BSpline: "bspline";
-    case Unknown: "unknown";
-  }
-
-  static function curveLabel(kind:CadKit.CurveKind):String return switch kind {
-    case Line: "line";
-    case Circle: "circle";
-    case Ellipse: "ellipse";
-    case Hyperbola: "hyperbola";
-    case Parabola: "parabola";
-    case Bezier: "bezier";
-    case BSpline: "bspline";
-    case Offset: "offset";
-    case Unknown: "unknown";
-  }
-
-  /** The box around every solid of `picked`, in millimetres. */
-  static function boundsOf(picked:Array<Solid>, mm:Float):CadBounds {
-    var low = Vec3(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY);
-    var high = Vec3(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
-    for (solid in picked) {
-      final box = solid.shape.bounds();
-      final min = box.get_min();
-      final max = box.get_max();
-      low = Vec3(Math.min(low.x, min.get_x() * mm), Math.min(low.y, min.get_y() * mm),
-        Math.min(low.z, min.get_z() * mm));
-      high = Vec3(Math.max(high.x, max.get_x() * mm), Math.max(high.y, max.get_y() * mm),
-        Math.max(high.z, max.get_z() * mm));
-    }
-    return CadBounds(CadPoint(low.x, low.y, low.z), CadPoint(high.x, high.y, high.z),
-      CadPoint(high.x - low.x, high.y - low.y, high.z - low.z));
-  }
-
-  /** Totals the exported bodies of `list`, or all of it when one body was asked for. */
-  static function massOf(list:DirectBodyList, single:Bool):DirectMass {
-    var volume = 0.0;
-    var mass = 0.0;
-    var complete = true;
-    var moment = Vec3(0.0, 0.0, 0.0);
-    for (body in list.bodies) {
-      if (!single && !body.exported) continue;
-      volume += body.volumeMm3;
-      final own = body.massKg;
-      if (own == null) {
-        complete = false;
-        continue;
-      }
-      mass += own;
-      final center = body.centerOfMassMm;
-      moment = Vec3(moment.x + center.x * own, moment.y + center.y * own, moment.z + center.z * own);
-    }
-    if (!complete || mass <= 0.0) return DirectMass(volume, null, null);
-    return DirectMass(volume, mass, CadPoint(moment.x / mass, moment.y / mass, moment.z / mass));
   }
 
   static function needs(mode:String, field:String):CadCommandError
@@ -677,81 +326,13 @@ class CadDirectOps implements std.Disposable {
       ? Ok(true) : Err(CadCommandError("invalid_input", 'Mode $mode does not take ${stray.join(", ")}'));
   }
 
-  // --- Solids and faces ---------------------------------------------------------------------
-
-  static function bodySolid(body:BodyOutput):Result<Solid, CadCommandError> {
-    final shape = body.output.currentShape();
-    return shape == null
-      ? Err(CadCommandError("no_shape", 'Body "${body.name}" has no evaluated shape'))
-      : Ok(Solid(body.name, shape, body.output));
-  }
-
-  static function resultSolid(doc:DocumentHxon):Solid
-    return Solid(doc.bodies.length == 1 ? doc.bodies[0].name : null, doc.result(), doc.document.outputFeature());
-
-  /** The body named `name`; without a name every body of a multi-body part, and else the part's result. */
-  static function solids(doc:DocumentHxon, name:Null<String>):Result<Array<Solid>, CadCommandError> {
-    if (name != null) {
-      final body = doc.bodies.find(item -> item.name == name);
-      return body == null ? Err(unknownBody(name, doc)) : Ok([try bodySolid(body)]);
-    }
-    if (doc.bodies.length <= 1) return Ok([resultSolid(doc)]);
-    final all:Array<Solid> = [];
-    for (body in doc.bodies) all.push(try bodySolid(body));
-    return Ok(all);
-  }
-
-  static function unknownBody(name:String, doc:DocumentHxon):CadCommandError
-    return CadCommandError("unknown_body", 'No body is named "$name"',
-      "Bodies: " + [for (body in doc.bodies) body.name].join(", "));
-
-  static function listFaces(doc:DocumentHxon, body:Null<String>, only:Null<String>,
-      limit:Int):Result<DirectFaceList, CadCommandError> {
-    final mm = doc.document.metresPerUnit * 1000.0;
-    final faces:Array<DirectFace> = [];
-    var total = 0;
-    for (solid in try solids(doc, body)) {
-      final shape = solid.shape;
-      final index = ShapeSnapIndex(shape, mm);
-      for (i in 0...index.faceCount()) {
-        final face = shape.subshape(CadKit.ShapeKind.Face, i);
-        defer face.close();
-        final surface = face.surfaceKind();
-        final kind = switch surface {
-          case Plane: "plane";
-          case Cylinder: "cylinder";
-          default: "other";
-        };
-        if (only != null && only != kind) continue;
-        total++;
-        if (faces.length >= limit) continue;
-        final read = index.face(i);
-        final plane = read?.plane;
-        final cylinder = read?.cylinder;
-        final center = face.center();
-        final origin = plane?.origin ?? cylinder?.center
-          ?? Vec3(center.get_x(), center.get_y(), center.get_z()).scale(mm);
-        final name = shape.elementName(CadKit.ShapeKind.Face, i);
-        final strong = ElementNames.isStrong(name);
-        faces.push(DirectFace(i, strong ? name : null, strong ? ElementNames.label(name) : null, kind, solid.body,
-          list(origin), plane == null ? null : list(plane.normal), cylinder == null ? null : list(cylinder.axis),
-          cylinder?.radius, cylinder == null ? null : cylinder.radius * 2.0, face.faceArea() * mm * mm,
-          plane == null ? null : FaceTopologyQuery.findOppositeFaceDistance(shape, ByIndex(i), mm),
-          face.subshapeCount(CadKit.ShapeKind.Wire)));
-      }
-    }
-    return Ok(DirectFaceList(total, faces));
-  }
-
-  static function list(value:Vec3):Array<Float> return [value.x, value.y, value.z];
-
   /** The solid and flat face an edit names, by persistent name or by index. */
   static function pick(doc:DocumentHxon, name:Null<String>, index:Null<Int>,
       body:Null<String>):Result<PickedFace, CadCommandError> {
     if ((name == null) == (index == null))
       return Err(CadCommandError("invalid_input", "Give exactly one of face and faceIndex"));
     final selector:FaceSelector = name != null ? ByName(name) : ByIndex(index ?? 0);
-    final candidates = try solids(doc, body);
+    final candidates = try CadPartTargets.solids(doc, body);
     var solid:Null<Solid> = null;
     var found = -1;
     if (candidates.length > 1 && name == null)
@@ -829,7 +410,7 @@ class CadDirectOps implements std.Disposable {
       final owner = doc.bodies.find(item -> item.output == feature);
       return Ok(EditTarget(Solid(owner?.name ?? body, shape, feature), source));
     }
-    var candidates = try solids(doc, body);
+    var candidates = try CadPartTargets.solids(doc, body);
     if (candidates.length > 1 && names.length > 0) {
       candidates = candidates.filter(solid -> names.count(name -> FaceTopologyQuery.resolveFace(solid.shape,
         ByName(name)).isOk()) == names.length);
@@ -887,7 +468,7 @@ class CadDirectOps implements std.Disposable {
   /** Publish `block` as an edit of `target`, moving a declared part or body output to it. */
   static function appendEdit(part:CadCommandHandler, target:EditTarget, block:HxonBlockWriter, id:String,
       label:String):Result<Edited, CadCommandError> {
-    final doc = try open(part);
+    final doc = try CadPartTargets.open(part);
     final mm = doc.document.metresPerUnit * 1000.0;
     final cube = mm * mm * mm;
     final before = target.solid.shape.volume() * cube;
@@ -948,44 +529,9 @@ class CadDirectOps implements std.Disposable {
 
   static function volumeAfter(doc:DocumentHxon, body:Null<String>):Result<Float, CadCommandError> {
     final named = doc.bodies.length > 1 ? doc.bodies.find(item -> item.name == body) : null;
-    final shape = named == null ? doc.result() : (try bodySolid(named)).shape;
+    final shape = named == null ? doc.result() : (try CadPartTargets.bodySolid(named)).shape;
     final mm = doc.document.metresPerUnit * 1000.0;
     return Ok(shape.volume() * mm * mm * mm);
-  }
-
-  // --- Bodies and materials -----------------------------------------------------------------
-
-  static function bodiesOf(doc:DocumentHxon, only:Null<String>):Result<DirectBodyList, CadCommandError> {
-    final mm = doc.document.metresPerUnit * 1000.0;
-    final bodies:Array<DirectBody> = [];
-    var total = 0.0;
-    var complete = true;
-    for (body in doc.bodies) {
-      if (only != null && body.name != only) continue;
-      final shape = (try bodySolid(body)).shape;
-      final authored = body.metadata.material ?? doc.part.material;
-      final material = authored == null ? null : MaterialLibrary.resolve(authored);
-      final density = material?.physical?.density;
-      final properties = shape.massProperties();
-      final volume = properties.volume * mm * mm * mm;
-      final mass = density == null ? null : density * volume * 1e-9;
-      if (body.metadata.export) {
-        if (mass == null) complete = false;
-        else total += mass;
-      }
-      final box = shape.bounds();
-      final low = box.get_min();
-      final high = box.get_max();
-      final center = properties.centerOfMass;
-      bodies.push(DirectBody(body.name, body.metadata.export, material?.id, density, volume, mass,
-        CadPoint(center.x * mm, center.y * mm, center.z * mm),
-        CadBounds(CadPoint(low.get_x() * mm, low.get_y() * mm, low.get_z() * mm),
-        CadPoint(high.get_x() * mm, high.get_y() * mm, high.get_z() * mm),
-        CadPoint((high.get_x() - low.get_x()) * mm, (high.get_y() - low.get_y()) * mm,
-        (high.get_z() - low.get_z()) * mm)),
-        shape.subshapeCount(CadKit.ShapeKind.Face)));
-    }
-    return Ok(DirectBodyList(bodies, total, complete));
   }
 
   /** The source with `material` on the part, or on the `body` block of the body named `name`. */
@@ -998,7 +544,7 @@ class CadDirectOps implements std.Disposable {
         .mapErr(reason -> CadCommandError("invalid_edit", reason));
     if (name == null) return assign(root.id ?? doc.hxon.blockPath(root));
     final body = doc.bodies.find(item -> item.name == name);
-    if (body == null) return Err(unknownBody(name, doc));
+    if (body == null) return Err(CadPartTargets.unknownBody(name, doc));
     final declared = root.children.find(child -> child.kind == "body"
       && (child.labels.length > 0 ? child.labels[0].trim() : child.id) == name);
     if (declared != null) return assign(declared.id ?? doc.hxon.blockPath(declared));
