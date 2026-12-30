@@ -73695,6 +73695,78 @@
      ]
     },
     {
+     "name": "EditorExtrusionFrameSessionHost",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/EditorExtrusionFrameSessionHost.hx",
+     "implements": [
+      "ExtrusionFrameSessionSurface",
+      "Observable"
+     ],
+     "doc": "The generated extrusion frame of the open recipe, backed by `DocumentSessionSurface` and `ExtrusionFrameBindings`.",
+     "fields": [
+      {
+       "name": "edits",
+       "kind": "var",
+       "signature": "(get, never):ProjectEditCoordinator"
+      },
+      {
+       "name": "projectReference",
+       "kind": "var",
+       "signature": "(get, never):Null<String>"
+      },
+      {
+       "name": "recipeDocument",
+       "kind": "var",
+       "signature": "(get, never):Null<Document>"
+      },
+      {
+       "name": "projectAssemblyDefinition",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyDefinition>"
+      },
+      {
+       "name": "extrusionSceneSurface",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionSceneSurface"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, bindings:ExtrusionFrameBindings)"
+      },
+      {
+       "name": "extrusionAssemblyRuntime",
+       "kind": "method",
+       "signature": "():Null<AssemblyState>"
+      },
+      {
+       "name": "assemblyUnitMetres",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "retainFrameRecipe",
+       "kind": "method",
+       "signature": "(recipe:Document):Void"
+      },
+      {
+       "name": "refreshRecipeSceneForEdit",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "extrusionFrameResizeContext",
+       "kind": "method",
+       "signature": "():ExtrusionFrameResizeContext"
+      },
+      {
+       "name": "applyResizedFrame",
+       "kind": "method",
+       "signature": "(payload:ResizedFramePayload):Void"
+      }
+     ]
+    },
+    {
      "name": "EditorExtrusionPanelHost",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/EditorExtrusionPanelHost.hx",
@@ -74375,6 +74447,175 @@
      ]
     },
     {
+     "name": "ExtrusionFrameBindings",
+     "kind": "typedef",
+     "file": "manufacturing/machine/ui/src/EditorExtrusionFrameSessionHost.hx",
+     "fields": [
+      {
+       "name": "assemblyFaceDescriptors",
+       "kind": "var",
+       "signature": ":() -> Map<String, String>"
+      },
+      {
+       "name": "assemblyLocalCenters",
+       "kind": "var",
+       "signature": ":() -> Null<Map<String, Array<Float>>>"
+      },
+      {
+       "name": "assemblyMetresPerUnit",
+       "kind": "var",
+       "signature": ":() -> Float"
+      },
+      {
+       "name": "assemblyRuntime",
+       "kind": "var",
+       "signature": ":() -> Null<AssemblyState>"
+      },
+      {
+       "name": "configureAssembly",
+       "kind": "var",
+       "signature": ":(AssemblyDefinition) -> Void"
+      },
+      {
+       "name": "customMaterials",
+       "kind": "var",
+       "signature": ":() -> Array<MaterialDef>"
+      },
+      {
+       "name": "edits",
+       "kind": "var",
+       "signature": ":() -> ProjectEditCoordinator"
+      },
+      {
+       "name": "extrusionSceneSurface",
+       "kind": "var",
+       "signature": ":() -> ExtrusionSceneSurface"
+      },
+      {
+       "name": "generatedGeometry",
+       "kind": "var",
+       "signature": ":() -> Map<String, GeometryData>"
+      },
+      {
+       "name": "installAssemblyRuntime",
+       "kind": "var",
+       "signature": ":(AssemblyDefinition, AssemblyState, Map<String, Array<Float>>, Float, Null<Array<String>>, Null<Map<String, String>>) -> Void"
+      },
+      {
+       "name": "projectAssemblyDefinition",
+       "kind": "var",
+       "signature": ":() -> Null<AssemblyDefinition>"
+      },
+      {
+       "name": "projectBaseline",
+       "kind": "var",
+       "signature": ":() -> Null<Array<SceneObjectData>>"
+      },
+      {
+       "name": "projectPath",
+       "kind": "var",
+       "signature": ":() -> Null<String>"
+      },
+      {
+       "name": "projectPhysical",
+       "kind": "var",
+       "signature": ":() -> Null<AssemblyPhysicalData>"
+      },
+      {
+       "name": "projectReference",
+       "kind": "var",
+       "signature": ":() -> Null<String>"
+      },
+      {
+       "name": "projectSaveData",
+       "kind": "var",
+       "signature": ":(String) -> ProjectSaveData"
+      },
+      {
+       "name": "recipeDocument",
+       "kind": "var",
+       "signature": ":() -> Null<Document>"
+      },
+      {
+       "name": "refreshAssemblyProperties",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "refreshGenerated",
+       "kind": "var",
+       "signature": ":(Array<SceneObjectData>, Map<String, GeometryData>) -> Void"
+      },
+      {
+       "name": "refreshRecipeScene",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "setProjectBaseline",
+       "kind": "var",
+       "signature": ":(Array<SceneObjectData>) -> Void"
+      },
+      {
+       "name": "setProjectPhysical",
+       "kind": "var",
+       "signature": ":(AssemblyPhysicalData) -> Void"
+      },
+      {
+       "name": "setRecipeDocument",
+       "kind": "var",
+       "signature": ":(Null<Document>) -> Void"
+      }
+     ],
+     "doc": "Narrow session bindings supplying generated extrusion-frame recipe, snapshot, and resize hooks\nto `EditorExtrusionFrameSessionHost` without coupling `app` to `ExtrusionFrameEditing` adapters."
+    },
+    {
+     "name": "ExtrusionFrameBindingsRef",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/EditorExtrusionFrameSessionHost.hx",
+     "doc": "Non-disposable holder for `ExtrusionFrameBindings` read by `MachineEditorExtension.onSessionInit`.",
+     "fields": [
+      {
+       "name": "bindings",
+       "kind": "var",
+       "signature": ":ExtrusionFrameBindings",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bindings:ExtrusionFrameBindings)"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionFrameBindingsSlot",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/EditorExtrusionFrameSessionHost.hx",
+     "doc": "Slot of `DocumentSessionSurface.extensions` holding `ExtrusionFrameBindings`.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionFrameBindingsRef>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "bind",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, bindings:ExtrusionFrameBindings):Void",
+       "static": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<ExtrusionFrameBindings>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ExtrusionFrameEditing",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/ExtrusionFrameEditing.hx",
@@ -74389,14 +74630,6 @@
        "doc": "Document session extension slot of the session's frame recipe surface."
       },
       {
-       "name": "BINDING_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<ExtrusionFrameSessionRef>",
-       "static": true,
-       "final": true,
-       "doc": "Non-disposable binding slot read by `MachineEditorExtension.onSessionInit` to populate `SESSION_KEY`."
-      },
-      {
        "name": "DOC_KEY",
        "kind": "var",
        "signature": ":ExtensionKey<ExtrusionFrameRecipes>",
@@ -74405,16 +74638,18 @@
        "doc": "Document session extension slot of the recipes retained for frame resizes."
       },
       {
-       "name": "bindSession",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface, surface:ExtrusionFrameSessionSurface):Void",
-       "static": true
-      },
-      {
-       "name": "boundSession",
+       "name": "of",
        "kind": "method",
        "signature": "(session:DocumentSessionSurface):Null<ExtrusionFrameSessionSurface>",
-       "static": true
+       "static": true,
+       "doc": "Returns the `ExtrusionFrameSessionSurface` registered on `session`, or null when absent."
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):ExtrusionFrameSessionSurface",
+       "static": true,
+       "doc": "Returns the `ExtrusionFrameSessionSurface` registered on `session`, or throws when missing."
       },
       {
        "name": "settings",
@@ -74523,25 +74758,6 @@
      "doc": "Snapshot of a rectangular frame project prior to resize."
     },
     {
-     "name": "ExtrusionFrameSessionRef",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionFrameEditing.hx",
-     "doc": "Non-disposable holder binding a session's `ExtrusionFrameSessionSurface` for `onSessionInit` registration.",
-     "fields": [
-      {
-       "name": "surface",
-       "kind": "var",
-       "signature": ":ExtrusionFrameSessionSurface",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(surface:ExtrusionFrameSessionSurface)"
-      }
-     ]
-    },
-    {
      "name": "ExtrusionFrameSessionSurface",
      "kind": "interface",
      "file": "manufacturing/machine/ui/src/ExtrusionFrameEditing.hx",
@@ -74616,6 +74832,18 @@
        "name": "resizeExtrusionFrame",
        "kind": "method",
        "signature": "(proposed:ExtrusionFrameBuilder):Bool"
+      },
+      {
+       "name": "extrusionTarget",
+       "kind": "method",
+       "signature": "(sceneId:String):Null<ExtrusionTarget>",
+       "doc": "The source CAD frame, before generated preview centring, in millimetres."
+      },
+      {
+       "name": "applyRecipeEdit",
+       "kind": "method",
+       "signature": "(label:String, change:() -> Void):Bool",
+       "doc": "Edit a generated part and rebuild its geometry within the project history."
       }
      ]
     },
@@ -75604,6 +75832,13 @@
        "kind": "method",
        "signature": "(text:Null<String>):Null<Document>",
        "static": true
+      },
+      {
+       "name": "forgetAndClose",
+       "kind": "method",
+       "signature": "(recipe:Null<Document>):Void",
+       "static": true,
+       "doc": "Forgets MachineKit recipe caches for `recipe` and closes it when non-null."
       },
       {
        "name": "reconcile",

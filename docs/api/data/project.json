@@ -3658,6 +3658,11 @@
        "name": "renderPng",
        "kind": "method",
        "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>"
+      },
+      {
+       "name": "renderPanelFrames",
+       "kind": "method",
+       "signature": "(frames:Array<ShadedPanelFrame>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>"
       }
      ]
     },
@@ -3689,11 +3694,25 @@
        "doc": "Dispatch a shaded PNG render according to `options.backend` (`\"auto\"` tries `gpuBackend` and\nfalls back to pure-Haxe CPU rasterization; `\"gpu\"` requires `gpuBackend`; `\"cpu\"` forces CPU)."
       },
       {
+       "name": "renderFramesWithBackend",
+       "kind": "method",
+       "signature": "(frames:Array<ShadedPanelFrame>, ?options:ShadedRenderOptions, ?gpuBackend:ShadedMeshRenderBackend):Result<ShadedRenderResult, String>",
+       "static": true,
+       "doc": "Dispatch a multi-frame panel-tiled PNG render according to `options.backend` (`\"auto\"` tries\n`gpuBackend` and falls back to pure-Haxe CPU rasterization; `\"gpu\"` requires `gpuBackend`;\n`\"cpu\"` forces CPU)."
+      },
+      {
        "name": "resolvePlan",
        "kind": "method",
        "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String>",
        "static": true,
        "doc": "Resolve cameras, bounds, section plane, and multi-view panel layout for CPU or GPU backends."
+      },
+      {
+       "name": "resolveFrameGridPlan",
+       "kind": "method",
+       "signature": "(frames:Array<ShadedPanelFrame>, ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String>",
+       "static": true,
+       "doc": "Resolve a locked-scale multi-frame panel grid plan where every panel shares one camera\norientation and one world bounding box computed across all frames."
       },
       {
        "name": "resolvePlanForBounds",
@@ -3715,8 +3734,33 @@
        "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>",
        "static": true,
        "doc": "Render one or more triangulated meshes into a multi-view shaded RGBA PNG image."
+      },
+      {
+       "name": "renderFramesPng",
+       "kind": "method",
+       "signature": "(frames:Array<ShadedPanelFrame>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>",
+       "static": true,
+       "doc": "Render labeled animation or sweep frames into a locked-scale panel-tiled RGBA PNG image."
       }
      ]
+    },
+    {
+     "name": "ShadedPanelFrame",
+     "kind": "typedef",
+     "file": "core/project/src/image/ShadedMeshRenderer.hx",
+     "fields": [
+      {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Array<ShadedMeshItem>"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "One labeled animation or sweep frame fed into `ShadedMeshRenderer.renderFramesWithBackend`."
     },
     {
      "name": "ShadedPanelPlan",
@@ -4119,6 +4163,13 @@
        "doc": "Resolve cameras, bounds, section plane, and multi-view panel layout for CPU or GPU backends."
       },
       {
+       "name": "resolveFrameGridPlan",
+       "kind": "method",
+       "signature": "(frames:Array<ShadedPanelFrame>, ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String>",
+       "static": true,
+       "doc": "Resolve a panel-grid plan across `frames` using ONE shared world bounding box (locked scale\nand framing) and ONE shared camera orientation (`iso` by default, custom `azimuthDeg`/\n`elevationDeg`, or the first view in `options.views`). Uses a horizontal strip (1xN) when\n`frames.length <= 4`, or 2xceil(N/2) when `frames.length > 4`."
+      },
+      {
        "name": "resolvePlanForBounds",
        "kind": "method",
        "signature": "(bounds:{maxX:Float, maxY:Float, maxZ:Float, minX:Float, minY:Float, minZ:Float}, ?options:ShadedRenderOptions, triangleCount:Int = 0, bodyCount:Int = 0):Result<ShadedRenderPlan, String>",
@@ -4261,11 +4312,25 @@
        "doc": "Rasterize `items` according to `plan` and return the composited raw RGBA8 pixel buffer."
       },
       {
+       "name": "renderFramesSoftwareRgba",
+       "kind": "method",
+       "signature": "(frames:Array<ShadedPanelFrame>, plan:ShadedRenderPlan):Bytes",
+       "static": true,
+       "doc": "Rasterize per-frame mesh lists into their corresponding panel rectangles and return raw RGBA8 pixels."
+      },
+      {
        "name": "renderSoftware",
        "kind": "method",
        "signature": "(items:Array<ShadedMeshItem>, plan:ShadedRenderPlan):Bytes",
        "static": true,
        "doc": "Rasterize `items` according to `plan` and encode the composited RGBA PNG image."
+      },
+      {
+       "name": "renderFramesSoftware",
+       "kind": "method",
+       "signature": "(frames:Array<ShadedPanelFrame>, plan:ShadedRenderPlan):Bytes",
+       "static": true,
+       "doc": "Rasterize per-frame mesh lists according to `plan` and encode the composited RGBA PNG image."
       }
      ]
     }

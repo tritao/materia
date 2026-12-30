@@ -184,6 +184,13 @@
        "static": true
       },
       {
+       "name": "partsForRun",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey, run:CabinetRun):Array<CabinetPart>",
+       "static": true,
+       "doc": "Project one wall-hosted floor or overhead `CabinetRun` into placed CNC `CabinetPart` panel blanks."
+      },
+      {
        "name": "standardParts",
        "kind": "method",
        "signature": "(id:String, label:String):Array<CabinetPart>",
@@ -1007,9 +1014,16 @@
        "final": true
       },
       {
+       "name": "mountElevationMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Underside elevation above finished floor for wall-hung cabinets (`kind == \"wall_unit\"`)."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String, widthMm:Float, depthMm:Float, heightMm:Float, plinthHeightMm:Float, plinthSetbackMm:Float, panelThicknessMm:Float, backThicknessMm:Float, doorStyle:String, facing:String, sideToFloor:Bool, includeShelves:Bool, includeDoors:Bool)",
+       "signature": "(kind:String, widthMm:Float, depthMm:Float, heightMm:Float, plinthHeightMm:Float, plinthSetbackMm:Float, panelThicknessMm:Float, backThicknessMm:Float, doorStyle:String, facing:String, sideToFloor:Bool, includeShelves:Bool, includeDoors:Bool, mountElevationMm:Float = CabinetModel.WALL_UNIT_ELEVATION_MM)",
        "doc": "Canonical specification for a kitchen cabinet carcass and its optional fronts, shelves, and cutouts."
       }
      ]
@@ -1648,6 +1662,35 @@
        "kind": "method",
        "signature": "(panelId:String, offsetFromEdgeMm:Float, offsetFromBottomMm:Float, diameterMm:Float = 35.0, depthMm:Float = 12.5)",
        "doc": "Concealed 35 mm hinge cup bore location on a door panel (local coordinates in mm)."
+      }
+     ]
+    },
+    {
+     "name": "HoldDownStrategy",
+     "kind": "enum",
+     "file": "aec/cabinetry/src/PanelCnc.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Workholding strategy keeping nested panels anchored to the spoilboard during breakthrough cuts.",
+     "fields": [
+      {
+       "name": "Tabs",
+       "kind": "case",
+       "signature": "(count:Int, widthMm:Float, heightMm:Float)",
+       "doc": "Leave `count` sacrificial bridges (`widthMm` wide, `heightMm` tall) on the final breakthrough pass."
+      },
+      {
+       "name": "OnionSkin",
+       "kind": "case",
+       "signature": "(skinThicknessMm:Float)",
+       "doc": "Rough all panels down to `skinThicknessMm` above spoilboard to keep vacuum seal, then skim-cut through."
+      },
+      {
+       "name": "None",
+       "kind": "case",
+       "signature": "",
+       "doc": "Full breakthrough on every panel without holding tabs or an onion-skin skim pass."
       }
      ]
     },
@@ -2575,7 +2618,7 @@
        "kind": "method",
        "signature": "(sheet:NestedSheet):Drawing2D",
        "static": true,
-       "doc": "Build a `Drawing2D` representation of one nested board (board outline on `REFERENCE`, cuts on `OUTLINE`, labels on `TEXT`)."
+       "doc": "Build a `Drawing2D` representation of one nested board (board outline on `REFERENCE`, cuts on `OUTLINE`,\ndados on `DADO`, bores on `DRILL`, edge-banding callouts on `BANDING`, and labels on `TEXT`)."
       },
       {
        "name": "toDxf",
@@ -2828,7 +2871,8 @@
        "name": "banding",
        "kind": "var",
        "signature": ":EdgeBanding",
-       "final": true
+       "final": true,
+       "doc": "Four-edge banding flags already transformed into placed-panel `(width, height)` coordinates:\n`front` = bottom edge (`y = 0`), `back` = top edge (`y = height`), `bottom` = left edge (`x = 0`),\n`top` = right edge (`x = width`). When `rotated == true`, blank edges are transposed via `(x, y) -> (y, x)`."
       },
       {
        "name": "cutouts",
@@ -2923,25 +2967,18 @@
        "doc": "Rapid traverse clearance height above top of sheet (`Z = 0`) in mm."
       },
       {
-       "name": "tabCount",
+       "name": "holdDown",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":HoldDownStrategy",
        "final": true,
-       "doc": "Holding tabs per panel on the final breakthrough pass (`0` disables tabs)."
+       "doc": "Workholding strategy for final breakthrough passes (holding tabs, vacuum onion-skin, or none)."
       },
       {
-       "name": "tabWidthMm",
+       "name": "rampLengthMm",
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Width of each holding tab along the perimeter in mm."
-      },
-      {
-       "name": "tabHeightMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Remaining material height of each holding tab above sheet bottom in mm."
+       "doc": "Linear XY ramp lead-in distance per pass in mm (`0` disables ramping and plunges vertically)."
       },
       {
        "name": "spoilboardClearanceMm",
@@ -3011,12 +3048,19 @@
        "kind": "method",
        "signature": "(dialect:String = \"grbl\"):RouterProfile",
        "static": true,
-       "doc": "Full shop-floor CNC profile enabling System-32 drilling (`T2`), 35 mm hinge cups (`T3`), and blind dados (`T1`)."
+       "doc": "Full shop-floor CNC profile with 24 mm ramped lead-ins, holding tabs, System-32 drilling (`T2`),\n35 mm hinge cups (`T3`), and blind dados (`T1`)."
+      },
+      {
+       "name": "vacuumTable",
+       "kind": "method",
+       "signature": "(dialect:String = \"linuxcnc\"):RouterProfile",
+       "static": true,
+       "doc": "Vacuum-table CNC profile using a 0.3 mm onion-skin rough/skim strategy, 24 mm ramped lead-ins,\nSystem-32 drilling (`T2`), 35 mm hinge cups (`T3`), and blind dados (`T1`)."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(toolDiameterMm:Float = 6.0, cutDepthPerPassMm:Float = 6.0, spindleRpm:Float = 18000.0, feedMmMin:Float = 3000.0, plungeMmMin:Float = 900.0, safeZMm:Float = 20.0, rapidClearanceZMm:Float = 5.0, tabCount:Int = 2, tabWidthMm:Float = 12.0, tabHeightMm:Float = 2.5, spoilboardClearanceMm:Float = 0.2, dialect:String = \"grbl\", includeDrilling:Bool = false, drillDiameterMm:Float = 5.0, shelfPinDepthMm:Float = 12.0, includeHingeBores:Bool = false, hingeBoreDiameterMm:Float = 35.0, hingeBoreDepthMm:Float = 12.5, includeDados:Bool = true)",
+       "signature": "(toolDiameterMm:Float = 6.0, cutDepthPerPassMm:Float = 6.0, spindleRpm:Float = 18000.0, feedMmMin:Float = 3000.0, plungeMmMin:Float = 900.0, safeZMm:Float = 20.0, rapidClearanceZMm:Float = 5.0, holdDown:HoldDownStrategy = HoldDownStrategy.Tabs(2, 12.0, 2.5), rampLengthMm:Float = 0.0, spoilboardClearanceMm:Float = 0.2, dialect:String = \"grbl\", includeDrilling:Bool = false, drillDiameterMm:Float = 5.0, shelfPinDepthMm:Float = 12.0, includeHingeBores:Bool = false, hingeBoreDiameterMm:Float = 35.0, hingeBoreDepthMm:Float = 12.5, includeDados:Bool = true)",
        "doc": "Pure-data woodworking CNC router cutting profile (all lengths in mm, feeds in mm/min)."
       }
      ]

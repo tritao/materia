@@ -472,6 +472,12 @@
        "signature": "(items:Array<ShadedMeshItem>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>"
       },
       {
+       "name": "renderPanelFrames",
+       "kind": "method",
+       "signature": "(frames:Array<ShadedPanelFrame>, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>",
+       "doc": "Render distinct labeled frames into a locked-scale panel-tiled PNG reusing one `SceneRenderer`."
+      },
+      {
        "name": "renderSceneSnapshot",
        "kind": "method",
        "signature": "(snapshot:SceneSnapshot, bounds:HeadlessSceneBounds, ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>",

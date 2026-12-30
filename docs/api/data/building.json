@@ -1848,6 +1848,13 @@
        "doc": "Deterministic cabinetry-vs-MEP coordination audit CSV across every finding in `report`."
       },
       {
+       "name": "partLabelsCsv",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport, ?nesting:NestingResult):String",
+       "static": true,
+       "doc": "Deterministic outfeed thermal-label CSV emitting one row per placed nested panel, matching the\nexported sheet indices, placed `(width, height)`, rotation flag, transposed edge-banding edges,\nand bore/dado counts 1:1 with the nested DXFs and CNC `.nc` programs."
+      },
+      {
        "name": "validateCncDialect",
        "kind": "method",
        "signature": "(raw:String):Result<String, String>",
@@ -1894,7 +1901,7 @@
        "kind": "method",
        "signature": "(report:BuildingMillworkReport, cncDialect:String = \"\", ?routerProfile:RouterProfile, cncBores:Bool = false):Array<MillworkExportFile>",
        "static": true,
-       "doc": "Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,\n`mep-audit.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or client-side download.\n\nWhen `cncDialect` is non-empty (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`) or `routerProfile` is supplied,\nuses CNC-safe router kerf spacing so DXFs and `cnc/<filename>` G-code share identical placements, and\nappends `cnc/cnc-summary.csv` plus per-sheet `cnc/*.nc` programs (enabling System-32 5 mm drills and\n35 mm hinge cups when `cncBores` is true)."
+       "doc": "Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,\n`mep-audit.csv`, `part-labels.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or\nclient-side download.\n\nWhen `cncDialect` is non-empty (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`) or `routerProfile` is supplied,\nuses CNC-safe router kerf spacing so `part-labels.csv`, DXFs, and `cnc/<filename>` G-code share\nidentical placements, and appends `cnc/cnc-summary.csv` plus per-sheet `cnc/*.nc` programs (enabling\nSystem-32 5 mm drills and 35 mm hinge cups when `cncBores` is true)."
       },
       {
        "name": "summaryMarkdown",
@@ -3987,7 +3994,7 @@
      "name": "MillworkExportFile",
      "kind": "class",
      "file": "aec/building/src/BuildingMillwork.hx",
-     "doc": "One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, or `sheet-*.dxf`).",
+     "doc": "One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, `part-labels.csv`, or `sheet-*.dxf`).",
      "fields": [
       {
        "name": "name",
@@ -4011,7 +4018,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(name:String, mimeType:String, content:String)",
-       "doc": "One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, or `sheet-*.dxf`)."
+       "doc": "One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, `part-labels.csv`, or `sheet-*.dxf`)."
       }
      ]
     },

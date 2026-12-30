@@ -4949,21 +4949,21 @@
      "name": "BlueprintMotionRender",
      "kind": "class",
      "file": "core/component/commands/src/BlueprintMotionRender.hx",
-     "doc": "Pure-data + OCCT filmstrip builder turning sampled kinematic poses into a single side-by-side\nshaded 3D stage rendered in one GPU/CPU pass with locked framing, identical scale and lighting,\nand alert-red clash highlighting.",
+     "doc": "Pure-data + OCCT filmstrip builder turning sampled kinematic poses into per-frame panel tiles\nrendered with locked shared framing, identical camera angle and lighting, crisp panel dividers,\nper-frame keyframe labels, and alert-red clash highlighting.",
      "fields": [
       {
-       "name": "buildFilmstripItems",
+       "name": "buildFilmstripFrames",
        "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, keyframes:Array<BlueprintMotionKeyframe>):Result<{frameCount:Int, items:Array<ShadedMeshItem>}, String>",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, keyframes:Array<BlueprintMotionKeyframe>):Result<Array<ShadedPanelFrame>, String>",
        "static": true,
-       "doc": "Build `ShadedMeshItem`s for `keyframes` laid out side-by-side along `+X` with one shared\nworld bounding box (locked scale) and thin base pads underneath each frame slot.\nEach unique blueprint content hash is tessellated once."
+       "doc": "Build un-offset per-frame `ShadedPanelFrame`s for `keyframes`, with clashing occurrences\nhighlighted in alert red and `\" [CLASH]\"` appended to clashing frame labels.\nEach unique blueprint content hash is tessellated once."
       },
       {
        "name": "renderFilmstripPng",
        "kind": "method",
        "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, keyframes:Array<BlueprintMotionKeyframe>, outputPath:String, ?options:BlueprintMotionRenderOptions, ?backend:ShadedMeshRenderBackend):Result<BlueprintMotionRenderResult, String>",
        "static": true,
-       "doc": "Render `keyframes` side-by-side in a single GPU/CPU pass and write the PNG atomically to `outputPath`."
+       "doc": "Render `keyframes` as true per-frame panel tiles and write the PNG atomically to `outputPath`."
       }
      ]
     },

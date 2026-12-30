@@ -829,9 +829,15 @@
        "final": true
       },
       {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":Array<CabinetUnitInput>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, along:Quantity, count:Int, side:String = \"positive\")"
+       "signature": "(header:BlockHeader, along:Quantity, count:Int = 0, side:String = \"positive\", unit:Array<CabinetUnitInput>)"
       }
      ]
     },
@@ -2461,14 +2467,14 @@
      "name": "CabinetEdit",
      "kind": "class",
      "file": "aec/arch/src/CabinetEdit.hx",
-     "doc": "Edits the run of base cabinets that a standalone wall carries.",
+     "doc": "Edits floor and upper wall-mounted cabinet runs that a standalone wall carries.",
      "fields": [
       {
        "name": "place",
        "kind": "method",
        "signature": "(plan:Plan, wallId:String, count:Int, side:String):Result<Plan, String>",
        "static": true,
-       "doc": "Puts a run of `count` standard base cabinets on the `side` (\"positive\" or \"negative\") of the wall `wallId`, at the\nfirst place clear of doors and low windows. A wall holds one run, so an existing one takes the new count and side\nand keeps its ID, name and, where it still fits, its place."
+       "doc": "Puts a run of `count` standard base cabinets on the `side` (\"positive\" or \"negative\") of the wall `wallId`, at the\nfirst place clear of doors and low windows. A wall holds one base run, so an existing one takes the new count and\nside and keeps its ID, name and, where it still fits, its place."
       },
       {
        "name": "placeAt",
@@ -2476,6 +2482,27 @@
        "signature": "(plan:Plan, wallId:String, alongMm:Int, count:Int, side:String):Result<Plan, String>",
        "static": true,
        "doc": "Like `place`, with the start of the run as near to `alongMm` as the wall allows. The run moves to the nearest place\nbetween the ends of the wall that is clear of doors and low windows."
+      },
+      {
+       "name": "addWallRun",
+       "kind": "method",
+       "signature": "(plan:Plan, wallId:String, alongMm:Int, count:Int, side:String = \"positive\", elevationMm:Int = 1450):Result<Plan, String>",
+       "static": true,
+       "doc": "Adds an upper wall-mounted cabinet run (`wallRun`) on `wallId` at `elevationMm` above floor level."
+      },
+      {
+       "name": "setUnitKind",
+       "kind": "method",
+       "signature": "(plan:Plan, unitId:String, kind:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Changes the unit `kind` (`\"base\"`, `\"drawer\"`, `\"sink\"`, `\"hob\"`, `\"tall\"`, or `\"wall\"`) of an authored slot."
+      },
+      {
+       "name": "setUnitWidth",
+       "kind": "method",
+       "signature": "(plan:Plan, unitId:String, widthMm:Int):Result<Plan, String>",
+       "static": true,
+       "doc": "Changes the `width` in millimetres (`[200, 1200]`) of an authored cabinet unit slot."
       },
       {
        "name": "move",
@@ -2489,7 +2516,7 @@
        "kind": "method",
        "signature": "(plan:Plan, runId:String, count:Int):Result<Plan, String>",
        "static": true,
-       "doc": "Changes the number of cabinets, up to the next door, low window or end of the wall. The start of the run stays."
+       "doc": "Changes the number of cabinets, up to the next obstacle or end of the wall. The start of the run stays."
       },
       {
        "name": "flipSide",
@@ -2503,7 +2530,7 @@
        "kind": "method",
        "signature": "(plan:Plan, runId:String):Result<Plan, String>",
        "static": true,
-       "doc": "Removes the run and leaves its wall."
+       "doc": "Removes the run (`baseRun` or `wallRun`) and leaves its wall."
       },
       {
        "name": "nearest",
@@ -2511,6 +2538,13 @@
        "signature": "(level:Storey, wall:Wall, count:Int, alongMm:Int):Result<Int, String>",
        "static": true,
        "doc": "Where `count` cabinets start when asked for at `alongMm`: the nearest place that `placeAt` and `move` accept."
+      },
+      {
+       "name": "nearestForSpan",
+       "kind": "method",
+       "signature": "(level:Storey, wall:Wall, spanMm:Int, elevationMm:Int, heightMm:Int, alongMm:Int, countForMessage:Int = 0):Result<Int, String>",
+       "static": true,
+       "doc": "Elevation-aware nearest clear start position along `wall` for a run of `spanMm` at `[elevationMm, +heightMm]`."
       }
      ]
     },
@@ -2518,7 +2552,7 @@
      "name": "CabinetFootprint",
      "kind": "class",
      "file": "aec/arch/src/PlanDrawing.hx",
-     "doc": "The plan rectangle of a wall's base cabinets, in building millimetres.",
+     "doc": "The plan rectangle of a wall's cabinet run (or one unit slot), in building millimetres.",
      "fields": [
       {
        "name": "west",
@@ -2553,7 +2587,105 @@
        "name": "new",
        "kind": "method",
        "signature": "(west:Float, south:Float, east:Float, north:Float)",
-       "doc": "The plan rectangle of a wall's base cabinets, in building millimetres."
+       "doc": "The plan rectangle of a wall's cabinet run (or one unit slot), in building millimetres."
+      }
+     ]
+    },
+    {
+     "name": "CabinetSlotFootprint",
+     "kind": "class",
+     "file": "aec/arch/src/PlanDrawing.hx",
+     "doc": "Plan-view slot metadata for one cabinet unit within a base or overhead wall run.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "elevationMm",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "overhead",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "footprint",
+       "kind": "var",
+       "signature": ":CabinetFootprint",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, widthMm:Int, elevationMm:Int, overhead:Bool, footprint:CabinetFootprint)",
+       "doc": "Plan-view slot metadata for one cabinet unit within a base or overhead wall run."
+      }
+     ]
+    },
+    {
+     "name": "CabinetUnitInput",
+     "kind": "class",
+     "file": "aec/arch/src/BuildingRoomInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "drawers",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "shelves",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, kind:String = \"base\", width:Quantity, drawers:Int = 0, shelves:Int = 1)"
       }
      ]
     },
@@ -8631,6 +8763,12 @@
        "final": true
       },
       {
+       "name": "wallRun",
+       "kind": "var",
+       "signature": ":Array<WallRunInput>",
+       "final": true
+      },
+      {
        "name": "steelMachining",
        "kind": "var",
        "signature": ":Array<SteelMachiningInput>",
@@ -8777,7 +8915,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, startX:Quantity, startY:Quantity, endX:Quantity, endY:Quantity, assembly:String, door:Array<DoorInput>, window:Array<WindowInput>, baseRun:Array<BaseRunInput>, steelMachining:Array<SteelMachiningInput>, panelBreak:Array<PanelBreakInput>, backingStud:Array<BackingStudInput>, moveStud:Array<MoveStudInput>, suppressStud:Array<SuppressStudInput>, steelPreset:String = \"\", studSpacing:Quantity, steelTrack:String = \"\", steelRoofHead:Bool = false, bearing:String = \"auto\", steelBase:String = \"none\", steelRivet:String = \"R48\", steelPitch:Quantity, steelEndDistance:Quantity, steelEdgeDistance:Quantity, steelFlangeSide:String = \"negative\", steelRowSide:String = \"owner\", steelBrace:String = \"none\", steelBraceWidth:Quantity, steelBraceGauge:Quantity, steelBridgeHeight:Quantity, steelBlockHeight:Quantity, steelBlockSpacing:Quantity, steelExterior:OptionalSteelSide)"
+       "signature": "(header:BlockHeader, startX:Quantity, startY:Quantity, endX:Quantity, endY:Quantity, assembly:String, door:Array<DoorInput>, window:Array<WindowInput>, baseRun:Array<BaseRunInput>, wallRun:Array<WallRunInput>, steelMachining:Array<SteelMachiningInput>, panelBreak:Array<PanelBreakInput>, backingStud:Array<BackingStudInput>, moveStud:Array<MoveStudInput>, suppressStud:Array<SuppressStudInput>, steelPreset:String = \"\", studSpacing:Quantity, steelTrack:String = \"\", steelRoofHead:Bool = false, bearing:String = \"auto\", steelBase:String = \"none\", steelRivet:String = \"R48\", steelPitch:Quantity, steelEndDistance:Quantity, steelEdgeDistance:Quantity, steelFlangeSide:String = \"negative\", steelRowSide:String = \"owner\", steelBrace:String = \"none\", steelBraceWidth:Quantity, steelBraceGauge:Quantity, steelBridgeHeight:Quantity, steelBlockHeight:Quantity, steelBlockSpacing:Quantity, steelExterior:OptionalSteelSide)"
       }
      ]
     },
@@ -9376,11 +9514,40 @@
        "final": true
       },
       {
+       "name": "WALL_CABINET_DEPTH",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Depth of a standard overhead wall cabinet in plan view."
+      },
+      {
+       "name": "cabinetFootprint",
+       "kind": "method",
+       "signature": "(w:Wall, run:CabinetRun):CabinetFootprint",
+       "static": true,
+       "doc": "Plan rectangle for any floor or overhead `CabinetRun` standing against `w`'s face."
+      },
+      {
+       "name": "cabinetSlots",
+       "kind": "method",
+       "signature": "(w:Wall, run:CabinetRun):Array<CabinetSlotFootprint>",
+       "static": true,
+       "doc": "Ordered per-slot plan rectangles for `run` along `w`, honoring custom unit widths and overhead depth."
+      },
+      {
        "name": "cabinets",
        "kind": "method",
        "signature": "(w:Wall):Null<CabinetFootprint>",
        "static": true,
-       "doc": "The floor a wall's cabinet run covers, or null without a run. The run stands against the wall's face."
+       "doc": "The floor a wall's base cabinet run covers, or null without a base run. The run stands against the wall's face."
+      },
+      {
+       "name": "wallCabinets",
+       "kind": "method",
+       "signature": "(w:Wall):Array<CabinetFootprint>",
+       "static": true,
+       "doc": "Overhead plan footprints for all upper `wallRun`s hosted on `w`."
       },
       {
        "name": "polygonSnap",
@@ -16501,6 +16668,54 @@
        "kind": "method",
        "signature": "(reference:Int, side:Int, across:Float)",
        "doc": "Temporary baseline dimension. The fixed witness and side stay put while typing."
+      }
+     ]
+    },
+    {
+     "name": "WallRunInput",
+     "kind": "class",
+     "file": "aec/arch/src/BuildingRoomInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":Array<CabinetUnitInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, along:Quantity, elevation:Quantity, count:Int = 0, side:String = \"positive\", unit:Array<CabinetUnitInput>)"
       }
      ]
     },

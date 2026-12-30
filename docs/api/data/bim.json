@@ -2841,7 +2841,7 @@
      "name": "CabinetRun",
      "kind": "class",
      "file": "aec/bim/core/src/CabinetRun.hx",
-     "doc": "A straight row of standard base cabinets authored against a wall baseline.",
+     "doc": "A straight row of cabinets authored against a wall baseline (floor base/tall run or elevated wall run).",
      "fields": [
       {
        "name": "id",
@@ -2874,10 +2874,141 @@
        "final": true
       },
       {
+       "name": "slots",
+       "kind": "var",
+       "signature": ":ReadonlyArray<CabinetSlot>",
+       "final": true
+      },
+      {
+       "name": "elevationMm",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "DEFAULT_SLOT_WIDTH_MM",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BASE_HEIGHT_MM",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WALL_HEIGHT_MM",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "TALL_HEIGHT_MM",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "isWallRun",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when this run is wall-mounted above floor level (`elevationMm > 0`)."
+      },
+      {
+       "name": "slotCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Number of cabinet units in this run (explicit `slots` when authored, otherwise `count`)."
+      },
+      {
+       "name": "resolvedSlots",
+       "kind": "method",
+       "signature": "():Array<CabinetSlot>",
+       "doc": "Resolved ordered slots for this run: explicit `slots` copy, or `count` uniform default slots."
+      },
+      {
+       "name": "spanMm",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Total horizontal span along the host wall in millimetres."
+      },
+      {
+       "name": "maxHeightMm",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Maximum carcass height across the run's slots in millimetres (`2100` for tall, `720` for base/wall)."
+      },
+      {
+       "name": "slotHeightMm",
+       "kind": "method",
+       "signature": "(kind:String):Int",
+       "static": true,
+       "doc": "Nominal vertical height in millimetres for one cabinet slot `kind`."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, along:Int, count:Int, positiveSide:Bool)",
-       "doc": "A straight row of standard base cabinets authored against a wall baseline."
+       "signature": "(id:String, label:String, along:Int, count:Int, positiveSide:Bool, slots:ReadonlyArray<CabinetSlot> = [], elevationMm:Int = 0)",
+       "doc": "A straight row of cabinets authored against a wall baseline (floor base/tall run or elevated wall run)."
+      }
+     ]
+    },
+    {
+     "name": "CabinetSlot",
+     "kind": "class",
+     "file": "aec/bim/core/src/CabinetRun.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "One typed cabinet slot within a straight wall-hosted cabinet run.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Unit type: `\"base\"`, `\"drawer\"`, `\"sink\"`, `\"hob\"`, `\"tall\"`, or `\"wall\"`."
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "drawers",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "shelves",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String = \"base\", widthMm:Int = 600, drawers:Int = 0, shelves:Int = 1)",
+       "doc": "One typed cabinet slot within a straight wall-hosted cabinet run."
       }
      ]
     },
@@ -9809,6 +9940,24 @@
        "final": true
       },
       {
+       "name": "wallCabinetRuns",
+       "kind": "var",
+       "signature": ":ReadonlyArray<CabinetRun>",
+       "final": true
+      },
+      {
+       "name": "allCabinetRuns",
+       "kind": "method",
+       "signature": "():Array<CabinetRun>",
+       "doc": "All cabinet runs hosted on this wall: the floor `cabinetRun` (if any) followed by any `wallCabinetRuns`."
+      },
+      {
+       "name": "hasCabinets",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when this wall hosts at least one floor or upper cabinet run."
+      },
+      {
        "name": "independent",
        "kind": "method",
        "signature": "():Bool",
@@ -9857,7 +10006,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, owner:String, face:String, neighbor:String, assembly:Assembly, x:Int, y:Int, vertical:Bool, length:Int, openings:Array<Opening>, startTrim:Float, endTrim:Float, cabinetRun:Null<CabinetRun> = null, machining:Null<WallMachining> = null, steelPreset:String = \"\", exteriorPositive:Bool = true, panelBreak:Null<WallPanelBreak> = null, backingStuds:Array<WallBackingStud> = [], studOverrides:Array<WallStudOverride> = [], steelRoofHead:Bool = false, steelBase:String = \"none\", fastening:Null<WallFastening> = null, bracing:Null<WallBracing> = null, bearing:String = \"auto\", steelTrack:String = \"\", studSpacing:Int = 400)"
+       "signature": "(id:String, label:String, owner:String, face:String, neighbor:String, assembly:Assembly, x:Int, y:Int, vertical:Bool, length:Int, openings:Array<Opening>, startTrim:Float, endTrim:Float, cabinetRun:Null<CabinetRun> = null, machining:Null<WallMachining> = null, steelPreset:String = \"\", exteriorPositive:Bool = true, panelBreak:Null<WallPanelBreak> = null, backingStuds:Array<WallBackingStud> = [], studOverrides:Array<WallStudOverride> = [], steelRoofHead:Bool = false, steelBase:String = \"none\", fastening:Null<WallFastening> = null, bracing:Null<WallBracing> = null, bearing:String = \"auto\", steelTrack:String = \"\", studSpacing:Int = 400, wallCabinetRuns:ReadonlyArray<CabinetRun> = [])"
       }
      ]
     },
@@ -15237,7 +15386,7 @@
        "name": "drawCabinets",
        "kind": "method",
        "signature": "(width:Float, height:Float):Void",
-       "doc": "Base cabinets against their host wall, with a line between neighbouring cabinets."
+       "doc": "Base/tall cabinets (solid with per-slot widths and subtle sink/hob cues) and upper wall runs (dashed overhead)."
       },
       {
        "name": "roomBadge",

@@ -19862,7 +19862,7 @@
        "name": "onHostInit",
        "kind": "method",
        "signature": "(host:WorkbenchHost):Void",
-       "doc": "Ensures per-host simulation state and registers `HOST`/`TRANSPORT` services when the shell bridge is present."
+       "doc": "Ensures per-host simulation state and registers `HOST`, `TRANSPORT`, and `PLAYBACK` services\nwhen the simulation runtime and shell bridge are present."
       }
      ]
     },
@@ -20851,6 +20851,16 @@
        "name": "refreshScriptMaterialization",
        "kind": "method",
        "signature": "(message:String):Void"
+      },
+      {
+       "name": "eventPump",
+       "kind": "method",
+       "signature": "():Null<EventPump>"
+      },
+      {
+       "name": "leaveSimulationMode",
+       "kind": "method",
+       "signature": "():Void"
       },
       {
        "name": "requestFrame",
