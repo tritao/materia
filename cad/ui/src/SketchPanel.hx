@@ -20,6 +20,8 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.controls.StatusBadge;
+import haxeon.ui.widgets.controls.StatusBadge.StatusTone;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Divider;
 import haxeon.ui.widgets.layout.Row;
@@ -64,37 +66,18 @@ class SketchPanel {
     final tokens = host.themeTokens();
     style.background = tokens.surfaceRaised;
     style.radius = haxeon.ui.CornerRadii.all(8.0);
-    final dark = tokens.surface.red < 0.5;
     final empty = editor.peek().viewPoints().length == 0;
-    final conflict = !empty && inConflict(editor);
-    final redundant = !empty && isRedundant(editor);
-    final constrained = !empty && editor.diagnostic()?.status == "fully-constrained";
-    final under = !empty && editor.diagnostic()?.status == "under-constrained";
-    final statusBg = if (conflict) haxeon.ui.Color.rgba(0.84, 0.22, 0.22, dark ? 0.24 : 0.16)
-      else if (redundant) haxeon.ui.Color.rgba(0.96, 0.68, 0.14, dark ? 0.24 : 0.18)
-      else if (constrained) haxeon.ui.Color.rgba(0.18, 0.74, 0.42, dark ? 0.22 : 0.16)
-      else if (under) haxeon.ui.Color.rgba(0.26, 0.58, 0.96, dark ? 0.22 : 0.14)
-      else null;
-    final statusColor = if (conflict) tokens.danger
-      else if (redundant) (dark ? haxeon.ui.Color.rgba(0.98, 0.76, 0.24, 1.0) : haxeon.ui.Color.rgba(0.52, 0.27, 0.01, 1.0))
-      else if (constrained) (dark ? haxeon.ui.Color.rgba(0.36, 0.88, 0.56, 1.0) : haxeon.ui.Color.rgba(0.04, 0.38, 0.18, 1.0))
-      else if (under) tokens.accent
-      else tokens.textSecondary;
-    final statusBadge:View = if (statusBg == null) {
-      Text(statusText(editor), null, statusColor);
-    } else {
-      final statusPillStyle = LayoutStyle {
-        padding = Insets(8.0, 2.0, 8.0, 2.0),
-        background = statusBg,
-        radius = haxeon.ui.CornerRadii.all(999.0)
-      };
-      Row([Keyed("text", Text(statusText(editor), null, statusColor))], statusPillStyle);
-    };
+    final statusTone:StatusTone = if (empty) StatusTone.Neutral
+      else if (inConflict(editor)) StatusTone.Danger
+      else if (isRedundant(editor)) StatusTone.Warning
+      else if (editor.diagnostic()?.status == "fully-constrained") StatusTone.Success
+      else if (editor.diagnostic()?.status == "under-constrained") StatusTone.Info
+      else StatusTone.Neutral;
     final items = [
       Keyed("label", Text(label, null, tokens.textPrimary)),
       Keyed("divider",
         SizedBox(Divider(true, 1.0, tokens.borderStrong), LayoutAxis.fixed(1.0), LayoutAxis.fixed(16.0))),
-      Keyed("status", statusBadge),
+      Keyed("status", StatusBadge(statusText(editor), statusTone)),
       Keyed("apply", apply),
       Keyed("cancel", cancel)
     ];
@@ -262,9 +245,8 @@ class SketchPanel {
     result.push(sectionHeader(host, folded, onToggleFold, "solver", "SOLVER"));
     final diagnostic = editor.diagnostic();
     final tokens = host.themeTokens();
-    final dark = tokens.surface.red < 0.5;
     final solverStatusColor = if (inConflict(editor)) tokens.danger
-      else if (isRedundant(editor)) (dark ? haxeon.ui.Color.rgba(0.98, 0.76, 0.24, 1.0) : haxeon.ui.Color.rgba(0.52, 0.27, 0.01, 1.0))
+      else if (isRedundant(editor)) tokens.warning
       else null;
     result.push(Keyed("sketch-status", Text(statusText(editor), null, solverStatusColor)));
     final part = scene.activePart();

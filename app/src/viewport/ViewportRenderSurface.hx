@@ -139,7 +139,7 @@ class ViewportRenderSurface {
   /** Build and bind the viewport's custom UI node inside its component scope. */
   public function renderNode(vp:EditorPerspectiveViewport, context:BuildContext, style:LayoutStyle,
       accessibleName:String):ViewRoot {
-    vp.darkBackdrop = context.theme.tokens.surface.red < 0.5;
+    vp.darkBackdrop = context.theme.tokens.isDark;
     final id = context.rootId("perspective");
     final node = context.createNode(id, LayoutVisualKind.Custom, style);
     node.onResolved(geometry -> {

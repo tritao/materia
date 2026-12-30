@@ -178,7 +178,7 @@ class FloorPlanOverlays {
   }
 
   /** Forest green on a light plan and pale mint on a dark one. */
-  function contourInk(alpha:Float):Color return t.surface.red < 0.5
+  function contourInk(alpha:Float):Color return t.isDark
     ? Color.rgba(0.56, 0.86, 0.62, alpha) : Color.rgba(0.08, 0.36, 0.14, alpha);
 
   function drawRunoff(flow:materia.terrain.Drainage):Void {
@@ -232,9 +232,8 @@ class FloorPlanOverlays {
         }
       }
     }
-    final dark = t.surface.red < 0.5;
-    final outletInk = dark ? Color.rgba(0.42, 0.74, 1.0, 1) : blue;
-    final lowInk = dark ? Color.rgba(1.0, 0.44, 0.32, 1) : Color.rgba(0.85, 0.22, 0.06, 1);
+    final outletInk = t.isDark ? Color.rgba(0.42, 0.74, 1.0, 1) : blue;
+    final lowInk = t.isDark ? Color.rgba(1.0, 0.44, 0.32, 1) : Color.rgba(0.85, 0.22, 0.06, 1);
     for (node in flow.nodes) {
       if (node.next < 0) {
         final x = frame.x(node.point.x);
