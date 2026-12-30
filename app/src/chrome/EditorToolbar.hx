@@ -7,14 +7,18 @@ import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
 import app.viewport.PresentationViewportController;
 import app.viewport.SceneControlsCard;
+import app.viewport.ViewportOrientationCube;
+import app.viewport.ViewportOrientationCube.ViewportOrientationCubeWidget;
 import materia.cad.ui.CadRenderContributor;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.Length;
 import haxeon.ui.TextLayout;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
@@ -243,18 +247,29 @@ class EditorToolbar {
       });
   }
 
-  /** The 3D view and what is laid over it. */
+  /** The 3D view and its declarative 4-corner HUD overlay slots (topLeft, topRight, bottomLeft/bottomRight). */
   static function layers(app:EditorApp, content:View, availableWidth:Float):Array<StackChild> {
+    final hudWidth = availableWidth > 0 ? availableWidth : app.viewportWidth;
     final layers = [
       StackChild("scene", content, 0.0, 0.0, 0, LayoutAxis.grow(), LayoutAxis.grow()),
       StackChild("view-angle", viewAngleButton(app), 10.0, 10.0, 1)
     ];
-    final workbenchLayers = app.session.workbenches().collectViewportHudLayers(app,
-      availableWidth > 0 ? availableWidth : app.viewportWidth);
+    final activeViewport = app.perspectiveViewport;
+    if (activeViewport != null && !activeViewport.readOnly && !app.simulation.isActive()
+      && hudWidth >= ViewportOrientationCube.MIN_VIEWPORT_WIDTH) {
+      final topRightRow = RootModifier {hitTestSelf = false}.modify(
+        Row([Keyed("orientation-cube", ViewportOrientationCubeWidget(activeViewport))], LayoutStyle {
+          width = LayoutAxis.grow(),
+          height = LayoutAxis.fit(),
+          padding = Insets(0.0, 10.0, 4.0, 0.0),
+          childDistribution = LayoutDistribution.End
+        }));
+      layers.push(StackChild("top-right-hud", topRightRow, 0.0, 0.0, 1, LayoutAxis.grow(), LayoutAxis.fit(), false));
+    }
+    final workbenchLayers = app.session.workbenches().collectViewportHudLayers(app, hudWidth);
     for (layer in workbenchLayers) layers.push(layer);
     final variantState = app.projectVariants.snapshot();
     final sceneControls:Array<Keyed> = [];
-    final activeViewport = app.perspectiveViewport;
     var presentationViewLabel:Null<String> = null;
     if (activeViewport != null && activeViewport.presentationHost.hasPresentation()) {
       final controlsViewport = activeViewport;

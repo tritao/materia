@@ -172,8 +172,6 @@ class ViewportRenderSurface {
       }
       if (!gpuExhausted && !vp.simulationActive)
         vp.overlayLayers.paint(canvas, fonts, vp.camera, bounds.width, bounds.height);
-      if (!gpuExhausted && !vp.readOnly && !vp.simulationActive)
-        vp.orientationCube.paint(canvas, fonts, vp.camera, bounds.width, bounds.height, vp.darkBackdrop);
     });
     ViewportInputController.installNavigation(vp, node);
     return node;

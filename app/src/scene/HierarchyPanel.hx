@@ -152,6 +152,13 @@ class HierarchyPanel {
       final selected = app.treeModel.selectionKey();
       if (selected != "scene" && !app.documents.blocked()) app.treeModel.toggleVisibility(selected);
     })));
+    if (searchText == "" && app.scene.objects.length == 0) {
+      rows.push(Keyed("empty-scene-hint",
+        Text("Scene is empty · click + Add above to insert a shape or CAD part.",
+        LayoutStyle {width = LayoutAxis.grow(), padding = Insets(4.0, 6.0, 4.0, 4.0)},
+        app.appearance.theme.tokens.textSecondary,
+        TextStyleOverride.text(Length.px(12.0)))));
+    }
     return Column(rows, treeStyle);
   }
 

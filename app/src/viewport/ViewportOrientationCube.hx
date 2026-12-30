@@ -5,8 +5,16 @@ import app.core.ui.PerspectiveCamera;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.RenderNode.LayoutVisualKind;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
+import haxeon.ui.semantics.Semantics;
 import std.collections.ReadonlyArray;
 
 typedef OrientationTarget = {
@@ -90,11 +98,14 @@ class ViewportOrientationCube implements std.Disposable {
     isReset: false
   };
 
-  static inline final MIN_VIEWPORT_WIDTH:Float = 200.0;
-  static inline final MIN_VIEWPORT_HEIGHT:Float = 150.0;
+  public static inline final MIN_VIEWPORT_WIDTH:Float = 200.0;
+  public static inline final MIN_VIEWPORT_HEIGHT:Float = 150.0;
+  public static inline final WIDGET_WIDTH:Float = 84.0;
+  public static inline final WIDGET_HEIGHT:Float = 96.0;
   static inline final CUBE_RADIUS:Float = 22.0;
   static inline final MARGIN_RIGHT:Float = 46.0;
   static inline final MARGIN_TOP:Float = 48.0;
+  static inline final LOCAL_CENTER_Y:Float = 38.0;
   static inline final ISO_W:Float = 34.0;
   static inline final ISO_H:Float = 18.0;
 
@@ -131,36 +142,13 @@ class ViewportOrientationCube implements std.Disposable {
   static function centerX(width:Float):Float return width - MARGIN_RIGHT;
   static function centerY():Float return MARGIN_TOP;
 
+  static function isoRectAt(cx:Float, cy:Float):Rect
+    return Rect(cx - ISO_W * 0.5, cy + CUBE_RADIUS + 14.0, ISO_W, ISO_H);
+
   static function isoRect(width:Float):Rect
-    return Rect(centerX(width) - ISO_W * 0.5, centerY() + CUBE_RADIUS + 14.0, ISO_W, ISO_H);
+    return isoRectAt(centerX(width), centerY());
 
-  /** Camera basis matching `materia.scene.PerspectiveCamera` (Z-up orbit). */
-  static function basis(camera:PerspectiveCamera):{
-    rx:Float, ry:Float, rz:Float,
-    ux:Float, uy:Float, uz:Float,
-    bx:Float, by:Float, bz:Float
-  } {
-    final back = camera.viewDirection();
-    final bx = back[0], by = back[1], bz = back[2];
-    final rx = -Math.sin(camera.yaw), ry = Math.cos(camera.yaw), rz = 0.0;
-    final ux = by * rz - bz * ry;
-    final uy = bz * rx - bx * rz;
-    final uz = bx * ry - by * rx;
-    return {rx: rx, ry: ry, rz: rz, ux: ux, uy: uy, uz: uz, bx: bx, by: by, bz: bz};
-  }
-
-  static function projectPoint(x:Float, y:Float, z:Float, cx:Float, cy:Float,
-      b:{rx:Float, ry:Float, rz:Float, ux:Float, uy:Float, uz:Float, bx:Float, by:Float, bz:Float}):Array<Float> {
-    final sx = x * b.rx + y * b.ry + z * b.rz;
-    final sy = x * b.ux + y * b.uy + z * b.uz;
-    final sz = x * b.bx + y * b.by + z * b.bz;
-    final persp = 4.2 / (4.2 - sz);
-    return [cx + sx * CUBE_RADIUS * persp, cy - sy * CUBE_RADIUS * persp, sz];
-  }
-
-  static function visibleFaces(camera:PerspectiveCamera, width:Float):Array<ProjectedFace> {
-    final cx = centerX(width);
-    final cy = centerY();
+  static function visibleFacesAt(camera:PerspectiveCamera, cx:Float, cy:Float):Array<ProjectedFace> {
     final b = basis(camera);
     final verts = [for (v in VERTICES) projectPoint(v[0], v[1], v[2], cx, cy, b)];
     final result:Array<ProjectedFace> = [];
@@ -193,6 +181,33 @@ class ViewportOrientationCube implements std.Disposable {
     return result;
   }
 
+  /** Camera basis matching `materia.scene.PerspectiveCamera` (Z-up orbit). */
+  static function basis(camera:PerspectiveCamera):{
+    rx:Float, ry:Float, rz:Float,
+    ux:Float, uy:Float, uz:Float,
+    bx:Float, by:Float, bz:Float
+  } {
+    final back = camera.viewDirection();
+    final bx = back[0], by = back[1], bz = back[2];
+    final rx = -Math.sin(camera.yaw), ry = Math.cos(camera.yaw), rz = 0.0;
+    final ux = by * rz - bz * ry;
+    final uy = bz * rx - bx * rz;
+    final uz = bx * ry - by * rx;
+    return {rx: rx, ry: ry, rz: rz, ux: ux, uy: uy, uz: uz, bx: bx, by: by, bz: bz};
+  }
+
+  static function projectPoint(x:Float, y:Float, z:Float, cx:Float, cy:Float,
+      b:{rx:Float, ry:Float, rz:Float, ux:Float, uy:Float, uz:Float, bx:Float, by:Float, bz:Float}):Array<Float> {
+    final sx = x * b.rx + y * b.ry + z * b.rz;
+    final sy = x * b.ux + y * b.uy + z * b.uz;
+    final sz = x * b.bx + y * b.by + z * b.bz;
+    final persp = 4.2 / (4.2 - sz);
+    return [cx + sx * CUBE_RADIUS * persp, cy - sy * CUBE_RADIUS * persp, sz];
+  }
+
+  static function visibleFaces(camera:PerspectiveCamera, width:Float):Array<ProjectedFace>
+    return visibleFacesAt(camera, centerX(width), centerY());
+
   static function pointInQuad(px:Float, py:Float, pts:Array<Float>):Bool {
     var pos = false;
     var neg = false;
@@ -207,6 +222,34 @@ class ViewportOrientationCube implements std.Disposable {
       else if (cross < 0) neg = true;
       if (pos && neg) return false;
     }
+    return true;
+  }
+
+  /** Hit-test the ViewCube faces and Iso pill in local widget coordinates (`0..width`, `0..height`). */
+  public function hitLocal(localX:Float, localY:Float, width:Float, height:Float,
+      camera:PerspectiveCamera):Null<OrientationTarget> {
+    final cx = width * 0.5;
+    final cy = LOCAL_CENTER_Y;
+    final iso = isoRectAt(cx, cy);
+    if (localX >= iso.x && localX <= iso.x + iso.width && localY >= iso.y && localY <= iso.y + iso.height)
+      return ISO;
+    final faces = visibleFacesAt(camera, cx, cy);
+    var i = faces.length - 1;
+    while (i >= 0) {
+      if (pointInQuad(localX, localY, faces[i].pts)) return faces[i].spec.target;
+      i--;
+    }
+    return null;
+  }
+
+  /** Update hover state from local widget coordinates; returns true when the hover target changed. */
+  public function updateHoverLocal(localX:Float, localY:Float, width:Float, height:Float,
+      camera:PerspectiveCamera):Bool {
+    final target = hitLocal(localX, localY, width, height, camera);
+    final next = target?.id;
+    if (next == hoveredId) return false;
+    hoveredId = next;
+    revision++;
     return true;
   }
 
@@ -248,9 +291,18 @@ class ViewportOrientationCube implements std.Disposable {
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float, dark:Bool = false):Void {
     if (!visible(width, height)) return;
+    paintAt(canvas, fonts, camera, centerX(width), centerY(), dark ? ViewportPalette.dark() : ViewportPalette.light());
+  }
+
+  public function paintLocal(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
+      height:Float, palette:ViewportPalette):Void {
+    if (width <= 0.0 || height <= 0.0) return;
+    paintAt(canvas, fonts, camera, width * 0.5, LOCAL_CENTER_Y, palette);
+  }
+
+  function paintAt(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, cx:Float, cy:Float,
+      palette:ViewportPalette):Void {
     surface.beginPaint();
-    final cx = centerX(width);
-    final cy = centerY();
     final b = basis(camera);
 
     // Subtle circular ring backdrop.
@@ -263,8 +315,7 @@ class ViewportOrientationCube implements std.Disposable {
       if (step == 0) ring.moveTo(px, py) else ring.lineTo(px, py);
     }
     ring.close();
-    canvas.fillTransient(ring.build(),
-      dark ? Color.rgba(0.06, 0.08, 0.11, 0.58) : Color.rgba(0.11, 0.13, 0.16, 0.42));
+    canvas.fillTransient(ring.build(), palette.cubeRingFill);
 
     // Axis triad anchored at the cube's (-1, -1, -1) corner.
     final o = projectPoint(-1.12, -1.12, -1.12, cx, cy, b);
@@ -282,7 +333,8 @@ class ViewportOrientationCube implements std.Disposable {
     }
 
     // Visible faces sorted back-to-front.
-    for (face in visibleFaces(camera, width)) {
+    final faceRgb = palette.cubeFaceRgb;
+    for (face in visibleFacesAt(camera, cx, cy)) {
       final pts = face.pts;
       final poly = PathBuilder();
       poly.moveTo(pts[0], pts[1]);
@@ -291,11 +343,9 @@ class ViewportOrientationCube implements std.Disposable {
       poly.lineTo(pts[6], pts[7]);
       poly.close();
       final hovered = hoveredId == face.spec.target.id;
-      final fill = hovered
-        ? Color.rgba(0.27, 0.54, 0.95, 0.96)
-        : (dark
-          ? Color.rgba(0.27 * face.shade, 0.31 * face.shade, 0.38 * face.shade, 0.94)
-          : Color.rgba(0.86 * face.shade, 0.89 * face.shade, 0.93 * face.shade, 0.92));
+      final fill = hovered ? palette.cubeFaceHover
+        : Color.rgba(faceRgb[0] * face.shade, faceRgb[1] * face.shade, faceRgb[2] * face.shade,
+          palette.cubeFaceAlpha);
       canvas.fillTransient(poly.build(), fill);
       final outline = PathBuilder();
       outline.moveTo(pts[0], pts[1]);
@@ -303,39 +353,82 @@ class ViewportOrientationCube implements std.Disposable {
       outline.lineTo(pts[4], pts[5]);
       outline.lineTo(pts[6], pts[7]);
       outline.close();
-      canvas.strokeTransient(outline.build(),
-        dark ? Color.rgba(0.55, 0.62, 0.72, 0.55) : Color.rgba(0.18, 0.22, 0.28, 0.85), 1.0);
+      canvas.strokeTransient(outline.build(), palette.cubeEdge, 1.0);
       final dot = face.spec.nx * b.bx + face.spec.ny * b.by + face.spec.nz * b.bz;
       if (dot > 0.32) {
         surface.label(canvas, fonts, face.spec.target.label, {
           cx: face.cx,
           cy: face.cy,
           max: 36.0,
-          color: hovered ? Color.rgba(1.0, 1.0, 1.0, 1.0)
-            : (dark ? Color.rgba(0.90, 0.93, 0.98, 0.95) : Color.rgba(0.13, 0.16, 0.21, 0.95)),
+          color: hovered ? palette.cubeLabelHover : palette.cubeLabel,
           size: 9.0
         });
       }
     }
 
     // Compact ISO preset pill beneath the cube.
-    final iso = isoRect(width);
+    final iso = isoRectAt(cx, cy);
     final isoHovered = hoveredId == ISO.id;
     final pill = PathBuilder();
     pill.roundRect(iso.x, iso.y, iso.width, iso.height, 4.0);
-    canvas.fillTransient(pill.build(),
-      isoHovered ? Color.rgba(0.27, 0.54, 0.95, 0.96)
-      : (dark ? Color.rgba(0.20, 0.24, 0.31, 0.92) : Color.rgba(0.14, 0.17, 0.22, 0.78)));
+    canvas.fillTransient(pill.build(), isoHovered ? palette.isoHoverFill : palette.isoFill);
     surface.label(canvas, fonts, "ISO", {
       cx: iso.x + iso.width * 0.5,
       cy: iso.y + iso.height * 0.5,
       max: iso.width - 4.0,
-      color: Color.rgba(0.95, 0.97, 1.0, 0.95),
+      color: palette.isoLabel,
       size: 9.5
     });
   }
 
   public function dispose():Void {
     surface.dispose();
+  }
+}
+
+/**
+ * UIKit HUD widget hosting `ViewportOrientationCube` with real layout bounds, semantics,
+ * and direct pointer hover/click handling inside the viewport's top-right HUD slot.
+ */
+struct ViewportOrientationCubeWidget implements View {
+  public function new(final viewport:EditorPerspectiveViewport) {}
+
+  public function build(context:BuildContext):ViewRoot {
+    final palette = ViewportPalette.fromTokens(context.theme.tokens);
+    final _ = viewport.camera.revision + viewport.orientationCube.revision;
+    final style = LayoutStyle {
+      width = LayoutAxis.fixed(ViewportOrientationCube.WIDGET_WIDTH),
+      height = LayoutAxis.fixed(ViewportOrientationCube.WIDGET_HEIGHT)
+    };
+    final node = context.createNode(context.rootId("orientation-cube"), LayoutVisualKind.Custom, style);
+    node.hitTestSelf = true;
+    node.semantics = Semantics(AccessibilityRole.Group, "Orientation cube");
+    final fonts = context.fonts;
+    node.onPaint((canvas, bounds) -> {
+      viewport.orientationCube.paintLocal(canvas, fonts, viewport.camera, bounds.width, bounds.height, palette);
+    });
+    node.on(UiEventKind.PointerMove, event -> {
+      if (viewport.orientationCube.updateHoverLocal(event.localX, event.localY,
+        ViewportOrientationCube.WIDGET_WIDTH, ViewportOrientationCube.WIDGET_HEIGHT, viewport.camera)) {
+        node.invalidatePaint();
+      }
+      viewport.clearHover();
+      event.stopPropagation();
+    });
+    node.on(UiEventKind.HoverLeave, _ -> {
+      if (viewport.orientationCube.clearHover()) node.invalidatePaint();
+    });
+    node.on(UiEventKind.PointerDown, event -> {
+      if (event.button != 0) return;
+      final target = viewport.orientationCube.hitLocal(event.localX, event.localY,
+        ViewportOrientationCube.WIDGET_WIDTH, ViewportOrientationCube.WIDGET_HEIGHT, viewport.camera);
+      if (target != null) {
+        viewport.transitionViewAngle(target.yaw, target.pitch);
+        node.invalidatePaint();
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    });
+    return node;
   }
 }

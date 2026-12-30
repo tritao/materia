@@ -6,16 +6,23 @@ import app.EditorApp;
 import haxeon.ui.widgets.layout.Box;
 import app.core.ui.EditorStyles;
 import app.scene.EditorScene.EditorSceneObject;
+import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.Length;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
+import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
+import haxeon.ui.widgets.Icon;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
@@ -169,11 +176,47 @@ class InspectorPanel {
     if (group != null) return buildGroupSection(app, groupKey, group, style);
     final selected = app.scene.object(app.scene.selectedId);
     if (selected == null) {
+      final tokens = app.appearance.theme.tokens;
       final emptyRows:Array<Keyed> = [Keyed("heading",
-        EditorStyles.sectionHeading("INSPECTOR", app.appearance.theme.tokens))];
+        EditorStyles.sectionHeading("INSPECTOR", tokens))];
       // The hint is for an Inspector with nothing else to show.
-      if (!addProjectSections(app, emptyRows))
-        emptyRows.push(Keyed("hint", Text("Select an object to edit its properties.")));
+      if (!addProjectSections(app, emptyRows)) {
+        final emptyScene = app.scene.objects.length == 0;
+        final cardStyle = LayoutStyle {
+          width = LayoutAxis.grow(),
+          padding = Insets(12.0, 12.0, 12.0, 12.0),
+          childGap = 8.0,
+          background = tokens.surfaceSunken,
+          radius = CornerRadii.all(8.0)
+        };
+        final titleRow = Row([
+          Keyed("icon", Icon(IconName.Inspect, Length.px(15.0), tokens.textSecondary)),
+          Keyed("text", Text("Select an object to edit its properties.", LayoutStyle {width = LayoutAxis.grow()}))
+        ], LayoutStyle {width = LayoutAxis.grow(), childGap = 8.0, childAlignY = LayoutAlignmentY.Center});
+        final cardItems:Array<Keyed> = [
+          Keyed("hint", titleRow),
+          Keyed("detail", Text(emptyScene
+            ? "Add a shape from the Scene panel or open an example project to get started."
+            : "Click an object in the 3D viewport or Scene tree to inspect its parameters.",
+            LayoutStyle {width = LayoutAxis.grow()}, tokens.textSecondary, TextStyleOverride.text(Length.px(12.0))))
+        ];
+        if (emptyScene && !app.documents.blocked() && !app.simulation.isActive()) {
+          final actionsStyle = EditorStyles.actionRowStyle();
+          actionsStyle.childGap = 6.0;
+          actionsStyle.rowGap = 6.0;
+          cardItems.push(Keyed("quick-actions", Row([
+            Keyed("open-examples", Button("Open examples", null, () -> {
+              _ = app.commands.execute("workspace.show.start");
+              app.invalidateView();
+            }, true, ButtonVariant.Secondary, leadingIcon: IconName.FolderOpen)),
+            Keyed("command-palette", Button("Command palette", null, () -> {
+              _ = app.commands.execute("editor.command-palette");
+              app.invalidateView();
+            }, true, ButtonVariant.Secondary, leadingIcon: IconName.Search))
+          ], actionsStyle)));
+        }
+        emptyRows.push(Keyed("empty-card", Column(cardItems, cardStyle)));
+      }
       return EditorStyles.scrollingRows(emptyRows, style);
     }
     return buildSelectedObjectSection(app, selected, context, style);

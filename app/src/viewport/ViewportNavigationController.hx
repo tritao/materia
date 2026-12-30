@@ -179,17 +179,9 @@ class ViewportNavigationController {
     return false;
   }
 
-  /** Updates the ViewCube orientation hover state. Returns true if the cursor is over the ViewCube. */
-  public static function updateOrientationCubeHover(vp:EditorPerspectiveViewport, localX:Float, localY:Float):Bool {
-    if (!vp.readOnly && !vp.simulationActive && vp.orientationCube.updateHover(localX, localY,
-      vp.viewportWidth, vp.viewportHeight, vp.camera)) {
-      vp.clearHover();
-      vp.host.requestFrame();
-      return true;
-    }
-    if (vp.orientationCube.clearHover()) vp.host.requestFrame();
+  /** The ViewCube is a UIKit HUD widget that owns its own pointer hover and click handling. */
+  public static function updateOrientationCubeHover(_vp:EditorPerspectiveViewport, _localX:Float, _localY:Float):Bool
     return false;
-  }
 
   /** Applies camera orbit, fly-look, or pan deltas for active camera navigation modes. */
   public static function handleNavigationMove(vp:EditorPerspectiveViewport, event:UiEvent, deltaX:Float,

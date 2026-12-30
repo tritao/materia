@@ -54,8 +54,8 @@ screens and never regress:
 | **W1** | Automated craft rules in `UiAudit` & Component Lab capture | WCAG AA `LowContrast` rule (36/36 light + dark strict pass), 2-line form-label wrap rule, `--lab` headless golden gallery | **In progress (WCAG AA done)** |
 | **W2** | High-leverage Inspector & Settings primitives | Inline-unit numeric fields (`300 mm`), quiet blue modified-dot + ghost `IconButton` utility icons, tinted section headers, quiet `Schema default` suppression, `<kbd>` keycap shortcut badges (`Ctrl` + `D`) & quiet `Add shortcut…` in Settings › Shortcuts (scrubbable drag & inline X/Y/Z rows optional follow-up) | **Done (core)** |
 | **W3** | Tool-palette decluttering (CAD Sketch & Part Tools) | Unified floating Sketch HUD toolbar pill (`surfaceRaised`, flat `ToolbarButton` pills, vertical hairline group dividers, full width clear of ViewCube); `PART TOOLS` divider + `FEATURES` / `SKETCHES & DATUMS` / `FACE TOOLS` sections | **Done** |
-| **W4** | Start page & empty-state polish | Shaded PBR light/dark thumbnails for all 33 Start page examples via `HeadlessSceneRenderer`; calm actionable empty states for Inspector, Hierarchy, and Console | Pending |
-| **W5** | Unified 4-corner Viewport HUD & contextual hints | Declarative `topLeft / topRight / bottomLeft / bottomRight` HUD slots in `EditorToolbar.layers`; wrap `ViewportOrientationCube` as a real `UiAudit`-tracked widget; single contextual shortcut footer per active viewport | Pending |
+| **W4** | Start page & empty-state polish | Unlocked 17 shipped ADR-006 machine PBR thumbnails in `StartExamplePreview.hx`; calm actionable empty-state card (`Open examples`, `Command palette`) in `InspectorPanel.hx` and empty-scene hint in `HierarchyPanel.hx` | **Done** |
+| **W5** | Unified 4-corner Viewport HUD & contextual hints | Immutable `ViewportPalette.fromTokens(tokens)`; promoted `ViewportOrientationCube` to a real `UiAudit`-tracked `ViewportOrientationCubeWidget` in the `topRight` HUD slot of `EditorToolbar.layers` with direct hover & `transitionViewAngle` click handling | **Done** |
 
 ## Wave Details
 

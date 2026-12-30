@@ -56,6 +56,15 @@ class StartExamplePreview {
    * The preview of `entry` for a card `cardWidth` wide; `ink` colours a drawing and `border` frames a screenshot. A
    * picture in `thumbnails` of the example's own project, from the user saving it, comes before the shipped one.
    */
+  /** Maps catalog entry IDs whose shipped preview filename uses a family slug. */
+  static final PREVIEW_ALIASES:Map<String, String> = [
+    "machine-bench-mill" => "bench-mills",
+    "machine-cobot-arm" => "cobots",
+    "machine-robot-welder" => "robot-welding",
+    "machine-robot-screwdriver" => "robot-screwdriving",
+    "machine-track-arm" => "track-welder"
+  ];
+
   public static function build(family:ExampleFamily,
       entry:ExampleEntry,
       ink:Color,
@@ -64,6 +73,12 @@ class StartExamplePreview {
       thumbnails:DocumentThumbnails):View {
     var image = savedPicture(entry, thumbnails);
     if (image == null) image = screenshot(entry.id);
+    if (image == null && entry.id.startsWith("machine-"))
+      image = screenshot(entry.id.removePrefix("machine-"));
+    if (image == null) {
+      final alias = PREVIEW_ALIASES.get(entry.id);
+      if (alias != null) image = screenshot(alias);
+    }
     if (image == null) image = screenshot(family.id);
     return image == null ? drawing(family.id, ink, Math.max(1.0, cardWidth - 24.0)) : framed(image, border, cardWidth);
   }
