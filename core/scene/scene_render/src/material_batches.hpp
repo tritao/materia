@@ -61,6 +61,10 @@ public:
         aliases_ = std::move(aliases);
         return regroup;
     }
+    void reset() noexcept {
+        aliases_.clear();
+        revision_ = ~std::uint64_t{0};
+    }
     MaterialId canonical(MaterialId material) const {
         const auto found = aliases_.find(material);
         return found == aliases_.end() ? material : found->second;

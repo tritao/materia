@@ -20,6 +20,8 @@
 namespace nkscene {
 namespace {
 
+std::atomic<std::uint64_t> next_scene_id{1};
+
 bool transform_equal(const LocalTransform &lhs, const LocalTransform &rhs) noexcept {
     return lhs.matrix == rhs.matrix;
 }
@@ -176,7 +178,9 @@ void Scene::recompute_world_transforms(ChangeSet &changes, const TransactionOver
     }
 }
 
-Scene::Scene() : hierarchy(nodes) {
+Scene::Scene()
+    : hierarchy(nodes),
+      scene_id_(next_scene_id.fetch_add(1, std::memory_order_relaxed)) {
     publish_state(nullptr, {});
 }
 
@@ -265,6 +269,7 @@ void Scene::publish_state(const ChangeSet *changes,
                           std::span<const std::uint32_t> destroyed_slots) const {
     const auto previous = published_.load(std::memory_order_acquire);
     auto state = std::make_shared<PublishedSceneState>();
+    state->scene_id = scene_id_;
     state->revisions = revisions;
     state->entity_names = entity_names;
     state->geometry_store_revision = geometries.revision();

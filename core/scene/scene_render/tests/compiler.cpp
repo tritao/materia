@@ -1422,7 +1422,65 @@ void surface_samples_carry_normals_and_textured_albedo() {
     assert(!samples[3].hit);
 }
 
+nkscene::SceneSnapshot populate_single_revision_scene(const std::shared_ptr<Scene> &scene,
+                                                       std::size_t count) {
+    const auto geometry = scene->create_geometry();
+    const auto material = scene->create_material();
+    std::vector<nkscene::NodeId> ids;
+    ids.reserve(count);
+    for (std::size_t index = 0; index < count; ++index)
+        ids.push_back(scene->reserve_node_id());
+    Transaction tx(scene);
+    for (const auto node : ids)
+        tx.add_create(node);
+    for (const auto node : ids) {
+        tx.add_geometry(node, geometry);
+        tx.add_material(node, material);
+    }
+    ChangeSet changes;
+    assert(scene->commit(tx, changes) == NKS_OK);
+    tx.close();
+    return scene->snapshot();
+}
+
+void distinct_scenes_at_same_revision_rebuild_plan() {
+    auto scene_a = std::make_shared<Scene>();
+    auto scene_b = std::make_shared<Scene>();
+    assert(scene_a->scene_id() != 0);
+    assert(scene_b->scene_id() != 0);
+    assert(scene_a->scene_id() != scene_b->scene_id());
+
+    const auto snap_a = populate_single_revision_scene(scene_a, 1);
+    const auto snap_b = populate_single_revision_scene(scene_b, 3);
+    assert(snap_a.scene_id() == scene_a->scene_id());
+    assert(snap_b.scene_id() == scene_b->scene_id());
+    assert(snap_a.revision() == 1);
+    assert(snap_b.revision() == 1);
+
+    nkscene::SceneView view;
+    auto plan = nkscene::compile(snap_a, view);
+    assert(plan.source_scene_id() == snap_a.scene_id());
+    assert(plan.items().size() == 1);
+    assert(plan.visible_items() == 1);
+
+    const auto refreshed = nkscene::refresh(plan, snap_b, view);
+    assert(refreshed.plan_rebuilt);
+    assert(refreshed.visible_items == 3);
+    assert(plan.source_scene_id() == snap_b.scene_id());
+    assert(plan.items().size() == 3);
+
+    const auto updated = nkscene::update(plan, snap_a, ChangeSet{}, view);
+    assert(updated.plan_rebuilt);
+    assert(updated.visible_items == 1);
+    assert(plan.source_scene_id() == snap_a.scene_id());
+    assert(plan.items().size() == 1);
+
+    nkscene::SceneSpatialIndex index_a(snap_a);
+    assert(!index_a.update_node_bounds(snap_b, std::span<const nkscene::NodeId>{}));
+}
+
 int main() {
+    distinct_scenes_at_same_revision_rebuild_plan();
     highlights_preserve_authored_materials();
     surface_samples_carry_normals_and_textured_albedo();
     shader_sources_cover_backend_matrix();

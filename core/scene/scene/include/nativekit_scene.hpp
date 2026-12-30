@@ -466,6 +466,7 @@ class NKS_API SceneSnapshot {
 public:
     SceneSnapshot();
 
+    std::uint64_t scene_id() const noexcept;
     std::uint64_t revision() const noexcept;
     const RevisionCounters &revisions() const noexcept;
     std::span<const SceneNode> nodes() const noexcept;

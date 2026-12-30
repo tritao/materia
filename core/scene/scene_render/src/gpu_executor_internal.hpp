@@ -513,6 +513,7 @@ struct GpuExecutorState {
     std::unordered_map<NodeId, BatchInstance> batch_instances;
     std::vector<GpuCommand> commands;
     std::unordered_map<NodeId, std::size_t> command_by_node;
+    std::uint64_t scene_id = 0;
     std::uint64_t plan_identity = 0;
     std::uint64_t plan_revision = 0;
     bool plan_initialized = false;
@@ -571,23 +572,49 @@ struct GpuExecutorState {
         }
     }
 
+    void reset_scene_cache() noexcept {
+        caps.clear();
+        contours.clear();
+        hiding.parts.reset(renderer);
+        hiding.active = false;
+        hiding.plan_identity = 0;
+        hiding.source_revision = 0;
+        if (renderer.id) {
+            for (auto &[id, resource] : material_resources) {
+                (void)id;
+                for (std::size_t slot = 0; slot < resource.images.size(); ++slot)
+                    if (resource.owns_images[slot] && resource.images[slot].id)
+                        (void)nkgpu_image_destroy(renderer, resource.images[slot]);
+                if (resource.owns_sampler && resource.sampler.id)
+                    (void)nkgpu_sampler_destroy(renderer, resource.sampler);
+            }
+        }
+        geometry_resources.clear();
+        settling_geometries.clear();
+        material_revisions.clear();
+        material_resources.clear();
+        batch_materials.reset();
+        batches.clear();
+        batch_by_key.clear();
+        free_batches.clear();
+        batch_instances.clear();
+        commands.clear();
+        command_by_node.clear();
+        plan_identity = 0;
+        plan_revision = 0;
+        plan_initialized = false;
+        scene_id = 0;
+        surface_buffer_ready = false;
+    }
+
     void release_gpu() noexcept {
         if(renderer.id) {
             for(auto buffer:{cap_vertices,cap_pick_vertices,cap_instances})if(buffer.id)(void)nkgpu_buffer_destroy(renderer,buffer);
             for(auto pipeline:pick_caps)if(pipeline.id)(void)nkgpu_pipeline_destroy(renderer,pipeline);
         }
-        cap_vertices={};cap_pick_vertices={};cap_instances={};pick_caps={};caps.clear();
-        contours.clear();
-        hiding.parts.reset(renderer);
+        cap_vertices={};cap_pick_vertices={};cap_instances={};pick_caps={};
         if (capture_profiler) capture_profiler->release();
-        for (auto &[id, resource] : material_resources) {
-            (void)id;
-            for (std::size_t slot = 0; slot < resource.images.size(); ++slot)
-                if (resource.owns_images[slot] && resource.images[slot].id)
-                    (void)nkgpu_image_destroy(renderer, resource.images[slot]);
-            if (resource.owns_sampler && resource.sampler.id)
-                (void)nkgpu_sampler_destroy(renderer, resource.sampler);
-        }
+        reset_scene_cache();
         if (renderer.id && capture_color.id)
             (void)nkgpu_image_destroy(renderer, capture_color);
         if (renderer.id && capture_depth.id)
@@ -645,18 +672,6 @@ struct GpuExecutorState {
         merging.supported.reset();
         stroke_indices = {};
         stroke_capacity = 0;
-        geometry_resources.clear();
-        material_revisions.clear();
-        material_resources.clear();
-        batches.clear();
-        batch_by_key.clear();
-        free_batches.clear();
-        batch_instances.clear();
-        commands.clear();
-        command_by_node.clear();
-        plan_identity = 0;
-        plan_revision = 0;
-        plan_initialized = false;
         stroke_shader = {};
         shader = {};
         ao_sampler = {};

@@ -474,6 +474,7 @@ class RenderPlan {
   public:
     static constexpr std::size_t max_clip_planes = 32;
 
+    std::uint64_t source_scene_id() const noexcept { return source_scene_id_; }
     std::uint64_t source_revision() const noexcept { return source_revision_; }
     std::uint64_t view_signature() const noexcept { return view_signature_; }
     std::span<const RenderItem> items() const noexcept { return items_; }
@@ -545,6 +546,7 @@ class RenderPlan {
     };
 
     static constexpr std::size_t invalid_item_index = static_cast<std::size_t>(-1);
+    std::uint64_t source_scene_id_ = 0;
     std::uint64_t source_revision_ = 0;
     std::uint64_t view_signature_ = 0;
     std::uint64_t presentation_signature_ = 0;

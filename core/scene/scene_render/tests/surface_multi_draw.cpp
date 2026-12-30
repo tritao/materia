@@ -251,6 +251,88 @@ void check(nkgpu_renderer renderer, bool supported) {
     compare("turned off again");
 }
 
+void check_distinct_scenes_reset_gpu_cache(nkgpu_renderer renderer) {
+    auto build_scene = [](std::vector<GeometryVertex> vertices, std::vector<std::uint32_t> indices,
+                          std::array<float, 4> color) {
+        auto scene = std::make_shared<Scene>();
+        const auto geom = scene->create_geometry();
+        const auto mat = scene->create_material();
+        assert(geom.value == 1);
+        assert(mat.value == 1);
+        auto &geom_res = *scene->geometry_store().find(geom);
+        auto &payload = geom_res.edit_payload();
+        payload.vertices = std::move(vertices);
+        payload.indices = std::move(indices);
+        geom_res.bounds = {{-1.0f, -1.0f, -1.0f}, {1.0f, 1.0f, 1.0f}, true};
+        auto &mat_state = scene->material_store().find(mat)->edit_state();
+        mat_state.base_color = color;
+        mat_state.flags |= static_cast<std::uint32_t>(MaterialFlags::DoubleSided);
+        Transaction tx(scene);
+        const auto node = scene->reserve_node_id();
+        tx.add_create(node);
+        tx.add_geometry(node, geom);
+        tx.add_material(node, mat);
+        ChangeSet changes;
+        assert(scene->commit(tx, changes) == NKS_OK);
+        tx.close();
+        return scene;
+    };
+
+    // Scene A: red triangle on the left half (GeometryId{1}, MaterialId{1}, rev 1).
+    auto scene_a = build_scene(
+        {{{{-0.9f, -0.8f, 0.0f}}}, {{{-0.1f, -0.8f, 0.0f}}}, {{{-0.5f, 0.8f, 0.0f}}}},
+        {0, 1, 2}, {1.0f, 0.0f, 0.0f, 1.0f});
+    // Scene B: blue quad on the right half (GeometryId{1}, MaterialId{1}, rev 1).
+    auto scene_b = build_scene(
+        {{{{0.1f, -0.8f, 0.0f}}}, {{{0.9f, -0.8f, 0.0f}}}, {{{0.9f, 0.8f, 0.0f}}},
+         {{{0.1f, 0.8f, 0.0f}}}},
+        {0, 1, 2, 0, 2, 3}, {0.0f, 0.0f, 1.0f, 1.0f});
+
+    const auto snap_a = scene_a->snapshot();
+    const auto snap_b = scene_b->snapshot();
+    assert(snap_a.scene_id() != snap_b.scene_id());
+    assert(snap_a.revision() == 1 && snap_b.revision() == 1);
+    assert(snap_a.find_geometry(GeometryId{1})->revision ==
+           snap_b.find_geometry(GeometryId{1})->revision);
+    assert(snap_a.find_material(MaterialId{1})->revision ==
+           snap_b.find_material(MaterialId{1})->revision);
+
+    constexpr std::uint32_t w = 64, h = 64;
+    SceneView view;
+    view.camera.enabled = true;
+    auto plan = compile(snap_a, view);
+
+    NativeKitGpuExecutor executor(renderer);
+    std::vector<std::uint8_t> pixels;
+    const auto sample = [&](std::uint32_t x, std::uint32_t y) {
+        const auto off = (static_cast<std::size_t>(y) * w + x) * 4u;
+        return std::array<std::uint8_t, 4>{pixels[off], pixels[off + 1], pixels[off + 2], pixels[off + 3]};
+    };
+
+    assert(executor.capture_rgba8(plan, snap_a, w, h, {0, 0, 0, 0}, pixels) == NKGPU_OK);
+    const auto a_left = sample(w / 4, h / 2);
+    const auto a_right = sample((3 * w) / 4, h / 2);
+    assert(a_left[0] > 180 && a_left[0] > a_left[2] * 2 && a_left[1] < a_left[0] / 2 && a_left[3] == 255);
+    assert(a_right[3] == 0);
+
+    // Refreshing the plan and reusing the same executor across Scene B must render blue on the right.
+    const auto refreshed = refresh(plan, snap_b, view);
+    assert(refreshed.plan_rebuilt);
+    assert(executor.capture_rgba8(plan, snap_b, w, h, {0, 0, 0, 0}, pixels) == NKGPU_OK);
+    const auto b_left = sample(w / 4, h / 2);
+    const auto b_right = sample((3 * w) / 4, h / 2);
+    assert(b_left[3] == 0);
+    assert(b_right[2] > 180 && b_right[2] > b_right[0] * 2 && b_right[1] < b_right[2] / 2 && b_right[3] == 255);
+
+    // Freshly compiled plan back on Scene A must reset the executor cache back to Scene A's geometry.
+    const auto plan_a2 = compile(snap_a, view);
+    assert(executor.capture_rgba8(plan_a2, snap_a, w, h, {0, 0, 0, 0}, pixels) == NKGPU_OK);
+    const auto a2_left = sample(w / 4, h / 2);
+    const auto a2_right = sample((3 * w) / 4, h / 2);
+    assert(a2_left[0] > 180 && a2_left[0] > a2_left[2] * 2 && a2_left[1] < a2_left[0] / 2 && a2_left[3] == 255);
+    assert(a2_right[3] == 0);
+}
+
 } // namespace
 
 int main() {
@@ -262,6 +344,7 @@ int main() {
     const bool supported = nkgpu_supports_multi_draw_indexed_indirect(renderer);
     std::printf("multi-draw %s\n", supported ? "supported" : "unsupported: checking the fallback");
     check(renderer, supported);
+    check_distinct_scenes_reset_gpu_cache(renderer);
     assert(nkgpu_renderer_get_stats(renderer, &after) == NKGPU_OK);
     assert(before.buffers_live == after.buffers_live);
     assert(nkgpu_renderer_destroy(renderer) == NKGPU_OK);

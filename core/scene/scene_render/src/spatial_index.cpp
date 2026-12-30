@@ -625,6 +625,7 @@ bool SceneSpatialIndex::update_node_bounds(const SceneSnapshot &snapshot, NodeId
 bool SceneSpatialIndex::update_node_bounds(const SceneSnapshot &snapshot,
                                            std::span<const NodeId> changed_nodes) noexcept {
     if (!state_ || !state_->pose_transforms.empty() ||
+        state_->snapshot.scene_id() != snapshot.scene_id() ||
         (!changed_nodes.empty() && state_->incremental_refits >= max_incremental_refits))
         return false;
     const auto &before = state_->snapshot.revisions();

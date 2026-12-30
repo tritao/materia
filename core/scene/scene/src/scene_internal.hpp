@@ -76,6 +76,7 @@ struct SnapshotMaterialization {
 };
 
 struct PublishedSceneState {
+    std::uint64_t scene_id = 0;
     RevisionCounters revisions;
     std::unordered_map<EntityId, std::string> entity_names;
     std::uint64_t geometry_store_revision = 0;
@@ -149,6 +150,7 @@ public:
     nkscene_result commit(const Transaction &transaction, ChangeSet &changes);
     SceneSnapshot snapshot() const;
 
+    std::uint64_t scene_id() const noexcept { return scene_id_; }
     std::uint64_t revision() const noexcept { return revisions.scene; }
     const RevisionCounters &revision_counters() const noexcept { return revisions; }
 
@@ -233,6 +235,7 @@ private:
     std::uint64_t next_sampler_id = 1;
     std::uint64_t next_camera_id = 1;
     std::uint64_t next_light_id = 1;
+    std::uint64_t scene_id_ = 0;
     RevisionCounters revisions;
     mutable AtomicSharedPtr<const PublishedSceneState> published_;
 };

@@ -135,6 +135,7 @@ RenderPlan compile(const SceneSnapshot &snapshot, const SceneView &view) {
         plan.clip_planes_[plan.clip_plane_count_++] = {plane.normal[0], plane.normal[1],
                                                        plane.normal[2], plane.distance};
     }
+    plan.source_scene_id_ = snapshot.scene_id();
     plan.source_revision_ = snapshot.revision();
     plan.view_signature_ = render_internal::view_signature(view);
     plan.pose_signature_ = render_internal::pose_signature(view);
@@ -181,7 +182,8 @@ RenderPlan compile(const SceneSnapshot &snapshot, const SceneView &view) {
 RenderUpdate update(RenderPlan &plan, const SceneSnapshot &snapshot, const ChangeSet &changes,
                     const SceneView &view) {
     RenderUpdate result;
-    if (plan.pose_signature_ != render_internal::pose_signature(view)) {
+    if (plan.source_scene_id() != snapshot.scene_id() ||
+        plan.pose_signature_ != render_internal::pose_signature(view)) {
         plan = compile(snapshot, view);
         result.plan_rebuilt = true;
         result.visible_items = plan.visible_items_;
@@ -882,6 +884,7 @@ RenderUpdate update(RenderPlan &plan, const SceneSnapshot &snapshot, const Chang
             }
         }
     }
+    plan.source_scene_id_ = snapshot.scene_id();
     plan.source_revision_ = snapshot.revision();
     plan.view_signature_ = next_view_signature;
     plan.pose_signature_ = render_internal::pose_signature(view);
@@ -928,6 +931,13 @@ RenderUpdate update(RenderPlan &plan, const SceneSnapshot &snapshot, const Chang
 
 RenderUpdate refresh(RenderPlan &plan, const SceneSnapshot &snapshot, const SceneView &view) {
     RenderUpdate result;
+    if (plan.source_scene_id() != snapshot.scene_id()) {
+        plan = compile(snapshot, view);
+        result.plan_rebuilt = true;
+        result.visible_items = plan.visible_items_;
+        result.culled_items = plan.culled_items_;
+        return result;
+    }
     if (!view.camera.enabled && view.camera_node.valid() &&
         plan.camera() != render_internal::camera_for_snapshot(snapshot, view)) {
         plan = compile(snapshot, view);

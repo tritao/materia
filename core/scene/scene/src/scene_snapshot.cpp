@@ -74,6 +74,10 @@ const SnapshotMaterialization &SceneSnapshot::materialized() const {
     return *cached;
 }
 
+std::uint64_t SceneSnapshot::scene_id() const noexcept {
+    return state_->scene_id;
+}
+
 std::uint64_t SceneSnapshot::revision() const noexcept {
     return state_->revisions.scene;
 }

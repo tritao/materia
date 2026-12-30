@@ -36,7 +36,9 @@ struct GpuPickRequest::State {
     std::uint32_t height = 0;
     std::uint32_t x = 0;
     std::uint32_t y = 0;
+    std::uint64_t snapshot_scene_id = 0;
     std::uint64_t snapshot_revision = 0;
+    std::uint64_t plan_source_scene_id = 0;
     std::uint64_t plan_source_revision = 0;
     std::uint64_t plan_view_signature = 0;
     std::uint32_t state = NKS_RENDER_PICK_PENDING;
@@ -145,6 +147,12 @@ bool NativeKitGpuExecutor::synchronize(const RenderPlan &plan, const SceneSnapsh
                                delta.geometries.end());
         work.materials.insert(work.materials.end(), delta.materials.begin(), delta.materials.end());
     };
+
+    if (state_->scene_id != snapshot.scene_id()) {
+        state_->reset_scene_cache();
+        state_->scene_id = snapshot.scene_id();
+        work.full_rebuild = true;
+    }
 
     if (!state_->plan_initialized || state_->plan_identity != plan.gpu_identity_) {
         work.full_rebuild = true;
@@ -825,7 +833,9 @@ std::uint32_t NativeKitGpuExecutor::poll_pick_pixel(GpuPickRequest &request,
         *out_error = request_state.error;
         return request_state.state;
     }
-    if (request_state.snapshot_revision != current_snapshot.revision() ||
+    if (request_state.snapshot_scene_id != current_snapshot.scene_id() ||
+        request_state.snapshot_revision != current_snapshot.revision() ||
+        request_state.plan_source_scene_id != current_plan.source_scene_id() ||
         request_state.plan_source_revision != current_plan.source_revision() ||
         request_state.plan_view_signature != current_plan.view_signature()) {
         request_state.state = NKS_RENDER_PICK_STALE;
@@ -988,7 +998,9 @@ nkgpu_result NativeKitGpuExecutor::begin_pick_pixel(const RenderPlan &plan,
     request->state_->height = height;
     request->state_->x = x;
     request->state_->y = y;
+    request->state_->snapshot_scene_id = snapshot.scene_id();
     request->state_->snapshot_revision = snapshot.revision();
+    request->state_->plan_source_scene_id = plan.source_scene_id();
     request->state_->plan_source_revision = plan.source_revision();
     request->state_->plan_view_signature = plan.view_signature();
     if ((result = begin_pick_readback(*state_, state_->pick_color, x, y,
