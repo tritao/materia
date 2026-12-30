@@ -151,7 +151,7 @@ internal class ProjectSessionLifecycle {
     }
     materialized.scene.dispose();
     // Replacing the slot disposes the previous sensors.
-    session.surfaces.register(materialized.sensors);
+    materialized.sensors.bind(session);
     return {
       scene: session.scene,
       sensors: materialized.sensors,
@@ -197,7 +197,9 @@ internal class ProjectSessionLifecycle {
     // Before the fields reset: disposing the retained frame recipes spares the one still open.
     session.extensions.clear();
     session.resetDocumentFields(replacement);
-    session.surfaces.register(nextSensors);
+    nextSensors.bind(session);
+    session.surfaces.bindExtensionInputs();
+    session.plugins.notifySessionInit(session);
     SceneCadAdapter.existing(previous)?.part?.close();
     previous.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();

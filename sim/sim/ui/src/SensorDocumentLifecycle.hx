@@ -21,13 +21,23 @@ class SensorDocumentLifecycle implements DocumentLifecycleContributor {
     final hasArtifacts = payload.missions != null
       || (payload.robotSensors != null && payload.robotSensors.length > 0)
       || payload.machineMotion != null
-      || (payload.controllers != null && payload.controllers.length > 0);
+      || (payload.controllers != null && payload.controllers.length > 0)
+      || (payload.robotMotions != null && payload.robotMotions.length > 0)
+      || payload.mobileBase != null
+      || (payload.robotTools != null && payload.robotTools.length > 0)
+      || (payload.signals != null && payload.signals.length > 0)
+      || (payload.artifactExtensions != null && payload.artifactExtensions.length > 0);
     if (hasArtifacts) {
       final artifacts = MachineArtifactState.of(session);
       artifacts.missions = payload.missions?.copy();
       artifacts.robotSensors = payload.robotSensors == null ? [] : payload.robotSensors.copy();
       artifacts.machineMotion = payload.machineMotion;
       artifacts.controllers = payload.controllers == null ? [] : payload.controllers.copy();
+      artifacts.robotMotions = payload.robotMotions == null ? [] : payload.robotMotions.copy();
+      artifacts.mobileBase = payload.mobileBase;
+      artifacts.robotTools = payload.robotTools == null ? [] : payload.robotTools.copy();
+      artifacts.signals = payload.signals == null ? [] : payload.signals.copy();
+      artifacts.artifactExtensions = payload.artifactExtensions == null ? [] : payload.artifactExtensions.copy();
     } else {
       MachineArtifactState.existing(session)?.reset();
     }

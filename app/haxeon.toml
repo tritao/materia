@@ -24,7 +24,6 @@ dependencies = [
   "materia-project-presentation",
   "materia-project-scene",
   "materia-scene",
-  "materia-sim",
   "materia-sim-blueprint-ui",
   "materia-sim-runtime",
   "materia-sim-ui",

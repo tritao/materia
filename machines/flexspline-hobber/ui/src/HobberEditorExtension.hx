@@ -11,6 +11,7 @@ import hobber.session.HobbingSessionProvider;
 import materia.sim.ui.MachineCapabilities.MachineControlCapability;
 import materia.sim.ui.MachineCapabilities.ProcessReportCapability;
 import materia.sim.ui.SessionProviderCapability;
+import materia.sim.ui.SimulationHostService.HobbingScenarioSource;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** The flexspline hobber: gear hobbing in the `cnc` workbench and cup handling among the machine controls. */
@@ -34,12 +35,15 @@ class HobberEditorExtension implements EditorExtension {
       .withWorkbenchContribution("simulation",
       () -> WorkbenchContribution(capabilities: [MachineControlCapability(() -> HobberCupControls())]))
       .withDocumentLifecycle(() -> HobberDocumentLifecycle());
+
+  public function onSessionInit(session:DocumentSessionSurface):Void {
+    final state = HobbingScenarioState.of(session);
+    session.extensions.set<HobbingScenarioSource>(SimulationHostServices.HOBBING_SCENARIO, state);
+  }
 }
 
 /** Hydrates and resets per-document flexspline-hobber scenario state via `DocumentLifecycleContributor`. */
 class HobberDocumentLifecycle implements DocumentLifecycleContributor {
-  public static inline final SCENARIO_METADATA_KEY:String = "hobbing.scenario";
-
   public function new() {}
 
   public function onArtifactInstalled(session:DocumentSessionSurface, payload:GeneratedArtifactPayload):Void {
@@ -59,18 +63,4 @@ class HobberDocumentLifecycle implements DocumentLifecycleContributor {
 
   public function prefersInspectionCamera(session:DocumentSessionSurface):Bool
     return HobbingScenarioState.existing(session)?.scenario != null;
-
-  public function sessionMetadata(session:DocumentSessionSurface, key:String):Null<String>
-    return key == SCENARIO_METADATA_KEY ? HobbingScenarioState.existing(session)?.scenario : null;
-
-  public function setSessionMetadata(session:DocumentSessionSurface, key:String, value:Null<String>):Bool {
-    if (key != SCENARIO_METADATA_KEY) return false;
-    if (value != null) {
-      HobbingScenarioState.of(session).scenario = value;
-    } else {
-      final existing = HobbingScenarioState.existing(session);
-      if (existing != null) existing.scenario = null;
-    }
-    return true;
-  }
 }

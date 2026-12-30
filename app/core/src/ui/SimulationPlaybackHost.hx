@@ -127,6 +127,9 @@ interface SimulationPlaybackHost extends Disposable {
 
   /** Shut down process-wide planners owned by the simulation runtime before exit. */
   public function shutdownPlanners():Void;
+
+  /** Exit Simulate mode back to the mode active before play started. */
+  public function leaveSimulationMode():Void;
 }
 
 /** No-op `SimulationPlaybackHost` used when an editor host runs without the simulation extension. */
@@ -171,5 +174,6 @@ class NullSimulationPlaybackHost implements SimulationPlaybackHost implements Di
   public function syncReadOnlyState():Void {}
   public function setLaserRendererFactory(escaping _factory:() -> SceneRenderer):Void {}
   public function shutdownPlanners():Void {}
+  public function leaveSimulationMode():Void {}
   public function dispose():Void {}
 }

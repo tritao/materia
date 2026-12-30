@@ -17,6 +17,7 @@ dependencies = [
   "materia-extensions",
   "materia-jobs",
   "materia-kinematics",
+  "materia-material",
   "materia-project",
   "materia-project-authoring",
   "materia-project-drawing",

@@ -1,5 +1,7 @@
 package materia.machine.ui;
 
+import app.core.project.DocumentSessionSurface;
+import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
 import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
@@ -39,6 +41,12 @@ class MachineEditorExtension implements EditorExtension {
     .withRenderContributor(() -> ExtrusionRenderContributor())
     .withObjectValidator(StockSimulationKind.validator())
     .withSettingsContributor(MachiningCommands.defineSettings);
+
+  public function onSessionInit(session:DocumentSessionSurface):Void {
+    final surface = ExtrusionFrameEditing.boundSession(session);
+    if (surface != null)
+      session.extensions.set<ExtrusionFrameSessionSurface>(ExtrusionFrameEditing.SESSION_KEY, surface);
+  }
 
   public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return [jobThumbnailItems];
 

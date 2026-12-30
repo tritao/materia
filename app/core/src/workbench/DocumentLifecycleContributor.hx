@@ -6,10 +6,15 @@ import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import haxeon.ui.editing.EditorDocument;
+import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;
+import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMission;
+import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
+import materia.project.SceneArtifact.SceneArtifactRobotTool;
+import materia.project.SceneArtifactExtension;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensionValidator;
 import materia.project.scene.ProjectSceneId;
 import std.document.DocumentVariant;
@@ -167,7 +172,12 @@ typedef GeneratedArtifactPayload = {
   ?missions:Array<SceneArtifactMission>,
   ?robotSensors:Array<SceneArtifactRobotSensor>,
   ?machineMotion:SceneArtifactMachineMotion,
-  ?controllers:Array<SceneArtifactCellController>
+  ?controllers:Array<SceneArtifactCellController>,
+  ?robotMotions:Array<RobotMotionTrack>,
+  ?mobileBase:SceneArtifactMobileBase,
+  ?robotTools:Array<SceneArtifactRobotTool>,
+  ?signals:Array<SceneArtifactCellSignal>,
+  ?artifactExtensions:Array<SceneArtifactExtension>
 }
 
 /**
@@ -203,11 +213,6 @@ interface DocumentLifecycleContributor {
   public function hasMissions(_session:DocumentSessionSurface):Bool return false;
   /** Whether this kit wants the inspection camera opened by default in Simulate mode for `session`. */
   public function prefersInspectionCamera(_session:DocumentSessionSurface):Bool return false;
-  /** Reads a named session metadata value owned by this kit, or null. */
-  public function sessionMetadata(_session:DocumentSessionSurface, _key:String):Null<String> return null;
-  /** Writes a named session metadata value owned by this kit; returns true if handled. */
-  public function setSessionMetadata(_session:DocumentSessionSurface, _key:String, _value:Null<String>):Bool
-    return false;
 }
 
 /** The lifecycle contributors of one session, asked in the order their extensions were composed. */
@@ -278,20 +283,4 @@ final class DocumentLifecycleContributors {
 
   public function prefersInspectionCamera(session:DocumentSessionSurface):Bool
     return contributors.any(contributor -> contributor.prefersInspectionCamera(session));
-
-  public function sessionMetadata(session:DocumentSessionSurface, key:String):Null<String> {
-    for (contributor in contributors) {
-      final found = contributor.sessionMetadata(session, key);
-      if (found != null) return found;
-    }
-    return null;
-  }
-
-  public function setSessionMetadata(session:DocumentSessionSurface, key:String, value:Null<String>):Bool {
-    var handled = false;
-    for (contributor in contributors) {
-      if (contributor.setSessionMetadata(session, key, value)) handled = true;
-    }
-    return handled;
-  }
 }

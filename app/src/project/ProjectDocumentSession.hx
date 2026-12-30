@@ -218,7 +218,12 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
       missions: data.work,
       robotSensors: data.sensors,
       machineMotion: data.machine,
-      controllers: data.cellControllers
+      controllers: data.cellControllers,
+      robotMotions: data.motions,
+      mobileBase: data.mobile,
+      robotTools: data.tools,
+      signals: data.cellSignals,
+      artifactExtensions: data.artifactExtensions
     });
   }
 
@@ -244,7 +249,8 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     edits = ProjectEditCoordinator(document);
     scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins, objectKinds:);
     surfaces = SessionSurfaces(this);
-    surfaces.register(surfaces.createDocumentState(document));
+    surfaces.createDocumentState(document).bind(this);
+    surfaces.bindExtensionInputs();
     this.plugins.notifySessionInit(this);
   }
 

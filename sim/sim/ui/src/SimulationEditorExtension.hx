@@ -1,5 +1,7 @@
 package materia.sim.ui;
 
+import app.core.project.AssemblyDocumentSurface;
+import app.core.project.DocumentSessionSurface;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
@@ -8,8 +10,12 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
+import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationRuntime;
+import materia.sim.ui.EditorSimulationHostService.SimulationShellBridgeSlot;
+import materia.sim.ui.EditorSimulationProjectHost.SimulationProjectBindingsSlot;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
+import materia.sim.ui.SimulationHostService.SimulationTransportHost;
 
 /** Running machines, robots, and missions: the `simulation` workbench and the robot launch options. */
 class SimulationEditorExtension implements EditorExtension {
@@ -86,8 +92,24 @@ class SimulationEditorExtension implements EditorExtension {
       backend:Int = ApplicationSimulation.MUJOCO):ApplicationSimulation
     return ApplicationSimulation(SimulationRuntime.createDefaultWorld(), backend, plugins:);
 
-  /** Ensures per-host simulation state slot exists once the host finishes initializing. */
+  /** Attaches `SimulationProjectHost` onto `session.extensions` when project bindings are provided. */
+  public function onSessionInit(session:DocumentSessionSurface):Void {
+    final assembly = session as? AssemblyDocumentSurface;
+    final bindings = SimulationProjectBindingsSlot.of(session);
+    if (assembly == null || bindings == null) return;
+    session.extensions.set<SimulationProjectHost>(SimulationHostServices.PROJECT,
+      EditorSimulationProjectHost(assembly, bindings));
+  }
+
+  /** Ensures per-host simulation state and registers `HOST`/`TRANSPORT` services when the shell bridge is present. */
   public function onHostInit(host:WorkbenchHost):Void {
-    _ = host.extensions.getOrCreate(SimulationHostServices.STATE, () -> SimulationHostState());
+    final simState = host.extensions.getOrCreate(SimulationHostServices.STATE, () -> SimulationHostState());
+    final runtime = host.extensions.get(SimulationHostServices.RUNTIME);
+    final bridge = SimulationShellBridgeSlot.of(host);
+    if (runtime != null && bridge != null) {
+      final service = EditorSimulationHostService(host, bridge, runtime, simState);
+      host.extensions.set<SimulationHostService>(SimulationHostServices.HOST, service);
+      host.extensions.set<SimulationTransportHost>(SimulationHostServices.TRANSPORT, service);
+    }
   }
 }

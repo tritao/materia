@@ -1,6 +1,7 @@
 package materia.machine.ui;
 
 import app.headless.SceneArtifactValidators;
+import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.project.ProjectEditCoordinator;
 import app.headless.GeneratedAssemblyScene;
@@ -107,6 +108,11 @@ class ExtrusionFrameRecipes implements std.Disposable {
   }
 }
 
+/** Non-disposable holder binding a session's `ExtrusionFrameSessionSurface` for `onSessionInit` registration. */
+final class ExtrusionFrameSessionRef {
+  public function new(public final surface:ExtrusionFrameSessionSurface) {}
+}
+
 /**
  * Generated extrusion-frame and CadKit recipe document editing within a project's shared history;
  * authored attachments keep stable parent IDs.
@@ -115,9 +121,18 @@ class ExtrusionFrameEditing {
   /** Document session extension slot of the session's frame recipe surface. */
   public static final SESSION_KEY = ExtensionKey<ExtrusionFrameSessionSurface>("machine.extrusion-frame-session",
     raw -> raw as? ExtrusionFrameSessionSurface);
+  /** Non-disposable binding slot read by `MachineEditorExtension.onSessionInit` to populate `SESSION_KEY`. */
+  public static final BINDING_KEY = ExtensionKey<ExtrusionFrameSessionRef>("machine.extrusion-frame-binding",
+    raw -> raw as? ExtrusionFrameSessionRef);
   /** Document session extension slot of the recipes retained for frame resizes. */
   public static final DOC_KEY = ExtensionKey<ExtrusionFrameRecipes>("machine.extrusion-frame-recipes",
     raw -> raw as? ExtrusionFrameRecipes);
+
+  public static function bindSession(session:DocumentSessionSurface, surface:ExtrusionFrameSessionSurface):Void
+    session.extensions.set(BINDING_KEY, ExtrusionFrameSessionRef(surface));
+
+  public static function boundSession(session:DocumentSessionSurface):Null<ExtrusionFrameSessionSurface>
+    return session.extensions.get(BINDING_KEY)?.surface;
 
   public static function settings(session:ExtrusionFrameSessionSurface):Null<ExtrusionFrameBuilder> {
     final recipe = session.recipeDocument;

@@ -168,6 +168,8 @@ class SimulationPlaybackAdapter implements SimulationPlaybackHost implements Dis
 
   public function shutdownPlanners():Void SimulationRuntime.shutdownPlanners();
 
+  public function leaveSimulationMode():Void host.leaveSimulationMode();
+
   /** Tears down pending jobs, preview, collision world, simulation runtime, and owned world. Idempotent. */
   public function dispose():Void {
     if (disposed) return;

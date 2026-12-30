@@ -1,13 +1,25 @@
 package materia.sim.blueprint.ui;
 
+import app.core.project.AssemblyDocumentSurface;
+import app.core.project.DocumentSessionSurface;
+import app.core.project.SceneInstallSurface;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
+import app.core.workbench.HostServices;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution;
 import haxeon.ui.widgets.Keyed;
+import materia.cad.ui.CadHostService;
+import materia.cad.ui.CadHostService.CadHostServices;
 import materia.cad.ui.CadWorkbench.PartInspectorCapability;
+import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
+import materia.material.MaterialDef;
+import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHosts;
 import materia.sim.blueprint.ui.BlueprintHostService.BlueprintHostServices;
+import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
+import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions;
 
 /** Blueprint assemblies: the `assembly` workbench, its documents, and publishing a part as a family. */
 class AssemblyEditorExtension implements EditorExtension {
@@ -28,6 +40,62 @@ class AssemblyEditorExtension implements EditorExtension {
       .withDocumentLifecycle(() -> BlueprintDocumentLifecycle())
       .withViewportInputHandler(() -> BlueprintViewportInputHandler());
 
+  public function onSessionInit(session:DocumentSessionSurface):Void {
+    final doc = session as? AssemblyDocumentSurface;
+    final target = session as? SceneInstallSurface;
+    final bindings = BlueprintSessionKit.bindingsOf(session);
+    if (doc == null || target == null || bindings == null) return;
+    BlueprintSessionKit(doc, target, bindings, SessionContributors(session)).register();
+  }
+
+  public function onHostInit(host:WorkbenchHost):Void {
+    final previousCad = host.extensions.get(CadHostServices.HOST);
+    host.extensions.set<CadHostService>(CadHostServices.HOST, AssemblyCadHostService(host, previousCad));
+    final playback = () -> host.extensions.get(HostServices.PLAYBACK);
+    host.extensions.set<BlueprintHostService>(BlueprintHostServices.HOST,
+      BlueprintHostService(() -> BlueprintOpenHosts.of(host.documentSession)
+      ?? throw Exception("Missing BlueprintOpenHost"),
+      () -> host.documentSession.extensions.get(BlueprintSessionKit.FAMILY_KEY)
+      ?? throw Exception("Missing FamilyProjectSession"),
+      () -> ProjectVariantSessions.of(host.documentSession)
+      ?? throw Exception("Missing ProjectVariantSessionSurface"),
+      {isBlocked: () -> host.isDocumentBlocked() || playback()?.isPreviewOpen() == true,
+      isSimulationActive: () -> playback()?.isActive() == true,
+      isSimulationRunning: () -> playback()?.isRunning() == true,
+      stopSimulation: () -> {
+        final pb = playback();
+        if (pb != null) {
+          pb.clear();
+          pb.leaveSimulationMode();
+        }
+      },
+        rebuildSimulation: () -> {
+      final pb = playback();
+      if (pb == null) return Err("Simulation playback is unavailable");
+      return pb.rebuildNow() ? Ok() : Err(pb.errorMessage() ?? "Simulation rebuild failed");
+    },
+      runPlayMode: () -> host.commands.execute(playback()?.isRunning() == true ? "sim.stop" : "sim.play"),
+      onStateChanged: () -> {
+      host.documentChanged();
+      host.invalidateView();
+    }
+    }));
+  }
+
   public function thumbnailMeshProviders():Array<ThumbnailMeshProvider>
     return [AssemblyThumbnailProvider.meshItemsForPath];
+}
+
+/** Extends the base `CadHostService` with assembly drawing and STEP export support. */
+private class AssemblyCadHostService implements CadHostService {
+  public function new(final host:WorkbenchHost, final fallback:Null<CadHostService>) {}
+
+  public function customMaterials():Null<Array<MaterialDef>> return fallback?.customMaterials();
+
+  public function drawingAssembly():Null<DrawingAssemblySource>
+    return host.documentSession.extensions.get(BlueprintAssemblySession.DOC_KEY);
+
+  public function canExportAssemblyStep():Bool return BlueprintAssemblyCommands.exportable(host) != null;
+
+  public function exportAssemblyStep():Void BlueprintAssemblyCommands.exportBlueprint(host, Step);
 }

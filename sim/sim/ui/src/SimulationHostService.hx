@@ -115,6 +115,12 @@ interface SimulationTransportHost {
   public function closeGeometryPreview(?reason:String):Void;
 }
 
+/** Per-document active hobbing scenario slot read by `SimulationProjectHost` without coupling `app-core` to hobber. */
+interface HobbingScenarioSource {
+  public function currentScenario():Null<String>;
+  public function setCurrentScenario(value:Null<String>):Void;
+}
+
 /** Slots of `WorkbenchHost.extensions`, `SceneSurface.extensions`, and `DocumentSessionSurface.extensions` holding simulation services. */
 class SimulationHostServices {
   public static final HOST = ExtensionKey<SimulationHostService>("simulation.host-service",
@@ -131,4 +137,6 @@ class SimulationHostServices {
     raw -> raw as? SceneCollisionSource);
   public static final PROJECT = ExtensionKey<SimulationProjectHost>("simulation.project-host",
     raw -> raw as? SimulationProjectHost);
+  public static final HOBBING_SCENARIO = ExtensionKey<HobbingScenarioSource>("hobber.scenario-source",
+    raw -> raw as? HobbingScenarioSource);
 }

@@ -1,10 +1,13 @@
 package materia.bim.ui;
 
+import app.core.project.DocumentSessionSurface;
+import app.core.project.SceneInstallSurface;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
 import materia.bim.ui.IfcDocumentDomain.IfcFileOpener;
+import materia.cad.ui.CadSessionSlots;
 
 /** Buildings, sites, and IFC models: the `bim` workbench and their documents. */
 class BimEditorExtension implements EditorExtension {
@@ -19,6 +22,14 @@ class BimEditorExtension implements EditorExtension {
     .withDefaultHxonOpener(BimDocumentOpeners.siteOpener())
     .withDefaultFileOpener(IfcFileOpener())
     .withDocumentLifecycle(() -> BimDocumentLifecycle());
+
+  public function onSessionInit(session:DocumentSessionSurface):Void {
+    final target = session as? SceneInstallSurface;
+    if (target == null) return;
+    final cache = CadSessionSlots.blueprintCache(session);
+    if (cache == null) return;
+    EditorBimOpenHost(target, cache).register();
+  }
 
   public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return [BimThumbnailProvider.meshItemsForPath];
 }

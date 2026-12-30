@@ -241,7 +241,8 @@ class EditorSessionManager {
     }
     if (app.session.designProject == null) app.workspace.close("design-documents");
     else app.workspace.open("design-documents", "hierarchy");
-    if (app.session.surfaces.assemblies.variants.availableVariants.length == 0) app.workspace.close("project-variants");
+    final variants = materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions.of(app.session);
+    if (variants == null || variants.availableVariants.length == 0) app.workspace.close("project-variants");
     else app.workspace.open("project-variants", "inspector");
   }
 

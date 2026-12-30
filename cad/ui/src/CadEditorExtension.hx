@@ -6,6 +6,10 @@ import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
+import app.core.workbench.Workbench.WorkbenchHost;
+import materia.cad.ui.CadHostService.CadHostServices;
+import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
+import materia.material.MaterialDef;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
@@ -51,10 +55,28 @@ class CadEditorExtension implements EditorExtension {
     return result;
   }
 
+  public function onHostInit(host:WorkbenchHost):Void {
+    if (!host.extensions.has(CadHostServices.HOST)) {
+      host.extensions.set<CadHostService>(CadHostServices.HOST, DefaultCadHostService(host));
+    }
+  }
+
   public function onSceneInit(scene:SceneSurface):Void {
     final host = scene as? SceneAuthoringSurface;
     if (host != null) SceneCadAdapter.register(host);
   }
 
   public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return [CadThumbnailProvider.meshItemsForPath];
+}
+
+/** Base `CadHostService` exposing session custom materials; upper kits (e.g. assemblies) wrap it on `onHostInit`. */
+private class DefaultCadHostService implements CadHostService {
+  public function new(final host:WorkbenchHost) {}
+
+  public function customMaterials():Null<Array<MaterialDef>>
+    return CadSessionSlots.materials(host.documentSession);
+
+  public function drawingAssembly():Null<DrawingAssemblySource> return null;
+  public function canExportAssemblyStep():Bool return false;
+  public function exportAssemblyStep():Void {}
 }

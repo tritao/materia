@@ -1,92 +1,89 @@
 package app.workbench;
 
-import materia.sim.blueprint.ui.BlueprintSessionKit;
+import app.core.project.ProjectEditCoordinator;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
-import materia.bim.ui.EditorBimOpenHost;
-import materia.sim.ui.EditorMachineDocument;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectMaterializer.SavedRecipeReconciler;
 import app.persistence.SceneCodec.SensorRecordSource;
-import app.scene.EditorScene;
-import app.scene.GeneratedMeshes;
-import materia.cad.ui.HxonPartProject;
-import materia.cad.ui.SceneCadAdapter;
-import materia.machine.ui.ProcessJobCapabilities;
-import materia.machine.ui.RecipeDocuments;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
-import haxeon.ui.editing.EditorDocument;
-import app.core.project.ProjectEditCoordinator;
 import app.project.ProjectAssemblyController;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectPersistence;
-import app.project.ProjectSceneInstaller;
+import app.scene.EditorScene;
+import app.scene.GeneratedMeshes;
+import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
-import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.Document;
+import materia.cad.ui.CadSessionSlots;
+import materia.cad.ui.HxonPartProject;
+import materia.cad.ui.SceneCadAdapter;
 import materia.machine.ui.ExtrusionFrameEditing;
+import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
 import materia.machine.ui.ExtrusionFrameEditing.ResizedFramePayload;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionTarget;
-import materia.material.MaterialDef;
-import materia.project.RobotMotionTrack;
-import materia.project.SceneArtifact.SceneArtifactCellController;
-import materia.project.SceneArtifact.SceneArtifactCellSignal;
-import materia.project.SceneArtifact.SceneArtifactMachineMotion;
-import materia.project.SceneArtifact.SceneArtifactMission;
-import materia.project.SceneArtifact.SceneArtifactMobileBase;
-import materia.project.SceneArtifact.SceneArtifactRobotSensor;
-import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.project.SceneArtifactExtension;
-import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributorMembers;
+import materia.machine.ui.ProcessJobCapabilities;
+import materia.machine.ui.RecipeDocuments;
+import materia.sim.blueprint.ui.BlueprintSessionKit;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
-import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
+import materia.sim.ui.EditorMachineDocument;
+import materia.sim.ui.EditorSimulationProjectHost.SimulationProjectBindings;
+import materia.sim.ui.EditorSimulationProjectHost.SimulationProjectBindingsSlot;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Observable;
 
 /**
- * What each domain reads and edits of one `ProjectDocumentSession`. One object per domain for the life of the session,
- * so a domain can keep its surface and compare it.
+ * Per-session domain surface bindings for one `ProjectDocumentSession`.
+ *
+ * Non-disposable host inputs are bound via `bindExtensionInputs()` before
+ * `plugins.notifySessionInit(session)` runs (both on session construction and after
+ * `ProjectSessionLifecycle.replace` clears `session.extensions`), so each owning
+ * `EditorExtension` registers its own per-document session surface (`bim`, `assemblies`,
+ * `extrusionFrame`, `simulation`, `hobber.scenario-source`).
  */
 class SessionSurfaces {
-  public final bim:EditorBimOpenHost;
-  public final assemblies:BlueprintSessionKit;
   public final contributors:SessionContributors;
   public final extrusionFrame:SessionExtrusionFrameAdapter;
   public final machine:EditorMachineDocument;
-  public final simulation:SessionSimulationAdapter;
+  final simulationBindings:SimulationProjectBindings;
+
+  public var simulation:SimulationProjectHost {
+    get return session.extensions.get(SimulationHostServices.PROJECT)
+      ?? throw Exception("Document session is missing SimulationProjectHost");
+  }
 
   public function new(final session:ProjectDocumentSession) {
     contributors = SessionContributors(session);
-    bim = EditorBimOpenHost(session, session.sharedBlueprintCache);
-    assemblies = BlueprintSessionKit(session, session, {cache: session.sharedBlueprintCache,
+    extrusionFrame = SessionExtrusionFrameAdapter(session);
+    machine = EditorMachineDocument(session, () -> contributors.attachedPayloads());
+    simulationBindings = SimulationProjectBindings(() -> session.projectPhysical,
+      () -> session.customMaterials,
+      contributors.attachedContributorRecords,
+      session.assemblyFaceDescriptorsFor,
+      (definition, record) -> ProjectAssemblyController.assemblyStateAt(session, definition, record),
+      session.assemblyPreviewCenter);
+  }
+
+  /**
+   * Binds non-disposable host inputs into `session.extensions` before `plugins.notifySessionInit(session)`
+   * runs on session creation and after `ProjectSessionLifecycle.replace` clears `session.extensions`.
+   */
+  public function bindExtensionInputs():Void {
+    CadSessionSlots.bindBlueprintCache(session, session.sharedBlueprintCache);
+    CadSessionSlots.bindMaterials(session, () -> session.customMaterials);
+    BlueprintSessionKit.bindHostBindings(session, {cache: session.sharedBlueprintCache,
       designProject: () -> session.designProject,
       applyAssembly: (definition, state, centers, metresPerUnit, physical) -> {
         session.setProjectPhysical(physical);
         session.configureAssembly(session.scene, definition);
         session.installAssemblyRuntime(definition, state, centers, metresPerUnit);
       },
-        localCenters: () -> session.assemblyLocalCentersByDefinition}, contributors);
-    extrusionFrame = SessionExtrusionFrameAdapter(session);
-    machine = EditorMachineDocument(session, () -> contributors.attachedPayloads());
-    simulation = SessionSimulationAdapter(session, contributors);
-  }
-
-  /**
-   * Puts the document's bound state and the surfaces that workbenches look up into `session.extensions`, again after a
-   * replaced document.
-   */
-  public function register(state:DocumentBoundState):Void {
-    state.bind(session);
-    bim.register();
-    assemblies.register();
-    session.extensions.set<ExtrusionFrameSessionSurface>(ExtrusionFrameEditing.SESSION_KEY, extrusionFrame);
-    session.extensions.set<SimulationProjectHost>(SimulationHostServices.PROJECT, simulation);
+        localCenters: () -> session.assemblyLocalCentersByDefinition});
+    ExtrusionFrameEditing.bindSession(session, extrusionFrame);
+    SimulationProjectBindingsSlot.bind(session, simulationBindings);
   }
 
   /** The state the composed extensions keep with `document`, such as its sensors. */
@@ -226,69 +223,4 @@ class SessionExtrusionFrameAdapter implements ExtrusionFrameSessionSurface imple
       throw failure;
     }
   }
-}
-
-/** The project as the simulation builds and runs it. */
-class SessionSimulationAdapter extends SessionContributorMembers implements SimulationProjectHost {
-  public function new(final session:ProjectDocumentSession, contributors:SessionContributors) {
-    super(contributors);
-  }
-
-  public var projectAssemblyDefinition:Null<AssemblyDefinition> {
-    get return session.projectAssemblyDefinition;
-  }
-  public var projectAssemblyState:Null<AssemblyStateRecord> {
-    get return session.projectAssemblyState;
-  }
-  public var projectPhysical:Null<AssemblyPhysicalData> {
-    get return session.projectPhysical;
-  }
-  public var customMaterials:Array<MaterialDef> {
-    get return session.customMaterials;
-  }
-  public var robotMotions:Array<RobotMotionTrack> {
-    get return session.robotMotions;
-  }
-  public var mobileBase:Null<SceneArtifactMobileBase> {
-    get return session.mobileBase;
-  }
-  public var missions:Null<Array<SceneArtifactMission>> {
-    get return session.surfaces.machine.missions;
-  }
-  public var robotTools:Array<SceneArtifactRobotTool> {
-    get return session.robotTools;
-  }
-  public var robotSensors:Array<SceneArtifactRobotSensor> {
-    get return session.surfaces.machine.robotSensors;
-  }
-  public var machineMotion:Null<SceneArtifactMachineMotion> {
-    get return session.surfaces.machine.machineMotion;
-  }
-  public var controllers:Array<SceneArtifactCellController> {
-    get return session.surfaces.machine.controllers;
-  }
-  public var artifactExtensions:Array<SceneArtifactExtension> {
-    get return session.artifactExtensions;
-  }
-  public var signals:Array<SceneArtifactCellSignal> {
-    get return session.signals;
-  }
-  public var hobbingScenario:Null<String> {
-    get return session.lifecycle.sessionMetadata(session, "hobbing.scenario");
-    set(value) {
-      _ = session.lifecycle.setSessionMetadata(session, "hobbing.scenario", value);
-      return value;
-    }
-  }
-
-  public function simulationScene():SimulationSceneHost return session.scene.simulated;
-  public function assemblyUnitMetres():Float return session.assemblyUnitMetres();
-  public function assemblyFaceDescriptorsFor(definitionId:String):Null<String>
-    return session.assemblyFaceDescriptorsFor(definitionId);
-  public function assemblyStateAt(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState
-    return ProjectAssemblyController.assemblyStateAt(session, definition, record);
-  public function assemblySceneId(occurrenceId:String):String return session.assemblySceneId(occurrenceId);
-  public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>
-    return session.assemblyPreviewCenter(definitionId);
-  public function sessionProviders() return WorkbenchSessionProviders.collect(session.workbenches());
 }

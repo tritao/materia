@@ -23,7 +23,11 @@ interface EditorExtension {
   /** Optional hook called once after an editor host finishes initializing its services and workspace. */
   function onHostInit(_host:WorkbenchHost):Void {}
 
-  /** Optional hook called once after a new `DocumentSessionSurface` is created. */
+  /**
+   * Optional hook called when a `DocumentSessionSurface` is created and again after `session.extensions` is cleared
+   * for a replaced document. Implementations must be idempotent and register per-document session surfaces into
+   * `session.extensions`.
+   */
   function onSessionInit(_session:DocumentSessionSurface):Void {}
 
   /** Optional hook called whenever a fresh `SceneSurface` is installed on a session. */

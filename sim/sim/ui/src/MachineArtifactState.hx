@@ -2,10 +2,15 @@ package materia.sim.ui;
 
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
+import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;
+import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMission;
+import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
+import materia.project.SceneArtifact.SceneArtifactRobotTool;
+import materia.project.SceneArtifactExtension;
 import std.Observable;
 
 /**
@@ -20,6 +25,11 @@ class MachineArtifactState implements Observable {
   public var machineMotion:Null<SceneArtifactMachineMotion> = null;
   public var robotSensors:Array<SceneArtifactRobotSensor> = [];
   public var controllers:Array<SceneArtifactCellController> = [];
+  public var robotMotions:Array<RobotMotionTrack> = [];
+  public var mobileBase:Null<SceneArtifactMobileBase> = null;
+  public var robotTools:Array<SceneArtifactRobotTool> = [];
+  public var signals:Array<SceneArtifactCellSignal> = [];
+  public var artifactExtensions:Array<SceneArtifactExtension> = [];
 
   public function new() {}
 
@@ -29,6 +39,11 @@ class MachineArtifactState implements Observable {
     machineMotion = null;
     robotSensors = [];
     controllers = [];
+    robotMotions = [];
+    mobileBase = null;
+    robotTools = [];
+    signals = [];
+    artifactExtensions = [];
   }
 
   /** Returns this session's artifact state, creating it on first use. */
