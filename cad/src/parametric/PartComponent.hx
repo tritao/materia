@@ -1,9 +1,10 @@
 package materia.cad.parametric;
 
-import materia.component.Blueprint.BlueprintPort;
 import materia.component.ComponentDescriptor;
 import materia.component.TypeFamily;
 import materia.project.authoring.PurePartComponent;
+import materia.project.authoring.PurePartComponent.PurePartInterface;
+import materia.project.authoring.PurePartComponent.PurePartInterfaceParam;
 import std.document.Block;
 import std.document.StructureEdit;
 import std.expression.Units;
@@ -11,19 +12,9 @@ import std.expression.Value;
 import std.schema.BlockHeader;
 import std.schema.HxonPath;
 
-typedef PartInterfaceParam = {
-  final id:Null<String>;
-  final name:String;
-  final label:String;
-  final blockKey:String;
-}
+typedef PartInterfaceParam = PurePartInterfaceParam;
 
-typedef PartInterface = {
-  final exportedParams:Array<PartInterfaceParam>;
-  final exportedParamIds:Array<String>;
-  final hasBasePort:Bool;
-  final ports:Array<BlueprintPort>;
-}
+typedef PartInterface = PurePartInterface;
 
 /**
  * Self-describing `.part.hxon` component loader implementing ADR-006.
@@ -39,38 +30,7 @@ class PartComponent {
    * Returns exported parameter descriptors/IDs, whether a `"base"` datum port exists, and all declared ports.
    */
   public static function readInterface(source:String):Result<PartInterface, String> {
-    final ctx = Units.metricMm();
-    final baseHxon = try DocumentHxonSchema.open(source, ctx);
-    final basePart = baseHxon.value;
-
-    final exportedParams:Array<PartInterfaceParam> = [];
-    final exportedParamIds:Array<String> = [];
-    final seenNames = Map<String, Bool>();
-
-    for (p in basePart.param) {
-      if (!p.export) continue;
-      final label = labelOf(p.header);
-      final name = HxonPath.slug(label);
-      if (seenNames.exists(name)) return Err('Part exports duplicate parameter "$name"');
-      seenNames.set(name, true);
-      final blockKey = p.header.id ?? ("param." + name);
-      exportedParams.push({
-        id: p.header.id,
-        name: name,
-        label: label,
-        blockKey: blockKey
-      });
-      exportedParamIds.push(blockKey);
-    }
-
-    final ports = try PurePartComponent.extractPorts(baseHxon.document.roots[0], baseHxon.model);
-    final hasBasePort = ports.exists(port -> port.name == "base" && port.anchor.match(DatumFrame(_)));
-    return Ok({
-      exportedParams: exportedParams,
-      exportedParamIds: exportedParamIds,
-      hasBasePort: hasBasePort,
-      ports: ports
-    });
+    return PurePartComponent.readInterface(source);
   }
 
   /**

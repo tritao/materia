@@ -168,8 +168,9 @@ materia-project-drawing = ["aec/**", "manufacturing/**", "robotics/**", "sim/**"
 materia-project-presentation = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 materia-project-scene = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-scene-gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-core = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-extensions = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-persistence = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-headless = [
   "aec/**",
   "materia-cadbridge*",
@@ -215,8 +216,9 @@ materia-project-drawing = ["aec/**", "manufacturing/**", "robotics/**", "sim/**"
 materia-project-presentation = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 materia-project-scene = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-scene-gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
+app-extensions = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
+app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
 app-headless = [
   "aec/**",
   "materia-cadbridge*",

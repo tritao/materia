@@ -181,6 +181,20 @@ private typedef ExportedParam = {
   final defaultValue:Null<Value>;
 }
 
+typedef PurePartInterfaceParam = {
+  final id:Null<String>;
+  final name:String;
+  final label:String;
+  final blockKey:String;
+}
+
+typedef PurePartInterface = {
+  final exportedParams:Array<PurePartInterfaceParam>;
+  final exportedParamIds:Array<String>;
+  final hasBasePort:Bool;
+  final ports:Array<BlueprintPort>;
+}
+
 /**
  * Canonical pure-data (zero-OCCT, Wasm-GC safe) self-describing `.part.hxon` component loader
  * implementing ADR-006.
@@ -196,6 +210,49 @@ class PurePartComponent {
     case Ok(s): s;
     case Err(e): throw Exception('Invalid parametric.schema.hxon: $e');
   };
+
+  /**
+   * Read the self-describing component interface of a `.part.hxon` source string without running OCCT.
+   *
+   * Returns exported parameter descriptors/IDs, whether a `"base"` datum port exists, and all declared ports.
+   */
+  public static function readInterface(source:String):Result<PurePartInterface, String> {
+    final ctx = Units.metricMm();
+    final baseDoc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (baseDoc.roots.length != 1 || baseDoc.roots[0].kind != "part")
+      return Err("Expected one part root block");
+    final baseBinding = try Hxon.bindDocument<PurePartSchemaInput>(baseDoc, partSchema, ctx, HxonPath.blockPath);
+    final basePart = baseBinding.value;
+
+    final exportedParams:Array<PurePartInterfaceParam> = [];
+    final exportedParamIds:Array<String> = [];
+    final seenNames = Map<String, Bool>();
+
+    for (p in basePart.param) {
+      if (!p.export) continue;
+      final label = headerLabel(p.header);
+      final name = HxonPath.slug(label);
+      if (seenNames.exists(name)) return Err('Part exports duplicate parameter "$name"');
+      seenNames.set(name, true);
+      final blockKey = p.header.id ?? ("param." + name);
+      exportedParams.push({
+        id: p.header.id,
+        name: name,
+        label: label,
+        blockKey: blockKey
+      });
+      exportedParamIds.push(blockKey);
+    }
+
+    final ports = try extractTypedPorts(basePart.port);
+    final hasBasePort = ports.exists(port -> port.name == "base" && port.anchor.match(DatumFrame(_)));
+    return Ok({
+      exportedParams: exportedParams,
+      exportedParamIds: exportedParamIds,
+      hasBasePort: hasBasePort,
+      ports: ports
+    });
+  }
 
   /**
    * Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT. `sourcePath` is the

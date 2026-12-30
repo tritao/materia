@@ -2,10 +2,12 @@ package app.chrome;
 
 import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
 import app.viewport.EditorPerspectiveViewport;
+#if !wasm
 import app.viewport.ViewportBackground;
 import haxeon.image.ImageTypes.PixelFormat;
 import haxeon.image.Images;
 import haxeon.ui.Color;
+#end
 import haxeon.ui.Image;
 import haxeon.ui.Image.ImageFilter;
 import materia.project.FileAccess;
@@ -99,6 +101,9 @@ class DocumentThumbnails implements Observable {
    * has drawn on a GPU, or with nothing in view, it leaves any earlier picture alone. Throws when capture or writing fails.
    */
   public function captureAndSave(path:String, viewport:Null<EditorPerspectiveViewport>):Bool {
+    #if wasm
+    return false;
+    #else
     final root = directory;
     final file = fileFor(path);
     if (root == null || file == null || viewport == null || !viewport.hasRenderedImage()) return false;
@@ -116,6 +121,7 @@ class DocumentThumbnails implements Observable {
     images.remove(file);
     revision++;
     return true;
+    #end
   }
 
   /**
@@ -223,6 +229,7 @@ class DocumentThumbnails implements Observable {
     return image;
   }
 
+  #if !wasm
   /**
    * Averages each `scale` x `scale` block of `frame`, premultiplied RGBA8, into one opaque pixel over a vertical gradient
    * from `top` to `bottom`. Null when the frame is entirely transparent.
@@ -256,4 +263,5 @@ class DocumentThumbnails implements Observable {
     }
     return covered ? result : null;
   }
+  #end
 }
