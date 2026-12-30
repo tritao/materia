@@ -3988,6 +3988,20 @@
        "doc": "`render_png`: overlay crisp depth-buffered B-Rep edges (default true)."
       },
       {
+       "name": "showAxes",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`render_png`: draw RGB orientation triad axes in each panel corner (default true)."
+      },
+      {
+       "name": "showLabels",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`render_png`: draw view title labels in each panel corner (default true)."
+      },
+      {
        "name": "background",
        "kind": "var",
        "signature": ":Null<String>",
@@ -4039,7 +4053,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, linearDeflection:Null<Float> = null, overwrite:Bool = true, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, perspective:Null<Bool> = null, showGrid:Null<Bool> = null, explode:Null<Float> = null, explodeMode:Null<String> = null, autoBalloons:Null<Bool> = null)",
+       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, linearDeflection:Null<Float> = null, overwrite:Bool = true, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, showAxes:Null<Bool> = null, showLabels:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, perspective:Null<Bool> = null, showGrid:Null<Bool> = null, explode:Null<Float> = null, explodeMode:Null<String> = null, autoBalloons:Null<Bool> = null)",
        "doc": "Parameters for `blueprint.export`. Provide `path` or `source`."
       }
      ]

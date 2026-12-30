@@ -134,8 +134,15 @@ function run():Result<Void, String> {
   final plan = try openPlan(given.value("building"));
   final openedPart = try openPart(given.value("part"));
   final rawExtPath = given.value("extensions");
-  final loadedExtensions:Array<SourceMateriaExtension> = rawExtPath == null
-    ? [] : try SourceExtensionLoader.loadPath(rawExtPath);
+  final extPaths:Array<std.fs.Path> = [];
+  if (rawExtPath != null) {
+    for (part in rawExtPath.split(",")) {
+      final trimmed = part.trim();
+      if (!trimmed.isEmpty()) extPaths.push(trimmed);
+    }
+  }
+  final loadedExtensions:Array<SourceMateriaExtension> = extPaths.length == 0
+    ? [] : try SourceExtensionLoader.loadPaths(extPaths);
   defer {
     for (ext in loadedExtensions) ext.dispose();
   }

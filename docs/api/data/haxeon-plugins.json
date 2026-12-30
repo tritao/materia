@@ -264,6 +264,13 @@
        "doc": "Discovers manifests at `path` (filtering to `target` when non-null), checks `supportedApiVersion`,\ntopologically orders `dependsOn` BEFORE compiling, and loads each item via `loadOne`.\nIf any item fails to load, all earlier loaded items are cleaned up via `disposeOne`."
       },
       {
+       "name": "loadPaths",
+       "kind": "method",
+       "signature": "<T>(paths:ReadonlyArray<String>, supportedApiVersion:Int, isLoaded:(String) -> Bool, loadOne:(PluginManifest) -> Result<T, String>, disposeOne:(T) -> Void, ?target:String):Result<Array<T>, String>",
+       "static": true,
+       "doc": "Discovers manifests across all `paths` (filtering to `target` when non-null), validates `supportedApiVersion`\nand global topological `dependsOn` across roots BEFORE compiling, and loads them with atomic rollback."
+      },
+      {
        "name": "loadManifests",
        "kind": "method",
        "signature": "<T>(manifests:ReadonlyArray<PluginManifest>, supportedApiVersion:Int, loadOne:(PluginManifest) -> Result<T, String>, disposeOne:(T) -> Void):Result<Array<T>, String>",

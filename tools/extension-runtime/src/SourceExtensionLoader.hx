@@ -39,7 +39,16 @@ class SourceExtensionLoader {
    */
   public static function loadPath(path:Path, ?stdlibPath:String,
       ?existingCatalog:ExtensionCatalog):Result<Array<SourceMateriaExtension>, String> {
-    return PluginBatchLoader.loadPath(path.toString(), SourceExtensionHost.API_VERSION,
+    return loadPaths([path], stdlibPath, existingCatalog);
+  }
+
+  /**
+   * Discovers manifests across all `paths` compatible with `"headless"`, validates API versions and global
+   * cross-directory `dependsOn` order BEFORE compiling, and loads them with atomic rollback.
+   */
+  public static function loadPaths(paths:ReadonlyArray<Path>, ?stdlibPath:String,
+      ?existingCatalog:ExtensionCatalog):Result<Array<SourceMateriaExtension>, String> {
+    return PluginBatchLoader.loadPaths([for (p in paths) p.toString()], SourceExtensionHost.API_VERSION,
       id -> existingCatalog != null && existingCatalog.has(id), manifest -> loadManifest(manifest, stdlibPath),
       ext -> ext.dispose(), TARGET);
   }

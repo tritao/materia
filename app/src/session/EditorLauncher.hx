@@ -347,24 +347,22 @@ class EditorLauncher {
   #if !wasm
   static function loadEditorExtensions(args:Array<String>,
       existingBundle:EditorPluginBundle):Array<SourceEditorExtension> {
-    final loaded:Array<SourceEditorExtension> = [];
+    final paths:Array<std.fs.Path> = [];
     for (arg in args) {
       if (!arg.startsWith("--extensions=")) continue;
       final rawPaths = arg.removePrefix("--extensions=");
       for (part in rawPaths.split(",")) {
         final trimmed = part.trim();
         if (trimmed.isEmpty()) continue;
-        final resolved = materia.project.LaunchPaths.resolve(trimmed);
-        switch SourceEditorExtensionLoader.loadPath(resolved, null, existingBundle) {
-          case Ok(batch):
-            for (ext in batch) loaded.push(ext);
-          case Err(err):
-            for (existing in loaded) existing.dispose();
-            throw Exception('Failed to load --extensions="$trimmed": $err');
-        }
+        paths.push(materia.project.LaunchPaths.resolve(trimmed));
       }
     }
-    return loaded;
+    if (paths.length == 0) return [];
+    return switch SourceEditorExtensionLoader.loadPaths(paths, null, existingBundle) {
+      case Ok(batch): batch;
+      case Err(err):
+        throw Exception('Failed to load --extensions: $err');
+    };
   }
   #end
 

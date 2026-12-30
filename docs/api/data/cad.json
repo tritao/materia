@@ -3356,6 +3356,20 @@
        "doc": "`png_views` only: overlay crisp depth-tested B-Rep feature edges (default true)."
       },
       {
+       "name": "showAxes",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`png_views` only: draw RGB orientation triad axes in each panel corner (default true)."
+      },
+      {
+       "name": "showLabels",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`png_views` only: draw view title labels in each panel corner (default true)."
+      },
+      {
        "name": "background",
        "kind": "var",
        "signature": ":Null<String>",
@@ -3393,7 +3407,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, perspective:Null<Bool> = null, showGrid:Null<Bool> = null, overwrite:Bool = false)",
+       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, showAxes:Null<Bool> = null, showLabels:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, perspective:Null<Bool> = null, showGrid:Null<Bool> = null, overwrite:Bool = false)",
        "doc": "Parameters of `cad.export`."
       }
      ]

@@ -383,3 +383,80 @@ private class MockEditorHost implements WorkbenchHost {
 
   Expect.equal(loaded[0].buildPanelView("example-scene-inspector-panel", host) is Column, true);
 }
+
+@:test function multiPathLoaderResolvesCrossDirectoryDependencies():Void {
+  final rootA = Files.workingDirectory().join("build/tmp-multi-dir-a");
+  final rootB = Files.workingDirectory().join("build/tmp-multi-dir-b");
+  _ = Files.removeTree(rootA);
+  _ = Files.removeTree(rootB);
+  _ = Files.createDirectory(rootA);
+  _ = Files.createDirectory(rootB);
+  defer {
+    _ = Files.removeTree(rootA);
+    _ = Files.removeTree(rootB);
+  }
+  final appDir = rootA.join("dependent");
+  final baseDir = rootB.join("base");
+  _ = Files.createDirectory(appDir);
+  _ = Files.createDirectory(baseDir);
+
+  _ = Files.writeText(appDir.join("plugin.toml"), [
+    'id = "multi.dependent"',
+    'version = "1.0.0"',
+    'apiVersion = 1',
+    'source = "Dependent.hx"',
+    'dependsOn = ["multi.base"]',
+    'targets = ["editor"]',
+    '[[commands]]',
+    'id = "multi.dep.ping"',
+    'label = "Dependent Ping"',
+    'handler = "ping"'
+  ].join("\n"));
+  _ = Files.writeText(appDir.join("Dependent.hx"), [
+    'import materia.EditorHost;',
+    'function ping():String {',
+    '  _ = EditorHost.log("dependent-ok");',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+
+  _ = Files.writeText(baseDir.join("plugin.toml"), [
+    'id = "multi.base"',
+    'version = "1.0.0"',
+    'apiVersion = 1',
+    'source = "Base.hx"',
+    'targets = ["editor"]',
+    '[[commands]]',
+    'id = "multi.base.ping"',
+    'label = "Base Ping"',
+    'handler = "ping"'
+  ].join("\n"));
+  _ = Files.writeText(baseDir.join("Base.hx"), [
+    'import materia.EditorHost;',
+    'function ping():String {',
+    '  _ = EditorHost.log("base-ok");',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+
+  final loaded = switch SourceEditorExtensionLoader.loadPaths([rootA, rootB]) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPaths across two directories failed: $err');
+      [];
+  };
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+  Expect.equal(loaded.length, 2);
+  Expect.equal(loaded[0].manifest().id, "multi.base");
+  Expect.equal(loaded[1].manifest().id, "multi.dependent");
+
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  Expect.equal(loaded[0].executeCommand("multi.base.ping", host), true);
+  Expect.equal(loaded[1].executeCommand("multi.dep.ping", host), true);
+  Expect.equal(host.consoleLog.join(","), "base-ok,dependent-ok");
+}

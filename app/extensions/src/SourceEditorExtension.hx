@@ -6,12 +6,15 @@ import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution;
-import app.core.workbench.WorkbenchContribution.DockRegion;
 import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchPanel;
 import app.core.workbench.WorkbenchDescriptor;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.extensions.SourceEditorExtensionHost.SourceEditorInstanceHost;
+import app.extensions.SourceEditorUiSchema.EditorPanelItem;
+import app.extensions.SourceEditorUiSchema.SourceEditorCommandSpec;
+import app.extensions.SourceEditorUiSchema.SourceEditorPanelSpec;
+import app.extensions.SourceEditorUiSchema.SourceEditorWorkbenchSpec;
 import haxeon.plugins.ManagedSourcePlugin;
 import haxeon.plugins.PluginManifest;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
@@ -32,34 +35,7 @@ import haxeon.ui.widgets.text.Text;
 import std.Disposable;
 import std.Exception;
 import std.collections.ReadonlyArray;
-import std.json.Json;
-import std.json.JsonValue;
 import std.time.Clock;
-
-/** Declarative command exposed by a runtime `.hx` editor extension. */
-struct SourceEditorCommandSpec {
-  public final id:String;
-  public final label:String;
-  public final handler:String;
-}
-
-/** Declarative dock panel exposed by a runtime `.hx` editor extension. */
-struct SourceEditorPanelSpec {
-  public final id:String;
-  public final title:String;
-  public final handler:String;
-  public final defaultRegion:Null<DockRegion>;
-  public final menuOrder:Int;
-}
-
-/** Declarative workbench descriptor exposed by a runtime `.hx` editor extension. */
-struct SourceEditorWorkbenchSpec {
-  public final id:String;
-  public final title:String;
-  public final domain:WorkbenchDomain;
-  public final description:String;
-  public final defaultEnabled:Bool;
-}
 
 private class AttachedCommandBinding {
   public final ids:Array<String>;
@@ -83,12 +59,10 @@ private class AttachedPanelBinding {
  * Runtime `.hx` plugin implementing Materia's desktop `EditorExtension` contract on top of
  * `ManagedSourcePlugin` (`haxeon-plugins`).
  *
- * Inside the plugin:
- * - `import materia.EditorHost;` provides typed, token-isolated access to the active `WorkbenchHost`.
- * - `import materia.EditorUi;` provides typed builders (`EditorUi.workbench`, `EditorUi.commands`, `EditorUi.panels`,
- *   `EditorUi.panelBuilder()`) so plugins never hand-escape JSON strings.
- * - On desktop frame ticks (`onFrameUpdate`), `autoHotReload` automatically live-patches edited `.hx` sources
- *   and invalidates the editor view.
+ * Declarative metadata (`[workbench]`, `[[commands]]`, `[[panels]]`, `contributeTo`) may be authored directly
+ * in `plugin.toml` (inspectable before compilation) or exported dynamically from `.hx` via `materia.EditorUi`.
+ * Inside the plugin, `import materia.EditorHost;` provides typed, token-isolated access to the active
+ * `WorkbenchHost` and `SceneSurface`.
  */
 class SourceEditorExtension implements EditorExtension implements Disposable {
   /** Parsed declarative plugin manifest (`plugin.toml`, `haxeon.toml [plugin]`, or standalone `.hx`). */
@@ -100,6 +74,8 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   final managed:ManagedSourcePlugin;
   final instanceHost:SourceEditorInstanceHost;
   final extensionManifest:EditorExtensionManifest;
+  final manifestCommands:Array<SourceEditorCommandSpec>;
+  final manifestPanels:Array<SourceEditorPanelSpec>;
   var commandSpecs:Array<SourceEditorCommandSpec>;
   var panelSpecs:Array<SourceEditorPanelSpec>;
   final workbenchSpec:Null<SourceEditorWorkbenchSpec>;
@@ -118,30 +94,35 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
       dispatch: (method, payload) -> host.dispatch(method, payload),
       virtualSources: [
         {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()},
-        {path: SourceEditorExtensionHost.UI_DSL_PATH, content: SourceEditorExtensionHost.UI_DSL_SOURCE}
+        {path: SourceEditorUiSchema.UI_DSL_PATH, content: SourceEditorUiSchema.UI_DSL_SOURCE}
       ],
       stdlibPath: stdlibPath,
       livePatching: true,
       includePluginRpc: true
     });
+    final staticCommands = SourceEditorUiSchema.readCommandsFromManifest(manifest);
+    final staticPanels = SourceEditorUiSchema.readPanelsFromManifest(manifest);
+    final staticTarget = SourceEditorUiSchema.readContributeTargetFromManifest(manifest);
     var id = manifest.id;
     var version = manifest.version;
     var displayName = manifest.displayName;
     var deps:Array<String> = [];
-    var parsedCommands:Array<SourceEditorCommandSpec> = [];
-    var parsedPanels:Array<SourceEditorPanelSpec> = [];
-    var parsedWorkbench:Null<SourceEditorWorkbenchSpec> = null;
-    var normalizedTarget:Null<String> = null;
+    var resolvedCommands = staticCommands;
+    var resolvedPanels = staticPanels;
+    var resolvedWorkbench:Null<SourceEditorWorkbenchSpec> = null;
+    var normalizedTarget = staticTarget;
     try {
       id = runtime.callOptionalString("extensionId") ?? manifest.id;
       version = runtime.callOptionalString("extensionVersion") ?? manifest.version;
       displayName = runtime.callOptionalString("displayName") ?? manifest.displayName;
       deps = ManagedSourcePlugin.mergeDependencies(manifest.dependsOn, runtime.callOptionalString("dependsOn"));
-      final target = runtime.callOptionalString("contributeTo");
-      normalizedTarget = target != null && !target.trim().isEmpty() ? target.trim() : null;
-      parsedCommands = parseCommands(runtime.callOptionalString("commands"));
-      parsedPanels = parsePanels(runtime.callOptionalString("panels"));
-      parsedWorkbench = parseWorkbench(runtime.callOptionalString("workbench"), id, displayName);
+      final dynamicTarget = runtime.callOptionalString("contributeTo");
+      if (dynamicTarget != null && !dynamicTarget.trim().isEmpty()) normalizedTarget = dynamicTarget.trim();
+      resolvedCommands = SourceEditorUiSchema.decodeCommandsJson(runtime.callOptionalString("commands"))
+        ?? staticCommands;
+      resolvedPanels = SourceEditorUiSchema.decodePanelsJson(runtime.callOptionalString("panels")) ?? staticPanels;
+      resolvedWorkbench = SourceEditorUiSchema.decodeWorkbenchJson(runtime.callOptionalString("workbench"), id,
+        displayName) ?? SourceEditorUiSchema.readWorkbenchFromManifest(manifest, id, displayName);
     } catch (error:Exception) {
       runtime.dispose();
       throw error;
@@ -149,10 +130,12 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     instanceHost = host;
     managed = runtime;
     extensionManifest = EditorExtensionManifest(id, version, displayName, deps);
-    commandSpecs = parsedCommands;
-    panelSpecs = parsedPanels;
+    manifestCommands = staticCommands;
+    manifestPanels = staticPanels;
+    commandSpecs = resolvedCommands;
+    panelSpecs = resolvedPanels;
     contributeTarget = normalizedTarget;
-    workbenchSpec = parsedWorkbench;
+    workbenchSpec = resolvedWorkbench;
   }
 
   public function manifest():EditorExtensionManifest return extensionManifest;
@@ -317,14 +300,15 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     attachedPanels.push(AttachedPanelBinding(workspace, contents, host, registeredIds));
   }
 
-  /** Re-parses exported `commands()` and `panels()` after a live reload and syncs attached editor registries. */
+  /** Re-reads exported `commands()` / `panels()` after a live reload and syncs attached editor registries. */
   function syncDescriptors():Void {
     if (disposed) return;
     var nextCommands = commandSpecs;
     var nextPanels = panelSpecs;
     try {
-      nextCommands = parseCommands(managed.callOptionalString("commands"));
-      nextPanels = parsePanels(managed.callOptionalString("panels"));
+      nextCommands = SourceEditorUiSchema.decodeCommandsJson(managed.callOptionalString("commands"))
+        ?? manifestCommands;
+      nextPanels = SourceEditorUiSchema.decodePanelsJson(managed.callOptionalString("panels")) ?? manifestPanels;
     } catch (error:Exception) {
       logEntries.push('Descriptor reload skipped: ${error.message}');
       return;
@@ -432,44 +416,22 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
         raw = 'Error: ${error.message}';
       }
     });
-    return buildViewFromPayload(spec.id, raw, host);
+    return buildViewFromItems(spec.id, SourceEditorUiSchema.decodePanelItems(raw), host);
   }
 
-  function buildViewFromPayload(panelId:String, raw:String, host:WorkbenchHost):View {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty()) return Text("");
-    final parsed = switch Json.parse(trimmed) {
-      case Ok(value): value;
-      case Err(_): return Text(raw);
-    };
-    final items:Array<JsonValue> = switch parsed {
-      case List(values): values;
-      case Object(obj):
-        obj.array("items") ?? [parsed];
-      default:
-        return Text(raw);
-    };
+  function buildViewFromItems(panelId:String, items:Array<EditorPanelItem>, host:WorkbenchHost):View {
+    if (items.length == 0) return Text("");
     final children:Array<Keyed> = [];
     for (index => item in items) {
-      final obj = item.asObject();
-      if (obj == null) {
-        final txt = item.asText();
-        if (txt != null) children.push(Keyed('$panelId-line-$index', Text(txt)));
-        continue;
-      }
-      final kind = (obj.string("type") ?? "text").trim().toLowerCase();
-      switch kind {
-        case "row":
-          final label = obj.string("label") ?? "";
-          final value = obj.string("value") ?? "";
+      switch item {
+        case Text(text):
+          children.push(Keyed('$panelId-text-$index', Text(text)));
+        case Row(label, value):
           children.push(Keyed('$panelId-row-$index', Row([
             Keyed("label", Text('$label: ')),
             Keyed("value", Text(value))
           ], LayoutStyle {childGap = 6.0})));
-        case "button":
-          final label = obj.string("label") ?? "Run";
-          final commandId = obj.string("command");
-          final handler = obj.string("handler");
+        case Button(label, commandId, handler):
           children.push(Keyed('$panelId-btn-$index', Button(label, onClick: () -> {
             if (commandId != null && !commandId.isEmpty()) {
               _ = host.commands.execute(commandId);
@@ -477,8 +439,6 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
               invokeHandler(handler, host);
             }
           })));
-        default:
-          children.push(Keyed('$panelId-text-$index', Text(obj.string("text") ?? "")));
       }
     }
     return Column(children, LayoutStyle {
@@ -493,90 +453,5 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     instanceHost.activeHost = host;
     defer instanceHost.activeHost = prev;
     action();
-  }
-
-  static function parseCommands(raw:Null<String>):Array<SourceEditorCommandSpec> {
-    if (raw == null || raw.trim().isEmpty()) return [];
-    final parsed = switch Json.parse(raw) {
-      case Ok(value): value;
-      case Err(error): throw Exception('Invalid editor extension commands JSON: $error');
-    };
-    final items:Array<JsonValue> = switch parsed {
-      case List(values): values;
-      default: throw Exception("Editor extension commands() must return a JSON array");
-    };
-    final specs:Array<SourceEditorCommandSpec> = [];
-    for (item in items) {
-      final obj = item.asObject();
-      if (obj == null) continue;
-      final id = obj.string("id") ?? obj.string("name") ?? "";
-      if (id.trim().isEmpty()) continue;
-      final label = obj.string("label") ?? id;
-      final handler = obj.string("handler") ?? id;
-      specs.push(SourceEditorCommandSpec(id, label, handler));
-    }
-    return specs;
-  }
-
-  static function parsePanels(raw:Null<String>):Array<SourceEditorPanelSpec> {
-    if (raw == null || raw.trim().isEmpty()) return [];
-    final parsed = switch Json.parse(raw) {
-      case Ok(value): value;
-      case Err(error): throw Exception('Invalid editor extension panels JSON: $error');
-    };
-    final items:Array<JsonValue> = switch parsed {
-      case List(values): values;
-      default: throw Exception("Editor extension panels() must return a JSON array");
-    };
-    final specs:Array<SourceEditorPanelSpec> = [];
-    for (item in items) {
-      final obj = item.asObject();
-      if (obj == null) continue;
-      final id = obj.string("id") ?? "";
-      if (id.trim().isEmpty()) continue;
-      final title = obj.string("title") ?? id;
-      final handler = obj.string("handler") ?? "renderPanel";
-      final region:Null<DockRegion> = switch (obj.string("region") ?? "").trim().toLowerCase() {
-        case "left": DockRegion.Left;
-        case "right": DockRegion.Right;
-        case "bottom": DockRegion.Bottom;
-        default: null;
-      };
-      final menuOrder = obj.int("menuOrder") ?? 100;
-      specs.push(SourceEditorPanelSpec(id, title, handler, region, menuOrder));
-    }
-    return specs;
-  }
-
-  static function parseWorkbench(raw:Null<String>, fallbackId:String,
-      fallbackDisplayName:String):Null<SourceEditorWorkbenchSpec> {
-    if (raw == null || raw.trim().isEmpty()) return null;
-    final parsed = switch Json.parse(raw) {
-      case Ok(value): value;
-      case Err(error): throw Exception('Invalid editor extension workbench JSON: $error');
-    };
-    final obj = parsed.asObject();
-    if (obj == null) throw Exception("Editor extension workbench() must return a JSON object");
-    final id = (obj.string("id") ?? fallbackId).trim();
-    if (id.isEmpty()) throw Exception("Editor extension workbench requires a non-empty id");
-    final defaultTitle = fallbackDisplayName.isEmpty() ? id : fallbackDisplayName;
-    final title = obj.string("title") ?? defaultTitle;
-    final domain = parseDomain(obj.string("domain") ?? "all");
-    final description = obj.string("description") ?? "";
-    final defaultEnabled = obj.bool("defaultEnabled") ?? true;
-    return SourceEditorWorkbenchSpec(id, title, domain, description, defaultEnabled);
-  }
-
-  static function parseDomain(value:String):WorkbenchDomain {
-    return switch value.trim().toLowerCase() {
-      case "cad": WorkbenchDomain.Cad;
-      case "sketch": WorkbenchDomain.Sketch;
-      case "assembly": WorkbenchDomain.Assembly;
-      case "machining": WorkbenchDomain.Machining;
-      case "architecture": WorkbenchDomain.Architecture;
-      case "simulation": WorkbenchDomain.Simulation;
-      case "", "all": WorkbenchDomain.All;
-      default: WorkbenchDomain.custom(value.trim());
-    };
   }
 }

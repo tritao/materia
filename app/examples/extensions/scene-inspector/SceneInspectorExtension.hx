@@ -1,25 +1,6 @@
 import materia.EditorHost;
 import materia.EditorUi;
 
-function workbench():String {
-  return EditorUi.workbench("example-scene-inspector", "Scene Inspector", "all",
-    "Starter desktop extension demonstrating typed EditorHost scene RPCs and EditorUi panels.", true);
-}
-
-function commands():String {
-  return EditorUi.commands([
-    EditorUi.command("example.inspector.select-next", "Inspector: Select Next Object", "selectNextObject"),
-    EditorUi.command("example.inspector.highlight-all", "Inspector: Highlight All Objects", "highlightAllObjects"),
-    EditorUi.command("example.inspector.clear-highlights", "Inspector: Clear Highlights", "clearAllHighlights")
-  ]);
-}
-
-function panels():String {
-  return EditorUi.panels([
-    EditorUi.panel("example-scene-inspector-panel", "Scene Inspector", "renderPanel", "right", 95)
-  ]);
-}
-
 function selectNextObject():String {
   final items = EditorHost.listSceneObjects();
   if (items.length == 0) {

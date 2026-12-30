@@ -728,7 +728,7 @@
        "name": "liveFieldReserve",
        "kind": "var",
        "signature": ":Int",
-       "doc": "Reserved slots a live HashLink build gives each object (see `HlLower.reservedSlots`): how many fields a session can\nadd to one class before the edit needs a reload, which lays the slots out afresh. Each costs a pointer per instance."
+       "doc": "Reserved slots a live HashLink build gives each object (see `HlDeclarationLower.reservedSlots`): how many fields a session can\nadd to one class before the edit needs a reload, which lays the slots out afresh. Each costs a pointer per instance."
       },
       {
        "name": "backendOptions",

@@ -40,7 +40,16 @@ class SourceEditorExtensionLoader {
    */
   public static function loadPath(path:Path, ?stdlibPath:String,
       ?existingBundle:EditorPluginBundle):Result<Array<SourceEditorExtension>, String> {
-    return PluginBatchLoader.loadPath(path.toString(), SourceEditorExtensionHost.API_VERSION,
+    return loadPaths([path], stdlibPath, existingBundle);
+  }
+
+  /**
+   * Discovers manifests across all `paths` compatible with `"editor"`, validates API versions and global
+   * cross-directory `dependsOn` order BEFORE compiling, and loads them with atomic rollback.
+   */
+  public static function loadPaths(paths:ReadonlyArray<Path>, ?stdlibPath:String,
+      ?existingBundle:EditorPluginBundle):Result<Array<SourceEditorExtension>, String> {
+    return PluginBatchLoader.loadPaths([for (p in paths) p.toString()], SourceEditorExtensionHost.API_VERSION,
       id -> existingBundle != null && existingBundle.extensions().any(ext -> ext.id == id),
       manifest -> loadManifest(manifest, stdlibPath), ext -> ext.dispose(), TARGET);
   }

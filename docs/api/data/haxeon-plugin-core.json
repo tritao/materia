@@ -81,6 +81,13 @@
        "doc": "Optional host targets this plugin supports (e.g. `[\"editor\"]`, `[\"headless\"]`); empty matches all targets."
       },
       {
+       "name": "rawTable",
+       "kind": "var",
+       "signature": ":Null<TomlTable>",
+       "final": true,
+       "doc": "Parsed TOML root table when loaded from `plugin.toml` or `haxeon.toml`, enabling single-pass host sections."
+      },
+      {
        "name": "MANIFEST_FILE",
        "kind": "var",
        "signature": ":String",
@@ -95,6 +102,30 @@
        "static": true,
        "final": true,
        "doc": "Optional package manifest filename that may carry a `[plugin]` table."
+      },
+      {
+       "name": "pluginSection",
+       "kind": "method",
+       "signature": "():Null<TomlTable>",
+       "doc": "Returns the `[plugin]` table when present, otherwise the root TOML table (or `null` for standalone `.hx`)."
+      },
+      {
+       "name": "hostTable",
+       "kind": "method",
+       "signature": "(name:String):Null<TomlTable>",
+       "doc": "Reads a host-specific TOML table from `[plugin]` (or top-level) without re-parsing the manifest file."
+      },
+      {
+       "name": "hostArray",
+       "kind": "method",
+       "signature": "(name:String):Null<Array<TomlValue>>",
+       "doc": "Reads a host-specific TOML array (for example `[[commands]]`) without re-parsing the manifest file."
+      },
+      {
+       "name": "hostString",
+       "kind": "method",
+       "signature": "(name:String):Null<String>",
+       "doc": "Reads a host-specific TOML string field without re-parsing the manifest file."
       },
       {
        "name": "matchesTarget",
@@ -124,6 +155,13 @@
        "doc": "Parses a TOML plugin manifest string, resolving relative `sources` against `baseDir`.\nAccepts either top-level fields (`plugin.toml`) or a `[plugin]` table (with fallback metadata from `[package]`)."
       },
       {
+       "name": "parseTomlTable",
+       "kind": "method",
+       "signature": "(root:TomlTable, baseDir:String):Result<PluginManifest, String>",
+       "static": true,
+       "doc": "Builds a `PluginManifest` from an already-parsed TOML `root` table, resolving relative `sources`\nagainst `baseDir` and retaining `root` in `rawTable` so hosts never need to parse TOML twice."
+      },
+      {
        "name": "discoverDirectory",
        "kind": "method",
        "signature": "(directory:String, defaultApiVersion:Int = 1):Result<Array<PluginManifest>, String>",
@@ -145,9 +183,16 @@
        "doc": "Discovers manifests at `path` and filters to those matching `target` (empty `targets` always matches)."
       },
       {
+       "name": "discoverPathsForTarget",
+       "kind": "method",
+       "signature": "(paths:ReadonlyArray<String>, target:Null<String>, defaultApiVersion:Int = 1):Result<Array<PluginManifest>, String>",
+       "static": true,
+       "doc": "Discovers manifests across multiple `paths` in order and filters to those matching `target`."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, version:String, apiVersion:Int, displayName:String, entry:String, sources:ReadonlyArray<String>, dependsOn:ReadonlyArray<String>, capabilities:ReadonlyArray<String>, directory:String, targets:ReadonlyArray<String> = [])",
+       "signature": "(id:String, version:String, apiVersion:Int, displayName:String, entry:String, sources:ReadonlyArray<String>, dependsOn:ReadonlyArray<String>, capabilities:ReadonlyArray<String>, directory:String, targets:ReadonlyArray<String> = [], rawTable:Null<TomlTable> = null)",
        "doc": "Declarative metadata for a `.hx` source plugin, readable before compiling any plugin code.\nSupports `plugin.toml`, a `[plugin]` section inside `haxeon.toml`, and zero-config standalone `.hx` files."
       }
      ]

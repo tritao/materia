@@ -7945,6 +7945,12 @@
        "final": true
       },
       {
+       "name": "show_labels",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
        "name": "perspective",
        "kind": "var",
        "signature": ":Null<Bool>",
@@ -7983,7 +7989,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(output_path:String, path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuth_deg:Null<Float> = null, elevation_deg:Null<Float> = null, section_axis:Null<String> = null, section_offset_mm:Null<Float> = null, show_edges:Null<Bool> = null, show_axes:Null<Bool> = null, perspective:Null<Bool> = null, show_grid:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, include_framing:Null<Bool> = null, include_services:Null<Bool> = null)",
+       "signature": "(output_path:String, path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuth_deg:Null<Float> = null, elevation_deg:Null<Float> = null, section_axis:Null<String> = null, section_offset_mm:Null<Float> = null, show_edges:Null<Bool> = null, show_axes:Null<Bool> = null, show_labels:Null<Bool> = null, perspective:Null<Bool> = null, show_grid:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, include_framing:Null<Bool> = null, include_services:Null<Bool> = null)",
        "doc": "Parameters for `aec.render`. Provide `path` or `source` for a building `.hxon` or multi-building `Site` `.hxon`."
       }
      ]

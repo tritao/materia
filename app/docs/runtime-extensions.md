@@ -16,13 +16,30 @@ displayName = "Scene Inspector"
 source = "SceneInspectorExtension.hx"
 targets = ["editor"] # "editor", "headless", or omit for both
 dependsOn = []       # optional IDs of extensions that must load first
+
+[workbench]
+id = "example-scene-inspector"
+title = "Scene Inspector"
+domain = "all"
+
+[[commands]]
+id = "example.inspector.select-next"
+label = "Inspector: Select Next Object"
+handler = "selectNextObject"
+
+[[panels]]
+id = "example-scene-inspector-panel"
+title = "Scene Inspector"
+handler = "renderPanel"
+region = "right"
+menuOrder = 95
 ```
 
-You can also embed the same fields under a `[plugin]` table inside a standard `haxeon.toml`, or pass a standalone `.hx` file directly.
+You can also embed the same fields under a `[plugin]` table inside a standard `haxeon.toml`, or pass a standalone `.hx` file directly. Static desktop metadata (`[workbench]`, `[[commands]]`, `[[panels]]`, `contributeTo`) declared in `plugin.toml` is inspectable before compiling any `.hx` code, and may optionally be overridden dynamically by `.hx` exports.
 
 ## Desktop Editor Extensions (`--extensions=PATH`)
 
-Launch the desktop editor with one or more files or directories:
+Launch the desktop editor with one or more comma-separated files or directories (dependencies across directories are resolved globally before compilation):
 
 ```sh
 materia --extensions=app/examples/extensions

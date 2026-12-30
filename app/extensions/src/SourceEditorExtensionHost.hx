@@ -231,67 +231,10 @@ class SourceEditorExtensionHost {
   public static final SDK_PATH = "materia/EditorHost.hx";
 
   /** Virtual module path for the typed `materia.EditorUi` declaration and panel builder DSL. */
-  public static final UI_DSL_PATH = "materia/EditorUi.hx";
+  public static final UI_DSL_PATH = SourceEditorUiSchema.UI_DSL_PATH;
 
   /** Typed virtual Haxeon module eliminating hand-escaped JSON strings in desktop editor plugins. */
-  public static final UI_DSL_SOURCE = [
-    "package materia;",
-    "import std.Int64;",
-    "import std.json.Json;",
-    "import std.json.JsonField;",
-    "import std.json.JsonObject;",
-    "import std.json.JsonValue;",
-    "class PanelBuilder {",
-    "  final items:Array<JsonValue> = [];",
-    "  public function new() {}",
-    "  public function text(value:String):PanelBuilder {",
-    "    items.push(JsonValue.Object(JsonObject.of([JsonField(\"type\", JsonValue.Text(\"text\")), JsonField(\"text\", JsonValue.Text(value))])));",
-    "    return this;",
-    "  }",
-    "  public function row(label:String, value:String):PanelBuilder {",
-    "    items.push(JsonValue.Object(JsonObject.of([JsonField(\"type\", JsonValue.Text(\"row\")), JsonField(\"label\", JsonValue.Text(label)), JsonField(\"value\", JsonValue.Text(value))])));",
-    "    return this;",
-    "  }",
-    "  public function button(label:String, ?command:String, ?handler:String):PanelBuilder {",
-    "    final fields:Array<JsonField> = [JsonField(\"type\", JsonValue.Text(\"button\")), JsonField(\"label\", JsonValue.Text(label))];",
-    "    if (command != null) fields.push(JsonField(\"command\", JsonValue.Text(command)));",
-    "    if (handler != null) fields.push(JsonField(\"handler\", JsonValue.Text(handler)));",
-    "    items.push(JsonValue.Object(JsonObject.of(fields)));",
-    "    return this;",
-    "  }",
-    "  public function build():String return Json.print(JsonValue.List(items));",
-    "}",
-    "class EditorUi {",
-    "  public static function panelBuilder():PanelBuilder return PanelBuilder();",
-    "  public static function workbench(id:String, title:String, domain:String = \"all\", description:String = \"\", defaultEnabled:Bool = true):String {",
-    "    return Json.print(JsonValue.Object(JsonObject.of([",
-    "      JsonField(\"id\", JsonValue.Text(id)),",
-    "      JsonField(\"title\", JsonValue.Text(title)),",
-    "      JsonField(\"domain\", JsonValue.Text(domain)),",
-    "      JsonField(\"description\", JsonValue.Text(description)),",
-    "      JsonField(\"defaultEnabled\", JsonValue.Bool(defaultEnabled))",
-    "    ])));",
-    "  }",
-    "  public static function command(id:String, label:String, ?handler:String):JsonValue {",
-    "    return JsonValue.Object(JsonObject.of([",
-    "      JsonField(\"id\", JsonValue.Text(id)),",
-    "      JsonField(\"label\", JsonValue.Text(label)),",
-    "      JsonField(\"handler\", JsonValue.Text(handler ?? id))",
-    "    ]));",
-    "  }",
-    "  public static function commands(list:Array<JsonValue>):String return Json.print(JsonValue.List(list));",
-    "  public static function panel(id:String, title:String, handler:String = \"renderPanel\", region:String = \"\", menuOrder:Int = 100):JsonValue {",
-    "    return JsonValue.Object(JsonObject.of([",
-    "      JsonField(\"id\", JsonValue.Text(id)),",
-    "      JsonField(\"title\", JsonValue.Text(title)),",
-    "      JsonField(\"handler\", JsonValue.Text(handler)),",
-    "      JsonField(\"region\", JsonValue.Text(region)),",
-    "      JsonField(\"menuOrder\", JsonValue.Integer(Int64.ofInt(menuOrder)))",
-    "    ]));",
-    "  }",
-    "  public static function panels(list:Array<JsonValue>):String return Json.print(JsonValue.List(list));",
-    "}",
-  ].join("\n") + "\n";
+  public static final UI_DSL_SOURCE = SourceEditorUiSchema.UI_DSL_SOURCE;
 
   /** Generates the typed `materia.EditorHost` virtual SDK source from `EditorExtensionHostService`. */
   public static function generateSdkSource():String {
