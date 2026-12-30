@@ -189,10 +189,10 @@ internal class AecWebExports {
         holdDown:String
       }, String> {
     final rawDialect = cncDialect?.trim() ?? "";
-    final normHoldDown = try BuildingMillwork.validateCncHoldDown(cncHoldDown ?? "tabs");
-    final cnc = CncExportOptions(dialect: rawDialect, bores: rawDialect != "" && cncBores, holdDown: normHoldDown);
+    final parsedHoldDown = try BuildingMillwork.parseCncHoldDown(cncHoldDown ?? "");
+    final cnc = CncExportOptions(dialect: rawDialect, bores: rawDialect != "" && cncBores, holdDown: parsedHoldDown);
     final profile = try cnc.resolveProfile();
-    return Ok({cnc: cnc, dialect: profile?.dialect ?? "", holdDown: normHoldDown});
+    return Ok({cnc: cnc, dialect: profile?.dialect ?? "", holdDown: parsedHoldDown.rawValue});
   }
 
   /**

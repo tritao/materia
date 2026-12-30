@@ -2,6 +2,7 @@ import materia.building.BuildingHandover;
 import materia.building.BuildingHandover.HandoverOptions;
 import materia.building.BuildingHandover.SiteHandoverOptions;
 import materia.building.BuildingMillwork.CncExportOptions;
+import materia.building.BuildingMillwork.CncHoldDownMode;
 import materia.building.BuildingPackage;
 import materia.building.BuildingPackage.BuildingPackageOptions;
 import materia.building.SiteDocument;
@@ -80,7 +81,7 @@ function handoverEstateLoader(path:String):Result<String, String> return switch 
 
   // 2b. Full vacuum-table onion-skin + multi-tool bores through BuildingHandover.
   final vacuum = BuildingHandover.assemble(plan,
-    HandoverOptions(cnc: CncExportOptions(dialect: "linuxcnc", bores: true, holdDown: "onion-skin"),
+    HandoverOptions(cnc: CncExportOptions(dialect: "linuxcnc", bores: true, holdDown: CncHoldDownMode.OnionSkin),
     includePdf: false, includeDxf: false, includeIfc: false, includeVerify: false)).unwrap();
   Expect.equal(vacuum.cncDialect, "linuxcnc");
   final vacNcFiles = [for (f in vacuum.files) if (f.path.startsWith("millwork/cnc/") && f.path.endsWith(".nc")) f];
@@ -93,10 +94,8 @@ function handoverEstateLoader(path:String):Result<String, String> return switch 
     && !(vac18.text ?? "").contains("Z-15.5"),
     "Expected onion-skin 0.3 mm skin rough/skim depths without tab lifts");
 
-  // 3. Invalid CNC dialect or hold-down fails cleanly before running the pipeline.
+  // 3. Invalid CNC dialect fails cleanly before running the pipeline.
   Expect.that(BuildingHandover.assemble(plan, HandoverOptions(cnc: CncExportOptions(dialect: "bogus"))).isErr());
-  Expect.that(BuildingHandover.assemble(plan,
-    HandoverOptions(cnc: CncExportOptions(dialect: "linuxcnc", holdDown: "bogus"))).isErr());
 
   // 4. writeFiles persists both binary PDF and nested millwork/cnc/*.nc files atomically.
   WasmTestFs.ensure();

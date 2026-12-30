@@ -3,6 +3,7 @@ import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.building.BuildingBudget;
 import materia.building.BuildingMillwork;
 import materia.building.BuildingMillwork.CncExportOptions;
+import materia.building.BuildingMillwork.CncHoldDownMode;
 import materia.building.BuildingWarnings;
 import materia.building.BuildingWarnings.WarningTarget;
 import materia.building.BuildingCheck;
@@ -383,23 +384,22 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.equal(BuildingMillwork.validateCncDialect("Fanuc").unwrap(), "fanuc");
   Expect.that(BuildingMillwork.validateCncDialect("bad_dialect").isErr());
 
-  Expect.equal(BuildingMillwork.validateCncHoldDown("").unwrap(), "tabs");
-  Expect.equal(BuildingMillwork.validateCncHoldDown("TABS").unwrap(), "tabs");
-  Expect.equal(BuildingMillwork.validateCncHoldDown("onion-skin").unwrap(), "onion-skin");
-  Expect.equal(BuildingMillwork.validateCncHoldDown("onionskin").unwrap(), "onion-skin");
-  Expect.equal(BuildingMillwork.validateCncHoldDown("vacuum").unwrap(), "onion-skin");
-  Expect.equal(BuildingMillwork.validateCncHoldDown("none").unwrap(), "none");
-  Expect.that(BuildingMillwork.validateCncHoldDown("clamps").isErr());
+  Expect.equal(BuildingMillwork.parseCncHoldDown("").unwrap(), CncHoldDownMode.Tabs);
+  Expect.equal(BuildingMillwork.parseCncHoldDown("TABS").unwrap(), CncHoldDownMode.Tabs);
+  Expect.equal(BuildingMillwork.parseCncHoldDown("onion-skin").unwrap(), CncHoldDownMode.OnionSkin);
+  Expect.equal(BuildingMillwork.parseCncHoldDown("onionskin").unwrap(), CncHoldDownMode.OnionSkin);
+  Expect.equal(BuildingMillwork.parseCncHoldDown("vacuum").unwrap(), CncHoldDownMode.OnionSkin);
+  Expect.equal(BuildingMillwork.parseCncHoldDown("none").unwrap(), CncHoldDownMode.None);
+  Expect.that(BuildingMillwork.parseCncHoldDown("clamps").isErr());
 
   final disabledOpts = CncExportOptions();
   Expect.that(!disabledOpts.enabled());
   Expect.that(disabledOpts.resolveProfile().unwrap() == null);
-  Expect.that(CncExportOptions(dialect: "grbl", holdDown: "clamps").resolveProfile().isErr());
-  Expect.that(CncExportOptions(holdDown: "clamps").resolveProfile().isErr());
-  final vacProfile = CncExportOptions(dialect: "LINUXCNC", bores: true, holdDown: "vacuum").resolveProfile().unwrap()
+  final vacProfile = CncExportOptions(dialect: "LINUXCNC", bores: true,
+    holdDown: CncHoldDownMode.OnionSkin).resolveProfile().unwrap()
     ?? throw Exception("Expected resolved vacuum profile");
   Expect.equal(vacProfile, materia.cabinetry.PanelCnc.RouterProfile.vacuumTable("linuxcnc"));
-  final noneProfile = CncExportOptions(dialect: "grbl", holdDown: "none").resolveProfile().unwrap()
+  final noneProfile = CncExportOptions(dialect: "grbl", holdDown: CncHoldDownMode.None).resolveProfile().unwrap()
     ?? throw Exception("Expected resolved profile");
   Expect.equal(noneProfile.holdDown, materia.cabinetry.PanelCnc.HoldDownStrategy.None);
 
@@ -433,9 +433,9 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.that(shopNcFiles.exists(f -> f.content.contains("T3 M6")),
     "Expected T3 35 mm hinge tool change with bores");
 
-  // holdDown="onion-skin" emits 0.3 mm onion-skin roughing depth (Z-17.7 on 18 mm board) + skim pass and zero tabs (no Z-15.5 tab lifts).
+  // holdDown=OnionSkin emits 0.3 mm onion-skin roughing depth (Z-17.7 on 18 mm board) + skim pass and zero tabs (no Z-15.5 tab lifts).
   final onionFiles = BuildingMillwork.exportFiles(report,
-    CncExportOptions(dialect: "linuxcnc", bores: true, holdDown: "onion-skin"));
+    CncExportOptions(dialect: "linuxcnc", bores: true, holdDown: CncHoldDownMode.OnionSkin));
   final onionCarcassNc = onionFiles.find(f -> f.name.startsWith("cnc/") && f.name.contains("carcass-18mm")
     && f.name.endsWith(".nc")) ?? throw Exception("Missing 18 mm carcass onion-skin .nc");
   final tabsCarcassNc = shopNcFiles.find(f -> f.name.contains("carcass-18mm"))

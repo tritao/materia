@@ -7,6 +7,7 @@ import materia.bim.IfcExporter;
 import materia.building.BuildingBudget.BuildingBudgetConfig;
 import materia.building.BuildingBudget.BuildingBudgetRates;
 import materia.building.BuildingMillwork.CncExportOptions;
+import materia.building.BuildingMillwork.CncHoldDownMode;
 import materia.building.HousingCost.HousingPrices;
 import materia.building.WallLiningBudget.LayerLabourRates;
 import materia.building.WallLiningBudget.WallLiningConfig;
@@ -403,7 +404,7 @@ class BuildingCli {
     final positional:Array<String> = [];
     var cncDialect = "";
     var cncBores = false;
-    var cncHoldDown = "tabs";
+    var cncHoldDown = CncHoldDownMode.Tabs;
     var explicitHoldDown = false;
     var i = 1;
     while (i < args.length) {
@@ -427,11 +428,11 @@ class BuildingCli {
         if (i + 1 >= args.length) {
           return Err('Missing value for --cnc-hold-down (expected "tabs", "onion-skin", or "none")');
         }
-        cncHoldDown = try BuildingMillwork.validateCncHoldDown(args[i + 1]);
+        cncHoldDown = try BuildingMillwork.parseCncHoldDown(args[i + 1]);
         explicitHoldDown = true;
         i += 2;
       } else if (arg.startsWith("--cnc-hold-down=")) {
-        cncHoldDown = try BuildingMillwork.validateCncHoldDown(arg.removePrefix("--cnc-hold-down="));
+        cncHoldDown = try BuildingMillwork.parseCncHoldDown(arg.removePrefix("--cnc-hold-down="));
         explicitHoldDown = true;
         i++;
       } else {
@@ -490,7 +491,7 @@ class BuildingCli {
     } else {
       final parts = [cnc.dialect];
       if (cnc.bores) parts.push("bores");
-      if (cnc.holdDown != "tabs") parts.push(cnc.holdDown);
+      if (cnc.holdDown != CncHoldDownMode.Tabs) parts.push(cnc.holdDown.rawValue);
       ', CNC=${parts.join("+")}';
     };
     println(files.length == 0

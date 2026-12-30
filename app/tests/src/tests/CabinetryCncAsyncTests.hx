@@ -8,6 +8,7 @@ import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import materia.arch.Plan;
 import materia.building.BuildingMillwork;
+import materia.building.BuildingMillwork.CncHoldDownMode;
 import materia.cabinetry.CabinetUnits;
 import materia.cabinetry.CabinetUnits.BaseCabinetSpec;
 import materia.cabinetry.CabinetUnits.MillworkKind;
@@ -449,16 +450,19 @@ class CabinetryCncAsyncTests {
 
   static function testHoldDownProfileSwitchingAndLiveInspectorRebuild(kitchen:Plan):Void {
     final jobState = CabinetryCncJobState();
-    check(jobState.holdDownMode == "tabs", "holdDownMode defaults to tabs");
+    check(jobState.holdDownMode == CncHoldDownMode.Tabs, "holdDownMode defaults to Tabs");
     check(jobState.profile() == RouterProfile.shopFloor("linuxcnc"),
-      "tabs holdDownMode resolves to shopFloor(linuxcnc)");
-    jobState.holdDownMode = "onion-skin";
+      "Tabs holdDownMode resolves to shopFloor(linuxcnc)");
+    jobState.holdDownMode = CncHoldDownMode.OnionSkin;
     check(jobState.profile() == CabinetryCncExtension.vacuumTableProfile()
       && jobState.profile() == RouterProfile.vacuumTable("linuxcnc"),
-      "onion-skin holdDownMode resolves to vacuumTable(linuxcnc)");
-    jobState.holdDownMode = "tabs";
+      "OnionSkin holdDownMode resolves to vacuumTable(linuxcnc)");
+    jobState.holdDownMode = CncHoldDownMode.None;
+    check(jobState.profile().holdDown == materia.cabinetry.PanelCnc.HoldDownStrategy.None,
+      "None holdDownMode resolves to HoldDownStrategy.None");
+    jobState.holdDownMode = CncHoldDownMode.Tabs;
     check(jobState.profile() == CabinetryCncExtension.defaultProfile(),
-      "switching back to tabs restores shopFloor(linuxcnc)");
+      "switching back to Tabs restores shopFloor(linuxcnc)");
 
     // Live Inspector "Hold-down" property rebuilds the active sheet session in place on EditorScene.
     final scene = EditorScene([]);
@@ -495,7 +499,7 @@ class CabinetryCncAsyncTests {
       case other:
         throw Exception('Expected Hold-down toggle to apply, got $other');
     }
-    check(jobState.holdDownMode == "onion-skin", "Hold-down property updates jobState.holdDownMode");
+    check(jobState.holdDownMode == CncHoldDownMode.OnionSkin, "Hold-down property updates jobState.holdDownMode");
     check(PropertyValue.same(prop.readValue(), PropertyValue.Enum("onion-skin")),
       "Hold-down property reads updated onion-skin mode");
     final vacuumSession = StockSimulationRenderContributor.sessionFor(scene, id);

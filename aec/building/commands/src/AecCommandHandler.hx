@@ -351,8 +351,10 @@ class AecCommandHandler implements AecCommandService {
   };
 
   public function exportMillwork(request:AecExportMillworkRequest):Result<AecExportMillworkResult, CommandError> {
+    final holdDown = try BuildingMillwork.parseCncHoldDown(request.cnc_hold_down ?? "")
+      .mapErr(msg -> CommandError("invalid_cnc_options", msg));
     final cnc = CncExportOptions(dialect: request.cnc_dialect?.trim() ?? "", bores: request.cnc_bores == true,
-      holdDown: request.cnc_hold_down?.trim() ?? "tabs");
+      holdDown:);
     _ = try cnc.resolveProfile().mapErr(msg -> CommandError("invalid_cnc_options", msg));
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final building = plan.building;
@@ -376,8 +378,10 @@ class AecCommandHandler implements AecCommandService {
   }
 
   public function exportPackage(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError> {
+    final holdDown = try BuildingMillwork.parseCncHoldDown(request.cnc_hold_down ?? "")
+      .mapErr(msg -> CommandError("invalid_cnc_options", msg));
     final cnc = CncExportOptions(dialect: request.cnc_dialect?.trim() ?? "", bores: request.cnc_bores == true,
-      holdDown: request.cnc_hold_down?.trim() ?? "tabs");
+      holdDown:);
     _ = try cnc.resolveProfile().mapErr(msg -> CommandError("invalid_cnc_options", msg));
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final catalog = try AecDocumentLoader.catalog(request.catalog_path);

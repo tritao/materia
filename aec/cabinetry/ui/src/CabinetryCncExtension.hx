@@ -19,7 +19,9 @@ import haxeon.ui.properties.PropertyValue.PropertyOption;
 import materia.arch.Plan;
 import materia.bim.ui.ArchitectureSession;
 import materia.building.BuildingMillwork;
+import materia.building.BuildingMillwork.CncHoldDownMode;
 import materia.cabinetry.PanelCnc;
+import materia.cabinetry.PanelCnc.HoldDownStrategy;
 import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelCnc.SheetCncProgram;
 import materia.cabinetry.PanelNesting.NestedSheet;
@@ -84,8 +86,8 @@ class CabinetryCncJobState implements Observable implements std.Disposable {
   public private(set) var running:Bool = false;
   public private(set) var generation:Int = 0;
   public private(set) var disposed:Bool = false;
-  /** Session-scoped CNC hold-down mode (`"tabs"` or `"onion-skin"`). */
-  public var holdDownMode:String = "tabs";
+  /** Session-scoped CNC hold-down mode (`Tabs`, `OnionSkin`, or `None`). */
+  public var holdDownMode:CncHoldDownMode = CncHoldDownMode.Tabs;
   @:unobservable var cancelFlag:Null<Guarded<Bool>> = null;
   @:unobservable var cachedPlan:Null<Plan> = null;
   @:unobservable var cachedProfile:Null<RouterProfile> = null;
@@ -93,10 +95,12 @@ class CabinetryCncJobState implements Observable implements std.Disposable {
 
   public function new() {}
 
-  /** Active CNC router profile for this session (`"onion-skin"` -> `vacuumTable`, else `shopFloor`). */
-  public function profile():RouterProfile
-    return holdDownMode == "onion-skin" ? CabinetryCncExtension.vacuumTableProfile()
-      : CabinetryCncExtension.defaultProfile();
+  /** Active CNC router profile for this session (`OnionSkin` -> `vacuumTable`, `Tabs` -> `shopFloor`). */
+  public function profile():RouterProfile return switch holdDownMode {
+    case OnionSkin: CabinetryCncExtension.vacuumTableProfile();
+    case Tabs: CabinetryCncExtension.defaultProfile();
+    case None: CabinetryCncExtension.defaultProfile() with {holdDown: HoldDownStrategy.None};
+  };
 
   /**
    * Returns the CNC-safe `NestingResult` for `(plan, profile)`, reusing the cached result when the
@@ -375,20 +379,27 @@ class CabinetryCncExtension implements EditorExtension {
       recordHistory = false
     };
     holdDownOpts.options = [
-      PropertyOption("tabs", "Tabs"),
-      PropertyOption("onion-skin", "Vacuum onion-skin")
+      PropertyOption(CncHoldDownMode.Tabs.rawValue, "Tabs"),
+      PropertyOption(CncHoldDownMode.OnionSkin.rawValue, "Vacuum onion-skin")
     ];
     holdDownOpts.validator = (_, value) -> switch value {
-      case PropertyValue.Enum("tabs" | "onion-skin"): null;
+      case PropertyValue.Enum(raw):
+        switch CncHoldDownMode.fromRaw(raw) {
+          case Tabs | OnionSkin: null;
+          default: 'Hold-down must be "tabs" or "onion-skin"';
+        };
       default: 'Hold-down must be "tabs" or "onion-skin"';
     };
     final holdDownDescriptor = PropertyDescriptor(prefix + "millwork-hold-down", "Hold-down",
       haxeon.ui.properties.PropertyValue.PropertyType.Enum,
-      () -> PropertyValue.Enum(ctx.jobStateProvider()?.holdDownMode ?? "tabs"),
+      () -> PropertyValue.Enum((ctx.jobStateProvider()?.holdDownMode ?? CncHoldDownMode.Tabs).rawValue),
       (_, value) -> switch value {
-        case PropertyValue.Enum(mode) if (mode == "tabs" || mode == "onion-skin"):
+        case PropertyValue.Enum(raw):
+          final parsed = CncHoldDownMode.fromRaw(raw);
+          if (parsed != CncHoldDownMode.Tabs && parsed != CncHoldDownMode.OnionSkin)
+            throw 'Hold-down must be "tabs" or "onion-skin"';
           final state = ctx.jobStateProvider();
-          if (state != null) state.holdDownMode = mode;
+          if (state != null && parsed != null) state.holdDownMode = parsed;
           rebuildActiveSheet(stockScene, id, ctx, currentSheet);
         default:
           throw 'Hold-down must be "tabs" or "onion-skin"';

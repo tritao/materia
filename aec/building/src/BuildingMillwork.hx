@@ -80,22 +80,31 @@ struct MillworkExportFile {
   public final content:String;
 }
 
+/** Closed CNC hold-down mode shared across CLI, MCP, handover packages, `aec/web`, and desktop UI. */
+enum CncHoldDownMode:String {
+  /** Manual holding tabs on the final breakthrough pass (clamp / screw spoilboard routers). */
+  Tabs = "tabs";
+  /** Vacuum-table 0.3 mm onion-skin roughing + final skim breakthrough pass. */
+  OnionSkin = "onion-skin";
+  /** Direct full-depth release without tabs or onion skin. */
+  None = "none";
+}
+
 /** Pure-data CNC router export options shared across CLI, MCP, handover packages, and `aec/web`. */
 struct CncExportOptions implements Equatable {
   /** Controller post dialect: `""` (no G-code), `"grbl"`, `"linuxcnc"`, or `"fanuc"`. */
   public final dialect:String = "";
   /** Enable multi-tool shop-floor boring (`T2` 5 mm System-32 shelf pins + `T3` 35 mm hinge cups) & ramped entries. */
   public final bores:Bool = false;
-  /** Hold-down mode: `"tabs"` (default), `"onion-skin"` (vacuum table 0.3 mm skin), or `"none"`. */
-  public final holdDown:String = "tabs";
+  /** Sheet hold-down strategy (`Tabs`, `OnionSkin`, or `None`). */
+  public final holdDown:CncHoldDownMode = CncHoldDownMode.Tabs;
   /** Optional explicit `RouterProfile` override (takes precedence when supplied). */
   public final profile:Null<RouterProfile> = null;
 
   public function enabled():Bool return dialect.trim() != "" || profile != null;
 
-  /** Validate `dialect` and `holdDown` and resolve the concrete `RouterProfile` (or `null` when disabled). */
+  /** Validate `dialect` and resolve the concrete `RouterProfile` (or `null` when disabled). */
   public function resolveProfile():Result<Null<RouterProfile>, String> {
-    final normHoldDown = try BuildingMillwork.validateCncHoldDown(holdDown);
     if (!enabled()) return Ok(null);
     final rawDialect = dialect.trim();
     final normDialect = if (rawDialect != "") {
@@ -108,24 +117,25 @@ struct CncExportOptions implements Equatable {
         : try BuildingMillwork.validateCncDialect(profile.dialect);
       var p = profile with {dialect: resolvedDialect};
       if (bores) p = p with {includeDrilling: true, includeHingeBores: true, includeDados: true};
-      switch normHoldDown {
-        case "onion-skin":
+      switch holdDown {
+        case OnionSkin:
           p = p with {holdDown: HoldDownStrategy.OnionSkin(0.3)};
-        case "none":
+        case None:
           p = p with {holdDown: HoldDownStrategy.None};
-        default:
+        case Tabs:
       }
       return Ok(p);
     }
-    return Ok(if (normHoldDown == "onion-skin") {
-      bores ? RouterProfile.vacuumTable(normDialect)
-        : RouterProfile(holdDown: HoldDownStrategy.OnionSkin(0.3), rampLengthMm: 24.0, dialect: normDialect);
-    } else if (bores) {
-      final shop = RouterProfile.shopFloor(normDialect);
-      normHoldDown == "none" ? shop with {holdDown: HoldDownStrategy.None} : shop;
-    } else {
-      RouterProfile(holdDown: normHoldDown == "none" ? HoldDownStrategy.None : HoldDownStrategy.Tabs(2, 12.0, 2.5),
-        dialect: normDialect);
+    return Ok(switch holdDown {
+      case OnionSkin:
+        bores ? RouterProfile.vacuumTable(normDialect)
+          : RouterProfile(holdDown: HoldDownStrategy.OnionSkin(0.3), rampLengthMm: 24.0, dialect: normDialect);
+      case Tabs:
+        bores ? RouterProfile.shopFloor(normDialect)
+          : RouterProfile(holdDown: HoldDownStrategy.Tabs(2, 12.0, 2.5), dialect: normDialect);
+      case None:
+        bores ? RouterProfile.shopFloor(normDialect) with {holdDown: HoldDownStrategy.None}
+          : RouterProfile(holdDown: HoldDownStrategy.None, dialect: normDialect);
     });
   }
 }
@@ -377,12 +387,12 @@ class BuildingMillwork {
     return PanelCnc.parseDialect(raw).map(PanelCnc.dialectName);
   }
 
-  /** Validate and normalize a CNC hold-down mode (`"tabs"`, `"onion-skin"`, or `"none"`). */
-  public static function validateCncHoldDown(raw:String):Result<String, String> {
+  /** Parse and normalize a CNC hold-down mode string (`"tabs"`, `"onion-skin"`, or `"none"`). */
+  public static function parseCncHoldDown(raw:String):Result<CncHoldDownMode, String> {
     return switch raw.trim().toLowerCase() {
-      case "" | "tabs": Ok("tabs");
-      case "onion-skin" | "onionskin" | "vacuum": Ok("onion-skin");
-      case "none": Ok("none");
+      case "" | "tabs": Ok(CncHoldDownMode.Tabs);
+      case "onion-skin" | "onionskin" | "vacuum": Ok(CncHoldDownMode.OnionSkin);
+      case "none": Ok(CncHoldDownMode.None);
       default: Err('Unsupported CNC hold-down "$raw" (expected "tabs", "onion-skin", or "none")');
     };
   }
