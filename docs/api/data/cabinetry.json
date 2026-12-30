@@ -3564,6 +3564,12 @@
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
       },
       {
+       "name": "onHostInit",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Void",
+       "doc": "Optional hook called once after an editor host finishes initializing its services and workspace."
+      },
+      {
        "name": "attachToScene",
        "kind": "method",
        "signature": "(scene:SceneEditSurface, planProvider:() -> Null<Plan>, ?jobStateProvider:() -> Null<CabinetryCncJobState>):Void",

@@ -3818,6 +3818,13 @@
      "doc": "Pure-Haxe, Wasm-safe panel compositor and overlay renderer for shaded inspection sheets.\n\nDraws studio backdrop gradients, alpha-over composites GPU-rendered RGBA8 panel tiles,\nadds grid dividers, 5x7 bitmap panel labels, and RGB orientation triads, and encodes PNG output.",
      "fields": [
       {
+       "name": "compositePanelRgba",
+       "kind": "method",
+       "signature": "(plan:ShadedRenderPlan, tiles:Array<Bytes>):Bytes",
+       "static": true,
+       "doc": "Composite GPU-rendered transparent RGBA8 panel tiles over the studio gradient backdrop,\nadd grid dividers, 5x7 panel labels, and RGB orientation triads, returning raw RGBA8 pixels."
+      },
+      {
        "name": "compositePanelTiles",
        "kind": "method",
        "signature": "(plan:ShadedRenderPlan, tiles:Array<Bytes>):Bytes",
@@ -4246,6 +4253,13 @@
      "file": "core/project/src/image/SoftwareMeshRasterizer.hx",
      "doc": "Pure-Haxe, zero-GPU CPU z-buffered triangle and feature-edge software rasterizer fallback.\n\nImplements analytical section-plane clipping with cut-interior shading, three-point studio CAD\nlighting, and depth-tested edge segments for headless inspection sheets.",
      "fields": [
+      {
+       "name": "renderSoftwareRgba",
+       "kind": "method",
+       "signature": "(items:Array<ShadedMeshItem>, plan:ShadedRenderPlan):Bytes",
+       "static": true,
+       "doc": "Rasterize `items` according to `plan` and return the composited raw RGBA8 pixel buffer."
+      },
       {
        "name": "renderSoftware",
        "kind": "method",
@@ -13448,6 +13462,19 @@
        "kind": "method",
        "signature": "(?variantId:String):Result<ResolvedProjectVariant, String>",
        "doc": "Resolve a declarative variant on a document project, returning its root document and attached\noverlay documents. When `variantId` is omitted, uses `defaultVariant` if declared, otherwise\nfalls back to the project's default `root` with no attachments."
+      },
+      {
+       "name": "resolveRootPath",
+       "kind": "method",
+       "signature": "(projectPath:String, ?variantId:String):Result<ResolvedProjectRoot, String>",
+       "doc": "Resolve a declarative variant on a document project along with its resolved root document path\nrelative to `projectPath`."
+      },
+      {
+       "name": "resolveDocumentPath",
+       "kind": "method",
+       "signature": "(projectPath:String, source:String):String",
+       "static": true,
+       "doc": "Resolve a document `source` path declared in `projectPath` relative to the project's parent directory."
       }
      ]
     },
@@ -13761,6 +13788,13 @@
      "doc": "Canonical pure-data (zero-OCCT, Wasm-GC safe) self-describing `.part.hxon` component loader\nimplementing ADR-006.\n\nReads a `.part.hxon` document directly against `parametric.schema.hxon`, extracts exported\n`param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`\n`BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `import` blocks as\n`PinnedAssetRef`s, and constructs a kernel-free `ComponentDescriptor` producing pure-data\n`Blueprint`s (`BlueprintBody.Part(HxonSource(...))`).",
      "fields": [
       {
+       "name": "readInterface",
+       "kind": "method",
+       "signature": "(source:String):Result<PurePartInterface, String>",
+       "static": true,
+       "doc": "Read the self-describing component interface of a `.part.hxon` source string without running OCCT.\n\nReturns exported parameter descriptors/IDs, whether a `\"base\"` datum port exists, and all declared ports."
+      },
+      {
        "name": "describe",
        "kind": "method",
        "signature": "(documentId:String, source:String, version:String = \"1.0.0\", ?sourcePath:String):Result<ComponentDescriptor, String>",
@@ -13794,6 +13828,60 @@
        "signature": "(root:Block, model:Evaluator):Result<Array<BlueprintPort>, String>",
        "static": true,
        "doc": "Extract and validate all `port` blocks on a validated `part` root block."
+      }
+     ]
+    },
+    {
+     "name": "PurePartInterface",
+     "kind": "typedef",
+     "file": "core/project/authoring/src/PurePartComponent.hx",
+     "fields": [
+      {
+       "name": "exportedParamIds",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "exportedParams",
+       "kind": "var",
+       "signature": ":Array<PurePartInterfaceParam>"
+      },
+      {
+       "name": "hasBasePort",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Array<BlueprintPort>"
+      }
+     ]
+    },
+    {
+     "name": "PurePartInterfaceParam",
+     "kind": "typedef",
+     "file": "core/project/authoring/src/PurePartComponent.hx",
+     "fields": [
+      {
+       "name": "blockKey",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
       }
      ]
     },
@@ -14088,6 +14176,34 @@
       }
      ],
      "doc": "Construction fields for a `ResolvedOccurrence`."
+    },
+    {
+     "name": "ResolvedProjectRoot",
+     "kind": "typedef",
+     "file": "core/project/authoring/src/ProjectModel.hx",
+     "fields": [
+      {
+       "name": "attachments",
+       "kind": "var",
+       "signature": ":Array<ProjectLink>"
+      },
+      {
+       "name": "root",
+       "kind": "var",
+       "signature": ":ProjectLink"
+      },
+      {
+       "name": "rootPath",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<ProjectVariant>"
+      }
+     ],
+     "doc": "Resolved declarative variant composition paired with the resolved filesystem root path."
     },
     {
      "name": "ResolvedProjectVariant",

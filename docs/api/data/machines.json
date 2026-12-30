@@ -548,13 +548,6 @@
      "doc": "Hydrates and resets per-document flexspline-hobber scenario state via `DocumentLifecycleContributor`.",
      "fields": [
       {
-       "name": "SCENARIO_METADATA_KEY",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -576,18 +569,6 @@
        "kind": "method",
        "signature": "(session:DocumentSessionSurface):Bool",
        "doc": "Whether this kit wants the inspection camera opened by default in Simulate mode for `session`."
-      },
-      {
-       "name": "sessionMetadata",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface, key:String):Null<String>",
-       "doc": "Reads a named session metadata value owned by this kit, or null."
-      },
-      {
-       "name": "setSessionMetadata",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface, key:String, value:Null<String>):Bool",
-       "doc": "Writes a named session metadata value owned by this kit; returns true if handled."
       }
      ]
     },
@@ -616,6 +597,12 @@
        "kind": "method",
        "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "onSessionInit",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "doc": "Optional hook called when a `DocumentSessionSurface` is created and again after `session.extensions` is cleared\nfor a replaced document. Implementations must be idempotent and register per-document session surfaces into\n`session.extensions`."
       }
      ]
     },
@@ -850,6 +837,7 @@
      "kind": "class",
      "file": "machines/flexspline-hobber/ui/src/HobbingScenarioState.hx",
      "implements": [
+      "HobbingScenarioSource",
       "Observable"
      ],
      "doc": "Per-document active flexspline-hobber scenario stored in `session.extensions` so\n`app.core.project.AssemblyDocumentSurface` and `materia.sim.ui` stay free of hobber state.",
@@ -870,6 +858,16 @@
        "name": "new",
        "kind": "method",
        "signature": "(?scenario:String)"
+      },
+      {
+       "name": "currentScenario",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "setCurrentScenario",
+       "kind": "method",
+       "signature": "(value:Null<String>):Void"
       },
       {
        "name": "of",

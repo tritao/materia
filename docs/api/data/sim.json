@@ -3659,6 +3659,18 @@
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
       },
       {
+       "name": "onSessionInit",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "doc": "Optional hook called when a `DocumentSessionSurface` is created and again after `session.extensions` is cleared\nfor a replaced document. Implementations must be idempotent and register per-document session surfaces into\n`session.extensions`."
+      },
+      {
+       "name": "onHostInit",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Void",
+       "doc": "Optional hook called once after an editor host finishes initializing its services and workspace."
+      },
+      {
        "name": "thumbnailMeshProviders",
        "kind": "method",
        "signature": "():Array<ThumbnailMeshProvider>",
@@ -3782,6 +3794,426 @@
       }
      ],
      "doc": "Structured options for inserting a geometric or kinematic mate into `.assembly.hxon`."
+    },
+    {
+     "name": "AssemblyPresentationBindings",
+     "kind": "typedef",
+     "file": "sim/sim/blueprint/ui/src/AssemblyPresentationStore.hx",
+     "fields": [
+      {
+       "name": "applyEdit",
+       "kind": "var",
+       "signature": ":(String, () -> Void, () -> Void) -> Void"
+      },
+      {
+       "name": "authored",
+       "kind": "var",
+       "signature": ":() -> Null<AuthoredPresentation>"
+      },
+      {
+       "name": "current",
+       "kind": "var",
+       "signature": ":() -> Null<AssemblyPresentation>"
+      },
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":() -> Null<AssemblyDefinition>"
+      },
+      {
+       "name": "generated",
+       "kind": "var",
+       "signature": ":() -> Null<AssemblyPresentation>"
+      },
+      {
+       "name": "runtimeState",
+       "kind": "var",
+       "signature": ":() -> Null<AssemblyState>"
+      },
+      {
+       "name": "setAuthored",
+       "kind": "var",
+       "signature": ":(Null<AuthoredPresentation>) -> Void"
+      },
+      {
+       "name": "setCurrent",
+       "kind": "var",
+       "signature": ":(Null<AssemblyPresentation>) -> Void"
+      }
+     ],
+     "doc": "Session callbacks backing authored presentation edits and procedure joint evaluation."
+    },
+    {
+     "name": "AssemblyPresentationHost",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/AssemblyPresentationHost.hx",
+     "implements": [
+      "ViewportPresentationHost",
+      "Observable"
+     ],
+     "doc": "Presentation state, camera framing, section editing, and explode-offset handle editing\nimplementing `ViewportPresentationHost` for assembly documents.",
+     "fields": [
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": "(default, null):Null<PresentationController>"
+      },
+      {
+       "name": "frameSerial",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "cameraView",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "solveJoints",
+       "kind": "var",
+       "signature": ":Null<(Map<String, Float>) -> Map<String, AssemblyFrame>>"
+      },
+      {
+       "name": "onSectionEdit",
+       "kind": "var",
+       "signature": ":Null<(Array<SectionPlane>) -> Void>",
+       "doc": "Section edits go through the document owner so a general plane can survive save/reopen."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:ViewportPresentationHost):Null<AssemblyPresentationHost>",
+       "static": true,
+       "doc": "Downcasts a generic `ViewportPresentationHost` to `AssemblyPresentationHost` when present."
+      },
+      {
+       "name": "hasPresentation",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "revision",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "unitScale",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "hasSections",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "sectionsJson",
+       "kind": "method",
+       "signature": "():JsonValue"
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "():Null<PresentationFrame>"
+      },
+      {
+       "name": "poses",
+       "kind": "method",
+       "signature": "():Array<ScenePoseOverride>"
+      },
+      {
+       "name": "poseById",
+       "kind": "method",
+       "signature": "(sceneObjectId:String):Null<ScenePoseOverride>"
+      },
+      {
+       "name": "cameraDirty",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "markCameraDirty",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "geometryFingerprint",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "setGeometryFingerprint",
+       "kind": "method",
+       "signature": "(value:String):Void"
+      },
+      {
+       "name": "isHidden",
+       "kind": "method",
+       "signature": "(sceneObjectId:String):Bool"
+      },
+      {
+       "name": "cursorState",
+       "kind": "method",
+       "signature": "():Null<ViewportPresentationCursorState>"
+      },
+      {
+       "name": "restoreCursor",
+       "kind": "method",
+       "signature": "(recorded:ViewportPresentationCursorState):Bool"
+      },
+      {
+       "name": "setPresentation",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget, input:AssemblyPresentationInput):Void"
+      },
+      {
+       "name": "prepareFrame",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "updatePresentation",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "updateCamera",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "applySceneView",
+       "kind": "method",
+       "signature": "(view:SceneView, readOnly:Bool, target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "selectView",
+       "kind": "method",
+       "signature": "(id:String, target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "selectProcedure",
+       "kind": "method",
+       "signature": "(id:Null<String>, target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "nextStep",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "previousStep",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "restartProcedure",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(seconds:Float, target:ViewportPresentationTarget):Bool"
+      },
+      {
+       "name": "setExplode",
+       "kind": "method",
+       "signature": "(value:Float, target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "setZoom",
+       "kind": "method",
+       "signature": "(zoom:Float, target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "isOffsetEditing",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "cancelOffsetOnSelectionChange",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget):Bool"
+      },
+      {
+       "name": "beginOffsetEdit",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget, id:Null<String>, save:(ExplodeOffset) -> Void):Bool",
+       "doc": "Drag an occurrence along its existing parent-frame direction; new offsets start along parent Z."
+      },
+      {
+       "name": "previewOffset",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget, distance:Float):Void"
+      },
+      {
+       "name": "cancelOffsetEdit",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "finishOffsetEdit",
+       "kind": "method",
+       "signature": "(keep:Bool, target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "offsetHandle",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget, width:Float, height:Float):Null<Array<Float>>"
+      },
+      {
+       "name": "beginOffsetDrag",
+       "kind": "method",
+       "signature": "(localX:Float, localY:Float, target:ViewportPresentationTarget):Bool"
+      },
+      {
+       "name": "dragOffset",
+       "kind": "method",
+       "signature": "(deltaX:Float, deltaY:Float, target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "paintOffset",
+       "kind": "method",
+       "signature": "(canvas:Canvas, width:Float, height:Float, target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "sourceSections",
+       "kind": "method",
+       "signature": "(planes:Array<SectionPlane>):Array<SectionPlane>",
+       "doc": "Store authored planes in assembly coordinates, not the view's display frame."
+      },
+      {
+       "name": "inspectSection",
+       "kind": "method",
+       "signature": "(point:Array<Float>, normal:Array<Float>, target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "flipSection",
+       "kind": "method",
+       "signature": "(_target:ViewportPresentationTarget):Void"
+      },
+      {
+       "name": "clearSection",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "captureView",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget, id:String, label:String):PresentationView"
+      },
+      {
+       "name": "buildControls",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget, actions:ViewportPresentationControlActions):ViewportPresentationControlsView"
+      },
+      {
+       "name": "buildViewSelect",
+       "kind": "method",
+       "signature": "(target:ViewportPresentationTarget, changed:() -> Void, minimum:Float):Null<View>"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPresentationInput",
+     "kind": "typedef",
+     "file": "sim/sim/blueprint/ui/src/AssemblyPresentationHost.hx",
+     "fields": [
+      {
+       "name": "centers",
+       "kind": "var",
+       "signature": ":Null<ReadonlyMap<String, Array<Float>>>"
+      },
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":Null<AssemblyDefinition>"
+      },
+      {
+       "name": "readOnly",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "record",
+       "kind": "var",
+       "signature": ":Null<AssemblyPresentation>"
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Parameters binding an assembly presentation onto an `AssemblyPresentationHost`."
+    },
+    {
+     "name": "AssemblyPresentationStore",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/AssemblyPresentationStore.hx",
+     "doc": "Per-session authored presentation persistence and isolated procedure pose evaluation,\nextracted from `ProjectAssemblyController` / `ProjectDocumentSession`.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<AssemblyPresentationStore>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bindings:AssemblyPresentationBindings)"
+      },
+      {
+       "name": "bind",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, bindings:AssemblyPresentationBindings):Void",
+       "static": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):AssemblyPresentationStore",
+       "static": true
+      },
+      {
+       "name": "jointPoses",
+       "kind": "method",
+       "signature": "(overrides:Map<String, Float>):Map<String, AssemblyFrame>",
+       "doc": "A separate kinematic state for procedure display; the live runtime is never edited."
+      },
+      {
+       "name": "saveProcedure",
+       "kind": "method",
+       "signature": "(procedure:Procedure):Void",
+       "doc": "Authored procedures cannot claim planner evidence. Generated originals remain read-only."
+      },
+      {
+       "name": "saveOffset",
+       "kind": "method",
+       "signature": "(offset:ExplodeOffset):Void",
+       "doc": "Replace an occurrence's generated offset with an undoable authored display offset."
+      },
+      {
+       "name": "saveView",
+       "kind": "method",
+       "signature": "(view:PresentationView):Void",
+       "doc": "Save or update an authored view as one undoable display-only edit."
+      }
+     ]
     },
     {
      "name": "AssemblyThumbnailProvider",
@@ -10040,6 +10472,25 @@
      "doc": "The kernel-backed state of a session that no domain-free contract can name."
     },
     {
+     "name": "BlueprintSessionBindingsRef",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/BlueprintSessionKit.hx",
+     "doc": "Non-disposable holder for a session's `BlueprintSessionBindings` across `ExtensionMap.clear()`.",
+     "fields": [
+      {
+       "name": "bindings",
+       "kind": "var",
+       "signature": ":BlueprintSessionBindings",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bindings:BlueprintSessionBindings)"
+      }
+     ]
+    },
+    {
      "name": "BlueprintSessionEdits",
      "kind": "class",
      "file": "sim/sim/blueprint/ui/src/BlueprintSessionEdits.hx",
@@ -10208,6 +10659,20 @@
      "doc": "The blueprint and variant surfaces of one session, built together and registered in its slots.",
      "fields": [
       {
+       "name": "FAMILY_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<FamilyProjectSession>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BINDINGS_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<BlueprintSessionBindingsRef>",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "blueprint",
        "kind": "var",
        "signature": ":EditorBlueprintOpenHost",
@@ -10223,6 +10688,18 @@
        "name": "new",
        "kind": "method",
        "signature": "(document:AssemblyDocumentSurface, target:SceneInstallSurface, bindings:BlueprintSessionBindings, contributors:SessionContributors)"
+      },
+      {
+       "name": "bindHostBindings",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, bindings:BlueprintSessionBindings):Void",
+       "static": true
+      },
+      {
+       "name": "bindingsOf",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<BlueprintSessionBindings>",
+       "static": true
       },
       {
        "name": "register",
@@ -10802,6 +11279,49 @@
       }
      ],
      "doc": "Summary of the last shop-floor CAM / robot export executed from `ProjectVariantModel`."
+    },
+    {
+     "name": "CapturePresentationViewContext",
+     "kind": "typedef",
+     "file": "sim/sim/blueprint/ui/src/ViewportPresentation.hx",
+     "fields": [
+      {
+       "name": "aspect",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":PerspectiveCamera"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":PresentationController"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":PresentationFrame"
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Map<String, ScenePoseOverride>"
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "scene",
+       "kind": "var",
+       "signature": ":SceneSurface"
+      }
+     ],
+     "doc": "Inputs for capturing the current viewport camera and presentation state as a saved view."
     },
     {
      "name": "ClashPairHighlight",
@@ -11851,6 +12371,24 @@
       }
      ],
      "doc": "3D teal overlay descriptor for an inferred 1-DOF joint (`planar+coaxial -> Revolute`, `2x planar -> Prismatic`)."
+    },
+    {
+     "name": "InspectionSection",
+     "kind": "typedef",
+     "file": "sim/sim/blueprint/ui/src/PresentationController.hx",
+     "fields": [
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>"
+      },
+      {
+       "name": "planes",
+       "kind": "var",
+       "signature": ":Array<SectionPlane>"
+      }
+     ],
+     "doc": "A temporary cut shown instead of the view's own sections; it is never part of the presentation record."
     },
     {
      "name": "IntegrityIssueKind",
@@ -12984,6 +13522,245 @@
      ]
     },
     {
+     "name": "PresentationAuthoring",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/PresentationAuthoring.hx",
+     "doc": "Saved views, explode offset editing, section inspection, and illustrative procedure step authoring.",
+     "fields": [
+      {
+       "name": "editOffset",
+       "kind": "method",
+       "signature": "(host:AssemblyPresentationHost, target:ViewportPresentationTarget, context:PresentationAuthoringContext):Void",
+       "static": true
+      },
+      {
+       "name": "saveView",
+       "kind": "method",
+       "signature": "(host:AssemblyPresentationHost, target:ViewportPresentationTarget, context:PresentationAuthoringContext, ?sections:Array<SectionPlane>):Void",
+       "static": true
+      },
+      {
+       "name": "addStep",
+       "kind": "method",
+       "signature": "(host:AssemblyPresentationHost, target:ViewportPresentationTarget, context:PresentationAuthoringContext):Void",
+       "static": true
+      },
+      {
+       "name": "inspectSection",
+       "kind": "method",
+       "signature": "(host:AssemblyPresentationHost, target:ViewportPresentationTarget, id:String, inspectObject:(String) -> Void):Void",
+       "static": true,
+       "doc": "Cuts through part `id` and frames it. Only this viewport's display changes; the document and its views do not."
+      },
+      {
+       "name": "flipSection",
+       "kind": "method",
+       "signature": "(host:AssemblyPresentationHost, target:ViewportPresentationTarget):Void",
+       "static": true
+      },
+      {
+       "name": "showSection",
+       "kind": "method",
+       "signature": "(host:AssemblyPresentationHost, target:ViewportPresentationTarget, planes:Array<SectionPlane>, ?camera:Array<Float>):Void",
+       "static": true
+      },
+      {
+       "name": "closeSection",
+       "kind": "method",
+       "signature": "(host:AssemblyPresentationHost, target:ViewportPresentationTarget, fitAll:Bool, runFitAll:() -> Void):Void",
+       "static": true,
+       "doc": "Returns to the view and camera from before the inspection."
+      }
+     ]
+    },
+    {
+     "name": "PresentationAuthoringContext",
+     "kind": "typedef",
+     "file": "sim/sim/blueprint/ui/src/PresentationAuthoring.hx",
+     "fields": [
+      {
+       "name": "invalidate",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "log",
+       "kind": "var",
+       "signature": ":(String) -> Void"
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":(String) -> Null<String>"
+      },
+      {
+       "name": "reconfigure",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "store",
+       "kind": "var",
+       "signature": ":AssemblyPresentationStore"
+      },
+      {
+       "name": "unitMetres",
+       "kind": "var",
+       "signature": ":() -> Float"
+      }
+     ],
+     "doc": "Callbacks supplied by the editor shell for presentation authoring actions."
+    },
+    {
+     "name": "PresentationController",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/PresentationController.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Each viewport owns one cursor; changes derive display state and never edit engineering state.",
+     "fields": [
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":AssemblyDefinition",
+       "final": true
+      },
+      {
+       "name": "record",
+       "kind": "var",
+       "signature": ":AssemblyPresentation",
+       "final": true
+      },
+      {
+       "name": "cursor",
+       "kind": "var",
+       "signature": "(default, null):PresentationCursor"
+      },
+      {
+       "name": "animating",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, record:AssemblyPresentation)"
+      },
+      {
+       "name": "matchesSource",
+       "kind": "method",
+       "signature": "(record:Null<AssemblyPresentation>, definition:Null<AssemblyDefinition>):Bool",
+       "doc": "Binding identity belongs to the published source; evaluation owns an independent snapshot."
+      },
+      {
+       "name": "matchesDefinition",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition):Bool"
+      },
+      {
+       "name": "retainCursor",
+       "kind": "method",
+       "signature": "(previous:PresentationController):Void"
+      },
+      {
+       "name": "restoreCursor",
+       "kind": "method",
+       "signature": "(next:PresentationCursor):Bool",
+       "doc": "Adopts a cursor if this record still has its view and procedure step; returns whether it did."
+      },
+      {
+       "name": "showInspection",
+       "kind": "method",
+       "signature": "(planes:Array<SectionPlane>, ?camera:Array<Float>):Void",
+       "doc": "Shows `planes` (assembly coordinates) instead of the view's own sections until the inspection closes or a view is\nchosen. `camera` is the state before the inspection moved it; moving to another cut keeps the first one."
+      },
+      {
+       "name": "closeInspection",
+       "kind": "method",
+       "signature": "():Null<Array<Float>>",
+       "doc": "Ends an inspection and returns the camera to restore. Without one, hides the view's own sections until it is chosen again."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "selectView",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "setExplode",
+       "kind": "method",
+       "signature": "(value:Float):Void"
+      },
+      {
+       "name": "selectedProcedure",
+       "kind": "method",
+       "signature": "():Null<Procedure>"
+      },
+      {
+       "name": "selectProcedure",
+       "kind": "method",
+       "signature": "(id:Null<String>):Void"
+      },
+      {
+       "name": "restart",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "previous",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "failedMovement",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "next",
+       "kind": "method",
+       "signature": "(animate:Bool = true):Void"
+      },
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(seconds:Float):Bool",
+       "doc": "Host time is explicit so transport and animation are reproducible in tests."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(solved:Map<String, AssemblyFrame>, fingerprint:String, playing:Bool = false):PresentationFrame"
+      }
+     ]
+    },
+    {
+     "name": "PresentationControls",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/PresentationControls.hx",
+     "doc": "Shared controls for the main viewport, dock and picture-in-picture.",
+     "fields": [
+      {
+       "name": "viewSelect",
+       "kind": "method",
+       "signature": "(host:AssemblyPresentationHost, target:ViewportPresentationTarget, changed:() -> Void, minimum:Float = 0.0):Null<View>",
+       "static": true,
+       "doc": "Picks the assembly view, or null without a presentation."
+      },
+      {
+       "name": "buildWithLabel",
+       "kind": "method",
+       "signature": "(host:AssemblyPresentationHost, target:ViewportPresentationTarget, actions:ViewportPresentationControlActions):ViewportPresentationControlsView",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "PreviewStageOutcome",
      "kind": "typedef",
      "file": "sim/sim/blueprint/ui/src/BlueprintPreviewController.hx",
@@ -13927,6 +14704,135 @@
       }
      ],
      "doc": "One selectable entry in the project variant switcher (either `\"Bare Assembly\"` or a declared project variant)."
+    },
+    {
+     "name": "ViewportPresentation",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/ViewportPresentation.hx",
+     "doc": "Maps between an assembly presentation, which works in the assembly's units and occurrence frames, and the scene, which\nworks in scene units and part centres. `scale` is scene units per assembly unit; `centers` holds each part\ndefinition's centre in its own frame. The viewport keeps the state; these functions only read what they are given.",
+     "fields": [
+      {
+       "name": "isAssemblyObject",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "static": true,
+       "doc": "Whether a scene object id belongs to a generated project or ADR-006 blueprint assembly."
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "method",
+       "signature": "(id:String):String",
+       "static": true,
+       "doc": "The assembly occurrence a scene object shows."
+      },
+      {
+       "name": "occurrenceItem",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, id:String):Null<SceneItemView>",
+       "static": true,
+       "doc": "The scene object showing an occurrence: a project or blueprint part, or a plain object of that name."
+      },
+      {
+       "name": "solvedFrames",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, flat:AssemblyDefinition, centers:Null<ReadonlyMap<String, Array<Float>>>, scale:Float, livePose:(String) -> Null<ScenePoseOverride>):Map<String, AssemblyFrame>",
+       "static": true,
+       "doc": "Each occurrence's assembly frame, from its live pose where there is one and its authored place otherwise."
+      },
+      {
+       "name": "scenePoses",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, flat:AssemblyDefinition, frame:PresentationFrame, centers:Null<ReadonlyMap<String, Array<Float>>>, scale:Float):Array<ScenePoseOverride>",
+       "static": true,
+       "doc": "The scene poses that show an evaluated frame; it owns each generated occurrence's final transform in the view."
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(view:SceneView, target:ViewportPresentationTarget, frame:PresentationFrame, readOnly:Bool):Void",
+       "static": true,
+       "doc": "Applies the frame's highlights, hidden parts and ghosted parts to a render or pick view."
+      },
+      {
+       "name": "focus",
+       "kind": "method",
+       "signature": "(view:ViewCamera, scene:SceneSurface, definition:AssemblyDefinition, poses:Map<String, ScenePoseOverride>, scale:Float, shownBounds:(SceneItemView) -> Null<Array<Float>>):Null<ViewportPresentationFocus>",
+       "static": true,
+       "doc": "Where `view` points the camera, or null when nothing it names is shown. `shownBounds` gives an object's displayed\nbounds, null for a hidden one."
+      },
+      {
+       "name": "captureView",
+       "kind": "method",
+       "signature": "(id:String, label:String, context:CapturePresentationViewContext):PresentationView",
+       "static": true,
+       "doc": "The current camera, sections and explode as an authored view anchored to the first occurrence."
+      },
+      {
+       "name": "sourceSections",
+       "kind": "method",
+       "signature": "(controller:PresentationController, frame:PresentationFrame, planes:Array<SectionPlane>):Array<SectionPlane>",
+       "static": true,
+       "doc": "Store authored planes in assembly coordinates, not the view's display frame."
+      },
+      {
+       "name": "offsetDraft",
+       "kind": "method",
+       "signature": "(record:AssemblyPresentation, occurrence:String, item:SceneItemView, scale:Float):ExplodeOffset",
+       "static": true,
+       "doc": "The offset to edit for an occurrence: a copy of its own, or a new one along parent Z."
+      },
+      {
+       "name": "withDistance",
+       "kind": "method",
+       "signature": "(draft:ExplodeOffset, distance:Float):ExplodeOffset",
+       "static": true,
+       "doc": "A copy of `draft` with an updated distance."
+      },
+      {
+       "name": "withOffset",
+       "kind": "method",
+       "signature": "(original:PresentationController, draft:ExplodeOffset):PresentationController",
+       "static": true,
+       "doc": "`original` fully exploded with `draft` in place of the offset it edits."
+      }
+     ]
+    },
+    {
+     "name": "ViewportPresentationFocus",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/ViewportPresentation.hx",
+     "doc": "Where a presentation view points the camera: a scene point, the size to fit around it, and the angle.",
+     "fields": [
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(point:Array<Float>, span:Float, yaw:Float, pitch:Float)"
+      }
+     ]
     }
    ]
   },
@@ -16081,6 +16987,333 @@
      ]
     },
     {
+     "name": "EditorSimulationHostService",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorSimulationHostService.hx",
+     "implements": [
+      "SimulationHostService",
+      "SimulationTransportHost"
+     ],
+     "doc": "`SimulationHostService` and `SimulationTransportHost` wired from `SimulationShellBridge` on `onHostInit`.",
+     "fields": [
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": "(get, never):SimulationControlSurface"
+      },
+      {
+       "name": "machineDocument",
+       "kind": "var",
+       "signature": "(get, never):MachineDocumentSurface",
+       "doc": "The document in front; another one after a tab switch."
+      },
+      {
+       "name": "missionController",
+       "kind": "var",
+       "signature": "(get, never):MissionController"
+      },
+      {
+       "name": "previewFidelity",
+       "kind": "var",
+       "signature": "(get, set):SimulationFidelity",
+       "doc": "The level Preview runs."
+      },
+      {
+       "name": "previewTransport",
+       "kind": "var",
+       "signature": "(get, never):Null<GeometryPreviewTransport>",
+       "doc": "Play, pause, and scrubbing of the open geometry preview; null without one."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, bridge:SimulationShellBridge, runtime:ApplicationSimulation, simState:SimulationHostState)"
+      },
+      {
+       "name": "framePresentation",
+       "kind": "method",
+       "signature": "():Null<SimulationFrameSummary>",
+       "doc": "The simulation frame shown now, or null before the first."
+      },
+      {
+       "name": "isGeometryPreviewOpen",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a geometry preview is open, which locks what else moves the scene."
+      },
+      {
+       "name": "isPartDocument",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the document is a single part, which has no sensors to edit."
+      },
+      {
+       "name": "isDemoDocument",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the document is the built-in demo scene."
+      },
+      {
+       "name": "isPreviewPlaying",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "previewBlock",
+       "kind": "method",
+       "signature": "(level:SimulationFidelity):Null<String>",
+       "doc": "Why the document cannot be previewed at `level`, or null when it can."
+      },
+      {
+       "name": "isSimulationPending",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the document or its sensors changed since the simulation was built."
+      },
+      {
+       "name": "prepareSimulation",
+       "kind": "method",
+       "signature": "(?after:() -> Void):Void",
+       "doc": "Builds the simulation without blocking the editor, and runs `after` once it is ready."
+      },
+      {
+       "name": "enterSimulationMode",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "stopSimulation",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Ends the simulation or the preview and returns to where it was started from."
+      },
+      {
+       "name": "openGeometryPreview",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "closeGeometryPreview",
+       "kind": "method",
+       "signature": "(?reason:String):Void",
+       "doc": "Closes the geometry preview. `reason` tells the user why, when they did not ask for it themselves."
+      },
+      {
+       "name": "previewCursor",
+       "kind": "method",
+       "signature": "():Null<FidelityPreviewCursorState>",
+       "doc": "The position of the open geometry preview; null without one."
+      },
+      {
+       "name": "previewStockTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "scriptOwnership",
+       "kind": "method",
+       "signature": "():Null<ScriptOwnershipSurface>",
+       "doc": "The script that configures the document's sensors; null when none does."
+      },
+      {
+       "name": "reloadScript",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "refreshScriptMaterialization",
+       "kind": "method",
+       "signature": "(message:String):Void"
+      },
+      {
+       "name": "sensorPresentation",
+       "kind": "method",
+       "signature": "():Null<SensorPresentationSnapshot>",
+       "doc": "The sensor readings of the frame shown now, or null before the first."
+      },
+      {
+       "name": "simulatedCameraProblems",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "simulatedCameraStatus",
+       "kind": "method",
+       "signature": "(id:String):String"
+      },
+      {
+       "name": "requestFrame",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Requests another host frame when per-frame runtime polling advances visible state."
+      },
+      {
+       "name": "advanceRuntimePreview",
+       "kind": "method",
+       "signature": "(step:RuntimePreviewStep):Bool",
+       "doc": "Advances `step` against the active scene's runtime geometry."
+      },
+      {
+       "name": "takeLiveDisplayNotices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Returns and clears pending notices from live displays on the active scene."
+      },
+      {
+       "name": "hasLiveDisplays",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the active scene currently has live displays requiring updates."
+      },
+      {
+       "name": "advanceLiveDisplays",
+       "kind": "method",
+       "signature": "(controls:LiveControls):Bool",
+       "doc": "Advances live displays using `controls`; returns true when a frame should be requested."
+      },
+      {
+       "name": "takeLiveJogs",
+       "kind": "method",
+       "signature": "():Array<LiveJog>",
+       "doc": "Returns and clears pending joint jog requests emitted by live displays."
+      },
+      {
+       "name": "applyLiveJogs",
+       "kind": "method",
+       "signature": "(jogs:Array<LiveJog>):Void",
+       "doc": "Applies joint jog requests emitted by live displays to the active document."
+      }
+     ]
+    },
+    {
+     "name": "EditorSimulationProjectHost",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorSimulationProjectHost.hx",
+     "implements": [
+      "SimulationProjectHost"
+     ],
+     "doc": "`SimulationProjectHost` backed by `AssemblyDocumentSurface`, `MachineArtifactState`, and `SimulationProjectBindings`.",
+     "fields": [
+      {
+       "name": "projectAssemblyDefinition",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyDefinition>"
+      },
+      {
+       "name": "projectAssemblyState",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyStateRecord>"
+      },
+      {
+       "name": "projectPhysical",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyPhysicalData>"
+      },
+      {
+       "name": "customMaterials",
+       "kind": "var",
+       "signature": "(get, never):Array<MaterialDef>"
+      },
+      {
+       "name": "robotMotions",
+       "kind": "var",
+       "signature": "(get, never):Array<RobotMotionTrack>"
+      },
+      {
+       "name": "mobileBase",
+       "kind": "var",
+       "signature": "(get, never):Null<SceneArtifactMobileBase>"
+      },
+      {
+       "name": "missions",
+       "kind": "var",
+       "signature": "(get, never):Null<Array<SceneArtifactMission>>"
+      },
+      {
+       "name": "robotTools",
+       "kind": "var",
+       "signature": "(get, never):Array<SceneArtifactRobotTool>"
+      },
+      {
+       "name": "robotSensors",
+       "kind": "var",
+       "signature": "(get, never):Array<SceneArtifactRobotSensor>"
+      },
+      {
+       "name": "machineMotion",
+       "kind": "var",
+       "signature": "(get, never):Null<SceneArtifactMachineMotion>"
+      },
+      {
+       "name": "controllers",
+       "kind": "var",
+       "signature": "(get, never):Array<SceneArtifactCellController>"
+      },
+      {
+       "name": "artifactExtensions",
+       "kind": "var",
+       "signature": "(get, never):Array<SceneArtifactExtension>"
+      },
+      {
+       "name": "signals",
+       "kind": "var",
+       "signature": "(get, never):Array<SceneArtifactCellSignal>"
+      },
+      {
+       "name": "hobbingScenario",
+       "kind": "var",
+       "signature": "(get, set):Null<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:AssemblyDocumentSurface, bindings:SimulationProjectBindings)"
+      },
+      {
+       "name": "attachedContributorRecords",
+       "kind": "method",
+       "signature": "():Array<AttachedDocumentRecord>"
+      },
+      {
+       "name": "simulationScene",
+       "kind": "method",
+       "signature": "():SimulationSceneHost"
+      },
+      {
+       "name": "assemblyUnitMetres",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "assemblyFaceDescriptorsFor",
+       "kind": "method",
+       "signature": "(definitionId:String):Null<String>"
+      },
+      {
+       "name": "assemblyStateAt",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState"
+      },
+      {
+       "name": "assemblySceneId",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String"
+      },
+      {
+       "name": "assemblyPreviewCenter",
+       "kind": "method",
+       "signature": "(definitionId:String):Null<Array<Float>>",
+       "doc": "Preview centre in assembly CAD units."
+      },
+      {
+       "name": "sessionProviders",
+       "kind": "method",
+       "signature": "():Array<SessionProvider>",
+       "doc": "The process providers active for this project."
+      }
+     ]
+    },
+    {
      "name": "FidelityPanel",
      "kind": "class",
      "file": "sim/sim/ui/src/FidelityPanel.hx",
@@ -16253,6 +17486,24 @@
      ]
     },
     {
+     "name": "HobbingScenarioSource",
+     "kind": "interface",
+     "file": "sim/sim/ui/src/SimulationHostService.hx",
+     "doc": "Per-document active hobbing scenario slot read by `SimulationProjectHost` without coupling `app-core` to hobber.",
+     "fields": [
+      {
+       "name": "currentScenario",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "setCurrentScenario",
+       "kind": "method",
+       "signature": "(value:Null<String>):Void"
+      }
+     ]
+    },
+    {
      "name": "LiveControls",
      "kind": "class",
      "file": "sim/sim/ui/src/LiveControls.hx",
@@ -16329,6 +17580,31 @@
        "name": "controllers",
        "kind": "var",
        "signature": ":Array<SceneArtifactCellController>"
+      },
+      {
+       "name": "robotMotions",
+       "kind": "var",
+       "signature": ":Array<RobotMotionTrack>"
+      },
+      {
+       "name": "mobileBase",
+       "kind": "var",
+       "signature": ":Null<SceneArtifactMobileBase>"
+      },
+      {
+       "name": "robotTools",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactRobotTool>"
+      },
+      {
+       "name": "signals",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactCellSignal>"
+      },
+      {
+       "name": "artifactExtensions",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactExtension>"
       },
       {
        "name": "new",
@@ -18577,10 +19853,16 @@
        "doc": "Creates a default `ApplicationSimulation` wired to `plugins` and MuJoCo backend."
       },
       {
+       "name": "onSessionInit",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "doc": "Attaches `SimulationProjectHost` onto `session.extensions` when project bindings are provided."
+      },
+      {
        "name": "onHostInit",
        "kind": "method",
        "signature": "(host:WorkbenchHost):Void",
-       "doc": "Ensures per-host simulation state slot exists once the host finishes initializing."
+       "doc": "Ensures per-host simulation state and registers `HOST`/`TRANSPORT` services when the shell bridge is present."
       }
      ]
     },
@@ -18795,6 +20077,13 @@
        "name": "PROJECT",
        "kind": "var",
        "signature": ":ExtensionKey<SimulationProjectHost>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HOBBING_SCENARIO",
+       "kind": "var",
+       "signature": ":ExtensionKey<HobbingScenarioSource>",
        "static": true,
        "final": true
       }
@@ -19226,10 +20515,111 @@
        "doc": "Shut down process-wide planners owned by the simulation runtime before exit."
       },
       {
+       "name": "leaveSimulationMode",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Exit Simulate mode back to the mode active before play started."
+      },
+      {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void",
        "doc": "Tears down pending jobs, preview, collision world, simulation runtime, and owned world. Idempotent."
+      }
+     ]
+    },
+    {
+     "name": "SimulationProjectBindings",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorSimulationProjectHost.hx",
+     "doc": "Narrow session bindings supplying assembly/material data that is not stored directly on\n`AssemblyDocumentSurface` or `MachineArtifactState`.",
+     "fields": [
+      {
+       "name": "projectPhysical",
+       "kind": "var",
+       "signature": ":() -> Null<AssemblyPhysicalData>",
+       "final": true
+      },
+      {
+       "name": "customMaterials",
+       "kind": "var",
+       "signature": ":() -> Array<MaterialDef>",
+       "final": true
+      },
+      {
+       "name": "attachedContributorRecords",
+       "kind": "var",
+       "signature": ":() -> Array<AttachedDocumentRecord>",
+       "final": true
+      },
+      {
+       "name": "assemblyFaceDescriptorsFor",
+       "kind": "var",
+       "signature": ":(String) -> Null<String>",
+       "final": true
+      },
+      {
+       "name": "assemblyStateAt",
+       "kind": "var",
+       "signature": ":(AssemblyDefinition, Null<AssemblyStateRecord>) -> AssemblyState",
+       "final": true
+      },
+      {
+       "name": "assemblyPreviewCenter",
+       "kind": "var",
+       "signature": ":(String) -> Null<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(projectPhysical:() -> Null<AssemblyPhysicalData>, customMaterials:() -> Array<MaterialDef>, attachedContributorRecords:() -> Array<AttachedDocumentRecord>, assemblyFaceDescriptorsFor:(String) -> Null<String>, assemblyStateAt:(AssemblyDefinition, Null<AssemblyStateRecord>) -> AssemblyState, assemblyPreviewCenter:(String) -> Null<Array<Float>>)"
+      }
+     ]
+    },
+    {
+     "name": "SimulationProjectBindingsRef",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorSimulationProjectHost.hx",
+     "doc": "Non-disposable holder for `SimulationProjectBindings` read by `SimulationEditorExtension.onSessionInit`.",
+     "fields": [
+      {
+       "name": "bindings",
+       "kind": "var",
+       "signature": ":SimulationProjectBindings",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bindings:SimulationProjectBindings)"
+      }
+     ]
+    },
+    {
+     "name": "SimulationProjectBindingsSlot",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorSimulationProjectHost.hx",
+     "doc": "Slot of `DocumentSessionSurface.extensions` holding `SimulationProjectBindings`.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<SimulationProjectBindingsRef>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "bind",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, bindings:SimulationProjectBindings):Void",
+       "static": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<SimulationProjectBindings>",
+       "static": true
       }
      ]
     },
@@ -19388,6 +20778,130 @@
        "name": "updateWorkbenchFrame",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "SimulationShellBridge",
+     "kind": "interface",
+     "file": "sim/sim/ui/src/EditorSimulationHostService.hx",
+     "doc": "Minimal app-shell hooks backing `EditorSimulationHostService` without coupling `materia.sim.ui` to `app`.",
+     "fields": [
+      {
+       "name": "machineDocument",
+       "kind": "method",
+       "signature": "():MachineDocumentSurface"
+      },
+      {
+       "name": "missionController",
+       "kind": "method",
+       "signature": "():MissionController"
+      },
+      {
+       "name": "isPartDocument",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isDemoDocument",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isSimulationPending",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "prepareSimulation",
+       "kind": "method",
+       "signature": "(?after:() -> Void):Void"
+      },
+      {
+       "name": "enterSimulationMode",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "stopSimulation",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "openGeometryPreview",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "closeGeometryPreview",
+       "kind": "method",
+       "signature": "(?reason:String):Void"
+      },
+      {
+       "name": "scriptOwnership",
+       "kind": "method",
+       "signature": "():Null<ScriptOwnershipSurface>"
+      },
+      {
+       "name": "reloadScript",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "refreshScriptMaterialization",
+       "kind": "method",
+       "signature": "(message:String):Void"
+      },
+      {
+       "name": "requestFrame",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "takeLiveDisplayNotices",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "hasLiveDisplays",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "advanceLiveDisplays",
+       "kind": "method",
+       "signature": "(controls:LiveControls):Bool"
+      },
+      {
+       "name": "takeLiveJogs",
+       "kind": "method",
+       "signature": "():Array<LiveJog>"
+      },
+      {
+       "name": "applyLiveJogs",
+       "kind": "method",
+       "signature": "(jogs:Array<LiveJog>):Void"
+      }
+     ]
+    },
+    {
+     "name": "SimulationShellBridgeSlot",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorSimulationHostService.hx",
+     "doc": "Slot of `WorkbenchHost.extensions` holding the host's `SimulationShellBridge`.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<SimulationShellBridge>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Null<SimulationShellBridge>",
+       "static": true
       }
      ]
     },

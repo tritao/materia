@@ -105,6 +105,29 @@
      ]
     },
     {
+     "name": "CameraLightBasis",
+     "kind": "typedef",
+     "file": "core/scene/scene_render/bindings/src/SceneView.hx",
+     "fields": [
+      {
+       "name": "back",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "up",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Camera-space orthonormal basis vectors (right +X, up +Y, back +Z toward the eye) for studio lighting."
+    },
+    {
      "name": "ChangeSet",
      "kind": "class",
      "file": "core/scene/scene/bindings/src/ChangeSet.hx",
@@ -1898,6 +1921,12 @@
        "kind": "method",
        "signature": "(directions:Array<Float>, sky:Array<Float>, ground:Array<Float>, ?colors:Array<Float>):SceneView",
        "doc": "Sets three world-space directions, intensities, and optional RGB light colors."
+      },
+      {
+       "name": "applyCameraSpaceStudioLighting",
+       "kind": "method",
+       "signature": "(camDirections:Array<Float>, basis:CameraLightBasis, sky:Array<Float>, ground:Array<Float>, ?colors:Array<Float>):SceneView",
+       "doc": "Rotates three camera-space directions toward each light (`[dx, dy, dz, intensity, ...]`) into\nworld space using `basis` (`+X` right, `+Y` up, `+Z` toward viewer), normalizes each direction,\nand applies them via `setStudioLighting`."
       },
       {
        "name": "setStudioEnvironment",

@@ -29602,55 +29602,13 @@
      "name": "PartInterface",
      "kind": "typedef",
      "file": "cad/src/parametric/PartComponent.hx",
-     "fields": [
-      {
-       "name": "exportedParamIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "exportedParams",
-       "kind": "var",
-       "signature": ":Array<PartInterfaceParam>"
-      },
-      {
-       "name": "hasBasePort",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "ports",
-       "kind": "var",
-       "signature": ":Array<BlueprintPort>"
-      }
-     ]
+     "alias": "PurePartInterface"
     },
     {
      "name": "PartInterfaceParam",
      "kind": "typedef",
      "file": "cad/src/parametric/PartComponent.hx",
-     "fields": [
-      {
-       "name": "blockKey",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
+     "alias": "PurePartInterfaceParam"
     },
     {
      "name": "PersistentId",
@@ -55550,6 +55508,12 @@
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
       },
       {
+       "name": "onHostInit",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Void",
+       "doc": "Optional hook called once after an editor host finishes initializing its services and workspace."
+      },
+      {
        "name": "onSceneInit",
        "kind": "method",
        "signature": "(scene:SceneSurface):Void",
@@ -57429,6 +57393,52 @@
      "doc": "Re-export alias so upper layers referencing `EditorScene.cadModelFor` avoid a direct `materia.cad.scene` dep."
     },
     {
+     "name": "CadSessionSlots",
+     "kind": "class",
+     "file": "cad/ui/src/CadSessionSlots.hx",
+     "doc": "Slots of `DocumentSessionSurface.extensions` holding CAD-shared session resources without\ntransferring disposal ownership into `ExtensionMap.clear()`.",
+     "fields": [
+      {
+       "name": "BLUEPRINT_CACHE",
+       "kind": "var",
+       "signature": ":ExtensionKey<SharedBlueprintCacheRef>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CUSTOM_MATERIALS",
+       "kind": "var",
+       "signature": ":ExtensionKey<CustomMaterialsRef>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "bindBlueprintCache",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, cache:CompiledBlueprintCache):Void",
+       "static": true
+      },
+      {
+       "name": "blueprintCache",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<CompiledBlueprintCache>",
+       "static": true
+      },
+      {
+       "name": "bindMaterials",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, read:() -> Null<Array<MaterialDef>>):Void",
+       "static": true
+      },
+      {
+       "name": "materials",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<Array<MaterialDef>>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CadSketchEditSession",
      "kind": "class",
      "file": "cad/ui/src/CadSketchEditSession.hx",
@@ -58273,6 +58283,25 @@
       }
      ],
      "doc": "Untyped source entry passed to `CosmeticThreadPresentation.itemIfDetailed`."
+    },
+    {
+     "name": "CustomMaterialsRef",
+     "kind": "class",
+     "file": "cad/ui/src/CadSessionSlots.hx",
+     "doc": "Non-disposable provider exposing a document session's custom materials without coupling `cad-ui` to `app`.",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "var",
+       "signature": ":() -> Null<Array<MaterialDef>>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(read:() -> Null<Array<MaterialDef>>)"
+      }
+     ]
     },
     {
      "name": "CuttingPlanCapability",
@@ -66444,6 +66473,25 @@
        "signature": "(state:ViewportSectionState):Result<DrawingSectionViewInput, String>",
        "static": true,
        "doc": "The `section_view` entry for the live cut, at any angle: the exact plane, plus the cutting-plane line on the\northographic view that sees it edge-on (none when no view does), with arrows towards the side that stays."
+      }
+     ]
+    },
+    {
+     "name": "SharedBlueprintCacheRef",
+     "kind": "class",
+     "file": "cad/ui/src/CadSessionSlots.hx",
+     "doc": "Non-disposable handle to a session's shared `CompiledBlueprintCache` (owned and disposed by the session).",
+     "fields": [
+      {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":CompiledBlueprintCache",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(cache:CompiledBlueprintCache)"
       }
      ]
     },

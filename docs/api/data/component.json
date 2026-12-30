@@ -3065,6 +3065,12 @@
        "doc": "Add the ISO screws, washers and nuts that fasten the coaxial holes of an ADR-006 `.assembly.hxon` machine from `path`\nor `source`, and write the result to `outputPath` when given."
       },
       {
+       "name": "renderSweepFilmstrip",
+       "kind": "method",
+       "signature": "(path:String, outputPath:String, frameCount:Int, ?options:BlueprintMotionRenderOptions, ?params:Array<BlueprintParamOverride>, ?variant:String):Result<{assembly:String, bodyCount:Int, byteSize:Int, clashCount:Int, frameCount:Int, height:Int, jointCount:Int, occurrenceCount:Int, outputPath:String, triangleCount:Int, views:Array<String>, width:Int}, CommandError>",
+       "doc": "Evaluate, sweep kinematic joints across `frameCount` poses, and write a horizontal filmstrip PNG."
+      },
+      {
        "name": "sweepMotion",
        "kind": "method",
        "signature": "(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError>",
@@ -3303,7 +3309,7 @@
       {
        "name": "run",
        "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, request:BlueprintSimulateCycleRequest, ?path:String):Result<BlueprintSimulateCycleResult, String>",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, request:BlueprintSimulateCycleRequest, ?path:String, ?renderBackend:ShadedMeshRenderBackend):Result<BlueprintSimulateCycleResult, String>",
        "static": true,
        "doc": "Simulates `assembly`, borrowing one compiled solid per occurrence from `compiledByOcc`."
       }
@@ -4903,6 +4909,168 @@
      "doc": "Summary returned by an extension capability that exports an ADR-006 assembly as MuJoCo MJCF."
     },
     {
+     "name": "BlueprintMotionKeyframe",
+     "kind": "typedef",
+     "file": "core/component/commands/src/BlueprintMotionRender.hx",
+     "fields": [
+      {
+       "name": "clashingIds",
+       "kind": "var",
+       "signature": ":Null<Array<String>>"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Map<String, BlueprintPose>"
+      }
+     ],
+     "doc": "One labeled kinematic pose in a motion-sweep or cycle-simulation keyframe filmstrip."
+    },
+    {
+     "name": "BlueprintMotionRender",
+     "kind": "class",
+     "file": "core/component/commands/src/BlueprintMotionRender.hx",
+     "doc": "Pure-data + OCCT filmstrip builder turning sampled kinematic poses into a single side-by-side\nshaded 3D stage rendered in one GPU/CPU pass with locked framing, identical scale and lighting,\nand alert-red clash highlighting.",
+     "fields": [
+      {
+       "name": "buildFilmstripItems",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, keyframes:Array<BlueprintMotionKeyframe>):Result<{frameCount:Int, items:Array<ShadedMeshItem>}, String>",
+       "static": true,
+       "doc": "Build `ShadedMeshItem`s for `keyframes` laid out side-by-side along `+X` with one shared\nworld bounding box (locked scale) and thin base pads underneath each frame slot.\nEach unique blueprint content hash is tessellated once."
+      },
+      {
+       "name": "renderFilmstripPng",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, keyframes:Array<BlueprintMotionKeyframe>, outputPath:String, ?options:BlueprintMotionRenderOptions, ?backend:ShadedMeshRenderBackend):Result<BlueprintMotionRenderResult, String>",
+       "static": true,
+       "doc": "Render `keyframes` side-by-side in a single GPU/CPU pass and write the PNG atomically to `outputPath`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMotionRenderOptions",
+     "kind": "typedef",
+     "file": "core/component/commands/src/BlueprintMotionRender.hx",
+     "fields": [
+      {
+       "name": "azimuthDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "background",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "elevationDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "showAxes",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "showEdges",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "showGrid",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Options controlling a horizontal multi-keyframe filmstrip PNG render."
+    },
+    {
+     "name": "BlueprintMotionRenderResult",
+     "kind": "typedef",
+     "file": "core/component/commands/src/BlueprintMotionRender.hx",
+     "fields": [
+      {
+       "name": "bodyCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "byteSize",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "frameCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Summary metadata returned after writing a keyframe filmstrip PNG."
+    },
+    {
      "name": "BlueprintMotionSweep",
      "kind": "class",
      "file": "core/component/commands/src/BlueprintMotionSweep.hx",
@@ -4918,9 +5086,16 @@
       {
        "name": "run",
        "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, request:BlueprintSweepMotionRequest, ?path:String):Result<BlueprintSweepMotionResult, String>",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, request:BlueprintSweepMotionRequest, ?path:String, ?renderBackend:ShadedMeshRenderBackend):Result<BlueprintSweepMotionResult, String>",
        "static": true,
        "doc": "Sweeps `assembly`, borrowing one compiled solid per occurrence from `compiledByOcc`."
+      },
+      {
+       "name": "renderFilmstrip",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, outputPath:String, frameCount:Int, ?options:BlueprintMotionRenderOptions, ?renderBackend:ShadedMeshRenderBackend):Result<{clashCount:Int, jointCount:Int, render:BlueprintMotionRenderResult}, String>",
+       "static": true,
+       "doc": "Sample `frameCount` (clamped to `2..8`) evenly spaced poses across all bounded driver joints,\nhighlight any interfering occurrences in alert red, and write a horizontal filmstrip PNG."
       }
      ]
     },
@@ -5531,9 +5706,51 @@
        "doc": "Default true."
       },
       {
+       "name": "renderOutputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional path to write a multi-keyframe horizontal filmstrip PNG of the simulated cycle."
+      },
+      {
+       "name": "renderWidth",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Filmstrip PNG width in pixels (default auto: 320 * renderFrames, clamped to 960..2048)."
+      },
+      {
+       "name": "renderHeight",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Filmstrip PNG height in pixels (default 480)."
+      },
+      {
+       "name": "renderFrames",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Number of keyframes in the filmstrip PNG, clamped to 2..8 (default 4)."
+      },
+      {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "Use a 35 deg perspective camera for the filmstrip PNG (default false)."
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Render backend for the filmstrip PNG (`auto`, `gpu`, or `cpu`, default `auto`)."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, waypoints:Array<BlueprintCycleWaypoint>, jointLimits:Null<Array<BlueprintJointMotionLimit>> = null, frictionCoeff:Null<Float> = null, sampleIntervalSeconds:Null<Float> = null, maxSamples:Null<Int> = null, checkClashes:Null<Bool> = null)",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, waypoints:Array<BlueprintCycleWaypoint>, jointLimits:Null<Array<BlueprintJointMotionLimit>> = null, frictionCoeff:Null<Float> = null, sampleIntervalSeconds:Null<Float> = null, maxSamples:Null<Int> = null, checkClashes:Null<Bool> = null, renderOutputPath:Null<String> = null, renderWidth:Null<Int> = null, renderHeight:Null<Int> = null, renderFrames:Null<Int> = null, perspective:Null<Bool> = null, backend:Null<String> = null)",
        "doc": "Parameters for `blueprint.simulate_cycle`. Provide either `path` or `source`."
       }
      ]
@@ -5649,9 +5866,16 @@
        "final": true
       },
       {
+       "name": "renderOutputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Written filmstrip PNG path when `renderOutputPath` was requested."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String, path:Null<String>, ok:Bool, assemblyName:String, totalCycleTimeSeconds:Float, motionTimeSeconds:Float, dwellTimeSeconds:Float, cyclesPerHour:Float, bottleneckJoint:Null<String>, bottleneckSharePercent:Float, sampleCount:Int, segments:Array<BlueprintCycleSegment>, sweptEnvelope:Null<BlueprintBounds>, trajectoryClashes:Array<BlueprintTrajectoryClash>, limitViolations:Array<BlueprintLimitViolation>, actuatorMetrics:Array<BlueprintActuatorCycleMetrics>, warnings:Array<String>)",
+       "signature": "(kind:String, path:Null<String>, ok:Bool, assemblyName:String, totalCycleTimeSeconds:Float, motionTimeSeconds:Float, dwellTimeSeconds:Float, cyclesPerHour:Float, bottleneckJoint:Null<String>, bottleneckSharePercent:Float, sampleCount:Int, segments:Array<BlueprintCycleSegment>, sweptEnvelope:Null<BlueprintBounds>, trajectoryClashes:Array<BlueprintTrajectoryClash>, limitViolations:Array<BlueprintLimitViolation>, actuatorMetrics:Array<BlueprintActuatorCycleMetrics>, warnings:Array<String>, renderOutputPath:Null<String> = null)",
        "doc": "Result of `blueprint.simulate_cycle`."
       }
      ]
@@ -5835,9 +6059,51 @@
        "final": true
       },
       {
+       "name": "renderOutputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional path to write a multi-keyframe horizontal filmstrip PNG of the motion sweep."
+      },
+      {
+       "name": "renderWidth",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Filmstrip PNG width in pixels (default auto: 320 * renderFrames, clamped to 960..2048)."
+      },
+      {
+       "name": "renderHeight",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Filmstrip PNG height in pixels (default 480)."
+      },
+      {
+       "name": "renderFrames",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Number of keyframes in the filmstrip PNG, clamped to 2..8 (default 4)."
+      },
+      {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "Use a 35 deg perspective camera for the filmstrip PNG (default false)."
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Render backend for the filmstrip PNG (`auto`, `gpu`, or `cpu`, default `auto`)."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, stepsPerJoint:Null<Int> = null, includeCorners:Null<Bool> = null, maxSamples:Null<Int> = null, linearAccelMs2:Null<Float> = null, angularAccelRadS2:Null<Float> = null, frictionCoeff:Null<Float> = null, jointRanges:Null<Array<BlueprintJointRange>> = null)",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, stepsPerJoint:Null<Int> = null, includeCorners:Null<Bool> = null, maxSamples:Null<Int> = null, linearAccelMs2:Null<Float> = null, angularAccelRadS2:Null<Float> = null, frictionCoeff:Null<Float> = null, jointRanges:Null<Array<BlueprintJointRange>> = null, renderOutputPath:Null<String> = null, renderWidth:Null<Int> = null, renderHeight:Null<Int> = null, renderFrames:Null<Int> = null, perspective:Null<Bool> = null, backend:Null<String> = null)",
        "doc": "Parameters for `blueprint.sweep_motion`. Provide either `path` or `source`."
       }
      ]
@@ -5923,9 +6189,16 @@
        "final": true
       },
       {
+       "name": "renderOutputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Written filmstrip PNG path when `renderOutputPath` was requested."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String, path:Null<String>, ok:Bool, assemblyName:String, sampleCount:Int, jointCount:Int, sweptEnvelope:Null<BlueprintBounds>, occurrenceEnvelopes:Array<BlueprintOccurrenceEnvelope>, dynamicClashes:Array<BlueprintDynamicClash>, midStrokeClashCount:Int, actuatorLoads:Array<BlueprintActuatorLoadInfo>, warnings:Array<String>)",
+       "signature": "(kind:String, path:Null<String>, ok:Bool, assemblyName:String, sampleCount:Int, jointCount:Int, sweptEnvelope:Null<BlueprintBounds>, occurrenceEnvelopes:Array<BlueprintOccurrenceEnvelope>, dynamicClashes:Array<BlueprintDynamicClash>, midStrokeClashCount:Int, actuatorLoads:Array<BlueprintActuatorLoadInfo>, warnings:Array<String>, renderOutputPath:Null<String> = null)",
        "doc": "Result of `blueprint.sweep_motion`."
       }
      ]

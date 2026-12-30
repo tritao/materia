@@ -13380,6 +13380,12 @@
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
       },
       {
+       "name": "onSessionInit",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "doc": "Optional hook called when a `DocumentSessionSurface` is created and again after `session.extensions` is cleared\nfor a replaced document. Implementations must be idempotent and register per-document session surfaces into\n`session.extensions`."
+      },
+      {
        "name": "thumbnailMeshProviders",
        "kind": "method",
        "signature": "():Array<ThumbnailMeshProvider>",

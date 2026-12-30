@@ -74389,12 +74389,32 @@
        "doc": "Document session extension slot of the session's frame recipe surface."
       },
       {
+       "name": "BINDING_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionFrameSessionRef>",
+       "static": true,
+       "final": true,
+       "doc": "Non-disposable binding slot read by `MachineEditorExtension.onSessionInit` to populate `SESSION_KEY`."
+      },
+      {
        "name": "DOC_KEY",
        "kind": "var",
        "signature": ":ExtensionKey<ExtrusionFrameRecipes>",
        "static": true,
        "final": true,
        "doc": "Document session extension slot of the recipes retained for frame resizes."
+      },
+      {
+       "name": "bindSession",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, surface:ExtrusionFrameSessionSurface):Void",
+       "static": true
+      },
+      {
+       "name": "boundSession",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<ExtrusionFrameSessionSurface>",
+       "static": true
       },
       {
        "name": "settings",
@@ -74501,6 +74521,25 @@
       }
      ],
      "doc": "Snapshot of a rectangular frame project prior to resize."
+    },
+    {
+     "name": "ExtrusionFrameSessionRef",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/ExtrusionFrameEditing.hx",
+     "doc": "Non-disposable holder binding a session's `ExtrusionFrameSessionSurface` for `onSessionInit` registration.",
+     "fields": [
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":ExtrusionFrameSessionSurface",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(surface:ExtrusionFrameSessionSurface)"
+      }
+     ]
     },
     {
      "name": "ExtrusionFrameSessionSurface",
@@ -75091,6 +75130,12 @@
        "kind": "method",
        "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "onSessionInit",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "doc": "Optional hook called when a `DocumentSessionSurface` is created and again after `session.extensions` is cleared\nfor a replaced document. Implementations must be idempotent and register per-document session surfaces into\n`session.extensions`."
       },
       {
        "name": "thumbnailMeshProviders",
