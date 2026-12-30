@@ -92,6 +92,9 @@ class VisualGalleryTests(unittest.TestCase):
             self.assertIn("Workspace & Shell", text)
             self.assertIn("Onboarding & Editing", text)
             self.assertIn("text-overflow", text)
+            self.assertIn("Pause at steps", text)
+            self.assertIn("Playback speed", text)
+            self.assertIn("playbackRate", text)
             self.assertTrue((light / "_diffs/basicSceneEditing/00-launch.png").is_file())
 
     def test_classify_journey_hierarchy(self):

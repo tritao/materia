@@ -478,9 +478,21 @@ HTML_TEMPLATE = """<!doctype html>
   }
   .video-card-head {
     padding: 10px 16px; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   }
   .video-card-head h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .video-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .speed-group {
+    display: inline-flex; align-items: center; border: 1px solid var(--border-strong);
+    border-radius: 7px; overflow: hidden; background: var(--card);
+  }
+  .speed-btn {
+    border: none; border-radius: 0; border-right: 1px solid var(--border); background: transparent;
+    padding: 4px 8px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--muted);
+  }
+  .speed-btn:last-child { border-right: none; }
+  .speed-btn:hover { background: var(--card-hover); color: var(--text); }
+  .speed-btn.active { background: var(--accent-soft); color: var(--text); font-weight: 600; }
   .video-panel { padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 14px; align-items: start; }
   video { width: 100%; border-radius: 8px; border: 1px solid var(--border); background: #000; display: block; }
   .chapters { display: flex; flex-direction: column; gap: 5px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
@@ -639,6 +651,8 @@ const state = {
   selectedJourney: null,
   expandedDomains: new Set(DOMAINS.length <= 2 ? DOMAINS : [DOMAINS[0]]),
   showVideo: true,
+  playbackRate: 1.0,
+  pauseAtSteps: false,
   search: "",
   onlyFindings: false,
   onlyDiff: false,
@@ -1218,17 +1232,55 @@ function renderJourney(app) {
     const vHead = document.createElement("div");
     vHead.className = "video-card-head";
     vHead.innerHTML = `<h3>Journey Recording (${state.preferDark && j.darkVideo ? "Dark" : "Light"})</h3>`;
+
+    const vControls = document.createElement("div");
+    vControls.className = "video-controls";
+
+    let vidRef = null;
+    const speedGroup = document.createElement("div");
+    speedGroup.className = "speed-group";
+    speedGroup.setAttribute("role", "group");
+    speedGroup.setAttribute("aria-label", "Playback speed");
+    const speedButtons = [];
+    for (const rate of [0.25, 0.5, 0.75, 1, 1.5, 2]) {
+      const sb = document.createElement("button");
+      sb.className = "speed-btn" + (state.playbackRate === rate ? " active" : "");
+      sb.textContent = `${rate}×`;
+      sb.title = `Set playback speed to ${rate}×`;
+      sb.onclick = () => {
+        state.playbackRate = rate;
+        if (vidRef) vidRef.playbackRate = rate;
+        speedButtons.forEach(({ btn, r }) => btn.classList.toggle("active", r === rate));
+      };
+      speedGroup.appendChild(sb);
+      speedButtons.push({ btn: sb, r: rate });
+    }
+    vControls.appendChild(speedGroup);
+
+    const pauseStepBtn = document.createElement("button");
+    pauseStepBtn.className = state.pauseAtSteps ? "active" : "";
+    pauseStepBtn.textContent = "Pause at steps";
+    pauseStepBtn.title = "Automatically pause playback whenever the video reaches the next captured step";
+    pauseStepBtn.onclick = () => {
+      state.pauseAtSteps = !state.pauseAtSteps;
+      pauseStepBtn.classList.toggle("active", state.pauseAtSteps);
+    };
+    vControls.appendChild(pauseStepBtn);
+
     const toggleBtn = document.createElement("button");
     toggleBtn.textContent = state.showVideo ? "Collapse video" : "Show video";
     toggleBtn.onclick = () => { state.showVideo = !state.showVideo; render(false); };
-    vHead.appendChild(toggleBtn);
+    vControls.appendChild(toggleBtn);
+    vHead.appendChild(vControls);
     vCard.appendChild(vHead);
 
     if (state.showVideo) {
       const vp = document.createElement("div");
       vp.className = "video-panel";
       const vid = document.createElement("video");
+      vidRef = vid;
       vid.controls = true; vid.preload = "metadata"; vid.src = videoSrc;
+      vid.playbackRate = state.playbackRate;
       if (captionSrc) {
         const track = document.createElement("track");
         track.kind = "captions"; track.label = "Actions"; track.srclang = "en";
@@ -1238,22 +1290,48 @@ function renderJourney(app) {
       const chapters = document.createElement("div");
       chapters.className = "chapters";
       const chapterBtns = [];
-      for (const s of j.steps) {
+      const findChapterIdx = (timeSec) => {
+        const t = timeSec + 0.05;
+        let idx = 0;
+        for (let i = 0; i < chapterBtns.length; i++) {
+          if (chapterBtns[i].time <= t) idx = i;
+        }
+        return idx;
+      };
+      let lastStepIdx = 0;
+      for (let i = 0; i < j.steps.length; i++) {
+        const s = j.steps[i];
         const btn = document.createElement("button");
         btn.className = "chapter";
         btn.innerHTML = `<span>${s.index}. ${esc(s.name)}${s.findings.length ? ` <strong style="color:var(--err)">(${s.findings.length})</strong>` : ""}</span>
                          <span class="time">${fmtTime(s.videoTimeSeconds)}</span>`;
-        btn.onclick = () => { vid.currentTime = s.videoTimeSeconds; vid.play().catch(() => {}); };
+        btn.onclick = () => {
+          lastStepIdx = i;
+          vid.currentTime = s.videoTimeSeconds;
+          vid.playbackRate = state.playbackRate;
+          vid.play().catch(() => {});
+        };
         chapters.appendChild(btn);
         chapterBtns.push({ btn, time: s.videoTimeSeconds });
       }
+      vid.onloadedmetadata = () => { vid.playbackRate = state.playbackRate; };
+      vid.onplay = () => {
+        vid.playbackRate = state.playbackRate;
+        lastStepIdx = findChapterIdx(vid.currentTime);
+      };
+      vid.onseeked = () => {
+        lastStepIdx = findChapterIdx(vid.currentTime);
+      };
       vid.ontimeupdate = () => {
-        const t = vid.currentTime + 0.05;
-        let activeIdx = 0;
-        for (let i = 0; i < chapterBtns.length; i++) {
-          if (chapterBtns[i].time <= t) activeIdx = i;
-        }
+        const activeIdx = findChapterIdx(vid.currentTime);
         chapterBtns.forEach((c, i) => c.btn.classList.toggle("current", i === activeIdx));
+        if (state.pauseAtSteps && !vid.paused && activeIdx > lastStepIdx) {
+          vid.pause();
+          vid.currentTime = chapterBtns[activeIdx].time;
+          lastStepIdx = activeIdx;
+        } else if (!vid.paused) {
+          lastStepIdx = activeIdx;
+        }
       };
       vp.appendChild(vid);
       vp.appendChild(chapters);
@@ -1585,7 +1663,7 @@ def export_one_clip(entry: dict, capture_dir: Path, out_path: Path, is_dark: boo
     start_t = max(0.0, float(start_step.get("videoTimeSeconds", 0.0)) - float(entry.get("leadSeconds", 0.3)))
     args = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{start_t:.3f}", "-i", str(src_video)]
     if end_step is not None:
-        end_t = float(end_step.get("videoTimeSeconds", start_t + 4.0)) + float(entry.get("tailSeconds", 0.8))
+        end_t = float(end_step.get("videoTimeSeconds", start_t + 4.0)) + float(entry.get("tailSeconds", 1.8))
         duration = max(0.5, end_t - start_t)
         args += ["-t", f"{duration:.3f}"]
     elif entry.get("durationSeconds"):
@@ -1658,9 +1736,13 @@ def cmd_export_docs(args) -> int:
     return 0
 
 
-def run_suite(out_dir: Path, video: bool, dark: bool, scale: float, fps: int, strict: bool, journeys: list):
+def run_suite(out_dir: Path, video: bool, dark: bool, scale: float, fps: int, strict: bool, journeys: list,
+              pace: float = 1.0):
     flag = f"--video={out_dir}" if video else f"--visual={out_dir}"
-    cmd = [str(HAXEON), "run", "--project", str(USABILITY_PROJECT), "--", flag, f"--scale={scale}", f"--fps={fps}"]
+    cmd = [
+        str(HAXEON), "run", "--project", str(USABILITY_PROJECT), "--",
+        flag, f"--scale={scale}", f"--fps={fps}", f"--pace={pace}",
+    ]
     if dark:
         cmd.append("--dark")
     if strict:
@@ -1676,9 +1758,10 @@ def cmd_run(args) -> int:
     out_dir = args.out.resolve()
     dark_dir = out_dir.with_name(out_dir.name + "-dark") if args.both_themes else None
 
-    code = run_suite(out_dir, args.video, args.dark and not args.both_themes, args.scale, args.fps, args.strict, journeys)
+    code = run_suite(out_dir, args.video, args.dark and not args.both_themes, args.scale, args.fps, args.strict,
+                     journeys, pace=args.pace)
     if dark_dir is not None:
-        dark_code = run_suite(dark_dir, args.video, True, args.scale, args.fps, args.strict, journeys)
+        dark_code = run_suite(dark_dir, args.video, True, args.scale, args.fps, args.strict, journeys, pace=args.pace)
         code = code or dark_code
 
     if (out_dir / "manifest.json").is_file():
@@ -1716,6 +1799,8 @@ def main() -> int:
     p_run.add_argument("--both-themes", action="store_true", help="capture light and dark themes and link side-by-side")
     p_run.add_argument("--scale", type=float, default=1.0, help="pixel scale (1.0 default, 2.0 for HiDPI docs)")
     p_run.add_argument("--fps", type=int, default=30, help="video frame rate (default: 30)")
+    p_run.add_argument("--pace", type=float, default=1.0,
+                       help="video pacing multiplier (1.0 default human-readable, <1 faster, >1 slower)")
     p_run.add_argument("--strict", action="store_true", help="fail on UiAudit findings and observations")
     p_run.add_argument("--only", action="append", metavar="NAME[,NAME]", help="journeys to run (repeatable)")
     p_run.add_argument("--baseline", type=Path, help="previous capture directory for pixel diffing")

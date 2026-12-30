@@ -378,6 +378,7 @@ class UsabilitySuite {
     var cleanOverlay = false;
     var pixelScale = 1.0;
     var fps = 30;
+    var pace = 1.0;
     for (argument in std.process.Environment.arguments()) {
       if (argument == "--strict") strict = true;
       else if (argument == "--clean") cleanOverlay = true;
@@ -407,10 +408,18 @@ class UsabilitySuite {
             println('Invalid --fps value: "$argument"');
             return 2;
         }
+      } else if (argument.startsWith("--pace=")) {
+        final parsed = Float.parse(argument.removePrefix("--pace="));
+        switch parsed {
+          case Ok(v) if (v >= 0.1 && v <= 5.0): pace = v;
+          case _:
+            println('Invalid --pace value: "$argument"');
+            return 2;
+        }
       } else if ([for (journey in journeys) if (journey.name == argument) journey].length == 1) {
         wanted.push(argument);
       } else {
-        println('Unknown argument "$argument"; options: --strict --visual[=DIR] --video[=DIR] --dark --scale=N --fps=N; journeys: '
+        println('Unknown argument "$argument"; options: --strict --visual[=DIR] --video[=DIR] --dark --scale=N --fps=N --pace=N; journeys: '
           + [for (journey in journeys) journey.name].join(", "));
         return 2;
       }
@@ -427,6 +436,7 @@ class UsabilitySuite {
       darkTheme: darkTheme,
       pixelScale: pixelScale,
       fps: fps,
+      pace: pace,
       cleanOverlay: cleanOverlay
     });
     final suite = UsabilitySuite(fonts, runtime.events, directory, recorder, darkTheme);

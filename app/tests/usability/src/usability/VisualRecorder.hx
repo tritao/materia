@@ -28,6 +28,7 @@ typedef VisualOptions = {
   final darkTheme:Bool;
   final pixelScale:Float;
   final fps:Int;
+  final pace:Float;
   final cleanOverlay:Bool;
 }
 
@@ -103,10 +104,14 @@ private typedef RecordedJourney = {
 @:access(usability.UiDriver)
 class VisualRecorder implements std.Disposable {
   static inline final MAX_GPU_SETTLE_PASSES = 3;
-  static inline final GLIDE_FRAMES = 6;
-  static inline final RIPPLE_FRAMES = 5;
-  static inline final ACTION_HOLD_FRAMES = 3;
-  static inline final STEP_HOLD_FRAMES = 18;
+  // Human-readable pacing durations (in seconds at pace = 1.0), scaled by `options.fps * options.pace`.
+  static inline final GLIDE_SECONDS = 0.45;
+  static inline final PRE_CLICK_HOLD_SECONDS = 0.15;
+  static inline final RIPPLE_SECONDS = 0.30;
+  static inline final POST_CLICK_HOLD_SECONDS = 0.45;
+  static inline final ACTION_HOLD_SECONDS = 0.65;
+  static inline final STEP_HOLD_SECONDS = 1.80;
+  static inline final END_HOLD_SECONDS = 1.50;
 
   // 12x18 classic arrow cursor mask: '1' = dark outline, '2' = white fill, '.' = transparent.
   static final CURSOR_BITMAP:Array<String> = [
@@ -183,9 +188,9 @@ class VisualRecorder implements std.Disposable {
   }
 
   public function endJourney(passed:Bool, error:Null<String>, durationMs:Int):Void {
-    // Hold briefly at the end of a journey video so the last state is easy to read.
+    // Hold at the end of a journey video so the final state is easy to read.
     if (options.recordVideo && ffmpeg != null && lastRgba != null && !videoFailed) {
-      writeRepeated(lastRgba, lastWidth, lastHeight, Math.round(options.fps * 0.5), -1.0, 0);
+      writeRepeated(lastRgba, lastWidth, lastHeight, framesFor(END_HOLD_SECONDS), -1.0, 0);
     }
     stopVideo();
     if (options.recordVideo && currentCues.length > 0) writeCaptions(currentJourney);
@@ -255,7 +260,7 @@ class VisualRecorder implements std.Disposable {
     if (options.recordVideo) {
       ensureVideoStarted(rendered.width, rendered.height);
       final holdStart = currentVideoTime();
-      writeRepeated(rendered.rgba, rendered.width, rendered.height, STEP_HOLD_FRAMES, -1.0, 0);
+      writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(STEP_HOLD_SECONDS), -1.0, 0);
       addCue(holdStart, currentVideoTime(), "step",
         'Step ${index + 1}: $stepName'
         + (activeFindings.length > 0 ? ' (${activeFindings.length} audit findings)' : ""));
@@ -274,8 +279,9 @@ class VisualRecorder implements std.Disposable {
     hasPointer = true;
     final dist = Math.sqrt((targetX - startX) * (targetX - startX) + (targetY - startY) * (targetY - startY));
     if (dist > 4.0) {
-      for (i in 1...(GLIDE_FRAMES + 1)) {
-        final t = i / GLIDE_FRAMES;
+      final glideFrames = framesFor(GLIDE_SECONDS);
+      for (i in 1...(glideFrames + 1)) {
+        final t = i / glideFrames;
         // Smoothstep ease-in-out.
         final ease = t * t * (3.0 - 2.0 * t);
         pointerX = startX + (targetX - startX) * ease;
@@ -286,6 +292,8 @@ class VisualRecorder implements std.Disposable {
       pointerX = targetX;
       pointerY = targetY;
     }
+    // Brief hover beat on the target control so viewers see what is about to be clicked.
+    writeRepeated(rgba, lastWidth, lastHeight, framesFor(PRE_CLICK_HOLD_SECONDS), -1.0, 0);
   }
 
   /** Captures the post-click frame and renders an expanding click ripple ring in video mode. */
@@ -298,11 +306,14 @@ class VisualRecorder implements std.Disposable {
     final startT = currentVideoTime();
     final rendered = renderSettled(driver);
     ensureVideoStarted(rendered.width, rendered.height);
-    for (i in 0...RIPPLE_FRAMES) {
-      final progress = (i + 1) / RIPPLE_FRAMES;
+    final rippleFrames = framesFor(RIPPLE_SECONDS);
+    for (i in 0...rippleFrames) {
+      final progress = (i + 1) / rippleFrames;
       emitVideoFrame(rendered.rgba, rendered.width, rendered.height, progress, clickStyle);
     }
-    if (actionLabel != "") addCue(startT, currentVideoTime() + 0.35, "click", actionLabel);
+    // Hold the settled post-click UI so viewers can read menus, popups, and selection changes.
+    writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(POST_CLICK_HOLD_SECONDS), -1.0, 0);
+    if (actionLabel != "") addCue(startT, currentVideoTime(), "click", actionLabel);
   }
 
   /** Captures the resulting frame after a keyboard, typing, scroll, or resize action in video mode. */
@@ -311,8 +322,8 @@ class VisualRecorder implements std.Disposable {
     final startT = currentVideoTime();
     final rendered = renderSettled(driver);
     ensureVideoStarted(rendered.width, rendered.height);
-    writeRepeated(rendered.rgba, rendered.width, rendered.height, ACTION_HOLD_FRAMES, -1.0, 0);
-    if (actionLabel != "") addCue(startT, currentVideoTime() + 0.45, kind, actionLabel);
+    writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(ACTION_HOLD_SECONDS), -1.0, 0);
+    if (actionLabel != "") addCue(startT, currentVideoTime(), kind, actionLabel);
   }
 
   /** Writes the top-level `manifest.json` summarizing all recorded journeys, steps, and videos. */
@@ -323,9 +334,15 @@ class VisualRecorder implements std.Disposable {
       JsonField("pixelScale", JsonValue.Number(options.pixelScale)),
       JsonField("recordVideo", JsonValue.Bool(options.recordVideo)),
       JsonField("fps", JsonValue.Integer(options.fps)),
+      JsonField("pace", JsonValue.Number(options.pace)),
       JsonField("journeys", JsonValue.List([for (entry in journeys) journeyJson(entry)]))
     ]));
     Files.writeText(options.outputDir + "/manifest.json", Json.print(manifest, "  ") + "\n").unwrap();
+  }
+
+  function framesFor(seconds:Float):Int {
+    final pace = options.pace > 0.0 ? options.pace : 1.0;
+    return Math.max(1.0, Math.round(seconds * options.fps * pace)).toInt();
   }
 
   public function dispose():Void {
