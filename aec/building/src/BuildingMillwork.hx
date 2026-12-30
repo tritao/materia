@@ -35,6 +35,7 @@ import materia.cabinetry.PanelCnc.SheetCncProgram;
 import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.NestingResult;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
+import materia.cabinetry.PanelNesting.SheetCuttingMode;
 import materia.framing.authoring.FramingAuthoring;
 import std.Comparison;
 import std.text.Numbers;
@@ -189,7 +190,7 @@ class BuildingMillwork {
     var nesting:Null<NestingResult> = null;
     var nestingError:Null<String> = null;
     if (nestablePanels.length > 0) {
-      final spec = board ?? SheetBoardSpec.euroStandard();
+      final spec = board ?? SheetBoardSpec.forMode(CncRouter);
       switch PanelNesting.nest(nestablePanels, spec) {
         case Ok(res): nesting = res;
         case Err(msg): nestingError = msg;
@@ -296,9 +297,7 @@ class BuildingMillwork {
   public static function cncBoardSpec(?profile:RouterProfile, thicknessMm:Float = 18.0,
       grainLocked:Bool = false):SheetBoardSpec {
     final cfg = profile ?? RouterProfile();
-    final minKerf = PanelCnc.recommendedKerfMm(cfg);
-    final minTrim = Math.max(10.0, cfg.toolDiameterMm * 0.5 + 2.0);
-    return SheetBoardSpec(2800.0, 2070.0, thicknessMm, minKerf, minTrim, grainLocked);
+    return SheetBoardSpec.forMode(CncRouter, thicknessMm, grainLocked, cfg.toolDiameterMm);
   }
 
   /**

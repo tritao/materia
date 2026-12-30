@@ -340,3 +340,18 @@ function buildSampleKitchenUnits():Array<MillworkUnit> {
   Expect.that(issues.exists(i -> i.code == CabinetMepAudit.CODE_WALL_OVERLAPS_SERVICE
     && i.unitId == "wall_hob_low" && i.serviceId == "hood_clash"));
 }
+
+@:test function sheetBoardSpecForModeMatchesCncRouterAndPanelSawPresets():Void {
+  final cnc = SheetBoardSpec.forMode(materia.cabinetry.PanelNesting.SheetCuttingMode.CncRouter);
+  Expect.equal(cnc, SheetBoardSpec.euroCnc());
+  Expect.equal(cnc.kerfMm, 8.0);
+  Expect.equal(cnc.trimMarginMm, 10.0);
+
+  final bigBit = SheetBoardSpec.forMode(materia.cabinetry.PanelNesting.SheetCuttingMode.CncRouter, 18.0, false, 10.0);
+  Expect.equal(bigBit.kerfMm, 12.0);
+  Expect.equal(bigBit.trimMarginMm, 10.0);
+
+  final saw = SheetBoardSpec.forMode(materia.cabinetry.PanelNesting.SheetCuttingMode.PanelSaw);
+  Expect.equal(saw, SheetBoardSpec.euroStandard());
+  Expect.equal(saw.kerfMm, 4.0);
+}

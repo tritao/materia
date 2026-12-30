@@ -27,6 +27,7 @@ import materia.cabinetry.CabinetUnits.PanelPiece;
 import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.NestingResult;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
+import materia.cabinetry.PanelNesting.SheetCuttingMode;
 import materia.framing.authoring.FramingAuthoring;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
@@ -62,6 +63,12 @@ struct CabinetPanel {
   public final world:AssemblyFrame;
 }
 
+/** Optional building plan and sheet cutting mode passed to `CabinetRunView`. */
+struct CabinetRunOptions {
+  public final plan:Null<Plan> = null;
+  public final cuttingMode:SheetCuttingMode = CncRouter;
+}
+
 /**
  * The panels, typed `CabinetUnits`, hardware schedule, nesting metrics, and live `CabinetMepAudit` findings
  * of one wall-hosted run, derived again from the building for each revision. It owns no edits.
@@ -84,13 +91,19 @@ class CabinetRunView {
   public final panelCount:Int;
   /** Total hardware piece count summed across `hardware.items`. */
   public final hardwareCount:Int;
+  /** Sheet cutting mode used to compute `nesting` (`CncRouter` = 8 mm kerf, `PanelSaw` = 4 mm kerf). */
+  public final cuttingMode:SheetCuttingMode;
   /** Optional 2D sheet-stock nesting summary for carcass/shelf/plinth/back/front panels. */
   public final nesting:Null<NestingResult>;
   public final nestingError:Null<String>;
   /** Live `CabinetMepAudit` coordination findings when constructed with a `Plan`. */
   public final mepIssues:Array<CabinetMepIssue>;
 
-  public function new(storey:Storey, wall:Wall, run:CabinetRun, generation:Int, revision:Int, ?plan:Plan) {
+  public function new(storey:Storey, wall:Wall, run:CabinetRun, generation:Int, revision:Int,
+      ?options:CabinetRunOptions) {
+    final resolved = options ?? CabinetRunOptions();
+    final plan = resolved.plan;
+    cuttingMode = resolved.cuttingMode;
     final parts = BaseCabinets.parts(wall, storey);
     final blanks:Array<AssemblyComponentDefinition> = [];
     for (part in parts) {
@@ -139,7 +152,7 @@ class CabinetRunView {
     var nestRes:Null<NestingResult> = null;
     var nestErr:Null<String> = null;
     if (nestable.length > 0) {
-      switch PanelNesting.nest(nestable, SheetBoardSpec.euroStandard()) {
+      switch PanelNesting.nest(nestable, SheetBoardSpec.forMode(cuttingMode)) {
         case Ok(res): nestRes = res;
         case Err(msg): nestErr = msg;
       }

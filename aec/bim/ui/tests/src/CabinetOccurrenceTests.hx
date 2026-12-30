@@ -2,6 +2,9 @@ package materia.bim.ui.tests;
 
 import materia.bim.ui.CabinetRunView;
 import materia.bim.ui.CabinetRunView.CabinetPanel;
+import materia.bim.ui.CabinetRunView.CabinetRunOptions;
+import materia.bim.ui.CabinetToolState;
+import materia.cabinetry.PanelNesting.SheetCuttingMode;
 import materia.arch.Authoring;
 import materia.arch.Plan;
 import materia.bim.core.QuantitySchedule;
@@ -156,4 +159,30 @@ function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
   Expect.that(extended.selected("hxon:a1:derived:c1/cabinet/5/left") != null);
   Expect.that(undone.selected("hxon:a1:derived:c1/cabinet/5/left") == null);
   for (i in 0...24) Expect.equal(undone.panels[i].world, before.panels[i].world);
+}
+
+@:test function cabinetRunAndToolStateRespectCuttingMode():Void {
+  final plan = kitchen();
+  final storey = plan.levels[0];
+  final wall = storey.walls[0];
+  final run = wall.cabinetRun ?? throw Exception("Missing run");
+
+  // Default mode is CNC router (8 mm kerf) matching 3D CNC verification.
+  final tool = CabinetToolState();
+  Expect.equal(tool.cuttingMode, SheetCuttingMode.CncRouter);
+  Expect.equal(tool.boardSpec().kerfMm, 8.0);
+  Expect.equal(CabinetToolState.cuttingModeKey(tool.cuttingMode), "cnc");
+  Expect.equal(CabinetToolState.parseCuttingMode("saw"), SheetCuttingMode.PanelSaw);
+  Expect.equal(CabinetToolState.parseCuttingMode("cnc"), SheetCuttingMode.CncRouter);
+
+  final cncView = CabinetRunView(storey, wall, run, 1, 0, CabinetRunOptions(plan, SheetCuttingMode.CncRouter));
+  final cncNest = cncView.nesting ?? throw Exception("Missing CNC nesting");
+  for (sheet in cncNest.sheets) Expect.equal(sheet.kerfMm, 8.0);
+
+  // Switching to PanelSaw uses 4 mm saw kerf consistently on tool state and run view.
+  tool.cuttingMode = SheetCuttingMode.PanelSaw;
+  Expect.equal(tool.boardSpec().kerfMm, 4.0);
+  final sawView = CabinetRunView(storey, wall, run, 1, 0, CabinetRunOptions(plan, tool.cuttingMode));
+  final sawNest = sawView.nesting ?? throw Exception("Missing PanelSaw nesting");
+  for (sheet in sawNest.sheets) Expect.equal(sheet.kerfMm, 4.0);
 }

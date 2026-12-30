@@ -419,4 +419,19 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
     ?? throw Exception("Missing Fanuc .nc file");
   Expect.that(fanucNc.content.startsWith("%\nO0001 "));
   Expect.that(fanucNc.content.contains("\nM30\n%\n"));
+
+  // Default BuildingMillwork.analyze uses CNC router kerf (8 mm) so cncNesting hits the fast path without re-nesting.
+  final defaultNest = report.nesting ?? throw Exception("Missing default nesting");
+  for (sheet in defaultNest.sheets) Expect.equal(sheet.kerfMm, 8.0);
+  final fastCncNest = BuildingMillwork.cncNesting(report) ?? throw Exception("Missing cncNesting");
+  Expect.equal(fastCncNest.sheets.length, defaultNest.sheets.length);
+  for (sheet in fastCncNest.sheets) Expect.equal(sheet.kerfMm, 8.0);
+
+  // Explicit PanelSaw mode nests at 4 mm kerf, while cncNesting still upgrades safely to 8 mm for router G-code.
+  final sawReport = BuildingMillwork.analyze(plan,
+    materia.cabinetry.PanelNesting.SheetBoardSpec.forMode(materia.cabinetry.PanelNesting.SheetCuttingMode.PanelSaw));
+  final sawNest = sawReport.nesting ?? throw Exception("Missing saw nesting");
+  for (sheet in sawNest.sheets) Expect.equal(sheet.kerfMm, 4.0);
+  final upgradedNest = BuildingMillwork.cncNesting(sawReport) ?? throw Exception("Missing upgraded CNC nesting");
+  for (sheet in upgradedNest.sheets) Expect.equal(sheet.kerfMm, 8.0);
 }

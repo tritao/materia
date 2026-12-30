@@ -20,20 +20,44 @@ import std.collections.ReadonlyArray;
 import std.text.Numbers;
 import std.text.StringBuilder;
 
+/** Sheet-stock cutting process controlling default nesting kerf between adjacent panels. */
+enum SheetCuttingMode {
+  /** Nested-based CNC router (8 mm default kerf clearing a 6 mm bit). */
+  CncRouter;
+  /** Sliding-table or beam panel saw (4 mm blade kerf). */
+  PanelSaw;
+}
+
 /** Standard sheet-stock board specification for 2D CNC/panel-saw nesting. */
-struct SheetBoardSpec {
+struct SheetBoardSpec implements Equatable {
   /** Sheet length along X (primary grain direction when `grainLocked` is true) in mm. */
   public final lengthMm:Float = 2800.0;
   /** Sheet width along Y in mm. */
   public final widthMm:Float = 2070.0;
   /** Nominal board thickness in mm (e.g. 18, 16, or 8 mm). */
   public final thicknessMm:Float = 18.0;
-  /** Saw blade kerf spacing between adjacent cuts in mm. */
+  /** Saw blade or router bit kerf spacing between adjacent cuts in mm. */
   public final kerfMm:Float = 4.0;
   /** Perimeter squaring trim margin removed from all four board edges in mm. */
   public final trimMarginMm:Float = 10.0;
   /** When true, panels with a declared grain direction cannot be rotated across the sheet grain. */
   public final grainLocked:Bool = false;
+
+  /**
+   * Standard European/Portuguese 2800 x 2070 mm sheet board configured for `mode`
+   * (`CncRouter` = 8 mm bit kerf or `toolDiameterMm + 2 mm`; `PanelSaw` = 4 mm blade kerf).
+   */
+  public static function forMode(mode:SheetCuttingMode, thicknessMm:Float = 18.0,
+      grainLocked:Bool = false, ?toolDiameterMm:Float):SheetBoardSpec {
+    return switch mode {
+      case CncRouter:
+        final kerfMm = toolDiameterMm == null ? 8.0 : (toolDiameterMm + 2.0).roundTo(2);
+        final trimMm = toolDiameterMm == null ? 10.0 : Math.max(10.0, toolDiameterMm * 0.5 + 2.0);
+        SheetBoardSpec(2800.0, 2070.0, thicknessMm, kerfMm, trimMm, grainLocked);
+      case PanelSaw:
+        euroStandard(thicknessMm, grainLocked);
+    };
+  }
 
   /** Standard European/Portuguese melamine board for panel saw (2800 x 2070 mm, 4 mm saw kerf). */
   public static function euroStandard(thicknessMm:Float = 18.0, grainLocked:Bool = false):SheetBoardSpec

@@ -18,6 +18,7 @@ import materia.cabinetry.CabinetUnits.MillworkUnit;
 import materia.cabinetry.CabinetUnits.PanelPiece;
 import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
+import materia.cabinetry.PanelNesting.SheetCuttingMode;
 import std.Observable;
 
 enum ClearanceLevel implements Equatable {
@@ -31,9 +32,24 @@ class CabinetToolState implements Observable {
   public var countText:String = "3";
   public var side:String = "positive";
   public var kind:MillworkKind = Base;
-  public var boardSpec:SheetBoardSpec = SheetBoardSpec.euroStandard();
+  public var cuttingMode:SheetCuttingMode = CncRouter;
 
   public function new() {}
+
+  /** Sheet-stock board specification derived from `cuttingMode` (`CncRouter` = 8 mm, `PanelSaw` = 4 mm). */
+  public function boardSpec():SheetBoardSpec return SheetBoardSpec.forMode(cuttingMode);
+
+  /** Stable Inspector/UI key for `mode`. */
+  public static function cuttingModeKey(mode:SheetCuttingMode):String return switch mode {
+    case CncRouter: "cnc";
+    case PanelSaw: "saw";
+  };
+
+  /** Parse a UI cutting-mode key (`"cnc"` or `"saw"`), defaulting to `CncRouter`. */
+  public static function parseCuttingMode(key:String):SheetCuttingMode return switch key {
+    case "saw": PanelSaw;
+    default: CncRouter;
+  };
 
   /** The typed number of cabinets, or zero when it is not a positive whole number. */
   public function count():Int {
@@ -65,14 +81,14 @@ class CabinetToolState implements Observable {
   public function previewHardware():HardwareSchedule
     return CabinetHardware.summarize(previewUnits());
 
-  /** Estimated nested CNC sheet count for the pending cabinet run on `boardSpec`. */
+  /** Estimated nested sheet count for the pending cabinet run under `cuttingMode`. */
   public function previewSheetCount():Int {
     final panels:Array<PanelPiece> = [];
     for (unit in previewUnits()) {
       for (p in unit.panels) panels.push(p);
     }
     if (panels.length == 0) return 0;
-    return switch PanelNesting.nest(panels, boardSpec) {
+    return switch PanelNesting.nest(panels, boardSpec()) {
       case Ok(res): res.sheetCount;
       case Err(_): 0;
     };

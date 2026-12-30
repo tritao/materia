@@ -7,7 +7,10 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import materia.bim.ui.CabinetRunView.CabinetRunOptions;
+import materia.cabinetry.PanelNesting.SheetCuttingMode;
 import std.text.Numbers;
 
 /** Internal section builders for finishes, roofs, polygon rooms, walls, and cabinetry inside `ArchitectureInspector`. */
@@ -333,7 +336,8 @@ class ArchitectureElementInspector {
     final revision = ctx.revision;
     final result = ctx.result;
     final run = w.cabinetRun;
-    final cabinets = run == null ? null : CabinetRunView(l, w, run, state.generation(), revision, plan);
+    final cabinets = run == null ? null
+      : CabinetRunView(l, w, run, state.generation(), revision, CabinetRunOptions(plan, state.cabinetTool.cuttingMode));
     final panel = selected == "hxon:" + id ? null : cabinets?.selected(selected);
     if (run != null && cabinets != null && panel != null) {
       final part = panel.part;
@@ -350,7 +354,7 @@ class ArchitectureElementInspector {
       ArchitectureInspector.reading(result, "cabinet.centre", "Centre",
         [for (v in [at.x, at.y, at.z]) v.roundTo(1)].join(", ") + " mm", "Cabinet panel");
     }
-    if (run != null && cabinets != null) appendCabinetRunSummary(result, run, cabinets);
+    if (run != null && cabinets != null) appendCabinetRunSummary(result, state, run, cabinets);
     ConstraintInspector.append(state, id, result);
     ConstraintInspector.wallDriver(state, l, w, result);
     final network = l.wallNetwork();
@@ -400,19 +404,34 @@ class ArchitectureElementInspector {
     }
   }
 
-  static function appendCabinetRunSummary(result:Array<PropertyDescriptor>, run:materia.bim.core.CabinetRun,
-      view:CabinetRunView):Void {
+  static function appendCabinetRunSummary(result:Array<PropertyDescriptor>, state:ArchitectureSession,
+      run:materia.bim.core.CabinetRun, view:CabinetRunView):Void {
     final group = "Millwork & MEP";
     final hw = view.hardware;
     ArchitectureInspector.reading(result, "cabinet.units", "Units",
       '${view.units.length} (${run.count} base + worktop)', group);
     ArchitectureInspector.reading(result, "cabinet.panels", "Cut panels", '${view.panelCount}', group);
+    final modeOpts = PropertyDescriptorOptions {
+      category = group,
+      recordHistory = false,
+      options = [
+        PropertyOption("cnc", "CNC router (8 mm)"),
+        PropertyOption("saw", "Panel saw (4 mm)")
+      ]
+    };
+    result.push(PropertyDescriptor("cabinet.cuttingMode", "Cutting mode", PropertyType.Enum,
+      () -> PropertyValue.Enum(CabinetToolState.cuttingModeKey(state.cabinetTool.cuttingMode)),
+      (_, value) -> switch value {
+        case PropertyValue.Enum(key): state.cabinetTool.cuttingMode = CabinetToolState.parseCuttingMode(key);
+        default:
+      }, modeOpts));
+    final sheetLabel = view.cuttingMode == SheetCuttingMode.PanelSaw ? "Panel-saw sheets" : "CNC sheets";
     final nest = view.nesting;
     if (nest != null) {
-      ArchitectureInspector.reading(result, "cabinet.sheets", "CNC sheets",
+      ArchitectureInspector.reading(result, "cabinet.sheets", sheetLabel,
         '${nest.sheetCount} (${Numbers.fixed(nest.utilizationPercent, 1)}% util.)', group);
     } else if (view.nestingError != null) {
-      ArchitectureInspector.reading(result, "cabinet.sheets", "CNC sheets", view.nestingError ?? "", group);
+      ArchitectureInspector.reading(result, "cabinet.sheets", sheetLabel, view.nestingError ?? "", group);
     }
     ArchitectureInspector.reading(result, "cabinet.hardware", "Hardware", '${view.hardwareCount} pcs', group);
     ArchitectureInspector.reading(result, "cabinet.fittings", "Hinges / handles",
