@@ -182,6 +182,18 @@
        "doc": "Calls an optional exported `()->String` plugin hook, returning `null` if not exported."
       },
       {
+       "name": "validateHandlers",
+       "kind": "method",
+       "signature": "(handlerNames:ReadonlyArray<String>):Result<Bool, String>",
+       "doc": "Validates at load/reload time that every declared `handlerNames` entry is exported by the compiled plugin.\nReturns `Err(...)` listing all missing handlers so manifest/source typos fail immediately."
+      },
+      {
+       "name": "dispatchUiAction",
+       "kind": "method",
+       "signature": "(actionId:String, valueJson:String = \"null\"):Bool",
+       "doc": "Dispatches an interactive `PluginUi` callback (`actionId`, `valueJson`) back into this plugin's\nlocal callback registry via `haxeon.ui.PluginUi.dispatchAction`. Returns `false` when disposed or unavailable."
+      },
+      {
        "name": "mergeDependencies",
        "kind": "method",
        "signature": "(manifestDeps:ReadonlyArray<String>, exportedRaw:Null<String>):Array<String>",
@@ -214,6 +226,12 @@
       },
       {
        "name": "includePluginRpc",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "includePluginUi",
        "kind": "var",
        "signature": ":Bool",
        "optional": true
@@ -474,7 +492,7 @@
       {
        "name": "fromManifest",
        "kind": "method",
-       "signature": "(manifest:PluginManifest, ?virtualSources:Array<VirtualSource>, ?ffiInterfaces:Array<PluginFfiInterface>, ?stdlibPath:String, livePatching:Bool = true, includePluginRpc:Bool = true, ?hostToken:String):SourcePlugin",
+       "signature": "(manifest:PluginManifest, ?virtualSources:Array<VirtualSource>, ?ffiInterfaces:Array<PluginFfiInterface>, ?stdlibPath:String, livePatching:Bool = true, includePluginRpc:Bool = true, ?hostToken:String, includePluginUi:Bool = false):SourcePlugin",
        "static": true,
        "doc": "Compiles and loads the plugin described by declarative `manifest`."
       },
@@ -517,6 +535,12 @@
       },
       {
        "name": "includePluginRpc",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "includePluginUi",
        "kind": "var",
        "signature": ":Bool",
        "optional": true

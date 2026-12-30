@@ -42,6 +42,53 @@
      ]
     },
     {
+     "name": "PluginCapabilityPolicy",
+     "kind": "class",
+     "file": "haxeon/packages/plugin-host/src/PluginHostRouter.hx",
+     "doc": "Capability policy enforced by `PluginHostRouter.dispatchServiceChecked` for one plugin instance.\nCombines declarative `PluginManifest.capabilities` with per-method capability requirements and\noptional `@:readOnly` enforcement at the single host RPC boundary.",
+     "fields": [
+      {
+       "name": "granted",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true,
+       "doc": "Capability identifiers granted to this plugin (for example from `manifest.capabilities`, or `\"*\"` for all)."
+      },
+      {
+       "name": "methodCapabilities",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "final": true,
+       "doc": "Optional mapping from RPC method name to required capability identifier (for example `\"selectObject\" => \"scene.write\"`)."
+      },
+      {
+       "name": "enforceReadOnly",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "When `true`, non-`@:readOnly` methods without an explicit entry in `methodCapabilities` require `\"write\"` (or `\"*\"`)."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(target:ServiceMethodInfo):Result<Bool, String>",
+       "doc": "Checks whether `target` is permitted under this policy."
+      },
+      {
+       "name": "hasCapability",
+       "kind": "method",
+       "signature": "(capability:String):Bool",
+       "doc": "Returns whether `capability` (or wildcard `\"*\"`) is granted by this policy."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(granted:ReadonlyArray<String>, methodCapabilities:Map<String, String>, enforceReadOnly:Bool = false)",
+       "doc": "Capability policy enforced by `PluginHostRouter.dispatchServiceChecked` for one plugin instance.\nCombines declarative `PluginManifest.capabilities` with per-method capability requirements and\noptional `@:readOnly` enforcement at the single host RPC boundary."
+      }
+     ]
+    },
+    {
      "name": "PluginHostRouter",
      "kind": "class",
      "file": "haxeon/packages/plugin-host/src/PluginHostRouter.hx",
@@ -112,6 +159,13 @@
        "signature": "(methods:ReadonlyArray<ServiceMethodInfo>, method:String, payload:String):String",
        "static": true,
        "doc": "Dispatches `(method, payload)` against a typed `ServiceDispatch` method table (`ReadonlyArray<ServiceMethodInfo>`).\nEmpty `payload` defaults to `{}`. Returns compact JSON on success, or throws `Exception` on unknown method / error."
+      },
+      {
+       "name": "dispatchServiceChecked",
+       "kind": "method",
+       "signature": "(methods:ReadonlyArray<ServiceMethodInfo>, method:String, payload:String, policy:PluginCapabilityPolicy):String",
+       "static": true,
+       "doc": "Dispatches `(method, payload)` against `methods` after enforcing `policy` (`manifest.capabilities` + `@:readOnly`).\nThrows `Exception` if the plugin lacks the required capability or if the service call fails."
       }
      ]
     },

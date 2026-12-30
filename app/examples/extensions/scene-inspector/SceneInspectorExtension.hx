@@ -1,5 +1,14 @@
+import haxeon.ui.Insets;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
+import haxeon.ui.PluginUi;
+import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.layout.Divider;
+import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.text.Text;
 import materia.EditorHost;
-import materia.EditorUi;
 
 function selectNextObject():String {
   final items = EditorHost.listSceneObjects();
@@ -34,29 +43,44 @@ function clearAllHighlights():String {
   return "ok";
 }
 
+function detailRow(key:String, label:String, value:String):Keyed {
+  return Keyed(key, Row([Keyed("label", Text('$label: ')), Keyed("value", Text(value))], LayoutStyle {childGap = 6.0}));
+}
+
 function renderPanel():String {
-  final builder = EditorUi.panelBuilder();
+  final children:Array<Keyed> = [];
   final count = EditorHost.sceneObjectCount();
-  builder.row("Scene Objects", '$count');
+  children.push(detailRow("count", "Scene Objects", '$count'));
   final selectedId = EditorHost.selectedObjectId();
   if (selectedId.isEmpty()) {
-    builder.text("No object selected.");
+    children.push(Keyed("empty", Text("No object selected.")));
   } else {
     final item = EditorHost.sceneObject(selectedId);
     if (item == null) {
-      builder.row("Selected ID", selectedId);
+      children.push(detailRow("selected-id", "Selected ID", selectedId));
     } else {
-      builder.row("Label", item.label);
-      builder.row("Kind", item.kind);
-      builder.row("Size", '${item.width} x ${item.height} x ${item.depth}');
-      builder.row("Position", '(${item.x}, ${item.y}, ${item.z})');
-      builder.row("Visible", item.visible ? "yes" : "no");
+      children.push(detailRow("label", "Label", item.label));
+      children.push(detailRow("kind", "Kind", item.kind));
+      children.push(detailRow("size", "Size", '${item.width} x ${item.height} x ${item.depth}'));
+      children.push(detailRow("pos", "Position", '(${item.x}, ${item.y}, ${item.z})'));
+      children.push(detailRow("vis", "Visible", item.visible ? "yes" : "no"));
     }
   }
-  builder.button("Select Next", "example.inspector.select-next");
-  builder.button("Highlight All", "example.inspector.highlight-all");
-  builder.button("Clear Highlights", "example.inspector.clear-highlights");
-  return builder.build();
+  children.push(Keyed("sep", Divider()));
+  children.push(Keyed("select-next", Button("Select Next", onClick: () -> {
+    _ = selectNextObject();
+  })));
+  children.push(Keyed("highlight-all", Button("Highlight All", onClick: () -> {
+    _ = highlightAllObjects();
+  })));
+  children.push(Keyed("clear-highlights", Button("Clear Highlights", onClick: () -> {
+    _ = clearAllHighlights();
+  })));
+  return PluginUi.render(Column(children, LayoutStyle {
+    width = LayoutAxis.grow(),
+    childGap = 6.0,
+    padding = Insets(8.0, 8.0, 8.0, 8.0)
+  }), "example-scene-inspector-panel");
 }
 
 function main():Void {}

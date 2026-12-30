@@ -17,10 +17,12 @@ import app.extensions.SourceEditorUiSchema.SourceEditorPanelSpec;
 import app.extensions.SourceEditorUiSchema.SourceEditorWorkbenchSpec;
 import haxeon.plugins.ManagedSourcePlugin;
 import haxeon.plugins.PluginManifest;
+import haxeon.plugins.PluginUiSchema;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.PluginUiHydrator;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
@@ -88,7 +90,7 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   /** Compiles and initializes a desktop `.hx` editor extension described by `manifest`. */
   public function new(manifest:PluginManifest, ?stdlibPath:String) {
     pluginManifest = manifest;
-    final host = SourceEditorInstanceHost(manifest.id, logEntries);
+    final host = SourceEditorInstanceHost(manifest.id, logEntries, manifest.capabilities);
     final runtime = ManagedSourcePlugin({
       manifest: manifest,
       dispatch: (method, payload) -> host.dispatch(method, payload),
@@ -98,7 +100,8 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
       ],
       stdlibPath: stdlibPath,
       livePatching: true,
-      includePluginRpc: true
+      includePluginRpc: true,
+      includePluginUi: true
     });
     final staticCommands = SourceEditorUiSchema.readCommandsFromManifest(manifest);
     final staticPanels = SourceEditorUiSchema.readPanelsFromManifest(manifest);
@@ -123,6 +126,10 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
       resolvedPanels = SourceEditorUiSchema.decodePanelsJson(runtime.callOptionalString("panels")) ?? staticPanels;
       resolvedWorkbench = SourceEditorUiSchema.decodeWorkbenchJson(runtime.callOptionalString("workbench"), id,
         displayName) ?? SourceEditorUiSchema.readWorkbenchFromManifest(manifest, id, displayName);
+      final declaredHandlers:Array<String> = [];
+      for (cmd in resolvedCommands) declaredHandlers.push(cmd.handler);
+      for (panel in resolvedPanels) declaredHandlers.push(panel.handler);
+      if (runtime.validateHandlers(declaredHandlers) is Err(missingErr)) throw Exception(missingErr);
     } catch (error:Exception) {
       runtime.dispose();
       throw error;
@@ -177,6 +184,21 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
       if (spec.id == panelId) return renderPanelSpec(spec, host);
     }
     return Text('Unknown extension panel "$panelId"');
+  }
+
+  /** Dispatches an interactive `haxeon.ui.PluginUi` callback (`actionId`, `valueJson`) with `host` bound. */
+  public function dispatchUiAction(actionId:String, valueJson:String, host:WorkbenchHost):Bool {
+    if (disposed) return false;
+    var dispatched = false;
+    withBoundHost(host, () -> {
+      try {
+        dispatched = managed.dispatchUiAction(actionId, valueJson);
+        if (dispatched) host.invalidateView();
+      } catch (error:Exception) {
+        host.reportFailure('Extension "${extensionManifest.id}" UI action failed: ${error.message}');
+      }
+    });
+    return dispatched;
   }
 
   /** Drives debounced background file watching and hot-reload publication at monotonic timestamp `now` (seconds). */
@@ -416,7 +438,16 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
         raw = 'Error: ${error.message}';
       }
     });
-    return buildViewFromItems(spec.id, SourceEditorUiSchema.decodePanelItems(raw), host);
+    return switch PluginUiSchema.decode(raw) {
+      case Ok(node):
+        PluginUiHydrator.hydrate(node, (actionId, valueJson) -> {
+          _ = dispatchUiAction(actionId, valueJson, host);
+        }, commandId -> {
+          _ = host.commands.execute(commandId);
+        });
+      case Err(_):
+        buildViewFromItems(spec.id, SourceEditorUiSchema.decodePanelItems(raw), host);
+    };
   }
 
   function buildViewFromItems(panelId:String, items:Array<EditorPanelItem>, host:WorkbenchHost):View {

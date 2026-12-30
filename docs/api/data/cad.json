@@ -2735,7 +2735,7 @@
        "name": "export",
        "kind": "method",
        "signature": "(request:CadExportRequest):Result<CadExportResult, CadCommandError>",
-       "doc": "Writes the open part, or one given by `path` or `source`, as `step`, `stl`, `flat_dxf` (sheet-metal flat\npattern), `svg_views` (4-view wireframe orthographic SVG), or `png_views` (shaded multi-angle PNG)."
+       "doc": "Writes the open part, or one given by `path` or `source`, as `step`, `stl`, `flat_dxf` or `flat_svg`\n(sheet-metal flat pattern), `svg_views` (4-view wireframe orthographic SVG), or `png_views` (shaded multi-angle PNG)."
       },
       {
        "name": "renderOrthoViewsSvg",
@@ -2827,7 +2827,7 @@
        "name": "export",
        "kind": "method",
        "signature": "(request:CadExportRequest):Result<CadExportResult, CadCommandError>",
-       "doc": "Writes the open part, or one given by `path` or `source`, as `step`, `stl`, `flat_dxf` (sheet-metal flat\npattern), `svg_views` (4-view wireframe orthographic SVG), or `png_views` (shaded multi-angle PNG)."
+       "doc": "Writes the open part, or one given by `path` or `source`, as `step`, `stl`, `flat_dxf` or `flat_svg`\n(sheet-metal flat pattern), `svg_views` (4-view wireframe orthographic SVG), or `png_views` (shaded multi-angle PNG)."
       }
      ]
     },
@@ -2842,43 +2842,6 @@
        "signature": "(service:CadCommandService):Array<ServiceMethodInfo>",
        "static": true,
        "doc": "The CAD commands as a table for a registry of commands called by name."
-      }
-     ]
-    },
-    {
-     "name": "CadDirectOps",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectOps.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Inspection, face editing and materials for `CadCommandHandler`, on the part that `cad` has open or on one a request\ngives, which lives in a handler of its own for the call.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(cad:CadCommandHandler)"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "inspect",
-       "kind": "method",
-       "signature": "(request:InspectRequest):Result<PartInspection, CadCommandError>"
-      },
-      {
-       "name": "editFace",
-       "kind": "method",
-       "signature": "(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>"
-      },
-      {
-       "name": "setMaterial",
-       "kind": "method",
-       "signature": "(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>"
       }
      ]
     },
@@ -3064,7 +3027,7 @@
        "kind": "var",
        "signature": ":Null<String>",
        "final": true,
-       "doc": "A named body of a multi-body part; the part's result when left out. Not for `flat_dxf`."
+       "doc": "A named body of a multi-body part; the part's result when left out. Not for `flat_dxf` or `flat_svg`."
       },
       {
        "name": "width",
@@ -3213,6 +3176,29 @@
        "name": "new",
        "kind": "method",
        "signature": "(format:String, outputPath:String, byteSize:Int)"
+      }
+     ]
+    },
+    {
+     "name": "CadFaceEditor",
+     "kind": "class",
+     "file": "cad/commands/src/CadFaceEditor.hx",
+     "doc": "Face editing and materials for `CadCommandHandler`, on the part that it has open or on one a request gives, which\nlives in a handler of its own for the call.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "editFace",
+       "kind": "method",
+       "signature": "(cad:CadCommandHandler, request:EditFaceRequest):Result<EditFaceResult, CadCommandError>"
+      },
+      {
+       "name": "setMaterial",
+       "kind": "method",
+       "signature": "(cad:CadCommandHandler, request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>"
       }
      ]
     },
@@ -3594,6 +3580,80 @@
        "kind": "method",
        "signature": "(xx:Float, yy:Float, zz:Float, xy:Float, xz:Float, yz:Float)",
        "doc": "Moments and products of inertia about the centre of mass, in kg m²."
+      }
+     ]
+    },
+    {
+     "name": "CadPartInspector",
+     "kind": "class",
+     "file": "cad/commands/src/CadPartInspector.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "The read-only `cad.inspect` of `CadCommandHandler`, on the part that `cad` has open or on one a request gives.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(cad:CadCommandHandler)"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(request:InspectRequest):Result<PartInspection, CadCommandError>"
+      }
+     ]
+    },
+    {
+     "name": "CadPartTargets",
+     "kind": "class",
+     "file": "cad/commands/src/CadPartTargets.hx",
+     "doc": "Finds the part, solids and bodies that `CadPartInspector` and `CadFaceEditor` work on.",
+     "fields": [
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(part:CadCommandHandler):Result<DocumentHxon, CadCommandError>",
+       "static": true
+      },
+      {
+       "name": "on",
+       "kind": "method",
+       "signature": "<T>(cad:CadCommandHandler, input:PartInput, run:(CadCommandHandler) -> Result<T, CadCommandError>):Result<T, CadCommandError>",
+       "static": true,
+       "doc": "Runs `run` on the open part of `cad`, or on the one `input` gives, which is closed afterwards."
+      },
+      {
+       "name": "bodySolid",
+       "kind": "method",
+       "signature": "(body:BodyOutput):Result<Solid, CadCommandError>",
+       "static": true
+      },
+      {
+       "name": "solids",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon, name:Null<String>):Result<Array<Solid>, CadCommandError>",
+       "static": true,
+       "doc": "The body named `name`; without a name every body of a multi-body part, and else the part's result."
+      },
+      {
+       "name": "unknownBody",
+       "kind": "method",
+       "signature": "(name:String, doc:DocumentHxon):CadCommandError",
+       "static": true
+      },
+      {
+       "name": "bodiesOf",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon, only:Null<String>):Result<DirectBodyList, CadCommandError>",
+       "static": true,
+       "doc": "Every named body of `doc`, or the one named `only`, with its mass where its material is known."
       }
      ]
     },
@@ -4351,7 +4411,7 @@
        "kind": "var",
        "signature": ":Null<Array<String>>",
        "final": true,
-       "doc": "Any of `summary`, `bounds`, `mass`, `topology`, `faces`, `bodies`, `manifold`, `fast_preview`; `bounds`, `bodies`\nand `faces` when left out."
+       "doc": "Any of `summary`, `bounds`, `mass`, `topology`, `faces`, `bodies`, `manifold`, `fast_preview`, `sheet_flat` (the\nsheet-metal material and bend table); `bounds`, `bodies` and `faces` when left out."
       },
       {
        "name": "density",
@@ -4458,6 +4518,32 @@
      ]
     },
     {
+     "name": "PartInput",
+     "kind": "class",
+     "file": "cad/commands/src/CadPartTargets.hx",
+     "doc": "The part a command was given instead of the open one; both null for the open part.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:Null<String>)",
+       "doc": "The part a command was given instead of the open one; both null for the open part."
+      }
+     ]
+    },
+    {
      "name": "PartInspection",
      "kind": "class",
      "file": "cad/commands/src/CadCommandTypes.hx",
@@ -4514,9 +4600,15 @@
        "doc": "Whether the part lowers to the Manifold fast preview, and its volume parity with OCCT."
       },
       {
+       "name": "sheetFlat",
+       "kind": "var",
+       "signature": ":Null<SheetFlatInspection>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(summary:Null<CadHxonSummary> = null, boundsMm:Null<CadBounds> = null, mass:Null<DirectMass> = null, topology:Null<CadTopologySummary> = null, faces:Null<DirectFaceList> = null, bodies:Null<DirectBodyList> = null, manifold:Null<ManifoldFeatures> = null, fastPreview:Null<CadFastPreviewCheck> = null)",
+       "signature": "(summary:Null<CadHxonSummary> = null, boundsMm:Null<CadBounds> = null, mass:Null<DirectMass> = null, topology:Null<CadTopologySummary> = null, faces:Null<DirectFaceList> = null, bodies:Null<DirectBodyList> = null, manifold:Null<ManifoldFeatures> = null, fastPreview:Null<CadFastPreviewCheck> = null, sheetFlat:Null<SheetFlatInspection> = null)",
        "doc": "What `cad.inspect` was asked for; the sections left out are null."
       }
      ]
@@ -4667,6 +4759,121 @@
        "name": "new",
        "kind": "method",
        "signature": "(ok:Bool, material:String, densityKgPerM3:Float, bodies:DirectBodyList, source:String)"
+      }
+     ]
+    },
+    {
+     "name": "SheetBendInfo",
+     "kind": "class",
+     "file": "cad/commands/src/CadCommandTypes.hx",
+     "doc": "One bend of a developed sheet-metal part.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`up` or `down`."
+      },
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "innerRadiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "allowanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int, direction:String, angleDeg:Float, innerRadiusMm:Float, allowanceMm:Float, lengthMm:Float)",
+       "doc": "One bend of a developed sheet-metal part."
+      }
+     ]
+    },
+    {
+     "name": "SheetFlatInspection",
+     "kind": "class",
+     "file": "cad/commands/src/CadCommandTypes.hx",
+     "fields": [
+      {
+       "name": "isSheetMetal",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "False when the part has no sheet-metal output feature; the rest is then empty."
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "bends",
+       "kind": "var",
+       "signature": ":Array<SheetBendInfo>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(isSheetMetal:Bool, materialId:Null<String>, bends:Array<SheetBendInfo>)"
+      }
+     ]
+    },
+    {
+     "name": "Solid",
+     "kind": "class",
+     "file": "cad/commands/src/CadPartTargets.hx",
+     "doc": "A solid that faces are picked on: a named body, or the part's result.",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The body's name; null for the result of a part without named bodies."
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":Shape",
+       "final": true
+      },
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":Feature",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(body:Null<String>, shape:Shape, feature:Feature)",
+       "doc": "A solid that faces are picked on: a named body, or the part's result."
       }
      ]
     }
@@ -43186,195 +43393,6 @@
        "signature": "(outline:WallOutline, edge:WallEdge, distance:Float):WallOutline",
        "static": true,
        "doc": "Move one straight supporting edge, positive outward, and intersect its two neighbours analytically."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "materia.cad.sheetmetal.commands",
-   "types": [
-    {
-     "name": "ExportSheetFlatRequest",
-     "kind": "class",
-     "file": "cad/sheetmetal/commands/src/SheetCommandService.hx",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The file to write, ending in `.dxf` or `.svg`."
-      },
-      {
-       "name": "overwrite",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Replace a file that is already there."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String, overwrite:Bool = false)"
-      }
-     ]
-    },
-    {
-     "name": "ExportedSheetFile",
-     "kind": "class",
-     "file": "cad/sheetmetal/commands/src/SheetCommandService.hx",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String)"
-      }
-     ]
-    },
-    {
-     "name": "SheetBendInfo",
-     "kind": "class",
-     "file": "cad/sheetmetal/commands/src/SheetCommandService.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "direction",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "angleDeg",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "innerRadiusMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "allowanceMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "lengthMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:Int, direction:String, angleDeg:Float, innerRadiusMm:Float, allowanceMm:Float, lengthMm:Float)"
-      }
-     ]
-    },
-    {
-     "name": "SheetCommandHandler",
-     "kind": "class",
-     "file": "cad/sheetmetal/commands/src/SheetCommandHandler.hx",
-     "implements": [
-      "SheetCommandService"
-     ],
-     "doc": "Sheet-metal command handler operating on whichever `.part.hxon` document the host CAD session has open.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(currentDocument:() -> Null<DocumentHxon>)"
-      },
-      {
-       "name": "inspectSheetFlat",
-       "kind": "method",
-       "signature": "():Result<SheetFlatInspection, CommandError>",
-       "doc": "Inspects whether the open `.part.hxon` part is sheet metal, plus material and bend table."
-      },
-      {
-       "name": "exportSheetFlat",
-       "kind": "method",
-       "signature": "(request:ExportSheetFlatRequest):Result<ExportedSheetFile, CommandError>",
-       "doc": "Writes the developed flat pattern of an open `.part.hxon` sheet-metal part as DXF or SVG."
-      }
-     ]
-    },
-    {
-     "name": "SheetCommandService",
-     "kind": "interface",
-     "file": "cad/sheetmetal/commands/src/SheetCommandService.hx",
-     "doc": "Headless sheet-metal command surface layered cleanly in `materia.cad.sheetmetal.commands`.",
-     "fields": [
-      {
-       "name": "inspectSheetFlat",
-       "kind": "method",
-       "signature": "():Result<SheetFlatInspection, CommandError>",
-       "doc": "Inspects whether the open `.part.hxon` part is sheet metal, plus material and bend table."
-      },
-      {
-       "name": "exportSheetFlat",
-       "kind": "method",
-       "signature": "(request:ExportSheetFlatRequest):Result<ExportedSheetFile, CommandError>",
-       "doc": "Writes the developed flat pattern of an open `.part.hxon` sheet-metal part as DXF or SVG."
-      }
-     ]
-    },
-    {
-     "name": "SheetCommandService",
-     "kind": "module",
-     "file": "cad/sheetmetal/commands/src/SheetCommandService.hx",
-     "fields": [
-      {
-       "name": "sheetCommands",
-       "kind": "method",
-       "signature": "(service:SheetCommandService):Array<ServiceMethodInfo>",
-       "static": true,
-       "doc": "The sheet-metal commands as a table for a command registry."
-      }
-     ]
-    },
-    {
-     "name": "SheetFlatInspection",
-     "kind": "class",
-     "file": "cad/sheetmetal/commands/src/SheetCommandService.hx",
-     "fields": [
-      {
-       "name": "isSheetMetal",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "materialId",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "bends",
-       "kind": "var",
-       "signature": ":Array<SheetBendInfo>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(isSheetMetal:Bool, materialId:Null<String>, bends:Array<SheetBendInfo>)"
       }
      ]
     }

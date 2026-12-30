@@ -1,6 +1,8 @@
 {
   "interface": "NativeKitSceneRender",
   "dependencyModules": {
+    "NativeKit": "nativekit.ffi.NativeKit",
+    "NativeKitWindow": "nativekit.ffi.NativeKitWindow",
     "NativeKitGpu": "nativekit.ffi.NativeKitGpu"
   },
   "dependencyTypeModules": {

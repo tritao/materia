@@ -2,7 +2,7 @@ package materia.scene;
 
 import NativeKitScene;
 import NativeKitSceneRender;
-import NativeKitSceneRenderConstants;
+import NativeKitSceneRender.NativeKitSceneRenderConstants;
 import haxeon.platform.interop.GraphicsImageRef;
 import haxeon.platform.window.SurfaceFrameStep;
 import nativekit.ffi.NativeKitGpu;

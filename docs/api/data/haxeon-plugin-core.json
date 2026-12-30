@@ -308,6 +308,275 @@
       }
      ],
      "doc": "Options for generating a typed virtual plugin SDK facade from `@:service` `ServiceMethodInfo` entries."
+    },
+    {
+     "name": "PluginUiAxis",
+     "kind": "enum",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Axis sizing policy decoded from a serializable `haxeon.ui` plugin view tree.",
+     "fields": [
+      {
+       "name": "Default",
+       "kind": "case",
+       "signature": "",
+       "doc": "Default/unspecified axis sizing."
+      },
+      {
+       "name": "Fit",
+       "kind": "case",
+       "signature": "",
+       "doc": "Fit content size."
+      },
+      {
+       "name": "Grow",
+       "kind": "case",
+       "signature": "",
+       "doc": "Grow to fill remaining space along the parent's main axis."
+      },
+      {
+       "name": "Fixed",
+       "kind": "case",
+       "signature": "(value:Float)",
+       "doc": "Fixed size in logical pixels."
+      },
+      {
+       "name": "Percent",
+       "kind": "case",
+       "signature": "(value:Float)",
+       "doc": "Percentage of the parent's size (`0.0` to `1.0`)."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiInsets",
+     "kind": "class",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Four-sided padding decoded from a serializable `haxeon.ui` plugin view tree.",
+     "fields": [
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Left inset in logical pixels."
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Top inset in logical pixels."
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Right inset in logical pixels."
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Bottom inset in logical pixels."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(left:Float, top:Float, right:Float, bottom:Float)",
+       "doc": "Four-sided padding decoded from a serializable `haxeon.ui` plugin view tree."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiKeyedNode",
+     "kind": "class",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Keyed child entry inside a `Column` or `Row` plugin UI node.",
+     "fields": [
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Stable child key."
+      },
+      {
+       "name": "node",
+       "kind": "var",
+       "signature": ":PluginUiNode",
+       "final": true,
+       "doc": "Child widget node."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, node:PluginUiNode)",
+       "doc": "Keyed child entry inside a `Column` or `Row` plugin UI node."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiNode",
+     "kind": "enum",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Serializable `haxeon.ui` widget tree crossed between a compiled `.hx` plugin and its host hydrator.",
+     "fields": [
+      {
+       "name": "Text",
+       "kind": "case",
+       "signature": "(value:String, style:Null<PluginUiStyle>)",
+       "doc": "Static text label."
+      },
+      {
+       "name": "Column",
+       "kind": "case",
+       "signature": "(children:Array<PluginUiKeyedNode>, style:Null<PluginUiStyle>)",
+       "doc": "Vertical container of keyed child nodes."
+      },
+      {
+       "name": "Row",
+       "kind": "case",
+       "signature": "(children:Array<PluginUiKeyedNode>, style:Null<PluginUiStyle>)",
+       "doc": "Horizontal container of keyed child nodes."
+      },
+      {
+       "name": "Button",
+       "kind": "case",
+       "signature": "(label:String, actionId:Null<String>, command:Null<String>, enabled:Bool, style:Null<PluginUiStyle>)",
+       "doc": "Push button dispatching either a plugin-local callback `actionId` or a host `command`."
+      },
+      {
+       "name": "Toggle",
+       "kind": "case",
+       "signature": "(label:String, checked:Bool, actionId:Null<String>, enabled:Bool, style:Null<PluginUiStyle>)",
+       "doc": "Boolean switch dispatching `(Bool) -> Void` via `actionId`."
+      },
+      {
+       "name": "Slider",
+       "kind": "case",
+       "signature": "(accessibleName:String, value:Float, minimum:Float, maximum:Float, step:Float, actionId:Null<String>, enabled:Bool, style:Null<PluginUiStyle>)",
+       "doc": "Continuous slider dispatching `(Float) -> Void` via `actionId`."
+      },
+      {
+       "name": "Divider",
+       "kind": "case",
+       "signature": "(vertical:Bool, thickness:Float)",
+       "doc": "Visual rule separating adjacent widgets."
+      },
+      {
+       "name": "Spacer",
+       "kind": "case",
+       "signature": "(width:PluginUiAxis, height:PluginUiAxis)",
+       "doc": "Flexible or fixed empty space."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiSchema",
+     "kind": "class",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Zero-native serializable `haxeon.ui` plugin mirror and wire-format decoder.\n\nPlugins import standard `haxeon.ui` paths (`Column`, `Row`, `Text`, `Button`, `Toggle`, `Slider`,\n`Divider`, `Spacer`, `Keyed`, `LayoutStyle`, `Insets`, `LayoutAxis`, and `PluginUi.render`) without\ncompiling native `haxeon-ui` or leaking closures across reload domains. Callbacks stay inside a\nplugin-local table keyed by opaque action IDs; hosts hydrate the decoded `PluginUiNode` tree into real\n`haxeon.ui` widgets via `PluginUiHydrator` and dispatch callbacks back through `DISPATCH_ACTION_FUNCTION`.",
+     "fields": [
+      {
+       "name": "DISPATCH_ACTION_FUNCTION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Exported plugin function invoked by the host when a hydrated widget triggers a plugin callback."
+      },
+      {
+       "name": "FORMAT_VERSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Wire schema tag identifying a serialized `PluginUiNode` payload."
+      },
+      {
+       "name": "encodeActionPayload",
+       "kind": "method",
+       "signature": "(actionId:String, valueJson:String = \"null\"):String",
+       "static": true,
+       "doc": "Encodes a host → plugin UI callback dispatch payload for `DISPATCH_ACTION_FUNCTION`."
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(rawJson:String):Result<PluginUiNode, String>",
+       "static": true,
+       "doc": "Decodes a serialized `PluginUi.render(...)` JSON string into a typed `PluginUiNode` tree."
+      },
+      {
+       "name": "virtualSources",
+       "kind": "method",
+       "signature": "():Array<PluginUiVirtualFile>",
+       "static": true,
+       "doc": "Returns the zero-native virtual `haxeon.ui.*` mirror modules injected into UI-enabled plugins."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiStyle",
+     "kind": "class",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Subset of `haxeon.ui.LayoutStyle` carried across the plugin boundary.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":PluginUiAxis",
+       "final": true,
+       "doc": "Box width sizing policy."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":PluginUiAxis",
+       "final": true,
+       "doc": "Box height sizing policy."
+      },
+      {
+       "name": "childGap",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Gap between child widgets in logical pixels."
+      },
+      {
+       "name": "padding",
+       "kind": "var",
+       "signature": ":Null<PluginUiInsets>",
+       "final": true,
+       "doc": "Optional four-sided inner padding."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:PluginUiAxis = Default, height:PluginUiAxis = Default, childGap:Float = 0.0, padding:Null<PluginUiInsets> = null)",
+       "doc": "Subset of `haxeon.ui.LayoutStyle` carried across the plugin boundary."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiVirtualFile",
+     "kind": "typedef",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "fields": [
+      {
+       "name": "content",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Virtual source file descriptor emitted by `PluginUiSchema.virtualSources()`."
     }
    ]
   }

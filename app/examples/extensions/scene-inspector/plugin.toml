@@ -4,6 +4,7 @@ apiVersion = 1
 displayName = "Scene Inspector (Example)"
 source = "SceneInspectorExtension.hx"
 targets = ["editor"]
+capabilities = ["scene.read", "scene.write", "commands.execute"]
 
 [workbench]
 id = "example-scene-inspector"

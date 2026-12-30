@@ -381,7 +381,11 @@ private class MockEditorHost implements WorkbenchHost {
   Expect.equal(host.commands.execute("example.inspector.clear-highlights"), true);
   Expect.equal(scene.highlightedObjects == null, true);
 
-  Expect.equal(loaded[0].buildPanelView("example-scene-inspector-panel", host) is Column, true);
+  final panelView = loaded[0].buildPanelView("example-scene-inspector-panel", host);
+  Expect.equal(panelView is Column, true);
+  // Dispatching the first registered PluginUi Button callback ("Select Next") cycles selection back to obj-1.
+  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:1", "null", host), true);
+  Expect.equal(scene.selectedId, "obj-1");
 }
 
 @:test function multiPathLoaderResolvesCrossDirectoryDependencies():Void {
@@ -459,4 +463,86 @@ private class MockEditorHost implements WorkbenchHost {
   Expect.equal(loaded[0].executeCommand("multi.base.ping", host), true);
   Expect.equal(loaded[1].executeCommand("multi.dep.ping", host), true);
   Expect.equal(host.consoleLog.join(","), "base-ok,dependent-ok");
+}
+
+@:test function loadTimeValidationAndCapabilityEnforcement():Void {
+  final root = Files.workingDirectory().join("build/tmp-cap-and-validate");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  // 1. Missing declared handler must fail immediately at load time.
+  final typoDir = root.join("missing-handler");
+  _ = Files.createDirectory(typoDir);
+  _ = Files.writeText(typoDir.join("plugin.toml"), [
+    'id = "test.missing-handler"',
+    'apiVersion = 1',
+    'source = "Typo.hx"',
+    'targets = ["editor"]',
+    '[[commands]]',
+    'id = "test.typo"',
+    'label = "Typo"',
+    'handler = "doesNotExist"'
+  ].join("\n"));
+  _ = Files.writeText(typoDir.join("Typo.hx"), "function main():Void {}\n");
+  switch SourceEditorExtensionLoader.loadPath(typoDir) {
+    case Err(msg): Expect.equal(msg.contains("doesNotExist"), true);
+    case Ok(list):
+      for (ext in list) ext.dispose();
+      Expect.fail("expected missing declared handler to fail at load time");
+  }
+
+  // 2. Declared capabilities restrict mutating RPCs while allowing permitted read RPCs.
+  final capDir = root.join("readonly-plugin");
+  _ = Files.createDirectory(capDir);
+  _ = Files.writeText(capDir.join("plugin.toml"), [
+    'id = "test.readonly"',
+    'apiVersion = 1',
+    'source = "ReadOnly.hx"',
+    'targets = ["editor"]',
+    'capabilities = ["scene.read"]',
+    '[[commands]]',
+    'id = "test.ro.read"',
+    'label = "Read Scene"',
+    'handler = "readScene"',
+    '[[commands]]',
+    'id = "test.ro.write"',
+    'label = "Mutate Scene"',
+    'handler = "mutateScene"'
+  ].join("\n"));
+  _ = Files.writeText(capDir.join("ReadOnly.hx"), [
+    'import materia.EditorHost;',
+    'function readScene():String {',
+    '  _ = EditorHost.log("count=" + EditorHost.sceneObjectCount());',
+    '  return "ok";',
+    '}',
+    'function mutateScene():String {',
+    '  _ = EditorHost.selectObject("obj-1");',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+  final loaded = switch SourceEditorExtensionLoader.loadPath(capDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(readonly-plugin) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+  final item = MockSceneItem("obj-1", "Bolt", "cad-part");
+  final scene = MockSceneSurface([item]);
+  defer scene.extensions.dispose();
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  host.attachedScene = scene;
+
+  Expect.equal(loaded[0].executeCommand("test.ro.read", host), true);
+  Expect.equal(host.consoleLog[host.consoleLog.length - 1], "count=1");
+  Expect.equal(host.lastFailureMessage() == null, true);
+
+  Expect.equal(loaded[0].executeCommand("test.ro.write", host), true);
+  Expect.equal(scene.selectedId, "");
+  Expect.equal((host.lastFailureMessage() ?? "").contains("scene.write"), true);
 }

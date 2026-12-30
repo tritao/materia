@@ -1862,11 +1862,11 @@
        "doc": "Validate and normalize a CNC post dialect string (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`)."
       },
       {
-       "name": "validateCncHoldDown",
+       "name": "parseCncHoldDown",
        "kind": "method",
-       "signature": "(raw:String):Result<String, String>",
+       "signature": "(raw:String):Result<CncHoldDownMode, String>",
        "static": true,
-       "doc": "Validate and normalize a CNC hold-down mode (`\"tabs\"`, `\"onion-skin\"`, or `\"none\"`)."
+       "doc": "Parse and normalize a CNC hold-down mode string (`\"tabs\"`, `\"onion-skin\"`, or `\"none\"`)."
       },
       {
        "name": "cncBoardSpec",
@@ -2912,9 +2912,9 @@
       {
        "name": "holdDown",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":CncHoldDownMode",
        "final": true,
-       "doc": "Hold-down mode: `\"tabs\"` (default), `\"onion-skin\"` (vacuum table 0.3 mm skin), or `\"none\"`."
+       "doc": "Sheet hold-down strategy (`Tabs`, `OnionSkin`, or `None`)."
       },
       {
        "name": "profile",
@@ -2932,13 +2932,52 @@
        "name": "resolveProfile",
        "kind": "method",
        "signature": "():Result<Null<RouterProfile>, String>",
-       "doc": "Validate `dialect` and `holdDown` and resolve the concrete `RouterProfile` (or `null` when disabled)."
+       "doc": "Validate `dialect` and resolve the concrete `RouterProfile` (or `null` when disabled)."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(dialect:String = \"\", bores:Bool = false, holdDown:String = \"tabs\", profile:Null<RouterProfile> = null)",
+       "signature": "(dialect:String = \"\", bores:Bool = false, holdDown:CncHoldDownMode = CncHoldDownMode.Tabs, profile:Null<RouterProfile> = null)",
        "doc": "Pure-data CNC router export options shared across CLI, MCP, handover packages, and `aec/web`."
+      }
+     ]
+    },
+    {
+     "name": "CncHoldDownMode",
+     "kind": "enum",
+     "file": "aec/building/src/BuildingMillwork.hx",
+     "doc": "Closed CNC hold-down mode shared across CLI, MCP, handover packages, `aec/web`, and desktop UI.",
+     "fields": [
+      {
+       "name": "Tabs",
+       "kind": "case",
+       "signature": "",
+       "doc": "Manual holding tabs on the final breakthrough pass (clamp / screw spoilboard routers)."
+      },
+      {
+       "name": "OnionSkin",
+       "kind": "case",
+       "signature": "",
+       "doc": "Vacuum-table 0.3 mm onion-skin roughing + final skim breakthrough pass."
+      },
+      {
+       "name": "None",
+       "kind": "case",
+       "signature": "",
+       "doc": "Direct full-depth release without tabs or onion skin."
+      },
+      {
+       "name": "rawValue",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:String):Null<CncHoldDownMode>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
       }
      ]
     },

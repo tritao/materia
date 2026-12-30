@@ -2370,6 +2370,28 @@
      "doc": "Re-exported from `haxeon.canvas.Path.PathBuilder`."
     },
     {
+     "name": "PluginUiHydrator",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/PluginUiHydrator.hx",
+     "doc": "Hydrates a serializable `PluginUiNode` tree produced by a runtime `.hx` plugin (`haxeon.ui.PluginUi.render`)\ninto real `haxeon.ui` widgets, routing interactive events back through opaque action IDs or host command IDs.",
+     "fields": [
+      {
+       "name": "hydrateJson",
+       "kind": "method",
+       "signature": "(rawJson:String, dispatchAction:(String, String) -> Void, ?onCommand:(String) -> Void):View",
+       "static": true,
+       "doc": "Decodes `rawJson` produced by `PluginUi.render(...)` and hydrates it into a `haxeon.ui.core.View`.\nFalls back to a plain `Text` widget when `rawJson` is plain text rather than a `PluginUi` payload."
+      },
+      {
+       "name": "hydrate",
+       "kind": "method",
+       "signature": "(node:PluginUiNode, dispatchAction:(String, String) -> Void, ?onCommand:(String) -> Void):View",
+       "static": true,
+       "doc": "Hydrates a decoded `PluginUiNode` tree into real `haxeon.ui` widgets."
+      }
+     ]
+    },
+    {
      "name": "Point",
      "kind": "typedef",
      "file": "haxeon/packages/ui/src/Point.hx",
@@ -11152,6 +11174,13 @@
        "doc": "Opens a window with `options`, makes the application with `create` once the window and its fonts are ready, and\nrenders it until it quits. The factory gets the desktop context, with the window and surface native dialogs name.\nOn the desktop it returns when the application has quit; in a browser, once the page drives it. A desktop host\nalso reads its flags from the command line (`HostDiagnostics.withArguments`) and throws for one it cannot apply. A\nfailure of the application is a `UiHostError`, given to `options.onError` and then thrown."
       },
       {
+       "name": "runView",
+       "kind": "method",
+       "signature": "(title:String, build:(UiContext) -> View, ?options:UiHostOptions, ?theme:Theme):Void",
+       "static": true,
+       "doc": "Runs one view function as an application titled `title`, as `run` runs a `UiApplication`:\n\nfinal count = Signal(0);\nUiHost.runView(\"Counter\", ui -> Button('Clicked ${count.value} times', null, () -> count.value++));\n\nThe window is filled with the theme's surface color under the view, and `build` runs again when observed state it\nread changes (`ViewApplication`). `title` replaces the title of `options`."
+      },
+      {
        "name": "open",
        "kind": "method",
        "signature": "(create:(DesktopUiHostContext) -> UiApplication, options:UiHostOptions):AppLaunch",
@@ -11600,6 +11629,42 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "ViewApplication",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/host/ViewApplication.hx",
+     "implements": [
+      "UiApplication",
+      "Disposable"
+     ],
+     "doc": "A `UiApplication` that is one function from its `UiContext` to the window's view, shown over a window filled with the\ntheme's surface color. `UiHost.runView` runs one; make it yourself for another host, such as `UiHost.open` or\n`EmbeddedUiHost`.\n\nThe function runs again when observed state it read changes (a `Signal`, a `Derived`), from input or not, and frames in\nbetween reuse what it built. A change to a plain variable is not seen.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:UiHostContext, build:(UiContext) -> View, ?theme:Theme)",
+       "doc": "An application showing what `build` returns, with `host`'s fonts and `theme`, or the default theme."
+      },
+      {
+       "name": "context",
+       "kind": "method",
+       "signature": "():UiContext",
+       "doc": "The context the view is built in."
+      },
+      {
+       "name": "submit",
+       "kind": "method",
+       "signature": "(frame:LayoutFrame):RenderNode",
+       "doc": "Submits the view for this frame."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases the context and the state its views kept."
       }
      ]
     },
@@ -28126,10 +28191,22 @@
        "doc": "True once this segment has been shaped at least once for the current width/style (retained across eviction)."
       },
       {
+       "name": "hidden",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "True when this segment is visually hidden inside a collapsed code-folding range."
+      },
+      {
        "name": "layout",
        "kind": "var",
        "signature": ":Null<TextLayout>",
        "doc": "Live native shaped layout, or null while unrealized or evicted."
+      },
+      {
+       "name": "inlayProjection",
+       "kind": "var",
+       "signature": ":Null<SegmentInlayProjection>",
+       "doc": "Optional mid-line inlay projection when inline hints are shaped into `layout` as inline objects."
       },
       {
        "name": "direction",
@@ -28196,6 +28273,12 @@
        "kind": "method",
        "signature": "(gap:Bool, lines:Int, breaks:Int, characters:Int, rows:Int, height:Float)",
        "doc": "Creates a gap or segment entry."
+      },
+      {
+       "name": "effectiveHeight",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Returns the effective vertical height contributed to layout (`0.0` while hidden)."
       },
       {
        "name": "summary",
@@ -28318,6 +28401,150 @@
        "kind": "method",
        "signature": "(context:BuildContext):RenderNode",
        "doc": "The text node itself, for a widget that shows it as its own text, as an unfocused text field does."
+      }
+     ]
+    },
+    {
+     "name": "SegmentInlayEntry",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/text/SegmentMap.hx",
+     "doc": "One mid-line inline hint injected as a 1-codepoint (`U+FFFC`) inline object into a segment's `TextLayout`.",
+     "fields": [
+      {
+       "name": "localDocOffset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Document codepoint offset within the owning segment."
+      },
+      {
+       "name": "visualIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Visual codepoint offset of the `U+FFFC` placeholder inside `projectedText`."
+      },
+      {
+       "name": "hint",
+       "kind": "var",
+       "signature": ":TextInlineHint",
+       "final": true,
+       "doc": "Original inline hint descriptor."
+      },
+      {
+       "name": "pillWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Rendered pill width in logical pixels."
+      },
+      {
+       "name": "marginLeft",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Leading margin in logical pixels before the pill."
+      },
+      {
+       "name": "marginRight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Trailing margin in logical pixels after the pill."
+      },
+      {
+       "name": "objectWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Total reserved inline-object width in logical pixels."
+      },
+      {
+       "name": "objectHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Reserved inline-object height in logical pixels."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(localDocOffset:Int, visualIndex:Int, hint:TextInlineHint, pillWidth:Float, marginLeft:Float, marginRight:Float, objectWidth:Float, objectHeight:Float)",
+       "doc": "Creates an inlay entry mapping a segment-local offset to a shaped placeholder."
+      }
+     ]
+    },
+    {
+     "name": "SegmentInlayProjection",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/text/SegmentMap.hx",
+     "doc": "Bidirectional `localDocOffset <-> visualOffset` mapping for a single `LayoutSegment` that contains\nmid-line inline hints shaped via NativeKit inline-object `TextShapingRun`s.\n\nEach hint inserts exactly one `U+FFFC` codepoint at `localDocOffset`. Plain segments keep\n`inlayProjection == null` and pay zero mapping cost.",
+     "fields": [
+      {
+       "name": "rawText",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Unprojected segment source text without `U+FFFC` placeholders."
+      },
+      {
+       "name": "rawLength",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Codepoint length of `rawText`."
+      },
+      {
+       "name": "projectedText",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Projected text containing one `U+FFFC` placeholder per inline hint."
+      },
+      {
+       "name": "projectedLength",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Codepoint length of `projectedText`."
+      },
+      {
+       "name": "entries",
+       "kind": "var",
+       "signature": ":Array<SegmentInlayEntry>",
+       "final": true,
+       "doc": "Sorted inlay entries embedded in this segment."
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":TextStyle",
+       "final": true,
+       "doc": "Resolved hint `TextStyle` used when measuring these entries."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rawText:String, rawLength:Int, projectedText:String, entries:Array<SegmentInlayEntry>, style:TextStyle)",
+       "doc": "Creates a bidirectional inlay projection for one segment."
+      },
+      {
+       "name": "docToVisual",
+       "kind": "method",
+       "signature": "(localDoc:Int, biasAfter:Bool = false):Int",
+       "doc": "Maps a segment-local document codepoint offset to a visual codepoint offset inside `projectedText`.\nWhen `biasAfter` is false, offsets at an inlay land before it (caret / range end);\nwhen `biasAfter` is true, offsets at an inlay land after it (range start / forward step)."
+      },
+      {
+       "name": "visualToDoc",
+       "kind": "method",
+       "signature": "(visual:Int):Int",
+       "doc": "Maps a visual codepoint offset inside `projectedText` back to a segment-local document offset."
+      },
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(hints:Array<TextInlineHint>, startIdx:Int, count:Int, segStart:Int, textEnd:Int, hintStyle:TextStyle):Bool",
+       "doc": "Returns true when this projection already matches `hints[startIdx .. startIdx + count)` for `style`."
       }
      ]
     },
@@ -29205,6 +29432,12 @@
        "doc": "Supplies decorations of a range of the text, queried at paint time."
       },
       {
+       "name": "inlineHintProvider",
+       "kind": "var",
+       "signature": ":Null<(Int, Int) -> Array<TextInlineHint>>",
+       "doc": "Supplies inline ghost annotations (e.g. LSP inlay hints) painted at the end of visible lines."
+      },
+      {
        "name": "scrollAnchorY",
        "kind": "var",
        "signature": ":Float",
@@ -29305,6 +29538,66 @@
        "kind": "method",
        "signature": "(canvas:Canvas, color:Color, minY:Float = 0.0, maxY:Float = 1.0e30, minX:Float = 0.0, maxX:Float = 1.0e30, includeBackground:Bool = true):Void",
        "doc": "Paints retained segments intersecting the visible document range."
+      },
+      {
+       "name": "syncInlineHints",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Synchronizes mid-line inlay projections for the active viewport immediately (e.g. when presentation changes)."
+      },
+      {
+       "name": "inlineHintAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Null<TextInlineHint>",
+       "doc": "Returns the mid-line inline hint pill at `(x, y)` in document layout coordinates, or null."
+      },
+      {
+       "name": "setFoldedRanges",
+       "kind": "method",
+       "signature": "(ranges:Null<Array<TextFoldRange>>):Bool",
+       "doc": "Replaces active collapsed code-folding ranges, normalizing overlapping or nested spans."
+      },
+      {
+       "name": "foldedRanges",
+       "kind": "method",
+       "signature": "():Array<TextFoldRange>",
+       "doc": "Returns a copy of the active normalized collapsed code-folding ranges."
+      },
+      {
+       "name": "unfoldRange",
+       "kind": "method",
+       "signature": "(range:TextFoldRange):Bool",
+       "doc": "Removes the given collapsed fold range (or any overlapping fold). Returns whether anything changed."
+      },
+      {
+       "name": "isLineHidden",
+       "kind": "method",
+       "signature": "(line:Int):Bool",
+       "doc": "Returns whether logical line `line` is hidden inside a collapsed code-folding range."
+      },
+      {
+       "name": "foldStartingAt",
+       "kind": "method",
+       "signature": "(line:Int):Null<TextFoldRange>",
+       "doc": "Returns the collapsed fold range whose header is logical line `line`, or null."
+      },
+      {
+       "name": "foldContaining",
+       "kind": "method",
+       "signature": "(line:Int):Null<TextFoldRange>",
+       "doc": "Returns the collapsed fold range hiding logical line `line` (`startLine < line <= endLine`), or null."
+      },
+      {
+       "name": "foldedPillAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Null<TextFoldRange>",
+       "doc": "Returns the collapsed fold range whose inline `…` pill intersects `(x, y)` in document coordinates, or null."
+      },
+      {
+       "name": "nextVisibleLine",
+       "kind": "method",
+       "signature": "(line:Int, direction:Int):Int",
+       "doc": "Returns the next visible logical line index in `direction` (`-1` or `1`), skipping hidden blocks."
       },
       {
        "name": "paintDecorations",
@@ -29513,6 +29806,12 @@
        "doc": "How the text is laid out: hit testing, carets and word and line ranges."
       },
       {
+       "name": "onUnfoldRange",
+       "kind": "var",
+       "signature": ":Null<(TextFoldRange) -> Void>",
+       "doc": "Optional callback invoked when editing, navigation, or clicking a `…` pill unfolds a range."
+      },
+      {
        "name": "textStyle",
        "kind": "var",
        "signature": ":TextStyle",
@@ -29570,8 +29869,20 @@
       {
        "name": "configurePresentation",
        "kind": "method",
-       "signature": "(foreground:Null<(Int, Int) -> Array<TextPaintRun>>, decorations:Null<(Int, Int) -> Array<TextDecoration>>, revision:Int):Void",
+       "signature": "(foreground:Null<(Int, Int) -> Array<TextPaintRun>>, decorations:Null<(Int, Int) -> Array<TextDecoration>>, revision:Int, ?inlineHints:(Int, Int) -> Array<TextInlineHint>):Void",
        "doc": "Presentation callbacks may change without text or measurement changing."
+      },
+      {
+       "name": "setFoldedRanges",
+       "kind": "method",
+       "signature": "(ranges:Null<Array<TextFoldRange>>):Bool",
+       "doc": "Replaces the editor's active collapsed code-folding ranges. Returns whether layout geometry changed."
+      },
+      {
+       "name": "unfoldRange",
+       "kind": "method",
+       "signature": "(range:TextFoldRange):Bool",
+       "doc": "Unfolds a single collapsed range immediately and notifies `onUnfoldRange` when present."
       },
       {
        "name": "finishBuildSynchronization",
@@ -29655,7 +29966,7 @@
        "name": "moveCaretByParagraph",
        "kind": "method",
        "signature": "(direction:Int, extend:Bool, macStyle:Bool = false):Bool",
-       "doc": "Moves by paragraph for Control+Up/Down or macOS Option+Up/Down."
+       "doc": "Moves by paragraph for Control+Up/Down or macOS Option+Up/Down, skipping hidden folded lines."
       },
       {
        "name": "moveCaretVertically",
@@ -30011,6 +30322,13 @@
        "doc": "Backgrounds and underlines in absolute document codepoint coordinates."
       },
       {
+       "name": "inlineHintProvider",
+       "kind": "var",
+       "signature": ":Null<Builder<(Int, Int) -> Array<TextInlineHint>>>",
+       "final": true,
+       "doc": "Inline ghost annotations painted at the end of visible code lines (e.g. LSP inlay hints)."
+      },
+      {
        "name": "presentationRevision",
        "kind": "var",
        "signature": ":Int",
@@ -30093,6 +30411,34 @@
        "signature": ":Null<Handler<(Int, UiEvent) -> Void>>",
        "final": true,
        "doc": "Hit-tested pointer movement, independent of selection dragging."
+      },
+      {
+       "name": "onInlineHintPointerDown",
+       "kind": "var",
+       "signature": ":Null<Handler<(TextInlineHint, UiEvent) -> Bool>>",
+       "final": true,
+       "doc": "Optional pointer-down action when clicking a mid-line inline hint pill; true consumes handling."
+      },
+      {
+       "name": "onInlineHintPointerMove",
+       "kind": "var",
+       "signature": ":Null<Handler<(Null<TextInlineHint>, UiEvent) -> Void>>",
+       "final": true,
+       "doc": "Optional pointer-move notification reporting the inline hint pill under the pointer (or null)."
+      },
+      {
+       "name": "foldedRanges",
+       "kind": "var",
+       "signature": ":Null<Array<TextFoldRange>>",
+       "final": true,
+       "doc": "Optional normalized or raw collapsed code-folding ranges (`startLine` stays visible with a `…` pill)."
+      },
+      {
+       "name": "onUnfoldRange",
+       "kind": "var",
+       "signature": ":Null<Handler<(TextFoldRange) -> Void>>",
+       "final": true,
+       "doc": "Optional callback invoked when clicking a fold pill or editing/navigating into a hidden line unfolds it."
       },
       {
        "name": "classes",
@@ -30216,7 +30562,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(value:String = \"\", ?onChange:(String) -> Void, ?style:LayoutStyle, ?label:String, ?textStyle:TextStyle, ?textColor:Color, multiline:Bool = false, ?document:TextDocument, ?onEdit:(TextEditTransaction) -> Void, ?placeholder:String, enabled:Bool = true, readOnly:Bool = false, followTail:Bool = false, ?classes:Array<StyleClass>, ellipsizeWhenUnfocused:Bool = false, imeAction:Int = 0, renderWhitespace:String = \"off\", ?whitespaceColor:Color, ?tabWidth:Int, ?wrap:CanvasTextWrap, codeWordBoundaries:Bool = false, historyManagedExternally:Bool = false, presentationRevision:Int = 0, semanticRole:NativeAccessibilityRole = AccessibilityRole.TextField, ?semanticActions:AccessibilityActions, ?semanticStates:AccessibilityStates, ?overlays:Array<View>, ?onSubmit:(String) -> Void, ?onSelectionChange:(TextSelection) -> Void, ?onCaretRect:(Null<Rect>) -> Void, ?onLayoutResolved:(TextEditorLayout, ResolvedLayoutItem) -> Void, ?onDiagnostics:(TextEditorDiagnostics) -> Void, ?onCaretRevealRequest:() -> Void, ?onSelectionDragScroll:(Float) -> Bool, ?onEditIntent:(TextEditIntent, TextEditorLayout) -> Bool, ?onTextPointerDown:(Int, UiEvent) -> Bool, ?onTextPointerMove:(Int, UiEvent) -> Void, ?selectionProvider:() -> Null<TextSelection>, ?additionalSelectionProvider:() -> Array<TextSelection>, ?selectionTextProvider:() -> Null<String>, ?paintRunProvider:(Int, Int) -> Array<TextPaintRun>, ?decorationProvider:(Int, Int) -> Array<TextDecoration>, ?pageHeightProvider:() -> Float, ?leading:View, ?trailing:View, ?styleId:String, lineNumbers:Bool = false, ?revealOffset:Int)",
+       "signature": "(value:String = \"\", ?onChange:(String) -> Void, ?style:LayoutStyle, ?label:String, ?textStyle:TextStyle, ?textColor:Color, multiline:Bool = false, ?document:TextDocument, ?onEdit:(TextEditTransaction) -> Void, ?placeholder:String, enabled:Bool = true, readOnly:Bool = false, followTail:Bool = false, ?classes:Array<StyleClass>, ellipsizeWhenUnfocused:Bool = false, imeAction:Int = 0, renderWhitespace:String = \"off\", ?whitespaceColor:Color, ?tabWidth:Int, ?wrap:CanvasTextWrap, codeWordBoundaries:Bool = false, historyManagedExternally:Bool = false, presentationRevision:Int = 0, semanticRole:NativeAccessibilityRole = AccessibilityRole.TextField, ?semanticActions:AccessibilityActions, ?semanticStates:AccessibilityStates, ?overlays:Array<View>, ?onSubmit:(String) -> Void, ?onSelectionChange:(TextSelection) -> Void, ?onCaretRect:(Null<Rect>) -> Void, ?onLayoutResolved:(TextEditorLayout, ResolvedLayoutItem) -> Void, ?onDiagnostics:(TextEditorDiagnostics) -> Void, ?onCaretRevealRequest:() -> Void, ?onSelectionDragScroll:(Float) -> Bool, ?onEditIntent:(TextEditIntent, TextEditorLayout) -> Bool, ?onTextPointerDown:(Int, UiEvent) -> Bool, ?onTextPointerMove:(Int, UiEvent) -> Void, ?selectionProvider:() -> Null<TextSelection>, ?additionalSelectionProvider:() -> Array<TextSelection>, ?selectionTextProvider:() -> Null<String>, ?paintRunProvider:(Int, Int) -> Array<TextPaintRun>, ?decorationProvider:(Int, Int) -> Array<TextDecoration>, ?inlineHintProvider:(Int, Int) -> Array<TextInlineHint>, ?pageHeightProvider:() -> Float, ?leading:View, ?trailing:View, ?styleId:String, lineNumbers:Bool = false, ?revealOffset:Int, ?onInlineHintPointerDown:(TextInlineHint, UiEvent) -> Bool, ?onInlineHintPointerMove:(Null<TextInlineHint>, UiEvent) -> Void, ?foldedRanges:Array<TextFoldRange>, ?onUnfoldRange:(TextFoldRange) -> Void)",
        "doc": "A field editing `value`, or `document` when given, which several editors may share; `onEdit` then receives each\ntransaction. Throws when `key` is empty, or with `onEdit` and no document. Every input is given here, the later ones\nby name (`new TextField(placeholder: \"Name\", onSubmit: submit)`); none changes after."
       },
       {
@@ -30273,6 +30619,103 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "TextFoldRange",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/text/TextDecoration.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Collapsed code-folding range in 0-based logical line coordinates (`startLine` stays visible; lines `startLine + 1 ... endLine + 1` are hidden).",
+     "fields": [
+      {
+       "name": "startLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "0-based logical line index of the fold header (remains visible with an inline `…` pill)."
+      },
+      {
+       "name": "endLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "0-based logical line index of the last hidden line (inclusive; must be greater than `startLine`)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(startLine:Int, endLine:Int)",
+       "doc": "Collapsed code-folding range in 0-based logical line coordinates (`startLine` stays visible; lines `startLine + 1 ... endLine + 1` are hidden)."
+      }
+     ]
+    },
+    {
+     "name": "TextInlineHint",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/text/TextDecoration.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Inline ghost annotation inserted mid-line into the editor layout (e.g. LSP type and parameter inlay hints).",
+     "fields": [
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Document codepoint offset where the inline hint is inserted."
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Display text for the inline pill (e.g. `: Cell` or `row:`)."
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Color",
+       "final": true,
+       "doc": "Foreground color of the hint text."
+      },
+      {
+       "name": "background",
+       "kind": "var",
+       "signature": ":Color",
+       "final": true,
+       "doc": "Pill background fill color (alpha 0 draws bare ghost text)."
+      },
+      {
+       "name": "paddingLeft",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether to add extra visual breathing room before the pill."
+      },
+      {
+       "name": "paddingRight",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether to add extra visual breathing room after the pill."
+      },
+      {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Optional caller-defined target identifier for interactive inline hints (e.g. Ctrl+Click navigation)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offset:Int, text:String, color:Color, background:Color, paddingLeft:Bool = false, paddingRight:Bool = false, targetId:Int = -1)",
+       "doc": "Inline ghost annotation inserted mid-line into the editor layout (e.g. LSP type and parameter inlay hints)."
       }
      ]
     },

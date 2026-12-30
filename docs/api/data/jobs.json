@@ -177,6 +177,69 @@
      ]
     },
     {
+     "name": "CamPostSupport",
+     "kind": "module",
+     "file": "manufacturing/jobs/src/CamPostSupport.hx",
+     "fields": [
+      {
+       "name": "RAPID_MM_PER_MIN",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Rapid-traverse rate assumed for non-cutting moves by the cycle-time estimates."
+      },
+      {
+       "name": "dist2",
+       "kind": "method",
+       "signature": "(x0:Float, y0:Float, x1:Float, y1:Float):Float",
+       "static": true
+      },
+      {
+       "name": "dist3",
+       "kind": "method",
+       "signature": "(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float):Float",
+       "static": true
+      },
+      {
+       "name": "f0",
+       "kind": "method",
+       "signature": "(v:Float):String",
+       "static": true
+      },
+      {
+       "name": "f1",
+       "kind": "method",
+       "signature": "(v:Float):String",
+       "static": true
+      },
+      {
+       "name": "f2",
+       "kind": "method",
+       "signature": "(v:Float):String",
+       "static": true
+      },
+      {
+       "name": "f3",
+       "kind": "method",
+       "signature": "(v:Float):String",
+       "static": true
+      },
+      {
+       "name": "f4",
+       "kind": "method",
+       "signature": "(v:Float):String",
+       "static": true
+      },
+      {
+       "name": "fixed",
+       "kind": "method",
+       "signature": "(v:Float, decimals:Int):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "JobDocumentCatalog",
      "kind": "class",
      "file": "manufacturing/jobs/src/JobDocumentCatalog.hx",
@@ -1162,6 +1225,20 @@
      ]
     },
     {
+     "name": "MillingPostProcessor",
+     "kind": "class",
+     "file": "manufacturing/jobs/src/MillingPostProcessor.hx",
+     "doc": "CNC milling G-code fallback post-processor (`grbl`, `linuxcnc`, `gcode`).",
+     "fields": [
+      {
+       "name": "post",
+       "kind": "method",
+       "signature": "(job:MachiningJobAttachment, format:String):Result<CamPostResult, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "MissionJobAttachment",
      "kind": "class",
      "file": "manufacturing/jobs/src/MissionJobExtension.hx",
@@ -1764,6 +1841,20 @@
      ]
     },
     {
+     "name": "MissionPostProcessor",
+     "kind": "class",
+     "file": "manufacturing/jobs/src/MissionPostProcessor.hx",
+     "doc": "Robotic workcell mission post-processor (`urscript`).",
+     "fields": [
+      {
+       "name": "post",
+       "kind": "method",
+       "signature": "(job:MissionJobAttachment, format:String):Result<CamPostResult, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "PressBrakeAxisBinding",
      "kind": "class",
      "file": "manufacturing/jobs/src/PressBrakeJobExtension.hx",
@@ -2160,6 +2251,20 @@
        "kind": "method",
        "signature": "(diePort:String, backgaugePort:String, ramOccurrence:Null<String>)",
        "doc": "Machine port and occurrence bindings declared inside a `pressBrakeJob` document."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakePostProcessor",
+     "kind": "class",
+     "file": "manufacturing/jobs/src/PressBrakePostProcessor.hx",
+     "doc": "Press-brake sheet bending post-processor (`bend-csv`).",
+     "fields": [
+      {
+       "name": "post",
+       "kind": "method",
+       "signature": "(job:PressBrakeJobAttachment, format:String):Result<CamPostResult, String>",
+       "static": true
       }
      ]
     },
@@ -2810,6 +2915,20 @@
      ]
     },
     {
+     "name": "PrintPostProcessor",
+     "kind": "class",
+     "file": "manufacturing/jobs/src/PrintPostProcessor.hx",
+     "doc": "3D printing post-processor (`klipper`, `marlin`, `gcode`).",
+     "fields": [
+      {
+       "name": "post",
+       "kind": "method",
+       "signature": "(job:PrintJobAttachment, format:String):Result<CamPostResult, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "WireCutJobAttachment",
      "kind": "class",
      "file": "manufacturing/jobs/src/WireCutJobExtension.hx",
@@ -3299,6 +3418,20 @@
        "kind": "method",
        "signature": "(label:String, diameter:Float, temperature:Float, kerf:Float, feedrate:Float)",
        "doc": "Hot-wire process parameters (diameter/kerf in mm, temperature in °C, feedrate in mm/min)."
+      }
+     ]
+    },
+    {
+     "name": "WireCutPostProcessor",
+     "kind": "class",
+     "file": "manufacturing/jobs/src/WireCutPostProcessor.hx",
+     "doc": "4-axis hot-wire foam cutting post-processor (`xyuv`, `gcode`).",
+     "fields": [
+      {
+       "name": "post",
+       "kind": "method",
+       "signature": "(job:WireCutJobAttachment, format:String):Result<CamPostResult, String>",
+       "static": true
       }
      ]
     }

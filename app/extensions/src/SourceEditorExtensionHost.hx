@@ -4,6 +4,7 @@ import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.plugins.PluginHostRouter;
+import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
 import std.Exception;
 import std.collections.ReadonlyArray;
@@ -92,9 +93,13 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
   public var activeHost:Null<WorkbenchHost> = null;
 
   final coreMethods:ReadonlyArray<ServiceMethodInfo>;
+  final capabilityPolicy:Null<PluginCapabilityPolicy>;
 
-  public function new(final extensionIdValue:String, final logsSink:Array<String>) {
+  public function new(final extensionIdValue:String, final logsSink:Array<String>,
+      ?capabilities:ReadonlyArray<String>) {
     coreMethods = ServiceDispatch.of<EditorExtensionHostService>(this);
+    capabilityPolicy = capabilities != null && capabilities.length > 0
+      ? SourceEditorExtensionHost.buildCapabilityPolicy(capabilities) : null;
   }
 
   public function log(message:String):Result<Bool, String> {
@@ -198,7 +203,9 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
 
   /** Dispatches `method` against `EditorExtensionHostService` for this extension instance. */
   public function dispatch(method:String, payload:String):String {
-    return PluginHostRouter.dispatchService(coreMethods, method, payload);
+    final policy = capabilityPolicy;
+    return policy == null ? PluginHostRouter.dispatchService(coreMethods, method, payload)
+      : PluginHostRouter.dispatchServiceChecked(coreMethods, method, payload, policy);
   }
 
   function resolveScene():Null<SceneSurface> {
@@ -246,5 +253,20 @@ class SourceEditorExtensionHost {
       apiVersion: API_VERSION,
       includeGenericCall: false
     }, methods);
+  }
+
+  /** Builds the capability policy mapping desktop host RPC methods to declarative `manifest.capabilities`. */
+  public static function buildCapabilityPolicy(granted:ReadonlyArray<String>):PluginCapabilityPolicy {
+    final methodCaps = Map<String, String>();
+    methodCaps.set("selectedObjectId", "scene.read");
+    methodCaps.set("sceneObjectCount", "scene.read");
+    methodCaps.set("listSceneObjects", "scene.read");
+    methodCaps.set("sceneObject", "scene.read");
+    methodCaps.set("selectObject", "scene.write");
+    methodCaps.set("highlightObjects", "scene.write");
+    methodCaps.set("clearHighlights", "scene.write");
+    methodCaps.set("executeCommand", "commands.execute");
+    methodCaps.set("copyToClipboard", "clipboard.write");
+    return PluginCapabilityPolicy(granted, methodCaps, false);
   }
 }

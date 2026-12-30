@@ -16,6 +16,7 @@ displayName = "Scene Inspector"
 source = "SceneInspectorExtension.hx"
 targets = ["editor"] # "editor", "headless", or omit for both
 dependsOn = []       # optional IDs of extensions that must load first
+capabilities = ["scene.read", "scene.write", "commands.execute"] # optional least-privilege RPC capabilities
 
 [workbench]
 id = "example-scene-inspector"
@@ -47,13 +48,15 @@ materia --extensions=app/examples/extensions
 
 Because `app/examples/extensions` contains both `scene-inspector` (`targets = ["editor"]`) and `part-summary` (`targets = ["headless"]`), the desktop loader automatically loads only editor-compatible extensions in topological `dependsOn` order.
 
-Desktop extensions receive two generated virtual SDK modules:
-- `import materia.EditorHost;` — typed, per-instance token-isolated RPCs onto the active `WorkbenchHost` and `SceneSurface`:
+Desktop extensions receive two generated virtual SDK surfaces:
+- `import materia.EditorHost;` — typed, per-instance token-isolated RPCs onto the active `WorkbenchHost` and `SceneSurface` (gated by `manifest.capabilities` when declared: `scene.read`, `scene.write`, `commands.execute`, `clipboard.write`):
   - `listSceneObjects()`, `sceneObject(id)`, `sceneObjectCount()`
   - `selectObject(id)`, `highlightObjects(ids)`, `clearHighlights()`, `selectedObjectId()`
   - `executeCommand(commandId)`, `documentLabel()`, `isDocumentBlocked()`
   - `log(message)`, `reportFailure(message)`, `clearFailure()`, `copyToClipboard(text)`, `invalidateView()`, `extensionId()`
-- `import materia.EditorUi;` — typed builders for workbenches, commands, dock panels, and panel widgets (`EditorUi.panelBuilder().text(...).row(...).button(...).build()`).
+- Standard `haxeon.ui.*` widgets (`Column`, `Row`, `Text`, `Button`, `Toggle`, `Slider`, `Divider`, `Spacer`, `Keyed`, `LayoutStyle`, `Insets`, `LayoutAxis`) serialized via `haxeon.ui.PluginUi.render(view, scope)` and hydrated into real host `haxeon.ui` widgets by `PluginUiHydrator` with plugin-local `onClick`/`onChange` callbacks (no dangling closures across hot reload or unload).
+
+Declared `[[commands]]` and `[[panels]]` handlers are verified at load time so missing exports fail immediately with a clear diagnostic.
 
 ### Live Hot-Reload
 

@@ -3723,8 +3723,8 @@
       {
        "name": "holdDownMode",
        "kind": "var",
-       "signature": ":String",
-       "doc": "Session-scoped CNC hold-down mode (`\"tabs\"` or `\"onion-skin\"`)."
+       "signature": ":CncHoldDownMode",
+       "doc": "Session-scoped CNC hold-down mode (`Tabs`, `OnionSkin`, or `None`)."
       },
       {
        "name": "new",
@@ -3735,7 +3735,7 @@
        "name": "profile",
        "kind": "method",
        "signature": "():RouterProfile",
-       "doc": "Active CNC router profile for this session (`\"onion-skin\"` -> `vacuumTable`, else `shopFloor`)."
+       "doc": "Active CNC router profile for this session (`OnionSkin` -> `vacuumTable`, `Tabs` -> `shopFloor`)."
       },
       {
        "name": "nestingFor",
