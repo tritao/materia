@@ -51,6 +51,13 @@ struct MillworkUnitOrigin {
   public final hostLabel:String;
 }
 
+/** Typed millwork units, world-mm placed coordinates, and origins derived from one wall-hosted `CabinetRun`. */
+struct DerivedWallCabinetRun {
+  public final units:Array<MillworkUnit>;
+  public final placed:Array<PlacedMillworkUnit>;
+  public final origins:Array<MillworkUnitOrigin>;
+}
+
 /** One CNC nested cutting-sheet AutoCAD R12 DXF entry ready to emit into a delivery package. */
 struct MillworkSheetDxf {
   public final name:String;
@@ -197,7 +204,7 @@ class BuildingMillwork {
       }
     }
 
-    final servicePoints = deriveMepServicePoints(plan);
+    final servicePoints = mepServicePoints(plan);
     final cfg = auditConfig ?? MepAuditConfig();
     final mepIssues = CabinetMepAudit.audit(MepAuditInput(acc.placed, plan.building.serviceBoxes,
       plan.building.serviceFrames, servicePoints, cfg));
@@ -430,7 +437,18 @@ class BuildingMillwork {
       + '${report.mepWarningCount()} warnings.';
   }
 
-  static function appendWallCabinetRun(acc:MillworkAccumulator, storey:Storey, wall:Wall, run:CabinetRun):Void {
+  /**
+   * Derive typed `MillworkUnit`s, world-mm `PlacedMillworkUnit`s, and origins for one wall-hosted
+   * `CabinetRun` (single source of truth shared between `BuildingMillwork.analyze`, BIM Inspector
+   * `CabinetRunView`, and live `CabinetToolState` MEP clearance checks).
+   */
+  public static function deriveWallCabinetRun(storey:Storey, wall:Wall, run:CabinetRun,
+      ?kindOverride:MillworkKind):DerivedWallCabinetRun {
+    final outUnits:Array<MillworkUnit> = [];
+    final outPlaced:Array<PlacedMillworkUnit> = [];
+    final outOrigins:Array<MillworkUnitOrigin> = [];
+    if (run.count < 1) return DerivedWallCabinetRun(outUnits, outPlaced, outOrigins);
+
     final width = CabinetModel.STANDARD_WIDTH_MM;
     final depth = CabinetModel.STANDARD_DEPTH_MM;
     final height = CabinetModel.STANDARD_HEIGHT_MM;
@@ -466,7 +484,12 @@ class BuildingMillwork {
 
     final runLabel = run.label.trim() != "" ? run.label.trim() : 'Cabinet run #${run.id}';
     final hostLabel = '${storey.label} / ${wall.label}';
-    final spec = CabinetSpec("base", width, depth, height, DEFAULT_PLINTH_MM, CabinetModel.MODULAR_PLINTH_RECESS_MM,
+    final modelKind = switch kindOverride {
+      case SinkBase: "sink_base";
+      case HobBase: "hob_base";
+      default: "base";
+    };
+    final spec = CabinetSpec(modelKind, width, depth, height, DEFAULT_PLINTH_MM, CabinetModel.MODULAR_PLINTH_RECESS_MM,
       CabinetModel.PANEL_THICKNESS_MM, CabinetModel.BACK_THICKNESS_MM, "slab", facing, false, true, true);
     final cabPlan = CabinetModel.plan(spec);
 
@@ -474,13 +497,21 @@ class BuildingMillwork {
       final idx = i + 1;
       final unitId = '${run.id}/cab_$idx';
       final unitLabel = '$runLabel #$idx';
-      final unit = CabinetUnits.fromCabinetPlan(unitId, unitLabel, cabPlan);
+      final unit = if (kindOverride == DrawerBase) {
+        switch CabinetUnits.baseCabinet(BaseCabinetSpec(unitId, label: unitLabel, kind: DrawerBase,
+          widthMm: width, depthMm: depth, heightMm: height, plinthHeightMm: DEFAULT_PLINTH_MM, drawerCount: 3)) {
+          case Ok(built): built;
+          case Err(_): CabinetUnits.fromCabinetPlan(unitId, unitLabel, cabPlan);
+        }
+      } else {
+        CabinetUnits.fromCabinetPlan(unitId, unitLabel, cabPlan);
+      };
       final ux = alongY ? baseX : startAlong + i * width;
       final uy = alongY ? startAlong + i * width : baseY;
       final uz = storey.elevation * 1.0;
-      acc.units.push(unit);
-      acc.placed.push(PlacedMillworkUnit(unit, ux, uy, uz, alongY, backAtMax));
-      acc.origins.push(MillworkUnitOrigin(unitId, unitLabel, storey.id, storey.label, wall.id, hostLabel));
+      outUnits.push(unit);
+      outPlaced.push(PlacedMillworkUnit(unit, ux, uy, uz, alongY, backAtMax));
+      outOrigins.push(MillworkUnitOrigin(unitId, unitLabel, storey.id, storey.label, wall.id, hostLabel));
     }
 
     final ctId = '${run.id}/worktop';
@@ -499,10 +530,18 @@ class BuildingMillwork {
       } else {
         backAtMax ? baseY - RUN_OVERHANG_MM : baseY;
       };
-      acc.units.push(ct);
-      acc.placed.push(PlacedMillworkUnit(ct, ctX, ctY, storey.elevation + WORKTOP_ELEVATION_MM, alongY, backAtMax));
-      acc.origins.push(MillworkUnitOrigin(ctId, ctLabel, storey.id, storey.label, wall.id, hostLabel));
+      outUnits.push(ct);
+      outPlaced.push(PlacedMillworkUnit(ct, ctX, ctY, storey.elevation + WORKTOP_ELEVATION_MM, alongY, backAtMax));
+      outOrigins.push(MillworkUnitOrigin(ctId, ctLabel, storey.id, storey.label, wall.id, hostLabel));
     }
+    return DerivedWallCabinetRun(outUnits, outPlaced, outOrigins);
+  }
+
+  static function appendWallCabinetRun(acc:MillworkAccumulator, storey:Storey, wall:Wall, run:CabinetRun):Void {
+    final derived = deriveWallCabinetRun(storey, wall, run);
+    for (u in derived.units) acc.units.push(u);
+    for (p in derived.placed) acc.placed.push(p);
+    for (o in derived.origins) acc.origins.push(o);
   }
 
   static function appendSpaceMillwork(acc:MillworkAccumulator, plan:Plan, storey:Storey, space:Space):Void {
@@ -648,7 +687,8 @@ class BuildingMillwork {
     return cutouts;
   }
 
-  static function deriveMepServicePoints(plan:Plan):Array<MepServicePoint> {
+  /** Project authored BIM service points in `plan` into `CabinetMepAudit` service points. */
+  public static function mepServicePoints(plan:Plan):Array<MepServicePoint> {
     final authored = switch ServiceLayout.authoredPoints(plan) {
       case Ok(pts): pts;
       case Err(_): return [];

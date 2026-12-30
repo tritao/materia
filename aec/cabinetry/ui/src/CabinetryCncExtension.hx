@@ -178,6 +178,8 @@ class CabinetryCncExtension implements EditorExtension {
     return bundle.withWorkbenchContribution("bim", () -> WorkbenchContribution(commandIds: [COMMAND_PREVIEW],
       registerCommands:, onDocumentChanged: attachToHost, onDispose: invalidateHostJobs));
 
+  public function onHostInit(host:WorkbenchHost):Void attachToHost(host);
+
   /** Registers the `"millwork://"` source resolver and live sheet-switcher inspector property on `scene`. */
   public static function attachToScene(scene:SceneEditSurface, escaping planProvider:() -> Null<Plan>,
       ?jobStateProvider:() -> Null<CabinetryCncJobState>):Void {
@@ -208,7 +210,6 @@ class CabinetryCncExtension implements EditorExtension {
     return host.extensions.get(HostServices.TABS)?.eventPump() ?? host.files?.host?.events;
 
   static function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
-    attachToHost(host);
     function architecture():Null<ArchitectureSession>
       return host.documentSession.extensions.get(ArchitectureSession.DOC_KEY);
     function stockScene():Null<SceneEditSurface>
@@ -259,7 +260,6 @@ class CabinetryCncExtension implements EditorExtension {
         host.invalidateView();
         return;
     };
-    attachToHost(host);
     final sheet = preview.previewCheck.sheet;
     final uri = sheetUri(sheet.sheetIndex);
     final size = {

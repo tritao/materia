@@ -4,6 +4,7 @@ import materia.arch.Plan;
 import materia.bim.core.CabinetRun;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
+import materia.building.BuildingMillwork;
 import materia.cabinetry.CabinetMepAudit;
 import materia.cabinetry.CabinetMepAudit.CabinetMepIssue;
 import materia.cabinetry.CabinetMepAudit.MepAuditConfig;
@@ -109,9 +110,9 @@ class CabinetToolState implements Observable {
     final n = count();
     if (n <= 0) return [];
     final probe = CabinetRun("preview-run", "Preview Run", alongMm, n, side == "positive");
-    final derived = CabinetRunView.deriveUnits(storey, wall, probe, kind);
+    final derived = BuildingMillwork.deriveWallCabinetRun(storey, wall, probe, kind);
     if (derived.placed.length == 0) return [];
-    final points = CabinetRunView.deriveMepServicePoints(plan);
+    final points = BuildingMillwork.mepServicePoints(plan);
     return CabinetMepAudit.audit(MepAuditInput(derived.placed, plan.building.serviceBoxes,
       plan.building.serviceFrames, points, config ?? MepAuditConfig()));
   }
