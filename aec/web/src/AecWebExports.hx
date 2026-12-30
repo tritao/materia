@@ -222,7 +222,9 @@ internal class AecWebExports {
     ];
     final sheetCount = if (resolvedDialect != "") {
       var dxfCount = 0;
-      for (f in exported) if (f.name.endsWith(".dxf")) dxfCount++;
+      for (f in exported) {
+        if (f.name.endsWith(".dxf")) dxfCount++;
+      }
       dxfCount;
     } else {
       report.sheetCount();

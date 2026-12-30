@@ -34,6 +34,7 @@ import materia.project.drawing.HoleCalloutExtractor;
 import materia.project.drawing.MechanicalDrawingDocument;
 import materia.project.drawing.MechanicalDrawingDocument.DrawingModelSource;
 import materia.spatial.Vec2;
+import std.text.StringBuilder;
 
 /** A part scene holding one evaluated `.part.hxon`, as the drawing panel reads it. */
 private class PartDrawingScene implements DrawingSceneSource {
@@ -332,21 +333,21 @@ class SheetDrawingSmoke {
   }
 
   static function groupedCallouts():Void {
-    final holes = StringBuf();
+    final holes = StringBuilder();
     var previous = "b1";
     var index = 0;
     for (at in [[-35, -18], [35, -18], [-35, 18], [35, 18]]) {
       index++;
-      holes.add('  hole "C$index" #c$index { target = #$previous face_name = "hxon-b1:box.+z" x = ${at[0]}mm '
+      holes.append('  hole "C$index" #c$index { target = #$previous face_name = "hxon-b1:box.+z" x = ${at[0]}mm '
         + 'y = ${at[1]}mm diameter = 6.6mm counterbore_diameter = 11mm counterbore_depth = 6.5mm through_all = true }\n');
       previous = 'c$index';
     }
     for (at in [-10, 10]) {
       index++;
-      holes.add('  hole "T$index" #c$index { target = #$previous face_name = "hxon-b1:box.+z" x = ${at}mm y = 0mm '
+      holes.append('  hole "T$index" #c$index { target = #$previous face_name = "hxon-b1:box.+z" x = ${at}mm y = 0mm '
         + 'diameter = 5mm through_all = true }\n');
       previous = 'c$index';
-      holes.add('  thread "M$index" #m$index { target = #c$index diameter = 6mm pitch = 1mm length = 12mm '
+      holes.append('  thread "M$index" #m$index { target = #c$index diameter = 6mm pitch = 1mm length = 12mm '
         + 'origin_x = ${at}mm origin_y = 0mm origin_z = 0mm axis = [0, 0, 1] side = "internal" cosmetic = true }\n');
     }
     final source = 'part "Plate" #p1 {\n  length_unit = "mm"\n'

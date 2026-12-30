@@ -1,5 +1,6 @@
 import materia.building.BuildingCostState;
 import materia.building.BuildingPackage;
+import materia.building.BuildingPackage.BuildingPackageOptions;
 import materia.building.BuildingState;
 import materia.building.BuildingWarnings;
 import materia.framing.authoring.FramingPipeline;
@@ -120,7 +121,7 @@ function loadT2InMemory():materia.arch.Plan {
   }
 
   // BuildingPackage builds DXF, SVG, and pure-data IFC4 model, and writes full PDF/A-2b + IFC4 package on host & Wasm.
-  final pkg = BuildingPackage.build(plan, "R-HEADLESS").unwrap();
+  final pkg = BuildingPackage.build(plan, BuildingPackageOptions(revision: "R-HEADLESS")).unwrap();
   final svgFiles = [for (f in pkg.files) if (f.name.endsWith(".svg")) f];
   final sheetDxfFiles = [for (f in pkg.files) if (f.name.startsWith("sheets/") && f.name.endsWith(".dxf")) f];
   final millworkDxfFiles = [for (f in pkg.files) if (f.name.startsWith("millwork/") && f.name.endsWith(".dxf")) f];

@@ -13,6 +13,7 @@ import materia.building.BuildingBudget;
 import materia.building.BuildingCheck;
 import materia.building.BuildingMillwork;
 import materia.building.BuildingPackage;
+import materia.building.BuildingPackage.BuildingPackageOptions;
 import materia.building.SiteBudget;
 import materia.building.SiteCheck;
 import materia.building.commands.AecCommandService;
@@ -411,7 +412,8 @@ class AecCommandHandler implements AecCommandService {
     }
 
     final cncBores = request.cnc_bores == true;
-    final pkg = try BuildingPackage.build(plan, "", catalog, includeSvg, includeDxf, includeIfc, cncDialect, cncBores)
+    final pkg = try BuildingPackage.build(plan,
+      BuildingPackageOptions(catalog:, includeSvg:, includeDxf:, includeIfc:, cncDialect:, cncBores:))
       .mapErr(msg -> CommandError("package_failed", msg));
     final outDir = HxonInput.absolutePath(request.output_dir);
     final written = try BuildingPackage.savePackage(pkg, outDir, includePdf)

@@ -816,10 +816,11 @@ class ScrewdrivingProjectTests {
         == null ? [] : [for (sensor in forceProject.robotSensors) if (sensor.id == profile.sensor
         && sensor.kind == "force_torque") sensor];
       if (forceSensors.length != 1) throw "Force-search cell lost its unique mounted force/torque sensor";
-      if (generated.robotSensors == null) throw "Registered force-search cell lost its robot sensor declarations";
-      final registeredForceSensors = [for (sensor in generated.robotSensors) if (sensor.id == profile.sensor
+      final robotSensors = generated.robotSensors;
+      if (robotSensors == null) throw "Registered force-search cell lost its robot sensor declarations";
+      final registeredForceSensors = [for (sensor in robotSensors) if (sensor.id == profile.sensor
         && sensor.kind == "force_torque") sensor];
-      if (registeredForceSensors.length == 0) generated.robotSensors.push(forceSensors[0]);
+      if (registeredForceSensors.length == 0) robotSensors.push(forceSensors[0]);
       else if (registeredForceSensors.length
         != 1) {
         throw 'Registered force-search cell has ${registeredForceSensors.length} copies of sensor "${profile.sensor}"';

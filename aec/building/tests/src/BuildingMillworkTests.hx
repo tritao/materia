@@ -5,6 +5,7 @@ import materia.building.BuildingWarnings;
 import materia.building.BuildingWarnings.WarningTarget;
 import materia.building.BuildingCheck;
 import materia.building.BuildingPackage;
+import materia.building.BuildingPackage.BuildingPackageOptions;
 import materia.cabinetry.CabinetMepAudit;
 import materia.cabinetry.CabinetMepAudit.MepIssueSeverity;
 import materia.cabinetry.CabinetUnits.MillworkKind;
@@ -117,7 +118,7 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   }
 
   // BuildingPackage emits millwork/cut-list.csv, millwork/hardware-bom.csv, and millwork/sheet-*.dxf.
-  final t2Pkg = BuildingPackage.build(t2Plan, "R-MW-T2").unwrap();
+  final t2Pkg = BuildingPackage.build(t2Plan, BuildingPackageOptions(revision: "R-MW-T2")).unwrap();
   Expect.that(t2Pkg.millwork.hasMillwork());
   Expect.equal(t2Pkg.millwork.sheetCount(), report.sheetCount());
   final cutFile = t2Pkg.file("millwork/cut-list.csv");
@@ -131,7 +132,8 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   for (f in mwDxfs) Expect.that(t2Pkg.index.contains(f.name));
 
   // Respecting includeDxf = false omits millwork/*.dxf while keeping CSV registers.
-  final noDxfPkg = BuildingPackage.build(t2Plan, "R-MW-NODXF", null, true, false, false).unwrap();
+  final noDxfPkg = BuildingPackage.build(t2Plan,
+    BuildingPackageOptions(revision: "R-MW-NODXF", includeDxf: false, includeIfc: false)).unwrap();
   Expect.that(noDxfPkg.file("millwork/cut-list.csv") != null);
   Expect.that(noDxfPkg.file("millwork/hardware-bom.csv") != null);
   Expect.that(!noDxfPkg.files.exists(f -> f.name.endsWith(".dxf")));
@@ -149,7 +151,7 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.equal(whReport.sheetCount(), 0);
   Expect.equal(whReport.mepIssues.length, 0);
 
-  final whPkg = BuildingPackage.build(whPlan, "R-MW-WH").unwrap();
+  final whPkg = BuildingPackage.build(whPlan, BuildingPackageOptions(revision: "R-MW-WH")).unwrap();
   Expect.that(!whPkg.millwork.hasMillwork());
   Expect.that(!whPkg.files.exists(f -> f.name.startsWith("millwork/")));
   Expect.that(!whPkg.index.contains("millwork/"));

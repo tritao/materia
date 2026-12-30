@@ -25,6 +25,17 @@ struct BuildingPackageFile {
   public final text:String;
 }
 
+/** Options for `BuildingPackage.build`. */
+struct BuildingPackageOptions {
+  public final revision:String = "";
+  public final catalog:Null<SupplyCatalog> = null;
+  public final includeSvg:Bool = true;
+  public final includeDxf:Bool = true;
+  public final includeIfc:Bool = true;
+  public final cncDialect:String = "";
+  public final cncBores:Bool = false;
+}
+
 /** Resolved in-memory building delivery bundle ready to inspect or write to disk. */
 class BuildingPackageResult {
   public final sheets:ReadonlyArray<Sheet>;
@@ -49,14 +60,14 @@ class BuildingPackage {
 
   /**
    * Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, BOM,
-   * and millwork (plus optional CNC G-code when `cncDialect` is set) in memory from `plan`.
+   * and millwork (plus optional CNC G-code when `options.cncDialect` is set) in memory from `plan`.
    */
-  public static function build(plan:Plan, revision:String = "", ?catalog:SupplyCatalog, includeSvg:Bool = true,
-      includeDxf:Bool = true, includeIfc:Bool = true, cncDialect:String = "",
-      cncBores:Bool = false):Result<BuildingPackageResult, String> {
-    final handover = try BuildingHandover.assemble(plan, HandoverOptions(revision:, catalog:,
-      cncDialect:, cncBores:, includePdf: false, includePerSheetPdf: false, includeSvg:,
-      includeDxf:, includeIfc:, includeMillwork: true, includeBudgetCsv: false,
+  public static function build(plan:Plan, ?options:BuildingPackageOptions):Result<BuildingPackageResult, String> {
+    final opts = options ?? BuildingPackageOptions();
+    final handover = try BuildingHandover.assemble(plan, HandoverOptions(revision: opts.revision,
+      catalog: opts.catalog, cncDialect: opts.cncDialect, cncBores: opts.cncBores, includePdf: false,
+      includePerSheetPdf: false, includeSvg: opts.includeSvg, includeDxf: opts.includeDxf,
+      includeIfc: opts.includeIfc, includeMillwork: true, includeBudgetCsv: false,
       includeVerify: false, strictSheets: true));
 
     final primaryFiles:Array<BuildingPackageFile> = [];
@@ -121,7 +132,7 @@ class BuildingPackage {
       cncBores:Bool = false):Result<String, String> {
     final plan = try BuildingCli.loadHouse(house);
     final revision = BuildingHandover.computeRevision(plan.binding.document.source);
-    final pkg = try build(plan, revision, null, true, true, true, cncDialect, cncBores);
+    final pkg = try build(plan, BuildingPackageOptions(revision:, cncDialect:, cncBores:));
     final written = try savePackage(pkg, directory);
     return Ok('$revision: ${pkg.sheets.length} sheets and ${written.length} files in $directory');
   }

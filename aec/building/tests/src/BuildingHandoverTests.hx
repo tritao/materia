@@ -2,6 +2,7 @@ import materia.building.BuildingHandover;
 import materia.building.BuildingHandover.HandoverOptions;
 import materia.building.BuildingHandover.SiteHandoverOptions;
 import materia.building.BuildingPackage;
+import materia.building.BuildingPackage.BuildingPackageOptions;
 import materia.building.SiteDocument;
 import materia.framing.authoring.FramingPipeline;
 import std.fs.Files;
@@ -85,7 +86,8 @@ function handoverEstateLoader(path:String):Result<String, String> return switch 
   Expect.that(Files.readText(dir.path.join('handover/${ncFiles[0].path}')).unwrap().contains("G21"));
 
   // 5. BuildingPackage.build + savePackage wire optional cncDialect cleanly through BuildingHandover.
-  final pkg = BuildingPackage.build(plan, "R-HANDOVER-CNC", null, false, true, true, "linuxcnc").unwrap();
+  final pkg = BuildingPackage.build(plan,
+    BuildingPackageOptions(revision: "R-HANDOVER-CNC", includeSvg: false, cncDialect: "linuxcnc")).unwrap();
   Expect.that(pkg.file("millwork/cnc/cnc-summary.csv") != null);
   Expect.equal(pkg.files.count(f -> f.name.startsWith("millwork/cnc/") && f.name.endsWith(".nc")),
     pkg.millwork.sheetCount());

@@ -474,7 +474,13 @@ class BuildingCli {
       try Files.writeAtomicText(dest, file.content)
         .mapErr(e -> 'Cannot write ${dest.toString()}: ${e.describe()}');
     }
-    final cncTag = cncDialect != "" ? (cncBores ? ', CNC=$cncDialect+bores' : ', CNC=$cncDialect') : "";
+    final cncTag = if (cncDialect == "") {
+      "";
+    } else if (cncBores) {
+      ', CNC=$cncDialect+bores';
+    } else {
+      ', CNC=$cncDialect';
+    };
     println(files.length == 0
       ? "No millwork units found; no files written."
       : 'Wrote ${files.length} millwork files to ${positional[1]} (${report.units.length} units, '

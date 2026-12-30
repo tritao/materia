@@ -8,6 +8,12 @@ add_library(nativekit_scene ${NK_LIBRARY_TYPE}
 add_library(NativeKit::scene ALIAS nativekit_scene)
 target_compile_features(nativekit_scene PRIVATE cxx_std_20)
 materia_target_warnings(nativekit_scene)
+# Public headers (nativekit_scene.hpp, nativekit_scene_render.hpp, nativekit_scene_interaction.hpp)
+# expose std::shared_ptr and STL-backed members inside dll-exported classes; propagate /wd4251 so
+# MSVC /W4 /WX stays clean for both this DLL and every C++ consumer.
+if(MSVC)
+    target_compile_options(nativekit_scene PUBLIC $<$<COMPILE_LANGUAGE:CXX>:/wd4251>)
+endif()
 target_compile_definitions(nativekit_scene PRIVATE NKSCENE_BUILDING_LIBRARY)
 if(NK_SCENE_SANITIZER)
     target_compile_options(nativekit_scene PRIVATE ${NK_SCENE_SANITIZER_COMPILE_OPTIONS})

@@ -9,6 +9,7 @@ import materia.building.BuildingBudget;
 import materia.building.BuildingCli;
 import materia.building.BuildingCheck;
 import materia.building.BuildingPackage;
+import materia.building.BuildingPackage.BuildingPackageOptions;
 import materia.drawing.SheetSvg;
 import materia.framing.authoring.FramingPipeline;
 import std.bytes.Bytes;
@@ -108,7 +109,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   WasmTestFs.ensure();
   // 1. Multi-storey Casa Serra T3 (2 storeys, hip/dormer roof, BuildingBudget + ADR-006 lockfile/BOM).
   final serraPlan = BuildingCli.loadHouse(twoStoreyHipPath).unwrap();
-  final serraPkg = BuildingPackage.build(serraPlan, "R-SERRA").unwrap();
+  final serraPkg = BuildingPackage.build(serraPlan, BuildingPackageOptions(revision: "R-SERRA")).unwrap();
   Expect.that(serraPkg.sheets.length >= 8);
   for (page in serraPkg.sheets) {
     Expect.equal(page.problem(), "");
@@ -185,7 +186,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
 
   // 2. Single-storey Casa Pátio T2 continues to build cleanly with unified BuildingBudget + Pataias pricing & sheets.
   final t2Plan = BuildingCli.loadHouse(housingT2Path).unwrap();
-  final t2Pkg = BuildingPackage.build(t2Plan, "R-T2").unwrap();
+  final t2Pkg = BuildingPackage.build(t2Plan, BuildingPackageOptions(revision: "R-T2")).unwrap();
   Expect.that(t2Pkg.sheets.length >= 7);
   final t2Dxfs = [for (f in t2Pkg.files) if (f.name.startsWith("sheets/") && f.name.endsWith(".dxf")) f];
   Expect.equal(t2Dxfs.length, t2Pkg.sheets.length);
@@ -211,7 +212,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
 
   // 3. Industrial Warehouse 500 builds cleanly with unified BuildingBudget, wall-boards.csv & delivery sheets.
   final whPlan = BuildingCli.loadHouse(warehouse500Path).unwrap();
-  final whPkg = BuildingPackage.build(whPlan, "R-WH500").unwrap();
+  final whPkg = BuildingPackage.build(whPlan, BuildingPackageOptions(revision: "R-WH500")).unwrap();
   Expect.that(whPkg.sheets.length >= 7);
   final whDxfs = [for (f in whPkg.files) if (f.name.endsWith(".dxf")) f];
   Expect.equal(whDxfs.length, whPkg.sheets.length);
@@ -235,7 +236,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   defer dir.dispose();
 
   final plan = BuildingCli.loadHouse(twoStoreyHipPath).unwrap();
-  final pkg = BuildingPackage.build(plan, "R-FULL").unwrap();
+  final pkg = BuildingPackage.build(plan, BuildingPackageOptions(revision: "R-FULL")).unwrap();
   final outDir = dir.path.join("serra-pkg").toString();
   final written = BuildingPackage.savePackage(pkg, outDir).unwrap();
 
