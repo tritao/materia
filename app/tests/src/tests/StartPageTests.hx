@@ -14,6 +14,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
 @:access(app.EditorApp)
 @:access(app.chrome.DocumentThumbnails)
+@:access(app.chrome.HeadlessDocumentThumbnailer)
+@:access(materia.scene.HeadlessSceneRenderer)
 class StartPageTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
@@ -230,6 +232,8 @@ class StartPageTests {
     check(editor.startLoading == null && editor.startJob == null,
       "queued load can be cancelled before a worker starts");
 
+    testBorrowedGpuThumbnailer(directory);
+
     // Headless thumbnail generation uses plugin-contributed providers and produces valid PNGs without a viewport.
     final thumbDir = directory + "/headless-thumbs";
     final headlessThumbs = app.chrome.DocumentThumbnails(directory + "/workspace.json", thumbDir);
@@ -311,6 +315,114 @@ class StartPageTests {
 
     editor.dispose();
     fonts.dispose();
+  }
+
+  /** Verifies borrowed host renderer ID behavior for `HeadlessSceneRenderer` and `DocumentThumbnails.poll()`. */
+  static function testBorrowedGpuThumbnailer(directory:String):Void {
+    final box = materia.image.ShadedMeshPrimitives.box("test-box",
+      {cx: 0.0, cy: 0.0, cz: 0.0, hx: 10.0, hy: 10.0, hz: 10.0},
+      {r: 0.4, g: 0.5, b: 0.7, metallic: 0.2, roughness: 0.5});
+    final gpuOpts:materia.image.ShadedMeshRenderer.ShadedRenderOptions = {
+      width: 240,
+      height: 160,
+      views: ["iso"],
+      perspective: true,
+      showEdges: true,
+      showAxes: false,
+      showLabels: false,
+      background: "light",
+      backend: "gpu"
+    };
+
+    // Provider returning 0 reports not ready and fails cleanly without touching SharedHeadlessGpu.
+    final unready = materia.scene.HeadlessSceneRenderer(() -> 0);
+    check(!unready.isBorrowedHostReady(), "borrowed renderer with ID 0 reports not ready");
+    switch unready.renderPng([box], gpuOpts) {
+      case Ok(_): throw "Expected Err when borrowed host GPU renderer ID is 0";
+      case Err(msg): check(msg.contains("not ready"), 'unexpected unready error: $msg');
+    }
+    check(materia.scene.HeadlessSceneRenderer.shared.gpu == null
+      && materia.scene.HeadlessSceneRenderer.shared.owners == 0,
+      "unready borrowed renderer does not touch SharedHeadlessGpu");
+    unready.dispose();
+    check(materia.scene.HeadlessSceneRenderer.shared.gpu == null
+      && materia.scene.HeadlessSceneRenderer.shared.owners == 0,
+      "disposing unready borrowed renderer leaves SharedHeadlessGpu untouched");
+
+    // Borrow a real headless host Renderer handle, render a PNG, and ensure dispose() keeps the host alive.
+    final hostGpu = switch haxeon.gpu.Renderer.createHeadless() {
+      case Ok(r): r;
+      case Err(err): throw 'Could not create host headless GPU renderer: $err';
+    };
+    defer hostGpu.dispose();
+    final hostId = hostGpu.nativeHandle().rawValue;
+    check(hostId != 0, "host headless GPU renderer has non-zero ID");
+
+    final borrowed = materia.scene.HeadlessSceneRenderer(() -> hostId);
+    check(borrowed.isBorrowedHostReady(), "borrowed renderer with live host ID reports ready");
+    switch borrowed.renderPng([box], gpuOpts) {
+      case Ok(res):
+        check(res.width == 240 && res.height == 160,
+          'borrowed render dimensions mismatch (${res.width}x${res.height})');
+        check(res.png.length > 64 && res.png.get(0) == 0x89 && res.png.get(1) == 0x50
+          && res.png.get(2) == 0x4E && res.png.get(3) == 0x47,
+          "borrowed render output has PNG signature");
+      case Err(err):
+        throw 'Borrowed GPU render failed: $err';
+    }
+    check(materia.scene.HeadlessSceneRenderer.shared.gpu == null
+      && materia.scene.HeadlessSceneRenderer.shared.owners == 0,
+      "live borrowed renderer does not acquire SharedHeadlessGpu");
+    borrowed.setBorrowedRendererIdProvider(() -> 0);
+    check(!borrowed.isBorrowedHostReady(), "switching borrowed provider back to 0 reports not ready");
+    borrowed.dispose();
+    verifyHostRendererAlive(hostGpu, "after HeadlessSceneRenderer.dispose()");
+
+    // DocumentThumbnails.poll() defers draining ready bundles until the borrowed host renderer ID is non-zero.
+    var deferredHostId = 0;
+    final deferredThumbs = app.chrome.DocumentThumbnails(directory + "/workspace.json", directory + "/deferred-thumbs");
+    deferredThumbs.setBorrowedRendererIdProvider(() -> deferredHostId);
+    final deferredPath = directory + "/deferred-box.part.hxon";
+    final deferredFile = deferredThumbs.fileFor(deferredPath);
+    check(deferredFile != null, "deferred thumbnail file path resolves");
+    if (deferredFile != null) {
+      deferredThumbs.thumbnailer.state.withVoid(s -> {
+        s.ready.push({path: deferredPath, file: deferredFile, items: [box]});
+      });
+      check(deferredThumbs.poll(4) == 0, "poll() defers ready bundles while borrowed host ID is 0");
+      check(deferredThumbs.thumbnailer.state.with(s -> s.ready.length) == 1,
+        "ready bundle remains queued while host GPU is not ready");
+      check(!std.fs.Files.metadata(deferredFile).isOk(),
+        "deferred thumbnail PNG is not written before host GPU is ready");
+
+      deferredHostId = hostId;
+      check(deferredThumbs.poll(4) == 1, "poll() renders deferred bundle once host GPU ID becomes non-zero");
+      check(deferredThumbs.thumbnailer.state.with(s -> s.ready.length) == 0,
+        "ready queue is empty after deferred bundle renders");
+      final png = std.fs.Files.read(deferredFile).unwrap();
+      check(png.length > 64 && png.get(0) == 0x89 && png.get(1) == 0x50
+        && png.get(2) == 0x4E && png.get(3) == 0x47,
+        "deferred thumbnail PNG has valid signature");
+      final w = (png.get(16) << 24) | (png.get(17) << 16) | (png.get(18) << 8) | png.get(19);
+      final h = (png.get(20) << 24) | (png.get(21) << 16) | (png.get(22) << 8) | png.get(23);
+      check(w == app.chrome.DocumentThumbnails.WIDTH && h == app.chrome.DocumentThumbnails.HEIGHT,
+        'deferred thumbnail PNG has expected dimensions (${w}x${h})');
+    }
+    deferredThumbs.close();
+    verifyHostRendererAlive(hostGpu, "after DocumentThumbnails.close()");
+  }
+
+  static function verifyHostRendererAlive(hostGpu:haxeon.gpu.Renderer, stage:String):Void {
+    final scene = materia.scene.Scene.create();
+    defer scene.dispose();
+    final snapshot = scene.snapshot();
+    defer snapshot.dispose();
+    final sr = materia.scene.SceneRenderer.create(hostGpu.nativeHandle());
+    defer sr.dispose();
+    final view = materia.scene.SceneView();
+    view.setViewProjection(materia.scene.Transform.identity());
+    final pixels = sr.captureRgba8(snapshot, view, 8, 8);
+    check(pixels.length == 8 * 8 * 4, 'host GPU renderer remained usable $stage');
   }
 
   /** The Start page's scroll area: the one its EXAMPLES heading is shown in. */

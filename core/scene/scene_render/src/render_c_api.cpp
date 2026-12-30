@@ -153,7 +153,13 @@ nkscene_result capture_with(nkscene_render_executor executor_handle, nkscene_ren
     }
     RenderCapture<decltype(locked)> task;
     task.capture = &locked;
-    if (nk_dispatch_to_render(task.run, task.finish, &task) != NK_OK)
+    const nk_result dispatched = nk_dispatch_to_render(task.run, task.finish, &task);
+    if (dispatched == NK_ERROR_NOT_INITIALIZED) {
+        // No NativeKit runtime is bound (headless process without a render thread): run inline.
+        locked();
+        return result;
+    }
+    if (dispatched != NK_OK)
         return NKS_ERROR_INVALID_STATE;
     std::unique_lock lock(task.mutex);
     task.finished.wait(lock, [&] { return task.done; });

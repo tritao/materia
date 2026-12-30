@@ -43,19 +43,49 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
   static final shared:SharedHeadlessGpu = SharedHeadlessGpu();
 
   var sceneRenderer:Null<SceneRenderer> = null;
+  var borrowedRendererIdProvider:Null<() -> Int> = null;
+  var borrowedRendererId:Int = 0;
+  var usesSharedGpu:Bool = false;
   var disposed:Bool = false;
 
-  public function new() {
-    shared.owners++;
+  public function new(?borrowedRendererIdProvider:() -> Int) {
+    this.borrowedRendererIdProvider = borrowedRendererIdProvider;
   }
 
-  /** Release this renderer's SceneRenderer and its reference to the shared headless GPU context (idempotent). */
+  /**
+   * Configures an optional provider supplying a caller-owned host GPU renderer ID (such as the
+   * desktop window's `UiHostContext.gpuRendererId`). Pass `null` to use standalone headless GPU
+   * ownership. Disposes any active `SceneRenderer` and releases prior shared ownership cleanly.
+   */
+  public function setBorrowedRendererIdProvider(provider:Null<() -> Int>):Void {
+    borrowedRendererIdProvider = provider;
+    final sr = sceneRenderer;
+    sceneRenderer = null;
+    borrowedRendererId = 0;
+    sr?.dispose();
+    releaseSharedOwnership();
+  }
+
+  /** Returns `true` in standalone headless mode or when the borrowed host provider returns a non-zero ID. */
+  public function isBorrowedHostReady():Bool {
+    final provider = borrowedRendererIdProvider;
+    return provider == null || provider() != 0;
+  }
+
+  /** Release this renderer's SceneRenderer and any reference to the shared headless GPU context (idempotent). */
   public function dispose():Void {
     if (disposed) return;
     disposed = true;
     final sr = sceneRenderer;
     sceneRenderer = null;
+    borrowedRendererId = 0;
     sr?.dispose();
+    releaseSharedOwnership();
+  }
+
+  function releaseSharedOwnership():Void {
+    if (!usesSharedGpu) return;
+    usesSharedGpu = false;
     shared.owners--;
     if (shared.owners <= 0) {
       shared.owners = 0;
@@ -65,9 +95,31 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
 
   function ensureRenderer():Result<SceneRenderer, String> {
     if (disposed) return Err("HeadlessSceneRenderer has been disposed");
+    final provider = borrowedRendererIdProvider;
+    if (provider != null) {
+      final hostId = provider();
+      if (hostId == 0) return Err("Host GPU renderer is not ready yet");
+      final existing = sceneRenderer;
+      if (existing != null && borrowedRendererId == hostId) return Ok(existing);
+      sceneRenderer = null;
+      borrowedRendererId = 0;
+      existing?.dispose();
+      try {
+        final created = SceneRenderer.createBorrowedId(hostId);
+        sceneRenderer = created;
+        borrowedRendererId = hostId;
+        return Ok(created);
+      } catch (error:Exception) {
+        return Err('Borrowed GPU renderer unavailable: ${error.message}');
+      }
+    }
     final existing = sceneRenderer;
     if (existing != null) return Ok(existing);
     final device = try shared.ensureDevice();
+    if (!usesSharedGpu) {
+      shared.owners++;
+      usesSharedGpu = true;
+    }
     try {
       final created = SceneRenderer.create(device.nativeHandle());
       sceneRenderer = created;
@@ -81,9 +133,10 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
   function resetRenderer():Void {
     final sr = sceneRenderer;
     sceneRenderer = null;
+    borrowedRendererId = 0;
     sr?.dispose();
-    // Reset the shared Renderer only when no sibling instance holds it (one sokol_gfx runtime per process).
-    if (shared.owners <= 1) shared.reset();
+    // Reset the shared Renderer only when this instance owns it and no sibling instance holds it.
+    if (usesSharedGpu && shared.owners <= 1) shared.reset();
   }
 
   public function renderPng(items:Array<ShadedMeshItem>,

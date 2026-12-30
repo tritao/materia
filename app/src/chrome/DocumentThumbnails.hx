@@ -63,6 +63,14 @@ class DocumentThumbnails implements Observable {
     thumbnailer.setWakeCallback(callback);
   }
 
+  /**
+   * Configures an optional provider supplying the live desktop window's GPU renderer ID so
+   * thumbnails render on the host GPU rather than conflicting with `Renderer.createHeadless()`.
+   */
+  public function setBorrowedRendererIdProvider(provider:Null<() -> Int>):Void {
+    thumbnailer.setBorrowedRendererIdProvider(provider);
+  }
+
   /** Stop background thumbnail generation cleanly on shutdown. */
   public function close():Void {
     thumbnailer.close();
@@ -145,7 +153,7 @@ class DocumentThumbnails implements Observable {
    */
   public function poll(maxPerTick:Int = 1):Int {
     final root = directory;
-    if (root == null) return 0;
+    if (root == null || !thumbnailer.isRendererReady()) return 0;
     var written = 0;
     for (ready in thumbnailer.takeReady(maxPerTick)) {
       final png = try thumbnailer.renderPng(ready.items, WIDTH, HEIGHT) catch (_:Exception) null;

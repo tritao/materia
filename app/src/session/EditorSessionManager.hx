@@ -207,6 +207,7 @@ class EditorSessionManager {
     if (activeHost != null) {
       final gpuHost = activeHost;
       app.playback.setLaserRendererFactory(() -> materia.scene.SceneRenderer.createBorrowedId(gpuHost.gpuRendererId));
+      app.thumbnails.setBorrowedRendererIdProvider(() -> gpuHost.gpuRendererId);
     }
     app.workspacePanelContents = buildWorkspacePanelContents(app);
     app.session.workbenches().registerPanels(app.workspace, app.workspacePanelContents, app);

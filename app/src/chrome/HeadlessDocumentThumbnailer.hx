@@ -62,6 +62,22 @@ class HeadlessDocumentThumbnailer {
     wakeCallback = callback;
   }
 
+  /** Forward an optional host GPU renderer ID provider to the backing `HeadlessSceneRenderer`. */
+  public function setBorrowedRendererIdProvider(provider:Null<() -> Int>):Void {
+    #if !wasm
+    renderer.setBorrowedRendererIdProvider(provider);
+    #end
+  }
+
+  /** Whether the backing renderer is ready to execute (always `true` on Wasm or in standalone headless mode). */
+  public function isRendererReady():Bool {
+    #if wasm
+    return true;
+    #else
+    return renderer.isBorrowedHostReady();
+    #end
+  }
+
   /** Queue `path` -> `file` for background mesh extraction (no-op on Wasm or after `close()`). */
   public function enqueue(path:String, file:String):Void {
     #if !wasm
