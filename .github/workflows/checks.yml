@@ -1471,6 +1471,55 @@ jobs:
           # `normal` names a failed action and its exit status; `minimal` says nothing for a compile that printed no diagnostic.
           ./haxeon/scripts/haxeon.ps1 build --project app/haxeon.toml --verbosity normal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Smoke-test the built app headlessly
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $exe = Join-Path $PWD 'app/build/windows/app/app.exe'
+          if (-not (Test-Path $exe)) { throw "Built app executable not found: $exe" }
+          $occtBin = @(
+            (Join-Path $env:CADKIT_OCCT_DIR 'win64/vc14/bin'),
+            (Join-Path $env:CADKIT_OCCT_DIR 'bin')
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $occtBin) { throw "No OCCT DLL directory found under $env:CADKIT_OCCT_DIR" }
+          # Run the packaged executable directly (not via `haxeon run`, which prepends build/host/native/* to PATH)
+          # with only OCCT's DLL directory added so missing Materia/Haxeon DLLs in app/build/windows/app/ fail here.
+          $env:PATH = "$occtBin;$env:PATH"
+          $env:REFERENCE_EDITOR_WORKSPACE = Join-Path $env:RUNNER_TEMP 'materia-smoke-workspace.json'
+          # `app.exe` is built with WIN32_EXECUTABLE ON (GUI subsystem); System.Diagnostics.Process waits reliably,
+          # redirects stdout/stderr (which wWinMain preserves), enforces a timeout, and reports exact NTSTATUS exit codes.
+          $psi = [System.Diagnostics.ProcessStartInfo]::new($exe, '--snapshot --demo --simulate')
+          $psi.WorkingDirectory = (Get-Location).Path
+          $psi.UseShellExecute = $false
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardError = $true
+          $proc = [System.Diagnostics.Process]::Start($psi)
+          $stdoutTask = $proc.StandardOutput.ReadToEndAsync()
+          $stderrTask = $proc.StandardError.ReadToEndAsync()
+          $timeoutMs = 120000
+          if (-not $proc.WaitForExit($timeoutMs)) {
+            $proc.Kill($true)
+            throw "Windows app smoke test timed out after $($timeoutMs / 1000)s"
+          }
+          $proc.WaitForExit()
+          $stdout = $stdoutTask.GetAwaiter().GetResult()
+          $stderr = $stderrTask.GetAwaiter().GetResult()
+          if ($proc.ExitCode -ne 0) {
+            $hex = '0x{0:X8}' -f $proc.ExitCode
+            if ($stderr) { [Console]::Error.WriteLine($stderr) }
+            if ($stdout) { [Console]::Out.WriteLine($stdout) }
+            throw "app.exe --snapshot --demo --simulate failed with exit code $($proc.ExitCode) ($hex)"
+          }
+          if ($stderr) { [Console]::Error.WriteLine($stderr) }
+          Write-Host $stdout
+          $snapshot = $stdout | ConvertFrom-Json -ErrorAction Stop
+          if ($null -eq $snapshot.workspace -or $null -eq $snapshot.workspace.root) {
+            throw "Smoke snapshot is missing workspace.root"
+          }
+          if ($snapshot.simulation.running -ne $true -or $null -ne $snapshot.simulation.error -or $snapshot.simulation.generatedParts -le 0) {
+            throw "Smoke snapshot reported invalid simulation state: $($snapshot.simulation | ConvertTo-Json -Compress)"
+          }
+          Write-Host "Windows app smoke test passed (generatedParts=$($snapshot.simulation.generatedParts))."
       - name: Run app/core tests
         if: ${{ !cancelled() && steps.app.outcome != 'skipped' }}
         run: |
