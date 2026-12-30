@@ -80,7 +80,7 @@ class ExampleCatalog {
     #else
     path = RepositoryFiles.resolve(path);
     #end
-    if (generated == null) throw "Project loading produced no scene";
+    if (generated == null) throw Exception("Project loading produced no scene");
     app.session.openGeneratedProject(generated, path);
     app.documentChanged();
     showModel(app);
@@ -97,7 +97,7 @@ class ExampleCatalog {
       case DocumentProject(path):
         final resolved = RepositoryFiles.resolve(path);
         final selection = app.persistence.DesignProject.inspect(resolved);
-        if (selection == null) throw 'Not a design project: $resolved';
+        if (selection == null) throw Exception('Not a design project: $resolved');
         app.session.openLinked(selection);
         app.documentChanged();
         showModel(app);

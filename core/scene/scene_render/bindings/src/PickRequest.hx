@@ -27,6 +27,6 @@ class PickRequest implements std.Disposable {
   internal function nativeHandle():nkscene_render_pick_request return owner.borrow();
 
   function ensureLive():Void {
-    if (disposed) throw "Pick request has been disposed";
+    if (disposed) throw Exception("Pick request has been disposed");
   }
 }

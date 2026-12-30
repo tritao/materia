@@ -57,8 +57,8 @@ private struct ScreenSegment {
  * lighting, and depth-tested edge segments for headless inspection sheets.
  */
 class SoftwareMeshRasterizer {
-  /** Rasterize `items` according to `plan` and encode the composited RGBA PNG image. */
-  public static function renderSoftware(items:Array<ShadedMeshItem>, plan:ShadedRenderPlan):Bytes {
+  /** Rasterize `items` according to `plan` and return the composited raw RGBA8 pixel buffer. */
+  public static function renderSoftwareRgba(items:Array<ShadedMeshItem>, plan:ShadedRenderPlan):Bytes {
     final pixelCount = plan.width * plan.height;
     final pixels = Bytes.alloc(pixelCount * 4);
     final depth = [for (_ in 0...pixelCount) Math.NEGATIVE_INFINITY];
@@ -92,8 +92,12 @@ class SoftwareMeshRasterizer {
     }
 
     ShadedRenderCompositor.drawGridDividers(canvas, plan.cols, plan.rows, plan.cellW, plan.cellH);
-    return Png.rgba(plan.width, plan.height, pixels);
+    return pixels;
   }
+
+  /** Rasterize `items` according to `plan` and encode the composited RGBA PNG image. */
+  public static function renderSoftware(items:Array<ShadedMeshItem>, plan:ShadedRenderPlan):Bytes
+    return Png.rgba(plan.width, plan.height, renderSoftwareRgba(items, plan));
 
   static function rasterizeItem(canvas:RenderCanvas, panel:PanelRect, cam:CameraBasis, item:ShadedMeshItem,
       section:Null<SectionPlane>):Void {

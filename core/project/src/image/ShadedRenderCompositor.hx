@@ -32,9 +32,9 @@ struct RgbColor {
 class ShadedRenderCompositor {
   /**
    * Composite GPU-rendered transparent RGBA8 panel tiles over the studio gradient backdrop,
-   * add grid dividers, 5x7 panel labels, and RGB orientation triads, and encode as zlib PNG.
+   * add grid dividers, 5x7 panel labels, and RGB orientation triads, returning raw RGBA8 pixels.
    */
-  public static function compositePanelTiles(plan:ShadedRenderPlan, tiles:Array<Bytes>):Bytes {
+  public static function compositePanelRgba(plan:ShadedRenderPlan, tiles:Array<Bytes>):Bytes {
     final pixelCount = plan.width * plan.height;
     final pixels = Bytes.alloc(pixelCount * 4);
     final canvas = RenderCanvas(plan.width, plan.height, pixels, [], plan.dark);
@@ -54,8 +54,15 @@ class ShadedRenderCompositor {
     }
 
     drawGridDividers(canvas, plan.cols, plan.rows, plan.cellW, plan.cellH);
-    return Png.rgba(plan.width, plan.height, pixels);
+    return pixels;
   }
+
+  /**
+   * Composite GPU-rendered transparent RGBA8 panel tiles over the studio gradient backdrop,
+   * add grid dividers, 5x7 panel labels, and RGB orientation triads, and encode as zlib PNG.
+   */
+  public static function compositePanelTiles(plan:ShadedRenderPlan, tiles:Array<Bytes>):Bytes
+    return Png.rgba(plan.width, plan.height, compositePanelRgba(plan, tiles));
 
   /** Fill `canvas` with the default light or dark studio vertical backdrop gradient. */
   public static function fillStudioBackground(canvas:RenderCanvas):Void {

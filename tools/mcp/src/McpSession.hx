@@ -1,5 +1,5 @@
-import ProjectCliHandlers.ProjectCamCommandHandler;
-import ProjectCliHandlers.projectCamCommands;
+import ProjectCamCommandHandler;
+import ProjectCamCommandHandler.projectCamCommands;
 import materia.arch.Plan;
 import materia.arch.commands.ArchCommandHandler;
 import materia.arch.commands.ArchCommandService.archCommands;

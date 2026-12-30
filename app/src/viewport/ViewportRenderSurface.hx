@@ -436,19 +436,22 @@ class ViewportRenderSurface {
         vp.camera.distance);
     }
     final look = ViewportLook.preset(vp.lightingPreset);
-    final directions:Array<Float> = [];
+    final camDirections:Array<Float> = [];
     final colors:Array<Float> = [];
     for (light in look.lights) {
       // Look directions point from each light into the scene; the shader needs the reverse.
-      final direction = vp.camera.studioDirection(-light.direction[0], -light.direction[1], -light.direction[2]);
-      directions.push(direction[0]);
-      directions.push(direction[1]);
-      directions.push(direction[2]);
-      directions.push(light.intensity);
+      camDirections.push(-light.direction[0]);
+      camDirections.push(-light.direction[1]);
+      camDirections.push(-light.direction[2]);
+      camDirections.push(light.intensity);
       for (channel in light.color) colors.push(channel);
       colors.push(0.0);
     }
-    view.setStudioLighting(directions, look.sky, look.ground, colors);
+    view.applyCameraSpaceStudioLighting(camDirections, {
+      right: vp.camera.studioDirection(1.0, 0.0, 0.0),
+      up: vp.camera.studioDirection(0.0, 1.0, 0.0),
+      back: vp.camera.studioDirection(0.0, 0.0, 1.0)
+    }, look.sky, look.ground, colors);
     view.setStudioEnvironment([for (light in look.lights) light.radius], look.reflection, look.exposure);
     view.setStudioEdges(ViewportLook.edgeOnLight(), ViewportLook.edgeOnDark(), ViewportLook.EdgeContrastLuminance);
     view.setStudioDetail(look.occlusionRadius, look.occlusionStrength, look.occlusionBias, look.roughnessFloor);

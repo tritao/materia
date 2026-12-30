@@ -350,32 +350,24 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
     }
 
     // Match desktop `ViewportLook.Studio` lighting rig in world space.
-    final directions:Array<Float> = [];
-    final colors:Array<Float> = [];
-    final rigLights = [
-      {dx: 0.60, dy: -0.60, dz: -0.53, intensity: 0.95},
-      {dx: -0.65, dy: -0.15, dz: -0.74, intensity: 0.16},
-      {dx: -0.45, dy: 0.75, dz: 0.48, intensity: 0.30}
+    final camDirections = [
+      -0.60, 0.60, 0.53, 0.95,
+      0.65, 0.15, 0.74, 0.16,
+      0.45, -0.75, -0.48, 0.30
     ];
-    for (light in rigLights) {
-      final lx = -light.dx;
-      final ly = -light.dy;
-      final lz = -light.dz;
-      final wx = panel.ux * lx + panel.vx * ly + panel.wx * lz;
-      final wy = panel.uy * lx + panel.vy * ly + panel.wy * lz;
-      final wz = panel.uz * lx + panel.vz * ly + panel.wz * lz;
-      final len = Math.sqrt(wx * wx + wy * wy + wz * wz);
-      final inv = len > 1e-12 ? 1.0 / len : 1.0;
-      directions.push(wx * inv);
-      directions.push(wy * inv);
-      directions.push(wz * inv);
-      directions.push(light.intensity);
-      colors.push(1.0);
-      colors.push(1.0);
-      colors.push(1.0);
-      colors.push(0.0);
-    }
-    view.setStudioLighting(directions, [0.50, 0.53, 0.58], [0.22, 0.23, 0.26], colors);
+    view.applyCameraSpaceStudioLighting(camDirections, {
+      right: [panel.ux, panel.uy, panel.uz],
+      up: [panel.vx, panel.vy, panel.vz],
+      back: [panel.wx, panel.wy, panel.wz]
+    }, [
+      0.50,
+      0.53,
+      0.58
+    ], [
+      0.22,
+      0.23,
+      0.26
+    ]);
     view.setStudioEnvironment([0.45, 0.70, 0.35], 1.0, 1.0);
     view.setStudioEdges([0.035, 0.045, 0.055], [0.60, 0.63, 0.68], 0.04);
     final aoRadius = Math.max(2.0, sceneDiag * 0.035);

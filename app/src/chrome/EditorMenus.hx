@@ -298,7 +298,7 @@ class EditorMenus {
   /** A menu item that runs a registered command, with its enablement, check mark and current shortcut. */
   static function commandItem(app:EditorApp, id:String, ?label:String, separatorBefore:Bool = false):MenuItem {
     final command = app.commands.get(id);
-    if (command == null) throw 'Unknown menu command "$id"';
+    if (command == null) throw Exception('Unknown menu command "$id"');
     final shortcuts = app.commands.shortcutsFor(id);
     return MenuItem(id, label ?? command.label, () -> app.commands.executeContext(id, app.ui.commandContext),
       command.isEnabled(app.ui.commandContext), shortcuts.length == 0 ? null : shortcuts[0].label(), separatorBefore,

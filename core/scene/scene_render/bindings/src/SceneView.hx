@@ -4,6 +4,13 @@ import NativeKitScene;
 import NativeKitSceneRender;
 import std.collections.ReadonlyArray;
 
+/** Camera-space orthonormal basis vectors (right +X, up +Y, back +Z toward the eye) for studio lighting. */
+typedef CameraLightBasis = {
+  final right:Array<Float>;
+  final up:Array<Float>;
+  final back:Array<Float>;
+}
+
 /** Immutable-at-render-boundary view configuration with typed overrides. */
 class SceneView {
   final value:nkscene_render_view;
@@ -75,7 +82,7 @@ class SceneView {
   /** Supplies the exact eye and view direction for an explicit projection. */
   public function setCameraViewPose(position:Array<Float>,
       viewDirection:Array<Float>, orthographic:Bool = false):SceneView {
-    if (position.length != 3 || viewDirection.length != 3) throw "invalid camera view pose";
+    if (position.length != 3 || viewDirection.length != 3) throw Exception("invalid camera view pose");
     value.set_camera_view_pose_enabled(1);
     for (axis in 0...3) {
       value.set_camera_world_position(axis, position[axis]);
@@ -98,7 +105,7 @@ class SceneView {
       lightLines:Bool = false):SceneView {
     if (eye.length != 3 || forward.length != 3
       || right.length != 3 || up.length != 3 || spacing <= 0.0) {
-      throw "invalid workplane grid data";
+      throw Exception("invalid workplane grid data");
     }
     value.set_workplane_grid_enabled(1);
     for (axis in 0...3) {
@@ -118,8 +125,10 @@ class SceneView {
       sky:Array<Float>,
       ground:Array<Float>,
       ?colors:Array<Float>):SceneView {
-    if (directions.length != 12 || sky.length != 3 || ground.length != 3) throw "invalid studio lighting data";
-    if (colors != null && colors.length != 12) throw "invalid studio light colors";
+    if (directions.length != 12 || sky.length != 3 || ground.length != 3) {
+      throw Exception("invalid studio lighting data");
+    }
+    if (colors != null && colors.length != 12) throw Exception("invalid studio light colors");
     value.set_studio_lighting_enabled(1);
     for (index in 0...12) value.set_studio_light_directions(index, directions[index]);
     for (index in 0...12) {
@@ -133,17 +142,50 @@ class SceneView {
     return this;
   }
 
+  /**
+   * Rotates three camera-space directions toward each light (`[dx, dy, dz, intensity, ...]`) into
+   * world space using `basis` (`+X` right, `+Y` up, `+Z` toward viewer), normalizes each direction,
+   * and applies them via `setStudioLighting`.
+   */
+  public function applyCameraSpaceStudioLighting(camDirections:Array<Float>,
+      basis:CameraLightBasis,
+      sky:Array<Float>,
+      ground:Array<Float>,
+      ?colors:Array<Float>):SceneView {
+    if (camDirections.length != 12) throw Exception("invalid studio lighting data");
+    if (basis.right.length != 3 || basis.up.length != 3 || basis.back.length != 3) {
+      throw Exception("invalid camera light basis");
+    }
+    final worldDirections:Array<Float> = [];
+    for (i in 0...3) {
+      final base = i * 4;
+      final lx = camDirections[base];
+      final ly = camDirections[base + 1];
+      final lz = camDirections[base + 2];
+      final wx = basis.right[0] * lx + basis.up[0] * ly + basis.back[0] * lz;
+      final wy = basis.right[1] * lx + basis.up[1] * ly + basis.back[1] * lz;
+      final wz = basis.right[2] * lx + basis.up[2] * ly + basis.back[2] * lz;
+      final len = Math.sqrt(wx * wx + wy * wy + wz * wz);
+      final inv = len > 1e-12 ? 1.0 / len : 1.0;
+      worldDirections.push(wx * inv);
+      worldDirections.push(wy * inv);
+      worldDirections.push(wz * inv);
+      worldDirections.push(camDirections[base + 3]);
+    }
+    return setStudioLighting(worldDirections, sky, ground, colors);
+  }
+
   /** Studio environment: each light's soft-panel angular radius in radians (zero keeps a point light), how
    *  strongly surfaces reflect the sky/ground room [0,1], and the exposure before PBR Neutral tone mapping
    *  (zero shows clamped colour). Without this call studio lights are points, reflection is 0.6, no tone mapping. */
   public function setStudioEnvironment(radii:Array<Float>, reflection:Float, exposure:Float):SceneView {
-    if (radii.length != 3) throw "invalid studio light radii";
+    if (radii.length != 3) throw Exception("invalid studio light radii");
     for (radius in radii) {
-      if (!Math.isFinite(radius) || radius < 0 || radius > 1.5) throw "invalid studio light radius";
+      if (!Math.isFinite(radius) || radius < 0 || radius > 1.5) throw Exception("invalid studio light radius");
     }
     if (!Math.isFinite(reflection) || reflection < 0 || reflection > 1
       || !Math.isFinite(exposure) || exposure < 0 || exposure > 16) {
-      throw "invalid studio environment";
+      throw Exception("invalid studio environment");
     }
     value.set_studio_environment_enabled(1);
     for (index in 0...3) value.set_studio_light_radii(index, radii[index]);
@@ -156,11 +198,11 @@ class SceneView {
   /** CAD edge colours with a studio environment (display RGB): `onLight` on most parts, `onDark` on parts whose
    *  base colour has a linear luminance below `contrastLuminance`. Call after setStudioEnvironment. */
   public function setStudioEdges(onLight:Array<Float>, onDark:Array<Float>, contrastLuminance:Float):SceneView {
-    if (onLight.length != 3 || onDark.length != 3) throw "invalid studio edge colours";
+    if (onLight.length != 3 || onDark.length != 3) throw Exception("invalid studio edge colours");
     for (value in onLight.concat(onDark).concat([contrastLuminance])) {
       if (!Math.isFinite(value)
         || value < 0 || value > 1) {
-        throw "invalid studio edge colours";
+        throw Exception("invalid studio edge colours");
       }
     }
     for (index in 0...3) {
@@ -177,9 +219,9 @@ class SceneView {
       strength:Float = 0.6, bias:Float = 0.08, roughnessFloor:Float = 0.4):SceneView {
     for (parameter in [radius,
       strength, bias, roughnessFloor]) {
-      if (!Math.isFinite(parameter) || parameter < 0) throw "Invalid studio detail";
+      if (!Math.isFinite(parameter) || parameter < 0) throw Exception("Invalid studio detail");
     }
-    if (strength > 1 || bias > 1 || roughnessFloor > 1) throw "Invalid studio detail";
+    if (strength > 1 || bias > 1 || roughnessFloor > 1) throw Exception("Invalid studio detail");
     value.set_studio_surface_detail(0, radius);
     value.set_studio_surface_detail(1, strength);
     value.set_studio_surface_detail(2, bias);
@@ -273,7 +315,7 @@ class SceneView {
 
   /** Replaces all world-space poses with one native publication. */
   public function replacePoses(nodes:Array<NodeId>, transforms:Array<Transform>):SceneView {
-    if (nodes.length != transforms.length) throw "Pose node/transform count mismatch";
+    if (nodes.length != transforms.length) throw Exception("Pose node/transform count mismatch");
     // Each view owns its publication; another view cannot overwrite this storage.
     final replacements = new nkscene_render_pose_overrideBuffer(nodes.length);
     for (index in 0...nodes.length) {

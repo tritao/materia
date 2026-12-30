@@ -39,7 +39,7 @@ class ExampleBrowser implements Observable {
       var group = groups.get(id);
       if (group == null) {
         final entryCategory = entry.category;
-        if (entryCategory == null) throw 'Example "${entry.id}" needs a Start-page category';
+        if (entryCategory == null) throw Exception('Example "${entry.id}" needs a Start-page category');
         group = {id: id, title: familyTitle(id, entry.title), category: entryCategory, examples: []};
         groups.set(id, group);
         result.push(group);

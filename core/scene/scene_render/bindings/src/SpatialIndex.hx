@@ -176,10 +176,10 @@ class SpatialIndex implements std.Disposable {
   }
 
   function ensureLive():Void {
-    if (disposed) throw "Spatial index has been disposed";
+    if (disposed) throw Exception("Spatial index has been disposed");
   }
 
   static function check(status:Int, operation:String):Void {
-    if (status != 0) throw '$operation failed with NativeKit scene status $status';
+    if (status != 0) throw Exception('$operation failed with NativeKit scene status $status');
   }
 }

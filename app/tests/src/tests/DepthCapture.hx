@@ -2,6 +2,8 @@ package tests;
 
 import app.viewport.ViewportDepth;
 import app.viewport.ViewportState;
+import haxeon.image.ImageTypes.PixelFormat;
+import haxeon.image.Images;
 import materia.project.CanonicalJson;
 import materia.scene.DepthPrecision;
 import std.bytes.Bytes;
@@ -173,12 +175,12 @@ import std.bytes.Bytes;
           std.fs.Files.write(outDir + "/window-depth.f32", depth.windowBytes()).unwrap();
           if (depth.hasSurfaceIds()) std.fs.Files.write(outDir + "/faces.png", faceImage(depth)).unwrap();
           final drawn = viewport.captureFrame(width, height);
-          std.fs.Files.write(outDir + "/frame.png", materia.image.Png.rgba(width, height, drawn)).unwrap();
+          std.fs.Files.write(outDir + "/frame.png", encodePng(width, height, drawn)).unwrap();
           // The same frame without edge strokes separates stroke artefacts from surface ones.
           final edges = materia.cad.ui.CadRenderContributor.edgeMode(editor.scene);
           materia.cad.ui.CadRenderContributor.setEdgeMode(editor.scene, Shaded);
           final shaded = viewport.captureFrame(width, height);
-          std.fs.Files.write(outDir + "/frame-shaded.png", materia.image.Png.rgba(width, height, shaded)).unwrap();
+          std.fs.Files.write(outDir + "/frame-shaded.png", encodePng(width, height, shaded)).unwrap();
           materia.cad.ui.CadRenderContributor.setEdgeMode(editor.scene, edges);
           final density = strokeDensity(editor, viewport, depth);
           final ink = lineInk(drawn, shaded, width, height);
@@ -355,7 +357,7 @@ import std.bytes.Bytes;
       rgba.set(i * 4 + 3, 255);
     }
     return {
-      image: materia.image.Png.rgba(width, height, rgba),
+      image: encodePng(width, height, rgba),
       pixels: pixels,
       single: single,
       shared: shared,
@@ -453,7 +455,7 @@ import std.bytes.Bytes;
         put(pixels, index, shade, shade, shade);
       }
     }
-    return materia.image.Png.rgba(depth.width, depth.height, pixels);
+    return encodePng(depth.width, depth.height, pixels);
   }
 
   /** Log scale around the limit: 0.1x and below green, 1x yellow, 10x and above red. */
@@ -473,7 +475,7 @@ import std.bytes.Bytes;
         put(pixels, index, red, green, 40);
       }
     }
-    return materia.image.Png.rgba(depth.width, depth.height, pixels);
+    return encodePng(depth.width, depth.height, pixels);
   }
 
   static function faceImage(depth:ViewportDepth):Bytes {
@@ -497,7 +499,14 @@ import std.bytes.Bytes;
         put(pixels, index, 90 + (h & 0x7f), 90 + ((h >> 7) & 0x7f), 90 + ((h >> 14) & 0x7f));
       }
     }
-    return materia.image.Png.rgba(depth.width, depth.height, pixels);
+    return encodePng(depth.width, depth.height, pixels);
+  }
+
+  static function encodePng(width:Int, height:Int, pixels:Bytes):Bytes {
+    return switch Images.encodePng(pixels, width, height, PixelFormat.Rgba8) {
+      case Ok(bytes): bytes;
+      case Err(error): throw Exception('Could not encode PNG: ${error.describe()}');
+    };
   }
 
   static function put(pixels:Bytes, index:Int, red:Int, green:Int, blue:Int):Void {

@@ -81,7 +81,8 @@ class SceneRenderer implements std.Disposable {
     final clearBlue = clear?.blue ?? 0.055;
     final clearAlpha = clear?.alpha ?? 1.0;
     ensureLive();
-    if (width <= 0 || height <= 0 || width > (536870911 / height).toInt()) throw "Scene capture dimensions are invalid";
+    if (width <= 0 || height <= 0 || width > (536870911 / height).toInt())
+      throw Exception("Scene capture dimensions are invalid");
     final plan = prepare(snapshot, view, null);
     final pixels = Bytes.alloc(width * height * 4);
     final captured = NativeKitSceneRender.nkscene_render_executor_capture_rgba8(executor.borrow(),
@@ -110,7 +111,8 @@ class SceneRenderer implements std.Disposable {
    */
   public function captureDepth(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int):Bytes {
     ensureLive();
-    if (width <= 0 || height <= 0 || width > (536870911 / height).toInt()) throw "Depth capture dimensions are invalid";
+    if (width <= 0 || height <= 0 || width > (536870911 / height).toInt())
+      throw Exception("Depth capture dimensions are invalid");
     final plan = prepare(snapshot, view, null);
     final depth = Bytes.alloc(width * height * 4);
     final captured = NativeKitSceneRender.nkscene_render_executor_capture_depth(executor.borrow(),
@@ -140,11 +142,11 @@ class SceneRenderer implements std.Disposable {
     ensureLive();
     if (width <= 0 || height <= 0
       || width > (536870911 / height).toInt()) {
-      throw "Surface capture dimensions are invalid";
+      throw Exception("Surface capture dimensions are invalid");
     }
     if (objects.length != width * height * 4
       || faces.length != width * height * 4) {
-      throw "Surface capture buffers have the wrong size";
+      throw Exception("Surface capture buffers have the wrong size");
     }
     final plan = prepare(snapshot, view, null);
     final captured = NativeKitSceneRender.nkscene_render_executor_capture_surface_ids(executor.borrow(),
@@ -182,8 +184,8 @@ class SceneRenderer implements std.Disposable {
     final clearBlue = clear?.blue ?? 0.055;
     final clearAlpha = clear?.alpha ?? 1.0;
     ensureLive();
-    if (width <= 0 || height <= 0) throw "Scene image dimensions are invalid";
-    if (sampleCount < 1) throw "Sample count must be at least one";
+    if (width <= 0 || height <= 0) throw Exception("Scene image dimensions are invalid");
+    if (sampleCount < 1) throw Exception("Sample count must be at least one");
     final plan = prepare(snapshot, view, changes);
     final made = NativeKitSceneRender.nkscene_render_executor_render_image_step(executor.borrow(),
       plan.borrow(),
@@ -273,7 +275,7 @@ class SceneRenderer implements std.Disposable {
   public function pickPixel(snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):PickResult {
     ensureLive();
     final plan = planOwner;
-    if (plan == null) throw "sceneRenderer.pickPixel requires a compiled render plan";
+    if (plan == null) throw Exception("sceneRenderer.pickPixel requires a compiled render plan");
     final picked = NativeKitSceneRender.nkscene_render_executor_pick_pixel(executor.borrow(),
       plan.borrow(),
       snapshot.nativeHandle(),
@@ -285,7 +287,7 @@ class SceneRenderer implements std.Disposable {
       final last = NativeKitSceneRender.nkscene_render_executor_get_last_result(executor.borrow());
       checkScene(last.status, "sceneRenderer.pickPixel");
       checkGpu(last.out_result, "sceneRenderer.pickPixel");
-      throw "sceneRenderer.pickPixel failed";
+      throw Exception("sceneRenderer.pickPixel failed");
     }
     return PickResult(picked.out_result);
   }
@@ -294,7 +296,7 @@ class SceneRenderer implements std.Disposable {
   public function pickPixelAsync(snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):PickRequest {
     ensureLive();
     final plan = planOwner;
-    if (plan == null) throw "sceneRenderer.pickPixelAsync requires a compiled render plan";
+    if (plan == null) throw Exception("sceneRenderer.pickPixelAsync requires a compiled render plan");
     final started = NativeKitSceneRender.nkscene_render_executor_pick_pixel_begin(executor.borrow(),
       plan.borrow(),
       snapshot.nativeHandle(),
@@ -309,7 +311,7 @@ class SceneRenderer implements std.Disposable {
   internal function pollPick(request:PickRequest, snapshot:SceneSnapshot):PickPollResult {
     ensureLive();
     final plan = planOwner;
-    if (plan == null) throw "sceneRenderer.pollPick requires a compiled render plan";
+    if (plan == null) throw Exception("sceneRenderer.pollPick requires a compiled render plan");
     final polled = NativeKitSceneRender.nkscene_render_executor_pick_pixel_poll(executor.borrow(),
       request.nativeHandle(),
       plan.borrow(),
@@ -335,7 +337,7 @@ class SceneRenderer implements std.Disposable {
   internal function nativePlan():nkscene_render_plan {
     ensureLive();
     final plan = planOwner;
-    if (plan == null) throw "sceneInteraction requires a compiled render plan";
+    if (plan == null) throw Exception("sceneInteraction requires a compiled render plan");
     return plan.borrow();
   }
 
@@ -353,16 +355,16 @@ class SceneRenderer implements std.Disposable {
   public function isDisposed():Bool return disposed;
 
   function ensureLive():Void {
-    if (disposed) throw "sceneRenderer has been disposed";
+    if (disposed) throw Exception("sceneRenderer has been disposed");
   }
 
   static function checkScene(status:Int, operation:String):Void {
-    if (status != 0) throw '$operation failed with NativeKit scene status $status';
+    if (status != 0) throw Exception('$operation failed with NativeKit scene status $status');
   }
 
   static function checkGpu(status:GpuStatus, operation:String):Void {
     if (status != GpuStatus.Ok)
-      throw '$operation failed with NativeKit GPU status $status: ${NativeKitGpu.nkgpu_last_error()}';
+      throw Exception('$operation failed with NativeKit GPU status $status: ${NativeKitGpu.nkgpu_last_error()}');
   }
 }
 

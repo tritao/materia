@@ -58,6 +58,28 @@ class ProjectModel {
     };
   }
 
+  /**
+   * Resolve a declarative variant on a document project along with its resolved root document path
+   * relative to `projectPath`.
+   */
+  public function resolveRootPath(projectPath:String, ?variantId:String):Result<ResolvedProjectRoot, String> {
+    final resolved = try resolveVariant(variantId);
+    return Ok({
+      variant: resolved.variant,
+      root: resolved.root,
+      attachments: resolved.attachments,
+      rootPath: resolveDocumentPath(projectPath, resolved.root.source)
+    });
+  }
+
+  /** Resolve a document `source` path declared in `projectPath` relative to the project's parent directory. */
+  public static function resolveDocumentPath(projectPath:String, source:String):String {
+    final target = std.fs.Path.of(source);
+    if (target.isAbsolute()) return source;
+    final parent = std.fs.Path.of(projectPath).parent();
+    return parent == null || parent.toString() == "" ? source : parent.join(source).toString();
+  }
+
   internal static function generator(name:String, build:ProjectGenerator):Result<ProjectModel, String> {
     final entries = Map<String, Bool>();
     for (entry in build.entrypoints) {
@@ -123,6 +145,14 @@ typedef ResolvedProjectVariant = {
   final variant:Null<ProjectVariant>;
   final root:ProjectLink;
   final attachments:Array<ProjectLink>;
+}
+
+/** Resolved declarative variant composition paired with the resolved filesystem root path. */
+typedef ResolvedProjectRoot = {
+  final variant:Null<ProjectVariant>;
+  final root:ProjectLink;
+  final attachments:Array<ProjectLink>;
+  final rootPath:String;
 }
 
 /** A declaration only. The consuming kit reads the parameters and builds the family. */

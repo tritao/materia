@@ -12,7 +12,6 @@ import materia.scene.HeadlessSceneRenderer;
 #end
 import std.bytes.Bytes;
 import std.fs.Files;
-import std.fs.Path;
 #if !wasm
 import std.thread.Guarded;
 import std.thread.Thread;
@@ -193,16 +192,9 @@ class HeadlessDocumentThumbnailer {
       };
       return switch model.content {
         case Documents(_, _):
-          switch model.resolveVariant(null) {
+          switch model.resolveRootPath(path, null) {
             case Ok(resolved):
-              final rootRel = resolved.root.source;
-              final rootPath = if (Path.of(rootRel).isAbsolute()) {
-                rootRel;
-              } else {
-                final parent = Path.of(path).parent();
-                parent == null ? rootRel : parent.join(rootRel).toString();
-              };
-              extractMeshes(rootPath, extraProviders, depth + 1);
+              extractMeshes(resolved.rootPath, extraProviders, depth + 1);
             case Err(_): null;
           }
         case Generator(_): null;

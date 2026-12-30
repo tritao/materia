@@ -87,6 +87,6 @@ class SceneSession implements std.Disposable {
   public function isDisposed():Bool return disposed;
 
   function ensureLive():Void {
-    if (disposed) throw "Scene session has been disposed";
+    if (disposed) throw Exception("Scene session has been disposed");
   }
 }
