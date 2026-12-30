@@ -387,7 +387,25 @@ class CabinetryCncAsyncTests {
       && preview.summary.contains("hinge cups"),
       'Expected shop-floor counts in verification summary: ${preview.summary}');
 
-    // 2. Direct PanelTargetMesh.build + SheetBoardSpec.euroCnc carcass & door sheets also pass 3D verification.
+    // 2. Vacuum-table OnionSkin(0.3) + 24 mm ramped lead-ins also passes 3D verification across EVERY kitchen sheet.
+    final vacProfile = RouterProfile.vacuumTable("linuxcnc");
+    final vacResult = CabinetryCncExtension.buildPreviewAndVerifyAll(kitchen, 0, vacProfile, 0.002);
+    final vacPreview = switch vacResult {
+      case Ok(v): v;
+      case Err(reason): throw Exception('Vacuum-table 3D verification failed: $reason');
+    };
+    defer vacPreview.session.dispose();
+    for (sheetCheck in vacPreview.checks) {
+      check(sheetCheck.verification.rapidContacts == 0,
+        'Vacuum sheet ${sheetCheck.sheet.sheetIndex} had ${sheetCheck.verification.rapidContacts} rapid contacts');
+      check(sheetCheck.verification.collisions == 0,
+        'Vacuum sheet ${sheetCheck.sheet.sheetIndex} had ${sheetCheck.verification.collisions} collisions');
+      check(sheetCheck.verification.passed,
+        'Vacuum sheet ${sheetCheck.sheet.sheetIndex} failed 3D verify: ${sheetCheck.summary}');
+    }
+
+    // 3. Direct PanelTargetMesh.build + SheetBoardSpec.euroCnc carcass & door sheets pass 3D verification
+    //    under BOTH RouterProfile.shopFloor("linuxcnc") (ramped tabs) AND RouterProfile.vacuumTable("linuxcnc") (onion-skin).
     final cab = switch CabinetUnits.baseCabinet(BaseCabinetSpec("shop1", widthMm: 600.0, depthMm: 560.0,
       heightMm: 720.0, shelfCount: 1, doorCount: 1)) {
         case Ok(u): u;
@@ -397,21 +415,22 @@ class CabinetryCncAsyncTests {
       case Ok(n): n;
       case Err(reason): throw Exception(reason);
     };
-    final shopProfile = RouterProfile.shopFloor("linuxcnc");
-    for (sheet in nesting.sheets) {
-      final prog = PanelCnc.generateSheet(sheet, shopProfile);
-      final targetMesh = PanelTargetMesh.build(sheet, shopProfile);
-      final session = switch StockSimulationSession.fromToolpathProgram(prog.program, 0.002, {
-        positions: targetMesh.positions,
-        indices: targetMesh.indices
-      }) {
-        case Ok(s): s;
-        case Err(reason): throw Exception('Sheet ${sheet.sheetIndex} simulation failed: $reason');
-      };
-      defer session.dispose();
-      final v = session.verify();
-      check(v.rapidContacts == 0 && v.collisions == 0 && v.passed,
-        'CNC sheet ${sheet.sheetIndex} (${sheet.material}) failed 3D verify: gouge=${v.deepestGougeMm} mm');
+    for (profile in [RouterProfile.shopFloor("linuxcnc"), RouterProfile.vacuumTable("linuxcnc")]) {
+      for (sheet in nesting.sheets) {
+        final prog = PanelCnc.generateSheet(sheet, profile);
+        final targetMesh = PanelTargetMesh.build(sheet, profile);
+        final session = switch StockSimulationSession.fromToolpathProgram(prog.program, 0.002, {
+          positions: targetMesh.positions,
+          indices: targetMesh.indices
+        }) {
+          case Ok(s): s;
+          case Err(reason): throw Exception('Sheet ${sheet.sheetIndex} simulation failed: $reason');
+        };
+        defer session.dispose();
+        final v = session.verify();
+        check(v.rapidContacts == 0 && v.collisions == 0 && v.passed,
+          'CNC sheet ${sheet.sheetIndex} (${sheet.material}) failed 3D verify: gouge=${v.deepestGougeMm} mm');
+      }
     }
   }
 }

@@ -10,6 +10,7 @@ import materia.cabinetry.CabinetUnits.PanelDado;
 import materia.cabinetry.CabinetUnits.PanelDrill;
 import materia.cabinetry.CabinetUnits.PanelPiece;
 import materia.cabinetry.PanelCnc;
+import materia.cabinetry.PanelCnc.HoldDownStrategy;
 import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.NestedSheet;
@@ -109,8 +110,8 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
 
 @:test function outerProfileAppliesToolRadiusOffsetMultiPassStepDownAndFinalPassHoldingTabs():Void {
   final sheet = makeSinglePanelSheet(PanelSheetOptions(100.0, 200.0, 600.0, 400.0));
-  final profile = RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 6.0, tabCount: 2, tabWidthMm: 12.0,
-    tabHeightMm: 2.5, spoilboardClearanceMm: 0.2, dialect: "linuxcnc");
+  final profile = RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 6.0,
+    holdDown: HoldDownStrategy.Tabs(2, 12.0, 2.5), spoilboardClearanceMm: 0.2, dialect: "linuxcnc");
   final out = PanelCnc.generateSheet(sheet, profile);
 
   var minX = Math.POSITIVE_INFINITY;
@@ -171,8 +172,8 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
     Expect.that(Math.abs(seg.lengthMm - 12.0) < 1e-2);
   }
 
-  // With tabCount = 0, no Z lifts occur at -15.5 mm.
-  final noTabs = PanelCnc.generateSheet(sheet, profile with {tabCount: 0});
+  // With HoldDownStrategy.None, no Z lifts occur at -15.5 mm.
+  final noTabs = PanelCnc.generateSheet(sheet, profile with {holdDown: HoldDownStrategy.None});
   Expect.that(!noTabs.gcode.contains("Z-15.5"));
 }
 
@@ -322,7 +323,7 @@ function makeSinglePanelSheet(options:PanelSheetOptions):NestedSheet {
   Expect.that(dxf.contains("OUTLINE"));
 
   final out = PanelCnc.generateSheet(sheet, RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 10.0,
-    tabCount: 2, tabWidthMm: 12.0, tabHeightMm: 2.5, spoilboardClearanceMm: 0.2, dialect: "linuxcnc"));
+    holdDown: HoldDownStrategy.Tabs(2, 12.0, 2.5), spoilboardClearanceMm: 0.2, dialect: "linuxcnc"));
   Expect.equal(out.summary.cutoutCount, 2);
   Expect.equal(out.summary.warnings.length, 0);
 
@@ -575,4 +576,195 @@ function signedMeshVolumeMm3(positions:Array<Float>, indices:Array<Int>):Float {
   // 24-segment polygon collar approximates exact circle within ~1.2% of bore volume (< 200 mm^3 on 6.3M mm^3).
   Expect.that(Math.abs(volMm3 - expectedMm3) < 350.0,
     'Expected shopFloor mesh volume ~$expectedMm3 mm^3, got $volMm3 mm^3');
+}
+
+@:test function rampedLeadInEmitsSlopedEntryAndFlatClosureWithZeroVerticalPlunges():Void {
+  final sheet = makeSinglePanelSheet(PanelSheetOptions(100.0, 200.0, 600.0, 400.0));
+  final profile = RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 6.0,
+    holdDown: HoldDownStrategy.None, rampLengthMm: 24.0, spoilboardClearanceMm: 0.2, dialect: "linuxcnc");
+  final out = PanelCnc.generateSheet(sheet, profile);
+
+  Expect.equal(out.summary.passCount, 4);
+  Expect.equal(out.summary.warnings.length, 0);
+
+  // Entry corner is (97, 197), ramp ends at (121, 197) along edge 0 (+X, 24 mm).
+  var plungeCount = 0;
+  final rampMoves:Array<{startZ:Float, endZ:Float, xyLen:Float}> = [];
+  final flatClosures:Array<Float> = [];
+
+  for (op in out.program.ops) {
+    if (op is ToolpathOp.Move(kind, PathGeometry.Line(a, b), _, _, prov)) {
+      if (!(prov.featureRef ?? "").startsWith("profile:")) continue;
+      final ax = a.x * 1000.0;
+      final ay = a.y * 1000.0;
+      final az = a.z * 1000.0;
+      final bx = b.x * 1000.0;
+      final by = b.y * 1000.0;
+      final bz = b.z * 1000.0;
+      final xyLen = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+      if (kind == MoveKind.Plunge) {
+        plungeCount++;
+      } else if (kind == MoveKind.Ramp) {
+        Expect.that(Math.abs(ax - 97.0) < 1e-2 && Math.abs(ay - 197.0) < 1e-2);
+        Expect.that(Math.abs(bx - 121.0) < 1e-2 && Math.abs(by - 197.0) < 1e-2);
+        Expect.that(bz < az - 1.0, 'Expected downward 3D ramp slope from $az to $bz');
+        rampMoves.push({startZ: az, endZ: bz, xyLen: xyLen});
+      } else if (kind == MoveKind.Cut && Math.abs(az - bz) < 1e-3 && az < -1.0
+        && Math.abs(ax - 97.0) < 1e-2 && Math.abs(ay - 197.0) < 1e-2
+        && Math.abs(bx - 121.0) < 1e-2 && Math.abs(by - 197.0) < 1e-2) {
+        flatClosures.push(az);
+      }
+    }
+  }
+
+  Expect.equal(plungeCount, 0);
+  Expect.equal(rampMoves.length, 4);
+  Expect.that(Math.abs(rampMoves[0].startZ - 0.0) < 1e-3);
+  for (i in 1...rampMoves.length) {
+    Expect.that(Math.abs(rampMoves[i].startZ - rampMoves[i - 1].endZ) < 1e-3);
+    Expect.that(rampMoves[i].endZ < rampMoves[i - 1].endZ);
+  }
+  Expect.that(Math.abs(rampMoves[rampMoves.length - 1].endZ - (-18.2)) < 1e-3);
+
+  // Every ramped pass closes with a flat cleanup cut over the exact 24 mm ramp zone at passZ.
+  Expect.equal(flatClosures.length, 4);
+  for (i in 0...rampMoves.length) {
+    Expect.that(Math.abs(flatClosures[i] - rampMoves[i].endZ) < 1e-3);
+  }
+
+  // RouterProfile.shopFloor enables 24 mm ramped lead-ins by default with Tabs(2, 12, 2.5).
+  final shop = RouterProfile.shopFloor("linuxcnc");
+  Expect.equal(shop.rampLengthMm, 24.0);
+  Expect.equal(shop.holdDown, HoldDownStrategy.Tabs(2, 12.0, 2.5));
+  final shopOut = PanelCnc.generateSheet(sheet, shop);
+  var shopEntryPlunges = 0;
+  var shopRamps = 0;
+  for (op in shopOut.program.ops) {
+    if (op is ToolpathOp.Move(kind, PathGeometry.Line(a, _), _, _, prov)) {
+      if (!(prov.featureRef ?? "").startsWith("profile:")) continue;
+      if (kind == MoveKind.Ramp) shopRamps++;
+      if (kind == MoveKind.Plunge && Math.abs(a.x * 1000.0 - 97.0) < 1e-2 && Math.abs(a.y * 1000.0 - 197.0) < 1e-2) {
+        shopEntryPlunges++;
+      }
+    }
+  }
+  Expect.equal(shopRamps, 4);
+  Expect.equal(shopEntryPlunges, 0);
+}
+
+@:test function onionSkinVacuumTableRoughsAllPanelsBeforeBreakthroughSkimAcrossDialects():Void {
+  final placements = [
+    PlacedPanel("u1/large", "u1", "Large", 10.0, 10.0, 800.0, 500.0, false, 18.0, EdgeBanding.none()),
+    PlacedPanel("u1/small", "u1", "Small", 830.0, 10.0, 240.0, 200.0, false, 18.0, EdgeBanding.none()),
+    PlacedPanel("u1/medium", "u1", "Medium", 1090.0, 10.0, 450.0, 350.0, false, 18.0, EdgeBanding.none())
+  ];
+  final sheet = NestedSheet(1, "melamine-white", 18.0, 2800.0, 2070.0, 10.0, 8.0, placements, 0.6, 5.196, 0.1, 10.0);
+
+  final vac = RouterProfile.vacuumTable("linuxcnc");
+  Expect.equal(vac.holdDown, HoldDownStrategy.OnionSkin(0.3));
+  Expect.equal(vac.rampLengthMm, 24.0);
+  Expect.that(vac.includeDrilling && vac.includeHingeBores && vac.includeDados);
+
+  for (dialect in ["linuxcnc", "grbl", "fanuc"]) {
+    final profile = RouterProfile.vacuumTable(dialect);
+    final runA = PanelCnc.generateSheet(sheet, profile);
+    final runB = PanelCnc.generateSheet(sheet, profile);
+    Expect.equal(runA.gcode, runB.gcode);
+    Expect.equal(runA.summary.warnings.length, 0);
+    // 18 mm - 0.3 mm = 17.7 mm -> ceil(17.7 / 6.0) = 3 rough passes + 1 skim pass = 4 passes.
+    Expect.equal(runA.summary.passCount, 4);
+
+    final roughOrder:Array<String> = [];
+    final skimOrder:Array<String> = [];
+    var lastRoughIdx = -1;
+    var firstSkimIdx = -1;
+    var profilePlunges = 0;
+
+    for (i in 0...runA.program.ops.length) {
+      if (runA.program.ops[i] is ToolpathOp.Move(kind, PathGeometry.Line(a, b), _, _, prov)) {
+        final ref = prov.featureRef ?? "";
+        if (!ref.startsWith("profile:")) continue;
+        final id = ref.removePrefix("profile:");
+        final bzMm = b.z * 1000.0;
+        final dx = (b.x - a.x) * 1000.0;
+        final dy = (b.y - a.y) * 1000.0;
+        final xyLen = Math.sqrt(dx * dx + dy * dy);
+        if (kind == MoveKind.Plunge) profilePlunges++;
+        if ((kind == MoveKind.Cut || kind == MoveKind.Ramp) && xyLen > 1e-3) {
+          if (bzMm < -17.7 - 1e-2) {
+            if (firstSkimIdx < 0) firstSkimIdx = i;
+            if (skimOrder.length == 0 || skimOrder[skimOrder.length - 1] != id) skimOrder.push(id);
+            Expect.that(Math.abs(bzMm - (-18.2)) < 1e-2, '[$dialect] Expected skim Z=-18.2, got $bzMm');
+          } else if (bzMm < -1.0) {
+            lastRoughIdx = i;
+            if (roughOrder.length == 0 || roughOrder[roughOrder.length - 1] != id) roughOrder.push(id);
+          }
+        }
+      }
+    }
+
+    Expect.equal(profilePlunges, 0);
+    Expect.that(lastRoughIdx >= 0 && firstSkimIdx > lastRoughIdx,
+      '[$dialect] Every panel must finish roughing to -17.7 mm before any breakthrough skim cut');
+    Expect.equal(roughOrder.length, 3);
+    Expect.equal(roughOrder[0], "u1/small");
+    Expect.equal(roughOrder[1], "u1/medium");
+    Expect.equal(roughOrder[2], "u1/large");
+    Expect.equal(skimOrder.length, 3);
+    Expect.equal(skimOrder[0], "u1/small");
+    Expect.equal(skimOrder[1], "u1/medium");
+    Expect.equal(skimOrder[2], "u1/large");
+  }
+
+  // Excessive onion-skin thickness (> 35% of sheet) clamps safely with a warning; 0 mm warns and falls back to None.
+  final clamped = PanelCnc.generateSheet(sheet, vac with {holdDown: HoldDownStrategy.OnionSkin(10.0)});
+  Expect.that(clamped.summary.warnings.exists(w -> w.contains("onion-skin") && w.contains("clamped")));
+  final zeroSkin = PanelCnc.generateSheet(sheet, vac with {holdDown: HoldDownStrategy.OnionSkin(0.0)});
+  Expect.that(zeroSkin.summary.warnings.exists(w -> w.contains("onion-skin") && w.contains("non-positive")));
+}
+
+@:test function rotatedPanelTransposesEdgeBandingAndEmitsBandingLayerInDxfAndSvg():Void {
+  // Asymmetric banding: front (y=0, along length=700) + top (x=700, along width=500) = 1200 mm total.
+  final rawBanding = EdgeBanding(front: true, back: false, top: true, bottom: false, tapeThicknessMm: 2.0);
+  final piece = PanelPiece("p1/rot_band", "p1", "Rotated banded panel", "oak-melamine", 700.0, 500.0, 18.0,
+    GrainDirection.AlongWidth, rawBanding);
+  final nesting = PanelNesting.nest([piece], SheetBoardSpec.euroStandard(18.0, true)).unwrap();
+  final sheet = nesting.sheets[0];
+  final placed = sheet.placements[0];
+
+  Expect.that(placed.rotated, "Expected AlongWidth panel to nest rotated 90 deg");
+  Expect.equal(placed.width, 500.0);
+  Expect.equal(placed.height, 700.0);
+  // Under (x, y) -> (y, x): front (y=0) -> bottom (x'=0), top (x=L) -> back (y'=L).
+  Expect.equal(placed.banding, EdgeBanding(front: false, back: true, top: false, bottom: true, tapeThicknessMm: 2.0));
+  Expect.equal(placed.banding.linearMm(placed.width, placed.height),
+    rawBanding.linearMm(piece.lengthMm, piece.widthMm));
+
+  // DXF emits BANDING layer callout lines 6 mm inside the transposed back & bottom edges and round-trips cleanly.
+  final dxf = PanelNesting.toDxf(sheet);
+  Expect.that(dxf.contains("BANDING"), "Expected BANDING layer in nested DXF");
+  final parsed = DxfReader.tryRead(dxf).unwrap();
+  Expect.equal(parsed.warnings.length, 0);
+  final bandingCurves = parsed.curves.filter(c -> c.layer == "BANDING");
+  Expect.equal(bandingCurves.length, 2);
+
+  // Verify one horizontal line 6 mm below top edge (back) and one vertical line 6 mm right of left edge (bottom).
+  var hasBackHorizontal = false;
+  var hasBottomVertical = false;
+  for (c in bandingCurves) {
+    final a = c.segment.start;
+    final b = c.segment.end;
+    if (Math.abs(a.y - b.y) < 1e-3 && Math.abs(a.y - (placed.y + placed.height - 6.0)) < 1e-2) {
+      hasBackHorizontal = true;
+    }
+    if (Math.abs(a.x - b.x) < 1e-3 && Math.abs(a.x - (placed.x + 6.0)) < 1e-2) {
+      hasBottomVertical = true;
+    }
+  }
+  Expect.that(hasBackHorizontal, "Expected BANDING callout 6 mm inside transposed back (top) edge");
+  Expect.that(hasBottomVertical, "Expected BANDING callout 6 mm inside transposed bottom (left) edge");
+
+  // SVG renders the BANDING layer group cleanly as well.
+  final svg = PanelNesting.toSvg(sheet);
+  Expect.that(svg.contains('id="BANDING"'), "Expected BANDING layer group in nested SVG");
 }

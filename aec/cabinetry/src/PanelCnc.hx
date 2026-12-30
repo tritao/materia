@@ -24,6 +24,16 @@ import std.collections.ReadonlyArray;
 import std.text.Numbers;
 import std.text.StringBuilder;
 
+/** Workholding strategy keeping nested panels anchored to the spoilboard during breakthrough cuts. */
+enum HoldDownStrategy implements Equatable {
+  /** Leave `count` sacrificial bridges (`widthMm` wide, `heightMm` tall) on the final breakthrough pass. */
+  Tabs(count:Int, widthMm:Float, heightMm:Float);
+  /** Rough all panels down to `skinThicknessMm` above spoilboard to keep vacuum seal, then skim-cut through. */
+  OnionSkin(skinThicknessMm:Float);
+  /** Full breakthrough on every panel without holding tabs or an onion-skin skim pass. */
+  None;
+}
+
 /** Pure-data woodworking CNC router cutting profile (all lengths in mm, feeds in mm/min). */
 struct RouterProfile implements Equatable {
   /** Router end-mill diameter in mm (default 6 mm compression/spiral bit). */
@@ -40,12 +50,10 @@ struct RouterProfile implements Equatable {
   public final safeZMm:Float = 20.0;
   /** Rapid traverse clearance height above top of sheet (`Z = 0`) in mm. */
   public final rapidClearanceZMm:Float = 5.0;
-  /** Holding tabs per panel on the final breakthrough pass (`0` disables tabs). */
-  public final tabCount:Int = 2;
-  /** Width of each holding tab along the perimeter in mm. */
-  public final tabWidthMm:Float = 12.0;
-  /** Remaining material height of each holding tab above sheet bottom in mm. */
-  public final tabHeightMm:Float = 2.5;
+  /** Workholding strategy for final breakthrough passes (holding tabs, vacuum onion-skin, or none). */
+  public final holdDown:HoldDownStrategy = HoldDownStrategy.Tabs(2, 12.0, 2.5);
+  /** Linear XY ramp lead-in distance per pass in mm (`0` disables ramping and plunges vertically). */
+  public final rampLengthMm:Float = 0.0;
   /** Extra breakthrough allowance into the sacrificial spoilboard below sheet bottom in mm. */
   public final spoilboardClearanceMm:Float = 0.2;
   /** Target controller post dialect: `"grbl"`, `"linuxcnc"`, or `"fanuc"`. */
@@ -65,9 +73,21 @@ struct RouterProfile implements Equatable {
   /** When true, mill blind back-panel and drawer-bottom dados (`T1`) before cutouts and outer release. */
   public final includeDados:Bool = true;
 
-  /** Full shop-floor CNC profile enabling System-32 drilling (`T2`), 35 mm hinge cups (`T3`), and blind dados (`T1`). */
+  /**
+   * Full shop-floor CNC profile with 24 mm ramped lead-ins, holding tabs, System-32 drilling (`T2`),
+   * 35 mm hinge cups (`T3`), and blind dados (`T1`).
+   */
   public static function shopFloor(dialect:String = "grbl"):RouterProfile
-    return RouterProfile(dialect:, includeDrilling: true, includeHingeBores: true, includeDados: true);
+    return RouterProfile(rampLengthMm: 24.0, dialect:, includeDrilling: true, includeHingeBores: true,
+      includeDados: true);
+
+  /**
+   * Vacuum-table CNC profile using a 0.3 mm onion-skin rough/skim strategy, 24 mm ramped lead-ins,
+   * System-32 drilling (`T2`), 35 mm hinge cups (`T3`), and blind dados (`T1`).
+   */
+  public static function vacuumTable(dialect:String = "linuxcnc"):RouterProfile
+    return RouterProfile(holdDown: HoldDownStrategy.OnionSkin(0.3), rampLengthMm: 24.0, dialect:,
+      includeDrilling: true, includeHingeBores: true, includeDados: true);
 }
 
 /** Summary metrics and diagnostics for one generated CNC sheet program. */
@@ -101,6 +121,27 @@ private struct DadoEmitOptions {
   public final highZ:Float;
   public final clearZ:Float;
   public final warnings:Array<String>;
+}
+
+private struct LoopEmitContext {
+  public final cfg:RouterProfile;
+  public final highZ:Float;
+  public final clearZ:Float;
+}
+
+private struct LoopPassSpec {
+  public final edges:Array<ProfileEdge>;
+  public final passDepths:Array<Float>;
+  public final startZMm:Float;
+  public final tabs:Array<Array<TabInterval>>;
+  public final applyTabsOnFinalPass:Bool;
+  public final tabZMm:Float;
+  public final featureRef:String;
+}
+
+private struct PreparedLoop {
+  public final edges:Array<ProfileEdge>;
+  public final featureRef:String;
 }
 
 internal typedef DrillHole = {
@@ -276,9 +317,47 @@ class PanelCnc {
     final highZ = Math.max(cfg.safeZMm, cfg.rapidClearanceZMm);
     final clearZ = Math.min(cfg.safeZMm, cfg.rapidClearanceZMm);
     final totalDepthMm = sheet.thicknessMm + cfg.spoilboardClearanceMm;
-    final passCount = ordered.length == 0 ? 0
-      : Math.max(1, Math.ceil(totalDepthMm / cfg.cutDepthPerPassMm)).toInt();
     final radius = cfg.toolDiameterMm * 0.5;
+
+    var tabsEnabled = false;
+    var tabCount = 0;
+    var tabWidthMm = 0.0;
+    var tabZMm = -totalDepthMm;
+    var useOnionSkin = false;
+    var effectiveSkinMm = 0.0;
+    switch cfg.holdDown {
+      case Tabs(count, widthMm, heightMm):
+        tabCount = count;
+        tabWidthMm = widthMm;
+        tabsEnabled = count > 0 && widthMm > EPS && heightMm > EPS;
+        tabZMm = clampTabZ(sheet.thicknessMm, heightMm, -totalDepthMm);
+      case OnionSkin(rawSkinMm):
+        if (rawSkinMm <= EPS) {
+          warnings.push('Sheet ${sheet.sheetIndex}: onion-skin thickness (${formatDim(rawSkinMm)} mm) '
+            + 'is non-positive; falling back to no hold-down.');
+        } else {
+          final maxSkinMm = round3(sheet.thicknessMm * 0.35);
+          effectiveSkinMm = Math.min(rawSkinMm, maxSkinMm);
+          if (effectiveSkinMm + EPS < rawSkinMm) {
+            warnings.push('Sheet ${sheet.sheetIndex}: onion-skin thickness clamped from '
+              + '${formatDim(rawSkinMm)} mm to ${formatDim(effectiveSkinMm)} mm '
+              + '(max 35% of ${formatDim(sheet.thicknessMm)} mm sheet).');
+          }
+          useOnionSkin = effectiveSkinMm > EPS;
+        }
+      case None:
+    }
+
+    final roughTotalDepthMm = useOnionSkin ? round3(sheet.thicknessMm - effectiveSkinMm) : totalDepthMm;
+    final roughPassCount = ordered.length == 0 ? 0
+      : Math.max(1, Math.ceil(roughTotalDepthMm / cfg.cutDepthPerPassMm)).toInt();
+    final passCount = if (ordered.length == 0) {
+      0;
+    } else if (useOnionSkin) {
+      roughPassCount + 1;
+    } else {
+      roughPassCount;
+    };
 
     final drillHoles:Array<DrillHole> = cfg.includeDrilling
       ? collectShelfPinBores(ordered, sheet.thicknessMm, cfg.shelfPinDepthMm) : [];
@@ -391,9 +470,8 @@ class PanelCnc {
       motion.pushOp(ToolpathOp.ToolChange(ROUTER_TOOL_NUMBER, motion.nextProv("tool:router")));
       motion.pushOp(ToolpathOp.Spindle(SpindleDirection.Clockwise, cfg.spindleRpm, motion.nextProv("spindle:on")));
 
-      final passDepths = computePassDepths(totalDepthMm, passCount);
-      final tabsEnabled = cfg.tabCount > 0 && cfg.tabWidthMm > EPS && cfg.tabHeightMm > EPS;
-      final tabZMm = clampTabZ(sheet.thicknessMm, cfg.tabHeightMm, -totalDepthMm);
+      final loopCtx = LoopEmitContext(cfg, highZ, clearZ);
+      final emptyTabs:Array<Array<TabInterval>> = [[], [], [], []];
 
       // 2a. Blind dados across all panels while the sheet is completely uncut for maximum vacuum hold-down.
       if (cfg.includeDados) {
@@ -407,9 +485,10 @@ class PanelCnc {
         }
       }
 
+      // Prepare validated cutout and outer-profile loops once in deterministic small-first order.
+      final panelLoops:Array<{cutouts:Array<PreparedLoop>, profile:Null<PreparedLoop>}> = [];
       for (panel in ordered) {
-        // 2b. Internal through-cutouts (e.g. sink/hob worktop openings) offset INWARD by tool radius,
-        // machined while the panel is still fully held by the uncut outer sheet.
+        final cutoutLoops:Array<PreparedLoop> = [];
         for (cutout in panel.cutouts) {
           final cutRef = 'cutout:${panel.panelId}:${cutout.id}';
           final cx0 = round3(panel.x + cutout.xMm + radius);
@@ -426,31 +505,9 @@ class PanelCnc {
             continue;
           }
           cutoutCount++;
-          final cutEdges:Array<ProfileEdge> = [
-            {x0: cx0, y0: cy0, x1: cx1, y1: cy0, length: cx1 - cx0},
-            {x0: cx1, y0: cy0, x1: cx1, y1: cy1, length: cy1 - cy0},
-            {x0: cx1, y0: cy1, x1: cx0, y1: cy1, length: cx1 - cx0},
-            {x0: cx0, y0: cy1, x1: cx0, y1: cy0, length: cy1 - cy0}
-          ];
-          final cutTabs = tabsEnabled ? planTabsForEdges(cutEdges, cfg.tabCount, cfg.tabWidthMm) : [[], [], [], []];
-          motion.rapidTo(motion.curX, motion.curY, highZ, MoveKind.Retract, cutRef);
-          motion.rapidTo(cx0, cy0, highZ, MoveKind.Rapid, cutRef);
-          motion.rapidTo(cx0, cy0, clearZ, MoveKind.Rapid, cutRef);
-          for (pIdx in 0...passDepths.length) {
-            final zMm = passDepths[pIdx];
-            final isFinalPass = pIdx == passDepths.length - 1;
-            motion.linearTo(cx0, cy0, zMm, cfg.plungeMmMin, MoveKind.Plunge, cutRef);
-            for (eIdx in 0...cutEdges.length) {
-              final edge = cutEdges[eIdx];
-              final tabs = isFinalPass ? cutTabs[eIdx] : [];
-              emitProfileEdge(motion, edge, tabs,
-                {zMm: zMm, tabZMm: tabZMm, feedMmMin: cfg.feedMmMin, plungeMmMin: cfg.plungeMmMin, featureRef: cutRef});
-            }
-          }
-          motion.rapidTo(cx0, cy0, highZ, MoveKind.Retract, cutRef);
+          cutoutLoops.push(PreparedLoop(rectEdges(cx0, cy0, cx1, cy1), cutRef));
         }
 
-        // 2b. Outer perimeter release cut offset OUTWARD by tool radius.
         final ref = 'profile:${panel.panelId}';
         var x0 = panel.x - radius;
         var y0 = panel.y - radius;
@@ -484,38 +541,63 @@ class PanelCnc {
         y0 = round3(y0);
         x1 = round3(x1);
         y1 = round3(y1);
+        var profileLoop:Null<PreparedLoop> = null;
         if (x1 - x0 <= EPS || y1 - y0 <= EPS) {
           warnings.push('Panel "${panel.panelId}": degenerate profile rectangle skipped.');
-          continue;
+        } else {
+          profileLoop = PreparedLoop(rectEdges(x0, y0, x1, y1), ref);
         }
+        panelLoops.push({cutouts: cutoutLoops, profile: profileLoop});
+      }
 
-        final edges:Array<ProfileEdge> = [
-          {x0: x0, y0: y0, x1: x1, y1: y0, length: x1 - x0},
-          {x0: x1, y0: y0, x1: x1, y1: y1, length: y1 - y0},
-          {x0: x1, y0: y1, x1: x0, y1: y1, length: x1 - x0},
-          {x0: x0, y0: y1, x1: x0, y1: y0, length: y1 - y0}
-        ];
-        final edgeTabs = tabsEnabled ? planTabsForEdges(edges, cfg.tabCount, cfg.tabWidthMm) : [[], [], [], []];
+      if (useOnionSkin) {
+        final roughPassDepths = computePassDepths(roughTotalDepthMm, roughPassCount);
+        final roughZMm = roughPassDepths[roughPassDepths.length - 1];
+        final skimPassDepths = [-round3(totalDepthMm)];
 
-        // Rapid safely to the panel entry corner at highZ, then drop to rapidClearanceZMm.
-        motion.rapidTo(motion.curX, motion.curY, highZ, MoveKind.Retract, ref);
-        motion.rapidTo(x0, y0, highZ, MoveKind.Rapid, ref);
-        motion.rapidTo(x0, y0, clearZ, MoveKind.Rapid, ref);
-
-        for (pIdx in 0...passDepths.length) {
-          final zMm = passDepths[pIdx];
-          final isFinalPass = pIdx == passDepths.length - 1;
-          motion.linearTo(x0, y0, zMm, cfg.plungeMmMin, MoveKind.Plunge, ref);
-
-          for (eIdx in 0...edges.length) {
-            final edge = edges[eIdx];
-            final tabs = isFinalPass ? edgeTabs[eIdx] : [];
-            emitProfileEdge(motion, edge, tabs,
-              {zMm: zMm, tabZMm: tabZMm, feedMmMin: cfg.feedMmMin, plungeMmMin: cfg.plungeMmMin, featureRef: ref});
+        // 2b. Rough every panel (cutouts then outer perimeter, small-first) down to -(thickness - skinMm)
+        //     with no tabs so the unbroken onion skin preserves full vacuum seal across the sheet.
+        for (entry in panelLoops) {
+          for (cutLoop in entry.cutouts) {
+            emitLoopPasses(motion, LoopPassSpec(cutLoop.edges, roughPassDepths, 0.0, emptyTabs, false, tabZMm,
+              cutLoop.featureRef), loopCtx);
+          }
+          final prof = entry.profile;
+          if (prof != null) {
+            emitLoopPasses(motion, LoopPassSpec(prof.edges, roughPassDepths, 0.0, emptyTabs, false, tabZMm,
+              prof.featureRef), loopCtx);
           }
         }
 
-        motion.rapidTo(x0, y0, highZ, MoveKind.Retract, ref);
+        // 2c. Final sheet-wide breakthrough skim pass (small-first) cutting the remaining skin cleanly.
+        for (entry in panelLoops) {
+          for (cutLoop in entry.cutouts) {
+            emitLoopPasses(motion, LoopPassSpec(cutLoop.edges, skimPassDepths, roughZMm, emptyTabs, false, tabZMm,
+              cutLoop.featureRef), loopCtx);
+          }
+        }
+        for (entry in panelLoops) {
+          final prof = entry.profile;
+          if (prof != null) {
+            emitLoopPasses(motion, LoopPassSpec(prof.edges, skimPassDepths, roughZMm, emptyTabs, false, tabZMm,
+              prof.featureRef), loopCtx);
+          }
+        }
+      } else {
+        final passDepths = computePassDepths(totalDepthMm, roughPassCount);
+        for (entry in panelLoops) {
+          for (cutLoop in entry.cutouts) {
+            final cutTabs = tabsEnabled ? planTabsForEdges(cutLoop.edges, tabCount, tabWidthMm) : emptyTabs;
+            emitLoopPasses(motion, LoopPassSpec(cutLoop.edges, passDepths, 0.0, cutTabs, tabsEnabled, tabZMm,
+              cutLoop.featureRef), loopCtx);
+          }
+          final prof = entry.profile;
+          if (prof != null) {
+            final edgeTabs = tabsEnabled ? planTabsForEdges(prof.edges, tabCount, tabWidthMm) : emptyTabs;
+            emitLoopPasses(motion, LoopPassSpec(prof.edges, passDepths, 0.0, edgeTabs, tabsEnabled, tabZMm,
+              prof.featureRef), loopCtx);
+          }
+        }
       }
 
       motion.pushOp(ToolpathOp.Spindle(SpindleDirection.Off, 0.0, motion.nextProv("spindle:off")));
@@ -562,9 +644,20 @@ class PanelCnc {
     if (!Math.isFinite(cfg.spoilboardClearanceMm) || cfg.spoilboardClearanceMm < 0.0) {
       throw Exception("RouterProfile.spoilboardClearanceMm cannot be negative");
     }
-    if (cfg.tabCount < 0 || !Math.isFinite(cfg.tabWidthMm) || cfg.tabWidthMm < 0.0
-      || !Math.isFinite(cfg.tabHeightMm) || cfg.tabHeightMm < 0.0) {
-      throw Exception("RouterProfile holding tab dimensions cannot be negative");
+    if (!Math.isFinite(cfg.rampLengthMm) || cfg.rampLengthMm < 0.0) {
+      throw Exception("RouterProfile.rampLengthMm cannot be negative");
+    }
+    switch cfg.holdDown {
+      case Tabs(count, widthMm, heightMm):
+        if (count < 0 || !Math.isFinite(widthMm) || widthMm < 0.0
+          || !Math.isFinite(heightMm) || heightMm < 0.0) {
+          throw Exception("RouterProfile holding tab dimensions cannot be negative");
+        }
+      case OnionSkin(skinThicknessMm):
+        if (!Math.isFinite(skinThicknessMm) || skinThicknessMm < 0.0) {
+          throw Exception("RouterProfile onion-skin thickness cannot be negative");
+        }
+      case None:
     }
     if (cfg.includeDrilling && (!Math.isFinite(cfg.drillDiameterMm) || cfg.drillDiameterMm <= 0.0
       || !Math.isFinite(cfg.shelfPinDepthMm) || cfg.shelfPinDepthMm <= 0.0)) {
@@ -660,6 +753,113 @@ class PanelCnc {
     final usable = edgeLengthMm - 2.0 * cornerMargin;
     if (usable < tabWidthMm + 2.0) return 0;
     return Math.max(1, Math.floor(usable / (tabWidthMm + 10.0))).toInt();
+  }
+
+  static function rectEdges(x0:Float, y0:Float, x1:Float, y1:Float):Array<ProfileEdge> return [
+    {x0: x0, y0: y0, x1: x1, y1: y0, length: x1 - x0},
+    {x0: x1, y0: y0, x1: x1, y1: y1, length: y1 - y0},
+    {x0: x1, y0: y1, x1: x0, y1: y1, length: x1 - x0},
+    {x0: x0, y0: y1, x1: x0, y1: y0, length: y1 - y0}
+  ];
+
+  static function emitLoopPasses(motion:MotionBuilder, spec:LoopPassSpec, ctx:LoopEmitContext):Void {
+    final cfg = ctx.cfg;
+    final edges = spec.edges;
+    final e0 = edges[0];
+    final x0 = e0.x0;
+    final y0 = e0.y0;
+    final ref = spec.featureRef;
+    final useRamp = cfg.rampLengthMm > EPS && e0.length >= 2.0;
+
+    motion.rapidTo(motion.curX, motion.curY, ctx.highZ, MoveKind.Retract, ref);
+    motion.rapidTo(x0, y0, ctx.highZ, MoveKind.Rapid, ref);
+    motion.rapidTo(x0, y0, ctx.clearZ, MoveKind.Rapid, ref);
+
+    if (!useRamp) {
+      for (pIdx in 0...spec.passDepths.length) {
+        final zMm = spec.passDepths[pIdx];
+        final isFinalPass = spec.applyTabsOnFinalPass && pIdx == spec.passDepths.length - 1;
+        motion.linearTo(x0, y0, zMm, cfg.plungeMmMin, MoveKind.Plunge, ref);
+        for (eIdx in 0...edges.length) {
+          final tabs = isFinalPass ? spec.tabs[eIdx] : [];
+          emitProfileEdge(motion, edges[eIdx], tabs, {
+            zMm: zMm,
+            tabZMm: spec.tabZMm,
+            feedMmMin: cfg.feedMmMin,
+            plungeMmMin: cfg.plungeMmMin,
+            featureRef: ref
+          });
+        }
+      }
+      motion.rapidTo(motion.curX, motion.curY, ctx.highZ, MoveKind.Retract, ref);
+      return;
+    }
+
+    final ux = (e0.x1 - e0.x0) / e0.length;
+    final uy = (e0.y1 - e0.y0) / e0.length;
+    // Controlled linear approach to rampStartZ (Z = 0.0 on first pass, or already-milled roughZ on skim pass).
+    motion.linearTo(x0, y0, spec.startZMm, cfg.plungeMmMin, MoveKind.Cut, ref);
+
+    for (pIdx in 0...spec.passDepths.length) {
+      final zMm = spec.passDepths[pIdx];
+      final prevZ = pIdx == 0 ? spec.startZMm : spec.passDepths[pIdx - 1];
+      final isFinalPass = spec.applyTabsOnFinalPass && pIdx == spec.passDepths.length - 1;
+      final tabs0 = isFinalPass ? spec.tabs[0] : [];
+
+      var rampLen = round3(Math.min(cfg.rampLengthMm, e0.length * 0.5));
+      if (tabs0.length > 0 && tabs0[0].startMm < rampLen + 0.5) {
+        rampLen = round3(Math.max(0.0, tabs0[0].startMm - 0.5));
+      }
+
+      if (pIdx > 0) {
+        // Return along the already-cleared kerf from previous ramp cleanup end back to (x0, y0) at prevZ.
+        motion.linearTo(x0, y0, prevZ, cfg.feedMmMin, MoveKind.Cut, ref);
+      }
+
+      final cut:EdgeCut = {
+        zMm: zMm,
+        tabZMm: spec.tabZMm,
+        feedMmMin: cfg.feedMmMin,
+        plungeMmMin: cfg.plungeMmMin,
+        featureRef: ref
+      };
+
+      if (rampLen < 1.0) {
+        motion.linearTo(x0, y0, zMm, cfg.plungeMmMin, MoveKind.Plunge, ref);
+        for (eIdx in 0...edges.length) {
+          emitProfileEdge(motion, edges[eIdx], isFinalPass ? spec.tabs[eIdx] : [], cut);
+        }
+        continue;
+      }
+
+      final rampEndX = round3(e0.x0 + ux * rampLen);
+      final rampEndY = round3(e0.y0 + uy * rampLen);
+      // 3D linear ramp along the entry edge from (x0, y0, prevZ) to (rampEndX, rampEndY, zMm).
+      motion.linearTo(rampEndX, rampEndY, zMm, cfg.feedMmMin, MoveKind.Ramp, ref);
+
+      // Finish the remainder of edge 0 at constant depth zMm.
+      final restEdge0:ProfileEdge = {
+        x0: rampEndX,
+        y0: rampEndY,
+        x1: e0.x1,
+        y1: e0.y1,
+        length: e0.length - rampLen
+      };
+      final shiftedTabs0:Array<TabInterval> = [
+        for (t in tabs0) {startMm: round3(t.startMm - rampLen), endMm: round3(t.endMm - rampLen)}
+      ];
+      emitProfileEdge(motion, restEdge0, shiftedTabs0, cut);
+
+      // Cut remaining three perimeter edges at zMm back to (x0, y0, zMm).
+      for (eIdx in 1...edges.length) {
+        emitProfileEdge(motion, edges[eIdx], isFinalPass ? spec.tabs[eIdx] : [], cut);
+      }
+
+      // Flat cleanup pass over the ramped lead-in section so the kerf floor is completely flat at zMm.
+      motion.linearTo(rampEndX, rampEndY, zMm, cfg.feedMmMin, MoveKind.Cut, ref);
+    }
+
+    motion.rapidTo(motion.curX, motion.curY, ctx.highZ, MoveKind.Retract, ref);
   }
 
   static function emitProfileEdge(motion:MotionBuilder, edge:ProfileEdge, tabs:Array<TabInterval>,

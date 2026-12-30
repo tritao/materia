@@ -411,6 +411,8 @@ class BuildingHandover {
       "Millwork hardware BOM, edge-banding takeoff, and nested sheet stock counts";
     } else if (relName == "mep-audit.csv") {
       "Cabinetry-vs-MEP service clearance and coordination audit";
+    } else if (relName == "part-labels.csv") {
+      "Outfeed thermal part labels per nested sheet placement (dimensions, rotation, banding, bores, dados)";
     } else if (relName == "cnc/cnc-summary.csv") {
       "CNC router G-code program summary (cutouts, passes, cut length, cycle time)";
     } else if (relName.startsWith("cnc/") && relName.endsWith(".nc")) {

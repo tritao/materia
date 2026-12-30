@@ -201,19 +201,27 @@ function buildSampleKitchenUnits():Array<MillworkUnit> {
     final dxfText = PanelNesting.toDxf(sheet);
     final parsed = DxfReader.tryRead(dxfText).unwrap();
     Expect.equal(parsed.warnings.length, 0);
-    // 4 curves for board REFERENCE + 4 for trim ETCH + 4 per panel/cutout on OUTLINE + 4 per dado on DADO + 1 circle per drill on DRILL.
+    // 4 curves for board REFERENCE + 4 for trim ETCH + 4 per panel/cutout on OUTLINE + 4 per dado on DADO
+    // + 1 circle per drill on DRILL + 1 callout line per banded edge on BANDING.
     var cutoutCount = 0;
     var dadoCount = 0;
     var drillCount = 0;
+    var bandingCount = 0;
     for (p in sheet.placements) {
       cutoutCount += p.cutouts.length;
       dadoCount += p.dados.length;
       drillCount += p.drills.length;
+      if (p.banding.front) bandingCount++;
+      if (p.banding.back) bandingCount++;
+      if (p.banding.top) bandingCount++;
+      if (p.banding.bottom) bandingCount++;
     }
-    Expect.equal(parsed.curves.length, 8 + (sheet.placements.length + cutoutCount + dadoCount) * 4 + drillCount);
+    Expect.equal(parsed.curves.length,
+      8 + (sheet.placements.length + cutoutCount + dadoCount) * 4 + drillCount + bandingCount);
     Expect.equal(parsed.curves.count(c -> c.layer == "OUTLINE"), (sheet.placements.length + cutoutCount) * 4);
     Expect.equal(parsed.curves.count(c -> c.layer == "DADO"), dadoCount * 4);
     Expect.equal(parsed.curves.count(c -> c.layer == "DRILL"), drillCount);
+    Expect.equal(parsed.curves.count(c -> c.layer == "BANDING"), bandingCount);
     Expect.equal(parsed.curves.count(c -> c.layer == "REFERENCE"), 4);
     Expect.equal(parsed.labels.length, sheet.placements.length + 1); // header + 1 label per panel
 

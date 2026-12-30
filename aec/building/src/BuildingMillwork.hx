@@ -67,7 +67,7 @@ struct MillworkSheetDxf {
   public final dxf:String;
 }
 
-/** One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, or `sheet-*.dxf`). */
+/** One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, `part-labels.csv`, or `sheet-*.dxf`). */
 struct MillworkExportFile {
   public final name:String;
   public final mimeType:String;
@@ -293,6 +293,30 @@ class BuildingMillwork {
     return out.toString();
   }
 
+  /**
+   * Deterministic outfeed thermal-label CSV emitting one row per placed nested panel, matching the
+   * exported sheet indices, placed `(width, height)`, rotation flag, transposed edge-banding edges,
+   * and bore/dado counts 1:1 with the nested DXFs and CNC `.nc` programs.
+   */
+  public static function partLabelsCsv(report:BuildingMillworkReport, ?nesting:NestingResult):String {
+    final out = StringBuilder();
+    out.append("sheet_index,panel_id,unit_id,label,material,thickness_mm,width_mm,height_mm,rotated,"
+      + "edge_banding,tape_mm,drill_count,dado_count\n");
+    final active = nesting ?? report.nesting;
+    if (active == null) return out.toString();
+    for (sheet in active.sheets) {
+      for (p in sheet.placements) {
+        final edges = formatEdgeBandingFlags(p.banding);
+        final tapeMm = edges == "none" ? "0" : formatNumber(p.banding.tapeThicknessMm);
+        out.append('${sheet.sheetIndex},${csvCell(p.panelId)},${csvCell(p.unitId)},${csvCell(p.label)},'
+          + '${csvCell(sheet.material)},${formatNumber(p.thicknessMm)},${formatNumber(p.width)},'
+          + '${formatNumber(p.height)},${p.rotated ? "true" : "false"},${csvCell(edges)},$tapeMm,'
+          + '${p.drills.length},${p.dados.length}\n');
+      }
+    }
+    return out.toString();
+  }
+
   /** Validate and normalize a CNC post dialect string (`"grbl"`, `"linuxcnc"`, or `"fanuc"`). */
   public static function validateCncDialect(raw:String):Result<String, String> {
     return PanelCnc.parseDialect(raw).map(PanelCnc.dialectName);
@@ -373,12 +397,13 @@ class BuildingMillwork {
 
   /**
    * Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,
-   * `mep-audit.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or client-side download.
+   * `mep-audit.csv`, `part-labels.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or
+   * client-side download.
    *
    * When `cncDialect` is non-empty (`"grbl"`, `"linuxcnc"`, or `"fanuc"`) or `routerProfile` is supplied,
-   * uses CNC-safe router kerf spacing so DXFs and `cnc/<filename>` G-code share identical placements, and
-   * appends `cnc/cnc-summary.csv` plus per-sheet `cnc/*.nc` programs (enabling System-32 5 mm drills and
-   * 35 mm hinge cups when `cncBores` is true).
+   * uses CNC-safe router kerf spacing so `part-labels.csv`, DXFs, and `cnc/<filename>` G-code share
+   * identical placements, and appends `cnc/cnc-summary.csv` plus per-sheet `cnc/*.nc` programs (enabling
+   * System-32 5 mm drills and 35 mm hinge cups when `cncBores` is true).
    */
   public static function exportFiles(report:BuildingMillworkReport, cncDialect:String = "",
       ?routerProfile:RouterProfile, cncBores:Bool = false):Array<MillworkExportFile> {
@@ -391,6 +416,7 @@ class BuildingMillwork {
     final cleanDialect = cncDialect.trim();
     final hasCnc = cleanDialect != "" || routerProfile != null;
     if (!hasCnc) {
+      files.push(MillworkExportFile("part-labels.csv", "text/csv", partLabelsCsv(report, report.nesting)));
       for (sheet in sheetDxfs(report)) {
         files.push(MillworkExportFile(sheet.name.removePrefix("millwork/"), "application/dxf", sheet.dxf));
       }
@@ -408,6 +434,7 @@ class BuildingMillwork {
     };
 
     final nesting = cncNesting(report, effectiveProfile);
+    files.push(MillworkExportFile("part-labels.csv", "text/csv", partLabelsCsv(report, nesting)));
     if (nesting != null) {
       for (sheet in sheetDxfsForNesting(nesting)) {
         files.push(MillworkExportFile(sheet.name.removePrefix("millwork/"), "application/dxf", sheet.dxf));

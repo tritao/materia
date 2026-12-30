@@ -87,6 +87,11 @@ struct PlacedPanel {
   /** True when the panel was rotated 90 degrees from its `(lengthMm, widthMm)` blank. */
   public final rotated:Bool;
   public final thicknessMm:Float;
+  /**
+   * Four-edge banding flags already transformed into placed-panel `(width, height)` coordinates:
+   * `front` = bottom edge (`y = 0`), `back` = top edge (`y = height`), `bottom` = left edge (`x = 0`),
+   * `top` = right edge (`x = width`). When `rotated == true`, blank edges are transposed via `(x, y) -> (y, x)`.
+   */
   public final banding:EdgeBanding;
   /** Internal rectangular cutouts already transformed into placed-panel `(x, y, width, height)` coordinates (mm). */
   public final cutouts:ReadonlyArray<PanelCutout> = [];
@@ -264,7 +269,10 @@ class PanelNesting {
       (overallUtil * 100.0).roundTo(2), banding, CabinetModel.round3(totalBandingM)));
   }
 
-  /** Build a `Drawing2D` representation of one nested board (board outline on `REFERENCE`, cuts on `OUTLINE`, labels on `TEXT`). */
+  /**
+   * Build a `Drawing2D` representation of one nested board (board outline on `REFERENCE`, cuts on `OUTLINE`,
+   * dados on `DADO`, bores on `DRILL`, edge-banding callouts on `BANDING`, and labels on `TEXT`).
+   */
   public static function toDrawing(sheet:NestedSheet):Drawing2D {
     final entities:Array<DrawingEntity> = [];
     final refLayer = DrawingLayer.Process("REFERENCE");
@@ -287,11 +295,13 @@ class PanelNesting {
       + ' | ${Numbers.fixed(sheet.utilizationPercent, 1)}%');
     entities.push(Label(DrawingLayer.Text, Vec2(sheet.trimMarginMm, sheet.boardWidthMm + 25.0), 30.0, header));
 
-    // Cut rectangles on OUTLINE, dados on DADO, drills on DRILL, and part labels on TEXT.
+    // Cut rectangles on OUTLINE, dados on DADO, drills on DRILL, edge banding on BANDING, and part labels on TEXT.
     final dadoLayer = DrawingLayer.Process("DADO");
     final drillLayer = DrawingLayer.Process("DRILL");
+    final bandingLayer = DrawingLayer.Process("BANDING");
     for (p in sheet.placements) {
       appendRect(entities, DrawingLayer.Outline, p.x, p.y, p.width, p.height);
+      appendBandingCallouts(entities, bandingLayer, p);
       for (c in p.cutouts) {
         appendRect(entities, DrawingLayer.Outline, p.x + c.xMm, p.y + c.yMm, c.lengthMm, c.widthMm);
       }
@@ -334,6 +344,54 @@ class PanelNesting {
     entities.push(Curve(layer, Segment.line(p2, p3)));
     entities.push(Curve(layer, Segment.line(p3, p0)));
   }
+
+  /**
+   * Draw inset edge-banding callout lines (`6 mm` inside each banded edge, `10 mm` from corners) on `layer`.
+   * Placed-panel edge convention: `front` -> `y = p.y` (bottom), `back` -> `y = p.y + p.height` (top),
+   * `bottom` -> `x = p.x` (left), `top` -> `x = p.x + p.width` (right).
+   */
+  static function appendBandingCallouts(entities:Array<DrawingEntity>, layer:DrawingLayer, p:PlacedPanel):Void {
+    final eb = p.banding;
+    if (!eb.front && !eb.back && !eb.top && !eb.bottom) return;
+    final minDim = Math.min(p.width, p.height);
+    final edgeOffset = Math.min(6.0, minDim * 0.25);
+    final cornerInset = Math.min(10.0, minDim * 0.25);
+    if (edgeOffset <= EPS) return;
+
+    final hx0 = p.x + cornerInset;
+    final hx1 = p.x + p.width - cornerInset;
+    if (hx1 - hx0 > EPS && p.height > 2.0 * edgeOffset + EPS) {
+      if (eb.front) {
+        final y = p.y + edgeOffset;
+        entities.push(Curve(layer, Segment.line(Vec2(hx0, y), Vec2(hx1, y))));
+      }
+      if (eb.back) {
+        final y = p.y + p.height - edgeOffset;
+        entities.push(Curve(layer, Segment.line(Vec2(hx0, y), Vec2(hx1, y))));
+      }
+    }
+
+    final vy0 = p.y + cornerInset;
+    final vy1 = p.y + p.height - cornerInset;
+    if (vy1 - vy0 > EPS && p.width > 2.0 * edgeOffset + EPS) {
+      if (eb.bottom) {
+        final x = p.x + edgeOffset;
+        entities.push(Curve(layer, Segment.line(Vec2(x, vy0), Vec2(x, vy1))));
+      }
+      if (eb.top) {
+        final x = p.x + p.width - edgeOffset;
+        entities.push(Curve(layer, Segment.line(Vec2(x, vy0), Vec2(x, vy1))));
+      }
+    }
+  }
+
+  /**
+   * Transform `EdgeBanding` flags under the `(x, y) -> (y, x)` transpose used when `rotated == true`:
+   * `front` (`y = 0`) <-> `bottom` (`x = 0`) and `back` (`y = width`) <-> `top` (`x = length`).
+   */
+  static function transposeBanding(eb:EdgeBanding):EdgeBanding
+    return EdgeBanding(front: eb.bottom, back: eb.top, top: eb.back, bottom: eb.front,
+      tapeThicknessMm: eb.tapeThicknessMm);
 
   static function allowedOrientations(panel:PanelPiece, grainLocked:Bool):Array<{w:Float, h:Float, rotated:Bool}> {
     if (!grainLocked) {
@@ -437,9 +495,10 @@ class PanelNesting {
       PanelDado(d.id, d.kind, CabinetModel.round3(d.xMm), CabinetModel.round3(d.yMm),
         CabinetModel.round3(d.lengthMm), CabinetModel.round3(d.widthMm), d.depthMm);
     }];
+    final placedBanding = fit.rotated ? transposeBanding(panel.banding) : panel.banding;
     sheet.placements.push(PlacedPanel(panel.id, panel.unitId, panel.label, CabinetModel.round3(rect.x),
       CabinetModel.round3(rect.y), CabinetModel.round3(fit.w), CabinetModel.round3(fit.h), fit.rotated,
-      panel.thicknessMm, panel.banding, placedCutouts, placedDrills, placedDados));
+      panel.thicknessMm, placedBanding, placedCutouts, placedDrills, placedDados));
 
     // Guillotine split with saw kerf guarantee: both child rectangles stay disjoint and kerf-separated.
     final remW = rect.w - fit.w - kerfMm;

@@ -10,6 +10,7 @@ import materia.cabinetry.CabinetUnits;
 import materia.cabinetry.CabinetUnits.CountertopCutoutSpec;
 import materia.cabinetry.CabinetUnits.CountertopSpec;
 import materia.cabinetry.PanelCnc;
+import materia.cabinetry.PanelCnc.HoldDownStrategy;
 import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
@@ -264,7 +265,7 @@ class StockSimulationTests {
       thicknessMm: 28.0, kerfMm: 8.0, trimMarginMm: 20.0, grainLocked: true)).unwrap();
     final sheet = nesting.sheets[0];
     final prog = PanelCnc.generateSheet(sheet, RouterProfile(toolDiameterMm: 6.0, cutDepthPerPassMm: 12.0,
-      tabCount: 2, tabWidthMm: 12.0, tabHeightMm: 2.5, spoilboardClearanceMm: 0.2, dialect: "linuxcnc"));
+      holdDown: HoldDownStrategy.Tabs(2, 12.0, 2.5), spoilboardClearanceMm: 0.2, dialect: "linuxcnc"));
     final targetMesh = PanelTargetMesh.build(sheet);
     return switch StockSimulationSession.fromToolpathProgram(prog.program, 0.004, {
       positions: targetMesh.positions,

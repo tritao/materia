@@ -444,6 +444,11 @@ class AecWebViewerTests {
     Expect.that(mwFiles.exists(f -> getString(asObject(f), "name") == "cut-list.csv"));
     Expect.that(mwFiles.exists(f -> getString(asObject(f), "name") == "hardware-bom.csv"));
     Expect.that(mwFiles.exists(f -> getString(asObject(f), "name") == "mep-audit.csv"));
+    final partLabelsFile = mwFiles.find(f -> getString(asObject(f), "name") == "part-labels.csv");
+    Expect.that(partLabelsFile != null, "Expected part-labels.csv in exportMillwork");
+    Expect.that(getString(asObject(partLabelsFile ?? Null), "content")
+      .startsWith("sheet_index,panel_id,unit_id,label,material,thickness_mm,width_mm,height_mm,rotated,"
+      + "edge_banding,tape_mm,drill_count,dado_count\n"));
     Expect.that(mwFiles.exists(f -> getString(asObject(f), "name").endsWith(".dxf")));
 
     // 3b. Optional CNC G-code dialect appends cnc/cnc-summary.csv (zero kerf warnings) and per-sheet .nc programs.
@@ -454,7 +459,7 @@ class AecWebViewerTests {
     Expect.that(!getBool(mwGrbl, "cncBores"));
     final mwGrblFiles = asList(mwGrbl.field("files") ?? Null);
     final grblSheetCount = getInt(mwGrbl, "sheetCount");
-    Expect.equal(mwGrblFiles.length, 3 + grblSheetCount + 1 + grblSheetCount);
+    Expect.equal(mwGrblFiles.length, 4 + grblSheetCount + 1 + grblSheetCount);
     final cncSummary = mwGrblFiles.find(f -> getString(asObject(f), "name") == "cnc/cnc-summary.csv");
     Expect.that(cncSummary != null, "Expected cnc/cnc-summary.csv in GRBL millwork export");
     final cncSummaryText = getString(asObject(cncSummary ?? Null), "content");
@@ -504,6 +509,7 @@ class AecWebViewerTests {
     Expect.that(zipNames.contains("check.json"));
     Expect.that(zipNames.contains("millwork/cut-list.csv"));
     Expect.that(zipNames.contains("millwork/hardware-bom.csv"));
+    Expect.that(zipNames.contains("millwork/part-labels.csv"));
     Expect.that(!zipNames.exists(n -> n.startsWith("millwork/cnc/")));
     final ifcSelfCheck = asObject(bundleRes.field("ifcValidation") ?? Null);
     Expect.that(getBool(ifcSelfCheck, "ok"), "Expected handover bundle IFC self-check to pass");

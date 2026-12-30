@@ -117,18 +117,23 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
     Expect.that(parsed.curves.count(c -> c.layer == "OUTLINE") >= 4);
   }
 
-  // BuildingPackage emits millwork/cut-list.csv, millwork/hardware-bom.csv, and millwork/sheet-*.dxf.
+  // BuildingPackage emits millwork/cut-list.csv, millwork/hardware-bom.csv, millwork/part-labels.csv, and millwork/sheet-*.dxf.
   final t2Pkg = BuildingPackage.build(t2Plan, BuildingPackageOptions(revision: "R-MW-T2")).unwrap();
   Expect.that(t2Pkg.millwork.hasMillwork());
   Expect.equal(t2Pkg.millwork.sheetCount(), report.sheetCount());
   final cutFile = t2Pkg.file("millwork/cut-list.csv");
   final bomFile = t2Pkg.file("millwork/hardware-bom.csv");
+  final labelsFile = t2Pkg.file("millwork/part-labels.csv");
   Expect.that(cutFile != null && cutFile.text.contains("sink_base"));
   Expect.that(bomFile != null && bomFile.text.contains("hinge_soft_close_110"));
+  Expect.that(labelsFile != null
+    && labelsFile.text.startsWith("sheet_index,panel_id,unit_id,label,material,thickness_mm,width_mm,height_mm,"
+    + "rotated,edge_banding,tape_mm,drill_count,dado_count\n"));
   final mwDxfs = [for (f in t2Pkg.files) if (f.name.startsWith("millwork/") && f.name.endsWith(".dxf")) f];
   Expect.equal(mwDxfs.length, report.sheetCount());
   Expect.that(t2Pkg.index.contains("millwork/cut-list.csv"));
   Expect.that(t2Pkg.index.contains("millwork/hardware-bom.csv"));
+  Expect.that(t2Pkg.index.contains("millwork/part-labels.csv"));
   for (f in mwDxfs) Expect.that(t2Pkg.index.contains(f.name));
 
   // Respecting includeDxf = false omits millwork/*.dxf while keeping CSV registers.
@@ -354,10 +359,20 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   final sheets = report.sheetCount();
   Expect.that(sheets >= 3);
 
-  // Default exportFiles() preserves exact file list with zero CNC files.
+  // Default exportFiles() preserves exact file list (4 CSVs + sheet DXFs) with zero CNC files.
   final baseFiles = BuildingMillwork.exportFiles(report);
-  Expect.equal(baseFiles.length, 3 + sheets);
+  Expect.equal(baseFiles.length, 4 + sheets);
   Expect.that(!baseFiles.exists(f -> f.name.startsWith("cnc/")));
+  final partLabels = baseFiles.find(f -> f.name == "part-labels.csv")
+    ?? throw Exception("Missing part-labels.csv");
+  Expect.that(partLabels.content
+    .startsWith("sheet_index,panel_id,unit_id,label,material,thickness_mm,width_mm,height_mm,rotated,"
+    + "edge_banding,tape_mm,drill_count,dado_count\n"));
+  final placedCount = (report.nesting ?? throw Exception("Missing nesting")).panelCount;
+  final labelLines = partLabels.content.trim().split("\n");
+  Expect.equal(labelLines.length, 1 + placedCount);
+  Expect.equal(labelLines[1].split(",").length, 13);
+  Expect.equal(partLabels.content, BuildingMillwork.partLabelsCsv(report));
 
   // Dialect validation helper.
   Expect.equal(BuildingMillwork.validateCncDialect("GRBL").unwrap(), "grbl");
@@ -370,7 +385,8 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   final grblDxfs = [for (f in grblFiles) if (f.name.endsWith(".dxf")) f];
   final grblNcFiles = [for (f in grblFiles) if (f.name.startsWith("cnc/") && f.name.endsWith(".nc")) f];
   Expect.equal(grblNcFiles.length, grblDxfs.length);
-  Expect.equal(grblFiles.length, 3 + grblDxfs.length + 1 + grblNcFiles.length);
+  Expect.equal(grblFiles.length, 4 + grblDxfs.length + 1 + grblNcFiles.length);
+  Expect.that(grblFiles.exists(f -> f.name == "part-labels.csv"));
   final summaryFile = grblFiles.find(f -> f.name == "cnc/cnc-summary.csv")
     ?? throw Exception("Missing cnc/cnc-summary.csv");
   Expect.that(summaryFile.content

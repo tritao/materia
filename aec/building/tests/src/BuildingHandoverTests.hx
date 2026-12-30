@@ -56,6 +56,12 @@ function handoverEstateLoader(path:String):Result<String, String> return switch 
   Expect.that(base.file("millwork/cut-list.csv") != null);
   Expect.that(base.file("millwork/hardware-bom.csv") != null);
   Expect.that(base.file("millwork/mep-audit.csv") != null);
+  final labelsFile = base.file("millwork/part-labels.csv") ?? throw Exception("Missing millwork/part-labels.csv");
+  final labelsText = labelsFile.text ?? "";
+  Expect.that(labelsText.startsWith("sheet_index,panel_id,unit_id,label,material,thickness_mm,width_mm,height_mm,"
+    + "rotated,edge_banding,tape_mm,drill_count,dado_count\n"));
+  final placedPanels = (base.millwork.nesting ?? throw Exception("Missing millwork nesting")).panelCount;
+  Expect.equal(labelsText.trim().split("\n").length, 1 + placedPanels);
   Expect.equal(base.files.count(f -> f.path.startsWith("sheets/") && f.path.endsWith(".dxf")), base.sheetCount());
   Expect.equal(base.files.count(f -> f.path.startsWith("millwork/") && f.path.endsWith(".dxf")),
     base.millwork.sheetCount());
@@ -82,6 +88,8 @@ function handoverEstateLoader(path:String):Result<String, String> return switch 
   final written = BuildingHandover.writeFiles(outDir, grbl.files).unwrap();
   Expect.equal(written.length, grbl.files.length);
   Expect.that(Files.read(dir.path.join("handover/drawings.pdf")).unwrap().getString(0, 8) == "%PDF-1.7");
+  Expect.that(Files.readText(dir.path.join("handover/millwork/part-labels.csv")).unwrap()
+    .startsWith("sheet_index,panel_id,unit_id,"));
   Expect.that(Files.readText(dir.path.join("handover/millwork/cnc/cnc-summary.csv")).unwrap().contains(",grbl,"));
   Expect.that(Files.readText(dir.path.join('handover/${ncFiles[0].path}')).unwrap().contains("G21"));
 
