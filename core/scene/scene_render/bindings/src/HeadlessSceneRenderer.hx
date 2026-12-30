@@ -54,9 +54,9 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
     }
   }
 
-  function ensureRenderer():Result<SceneRenderer, String> {
+  function ensureDevice():Result<Renderer, String> {
     if (disposed) return Err("HeadlessSceneRenderer has been disposed");
-    return shared.ensure();
+    return shared.ensureDevice();
   }
 
   function resetRenderer():Void shared.reset();
@@ -111,7 +111,14 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
 
   function renderSnapshotWithPlan(snapshot:SceneSnapshot,
       plan:ShadedRenderPlan):Result<ShadedRenderResult, String> {
-    final sr = try ensureRenderer();
+    final gpu = try ensureDevice();
+    final sr = try {
+      SceneRenderer.create(gpu.nativeHandle());
+    } catch (error:Exception) {
+      resetRenderer();
+      return Err('Headless GPU renderer unavailable: ${error.message}');
+    }
+    defer sr.dispose();
 
     try {
       final dx = plan.maxX - plan.minX;
@@ -398,43 +405,34 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
 }
 
 /**
- * Process-wide lazy headless GPU device and `SceneRenderer`, reference-counted across live
- * `HeadlessSceneRenderer` instances so disposing one session never calls `eglTerminate` on the
- * singleton `EGLDisplay` out from under another live session.
+ * Process-wide lazy headless GPU device, reference-counted across live `HeadlessSceneRenderer`
+ * instances so disposing one session never calls `eglTerminate` on the singleton `EGLDisplay`
+ * out from under another live session.
+ *
+ * Only the `Renderer` device is cached here; each `renderSnapshotWithPlan` call creates and
+ * disposes a fresh `SceneRenderer` so unrelated `Scene` snapshots (which all start at
+ * `revision == 1`) never reuse a stale `RenderPlan` or GPU buffer cache.
  */
 private class SharedHeadlessGpu {
   public var gpu:Null<Renderer> = null;
-  public var sceneRenderer:Null<SceneRenderer> = null;
   public var owners:Int = 0;
 
   public function new() {}
 
-  public function ensure():Result<SceneRenderer, String> {
-    final existing = sceneRenderer;
+  public function ensureDevice():Result<Renderer, String> {
+    final existing = gpu;
     if (existing != null) return Ok(existing);
     final r = switch Renderer.createHeadless() {
       case Ok(created): created;
       case Err(err): return Err('Headless GPU renderer unavailable: $err');
     };
-    try {
-      final sr = SceneRenderer.create(r.nativeHandle());
-      gpu = r;
-      sceneRenderer = sr;
-      return Ok(sr);
-    } catch (error:Exception) {
-      r.dispose();
-      return Err('Headless GPU renderer unavailable: ${error.message}');
-    }
+    gpu = r;
+    return Ok(r);
   }
 
   public function reset():Void {
-    final sr = sceneRenderer;
     final r = gpu;
-    sceneRenderer = null;
     gpu = null;
-    defer {
-      r?.dispose();
-    }
-    sr?.dispose();
+    r?.dispose();
   }
 }
