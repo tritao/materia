@@ -13,6 +13,8 @@ import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.presentation.PresentationEdits;
+import materia.sim.blueprint.ui.AssemblyPresentationHost;
+import materia.sim.blueprint.ui.AssemblyPresentationStore;
 import std.json.Json;
 import std.reactive.ReactiveRuntime;
 import std.wire.JsonWire;
@@ -143,37 +145,45 @@ import std.wire.JsonWire;
       ui.dispose();
     }
     function bind(view:EditorPerspectiveViewport, readOnly:Bool = false):Void {
-      view.setPresentation(session.presentation,
-        session.projectAssemblyDefinition,
-        session.presentationCenters(),
-        session.assemblyUnitMetres(),
-        readOnly);
-      view.solvePresentationJoints = session.presentationJointPoses;
+      final presHost = AssemblyPresentationHost.of(view.presentationHost);
+      if (presHost == null) throw "Missing AssemblyPresentationHost";
+      presHost.setPresentation(view, {
+        record: session.presentation,
+        definition: session.projectAssemblyDefinition,
+        centers: session.presentationCenters(),
+        scale: session.assemblyUnitMetres(),
+        readOnly: readOnly
+      });
+      presHost.solveJoints = AssemblyPresentationStore.of(session).jointPoses;
       view.preparePresentationFrame();
     }
+    final vpHost = AssemblyPresentationHost.of(viewport.presentationHost);
+    final dockHost = AssemblyPresentationHost.of(dock.presentationHost);
+    if (vpHost == null || dockHost == null) throw "Missing AssemblyPresentationHost";
+    final store = AssemblyPresentationStore.of(session);
     bind(viewport);
     bind(dock, true);
     final trackedReads = Dependencies();
-    final firstPrepared = viewport.presentationFrame();
-    final firstSerial = viewport.presentationFrameSerial;
-    viewport.selectPresentationView("inside");
+    final firstPrepared = vpHost.frame();
+    final firstSerial = vpHost.frameSerial;
+    vpHost.selectView("inside", viewport);
     ReactiveRuntime.withTracking(trackedReads, () -> {
-      check(viewport.presentationFrame() == firstPrepared,
+      check(vpHost.frame() == firstPrepared,
         "Tracked readers retain the prepared snapshot until the update phase");
       viewport.presentationKey();
       viewport.sectionActive();
       build(viewport);
     });
-    check(viewport.presentationFrameSerial == firstSerial,
+    check(vpHost.frameSerial == firstSerial,
       "Tracked builds and getters never evaluate or publish presentation state");
     trackedReads.markClean();
     viewport.preparePresentationFrame();
-    final publishedFrame = viewport.presentationFrame();
+    final publishedFrame = vpHost.frame();
     check(trackedReads.dirty && publishedFrame != null && publishedFrame.view == "inside",
       "Owner preparation publishes a new snapshot and invalidates tracked consumers");
-    final changedSerial = viewport.presentationFrameSerial;
+    final changedSerial = vpHost.frameSerial;
     viewport.preparePresentationFrame();
-    check(viewport.presentationFrameSerial == changedSerial,
+    check(vpHost.frameSerial == changedSerial,
       "Unchanged preparation reuses the published presentation frame");
     viewport.resetPresentation();
     viewport.preparePresentationFrame();
@@ -189,14 +199,14 @@ import std.wire.JsonWire;
       session.surfaces.simulation, session.generation);
     final originalArtifact = SceneArtifact.encode(artifact);
     final originalBom = CanonicalJson.write(assembly.billOfMaterials().lines());
-    final controller = viewport.presentation;
+    final controller = vpHost.controller;
     if (controller == null) throw "Missing controller";
     viewport.preparePresentationFrame();
-    final fresh = viewport.presentationFrame();
+    final fresh = vpHost.frame();
     if (fresh == null) throw "Missing frame";
     final expected = signature(fresh);
     final initialPaintKey = viewport.presentationKey();
-    viewport.selectPresentationView("inside");
+    vpHost.selectView("inside", viewport);
     viewport.preparePresentationFrame();
     final selectedPaintKey = viewport.presentationKey();
     check(selectedPaintKey != initialPaintKey && viewport.presentationKey() == selectedPaintKey,
@@ -205,18 +215,18 @@ import std.wire.JsonWire;
     viewport.sectionView(view);
     check(view.materialOverrideCount() == 1 && view.clipPlaneCount() == 1,
       "Typed visibility and general section planes reach the view");
-    final independent = dock.presentation;
+    final independent = dockHost.controller;
     if (independent == null) throw "Missing dock controller";
     check(independent.cursor.view == "assembled", "Dock cursor is independent from main viewport");
     controller.setExplode(1);
     viewport.preparePresentationFrame();
-    final moved = viewport.presentationFrame();
+    final moved = vpHost.frame();
     if (moved == null) throw "Missing exploded frame";
     final cover = moved.poses.get("cover");
     if (cover == null) throw "Missing cover";
     check(cover.z == 50, "Display transforms derive from the cursor");
-    viewport.selectPresentationView("assembled");
-    viewport.setPresentationExplode(1);
+    vpHost.selectView("assembled", viewport);
+    vpHost.setExplode(1, viewport);
     viewport.preparePresentationFrame();
     viewport.updateViewportSize(800, 600);
     viewport.camera.frame(0.03, 0, 0.05, 0.03, 0.02, 0.02, 800 / 600);
@@ -227,28 +237,28 @@ import std.wire.JsonWire;
     viewport.preparePresentationFrame();
     dock.setSimulationState(true, [], 1);
     dock.preparePresentationFrame();
-    final simulationSerial = viewport.presentationFrameSerial;
-    final inspectionSerial = dock.presentationFrameSerial;
+    final simulationSerial = vpHost.frameSerial;
+    final inspectionSerial = dockHost.frameSerial;
     ReactiveRuntime.withTracking(Dependencies(), () -> {
-      viewport.presentationFrame();
+      vpHost.frame();
       viewport.presentationKey();
       build(viewport);
-      dock.presentationFrame();
+      dockHost.frame();
       dock.presentationKey();
       build(dock);
     });
-    check(viewport.presentationFrameSerial == simulationSerial && dock.presentationFrameSerial == inspectionSerial,
+    check(vpHost.frameSerial == simulationSerial && dockHost.frameSerial == inspectionSerial,
       "Simulation and inspection retained builds only consume their prepared snapshots");
     dock.setSimulationState(false, [], 2);
     dock.preparePresentationFrame();
     check(!viewport.presentationControlsEnabled(), "Simulation disables presentation controls");
-    viewport.setPresentationExplode(0.25);
+    vpHost.setExplode(0.25, viewport);
     check(controller.cursor.explode == 1, "Disabled explode edits cannot change the cursor");
     viewport.setSimulationState(false, [], 2);
-    viewport.selectPresentationProcedure("service");
+    vpHost.selectProcedure("service", viewport);
     controller.next(false);
     viewport.preparePresentationFrame();
-    final opened = viewport.presentationFrame();
+    final opened = vpHost.frame();
     if (opened == null) throw "Missing procedure frame";
     final jaw = opened.poses.get("cover");
     if (jaw == null) throw "Missing procedure cover pose";
@@ -264,17 +274,17 @@ import std.wire.JsonWire;
     controller.previous();
     controller.previous();
     viewport.preparePresentationFrame();
-    final previous = viewport.presentationFrame();
+    final previous = vpHost.frame();
     if (previous == null) throw "Missing Previous frame";
     check(signature(previous) == stepOne, "Next twice then Previous twice reproduces the same procedure frame");
     controller.restart();
     controller.next(false);
     viewport.preparePresentationFrame();
-    final restarted = viewport.presentationFrame();
+    final restarted = vpHost.frame();
     if (restarted == null) throw "Missing Restart frame";
     check(signature(restarted) == stepOne, "Restart and Next reproduce the same step");
     viewport.preparePresentationFrame();
-    check(viewport.presentationCameraView == "inside", "An explicit step view applies its camera");
+    check(vpHost.cameraView == "inside", "An explicit step view applies its camera");
     viewport.camera.setAngle(0.7, 0.4);
     viewport.camera.setTarget(0.12, 0.23, 0.34, 0.56);
     function cameraPose():String return [
@@ -286,14 +296,14 @@ import std.wire.JsonWire;
       viewport.camera.pitch
     ].join(":");
     final inspectionCamera = cameraPose();
-    viewport.nextPresentationStep();
+    vpHost.nextStep(viewport);
     viewport.preparePresentationFrame();
     check(cameraPose() == inspectionCamera, "Next preserves the user's camera when the view is unchanged");
     viewport.advancePresentation(0.3);
     viewport.preparePresentationFrame();
     check(cameraPose() == inspectionCamera, "Moving geometry does not drag a framed camera");
     viewport.preparePresentationFrame();
-    final halfway = viewport.presentationFrame();
+    final halfway = vpHost.frame();
     if (halfway == null) throw "Missing animated frame";
     final traveling = halfway.poses.get("cover");
     if (traveling == null) throw "Missing traveling cover";
@@ -302,16 +312,16 @@ import std.wire.JsonWire;
     check(!controller.animating && controller.cursor.step == 2, "Animation completes into the folded next step");
     viewport.preparePresentationFrame();
     check(cameraPose() == inspectionCamera, "Animation completion preserves the camera as parts disappear");
-    viewport.previousPresentationStep();
+    vpHost.previousStep(viewport);
     viewport.preparePresentationFrame();
     check(cameraPose() == inspectionCamera, "Previous preserves the camera within the same view");
-    viewport.restartPresentationProcedure();
+    vpHost.restartProcedure(viewport);
     viewport.preparePresentationFrame();
-    check(viewport.presentationCameraView == "assembled", "Restart applies a different referenced view");
+    check(vpHost.cameraView == "assembled", "Restart applies a different referenced view");
 
     viewport.resetPresentation();
     viewport.preparePresentationFrame();
-    final reset = viewport.presentationFrame();
+    final reset = vpHost.frame();
     if (reset == null) throw "Missing reset frame";
     check(signature(reset) == expected, "Reset yields the fresh-open frame after view and explode changes");
     check(AssemblyDefinitionCodec.encode(definition) == originalDefinition
@@ -333,11 +343,11 @@ import std.wire.JsonWire;
       "Presentation preserves the exported engineering BOM");
     check(session.document.history.undoCount == 0, "Cursor changes create no document edits");
     PresentationExportInvariantTests.run(session, assembly, viewport, dir);
-    viewport.selectPresentationView("inside");
-    final authored = viewport.capturePresentationView("authored-section", "Saved section");
-    session.savePresentationView(authored);
+    vpHost.selectView("inside", viewport);
+    final authored = vpHost.captureView(viewport, "authored-section", "Saved section");
+    store.saveView(authored);
     bind(viewport);
-    viewport.selectPresentationView(authored.id);
+    vpHost.selectView(authored.id, viewport);
     check(session.document.history.undoCount == 1, "Saving a view creates one undoable document edit");
     session.document.undo();
     final undone = session.presentation;
@@ -346,12 +356,12 @@ import std.wire.JsonWire;
     final authoredProcedure:Procedure = JsonWire.decode<Procedure>(JsonWire.encode(record.procedures[0])).unwrap();
     authoredProcedure.id = "authored-service";
     authoredProcedure.source = Authored;
-    session.savePresentationProcedure(authoredProcedure);
+    store.saveProcedure(authoredProcedure);
     check(session.document.history.undoCount == 2, "Saving a procedure creates one undoable document edit");
     final bad:Procedure = JsonWire.decode<Procedure>(JsonWire.encode(authoredProcedure)).unwrap();
     bad.steps[1].action = Remove(select,
       {path: motion.path, evidence: Checked("invented", Passed, "geometry", "claim")});
-    check(rejected(() -> session.savePresentationProcedure(bad)), "Authored procedures cannot claim checked evidence");
+    check(rejected(() -> store.saveProcedure(bad)), "Authored procedures cannot claim checked evidence");
     final saved = dir + "/saved.materia";
     session.save(saved);
     final savedProject = app.persistence.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
@@ -375,7 +385,7 @@ import std.wire.JsonWire;
     check(reopened.procedures.length == 2, "Generated and authored procedures survive save and reopen");
     check(reopened.views.length == 3 && reopened.views[2].sections.length == 1,
       "Authored section survives save and reopen");
-    final reopenedController = viewport.presentation;
+    final reopenedController = vpHost.controller;
     if (reopenedController == null) throw "Missing reopened controller";
     check(reopenedController.cursor.view == "assembled" && reopenedController.cursor.procedure == null,
       "Reopen resets the session cursor");
@@ -399,9 +409,10 @@ import std.wire.JsonWire;
     final offsetHistory = session.document.history.undoCount;
     final offsetState = AssemblyDefinitionCodec.encodeState(definition,
       Present.of(session.projectAssemblyState));
-    check(viewport.beginPresentationOffsetEdit("project:cover", offset -> session.savePresentationOffset(offset)),
+    final offsetStore = AssemblyPresentationStore.of(session);
+    check(vpHost.beginOffsetEdit(viewport, "project:cover", offset -> offsetStore.saveOffset(offset)),
       "Offset gizmo starts on an assembly occurrence");
-    @:privateAccess viewport.previewPresentationOffset(75);
+    vpHost.previewOffset(viewport, 75);
     check(session.document.history.undoCount == offsetHistory && AssemblyDefinitionCodec.encodeState(definition,
       Present.of(session.projectAssemblyState)) == offsetState,
       "Offset preview preserves engineering state and history");
@@ -409,16 +420,16 @@ import std.wire.JsonWire;
     check(viewport.presentationOffsetEditing(), "An ordinary editor rebind preserves the active offset preview");
     viewport.cancelPresentationOffsetEdit();
     check(session.document.history.undoCount == offsetHistory, "Cancelling the gizmo records no edit");
-    viewport.beginPresentationOffsetEdit("project:cover", offset -> session.savePresentationOffset(offset));
+    vpHost.beginOffsetEdit(viewport, "project:cover", offset -> offsetStore.saveOffset(offset));
     viewport.setSimulationState(true, [], 1);
     check(!viewport.presentationOffsetEditing() && session.document.history.undoCount == offsetHistory,
       "Simulation cancels an offset preview without recording it");
-    check(!viewport.beginPresentationOffsetEdit("project:cover", offset -> session.savePresentationOffset(offset)),
+    check(!vpHost.beginOffsetEdit(viewport, "project:cover", offset -> offsetStore.saveOffset(offset)),
       "Simulation disables offset authoring");
     viewport.setSimulationState(false, [], 2);
-    viewport.beginPresentationOffsetEdit("project:cover", offset -> session.savePresentationOffset(offset));
-    @:privateAccess viewport.previewPresentationOffset(75);
-    @:privateAccess viewport.finishPresentationOffsetEdit(true);
+    vpHost.beginOffsetEdit(viewport, "project:cover", offset -> offsetStore.saveOffset(offset));
+    vpHost.previewOffset(viewport, 75);
+    vpHost.finishOffsetEdit(true, viewport);
     final edited = session.presentation;
     if (edited == null) throw "Missing authored offset";
     check(session.document.history.undoCount == offsetHistory + 1
@@ -455,9 +466,15 @@ import std.wire.JsonWire;
     final viewport = EditorPerspectiveViewport("offset-selection", session.scene, host);
     final tree = app.scene.EditorSceneTree(session.scene, definition);
     viewport.selectionTree = tree;
-    viewport.setPresentation(session.presentation, definition, session.presentationCenters(),
-      session.assemblyUnitMetres());
-    viewport.solvePresentationJoints = session.presentationJointPoses;
+    final vpHost = AssemblyPresentationHost.of(viewport.presentationHost);
+    if (vpHost == null) throw "Missing AssemblyPresentationHost";
+    vpHost.setPresentation(viewport, {
+      record: session.presentation,
+      definition: definition,
+      centers: session.presentationCenters(),
+      scale: session.assemblyUnitMetres()
+    });
+    vpHost.solveJoints = AssemblyPresentationStore.of(session).jointPoses;
     viewport.preparePresentationFrame();
     viewport.camera.frame(0.02, 0, 0, 0.2, 0.2, 0.2, 800 / 600);
     final frame = haxeon.ui.LayoutFrame(800, 600);
@@ -470,7 +487,7 @@ import std.wire.JsonWire;
     };
     function begin():Void {
       tree.selectKey("project:cover");
-      check(viewport.beginPresentationOffsetEdit("project:cover", _ -> saves++),
+      check(vpHost.beginOffsetEdit(viewport, "project:cover", _ -> saves++),
         "offset dismissal fixture starts editing");
       viewport.preparePresentationFrame();
       ui.submit(viewport.view(), frame);
@@ -480,7 +497,7 @@ import std.wire.JsonWire;
     check(!viewport.presentationOffsetEditing() && tree.selectionKey() == "project:base",
       "selecting another tree object cancels the offset preview and preserves the new selection");
     begin();
-    final handle = viewport.offsetHandle(800, 600);
+    final handle = vpHost.offsetHandle(viewport, 800, 600);
     if (handle == null) throw "Missing offset handle";
     ui.pointerDown(handle[2], handle[3], 0);
     check(viewport.navigationMode == 9 && ui.events.hasCapturedPointer(), "the offset handle captures its drag");

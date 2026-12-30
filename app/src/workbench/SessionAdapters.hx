@@ -26,6 +26,7 @@ import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionTarget;
 import materia.machine.ui.ProcessJobCapabilities;
 import materia.machine.ui.RecipeDocuments;
+import materia.sim.blueprint.ui.AssemblyPresentationStore;
 import materia.sim.blueprint.ui.BlueprintSessionKit;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
@@ -84,6 +85,18 @@ class SessionSurfaces {
         localCenters: () -> session.assemblyLocalCentersByDefinition});
     ExtrusionFrameEditing.bindSession(session, extrusionFrame);
     SimulationProjectBindingsSlot.bind(session, simulationBindings);
+    AssemblyPresentationStore.bind(session, {
+      definition: () -> session.projectAssemblyDefinition,
+      generated: () -> session.generatedPresentation,
+      authored: () -> session.authoredPresentation,
+      current: () -> session.presentation,
+      setAuthored: next -> session.authoredPresentation = next,
+      setCurrent: next -> session.setPresentation(next),
+      applyEdit: (label, apply,
+        undo) -> session.document.apply(haxeon.ui.editing.EditHistory.EditOperation(label, apply,
+        undo)),
+      runtimeState: () -> session.assemblyRuntime
+    });
   }
 
   /** The state the composed extensions keep with `document`, such as its sensors. */

@@ -1,8 +1,9 @@
-package app.viewport;
+package materia.sim.blueprint.ui;
 
 import app.core.ui.PerspectiveCamera;
-import app.scene.EditorScene;
-import app.scene.EditorScene.EditorSceneObject;
+import app.core.ui.SceneSurface;
+import app.core.ui.SceneSurface.SceneItemView;
+import app.core.ui.ViewportPresentationHost.ViewportPresentationTarget;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
@@ -11,15 +12,26 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
 import materia.project.presentation.PresentationEvaluator.PresentationFrame;
 import materia.project.scene.PresentationCopies;
+import materia.project.scene.ProjectSceneId;
 import materia.scene.ScenePoseOverride;
 import materia.scene.SceneView;
 import std.collections.ReadonlyMap;
 
 /** Where a presentation view points the camera: a scene point, the size to fit around it, and the angle. */
 class ViewportPresentationFocus {
-
   public function new(public final point:Array<Float>, public final span:Float, public final yaw:Float,
       public final pitch:Float) {}
+}
+
+/** Inputs for capturing the current viewport camera and presentation state as a saved view. */
+typedef CapturePresentationViewContext = {
+  final controller:PresentationController;
+  final frame:PresentationFrame;
+  final scene:SceneSurface;
+  final camera:PerspectiveCamera;
+  final poses:Map<String, ScenePoseOverride>;
+  final scale:Float;
+  final aspect:Float;
 }
 
 /**
@@ -30,24 +42,21 @@ class ViewportPresentationFocus {
 class ViewportPresentation {
   /** Whether a scene object id belongs to a generated project or ADR-006 blueprint assembly. */
   public static function isAssemblyObject(id:String):Bool
-    return materia.project.scene.ProjectSceneId.isProject(id)
-      || id.startsWith(materia.sim.blueprint.ui.BlueprintScene.OBJECT_PREFIX);
+    return ProjectSceneId.isProject(id) || id.startsWith(BlueprintScene.OBJECT_PREFIX);
 
   /** The assembly occurrence a scene object shows. */
   public static function occurrenceId(id:String):String {
-    if (materia.project.scene.ProjectSceneId.isProject(id))
-      return id.removePrefix(materia.project.scene.ProjectSceneId.PREFIX);
-    if (id.startsWith(materia.sim.blueprint.ui.BlueprintScene.OBJECT_PREFIX))
-      return id.removePrefix(materia.sim.blueprint.ui.BlueprintScene.OBJECT_PREFIX);
+    if (ProjectSceneId.isProject(id)) return id.removePrefix(ProjectSceneId.PREFIX);
+    if (id.startsWith(BlueprintScene.OBJECT_PREFIX)) return id.removePrefix(BlueprintScene.OBJECT_PREFIX);
     return id;
   }
 
   /** The scene object showing an occurrence: a project or blueprint part, or a plain object of that name. */
-  public static function occurrenceItem(scene:EditorScene, id:String):Null<EditorSceneObject> {
-    var item = scene.object(materia.project.scene.ProjectSceneId.of(id));
+  public static function occurrenceItem(scene:SceneSurface, id:String):Null<SceneItemView> {
+    var item = scene.sceneObject(ProjectSceneId.of(id));
     if (item != null) return item;
-    item = scene.object(materia.sim.blueprint.ui.BlueprintScene.objectId(id));
-    return item ?? scene.object(id);
+    item = scene.sceneObject(BlueprintScene.objectId(id));
+    return item ?? scene.sceneObject(id);
   }
 
   static function definitionCenter(centers:Null<ReadonlyMap<String, Array<Float>>>, definition:String):Array<Float> {
@@ -55,15 +64,27 @@ class ViewportPresentation {
     return center ?? [0.0, 0.0, 0.0];
   }
 
+  static function unionBounds(first:Null<Array<Float>>, second:Array<Float>):Array<Float> {
+    if (first == null) return second.copy();
+    return [
+      Math.min(first[0], second[0]),
+      Math.min(first[1], second[1]),
+      Math.min(first[2], second[2]),
+      Math.max(first[3], second[3]),
+      Math.max(first[4], second[4]),
+      Math.max(first[5], second[5])
+    ];
+  }
+
   /** Each occurrence's assembly frame, from its live pose where there is one and its authored place otherwise. */
-  public static function solvedFrames(scene:EditorScene, flat:AssemblyDefinition,
+  public static function solvedFrames(scene:SceneSurface, flat:AssemblyDefinition,
       centers:Null<ReadonlyMap<String, Array<Float>>>, scale:Float,
-      livePoses:Null<Map<String, ScenePoseOverride>>):Map<String, AssemblyFrame> {
+      livePose:(String) -> Null<ScenePoseOverride>):Map<String, AssemblyFrame> {
     final solved = Map<String, AssemblyFrame>();
     for (part in flat.occurrences) {
       final item = occurrenceItem(scene, part.id);
       if (item == null) throw 'Missing presentation scene occurrence "${part.id}"';
-      final runtime = livePoses?.get(item.id);
+      final runtime = livePose(item.id);
       final position = runtime?.position ?? [item.x, item.y, item.z];
       var rotation = runtime?.rotation ?? item.rotation;
       if (rotation == null) rotation = [0, 0, 0, 1];
@@ -79,7 +100,7 @@ class ViewportPresentation {
   }
 
   /** The scene poses that show an evaluated frame; it owns each generated occurrence's final transform in the view. */
-  public static function scenePoses(scene:EditorScene, flat:AssemblyDefinition, frame:PresentationFrame,
+  public static function scenePoses(scene:SceneSurface, flat:AssemblyDefinition, frame:PresentationFrame,
       centers:Null<ReadonlyMap<String, Array<Float>>>, scale:Float):Array<ScenePoseOverride> {
     final poses:Array<ScenePoseOverride> = [];
     for (part in flat.occurrences) {
@@ -99,7 +120,9 @@ class ViewportPresentation {
   }
 
   /** Applies the frame's highlights, hidden parts and ghosted parts to a render or pick view. */
-  public static function apply(view:SceneView, scene:EditorScene, frame:PresentationFrame, readOnly:Bool):Void {
+  public static function apply(view:SceneView, target:ViewportPresentationTarget, frame:PresentationFrame,
+      readOnly:Bool):Void {
+    final scene = target.sceneSurface();
     if (readOnly) {
       view.clearSelectionOverrides();
       view.clearHoverOverrides();
@@ -107,19 +130,12 @@ class ViewportPresentation {
     for (id in frame.highlight) {
       final item = occurrenceItem(scene, id);
       if (item == null) continue;
-      for (node in [scene.info(item.id).node()].concat(scene.runtimePartNodes(item.id))) {
-        view.setDiagnosticTint(node,
-          scene.presentationHighlightMaterial());
-      }
+      target.applyHighlightTint(view, item.id);
     }
-    for (item in scene.items()) {
+    for (item in scene.sceneItems()) {
       final mode = frame.visibility.get(occurrenceId(item.id));
       if (mode == null || mode == Shown) continue;
-      final nodes = [scene.info(item.id).node()].concat(scene.runtimePartNodes(item.id));
-      for (node in nodes) {
-        if (mode == Hidden) view.setVisibility(node, false);
-        else view.setMaterial(node, scene.translucentViewMaterial());
-      }
+      target.applyVisibilityMode(view, item.id, mode == Hidden);
     }
   }
 
@@ -127,9 +143,9 @@ class ViewportPresentation {
    * Where `view` points the camera, or null when nothing it names is shown. `shownBounds` gives an object's displayed
    * bounds, null for a hidden one.
    */
-  public static function focus(view:ViewCamera, scene:EditorScene, definition:AssemblyDefinition,
+  public static function focus(view:ViewCamera, scene:SceneSurface, definition:AssemblyDefinition,
       poses:Map<String, ScenePoseOverride>, scale:Float,
-      shownBounds:(EditorSceneObject) -> Null<Array<Float>>):Null<ViewportPresentationFocus> {
+      shownBounds:(SceneItemView) -> Null<Array<Float>>):Null<ViewportPresentationFocus> {
     switch view {
       case Anchored(anchor, offset, size, yaw, pitch):
         final item = occurrenceItem(scene, anchor.occurrence);
@@ -148,7 +164,7 @@ class ViewportPresentation {
           for (id in PresentationCodec.resolve(flat, selector)) {
             final item = occurrenceItem(scene, id);
             final next = item == null ? null : shownBounds(item);
-            if (next != null) bounds = ViewportFraming.union(bounds, next);
+            if (next != null) bounds = unionBounds(bounds, next);
           }
         }
         if (bounds == null) return null;
@@ -159,14 +175,8 @@ class ViewportPresentation {
   }
 
   /** The current camera, sections and explode as an authored view anchored to the first occurrence. */
-  public static function captureView(id:String, label:String, context:{final controller:PresentationController;
-  final frame:PresentationFrame;
-  final scene:EditorScene;
-  final camera:PerspectiveCamera;
-  final poses:Map<String, ScenePoseOverride>;
-  final scale:Float;
-  final aspect:Float;
-  }):PresentationView {
+  public static function captureView(id:String, label:String,
+      context:CapturePresentationViewContext):PresentationView {
     final controller = context.controller;
     final frame = context.frame;
     final scene = context.scene;
@@ -203,8 +213,10 @@ class ViewportPresentation {
     if (display == null) return planes;
     final inverse = AssemblyFrames.inverse(display);
     return [for (plane in planes) {
-      occurrence: null, point: AssemblyVector.of(AssemblyFrames.transformPoint(inverse,
-        plane.point.x, plane.point.y, plane.point.z)), normal: AssemblyVector.of(AssemblyFrames.transformVector(inverse,
+      occurrence: null,
+      point: AssemblyVector.of(AssemblyFrames.transformPoint(inverse,
+        plane.point.x, plane.point.y, plane.point.z)),
+      normal: AssemblyVector.of(AssemblyFrames.transformVector(inverse,
         plane.normal.x,
         plane.normal.y,
         plane.normal.z))
@@ -212,7 +224,7 @@ class ViewportPresentation {
   }
 
   /** The offset to edit for an occurrence: a copy of its own, or a new one along parent Z. */
-  public static function offsetDraft(record:AssemblyPresentation, occurrence:String, item:EditorSceneObject,
+  public static function offsetDraft(record:AssemblyPresentation, occurrence:String, item:SceneItemView,
       scale:Float):ExplodeOffset {
     var draft:ExplodeOffset = {
       select: {occurrence: occurrence, subtree: false},
@@ -222,8 +234,7 @@ class ViewportPresentation {
       source: Authored
     };
     for (offset in record.explode) {
-      if (offset.select.occurrence == occurrence
-        && !offset.select.subtree) {
+      if (offset.select.occurrence == occurrence && !offset.select.subtree) {
         draft = PresentationCopies.explodeOffset(offset);
       }
     }

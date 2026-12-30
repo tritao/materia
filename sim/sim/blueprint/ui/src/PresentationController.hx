@@ -1,6 +1,4 @@
-package app.viewport;
-
-import std.Observable;
+package materia.sim.blueprint.ui;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
@@ -8,7 +6,9 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.SectionPlane;
+import materia.project.presentation.CompiledPresentation;
 import materia.project.presentation.PresentationEvaluator;
+import std.Observable;
 
 /** A temporary cut shown instead of the view's own sections; it is never part of the presentation record. */
 typedef InspectionSection = {
@@ -20,7 +20,7 @@ typedef InspectionSection = {
 
 /** Each viewport owns one cursor; changes derive display state and never edit engineering state. */
 class PresentationController implements Observable {
-  final compiled:materia.project.presentation.CompiledPresentation;
+  final compiled:CompiledPresentation;
   final sourceDefinition:AssemblyDefinition;
   final sourceRecord:AssemblyPresentation;
   public final definition:AssemblyDefinition;
@@ -33,7 +33,7 @@ class PresentationController implements Observable {
   public function new(definition:AssemblyDefinition, record:AssemblyPresentation) {
     sourceDefinition = definition;
     sourceRecord = record;
-    compiled = materia.project.presentation.CompiledPresentation(definition, record);
+    compiled = CompiledPresentation(definition, record);
     this.definition = compiled.definition;
     this.record = compiled.record;
     cursor = PresentationEvaluator.reset(this.record);

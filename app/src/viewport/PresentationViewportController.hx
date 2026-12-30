@@ -3,15 +3,11 @@ package app.viewport;
 import app.EditorApp;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
-import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.cad.ui.SceneCadAdapter;
-import materia.presentation.AssemblyPresentation.PartSelector;
-import materia.presentation.AssemblyPresentation.PresentationMotion;
-import materia.presentation.AssemblyPresentation.PresentationSource;
-import materia.presentation.AssemblyPresentation.Procedure;
-import materia.presentation.AssemblyPresentation.SectionPlane;
-import materia.presentation.AssemblyPresentation.StepAction;
-import materia.project.scene.PresentationCopies;
+import materia.sim.blueprint.ui.AssemblyPresentationHost;
+import materia.sim.blueprint.ui.AssemblyPresentationStore;
+import materia.sim.blueprint.ui.PresentationAuthoring;
+import materia.sim.blueprint.ui.PresentationAuthoring.PresentationAuthoringContext;
 import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
 import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationEditorExtension;
@@ -25,7 +21,7 @@ private class ViewportAnnotationVisibilityAdapter implements RobotAnnotationVisi
   public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
 }
 
-/** Presentation viewport wiring, saved views, explode offset editing, and illustrative step authoring. */
+/** Presentation viewport wiring, overlay/annotation sync, and delegation to `PresentationAuthoring`. */
 class PresentationViewportController {
   /** A new object that would look smaller than this is framed. */
   static inline final MIN_CREATED_PIXELS:Float = 48.0;
@@ -137,6 +133,15 @@ class PresentationViewportController {
     viewport.frameRegion(item.x, item.y, item.z, size);
   }
 
+  static function authoringContext(app:EditorApp):PresentationAuthoringContext return {
+    store: AssemblyPresentationStore.of(app.session),
+    reconfigure: () -> configure(app),
+    invalidate: () -> app.invalidateView(),
+    log: message -> app.log(message),
+    unitMetres: () -> app.session.assemblyUnitMetres(),
+    occurrenceId: id -> app.session.assemblyOccurrenceId(id)
+  };
+
   public static function configure(app:EditorApp):Void {
     final viewport = app.perspectiveViewport;
     if (viewport == null) return;
@@ -155,18 +160,27 @@ class PresentationViewportController {
         for (i in 1...handles.length) handles[i].dispose();
       }
     }
-    final controller = activeViewport.presentation;
-    if (controller == null || controller.record != app.session.presentation
-      || controller.definition != app.session.projectAssemblyDefinition) {
-      activeViewport.setPresentation(app.session.presentation,
-        app.session.projectAssemblyDefinition,
-        app.session.presentationCenters(),
-        app.session.assemblyUnitMetres());
+    final presentationHost = AssemblyPresentationHost.of(activeViewport.presentationHost);
+    if (presentationHost != null) {
+      final controller = presentationHost.controller;
+      if (controller == null || !controller.matchesSource(app.session.presentation,
+        app.session.projectAssemblyDefinition)) {
+        presentationHost.setPresentation(activeViewport, {
+          record: app.session.presentation,
+          definition: app.session.projectAssemblyDefinition,
+          centers: app.session.presentationCenters(),
+          scale: app.session.assemblyUnitMetres()
+        });
+      }
+      if (presentationHost.solveJoints == null) {
+        presentationHost.solveJoints = AssemblyPresentationStore.of(app.session).jointPoses;
+      }
+      presentationHost.setGeometryFingerprint(app.session.presentationGeometryFingerprint);
+      if (presentationHost.onSectionEdit == null) {
+        presentationHost.onSectionEdit = planes -> PresentationAuthoring.saveView(presentationHost, activeViewport,
+          authoringContext(app), planes);
+      }
     }
-    if (activeViewport.solvePresentationJoints == null) {
-      activeViewport.solvePresentationJoints = app.session.presentationJointPoses;
-    }
-    activeViewport.presentationGeometryFingerprint = app.session.presentationGeometryFingerprint;
     if (activeViewport.onContextMenu == null) {
       activeViewport.onContextMenu = (x, y) -> {
         if (app.documents.blocked()) return;
@@ -176,163 +190,38 @@ class PresentationViewportController {
         app.invalidateView();
       };
     }
-    if (activeViewport.onSectionEdit == null) {
-      activeViewport.onSectionEdit = planes -> saveView(app, activeViewport, planes);
-    }
   }
 
   public static function editOffset(app:EditorApp, viewport:EditorPerspectiveViewport):Void {
-    if (viewport.presentationOffsetEditing()) {
-      viewport.cancelPresentationOffsetEdit();
-      app.invalidateView();
-      return;
-    }
-    final selected = app.scene.selectedId;
-    if (!viewport.beginPresentationOffsetEdit(selected, offset -> {
-      app.session.savePresentationOffset(offset);
-      configure(app);
-      app.invalidateView();
-    })) {
-      app.log("Select an assembly part, then drag its orange offset handle. Orbit if the direction points into the camera.");
-    }
-    app.invalidateView();
+    final host = AssemblyPresentationHost.of(viewport.presentationHost);
+    if (host != null) PresentationAuthoring.editOffset(host, viewport, authoringContext(app));
   }
 
-  public static function saveView(app:EditorApp, viewport:EditorPerspectiveViewport,
-      ?sections:Array<SectionPlane>):Void {
-    final controller = viewport.presentation;
-    if (controller == null) return;
-    var id = controller.cursor.view;
-    final existing = controller.record.views.filter(v -> v.id == id)[0];
-    if (sections == null || !(switch (existing.source) {
-      case PresentationSource.Authored: true;
-      default: false;
-    })) {
-      var index = 1;
-      while (controller.record.views.any(v -> v.id == "view-" + index)) index++;
-      id = "view-" + index;
-    }
-    final view = viewport.capturePresentationView(id, sections == null ? "Saved view " + id : "Section view");
-    if (sections != null) view.sections = sections;
-    app.session.savePresentationView(view);
-    configure(app);
-    viewport.selectPresentationView(id);
-
-    app.invalidateView();
+  public static function saveView(app:EditorApp, viewport:EditorPerspectiveViewport):Void {
+    final host = AssemblyPresentationHost.of(viewport.presentationHost);
+    if (host != null) PresentationAuthoring.saveView(host, viewport, authoringContext(app));
   }
 
   public static function addStep(app:EditorApp, viewport:EditorPerspectiveViewport):Void {
-    final controller = viewport.presentation;
-    final item = app.scene.object(app.scene.selectedId);
-    final occurrence = item == null ? null : app.session.assemblyOccurrenceId(item.id);
-    if (controller == null || item == null || occurrence == null) {
-      app.log("Select an assembly part before adding a procedure step.");
-      return;
-    }
-    final select:PartSelector = {occurrence: occurrence, subtree: false};
-    final selected = controller.selectedProcedure();
-    var procedure:Procedure = selected == null ? {
-      id: "", label: "Service procedure", kind: Service, start: Assembled, steps: [], source: Authored
-    } : PresentationCopies.procedure(selected);
-    if (!(switch (procedure.source) {
-      case Authored: true;
-      default: false;
-    }) || procedure.id == "") {
-      var index = 1;
-      while (controller.record.procedures.any(p -> p.id == "procedure-" + index)) index++;
-      function illustrativeMotion(motion:PresentationMotion):PresentationMotion
-        return {path: motion.path, evidence: Illustrative};
-      function illustrativeAction(action:StepAction):StepAction
-        return switch (action) {
-          case Remove(s, m): Remove(s, illustrativeMotion(m));
-          case Install(s, m): Install(s, illustrativeMotion(m));
-          case RemoveGroup(members):
-            RemoveGroup([for (member in members) {select: member.select, motion: illustrativeMotion(member.motion)}]);
-          case InstallGroup(members):
-            InstallGroup([for (member in members) {select: member.select, motion: illustrativeMotion(member.motion)}]);
-          case SetJoints(_) | Note: action;
-        };
-      procedure = {
-        id: "procedure-" + index,
-        label: procedure.label,
-        kind: procedure.kind,
-        start: procedure.start,
-        steps: [for (step in procedure.steps) {
-          id: step.id,
-          title: step.title,
-          instruction: step.instruction,
-          view: step.view,
-          highlight: step.highlight,
-          action: illustrativeAction(step.action)
-        }],
-        source: Authored
-      };
-    }
-    var direction = AssemblyVector(0, 0, 1);
-    var distance = Math.max(item.width, Math.max(item.height, item.depth)) * 2 / app.session.assemblyUnitMetres();
-    for (offset in controller.record.explode) {
-      if (offset.select.occurrence == select.occurrence) {
-        direction = offset.direction;
-        distance = offset.distance;
-        break;
-      }
-    }
-    var index = 1;
-    while (procedure.steps.any(s -> s.id == "step-" + index)) index++;
-    procedure.steps.push({
-      id: "step-" + index,
-      title: "Remove " + item.label,
-      instruction: "Withdraw " + item.label + " along the illustrated path.",
-      view: controller.cursor.view,
-      highlight: [select],
-      action: Remove(select, {
-        path: [
-          AssemblyVector(0, 0, 0),
-          AssemblyVector(direction.x * distance, direction.y * distance, direction.z * distance)
-        ],
-        evidence: Illustrative
-      })
-    });
-    app.session.savePresentationProcedure(procedure);
-    configure(app);
-    viewport.selectPresentationProcedure(procedure.id);
-    final current = viewport.presentation;
-    if (current != null) {
-      for (_ in 0...procedure.steps.length - 1) current.next(false);
-    }
-
-    app.invalidateView();
+    final host = AssemblyPresentationHost.of(viewport.presentationHost);
+    if (host != null) PresentationAuthoring.addStep(host, viewport, authoringContext(app));
   }
 
   /** Cuts through part `id` and frames it. Only this viewport's display changes; the document and its views do not. */
   public static function inspectSection(viewport:EditorPerspectiveViewport, id:String):Void {
-    if (viewport.presentation == null) throw "Section view needs an open assembly";
-    final before = viewport.camera.state();
-    viewport.onSectionEdit = planes -> showSection(viewport, planes, before);
-    viewport.inspectObject(id);
+    final host = AssemblyPresentationHost.of(viewport.presentationHost);
+    if (host == null) throw "Section view needs an open assembly";
+    PresentationAuthoring.inspectSection(host, viewport, id, targetId -> viewport.inspectObject(targetId));
   }
 
   public static function flipSection(viewport:EditorPerspectiveViewport):Void {
-    viewport.onSectionEdit = planes -> showSection(viewport, planes);
-    viewport.flipSection();
-  }
-
-  static function showSection(viewport:EditorPerspectiveViewport, planes:Array<SectionPlane>,
-      ?camera:Array<Float>):Void {
-    // Ends an offset edit's preview and drops the evaluated frame, so the next one takes the new section.
-    viewport.cancelPresentationOffsetEdit();
-    final controller = viewport.presentation;
-    controller?.showInspection(planes, camera);
-    viewport.preparePresentationFrame();
+    final host = AssemblyPresentationHost.of(viewport.presentationHost);
+    if (host != null) PresentationAuthoring.flipSection(host, viewport);
   }
 
   /** Returns to the view and camera from before the inspection. */
   public static function closeSection(viewport:EditorPerspectiveViewport, fitAll:Bool = false):Void {
-    viewport.cancelPresentationOffsetEdit();
-    final controller = viewport.presentation;
-    final camera = controller?.closeInspection();
-    if (camera != null) viewport.camera.restore(camera);
-    viewport.preparePresentationFrame();
-    if (fitAll) viewport.fitAll();
+    final host = AssemblyPresentationHost.of(viewport.presentationHost);
+    if (host != null) PresentationAuthoring.closeSection(host, viewport, fitAll, () -> viewport.fitAll());
   }
 }

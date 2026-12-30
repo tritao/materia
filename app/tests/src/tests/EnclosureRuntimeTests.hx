@@ -278,12 +278,16 @@ class EnclosureRuntimeTests {
     final editorPresentation = editor.session.presentation;
     if (editorPresentation == null) throw "Missing editor presentation";
     final preset = editorPresentation.views[1];
-    closeup.setPresentation(editor.session.presentation,
-      editor.session.projectAssemblyDefinition,
-      editor.session.presentationCenters(),
-      editor.session.assemblyUnitMetres(),
-      true);
-    closeup.selectPresentationView("cutting");
+    final closeupHost = materia.sim.blueprint.ui.AssemblyPresentationHost.of(closeup.presentationHost);
+    if (closeupHost == null) throw "Missing AssemblyPresentationHost";
+    closeupHost.setPresentation(closeup, {
+      record: editor.session.presentation,
+      definition: editor.session.projectAssemblyDefinition,
+      centers: editor.session.presentationCenters(),
+      scale: editor.session.assemblyUnitMetres(),
+      readOnly: true
+    });
+    closeupHost.selectView("cutting", closeup);
     closeup.preparePresentationFrame();
     final beforeVisibility = editor.session.scene.records().map(r -> r.visible).join(",");
     final beforeHistory = editor.session.document.history.undoCount;
@@ -392,11 +396,11 @@ class EnclosureRuntimeTests {
       "Inspection navigation cannot select or edit the scene");
     closeup.resetPresentation();
     closeup.preparePresentationFrame();
-    final closeupController = closeup.presentation;
+    final closeupController = closeupHost.controller;
     if (closeupController == null) throw "Missing controller";
     check(closeupController.cursor.view == "assembled" && closeupController.cursor.procedure == null,
       "Reset restores the default view and cursor");
-    closeup.selectPresentationView("cutting");
+    closeupHost.selectView("cutting", closeup);
     closeup.preparePresentationFrame();
     check(camera.yaw == yaw && camera.pitch == pitch && Math.abs(camera.targetX - 0.25 - offset[0]) < 1e-9,
       "Selecting a view restores framing at the current target position");
@@ -421,23 +425,27 @@ class EnclosureRuntimeTests {
     final enclosureCount = nodeCount(enclosureParts);
     final mainCamera = app.viewport.EditorPerspectiveViewport("main-presentation-test", editor.session.scene,
       cameraHost);
-    mainCamera.setPresentation(editor.session.presentation,
-      editor.session.projectAssemblyDefinition,
-      editor.session.presentationCenters(),
-      editor.session.assemblyUnitMetres());
-    mainCamera.selectPresentationView("enclosure-hidden");
+    final mainHost = materia.sim.blueprint.ui.AssemblyPresentationHost.of(mainCamera.presentationHost);
+    if (mainHost == null) throw "Missing AssemblyPresentationHost";
+    mainHost.setPresentation(mainCamera, {
+      record: editor.session.presentation,
+      definition: editor.session.projectAssemblyDefinition,
+      centers: editor.session.presentationCenters(),
+      scale: editor.session.assemblyUnitMetres()
+    });
+    mainHost.selectView("enclosure-hidden", mainCamera);
     mainCamera.preparePresentationFrame();
     final hiddenView = materia.scene.SceneView();
     @:privateAccess mainCamera.applyPresentation(hiddenView);
     check(hiddenView.visibilityOverrideCount() == enclosureCount + externalCount,
       "Enclosure hiding applies only view overrides for authored enclosure parts");
-    mainCamera.selectPresentationView("enclosure-transparent");
+    mainHost.selectView("enclosure-transparent", mainCamera);
     mainCamera.preparePresentationFrame();
     final ghostView = materia.scene.SceneView();
     @:privateAccess mainCamera.applyPresentation(ghostView);
     check(ghostView.materialOverrideCount() == enclosureCount && ghostView.visibilityOverrideCount() == externalCount,
       "Transparent enclosure keeps every part in the view with translucent material overrides");
-    mainCamera.selectPresentationView("assembled");
+    mainHost.selectView("assembled", mainCamera);
     mainCamera.preparePresentationFrame();
     final restoredView = materia.scene.SceneView();
     @:privateAccess mainCamera.applyPresentation(restoredView);

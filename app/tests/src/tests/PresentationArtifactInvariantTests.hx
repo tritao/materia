@@ -4,6 +4,8 @@ import app.Present;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
+import materia.sim.blueprint.ui.AssemblyPresentationHost;
+import materia.sim.blueprint.ui.AssemblyPresentationStore;
 
 /** Run the same transport and engineering invariants on any producer artifact. */
 @:access(tests.PresentationRuntimeTests) class PresentationArtifactInvariantTests {
@@ -21,20 +23,27 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
     }
     final host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     final viewport = app.viewport.EditorPerspectiveViewport("artifact-invariants", session.scene, host);
-    viewport.setPresentation(record, definition, session.presentationCenters(), session.assemblyUnitMetres());
-    viewport.solvePresentationJoints = session.presentationJointPoses;
-    viewport.presentationGeometryFingerprint = session.presentationGeometryFingerprint;
-    final controller = viewport.presentation;
+    final vpHost = AssemblyPresentationHost.of(viewport.presentationHost);
+    if (vpHost == null) throw "Missing AssemblyPresentationHost";
+    vpHost.setPresentation(viewport, {
+      record: record,
+      definition: definition,
+      centers: session.presentationCenters(),
+      scale: session.assemblyUnitMetres()
+    });
+    vpHost.solveJoints = AssemblyPresentationStore.of(session).jointPoses;
+    vpHost.setGeometryFingerprint(session.presentationGeometryFingerprint);
+    final controller = vpHost.controller;
     if (controller == null) throw "Missing artifact controller";
     function frame():String {
       viewport.preparePresentationFrame();
-      final presented = viewport.presentationFrame();
+      final presented = vpHost.frame();
       if (presented == null) throw "Missing artifact frame";
       return PresentationRuntimeTests.signature(presented);
     }
     function evidence():Null<String> {
       viewport.preparePresentationFrame();
-      final result = viewport.presentationFrame();
+      final result = vpHost.frame();
       if (result == null) throw "Missing evidence frame";
       return result.evidence;
     }
@@ -56,15 +65,15 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
     }
     for (view in record.views) {
       for (amount in [0.0, 1.0]) {
-        viewport.selectPresentationView(view.id);
-        viewport.setPresentationExplode(amount);
+        vpHost.selectView(view.id, viewport);
+        vpHost.setExplode(amount, viewport);
         frame();
         check(engineering() == before, "View and explode leave engineering data unchanged");
       }
     }
     for (procedure in record.procedures) {
       for (step in 0...procedure.steps.length + 1) {
-        viewport.selectPresentationProcedure(procedure.id);
+        vpHost.selectProcedure(procedure.id, viewport);
         for (_ in 0...step) controller.next(false);
         final expected = frame();
         check(engineering() == before, "Procedure leaves engineering data unchanged at step " + step);
@@ -83,7 +92,7 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
       for (index in 0...procedure.steps.length) {
         for (member in materia.presentation.StepMotions.members(procedure.steps[index].action)) {
           if (member.motion.evidence is Checked(_, Failed, _, _)) {
-            viewport.selectPresentationProcedure(procedure.id);
+            vpHost.selectProcedure(procedure.id, viewport);
             for (_ in 0...index) controller.next(false);
             final blocked = frame();
             final blockedStep = controller.cursor.step;
@@ -92,10 +101,10 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
             controller.advance(1);
             check(controller.cursor.step == blockedStep && frame() == blocked,
               "Failed withdrawal cannot animate or advance");
-            final fingerprint = viewport.presentationGeometryFingerprint;
-            viewport.presentationGeometryFingerprint = "changed-geometry";
+            final fingerprint = vpHost.geometryFingerprint();
+            vpHost.setGeometryFingerprint("changed-geometry");
             check(evidence() == "Stale", "Changed geometry displays cached failure as Stale");
-            viewport.presentationGeometryFingerprint = fingerprint;
+            vpHost.setGeometryFingerprint(fingerprint);
           }
         }
       }

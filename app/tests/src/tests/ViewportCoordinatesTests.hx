@@ -69,17 +69,19 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
       joints: []
     };
     var record = materia.project.presentation.Presentations.assembled(definition);
-    viewport.setPresentation(record, definition, null, 1);
+    final vpHost = materia.sim.blueprint.ui.AssemblyPresentationHost.of(viewport.presentationHost);
+    if (vpHost == null) throw "Missing AssemblyPresentationHost";
+    vpHost.setPresentation(viewport, {record: record, definition: definition, centers: null, scale: 1});
     viewport.preparePresentationFrame();
-    viewport.onSectionEdit = planes -> {
+    vpHost.onSectionEdit = planes -> {
       final next:materia.presentation.AssemblyPresentation =
         std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation>(std.wire.JsonWire.encode(record)).unwrap();
       next.views[0].sections = planes;
       record = next;
-      viewport.setPresentation(record, definition, null, 1);
+      vpHost.setPresentation(viewport, {record: record, definition: definition, centers: null, scale: 1});
     };
     function section():Array<Float> {
-      final frame = viewport.presentationFrame();
+      final frame = vpHost.frame();
       if (frame == null || frame.sections.length == 0) throw "Missing section plane";
       final plane = frame.sections[0];
       final n = plane.normal;

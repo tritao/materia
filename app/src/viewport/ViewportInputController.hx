@@ -68,8 +68,8 @@ class ViewportInputController {
       finishParameter(vp, false);
       return ViewportNavigationController.releaseNavigation(vp);
     }
-    if (vp.offsetOriginal != null) {
-      vp.finishPresentationOffsetEdit(false);
+    if (vp.presentationOffsetEditing()) {
+      vp.presentationHost.finishOffsetEdit(false, vp);
       return vp.navigationPointer == null ? null : ViewportNavigationController.releaseNavigation(vp);
     }
     if (vp.navigationMode == EditorPerspectiveViewport.HANDLER_DRAG) {
@@ -139,7 +139,7 @@ class ViewportInputController {
     final ray = vp.camera.screenRay(localX, localY, vp.viewportWidth, vp.viewportHeight);
     // A running simulation poses the scene, so hover must test the posed geometry, as picking does.
     final hit = (vp.simulationActive
-      || vp.presentation != null) ? vp.scene.hoverHitRayWithView(vp.pickView(vp.displayPoses()),
+      || vp.presentationHost.hasPresentation()) ? vp.scene.hoverHitRayWithView(vp.pickView(vp.displayPoses()),
       ray.originX,
       ray.originY,
       ray.originZ,
@@ -209,7 +209,7 @@ class ViewportInputController {
 
   /** Whether a right click may open the context menu: not while a sketch or a modal pick owns the viewport. */
   static function contextMenuAvailable(vp:EditorPerspectiveViewport):Bool return !vp.readOnly
-    && vp.offsetOriginal == null
+    && !vp.presentationOffsetEditing()
     && !vp.inputHandlers.blocksContextMenu(vp.inputHost);
 
   /** Only completed clicks on the same displayed face can open a feature draft. */
@@ -335,7 +335,7 @@ class ViewportInputController {
 
   static function handleParameterEscapeKeyDown(vp:EditorPerspectiveViewport, event:UiEvent):Void {
     if (event.key == UiKey.Escape
-      && (vp.offsetOriginal != null || vp.navigationMode == EditorPerspectiveViewport.PARAMETER_DRAG)) {
+      && (vp.presentationOffsetEditing() || vp.navigationMode == EditorPerspectiveViewport.PARAMETER_DRAG)) {
       cancelDrag(vp);
       event.releasePointer();
       event.preventDefault();
@@ -377,7 +377,7 @@ class ViewportInputController {
 
   static function tryBeginParameterDrag(vp:EditorPerspectiveViewport, event:UiEvent):Bool {
     if (event.button != 0 || vp.inputHandlers.blocksParameterDrag(vp.inputHost) || !vp.editingEnabled()
-      || vp.offsetOriginal != null || vp.parameters == null
+      || vp.presentationOffsetEditing() || vp.parameters == null
       || !vp.parameters.begin(vp.camera, vp.viewportWidth, vp.viewportHeight, event.localX, event.localY)) {
       return false;
     }
@@ -398,20 +398,8 @@ class ViewportInputController {
   }
 
   static function tryBeginOffsetDrag(vp:EditorPerspectiveViewport, event:UiEvent):Bool {
-    final handle = vp.offsetHandle(vp.viewportWidth, vp.viewportHeight);
-    if (event.button != 0 || vp.offsetOriginal == null || !vp.editingEnabled()) return false;
-    if (handle == null || vp.offsetDraft == null) {
-      event.preventDefault();
-      event.stopPropagation();
-      return true;
-    }
-    final dx = event.localX - handle[2];
-    final dy = event.localY - handle[3];
-    final ax = handle[2] - handle[0];
-    final ay = handle[3] - handle[1];
-    if (dx * dx + dy * dy <= 144 && ax * ax + ay * ay > 4) {
-      vp.offsetDragAxis = [ax, ay];
-      vp.offsetDragDistance = vp.offsetDraft.distance;
+    if (event.button != 0 || !vp.presentationHost.isOffsetEditing() || !vp.editingEnabled()) return false;
+    if (vp.presentationHost.beginOffsetDrag(event.localX, event.localY, vp)) {
       vp.navigationPointer = event.pointerId;
       vp.navigationMode = 9;
       vp.pointerStartX = event.x;
@@ -462,18 +450,13 @@ class ViewportInputController {
     }
     if (vp.navigationMode == 9) {
       if (!vp.editingEnabled()) {
-        vp.finishPresentationOffsetEdit(false);
+        vp.presentationHost.finishOffsetEdit(false, vp);
         vp.navigationPointer = null;
         vp.navigationMode = 0;
         event.releasePointer();
         return;
       }
-      final ax = vp.offsetDragAxis[0];
-      final ay = vp.offsetDragAxis[1];
-      final distance = vp.offsetDragDistance + ((event.x - vp.pointerStartX)
-        * ax + (event.y - vp.pointerStartY) * ay) / (ax * ax + ay * ay) * vp.offsetHandleLength
-        / vp.presentationScale;
-      vp.previewPresentationOffset(Math.max(0, Math.min(1e9, distance)));
+      vp.presentationHost.dragOffset(event.x - vp.pointerStartX, event.y - vp.pointerStartY, vp);
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -529,7 +512,7 @@ class ViewportInputController {
       if (accept && tool != null) tool.move(event.x - vp.pointerStartX, event.y - vp.pointerStartY);
       finishParameter(vp, accept);
     } else if (vp.navigationMode == 9) {
-      vp.finishPresentationOffsetEdit(event.kind == UiEventKind.PointerUp);
+      vp.presentationHost.finishOffsetEdit(event.kind == UiEventKind.PointerUp, vp);
     } else if (vp.navigationMode == 3 && vp.objectDrag != null) {
       if (event.kind == UiEventKind.PointerUp) vp.objectDrag.commit();
       else vp.objectDrag.cancel();

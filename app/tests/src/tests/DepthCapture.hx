@@ -136,7 +136,7 @@ import std.bytes.Bytes;
           }
           phase = 1;
         case 1:
-          if (state.presentation != null && viewport.presentation == null) continue;
+          if (state.presentation != null && !viewport.presentationHost.hasPresentation()) continue;
           if (presentationCamera
             && state.presentation == null) {
             throw "--presentation-camera needs a presentation in the state";
@@ -146,7 +146,7 @@ import std.bytes.Bytes;
           phase = 2;
         case 2:
           if (viewport.viewStatePending()
-            || (viewport.presentation != null && viewport.presentationCameraDirty)) {
+            || (viewport.presentationHost.hasPresentation() && viewport.presentationHost.cameraDirty())) {
             continue;
           }
           // Let the frame that follows the camera publish its presentation poses.

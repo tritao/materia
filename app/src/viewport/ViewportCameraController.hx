@@ -4,14 +4,11 @@ import app.scene.SceneVisibility;
 import materia.cad.ui.SceneCadAdapter;
 
 import app.core.ui.PerspectiveCamera;
-import app.scene.EditorScene.EditorSceneObject;
+import app.core.ui.SceneSurface.SceneItemView;
 import app.viewport.ViewportOrientationCube.OrientationTarget;
 import app.viewport.ViewportState.ViewportPresentationState;
 import app.viewport.ViewportState.ViewportStates;
-import materia.assembly.AssemblyRecord.AssemblyVector;
 import materia.cad.ui.CadFeatureEditing.SheetCameraTiltTracker;
-import materia.presentation.AssemblyPresentation.SectionPlane;
-import materia.project.presentation.PresentationEvaluator.PresentationCursor;
 import materia.scene.DepthPrecision;
 import materia.scene.SceneRenderer;
 import materia.scene.SceneView;
@@ -56,7 +53,7 @@ class ViewportCameraController implements std.Disposable {
     final item = vp.scene.object(vp.scene.selectedId);
     final cad = SceneCadAdapter.existing(vp.scene);
     final normal = cad == null ? null : sheetTiltTracker.pendingNormal(cad, vp.camera.animating(),
-      item == null || vp.presentation != null || vp.simulationActive);
+      item == null || vp.presentationHost.hasPresentation() || vp.simulationActive);
     if (normal == null || item == null) return false;
     final backward = vp.camera.viewDirection();
     if (Math.abs(backward[0] * normal.x + backward[1] * normal.y + backward[2] * normal.z) < FACING_SHEET) return false;
@@ -107,34 +104,10 @@ class ViewportCameraController implements std.Disposable {
       Math.max(0.08, bounds[4] - bounds[1]),
       Math.max(0.08, bounds[5] - bounds[2]),
       vp.aspect());
-    final onEdit = vp.onSectionEdit;
-    if (onEdit == null) throw "Section authoring requires a project document";
-    onEdit(sourceSections(vp, [{
-      occurrence: null,
-      point: AssemblyVector(x / vp.presentationScale, y / vp.presentationScale, z / vp.presentationScale),
-      normal: AssemblyVector(-normal[0], -normal[1], -normal[2])
-    }]));
-    vp.host.requestFrame();
+    vp.presentationHost.inspectSection([x, y, z], [-normal[0], -normal[1], -normal[2]], vp);
   }
 
-  /** Store authored planes in assembly coordinates, not the view's display frame. */
-  public function sourceSections(vp:EditorPerspectiveViewport, planes:Array<SectionPlane>):Array<SectionPlane> {
-    final controller = vp.presentation;
-    final frame = vp.presentationFrame();
-    return controller == null || frame == null ? planes
-      : ViewportPresentation.sourceSections(controller, frame, planes);
-  }
-
-  public function flipSection(vp:EditorPerspectiveViewport):Void {
-    final frame = vp.presentationFrame();
-    final onEdit = vp.onSectionEdit;
-    if (frame == null || onEdit == null) return;
-    onEdit(sourceSections(vp, [for (plane in frame.sections) {
-      occurrence: null,
-      point: plane.point,
-      normal: AssemblyVector(-plane.normal.x, -plane.normal.y, -plane.normal.z)
-    }]));
-  }
+  public function flipSection(vp:EditorPerspectiveViewport):Void vp.presentationHost.flipSection(vp);
 
   /** Active GPU clip plane for the current viewport state (sketch Slice takes precedence over section clip). */
   public function activeClipPlane(vp:EditorPerspectiveViewport):Null<ViewportClipPlane> {
@@ -153,21 +126,11 @@ class ViewportCameraController implements std.Disposable {
     return null;
   }
 
-  public function applyPresentation(vp:EditorPerspectiveViewport, view:SceneView):Void {
-    final frame = vp.presentationResult;
-    if (frame != null) ViewportPresentation.apply(view, vp.scene, frame, vp.readOnly);
-  }
+  public function applyPresentation(vp:EditorPerspectiveViewport, view:SceneView):Void
+    vp.presentationHost.applySceneView(view, vp.readOnly, vp);
 
   public function sectionView(vp:EditorPerspectiveViewport, view:SceneView):SceneView {
     applyPresentation(vp, view);
-    final frame = vp.presentationResult;
-    if (frame != null) {
-      for (plane in frame.sections) {
-        final n = plane.normal;
-        final p = plane.point;
-        view.addClipPlane(n.x, n.y, n.z, -vp.presentationScale * (n.x * p.x + n.y * p.y + n.z * p.z));
-      }
-    }
     activeClipPlane(vp)?.apply(view);
     return view;
   }
@@ -233,7 +196,7 @@ class ViewportCameraController implements std.Disposable {
   }
 
   public function resetView(vp:EditorPerspectiveViewport):Void {
-    if (vp.presentation != null) {
+    if (vp.presentationHost.hasPresentation()) {
       vp.resetPresentation();
       return;
     }
@@ -308,16 +271,16 @@ class ViewportCameraController implements std.Disposable {
   /** World bounds change with the displayed scene, not with the camera. */
   public function updateClipBounds(vp:EditorPerspectiveViewport):Void {
     final revision = vp.scene.visualRevision + ":" + vp.runtimeRevision + ":"
-      + vp.simulationActive + ":" + vp.presentationRevision;
+      + vp.simulationActive + ":" + vp.presentationRevision();
     if (clipBoundsRevision == revision) return;
     clipBounds.truncate(0);
     for (item in vp.scene.items()) {
       if (!SceneVisibility.shown(item.visible, item.hiddenBy) || vp.presentationHidden(item.id)) continue;
-      if (vp.simulationActive || vp.presentation != null) {
+      if (vp.simulationActive || vp.presentationHost.hasPresentation()) {
         final index = clipBounds.length;
         if (index == clipBoundsScratch.length) clipBoundsScratch.push([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
-        final pose = vp.presentation == null
-          ? vp.simulationPoseById.get(item.id) : vp.presentationPoseById.get(item.id);
+        final pose = vp.presentationHost.hasPresentation()
+          ? vp.presentationHost.poseById(item.id) : vp.simulationPoseById.get(item.id);
         final position = pose == null ? [item.x, item.y, item.z] : pose.position;
         final rotation = pose == null ? (item.rotation ?? [0.0, 0.0, 0.0, 1.0]) : pose.rotation;
         final bounds = clipBoundsScratch[index];
@@ -370,10 +333,9 @@ class ViewportCameraController implements std.Disposable {
 
   /** This viewport's camera, size, lens and presentation cursor; the host adds what is open. */
   public function viewState(vp:EditorPerspectiveViewport):ViewportState {
-    final controller = vp.presentation;
+    final cursor = vp.presentationHost.cursorState();
     var recorded:Null<ViewportPresentationState> = null;
-    if (controller != null) {
-      final cursor = controller.cursor;
+    if (cursor != null) {
       recorded = {
         view: cursor.view,
         explode: cursor.explode,
@@ -402,27 +364,29 @@ class ViewportCameraController implements std.Disposable {
   public function applyViewState(vp:EditorPerspectiveViewport, state:ViewportState):Void {
     final recorded = state.presentation;
     if (recorded != null) {
-      final controller = vp.presentation;
-      if (controller == null) throw "The viewport state records a presentation, but none is open";
-      if (!controller.restoreCursor(PresentationCursor(recorded.view, recorded.explode, recorded.procedure,
-        recorded.step, recorded.progress))) {
-        throw 'The open presentation has no view ${recorded.view} at that step';
-      }
-      vp.presentationCameraDirty = true;
-      vp.presentationTarget = null;
+      vp.presentationHost.restoreCursor({
+        view: recorded.view,
+        explode: recorded.explode,
+        procedure: recorded.procedure,
+        step: recorded.step,
+        progress: recorded.progress
+      });
       vp.clearHover();
     }
     vp.inspectionZoom = state.inspectionZoom;
     vp.lightingRevision++;
     vp.pendingViewState = state;
-    if (vp.presentation == null) applyPendingViewCamera(vp);
+    if (!vp.presentationHost.hasPresentation()) applyPendingViewCamera(vp);
     vp.host.requestFrame();
   }
 
   public function applyPendingViewCamera(vp:EditorPerspectiveViewport):Void {
     final state = vp.pendingViewState;
     if (state == null) return;
-    if (vp.presentation != null && (vp.presentationResult == null || vp.presentationCameraDirty)) return;
+    if (vp.presentationHost.hasPresentation()
+      && (vp.presentationHost.revision() == "" || vp.presentationHost.cameraDirty())) {
+      return;
+    }
     vp.camera.setAngle(state.yaw, state.pitch);
     vp.camera.setTarget(state.target[0], state.target[1], state.target[2], state.distance);
     vp.orbitPivot = null;
@@ -434,11 +398,12 @@ class ViewportCameraController implements std.Disposable {
     simulationTransformCount = 0;
   }
 
-  public function displayTransform(vp:EditorPerspectiveViewport, item:EditorSceneObject):Transform {
-    if (vp.simulationActive || vp.presentation != null) {
+  public function displayTransform(vp:EditorPerspectiveViewport, item:SceneItemView):Transform {
+    if (vp.simulationActive || vp.presentationHost.hasPresentation()) {
       final cached = simulationTransforms.get(item.id);
       if (cached != null) return cached;
-      final pose = vp.presentation == null ? vp.simulationPoseById.get(item.id) : vp.presentationPoseById.get(item.id);
+      final pose = vp.presentationHost.hasPresentation()
+        ? vp.presentationHost.poseById(item.id) : vp.simulationPoseById.get(item.id);
       if (pose != null) {
         if (simulationTransformCount == simulationTransformScratch.length) {
           simulationTransformScratch.push(Transform.identity());

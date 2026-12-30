@@ -93,7 +93,8 @@ class ViewportRenderSurface {
       + vp.sketchDragRevision + ":" + (SceneCadAdapter.existing(vp.scene)?.sketchRevision() ?? 0) + ":"
       + (SceneCadAdapter.existing(vp.scene)?.sketchPreviewRevision() ?? 0) + ":"
       + vp.assemblyDragRevision + ":"
-      + vp.matePickRevision + ":" + vp.presentationRevision + ":" + vp.hoverRevision + ":" + vp.orientationCube.revision
+      + vp.matePickRevision + ":" + vp.presentationRevision() + ":" + vp.hoverRevision + ":"
+      + vp.orientationCube.revision
       + ":" + vp.overlayLayers.key() + ":orbit:" + vp.orbiting() + ":" + vp.gridVisible + ":" + vp.gridStep + ":"
       + vp.sampleCountRequested + ":" + vp.collisionRevision;
   }
@@ -119,7 +120,7 @@ class ViewportRenderSurface {
   }
 
   internal function paintKey(vp:EditorPerspectiveViewport):String return "perspective:" + vp.scene.visualRevision + ":"
-    + vp.parameterKey() + ":" + vp.runtimeRevision + ":" + vp.presentationRevision + ":"
+    + vp.parameterKey() + ":" + vp.runtimeRevision + ":" + vp.presentationRevision() + ":"
     + SceneCadAdapter.existing(vp.scene)?.part?.overlaySketch?.id + ":cosmetic:" + vp.cosmeticThreadsVisible
     + ":overlays:"
     + vp.overlaysVisible
@@ -163,7 +164,7 @@ class ViewportRenderSurface {
     node.onPaint((canvas, bounds) -> {
       paint(vp, canvas, bounds);
       if (!gpuExhausted && !vp.inputHandlers.blocksParameterDrag(vp.inputHost) && vp.editingEnabled()
-        && vp.offsetOriginal == null && vp.parameters != null) {
+        && !vp.presentationOffsetEditing() && vp.parameters != null) {
         vp.parameters.paint(canvas, fonts, vp.camera, bounds.width, bounds.height);
       }
       if (!gpuExhausted && !vp.simulationActive)
@@ -177,7 +178,7 @@ class ViewportRenderSurface {
 
   public function setSimulationState(vp:EditorPerspectiveViewport, active:Bool,
       poses:Array<ScenePoseOverride>, revision:Int):Void {
-    if (active && vp.offsetOriginal != null) vp.cancelPresentationOffsetEdit();
+    if (active && vp.presentationOffsetEditing()) vp.cancelPresentationOffsetEdit();
     vp.simulationActive = active;
     vp.simulationPoses = poses == null ? [] : poses.copy();
     vp.runtimeRevision = revision;
@@ -247,7 +248,7 @@ class ViewportRenderSurface {
     final width = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.width))).toInt();
     final height = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.height))).toInt();
     final displayRevision = vp.scene.visualRevision + ":" + vp.runtimeRevision + ":"
-      + vp.presentationRevision + ":" + vp.previewKey();
+      + vp.presentationRevision() + ":" + vp.previewKey();
     final activeRenderer = vp.renderer;
     if (renderedCameraRevision != vp.camera.revision) cameraMovedAt = haxeon.platform.app.PlatformClock.now();
     final needsRender = (surface == null && !gpuExhausted) || renderedRevision != displayRevision
@@ -389,7 +390,7 @@ class ViewportRenderSurface {
   public function renderViewKey(vp:EditorPerspectiveViewport):String {
     return vp.scene.visualRevision + ":" + vp.scene.selectionRevision + ":"
       + vp.runtimeRevision + ":" + vp.simulationActive
-      + ":" + vp.presentationRevision + ":" + vp.lightingRevision + ":" + vp.sliceRevision + ":"
+      + ":" + vp.presentationRevision() + ":" + vp.lightingRevision + ":" + vp.sliceRevision + ":"
       + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":" + vp.camera.orthographic + ":"
       + (SceneCadAdapter.existing(vp.scene)?.hasActiveSketchEdit() == true) + ":" + vp.hoverRevision + ":"
       + vp.collisionRevision
@@ -548,7 +549,7 @@ class ViewportRenderSurface {
     lastRenderMilliseconds: lastRenderSeconds * 1000.0,
     averageRenderMilliseconds: renderCount == 0 ? 0.0 : totalRenderSeconds * 1000.0 / renderCount,
     orbitPivot: vp.orbitPivot,
-    sections: vp.presentationResult == null ? [] : vp.presentationResult.sections,
+    sections: vp.presentationHost.sectionsJson(),
     camera: {
       targetX: vp.camera.targetX,
       targetY: vp.camera.targetY,

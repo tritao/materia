@@ -21,14 +21,7 @@ import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.presentation.AssemblyPresentation;
-import materia.presentation.AssemblyPresentation.ExplodeOffset;
-import materia.presentation.AssemblyPresentation.PresentationView;
-import materia.presentation.AssemblyPresentation.Procedure;
 import materia.project.CanonicalJson;
-import materia.project.presentation.PresentationEdits;
-import materia.project.presentation.PresentationEdits.AuthoredPresentation;
-import materia.project.scene.PresentationCopies;
 import materia.spatial.LengthUnit;
 import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
@@ -252,107 +245,6 @@ class ProjectAssemblyController {
       if (found.limits.upper != null) next = Math.min(next, found.limits.upper);
       previewJointEdit(session, runtime.record(), jog.joint, next);
     }
-  }
-
-  /** A separate kinematic state for procedure display; the live runtime is never edited. */
-  public static function presentationJointPoses(session:ProjectDocumentSession,
-      overrides:Map<String, Float>):Map<String, AssemblyFrame> {
-    final runtime = session.assemblyRuntime;
-    if (runtime == null) throw "Procedure requires an assembly runtime";
-    final display = AssemblyState.fromModel(runtime.model, runtime.record());
-    for (id => value in overrides) display.setJoint(id, value);
-    final poses = Map<String, AssemblyFrame>();
-    for (part in display.definition.occurrences) poses.set(part.id, display.worldPose(part.id));
-    return poses;
-  }
-
-  /** Authored procedures cannot claim planner evidence. Generated originals remain read-only. */
-  public static function savePresentationProcedure(session:ProjectDocumentSession, procedure:Procedure):Void {
-    final copied = PresentationCopies.procedure(procedure);
-    final copy:Procedure = {
-      id: copied.id,
-      label: copied.label,
-      kind: copied.kind,
-      start: copied.start,
-      steps: copied.steps,
-      source: Authored
-    };
-    applyAuthoredPresentation(session, "Procedure authoring requires an assembly", "Save procedure " + copy.label,
-      next -> {
-        var found = false;
-        for (index in 0...next.procedures.length) {
-          if (next.procedures[index].id == copy.id) {
-            next.procedures[index] = copy;
-            found = true;
-          }
-        }
-        if (!found) next.procedures.push(copy);
-        return next;
-      });
-  }
-
-  /** Replace an occurrence's generated offset with an undoable authored display offset. */
-  public static function savePresentationOffset(session:ProjectDocumentSession, offset:ExplodeOffset):Void {
-    final copied = PresentationCopies.explodeOffset(offset);
-    final copy:ExplodeOffset = {
-      select: copied.select,
-      direction: copied.direction,
-      distance: copied.distance,
-      stage: copied.stage,
-      source: Authored
-    };
-    applyAuthoredPresentation(session, "Offset authoring requires an assembly",
-      "Edit explode offset " + copy.select.occurrence, next -> {
-        final nextExplode = [
-          for (item in next.explode)
-            if (item.select.occurrence != copy.select.occurrence || item.select.subtree != copy.select.subtree) item
-        ];
-        nextExplode.push(copy);
-        return {
-          schemaVersion: next.schemaVersion,
-          definition: next.definition,
-          views: next.views,
-          explode: nextExplode,
-          procedures: next.procedures
-        };
-      });
-  }
-
-  /** Save or update an authored view as one undoable display-only edit. */
-  public static function savePresentationView(session:ProjectDocumentSession, view:PresentationView):Void {
-    final copy:PresentationView = PresentationCopies.view(view);
-    copy.source = Authored;
-    applyAuthoredPresentation(session, "View authoring requires a generated assembly",
-      "Save presentation view " + copy.label, next -> {
-        var found = false;
-        for (index in 0...next.views.length) {
-          if (next.views[index].id == copy.id) {
-            next.views[index] = copy;
-            found = true;
-          }
-        }
-        if (!found) next.views.push(copy);
-        return next;
-      });
-  }
-
-  static function applyAuthoredPresentation(session:ProjectDocumentSession, missingMessage:String, label:String,
-      update:(AuthoredPresentation) -> AuthoredPresentation):Void {
-    final definition = session.projectAssemblyDefinition;
-    if (definition == null) throw missingMessage;
-    final prior = session.authoredPresentation;
-    final cloned:AuthoredPresentation = prior == null ? PresentationEdits.empty(definition.id)
-      : PresentationEdits.decode(PresentationEdits.encode(prior));
-    final next = update(cloned);
-    final merged = PresentationEdits.merge(definition, session.generatedPresentation, next);
-    final previous = session.presentation;
-    session.document.apply(EditOperation(label, () -> {
-      session.authoredPresentation = next;
-      session.setPresentation(merged);
-    }, () -> {
-      session.authoredPresentation = prior;
-      session.setPresentation(previous);
-    }));
   }
 
   /**

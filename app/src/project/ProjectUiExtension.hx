@@ -1,7 +1,7 @@
 package app.project;
 
-import app.viewport.ViewportPresentation;
 import haxeon.ui.Path;
+import materia.sim.blueprint.ui.ViewportPresentation;
 
 #if !wasm
 import app.headless.HaxeonLaunchPlan;

@@ -240,7 +240,7 @@ class EditorScene implements SceneAuthoringSurface implements Observable impleme
 
   public function objectDetail(id:String):String {
     final number = partNumbers.get(id);
-    return number == null ? id : number + " · " + app.viewport.ViewportPresentation.occurrenceId(id);
+    return number == null ? id : number + " · " + materia.sim.blueprint.ui.ViewportPresentation.occurrenceId(id);
   }
 
   public function presentationHighlightMaterial():Material return presentation.selectionMaterial;

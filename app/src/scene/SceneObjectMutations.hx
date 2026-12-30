@@ -3,7 +3,6 @@ package app.scene;
 import app.project.SceneAssemblyDrag;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneRenderBridge.EditorSceneRuntimeObject;
-import app.viewport.ViewportPresentation;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.properties.PropertyDescriptor;
 import materia.cad.ui.CadDocumentSession;
@@ -20,6 +19,7 @@ import materia.scene.Material;
 import materia.scene.MaterialData;
 import materia.scene.NodeId;
 import materia.scene.Transform;
+import materia.sim.blueprint.ui.ViewportPresentation;
 
 /** Generic object creation, transforms, appearance, and generated refreshes for `EditorScene`. */
 class SceneObjectMutations {

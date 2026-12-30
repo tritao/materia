@@ -47,9 +47,6 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
-import materia.presentation.AssemblyPresentation.ExplodeOffset;
-import materia.presentation.AssemblyPresentation.PresentationView;
-import materia.presentation.AssemblyPresentation.Procedure;
 import materia.project.LiveDisplay.LiveJog;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
@@ -460,22 +457,6 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public function applyLiveJogs(jogs:Array<LiveJog>):Void ProjectAssemblyController.applyLiveJogs(this, jogs);
 
   public function assemblyJointIsDependent(jointId:String):Bool return assemblyDependentJoints.exists(jointId);
-
-  /** A separate kinematic state for procedure display; the live runtime is never edited. */
-  public function presentationJointPoses(overrides:Map<String, Float>):Map<String, AssemblyFrame>
-    return ProjectAssemblyController.presentationJointPoses(this, overrides);
-
-  /** Authored procedures cannot claim planner evidence. Generated originals remain read-only. */
-  public function savePresentationProcedure(procedure:Procedure):Void
-    ProjectAssemblyController.savePresentationProcedure(this, procedure);
-
-  /** Replace an occurrence's generated offset with an undoable authored display offset. */
-  public function savePresentationOffset(offset:ExplodeOffset):Void
-    ProjectAssemblyController.savePresentationOffset(this, offset);
-
-  /** Save or update an authored view as one undoable display-only edit. */
-  public function savePresentationView(view:PresentationView):Void
-    ProjectAssemblyController.savePresentationView(this, view);
 
   /** Metres in one unit of the project's assembly. */
   public function assemblyUnitMetres():Float return assemblyMetresPerUnit;

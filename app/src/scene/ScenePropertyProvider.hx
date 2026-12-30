@@ -1,7 +1,7 @@
 package app.scene;
 
 import app.persistence.SceneCodec;
-import app.viewport.ViewportPresentation;
+import materia.sim.blueprint.ui.ViewportPresentation;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;

@@ -10,6 +10,10 @@ import app.core.editor.viewport.ViewportInputHandler.ViewportInputHandlers;
 import app.core.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneCollisionPair;
+import app.core.ui.SceneSurface;
+import app.core.ui.SceneSurface.SceneItemView;
+import app.core.ui.ViewportPresentationHost;
+import app.core.ui.ViewportPresentationHost.ViewportPresentationTarget;
 import app.core.ui.ViewportParameters;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import app.core.ui.ViewportSurface;
@@ -32,27 +36,19 @@ import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.style.StyleType;
-import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.presentation.AssemblyPresentation;
-import materia.presentation.AssemblyPresentation.ExplodeOffset;
-import materia.presentation.AssemblyPresentation.PresentationView;
-import materia.presentation.AssemblyPresentation.SectionPlane;
 import materia.scene.ScenePoseOverride;
 import materia.scene.SceneRenderer;
 import materia.scene.SceneView;
 import materia.scene.Transform;
-import materia.project.presentation.PresentationEvaluator.PresentationCursor;
-import materia.project.presentation.PresentationEvaluator.PresentationFrame;
+import materia.sim.blueprint.ui.AssemblyPresentationHost;
 import materia.sim.ui.MissionController;
 import materia.sim.ui.MissionOverlayView;
 import std.Observable;
 import std.bytes.Bytes;
-import std.collections.ReadonlyMap;
 import std.json.JsonValue;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
-class EditorPerspectiveViewport implements ViewportSurface implements Observable implements std.Disposable {
+class EditorPerspectiveViewport implements ViewportSurface implements ViewportPresentationTarget implements Observable implements std.Disposable {
   /** The kind of the component every viewport mounts. */
   public static final Kind = StyleType("editor-perspective-viewport");
 
@@ -109,122 +105,95 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   public function benchmarkOrbitStep(context:haxeon.ui.core.UiContext):Void
     ViewportInputController.benchmarkOrbitStep(this, context);
 
-  public private(set) var presentation:Null<PresentationController>;
-  @:unobservable internal var presentationCenters:Null<ReadonlyMap<String, Array<Float>>>;
-  @:unobservable internal var presentationScale = 1.0;
-  // Published frame state; changed only by the owner update phase.
-  internal var presentationResult:Null<PresentationFrame>;
-  internal var presentationRevision = "";
-  @:unobservable internal var presentationInputKey = "";
-  @:unobservable internal var presentationInputController:Null<PresentationController>;
-  @:unobservable internal var presentationInputCursor:Null<PresentationCursor>;
-  @:unobservable internal var presentationInputAnimating = false;
-  @:unobservable internal var presentationFrameSerial = 0;
-  @:unobservable internal var presentationPoses:Array<ScenePoseOverride> = [];
-  @:unobservable internal var presentationPoseById:Map<String, ScenePoseOverride> = [];
-  @:unobservable internal var presentationCameraDirty = true;
-  @:unobservable internal var presentationTarget:Null<Array<Float>>;
-  @:unobservable internal var presentationCameraView:Null<String>;
+  public final presentationHost:ViewportPresentationHost = AssemblyPresentationHost();
   internal var readOnly = false;
   internal var inspectionZoom:Float = 1;
   public var onInspectionZoom:Null<(Float) -> Void> = null;
-  /** Section edits go through the document owner so a general plane can survive save/reopen. */
-  public var onSectionEdit:Null<(Array<SectionPlane>) -> Void> = null;
-
-  internal var offsetOriginal:Null<PresentationController>;
-  internal var offsetSelectionRevision:Int = -1;
-  internal var offsetDraft:Null<ExplodeOffset>;
-  internal var offsetSaved:Null<(ExplodeOffset) -> Void>;
-  internal var offsetAxis:Array<Float> = [];
-  internal var offsetDragAxis:Array<Float> = [];
-  internal var offsetDragDistance = 0.0;
-  internal var offsetHandleLength = 0.0;
-
-  internal function setPresentationController(next:Null<PresentationController>):Void presentation = next;
-
-  /** Drag an occurrence along its existing parent-frame direction; new offsets start along parent Z. */
-  public function beginPresentationOffsetEdit(id:Null<String>, save:(ExplodeOffset) -> Void):Bool
-    return ViewportPresentationDriver.beginOffsetEdit(this, id, save);
-
-  internal function previewPresentationOffset(distance:Float):Void
-    ViewportPresentationDriver.previewOffset(this, distance);
-
-  public function presentationOffsetEditing():Bool return offsetOriginal != null;
-
-  /** Selection changes dismiss this preview; the host releases any captured handle pointer. */
-  public function cancelOffsetOnSelectionChange():Null<PerspectivePointer> {
-    if (offsetOriginal == null || offsetSelectionRevision == scene.selectionRevision) return null;
-    return cancelDrag();
-  }
-
-  public function cancelPresentationOffsetEdit():Void ViewportPresentationDriver.cancelOffsetEdit(this);
-
-  internal function finishPresentationOffsetEdit(keep:Bool):Void
-    ViewportPresentationDriver.finishOffsetEdit(this, keep);
-
-  internal function offsetHandle(width:Float, height:Float):Null<Array<Float>>
-    return ViewportPresentationDriver.offsetHandle(this, width, height);
-
-  internal function paintPresentationOffset(canvas:Canvas, width:Float, height:Float):Void
-    ViewportPresentationDriver.paintOffset(this, canvas, width, height);
-
-  public function setPresentation(record:Null<AssemblyPresentation>, definition:Null<AssemblyDefinition>,
-      centers:Null<ReadonlyMap<String, Array<Float>>>, scale:Float, readOnly:Bool = false):Void
-    ViewportPresentationDriver.setPresentation(this, record, definition, centers, scale, readOnly);
-
-  public function selectPresentationView(id:String):Void ViewportPresentationDriver.selectView(this, id);
-
-  public function resetPresentation():Void ViewportPresentationDriver.reset(this);
-
-  public var presentationGeometryFingerprint:String = "";
-  public var solvePresentationJoints:Null<(Map<String, Float>) -> Map<String, AssemblyFrame>> = null;
-
-  public function selectPresentationProcedure(id:Null<String>):Void
-    ViewportPresentationDriver.selectProcedure(this, id);
-
-  public function nextPresentationStep():Void ViewportPresentationDriver.nextStep(this);
-
-  public function previousPresentationStep():Void ViewportPresentationDriver.previousStep(this);
-
-  public function restartPresentationProcedure():Void ViewportPresentationDriver.restartProcedure(this);
-
-  public function advancePresentation(seconds:Float):Bool return ViewportPresentationDriver.advance(this, seconds);
-
   /** Session-only disclosure; keep the default viewport clear for inspecting the assembly. */
   public var presentationControlsExpanded:Bool = false;
 
-  public function presentationControlsEnabled():Bool return !simulationActive;
+  public function presentationRevision():String return presentationHost.revision();
 
-  public function setPresentationExplode(value:Float):Void ViewportPresentationDriver.setExplode(this, value);
+  public function cancelOffsetOnSelectionChange():Null<PerspectivePointer> {
+    if (!presentationHost.cancelOffsetOnSelectionChange(this)) return null;
+    return cancelDrag();
+  }
+
+  public function cancelPresentationOffsetEdit():Void presentationHost.cancelOffsetEdit(this);
+
+  public function presentationOffsetEditing():Bool return presentationHost.isOffsetEditing();
+
+  internal function paintPresentationOffset(canvas:Canvas, width:Float, height:Float):Void
+    presentationHost.paintOffset(canvas, width, height, this);
+
+  public function resetPresentation():Void {
+    if (presentationHost.hasPresentation()) presentationHost.reset(this);
+    else resetView();
+  }
+
+  public function advancePresentation(seconds:Float):Bool return presentationHost.advance(seconds, this);
+
+  public function presentationControlsEnabled():Bool return !simulationActive;
 
   public function presentationZoom():Float return inspectionZoom;
 
-  public function setPresentationZoom(zoom:Float):Void ViewportPresentationDriver.setZoom(this, zoom);
-
-  public function capturePresentationView(id:String, label:String):PresentationView
-    return ViewportPresentationDriver.captureView(this, id, label);
-
-  /** Read-only result of the last owner preparation; safe inside reactive builds. */
-  public function presentationFrame():Null<PresentationFrame> return presentationResult;
+  public function setPresentationZoom(zoom:Float):Void presentationHost.setZoom(zoom, this);
 
   /** Owner-thread update phase, before any reactive UI build or retained patch. */
   public function preparePresentationFrame():Void {
     if (draftTool()?.preparePreview() == true) host.requestFrame();
     scene.prepareFrame(cosmeticThreadsVisible);
-    ViewportPresentationDriver.updatePresentation(this);
-    ViewportPresentationDriver.updateCamera(this);
+    presentationHost.prepareFrame(this);
     cameraController.applyPendingViewCamera(this);
   }
 
   internal function displayPoses():Null<Array<ScenePoseOverride>> {
-    if (presentation != null) return presentationPoses;
+    if (presentationHost.hasPresentation()) return presentationHost.poses();
     return simulationActive ? simulationPoses : null;
   }
 
-  internal function presentationHidden(id:String):Bool {
-    final frame = presentationResult;
-    return frame != null && frame.visibility.get(ViewportPresentation.occurrenceId(id)) == Hidden;
+  internal function presentationHidden(id:String):Bool return presentationHost.isHidden(id);
+
+  // ViewportPresentationTarget implementation
+  public function sceneSurface():SceneSurface return scene;
+  public function perspectiveCamera():PerspectiveCamera return camera;
+  public function viewportLayoutWidth():Float return viewportWidth;
+  public function viewportLayoutHeight():Float return viewportHeight;
+  public function isReadOnly():Bool return readOnly;
+  public function setReadOnly(value:Bool):Void readOnly = value;
+  public function isSimulationActive():Bool return simulationActive;
+  public function currentVisualRevision():Int return scene.visualRevision;
+  public function currentRuntimeRevision():Int return runtimeRevision;
+  public function currentSelectionRevision():Int return scene.selectionRevision;
+  public function requestFrame():Void host.requestFrame();
+  public function clearCameraTransformCache():Void cameraController.clearTransformCache();
+  public function bumpLightingRevision():Void lightingRevision++;
+  public function currentInspectionZoom():Float return inspectionZoom;
+  public function setInspectionZoom(zoom:Float):Void inspectionZoom = zoom;
+  public function currentOrbitPivot():Null<Array<Float>> return orbitPivot;
+  public function shiftOrbitPivot(dx:Float, dy:Float, dz:Float):Void {
+    if (orbitPivot != null) {
+      orbitPivot[0] += dx;
+      orbitPivot[1] += dy;
+      orbitPivot[2] += dz;
+    }
   }
+  public function clearOrbitPivot():Void orbitPivot = null;
+  public function currentSimulationPoses():Array<ScenePoseOverride> return simulationPoses;
+  public function currentSimulationPoseById(id:String):Null<ScenePoseOverride> return simulationPoseById.get(id);
+  public function applyHighlightTint(view:SceneView, id:String):Void {
+    for (node in [scene.info(id).node()].concat(scene.runtimePartNodes(id))) {
+      view.setDiagnosticTint(node, scene.presentationHighlightMaterial());
+    }
+  }
+  public function applyVisibilityMode(view:SceneView, id:String, hidden:Bool):Void {
+    for (node in [scene.info(id).node()].concat(scene.runtimePartNodes(id))) {
+      if (hidden) view.setVisibility(node, false);
+      else view.setMaterial(node, scene.translucentViewMaterial());
+    }
+  }
+  public function controlsExpanded():Bool return presentationControlsExpanded;
+  public function setControlsExpanded(expanded:Bool):Void presentationControlsExpanded = expanded;
 
   internal function inspectionLensScale():Float {
     if (!readOnly) return 1;
@@ -377,16 +346,11 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
 
   public function diagnosticState():JsonValue return renderSurface.diagnosticState(this);
 
-  public function sectionActive():Bool {
-    final frame = presentationFrame();
-    return frame != null && frame.sections.length > 0;
-  }
+  public function sectionActive():Bool return presentationHost.hasSections();
 
   public function inspectObject(id:String):Void cameraController.inspectObject(this, id);
 
-  public function clearSection():Void {
-    if (onSectionEdit != null) onSectionEdit([]);
-  }
+  public function clearSection():Void presentationHost.clearSection();
 
   public function flipSection():Void cameraController.flipSection(this);
 
@@ -442,7 +406,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   internal function draftTool():Null<ViewportDraft> return parameters as? ViewportDraft;
 
   internal function visiblePreview():Null<ViewportDraft>
-    return !inputHandlers.blocksParameterDrag(inputHost) && editingEnabled() && offsetOriginal == null
+    return !inputHandlers.blocksParameterDrag(inputHost) && editingEnabled() && !presentationHost.isOffsetEditing()
       ? draftTool() : null;
 
   internal function previewKey():String return visiblePreview()?.previewKey() ?? "";
@@ -524,7 +488,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   public function editingEnabled():Bool return !readOnly && !simulationActive;
 
   public function dragging():Bool return navigationMode == PARAMETER_DRAG || objectDrag != null || assemblyDrag != null
-    || offsetOriginal != null || inputHandlers.isDragging(inputHost);
+    || presentationHost.isOffsetEditing() || inputHandlers.isDragging(inputHost);
 
   /** Clears any active modal input tool (such as mate picking). */
   internal function clearModalInput():Void _ = inputHandlers.dispatchCancel(inputHost, false);
@@ -589,7 +553,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
     return ViewportFraming.transformedBounds(transform, width, height, depth, target);
 
   /** World bounds of an object where this viewport displays it. */
-  internal function displayBounds(item:EditorSceneObject):Array<Float>
+  public function displayBounds(item:SceneItemView):Array<Float>
     return ViewportFraming.transformedBounds(displayTransform(item), item.width, item.height, item.depth);
 
   function updateClipBounds():Void cameraController.updateClipBounds(this);
@@ -626,7 +590,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
    */
   public function captureFrame(width:Int, height:Int):Bytes return renderSurface.captureFrame(this, width, height);
 
-  function displayTransform(item:EditorSceneObject):Transform return cameraController.displayTransform(this, item);
+  function displayTransform(item:SceneItemView):Transform return cameraController.displayTransform(this, item);
 
   public function dispose():Void {
     cancelPointPick();
@@ -653,7 +617,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements Observable
   /** The spacing of a sketch grid line for a pixel size: 1, 2 or 5 times a power of ten, about sixty pixels apart. */
   public static function gridSpacing(pixel:Float):Float return ViewportSketchOverlay.gridSpacing(pixel);
 
-  internal function aspect():Float return viewportWidth / viewportHeight;
+  public function aspect():Float return viewportWidth / viewportHeight;
 
   /**
    * Saves the current 3D camera state and turns smoothly to face the active sketch plane.

@@ -2,6 +2,8 @@ package app.viewport;
 
 import app.EditorAppHost;
 import app.core.ui.EditorStyles;
+import materia.sim.blueprint.ui.AssemblyPresentationHost;
+import materia.sim.blueprint.ui.AssemblyPresentationStore;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -18,8 +20,6 @@ import haxeon.ui.icons.IconName;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.controls.Select;
-import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.SizedBox;
@@ -86,13 +86,18 @@ class InspectionCameraPanel implements Observable implements Disposable {
       };
       this.viewport = viewport;
     }
-    viewport.setPresentation(presentation,
-      app.session.projectAssemblyDefinition,
-      app.session.presentationCenters(),
-      app.session.assemblyUnitMetres(),
-      true);
-    viewport.solvePresentationJoints = app.session.presentationJointPoses;
-    viewport.presentationGeometryFingerprint = app.session.presentationGeometryFingerprint;
+    final presentationHost = AssemblyPresentationHost.of(viewport.presentationHost);
+    if (presentationHost != null) {
+      presentationHost.setPresentation(viewport, {
+        record: presentation,
+        definition: app.session.projectAssemblyDefinition,
+        centers: app.session.presentationCenters(),
+        scale: app.session.assemblyUnitMetres(),
+        readOnly: true
+      });
+      presentationHost.solveJoints = AssemblyPresentationStore.of(app.session).jointPoses;
+      presentationHost.setGeometryFingerprint(app.session.presentationGeometryFingerprint);
+    }
     final frame = app.playback.frameSnapshot();
     // A geometry preview poses the parts as a simulation does, here as in the main viewport.
     final preview = frame?.sourceToken;
@@ -133,18 +138,8 @@ class InspectionCameraPanel implements Observable implements Disposable {
   }
 
   /** Picks the assembly view, or null without a presentation. */
-  static function viewSelect(viewport:EditorPerspectiveViewport, changed:() -> Void, minimum:Float = 0.0):Null<View> {
-    final controller = viewport.presentation;
-    if (controller == null) return null;
-    final frame = viewport.presentationFrame();
-    final style = LayoutStyle();
-    style.width = LayoutAxis.grow(minimum);
-    return Select<String>([for (view in controller.record.views) SelectOption<String>(view.id, view.label,
-      view.id)], frame?.view ?? controller.cursor.view, id -> {
-        viewport.selectPresentationView(id);
-        changed();
-      }, style, accessibilityLabel: "Inspection camera view");
-  }
+  static function viewSelect(viewport:EditorPerspectiveViewport, changed:() -> Void, minimum:Float = 0.0):Null<View>
+    return viewport.presentationHost.buildViewSelect(viewport, changed, minimum);
 
   /** View choice while a simulation or geometry preview is active. */
   static function liveViews(viewport:EditorPerspectiveViewport, changed:() -> Void):View {
@@ -272,8 +267,9 @@ class InspectionCameraPanel implements Observable implements Disposable {
     // The shared controls lock while a simulation or preview is active, as explode and procedures move parts; a view
     // only looks.
     rows.push(Keyed("views",
-      activeViewport.presentationControlsEnabled() ? PresentationControls.build(activeViewport,
-      () -> viewChanged(app, activeViewport)) : liveViews(activeViewport, () -> viewChanged(app, activeViewport))));
+      activeViewport.presentationControlsEnabled() ? activeViewport.presentationHost.buildControls(activeViewport, {
+        changed: () -> viewChanged(app, activeViewport)
+      }).view : liveViews(activeViewport, () -> viewChanged(app, activeViewport))));
     rows.push(Keyed("caption", paragraph("Orbit / pan / wheel zoom · independent view")));
     // The picture takes the room a tall dock has left, and a short dock scrolls to the rest.
     return ScrollView(Column(rows, style), EditorStyles.fillStyle(), label: "Inspection camera controls",

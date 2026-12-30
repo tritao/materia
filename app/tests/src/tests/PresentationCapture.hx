@@ -92,9 +92,11 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
       }
       if (!selected && editor != null && !editor.openingProject()) {
         final viewport = editor.perspectiveViewport;
-        if (viewport != null && viewport.presentation != null) {
+        final vpHost = viewport == null
+          ? null : materia.sim.blueprint.ui.AssemblyPresentationHost.of(viewport.presentationHost);
+        if (viewport != null && vpHost != null && vpHost.controller != null) {
           if (shaded) materia.cad.ui.CadRenderContributor.setEdgeMode(editor.scene, Shaded);
-          final presentation = viewport.presentation;
+          final presentation = vpHost.controller;
           if (presentation == null) throw "Missing presentation";
           final selectedView = presentation.record.views.filter(view -> view.id == id)[0];
           println("capture-visibility " + materia.project.CanonicalJson.write(selectedView.visibility));
@@ -104,17 +106,17 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
               mode: Hidden
             });
           }
-          viewport.selectPresentationView(id);
-          viewport.setPresentationExplode(explode);
+          vpHost.selectView(id, viewport);
+          vpHost.setExplode(explode, viewport);
           if (procedure != null) {
-            viewport.selectPresentationProcedure(procedure);
-            final controller = viewport.presentation;
+            vpHost.selectProcedure(procedure, viewport);
+            final controller = vpHost.controller;
             if (controller != null) {
               for (_ in 0...step) controller.next(false);
             }
           }
-          viewport.presentationCameraDirty = true;
-          app.viewport.ViewportPresentationDriver.updateCamera(viewport);
+          vpHost.markCameraDirty();
+          vpHost.updateCamera(viewport);
           viewport.camera.setTarget(viewport.camera.targetX,
             viewport.camera.targetY,
             viewport.camera.targetZ,
@@ -136,7 +138,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
             app.viewport.PresentationViewportController.editOffset(editor, viewport);
           }
           if (dragFrames > 0) {
-            final controller = viewport.presentation;
+            final controller = vpHost.controller;
             if (controller == null) throw "Missing presentation controller";
             final view = controller.record.views.filter(view -> view.id == id)[0];
             if (view.sections.length == 0) throw "Section drag requires an active section";
@@ -158,7 +160,8 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
         final now = haxeon.platform.app.PlatformClock.now();
         final viewport = editor.perspectiveViewport;
         if (viewport == null) throw "Missing presentation viewport";
-        final controller = viewport.presentation;
+        final vpHost = materia.sim.blueprint.ui.AssemblyPresentationHost.of(viewport.presentationHost);
+        final controller = vpHost?.controller;
         if (controller == null) throw "Missing presentation controller";
         final point = originalPoint;
         if (point == null) throw "Missing original section point";

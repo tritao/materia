@@ -4,6 +4,7 @@ import app.Present;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Part;
 import materia.machine.assembly.PosedParts;
+import materia.sim.blueprint.ui.AssemblyPresentationHost;
 
 /** Compare actual CAD/BOM outputs with fixed export metadata, without normalizing output bytes. */
 class PresentationExportInvariantTests {
@@ -11,8 +12,9 @@ class PresentationExportInvariantTests {
       assembly:materia.machine.assembly.MachineAssembly,
       viewport:app.viewport.EditorPerspectiveViewport,
       directory:String):Void {
-    final controller = viewport.presentation;
-    if (controller == null) throw "Missing export-test presentation";
+    final vpHost = AssemblyPresentationHost.of(viewport.presentationHost);
+    final controller = vpHost?.controller;
+    if (vpHost == null || controller == null) throw "Missing export-test presentation";
     final stepPath = directory + "/engineering.step";
     final bomPath = directory + "/engineering-bom.json";
     var checks = 0;
@@ -58,20 +60,20 @@ class PresentationExportInvariantTests {
       check(Math.abs(volume - 2000) < 1e-6, "Reproducible STEP retains both engineering solids");
       check(baseline.toString().contains("1970-01-01T00:00:00"), "STEP export honors the fixed creation timestamp");
       function unchanged():Void {
-        viewport.presentationFrame();
+        vpHost.frame();
         check(exportStep().compare(baseline) == 0,
           "Complete exported STEP bytes are identical across presentation changes");
         check(exportBom() == bom, "Complete exported BOM bytes are identical across presentation changes");
       }
       for (view in controller.record.views) {
         for (amount in [0.0, 1.0]) {
-          viewport.selectPresentationView(view.id);
-          viewport.setPresentationExplode(amount);
+          vpHost.selectView(view.id, viewport);
+          vpHost.setExplode(amount, viewport);
           unchanged();
         }
       }
       for (procedure in controller.record.procedures) {
-        viewport.selectPresentationProcedure(procedure.id);
+        vpHost.selectProcedure(procedure.id, viewport);
         for (_ in 0...procedure.steps.length + 1) {
           unchanged();
           controller.next(false);

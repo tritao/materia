@@ -5,7 +5,6 @@ import haxeon.ui.widgets.layout.Box;
 import app.EditorApp;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
-import app.viewport.PresentationControls;
 import app.viewport.PresentationViewportController;
 import app.viewport.SceneControlsCard;
 import materia.cad.ui.CadRenderContributor;
@@ -256,13 +255,14 @@ class EditorToolbar {
     final sceneControls:Array<Keyed> = [];
     final activeViewport = app.perspectiveViewport;
     var presentationViewLabel:Null<String> = null;
-    if (activeViewport != null && activeViewport.presentation != null) {
+    if (activeViewport != null && activeViewport.presentationHost.hasPresentation()) {
       final controlsViewport = activeViewport;
-      final presentation = PresentationControls.buildWithLabel(controlsViewport,
-        () -> app.invalidateView(),
-        () -> PresentationViewportController.saveView(app, controlsViewport),
-        () -> PresentationViewportController.addStep(app, controlsViewport),
-        () -> PresentationViewportController.editOffset(app, controlsViewport));
+      final presentation = controlsViewport.presentationHost.buildControls(controlsViewport, {
+        changed: () -> app.invalidateView(),
+        save: () -> PresentationViewportController.saveView(app, controlsViewport),
+        addStep: () -> PresentationViewportController.addStep(app, controlsViewport),
+        editOffset: () -> PresentationViewportController.editOffset(app, controlsViewport)
+      });
       presentationViewLabel = presentation.viewLabel;
       sceneControls.push(Keyed("presentation", presentation.view));
     }

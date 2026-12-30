@@ -21,6 +21,7 @@ dependencies = [
   "materia-project",
   "materia-project-authoring",
   "materia-project-drawing",
+  "materia-project-presentation",
   "materia-project-scene",
   "materia-scene",
   "materia-sim-assembly",
