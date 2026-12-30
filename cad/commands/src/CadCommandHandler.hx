@@ -2,11 +2,14 @@ package materia.cad.commands;
 
 import materia.cad.Shape;
 import materia.cad.commands.CadCommandService;
-import materia.cad.parametric.BlueprintCompiler;
+import materia.cad.commands.CadCommandTypes.EditFaceRequest;
+import materia.cad.commands.CadCommandTypes.EditFaceResult;
+import materia.cad.commands.CadCommandTypes.InspectRequest;
+import materia.cad.commands.CadCommandTypes.PartInspection;
+import materia.cad.commands.CadCommandTypes.SetMaterialRequest;
+import materia.cad.commands.CadCommandTypes.SetMaterialResult;
 import materia.cad.parametric.Document;
 import materia.cad.parametric.DocumentHxon;
-import materia.cad.parametric.Feature;
-import materia.cad.parametric.FeatureGraphLowerer;
 import materia.cad.parametric.PartHxonExtension;
 import materia.cad.sheetmetal.SheetHxon;
 import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
@@ -15,6 +18,13 @@ import materia.image.ShadedMeshRenderer.ShadedRenderResult;
 import materia.project.HxonInput;
 import std.bytes.Bytes;
 import std.fs.Files;
+
+/** The 4-view orthographic SVG of the open solid. */
+struct RenderedViewsSvg {
+  public final svg:String;
+  public final views:Array<String>;
+  public final edgeCount:Int;
+}
 
 /** Holds the open parametric CAD part and carries out `.part.hxon` commands on it. It owns the document, and closes it. */
 class CadCommandHandler implements CadCommandService implements std.Disposable {
@@ -26,12 +36,14 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   final hxonRedo:Array<String> = [];
   final partExtensions:Array<PartHxonExtension>;
   final renderBackend:Null<ShadedMeshRenderBackend>;
+  final directOps:CadDirectOps;
 
   /** Takes over `document` (or `hxonDoc`), whose features have been evaluated. */
   public function new(?document:Document, ?hxonDoc:DocumentHxon, ?partExtensions:Array<PartHxonExtension>,
       ?renderBackend:ShadedMeshRenderBackend) {
     this.partExtensions = partExtensions ?? hxonDoc?.extensions ?? [];
     this.renderBackend = renderBackend;
+    directOps = CadDirectOps(this);
     if (hxonDoc != null) {
       this.hxonDocument = hxonDoc;
       this.document = hxonDoc.document;
@@ -71,6 +83,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   }
 
   public function dispose():Void {
+    directOps.dispose();
     closeCurrent();
     hxonUndo.truncate(0);
     hxonRedo.truncate(0);
@@ -150,8 +163,14 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   public function readHxon():Result<CadHxonSource, CadCommandError>
     return Ok(CadHxonSource((try currentHxon()).source));
 
-  public function inspectHxon():Result<CadHxonSummary, CadCommandError>
-    return Ok(summarizeHxon(try currentHxon()));
+  public function inspect(request:InspectRequest):Result<PartInspection, CadCommandError>
+    return directOps.inspect(request);
+
+  public function editFace(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>
+    return directOps.editFace(request);
+
+  public function setMaterial(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>
+    return directOps.setMaterial(request);
 
   public function editHxonField(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError> {
     final active = try currentHxon();
@@ -196,113 +215,6 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     return Ok(summarizeHxon(next));
   }
 
-  public function measureBounds(request:CadShapeRequest):Result<CadBounds, CadCommandError>
-    return measure(request.feature, (_, shape) -> {
-      final box = shape.bounds(), low = box.get_min(), high = box.get_max();
-      return CadBounds(CadPoint(low.get_x(), low.get_y(), low.get_z()),
-        CadPoint(high.get_x(), high.get_y(), high.get_z()),
-        CadPoint(high.get_x() - low.get_x(), high.get_y() - low.get_y(), high.get_z() - low.get_z()));
-    });
-
-  public function measureMass(request:CadMassRequest):Result<CadMassProperties, CadCommandError>
-    return measure(request.feature, (open, shape) -> {
-      final properties = shape.massProperties(), metres = open.metresPerUnit, density = request.density;
-      final volume = properties.volume * metres.pow(3), center = properties.centerOfMass;
-      // Inertia for unit density is a length to the fifth power.
-      final inertia = properties.inertia, scale = density * metres.pow(5);
-      return CadMassProperties(volume * density, volume, properties.surfaceArea * metres * metres,
-        CadPoint(center.x, center.y, center.z), CadInertia(inertia.xx * scale, inertia.yy * scale, inertia.zz * scale,
-        inertia.xy * scale, inertia.xz * scale, inertia.yz * scale));
-    });
-
-  public function inspectTopology(request:CadTopologyRequest):Result<CadTopologySummary, CadCommandError>
-    return measure(request.feature, (_, shape) -> {
-      final hxon = hxonDocument;
-      final faceIdx = (hxon != null && request.feature == null) ? hxon.faceIndex() : null;
-      final faceNames = shape.elementNames(CadKit.ShapeKind.Face);
-      final edgeNames = shape.elementNames(CadKit.ShapeKind.Edge);
-      final solidCount = shape.subshapeCount(CadKit.ShapeKind.Solid);
-      final faceCount = shape.subshapeCount(CadKit.ShapeKind.Face);
-      final edgeCount = shape.subshapeCount(CadKit.ShapeKind.Edge);
-      final vertexCount = shape.subshapeCount(CadKit.ShapeKind.Vertex);
-
-      final faces:Array<CadFaceInfo> = [];
-      final faceLimit = faceCount < request.maxFaces ? faceCount : request.maxFaces;
-      for (i in 0...faceLimit) {
-        final f = shape.subshape(CadKit.ShapeKind.Face, i);
-        defer f.close();
-        final c = f.center();
-        final n = f.faceNormal();
-        final name = faceIdx?.names?.get(i) ?? (if (i < faceNames.length && faceNames[i] != "") faceNames[i] else null);
-        final ownerStep = faceIdx?.owners?.get(i);
-        faces.push(CadFaceInfo(i, name, ownerStep, surfaceLabel(f.surfaceKind()), f.faceArea(),
-          CadPoint(c.get_x(), c.get_y(), c.get_z()), CadPoint(n.get_x(), n.get_y(), n.get_z())));
-      }
-
-      final edges:Array<CadEdgeInfo> = [];
-      final edgeLimit = edgeCount < request.maxEdges ? edgeCount : request.maxEdges;
-      for (i in 0...edgeLimit) {
-        final e = shape.subshape(CadKit.ShapeKind.Edge, i);
-        defer e.close();
-        final eb = e.bounds();
-        final elo = eb.get_min(), ehi = eb.get_max();
-        final t = e.tangentAt(0.5);
-        final name = i < edgeNames.length && edgeNames[i] != "" ? edgeNames[i] : null;
-        edges.push(CadEdgeInfo(i, name, curveLabel(e.curveKind()), e.edgeLength(),
-          CadPoint((elo.get_x() + ehi.get_x()) * 0.5, (elo.get_y() + ehi.get_y()) * 0.5,
-          (elo.get_z() + ehi.get_z()) * 0.5),
-          CadPoint(t.get_x(), t.get_y(), t.get_z())));
-      }
-
-      return CadTopologySummary(solidCount, faceCount, edgeCount, vertexCount, shape.hasSolidBoundary(), faces, edges);
-    });
-
-  public function checkFastPreview(request:CadFastPreviewRequest):Result<CadFastPreviewCheck, CadCommandError> {
-    final active = try currentHxon();
-    final occtVol = active.result().volume();
-    final solvedProfiles = FeatureGraphLowerer.solvedProfilesFromDocument(active, 32);
-    final lowered = FeatureGraphLowerer.tryLowerDocument(active.hxon, solvedProfiles);
-    if (lowered == null) {
-      return Ok(CadFastPreviewCheck(false, false, 0, 0, 0.0, occtVol, 0.0,
-        "Part uses B-Rep features outside the flat FeatureGraph subset (uses OCCT or prefix cache during drag)"));
-    }
-    return switch BlueprintCompiler.compileLoweredFastPreviewMesh("mcp-check", lowered, request.circularSegments,
-      false) {
-        case Ok(fp):
-          final relErr = Math.abs(occtVol) > 1e-9 ? Math.abs(fp.volume - occtVol) / Math.abs(occtVol) : 0.0;
-          Ok(CadFastPreviewCheck(true, fp.watertight, fp.triangleCount, fp.skippedBrepOps, fp.volume, occtVol, relErr,
-            null));
-        case Err(reason):
-          Ok(CadFastPreviewCheck(true, false, 0, 0, 0.0, occtVol, 1.0, reason));
-      };
-  }
-
-  public function exportStep(request:ExportStepRequest):Result<ExportedFile, CadCommandError> {
-    final shape = (try current()).outputFeatureOrNull()?.currentShape();
-    if (shape == null) return Err(CadCommandError("no_shape", "The document has no evaluated shape"));
-    if (!request.overwrite && Files.metadata(request.path).isOk()) return Err(fileExists(request.path));
-    try shape.tryExportStep(request.path).mapErr(error -> CadCommandError("export_failed", '$error'));
-    return Ok(ExportedFile(request.path));
-  }
-
-  public function exportStl(request:ExportStlRequest):Result<ExportedFile, CadCommandError> {
-    final shape = (try current()).outputFeatureOrNull()?.currentShape();
-    if (shape == null) return Err(CadCommandError("no_shape", "The document has no evaluated shape"));
-    if (!request.overwrite && Files.metadata(request.path).isOk()) return Err(fileExists(request.path));
-    final mesh = try {
-      shape.tessellate(request.deflection, 0.4);
-    } catch (error:Exception) {
-      return Err(CadCommandError("export_failed", error.message));
-    };
-    final bytes = CadExportHelpers.writeBinaryStl(mesh);
-    try (request.overwrite ? Files.writeAtomic(request.path, bytes) : Files.create(request.path, bytes))
-      .mapErr(error -> switch error {
-        case AlreadyExists: fileExists(request.path);
-        case _: CadCommandError("export_failed", 'Cannot write ${request.path}: $error');
-      });
-    return Ok(ExportedFile(request.path));
-  }
-
   public function export(request:CadExportRequest):Result<CadExportResult, CadCommandError> {
     final format = request.format;
     final isRender = format == "svg_views" || format == "png_views";
@@ -318,6 +230,8 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     }
     if (format == "flat_dxf" && request.body != null)
       return Err(CadCommandError("invalid_input", "Format flat_dxf does not take body"));
+    if (format != "stl" && request.deflection != null)
+      return Err(CadCommandError("invalid_input", 'Format $format does not take deflection'));
     if (request.path == null && request.source == null) return exportPart(this, request);
     final part = try detached(try resolveHxonInput(CadHxonInput(request.path, request.source)));
     defer part.dispose();
@@ -361,7 +275,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
         case "step":
           try shape.tryExportStep(path).mapErr(error -> CadCommandError("export_failed", '$error'));
         case "stl":
-          try writeExport(path, CadExportHelpers.writeBinaryStl(shape.tessellate(0.08, 0.4)));
+          try writeExport(path, CadExportHelpers.writeBinaryStl(shape.tessellate(request.deflection ?? 0.08, 0.4)));
         case "svg_views":
           final rendered = CadExportHelpers.renderOrthoViewsSvg(shape, request.width ?? 800, request.height ?? 600,
             open.lengthUnit);
@@ -402,13 +316,14 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     return Files.writeAtomic(path, bytes)
       .mapErr(error -> CadCommandError("export_failed", 'Cannot write $path: $error'));
 
-  public function renderViewsSvg(request:RenderViewsRequest):Result<RenderedViewsSvg, CadCommandError> {
+  /** Renders a headless 4-view orthographic SVG (`Front`, `Top`, `Right`, `Isometric`) of the open solid. */
+  public function renderOrthoViewsSvg(width:Int, height:Int):Result<RenderedViewsSvg, CadCommandError> {
     final open = try current();
     final shape = open.outputFeatureOrNull()?.currentShape();
     if (shape == null) return Err(CadCommandError("no_shape", "The document has no evaluated shape"));
     try {
-      final rendered = CadExportHelpers.renderOrthoViewsSvg(shape, request.width, request.height, open.lengthUnit);
-      return Ok(RenderedViewsSvg(rendered.svg, request.width, request.height, rendered.views, rendered.edgeCount));
+      final rendered = CadExportHelpers.renderOrthoViewsSvg(shape, width, height, open.lengthUnit);
+      return Ok(RenderedViewsSvg(rendered.svg, rendered.views, rendered.edgeCount));
     } catch (error:Exception) {
       return Err(CadCommandError("render_failed", error.message));
     }
@@ -431,24 +346,10 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       .mapErr(msg -> CadCommandError("render_failed", msg));
   }
 
-  function measure<T>(id:Null<Int>, read:(Document, Shape) -> T):Result<T, CadCommandError> {
-    final open = try current();
-    final feature = id == null ? open.outputFeatureOrNull() : try activeFeature(open, id);
-    final shape = feature?.currentShape();
-    if (shape == null) return Err(CadCommandError("no_shape", "The document has no evaluated shape"));
-    try return Ok(read(open, shape)) catch (error:Exception)
-      return Err(CadCommandError("measure_failed", error.message));
-  }
-
   static function fileExists(path:String):CadCommandError
     return CadCommandError("file_exists", 'There is already a file at "$path"', "Set overwrite to replace it");
 
-  static function activeFeature(open:Document, id:Int):Result<Feature, CadCommandError> {
-    final feature = open.featureById(id);
-    return feature == null || !feature.active ? Err(CadCommandError("unknown_feature", 'No feature $id')) : Ok(feature);
-  }
-
-  static function summarizeHxon(doc:DocumentHxon):CadHxonSummary {
+  public static function summarizeHxon(doc:DocumentHxon):CadHxonSummary {
     final part = doc.part;
     final partLabel = part.header.labels.length > 0 ? part.header.labels[0] : (part.header.id ?? "Part");
     final timeline = [for (step in doc.timeline()) CadHxonStep(step.id, step.kind, step.label, step.active)];
@@ -480,28 +381,5 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     }
     return CadHxonSummary(part.header.id, partLabel, part.length_unit, timeline, params, datumPlanes, datumAxes,
       activeExtensions);
-  }
-
-  static function surfaceLabel(kind:CadKit.SurfaceKind):String return switch kind {
-    case Plane: "plane";
-    case Cylinder: "cylinder";
-    case Cone: "cone";
-    case Sphere: "sphere";
-    case Torus: "torus";
-    case Bezier: "bezier";
-    case BSpline: "bspline";
-    case Unknown: "unknown";
-  }
-
-  static function curveLabel(kind:CadKit.CurveKind):String return switch kind {
-    case Line: "line";
-    case Circle: "circle";
-    case Ellipse: "ellipse";
-    case Hyperbola: "hyperbola";
-    case Parabola: "parabola";
-    case Bezier: "bezier";
-    case BSpline: "bspline";
-    case Offset: "offset";
-    case Unknown: "unknown";
   }
 }

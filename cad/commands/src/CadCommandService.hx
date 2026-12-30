@@ -1,5 +1,11 @@
 package materia.cad.commands;
 
+import materia.cad.commands.CadCommandTypes.EditFaceRequest;
+import materia.cad.commands.CadCommandTypes.EditFaceResult;
+import materia.cad.commands.CadCommandTypes.InspectRequest;
+import materia.cad.commands.CadCommandTypes.PartInspection;
+import materia.cad.commands.CadCommandTypes.SetMaterialRequest;
+import materia.cad.commands.CadCommandTypes.SetMaterialResult;
 import std.rpc.ServiceDispatch;
 
 /** Why a CAD or assembly command refused: a stable `code` for programs, and a `message` for people. */
@@ -11,11 +17,6 @@ import std.rpc.ServiceDispatch;
   /** What a caller over JSON reads, such as `unknown_feature: No feature 7`. */
   public function toString():String
     return details == null ? '$code: $message' : '$code: $message ($details)';
-}
-
-@:wire struct CadShapeRequest {
-  /** The feature to measure; the document's result when left out. */
-  @:min(1) public final feature:Null<Int> = null;
 }
 
 @:wire struct CadPoint {
@@ -31,13 +32,6 @@ import std.rpc.ServiceDispatch;
   public final size:CadPoint;
 }
 
-@:wire struct CadMassRequest {
-  /** Kilograms per cubic metre: steel is about 7850, aluminium 2700. */
-  @:min(0.001) @:max(100000) public final density:Float;
-  /** The feature to measure; the document's result when left out. */
-  @:min(1) public final feature:Null<Int> = null;
-}
-
 /** Moments and products of inertia about the centre of mass, in kg m². */
 @:wire struct CadInertia {
   public final xx:Float;
@@ -46,22 +40,6 @@ import std.rpc.ServiceDispatch;
   public final xy:Float;
   public final xz:Float;
   public final yz:Float;
-}
-
-@:wire struct CadMassProperties {
-  public final massKg:Float;
-  public final volumeM3:Float;
-  public final surfaceAreaM2:Float;
-  /** In the document's length unit. */
-  public final centerOfMass:CadPoint;
-  public final inertia:CadInertia;
-}
-
-@:wire struct ExportStepRequest {
-  /** The file to write, ending in `.step` or `.stp`. */
-  @:pattern("\\.(step|stp|STEP|STP)$") public final path:String;
-  /** Replace a file that is already there. */
-  public final overwrite:Bool = false;
 }
 
 @:wire struct SaveCadDocumentRequest {
@@ -130,13 +108,6 @@ import std.rpc.ServiceDispatch;
   public final extensions:Array<String>;
 }
 
-@:wire struct CadTopologyRequest {
-  /** The feature to inspect; the document's result when left out. */
-  @:min(1) public final feature:Null<Int> = null;
-  @:min(0) @:max(500) public final maxFaces:Int = 64;
-  @:min(0) @:max(1000) public final maxEdges:Int = 128;
-}
-
 @:wire struct CadFaceInfo {
   public final index:Int;
   public final name:Null<String>;
@@ -166,11 +137,6 @@ import std.rpc.ServiceDispatch;
   public final edges:Array<CadEdgeInfo>;
 }
 
-@:wire struct CadFastPreviewRequest {
-  /** Circular tessellation segments for Manifold preview (0 uses default 64). */
-  @:min(0) @:max(512) public final circularSegments:Int = 64;
-}
-
 @:wire struct CadFastPreviewCheck {
   public final lowered:Bool;
   public final watertight:Bool;
@@ -180,28 +146,6 @@ import std.rpc.ServiceDispatch;
   public final occtVolume:Float;
   public final relativeVolumeError:Float;
   public final reason:Null<String>;
-}
-
-@:wire struct ExportStlRequest {
-  /** The file to write, ending in `.stl`. */
-  @:pattern("\\.(stl|STL)$") public final path:String;
-  /** Linear tessellation deflection in document units. */
-  @:min(0.001) @:max(10) public final deflection:Float = 0.08;
-  /** Replace a file that is already there. */
-  public final overwrite:Bool = false;
-}
-
-@:wire struct RenderViewsRequest {
-  @:min(160) @:max(2400) public final width:Int = 800;
-  @:min(120) @:max(1800) public final height:Int = 600;
-}
-
-@:wire struct RenderedViewsSvg {
-  public final svg:String;
-  public final width:Int;
-  public final height:Int;
-  public final views:Array<String>;
-  public final edgeCount:Int;
 }
 
 /** Parameters of `cad.export`. */
@@ -244,6 +188,8 @@ import std.rpc.ServiceDispatch;
   public final showGrid:Null<Bool> = null;
   /** Replace a file that is already there. */
   public final overwrite:Bool = false;
+  /** `stl` only: linear tessellation deflection in document units; 0.08 when left out. */
+  @:min(0.001) @:max(10) public final deflection:Null<Float> = null;
 }
 
 @:wire struct CadExportResult {
@@ -254,7 +200,8 @@ import std.rpc.ServiceDispatch;
 
 /**
  * Headless parametric `.part.hxon` CAD command surface (validation, inspection, lossless field edits,
- * geometry/topology/mass/fast-preview verification, visual previews, and STEP/STL/sheet-flat exports).
+ * geometry/topology/mass/fast-preview verification, direct face modeling, visual previews, and STEP/STL/sheet-flat
+ * exports).
  */
 interface CadCommandService {
   /** Opens and evaluates a `.part.hxon` parametric part from a filesystem `path` or inline `source`. */
@@ -269,14 +216,6 @@ interface CadCommandService {
   @:readOnly @:name("cad.read_hxon")
   function readHxon():Result<CadHxonSource, CadCommandError>;
 
-  /** Lists the `.part.hxon` timeline, exported parameters, datums, and active extensions. */
-  @:readOnly @:name("cad.inspect_hxon")
-  function inspectHxon():Result<CadHxonSummary, CadCommandError>;
-
-  /** Updates a field on block `#blockId` in `.part.hxon`, preserving comments/formulas, with atomic rollback on failure. */
-  @:mutating @:name("cad.edit_hxon_field")
-  function editHxonField(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError>;
-
   /** Writes the open `.part.hxon` document to disk. */
   @:mutating @:name("cad.save_document")
   function saveDocument(request:SaveCadDocumentRequest):Result<ExportedFile, CadCommandError>;
@@ -289,29 +228,27 @@ interface CadCommandService {
   @:mutating @:name("cad.redo")
   function redo():Result<CadHxonSummary, CadCommandError>;
 
-  /** Measures the axis-aligned box around the evaluated solid (or a specific feature ID). */
-  @:readOnly @:name("cad.measure_bounds")
-  function measureBounds(request:CadShapeRequest):Result<CadBounds, CadCommandError>;
+  /**
+   * Reports the summary, bounds, mass, topology, faces, bodies, feature face counts or fast-preview check of a part
+   * in one call. Give `path` or `source` to read a part without opening it.
+   */
+  @:readOnly @:name("cad.inspect")
+  function inspect(request:InspectRequest):Result<PartInspection, CadCommandError>;
 
-  /** Measures the mass, volume, centre of mass and inertia of a solid of one density. */
-  @:readOnly @:name("cad.measure_mass")
-  function measureMass(request:CadMassRequest):Result<CadMassProperties, CadCommandError>;
+  /** Updates a field on block `#blockId` in `.part.hxon`, preserving comments/formulas, with atomic rollback on failure. */
+  @:mutating @:name("cad.edit_hxon_field")
+  function editHxonField(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError>;
 
-  /** Inspects B-Rep faces and edges (persistent names, normals, areas, curve kinds, lengths) of the evaluated solid. */
-  @:readOnly @:name("cad.inspect_topology")
-  function inspectTopology(request:CadTopologyRequest):Result<CadTopologySummary, CadCommandError>;
+  /**
+   * Edits faces or edges: pushes or pulls a face, sketches its offset outline, stretches or deletes faces, or fillets
+   * with a shaped radius. Edits the open part as one undo step, or the part given by `path` or `source`.
+   */
+  @:mutating @:name("cad.edit_face")
+  function editFace(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>;
 
-  /** Verifies whether the open `.part.hxon` lowers to Manifold fast preview and checks volume parity vs OCCT. */
-  @:readOnly @:name("cad.check_fast_preview")
-  function checkFastPreview(request:CadFastPreviewRequest):Result<CadFastPreviewCheck, CadCommandError>;
-
-  /** Writes the document's evaluated solid to a STEP file. */
-  @:mutating @:name("cad.export_step")
-  function exportStep(request:ExportStepRequest):Result<ExportedFile, CadCommandError>;
-
-  /** Writes the evaluated solid as a binary STL mesh. */
-  @:mutating @:name("cad.export_stl")
-  function exportStl(request:ExportStlRequest):Result<ExportedFile, CadCommandError>;
+  /** Sets the material of the part or of one body, validated against the material library. */
+  @:mutating @:name("cad.set_material")
+  function setMaterial(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>;
 
   /**
    * Writes the open part, or one given by `path` or `source`, as `step`, `stl`, `flat_dxf` (sheet-metal flat
@@ -319,10 +256,6 @@ interface CadCommandService {
    */
   @:mutating @:name("cad.export")
   function export(request:CadExportRequest):Result<CadExportResult, CadCommandError>;
-
-  /** Renders a headless 4-view orthographic SVG (`Front`, `Top`, `Right`, `Isometric`) of the open solid. */
-  @:readOnly @:name("cad.render_views_svg")
-  function renderViewsSvg(request:RenderViewsRequest):Result<RenderedViewsSvg, CadCommandError>;
 }
 
 /** The CAD commands as a table for a registry of commands called by name. */

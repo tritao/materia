@@ -115,6 +115,13 @@ function refusal(server:McpProtocol, name:String, args:String = "{}"):String {
   return error?.field("code")?.asText() ?? "";
 }
 
+/** One section of `cad.inspect` of the open part. */
+function inspected(server:McpProtocol, name:String, key:String):JsonValue
+  return call(server, "cad.inspect", '{"include":["$name"]}').field(key) ?? Null;
+
+function sizeX(server:McpProtocol):Float
+  return inspected(server, "bounds", "boundsMm").field("size")?.field("x")?.asNumber() ?? 0.0;
+
 /** Why a command refuses. */
 function problem(server:McpProtocol, name:String, args:String):String {
   final answer =
@@ -339,28 +346,28 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
 
   // 2. Edit `#p1.value` preserving comments/formulas, verify bounds + undo/redo + atomic rollback on invalid edit.
   _ = call(server, "cad.edit_hxon_field", '{"blockId":"p1","field":"value","expression":"80mm"}');
-  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 80.0, 1e-4);
+  Expect.near(sizeX(server), 80.0, 1e-4);
   final updatedSrc = call(server, "cad.read_hxon").field("source")?.asText() ?? "";
   Expect.that(updatedSrc.contains("// Keep mounting hole centered.") && updatedSrc.contains("80mm"));
   // Invalid edit rolls back cleanly without changing the open part.
   Expect.equal(refusal(server, "cad.edit_hxon_field", '{"blockId":"p1","field":"value","expression":"-5mm"}'),
     "recompute_failed");
-  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 80.0, 1e-4);
+  Expect.near(sizeX(server), 80.0, 1e-4);
   // Undo / redo step cleanly across `.part.hxon` edits.
   _ = call(server, "cad.undo");
-  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 60.0, 1e-4);
+  Expect.near(sizeX(server), 60.0, 1e-4);
   _ = call(server, "cad.redo");
-  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 80.0, 1e-4);
+  Expect.near(sizeX(server), 80.0, 1e-4);
 
   // 3. Topology inspection reports persistent face/edge names, cylindrical bore face, and areas/lengths.
-  final topo = call(server, "cad.inspect_topology", '{"maxFaces":32,"maxEdges":64}');
+  final topo = inspected(server, "topology", "topology");
   Expect.equal(topo.field("solidCount")?.asInteger()?.toInt() ?? 0, 1);
   Expect.that((topo.field("faceCount")?.asInteger()?.toInt() ?? 0) >= 7);
   final faces = topo.field("faces")?.asList() ?? [];
   Expect.that(faces.exists(f -> f.field("surface")?.asText() == "cylinder"));
 
   // 4. Manifold fast-preview parity check passes with < 1% relative volume error.
-  final fast = call(server, "cad.check_fast_preview", '{"circularSegments":64}');
+  final fast = inspected(server, "fast_preview", "fastPreview");
   Expect.that(fast.field("lowered")?.asBool() == true);
   Expect.that(fast.field("watertight")?.asBool() == true);
   Expect.that((fast.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 0);
@@ -368,13 +375,13 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
 
   // 5. Binary STL export + headless 4-view orthographic SVG preview + `.part.hxon` save/reopen via `openPart`.
   final stlPath = '${directory.path}/plate.stl';
-  _ = call(server, "cad.export_stl", '{"path":"$stlPath"}');
+  _ = call(server, "cad.export", '{"format":"stl","outputPath":"$stlPath"}');
   final stlBytes = Files.read(stlPath).unwrap();
   Expect.that(stlBytes.length > 84 && ((stlBytes.length - 84) % 50) == 0);
-  final svgOut = call(server, "cad.render_views_svg", '{"width":640,"height":480}');
-  final svgText = svgOut.field("svg")?.asText() ?? "";
+  final svgPath = '${directory.path}/plate.svg';
+  _ = call(server, "cad.export", '{"format":"svg_views","outputPath":"$svgPath","width":640,"height":480}');
+  final svgText = Files.readText(svgPath).unwrap();
   Expect.that(svgText.startsWith("<svg") && svgText.contains("Isometric") && svgText.contains("</svg>"));
-  Expect.that((svgOut.field("edgeCount")?.asInteger()?.toInt() ?? 0) > 0);
 
   // Full HLR/section/BOM 2D engineering drawing export via generic `cad.export_drawing` (.svg and .dxf).
   final drwSvgPath = '${directory.path}/plate-drawing.svg';
@@ -405,12 +412,12 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   final valBad = call(server, "cad.validate_hxon", '{"path":"$invalidPath"}');
   Expect.that(valBad.field("valid")?.asBool() == false && (valBad.field("error")?.asText() ?? "") != "");
   // Stateless validation must not have altered the currently open 80mm part.
-  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 80.0, 1e-4);
+  Expect.near(sizeX(server), 80.0, 1e-4);
 
   // Path-based `cad.open_hxon` loads edited file directly off disk.
   final fromDisk = call(server, "cad.open_hxon", '{"path":"$validPath"}');
   Expect.equal(fromDisk.field("partLabel")?.asText() ?? "", "Disk Plate");
-  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 95.0, 1e-4);
+  Expect.near(sizeX(server), 95.0, 1e-4);
   // Restore original 80mm part for subsequent assertions.
   _ = call(server, "cad.open_hxon", '{"source":${Json.print(Text(plateSource))}}');
   _ = call(server, "cad.edit_hxon_field", '{"blockId":"p1","field":"value","expression":"80mm"}');
@@ -419,7 +426,12 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   final cadOnlyServer = session.protocol(["cad"]);
   final cadOnlyReply = cadOnlyServer.handle('{"jsonrpc":"2.0","id":77,"method":"tools/list","params":{}}') ?? "";
   final cadOnlyTools = Json.parse(cadOnlyReply).unwrap().field("result")?.field("tools")?.asList() ?? [];
-  Expect.that(cadOnlyTools.length > 0);
+  // One CAD service and the drawing commands, plus what the sheet-metal extension adds to the domain.
+  final names = [for (tool in cadOnlyTools) tool.field("name")?.asText() ?? ""];
+  names.sort((a, b) -> a < b ? -1 : 1);
+  Expect.equal(names.join(" "), "cad.edit_face cad.edit_hxon_field cad.export cad.export_drawing "
+    + "cad.export_sheet_flat cad.inspect cad.inspect_sheet_flat cad.open_hxon cad.read_hxon cad.redo "
+    + "cad.save_document cad.set_material cad.undo cad.validate_drawing cad.validate_hxon");
   for (tool in cadOnlyTools) {
     final name = tool.field("name")?.asText() ?? "";
     Expect.that(name.startsWith("cad."));
@@ -433,7 +445,7 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   final reopenedPart = openPart(hxonPath).unwrap();
   final reopenedSession = McpSession(null, null, null, null, reopenedPart);
   defer reopenedSession.dispose();
-  Expect.near(call(reopenedSession.protocol(), "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0,
+  Expect.near(sizeX(reopenedSession.protocol()),
     80.0, 1e-4);
 
   // 6. Sheet-metal `.part.hxon` inspection & flat DXF/SVG export.
@@ -1307,7 +1319,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
 
   for (c in exactCases) {
     _ = call(server, "cad.open_hxon", '{"source":${jsonText(c.source)}}');
-    final fp = call(server, "cad.check_fast_preview", '{"circularSegments":64}');
+    final fp = inspected(server, "fast_preview", "fastPreview");
     Expect.that(fp.field("lowered")?.asBool() == true);
     Expect.that(fp.field("watertight")?.asBool() == true);
     Expect.equal(fp.field("skippedBrepOps")?.asInteger()?.toInt() ?? -1, 0);
@@ -1336,7 +1348,7 @@ function verifyCheckStatus(result:JsonValue, name:String):String {
   ];
   for (sc in shellCases) {
     _ = call(server, "cad.open_hxon", '{"source":${jsonText(sc.source)}}');
-    final fp = call(server, "cad.check_fast_preview", '{"circularSegments":64}');
+    final fp = inspected(server, "fast_preview", "fastPreview");
     Expect.that(fp.field("lowered")?.asBool() == true);
     Expect.that(fp.field("watertight")?.asBool() == true);
     Expect.equal(fp.field("skippedBrepOps")?.asInteger()?.toInt() ?? -1, 0);

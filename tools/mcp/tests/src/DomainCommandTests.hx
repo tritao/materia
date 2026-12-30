@@ -1,6 +1,8 @@
 import materia.cad.commands.CadCommandHandler;
 import materia.cad.commands.CadCommandService;
 import materia.cad.commands.CadCommandService.cadCommands;
+import materia.cad.commands.CadCommandTypes.InspectRequest;
+import materia.cad.commands.CadCommandTypes.PartInspection;
 import materia.cnc.commands.CncCommandHandler;
 import materia.cnc.commands.CncCommandService;
 import materia.cnc.commands.CncCommandService.cncCommands;
@@ -71,11 +73,17 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
   case Err(error): error.code;
 }
 
+function inspected(cad:CadCommandHandler, include:Array<String>, ?density:Float):PartInspection
+  return cad.inspect(InspectRequest(include:, density:)).unwrap();
+
+function sizeX(cad:CadCommandHandler):Float return inspected(cad, ["bounds"]).boundsMm?.size?.x ?? Math.NaN;
+
+function features(cad:CadCommandHandler):Int return inspected(cad, ["summary"]).summary?.timeline?.length ?? -1;
+
 @:test function cadTypedCalls():Void {
   final cad = CadCommandHandler();
   defer cad.dispose();
-  Expect.equal(cadCode(cad.inspectHxon()), "no_document");
-  Expect.equal(cadCode(cad.measureBounds(CadShapeRequest())), "no_document");
+  Expect.equal(cadCode(cad.inspect(InspectRequest())), "no_document");
   final boxSource = 'part "Base" #p0 {\n'
     + '  length_unit = "mm"\n'
     + '  param "width" #w { export = true value = 20mm }\n'
@@ -86,35 +94,37 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
   Expect.equal(opened.partLabel, "Base");
   Expect.equal(opened.timeline.length, 1);
 
-  final bounds = cad.measureBounds(CadShapeRequest()).unwrap();
+  final report = inspected(cad, ["bounds", "mass"], 2700);
+  final bounds = report.boundsMm;
+  final mass = report.mass;
+  if (bounds == null || mass == null) throw Exception("Bounds and mass were asked for");
   Expect.near(bounds.size.x, 20, 1e-4);
   Expect.near(bounds.minimum.y, -15, 1e-4);
   Expect.near(bounds.maximum.z, 10, 1e-4);
-  final mass = cad.measureMass(CadMassRequest(2700)).unwrap();
-  Expect.near(mass.volumeM3, 6e-6, 1e-12);
-  Expect.near(mass.massKg, 0.0162, 1e-9);
-  Expect.near(mass.surfaceAreaM2, 2.2e-3, 1e-9);
-  Expect.near(mass.centerOfMass.z, 5, 1e-6);
-  Expect.near(mass.inertia.xx, 0.0162 * (0.03 * 0.03 + 0.01 * 0.01) / 12, 1e-12);
+  Expect.near(mass.volumeMm3, 6000, 1e-6);
+  Expect.near(mass.massKg ?? 0.0, 0.0162, 1e-9);
+  Expect.near(mass.surfaceAreaM2 ?? 0.0, 2.2e-3, 1e-9);
+  Expect.near(mass.centerOfMassMm?.z ?? 0.0, 5, 1e-6);
+  Expect.near(mass.inertia?.xx ?? 0.0, 0.0162 * (0.03 * 0.03 + 0.01 * 0.01) / 12, 1e-12);
 
   // A change shows in what is measured, and undo and redo move between the two.
   _ = cad.editHxonField(EditHxonFieldRequest("w", "value", "50mm")).unwrap();
-  Expect.near(cad.measureBounds(CadShapeRequest()).unwrap().size.x, 50, 1e-4);
+  Expect.near(sizeX(cad), 50, 1e-4);
   _ = cad.undo().unwrap();
-  Expect.near(cad.measureBounds(CadShapeRequest()).unwrap().size.x, 20, 1e-4);
+  Expect.near(sizeX(cad), 20, 1e-4);
   _ = cad.redo().unwrap();
-  Expect.near(cad.measureBounds(CadShapeRequest()).unwrap().size.x, 50, 1e-4);
+  Expect.near(sizeX(cad), 50, 1e-4);
   Expect.equal(cadCode(cad.redo()), "nothing_to_redo");
 
   final before = cad.readHxon().unwrap().source;
   Expect.that(cad.editHxonField(EditHxonFieldRequest("w", "value", "-1mm")).isErr());
   Expect.equal(cad.readHxon().unwrap().source, before);
-  Expect.near(cad.measureBounds(CadShapeRequest()).unwrap().size.x, 50, 1e-4);
+  Expect.near(sizeX(cad), 50, 1e-4);
   Expect.equal(cadCode(cad.editHxonField(EditHxonFieldRequest("nope", "value", "1mm"))), "invalid_edit");
 
   // Broken HXON leaves the open document untouched.
   Expect.equal(cadCode(cad.openHxon(CadHxonInput(null, "part {"))), "invalid_hxon");
-  Expect.equal(cad.inspectHxon().unwrap().timeline.length, 1);
+  Expect.equal(features(cad), 1);
   Expect.equal(cad.readHxon().unwrap().source, before);
 }
 
@@ -124,51 +134,54 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
   final path = '${directory.path}/box.step';
-  Expect.equal(cadCode(cad.exportStep(ExportStepRequest(path))), "no_document");
+  Expect.equal(cadCode(cad.export(CadExportRequest("step", path))), "no_document");
   _ = cad.openHxon(CadHxonInput(null, 'part "Box" #b { block "Box" #k { x = 1mm y = 2mm z = 3mm } }\n')).unwrap();
-  Expect.equal(cad.exportStep(ExportStepRequest(path)).unwrap().path, path);
+  Expect.equal(cad.export(CadExportRequest("step", path)).unwrap().outputPath, path);
   Expect.that(Files.readText(path).unwrap().startsWith("ISO-10303-21"));
-  Expect.equal(cadCode(cad.exportStep(ExportStepRequest(path))), "file_exists");
-  Expect.that(cad.exportStep(ExportStepRequest(path, overwrite: true)).isOk());
+  Expect.equal(cadCode(cad.export(CadExportRequest("step", path))), "file_exists");
+  Expect.that(cad.export(CadExportRequest("step", path, overwrite: true)).isOk());
+  Expect.equal(cadCode(cad.export(CadExportRequest("step", path, overwrite: true, deflection: 0.1))),
+    "invalid_input");
 }
 
 @:test function cadOverMcp():Void {
   final cad = CadCommandHandler();
   defer cad.dispose();
   final client = Client(cadCommands(cad));
-  client.refuses("no_document", "cad.inspect_hxon");
+  client.refuses("no_document", "cad.inspect");
   final src = 'part "Box" #p0 { block "Box" #b1 { x = 20mm y = 30mm z = 10mm } }\n';
   Expect.that(client.answer("cad.open_hxon", '{"source":${Json.print(Text(src))}}').contains('"partLabel":"Box"'));
-  Expect.equal(client.answer("cad.measure_mass", '{"density":7850}'),
-    Json.encode(cad.measureMass(CadMassRequest(7850)).unwrap()));
-  client.refuses("unknown_feature", "cad.measure_bounds", '{"feature":99}');
+  Expect.equal(client.answer("cad.inspect", '{"include":["mass"],"density":7850}'),
+    Json.encode(inspected(cad, ["mass"], 7850)));
+  client.refuses("unknown_feature", "cad.inspect", '{"feature":99}');
+  client.refuses("invalid_input", "cad.inspect", '{"feature":1,"include":["mass"]}');
   client.refuses("invalid_edit", "cad.edit_hxon_field", '{"blockId":"nope","field":"x","expression":"1mm"}');
 
-  client.invalid("cad.measure_mass", '{"density":0}');
-  client.invalid("cad.measure_bounds", '{"feature":0}');
+  client.invalid("cad.inspect", '{"include":["mass"],"density":0}');
+  client.invalid("cad.inspect", '{"feature":0}');
   client.invalid("cad.edit_hxon_field", '{"blockId":"","field":"x","expression":"1mm"}');
-  client.invalid("cad.export_step", '{"path":"box.txt"}');
-  Expect.equal(cad.inspectHxon().unwrap().timeline.length, 1);
+  client.invalid("cad.export", '{"format":"obj","outputPath":"box.obj"}');
+  Expect.equal(features(cad), 1);
 }
 
 @:test function unknownArgumentsNeverReachTheCommand():Void {
   final cad = CadCommandHandler();
   defer cad.dispose();
   final client = Client(cadCommands(cad));
-  client.invalid("cad.inspect_hxon", '{"unit":"mm"}');
-  Expect.equal(cadCode(cad.inspectHxon()), "no_document");
+  client.invalid("cad.inspect", '{"unit":"mm"}');
+  Expect.equal(cadCode(cad.inspect(InspectRequest())), "no_document");
   final mistyped = client.invalid("cad.open_hxon", '{"sorce":"part \\"B\\" #b {}"}');
   Expect.that(mistyped.contains('Unknown argument "sorce"'));
-  Expect.equal(cadCode(cad.inspectHxon()), "no_document");
+  Expect.equal(cadCode(cad.inspect(InspectRequest())), "no_document");
 }
 
 @:test function schemasGiveLiteralDefaults():Void {
   final cad = CadCommandHandler();
   defer cad.dispose();
-  final stl = cadCommands(cad).find(command -> command.name == "cad.export_stl");
-  if (stl == null) throw Exception("There is no cad.export_stl");
-  Expect.near(stl.inputSchema.field("properties")?.field("deflection")?.field("default")?.asNumber() ?? 0.0,
-    0.08, 1e-6);
+  final inspect = cadCommands(cad).find(command -> command.name == "cad.inspect");
+  if (inspect == null) throw Exception("There is no cad.inspect");
+  Expect.equal(inspect.inputSchema.field("properties")?.field("limit")?.field("default")?.asInteger()?.toInt() ?? 0,
+    128);
 }
 
 @:test function simulationTypedCalls():Void {

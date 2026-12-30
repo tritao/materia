@@ -87,7 +87,7 @@ class FeatureGraphLowerer {
   /**
    * Sample every active `ConstrainedSketchFeature` in an evaluated `DocumentHxon` into a
    * `Map<blockId, SolvedSketchProfile>` so `tryLowerDocument` lowers constrained-sketch parts
-   * consistently across both desktop live-drag preview and headless `cad.check_fast_preview`.
+   * consistently across both desktop live-drag preview and headless `cad.inspect` (`fast_preview`).
    */
   public static function solvedProfilesFromDocument(doc:DocumentHxon,
       arcSegments:Int = 32):Map<String, SolvedSketchProfile> {

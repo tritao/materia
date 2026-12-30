@@ -1,6 +1,7 @@
 import materia.cad.commands.CadCommandHandler;
 import materia.cad.commands.CadCommandService;
 import materia.cad.commands.CadCommandService.cadCommands;
+import materia.cad.commands.CadCommandTypes.InspectRequest;
 import std.json.Json;
 import std.rpc.ServiceDispatch;
 
@@ -19,6 +20,9 @@ class CommandServiceSmoke {
     return command.invokeJson(Json.parse(args).unwrap()).map(value -> Json.print(value));
   }
 
+  static function size(cad:CadCommandHandler):CadPoint
+    return cad.inspect(InspectRequest(include: ["bounds"])).unwrap().boundsMm?.size ?? throw Exception("No bounds");
+
   /** A `.part.hxon` parameter sizes its features, invalid edits roll back atomically, and undo restores it. */
   static function hxonParameters():Void {
     final cad = CadCommandHandler();
@@ -32,14 +36,16 @@ class CommandServiceSmoke {
     check(opened.params.length == 1 && opened.params[0].value == 40.0, '${opened.params}');
 
     _ = cad.editHxonField(EditHxonFieldRequest("len", "value", "60mm")).unwrap();
-    final size = cad.measureBounds(CadShapeRequest()).unwrap().size;
-    check((size.x - 60).abs() < 1e-4 && (size.y - 60).abs() < 1e-4, "one parameter sizes both sides");
+    final sized = size(cad);
+    check((sized.x - 60).abs() < 1e-4 && (sized.y - 60).abs() < 1e-4, "one parameter sizes both sides");
 
     // A size the kernel refuses leaves the document, its shapes and its history as they were.
     refused(cad.editHxonField(EditHxonFieldRequest("len", "value", "-5mm")), "recompute_failed");
-    check((cad.measureBounds(CadShapeRequest()).unwrap().size.x - 60).abs() < 1e-4, "the shape is restored");
+    check((size(cad).x - 60).abs() < 1e-4, "the shape is restored");
     _ = cad.undo().unwrap();
-    check(cad.inspectHxon().unwrap().params[0].value == 40.0, "undo takes back the last change that was made");
+    final summary = cad.inspect(InspectRequest(include: ["summary"])).unwrap().summary ?? throw Exception("No summary");
+    check(summary.params[0].value == 40.0,
+      "undo takes back the last change that was made");
   }
 
   static function dispatch():Void {
@@ -52,14 +58,14 @@ class CommandServiceSmoke {
         '${command.name} describes itself and its error');
     }
     check([for (command in commands) if (command.readOnly) command.name].join(" ")
-      == "cad.validate_hxon cad.read_hxon cad.inspect_hxon cad.measure_bounds cad.measure_mass "
-      + "cad.inspect_topology cad.check_fast_preview cad.render_views_svg",
+      == "cad.validate_hxon cad.read_hxon cad.inspect",
       "the commands that change nothing");
     check(call(commands, "cad.validate_hxon",
       '{"source":"part \\"B\\" #b { block \\"Box\\" #k { x = 10mm y = 10mm z = 10mm } }"}').isOk(),
       "called by name");
-    check(call(commands, "cad.measure_mass", '{"density":0}').match(Err(InvalidArgs(_))), "a limit is enforced");
-    check(call(commands, "cad.measure_bounds", "{}").match(Err(HandlerError(_, _))), "a refusal is the handler's");
+    check(call(commands, "cad.inspect", '{"include":["mass"],"density":0}').match(Err(InvalidArgs(_))),
+      "a limit is enforced");
+    check(call(commands, "cad.inspect", "{}").match(Err(HandlerError(_, _))), "a refusal is the handler's");
   }
 
   public static function run():Void {

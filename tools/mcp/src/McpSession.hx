@@ -6,8 +6,6 @@ import materia.arch.commands.ArchCommandService.archCommands;
 import materia.building.commands.AecCommandHandler;
 import materia.cad.commands.CadCommandHandler;
 import materia.cad.commands.CadCommandService.cadCommands;
-import materia.cad.commands.CadDirectCommandHandler;
-import materia.cad.commands.CadDirectCommandService.cadDirectCommands;
 import materia.cad.commands.CadDrawingSourceProvider;
 import materia.cad.parametric.Document;
 import materia.cad.parametric.DocumentHxon;
@@ -53,8 +51,6 @@ class McpSession implements std.Disposable {
   public final aec:AecCommandHandler;
   /** Owns the open part. */
   public final cad:CadCommandHandler;
-  /** Face-level editing and inspection of the open part. */
-  public final direct:CadDirectCommandHandler;
   /** Sheet-metal extension commands operating on the open part. */
   public final sheet:SheetCommandHandler;
   public final cnc = CncCommandHandler();
@@ -82,7 +78,6 @@ class McpSession implements std.Disposable {
     blueprint = BlueprintCommandHandler(this.catalog, renderBackend);
     verifier = ProjectVerificationGate(this.catalog);
     cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions(), renderBackend);
-    direct = CadDirectCommandHandler(cad);
     cam = CamCommandHandler(this.catalog.partExtensions());
     sheet = SheetCommandHandler(() -> cad.hxonDocument);
     arch = ArchCommandHandler(plan, variant == null ? null : VariantFiles(variant).text,
@@ -95,9 +90,7 @@ class McpSession implements std.Disposable {
       .concat(projectCamCommands(ProjectCamCommandHandler(this))));
     registerDomain("arch", () -> archCommands(arch));
     registerDomain("blueprint", () -> blueprintCommands(blueprint));
-    registerDomain("cad", () -> cadCommands(cad)
-      .concat(cadDirectCommands(direct))
-      .concat(drawingCommands(drawing)));
+    registerDomain("cad", () -> cadCommands(cad).concat(drawingCommands(drawing)));
     registerDomain("cam", () -> camCommands(cam));
     registerDomain("cnc", () -> cncCommands(cnc));
     registerDomain("stock", () -> stockCommands(stock));
@@ -162,7 +155,6 @@ class McpSession implements std.Disposable {
   public function dispose():Void {
     simulation.dispose();
     stock.dispose();
-    direct.dispose();
     cad.dispose();
     renderBackend.dispose();
   }

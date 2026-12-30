@@ -2,14 +2,9 @@ import CliDocumentHandler.CliDocumentArgs;
 import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
 import MateriaMcpMain.openProject;
-import materia.cad.commands.CadCommandService.CadFastPreviewRequest;
+import materia.cad.commands.CadCommandService.CadExportRequest;
 import materia.cad.commands.CadCommandService.CadHxonInput;
-import materia.cad.commands.CadCommandService.CadMassRequest;
-import materia.cad.commands.CadCommandService.CadShapeRequest;
-import materia.cad.commands.CadCommandService.CadTopologyRequest;
-import materia.cad.commands.CadCommandService.ExportStepRequest;
-import materia.cad.commands.CadCommandService.ExportStlRequest;
-import materia.cad.commands.CadCommandService.RenderViewsRequest;
+import materia.cad.commands.CadCommandTypes.InspectRequest;
 import materia.cad.sheetmetal.commands.SheetCommandService.ExportSheetFlatRequest;
 import materia.component.commands.BlueprintAssemblyExport;
 import materia.jobs.CamPostProcessor;
@@ -45,8 +40,24 @@ class PartCliHandler implements CliDocumentHandler {
   }
 
   public function inspect(args:CliDocumentArgs, session:McpSession):Result<String, String> {
-    final summary = try session.cad.openHxon(CadHxonInput(args.path, null)).mapErr(e -> e.toString());
-    final bounds = try session.cad.measureBounds(CadShapeRequest(null)).mapErr(e -> e.toString());
+    _ = try session.cad.openHxon(CadHxonInput(args.path, null)).mapErr(e -> e.toString());
+    final include = ["summary", "bounds"];
+    if (args.flags.exists("mass")) include.push("mass");
+    if (args.flags.exists("topology")) include.push("topology");
+    if (args.flags.exists("fast-preview")) include.push("fast_preview");
+    final density = switch Float.parse(args.flags.get("density") ?? "7850") {
+      case Ok(v) if (Math.isFinite(v) && v > 0): v;
+      default: 7850.0;
+    };
+    // Measure the part's result, also when it has several bodies.
+    final document = session.cad.document;
+    final report = try session.cad.inspect(InspectRequest(feature: document?.outputFeatureOrNull()?.id,
+      include:, density:, limit: 64)).mapErr(e -> e.toString());
+    final summary = report.summary;
+    final bounds = report.boundsMm;
+    if (summary == null || bounds == null || document == null) return Err('Cannot inspect "${args.path}"');
+    final extensions:Array<String> = summary.extensions;
+    final unitMm = document.metresPerUnit * 1000.0;
     final sheetInfo = switch session.sheet.inspectSheetFlat() {
       case Ok(info): info;
       case Err(_): null;
@@ -59,42 +70,38 @@ class PartCliHandler implements CliDocumentHandler {
       JsonField("features", Integer(summary.timeline.length)),
       JsonField("params", Integer(summary.params.length)),
       JsonField("isSheetMetal", Bool(sheetInfo != null && sheetInfo.isSheetMetal)),
-      JsonField("extensions", List([for (extId in summary.extensions) Text(extId)])),
+      JsonField("extensions", List([for (extId in extensions) Text(extId)])),
       JsonField("size", CliJson.obj([
-        JsonField("x", Number(bounds.size.x)),
-        JsonField("y", Number(bounds.size.y)),
-        JsonField("z", Number(bounds.size.z))
+        JsonField("x", Number(bounds.size.x / unitMm)),
+        JsonField("y", Number(bounds.size.y / unitMm)),
+        JsonField("z", Number(bounds.size.z / unitMm))
       ]))
     ];
-    if (args.flags.exists("mass")) {
-      final density = switch Float.parse(args.flags.get("density") ?? "7850") {
-        case Ok(v) if (Math.isFinite(v) && v > 0): v;
-        default: 7850.0;
-      };
-      final m = try session.cad.measureMass(CadMassRequest(density, null)).mapErr(e -> e.toString());
+    final mass = report.mass;
+    if (mass != null) {
       fields.push(JsonField("mass", CliJson.obj([
-        JsonField("massKg", Number(m.massKg)),
-        JsonField("volumeM3", Number(m.volumeM3)),
-        JsonField("surfaceAreaM2", Number(m.surfaceAreaM2))
+        JsonField("massKg", Number(mass.massKg ?? 0.0)),
+        JsonField("volumeM3", Number(mass.volumeMm3 * 1e-9)),
+        JsonField("surfaceAreaM2", Number(mass.surfaceAreaM2 ?? 0.0))
       ])));
     }
-    if (args.flags.exists("topology")) {
-      final topo = try session.cad.inspectTopology(CadTopologyRequest(null, 64, 128)).mapErr(e -> e.toString());
+    final topology = report.topology;
+    if (topology != null) {
       fields.push(JsonField("topology", CliJson.obj([
-        JsonField("solids", Integer(topo.solidCount)),
-        JsonField("faces", Integer(topo.faceCount)),
-        JsonField("edges", Integer(topo.edgeCount)),
-        JsonField("vertices", Integer(topo.vertexCount)),
-        JsonField("watertight", Bool(topo.watertight))
+        JsonField("solids", Integer(topology.solidCount)),
+        JsonField("faces", Integer(topology.faceCount)),
+        JsonField("edges", Integer(topology.edgeCount)),
+        JsonField("vertices", Integer(topology.vertexCount)),
+        JsonField("watertight", Bool(topology.watertight))
       ])));
     }
-    if (args.flags.exists("fast-preview")) {
-      final fp = try session.cad.checkFastPreview(CadFastPreviewRequest(64)).mapErr(e -> e.toString());
+    final preview = report.fastPreview;
+    if (preview != null) {
       fields.push(JsonField("fastPreview", CliJson.obj([
-        JsonField("lowered", Bool(fp.lowered)),
-        JsonField("watertight", Bool(fp.watertight)),
-        JsonField("triangles", Integer(fp.triangleCount)),
-        JsonField("relativeVolumeError", Number(fp.relativeVolumeError))
+        JsonField("lowered", Bool(preview.lowered)),
+        JsonField("watertight", Bool(preview.watertight)),
+        JsonField("triangles", Integer(preview.triangleCount)),
+        JsonField("relativeVolumeError", Number(preview.relativeVolumeError))
       ])));
     }
     return Ok(Json.print(CliJson.obj(fields)));
@@ -127,14 +134,14 @@ class PartCliHandler implements CliDocumentHandler {
     }
     final width = Int.parse(args.flags.get("width") ?? "800").unwrapOr(800);
     final height = Int.parse(args.flags.get("height") ?? "600").unwrapOr(600);
-    final rendered = try session.cad.renderViewsSvg(RenderViewsRequest(width, height)).mapErr(e -> e.toString());
+    final rendered = try session.cad.renderOrthoViewsSvg(width, height).mapErr(e -> e.toString());
     try CliJson.writeTextFile(outPath, rendered.svg);
     return Ok(CliJson.renderResult({
       kind: "part",
       path: outPath,
       format: "svg",
-      width: rendered.width,
-      height: rendered.height,
+      width: width,
+      height: height,
       byteSize: rendered.svg.byteLength(),
       views: rendered.views,
       extras: [JsonField("edgeCount", Integer(rendered.edgeCount))]
@@ -174,13 +181,13 @@ class PartCliHandler implements CliDocumentHandler {
         JsonField("valid", Bool(true))
       ])));
     }
-    if (lowerOut.endsWith(".step") || lowerOut.endsWith(".stp")) {
-      final exp = try session.cad.exportStep(ExportStepRequest(outPath, overwrite)).mapErr(e -> e.toString());
-      return Ok(Json.print(CliJson.obj([JsonField("path", Text(exp.path))])));
-    }
-    if (lowerOut.endsWith(".stl")) {
-      final exp = try session.cad.exportStl(ExportStlRequest(outPath, 0.08, overwrite)).mapErr(e -> e.toString());
-      return Ok(Json.print(CliJson.obj([JsonField("path", Text(exp.path))])));
+    var solidFormat:Null<String> = null;
+    if (lowerOut.endsWith(".step") || lowerOut.endsWith(".stp")) solidFormat = "step";
+    if (lowerOut.endsWith(".stl")) solidFormat = "stl";
+    if (solidFormat != null) {
+      final exp = try session.cad.export(CadExportRequest(solidFormat, outPath,
+        overwrite:)).mapErr(e -> e.toString());
+      return Ok(Json.print(CliJson.obj([JsonField("path", Text(exp.outputPath))])));
     }
     if (lowerOut.endsWith(".png") || fmt == "png" || fmt == "png_views" || fmt == "png-views") {
       return render(args, session);
