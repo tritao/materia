@@ -539,6 +539,59 @@
      ]
     },
     {
+     "name": "HobberDocumentLifecycle",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobberEditorExtension.hx",
+     "implements": [
+      "DocumentLifecycleContributor"
+     ],
+     "doc": "Hydrates and resets per-document flexspline-hobber scenario state via `DocumentLifecycleContributor`.",
+     "fields": [
+      {
+       "name": "SCENARIO_METADATA_KEY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "onArtifactInstalled",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, payload:GeneratedArtifactPayload):Void",
+       "doc": "Hydrates per-document generated artifact state owned by this kit onto `session`."
+      },
+      {
+       "name": "onDocumentReset",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "doc": "Clears per-document generated artifact state owned by this kit when a document is reset or replaced."
+      },
+      {
+       "name": "prefersInspectionCamera",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool",
+       "doc": "Whether this kit wants the inspection camera opened by default in Simulate mode for `session`."
+      },
+      {
+       "name": "sessionMetadata",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, key:String):Null<String>",
+       "doc": "Reads a named session metadata value owned by this kit, or null."
+      },
+      {
+       "name": "setSessionMetadata",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, key:String, value:Null<String>):Bool",
+       "doc": "Writes a named session metadata value owned by this kit; returns true if handled."
+      }
+     ]
+    },
+    {
      "name": "HobberEditorExtension",
      "kind": "class",
      "file": "machines/flexspline-hobber/ui/src/HobberEditorExtension.hx",

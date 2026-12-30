@@ -17993,7 +17993,7 @@
      "implements": [
       "DocumentLifecycleContributor"
      ],
-     "doc": "Gives every document its sensor configuration, saved beside the scene.",
+     "doc": "Gives every document its sensor configuration and hydrates generated machine/mission artifact state.",
      "fields": [
       {
        "name": "new",
@@ -18011,6 +18011,24 @@
        "kind": "method",
        "signature": "(session:DocumentSessionSurface):Null<JsonValue>",
        "doc": "The records of that state to save beside the scene, or null."
+      },
+      {
+       "name": "onArtifactInstalled",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, payload:GeneratedArtifactPayload):Void",
+       "doc": "Hydrates per-document generated artifact state owned by this kit onto `session`."
+      },
+      {
+       "name": "onDocumentReset",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "doc": "Clears per-document generated artifact state owned by this kit when a document is reset or replaced."
+      },
+      {
+       "name": "hasMissions",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool",
+       "doc": "Whether this kit owns active mission records on `session` (used by Simulate mode layout)."
       }
      ]
     },

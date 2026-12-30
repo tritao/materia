@@ -55494,6 +55494,19 @@
        "signature": ":ExtensionKey<CadEditSurface>",
        "static": true,
        "final": true
+      },
+      {
+       "name": "QUERIES_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<CadSceneQueries>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "queries",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):CadSceneQueries",
+       "static": true
       }
      ]
     },
@@ -55535,6 +55548,12 @@
        "kind": "method",
        "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "onSceneInit",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Void",
+       "doc": "Optional hook called whenever a fresh `SceneSurface` is installed on a session."
       },
       {
        "name": "thumbnailMeshProviders",
@@ -56332,29 +56351,6 @@
        "signature": "():Null<String>"
       }
      ]
-    },
-    {
-     "name": "CadGeometryBounds",
-     "kind": "typedef",
-     "file": "cad/ui/src/SceneCadAdapter.hx",
-     "fields": [
-      {
-       "name": "depth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Bounding dimensions published with updated CAD object geometry."
     },
     {
      "name": "CadHierarchyView",
@@ -57323,145 +57319,30 @@
      ]
     },
     {
-     "name": "CadSceneHost",
+     "name": "CadSceneQueries",
      "kind": "interface",
-     "file": "cad/ui/src/SceneCadAdapter.hx",
-     "extends": [
-      "SceneEditSurface",
-      "SceneDetailSurface"
-     ],
-     "doc": "What `SceneCadAdapter` needs from its host editor scene beyond `SceneEditSurface` and `SceneDetailSurface`.",
+     "file": "cad/ui/src/CadEditSurface.hx",
+     "doc": "Read-only CAD part and collision queries exposed to simulation adapters without referencing `SceneCadAdapter`.",
      "fields": [
       {
-       "name": "document",
-       "kind": "var",
-       "signature": ":EditorDocument",
-       "final": true
-      },
-      {
-       "name": "sourceMap",
-       "kind": "var",
-       "signature": ":Null<SceneSourceMap>"
-      },
-      {
-       "name": "selectionRevision",
-       "kind": "var",
-       "signature": "(get, never):Int"
-      },
-      {
-       "name": "visualRevision",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "selectedCadFaceIndex",
-       "kind": "var",
-       "signature": "(get, never):Int"
-      },
-      {
-       "name": "selectedCadFaceX",
-       "kind": "var",
-       "signature": "(get, never):Float"
-      },
-      {
-       "name": "selectedCadFaceY",
-       "kind": "var",
-       "signature": "(get, never):Float"
-      },
-      {
-       "name": "selectedCadEdgeIndex",
-       "kind": "var",
-       "signature": "(get, never):Int"
-      },
-      {
-       "name": "partEdgeSegments",
-       "kind": "var",
-       "signature": "(default, null):Null<Array<Array<Float>>>"
-      },
-      {
-       "name": "partEdgeIndices",
-       "kind": "var",
-       "signature": "(default, null):Array<Int>"
-      },
-      {
-       "name": "replacePartGeometry",
+       "name": "isCadPart",
        "kind": "method",
-       "signature": "(item:SceneObjectData, meshes:Map<String, GeometryData>):Void"
+       "signature": "(id:String):Bool"
       },
       {
-       "name": "partFocusChanged",
+       "name": "hasCollisionBody",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "(id:String):Bool"
       },
       {
-       "name": "setPartEdgeSelection",
+       "name": "partCollisionBounds",
        "kind": "method",
-       "signature": "(indices:Array<Int>, segments:Null<Array<Array<Float>>>):Void"
+       "signature": "(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>"
       },
       {
-       "name": "showPartEdges",
+       "name": "cadCollisionHull",
        "kind": "method",
-       "signature": "(id:String, indices:Array<Int>):Void"
-      },
-      {
-       "name": "publishCadObjectGeometry",
-       "kind": "method",
-       "signature": "(id:String, data:GeometryData, ?bounds:CadGeometryBounds):Void"
-      },
-      {
-       "name": "clearFaceHover",
-       "kind": "method",
-       "signature": "(id:String):Void"
-      },
-      {
-       "name": "selectedCadFaceShape",
-       "kind": "method",
-       "signature": "():Null<Shape>"
-      },
-      {
-       "name": "selectedCadFaceFingerprintValue",
-       "kind": "method",
-       "signature": "():Null<TopologyFingerprint>"
-      },
-      {
-       "name": "setSelectedFeatureKeyState",
-       "kind": "method",
-       "signature": "(key:Null<String>):Void"
-      },
-      {
-       "name": "setSelectedIdValue",
-       "kind": "method",
-       "signature": "(id:String):Void"
-      },
-      {
-       "name": "clearPartEdgeAndFaceState",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "setSelectedCadFaceState",
-       "kind": "method",
-       "signature": "(face:Shape, index:Int, x:Float, y:Float, fingerprint:TopologyFingerprint):Void"
-      },
-      {
-       "name": "clearPickedFaceState",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "setSelectedCadEdgeIndexValue",
-       "kind": "method",
-       "signature": "(index:Int):Void"
-      },
-      {
-       "name": "pickedFaceInfo",
-       "kind": "method",
-       "signature": "():Null<{index:Int, pointMm:Null<Array<Float>>}>"
-      },
-      {
-       "name": "importStep",
-       "kind": "method",
-       "signature": "(path:String, ?supplierId:String):Bool"
+       "signature": "(id:String):CollisionHullResult"
       }
      ]
     },
@@ -65517,7 +65398,10 @@
      "implements": [
       "CadSketchPickingSurface",
       "CadEditSurface",
+      "CadSceneQueries",
       "CadOverlayScene",
+      "ScenePartHooks",
+      "Disposable",
       "Observable"
      ],
      "doc": "The CAD features, sketches, and part projects of one editable scene: their state and the surface CAD tools edit.",
@@ -65579,7 +65463,7 @@
       {
        "name": "host",
        "kind": "var",
-       "signature": ":CadSceneHost",
+       "signature": ":SceneAuthoringSurface",
        "final": true
       },
       {
@@ -65615,7 +65499,7 @@
       {
        "name": "forScene",
        "kind": "method",
-       "signature": "(host:CadSceneHost):SceneCadAdapter",
+       "signature": "(host:SceneAuthoringSurface):SceneCadAdapter",
        "static": true
       },
       {
@@ -65625,16 +65509,39 @@
        "static": true
       },
       {
+       "name": "of",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):SceneCadAdapter",
+       "static": true,
+       "doc": "Returns the scene's registered `SceneCadAdapter`, throwing if `CadEditorExtension` did not initialize it."
+      },
+      {
        "name": "register",
        "kind": "method",
-       "signature": "(host:CadSceneHost):SceneCadAdapter",
+       "signature": "(host:SceneAuthoringSurface):SceneCadAdapter",
        "static": true,
        "doc": "Creates or reuses the scene's `SceneCadAdapter` and registers all CAD extension slots on `host.extensions`."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(host:CadSceneHost)"
+       "signature": "(host:SceneAuthoringSurface)"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "hasActivePart",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "cadCollisionHull",
+       "kind": "method",
+       "signature": "(id:String):CollisionHullResult"
       },
       {
        "name": "cosmeticThreadHost",
