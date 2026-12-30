@@ -105,7 +105,7 @@ private class AppSimulationSessionHost implements SimulationSessionHost {
       final state:SimulationHostState) {}
 
   public function workbenchHost():WorkbenchHost return app;
-  public function simulationRuntime():ApplicationSimulation return runtime;
+  @:borrowed public function simulationRuntime():ApplicationSimulation return runtime;
   public function simulationState():SimulationHostState return state;
   public function sensorConfiguration():SensorConfiguration return SensorConfiguration.of(app.session);
   public function simulationScene():SimulationSceneHost return app.scene.simulated;

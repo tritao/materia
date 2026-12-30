@@ -560,7 +560,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     final saveError = workspaceSaves.close();
     if (saveError != null) log("Workspace save failed: " + saveError);
     thumbnails.close();
-    playback.dispose();
+    extensions.remove(app.core.workbench.HostServices.PLAYBACK);
     files?.dispose();
     inspectionCamera.dispose();
     perspectiveViewport?.dispose();

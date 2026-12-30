@@ -32,12 +32,20 @@ import std.Disposable;
 import std.Observable;
 
 /** The CAD features, sketches, and part projects of one editable scene: their state and the surface CAD tools edit. */
-class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPickingSurface implements CadEditSurface implements CadSceneQueries implements CadOverlayScene implements ScenePartHooks implements Disposable implements Observable {
+class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPickingSurface implements CadEditSurface implements CadSceneQueries implements CadOverlayScene implements ScenePartHooks implements Observable {
   public static final SCENE_KEY = ExtensionKey<SceneCadAdapter>("cad.scene-adapter",
     raw -> raw as? SceneCadAdapter);
+  static final CLEANUP_KEY = ExtensionKey<SceneCadCleanup>("cad.scene-adapter-cleanup",
+    raw -> raw as? SceneCadCleanup);
 
-  public static function forScene(host:SceneAuthoringSurface):SceneCadAdapter
-    return host.extensions.getOrCreate(SCENE_KEY, () -> SceneCadAdapter(host));
+  public static function forScene(host:SceneAuthoringSurface):SceneCadAdapter {
+    final found = host.extensions.get(SCENE_KEY);
+    if (found != null) return found;
+    final adapter = SceneCadAdapter(host);
+    host.extensions.set(SCENE_KEY, adapter);
+    host.extensions.set(CLEANUP_KEY, SceneCadCleanup(adapter));
+    return adapter;
+  }
 
   public static function existing(scene:SceneSurface):Null<SceneCadAdapter>
     return scene.extensions.get(SCENE_KEY);
@@ -80,7 +88,7 @@ class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPicking
     sketchController = SketchEditController(() -> host.refreshSelectionRevision());
   }
 
-  public function dispose():Void {
+  internal function closeCadState():Void {
     final previousFace = selectedCadFace;
     selectedCadFace = null;
     selectedCadFaceFingerprint = null;
@@ -267,4 +275,11 @@ class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPicking
     CadSketchPicking.openCadSketch(this, id, session, plane);
   public function cancelSelectedSketchEdit():Bool return CadSketchPicking.cancelSelectedSketchEdit(this);
   public function applySelectedSketchEdit():Bool return CadSketchPicking.applySelectedSketchEdit(this);
+}
+
+/** Owns `SceneCadAdapter`'s disposal inside `SceneSurface.extensions` so borrowed lookups are non-`Disposable`. */
+private class SceneCadCleanup implements Disposable {
+  public function new(final adapter:SceneCadAdapter) {}
+
+  public function dispose():Void adapter.closeCadState();
 }

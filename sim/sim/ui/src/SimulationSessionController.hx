@@ -10,7 +10,7 @@ import materia.sim.runtime.SimulationRuntime;
 /** Narrow host contract driving `SimulationSessionController` without depending on `app.EditorApp`. */
 interface SimulationSessionHost {
   public function workbenchHost():WorkbenchHost;
-  public function simulationRuntime():ApplicationSimulation;
+  @:borrowed public function simulationRuntime():ApplicationSimulation;
   public function simulationState():SimulationHostState;
   public function sensorConfiguration():SensorConfiguration;
   public function simulationScene():SimulationSceneHost;

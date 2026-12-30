@@ -205,6 +205,7 @@ class EditorSessionManager {
     app.observeScene();
     app.updateCommandContext();
 
+    app.plugins.notifyHostInit(app);
     app.workspacePanelContents = buildWorkspacePanelContents(app);
     app.session.workbenches().registerPanels(app.workspace, app.workspacePanelContents, app);
     app.workspace.listen(() -> {
@@ -231,7 +232,6 @@ class EditorSessionManager {
     app.workspace.listen(() -> queueWorkspaceSave(app));
     installCommands(app);
     app.setShortcutBindings(ShortcutBindings(app.commands, app.preferences.store));
-    app.plugins.notifyHostInit(app);
   }
 
   public static function syncDomainLayout(app:EditorApp):Void {

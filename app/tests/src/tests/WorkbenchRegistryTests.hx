@@ -81,6 +81,7 @@ class WorkbenchRegistryTests {
     Files.createDirectory(directory).unwrap();
     final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
+    simCommandsRegisteredOnFreshHost(editor);
     registration();
     domains();
     collections(editor);
@@ -92,6 +93,13 @@ class WorkbenchRegistryTests {
     commands(editor);
     extensionHooks();
     extensionSlots();
+  }
+
+  /** Ensures `onHostInit` runs before workbench commands install so simulation transport commands register. */
+  static function simCommandsRegisteredOnFreshHost(editor:EditorApp):Void {
+    for (id in ["sim.play", "sim.preview", "sim.step", "sim.reset", "sim.stop", "sim.rebuild"]) {
+      check(editor.commands.get(id) != null, 'Fresh EditorApp is missing command: $id');
+    }
   }
 
   static function registration():Void {

@@ -88,7 +88,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public private(set) var recipeDocument:Null<materia.cad.parametric.Document> = null;
   public private(set) var path:Null<String> = null;
   public private(set) var generation:Int = 0;
-  public var scriptOwnership:Null<ScriptOwnership> {
+  @:borrowed public var scriptOwnership:Null<ScriptOwnership> {
     get return extensions.get(materia.sim.ui.ScriptOwnership.SESSION_KEY) as? ScriptOwnership;
   }
   public private(set) var projectReference:Null<String> = null;

@@ -38,14 +38,14 @@ class ApplicationSimulation extends SimulationRuntime implements SimulationContr
   }
 
   /** Returns the `ApplicationSimulation` attached to `host`, or throws when none is registered. */
-  public static function of(host:WorkbenchHost):ApplicationSimulation {
+  @:borrowed public static function of(host:WorkbenchHost):ApplicationSimulation {
     final found = host.extensions.get(SimulationHostServices.RUNTIME);
     if (found == null) throw "No ApplicationSimulation is registered on this host";
     return found;
   }
 
   /** Returns the `ApplicationSimulation` attached to `host`, or null when absent. */
-  public static function existing(host:WorkbenchHost):Null<ApplicationSimulation>
+  @:borrowed public static function existing(host:WorkbenchHost):Null<ApplicationSimulation>
     return host.extensions.get(SimulationHostServices.RUNTIME);
 
   static function sceneHost(scene:SceneSurface):SimulationSceneHost {

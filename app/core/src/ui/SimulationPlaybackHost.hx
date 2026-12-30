@@ -2,7 +2,6 @@ package app.core.ui;
 
 import materia.scene.ScenePoseOverride;
 import materia.scene.SceneRenderer;
-import std.Disposable;
 
 /** Domain-independent pose snapshot produced by an active simulation or preview playback host. */
 typedef PlaybackFrameSnapshot = {
@@ -15,7 +14,7 @@ typedef PlaybackFrameSnapshot = {
  * Generic playback/simulation host contract consumed by the editor shell without coupling `app-core`
  * or `app` to `materia.sim.*`. Implementations live in domain UI packages (such as `materia.sim.ui`).
  */
-interface SimulationPlaybackHost extends Disposable {
+interface SimulationPlaybackHost {
   /** Whether a simulation session is currently loaded in the scene. */
   public function isActive():Bool;
 
@@ -133,7 +132,7 @@ interface SimulationPlaybackHost extends Disposable {
 }
 
 /** No-op `SimulationPlaybackHost` used when an editor host runs without the simulation extension. */
-class NullSimulationPlaybackHost implements SimulationPlaybackHost implements Disposable {
+class NullSimulationPlaybackHost implements SimulationPlaybackHost {
   public function new() {}
 
   public function isActive():Bool return false;
@@ -175,5 +174,4 @@ class NullSimulationPlaybackHost implements SimulationPlaybackHost implements Di
   public function setLaserRendererFactory(escaping _factory:() -> SceneRenderer):Void {}
   public function shutdownPlanners():Void {}
   public function leaveSimulationMode():Void {}
-  public function dispose():Void {}
 }
