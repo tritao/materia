@@ -1,5 +1,7 @@
 package app.extensions;
 
+import app.core.ui.SceneSurface;
+import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.plugins.PluginHostRouter;
 import haxeon.plugins.PluginSdkGenerator;
@@ -7,6 +9,20 @@ import std.Exception;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
+
+/** Typed summary of one scene item exposed to desktop `.hx` extensions via `materia.EditorHost`. */
+struct EditorSceneObjectSummary {
+  public final id:String;
+  public final label:String;
+  public final kind:String;
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+  public final width:Float;
+  public final height:Float;
+  public final depth:Float;
+  public final visible:Bool;
+}
 
 /** Typed desktop editor host RPC contract exposed to runtime `.hx` `EditorExtension` plugins. */
 @:service
@@ -26,6 +42,27 @@ interface EditorExtensionHostService {
   /** Returns the currently selected scene-tree key, or `""` when nothing is selected. */
   @:readOnly
   function selectedObjectId():Result<String, String>;
+
+  /** Returns the number of objects in the active scene, or `0` when no scene is attached. */
+  @:readOnly
+  function sceneObjectCount():Result<Int, String>;
+
+  /** Returns typed summaries of all objects in the active scene. */
+  @:readOnly
+  function listSceneObjects():Result<Array<EditorSceneObjectSummary>, String>;
+
+  /** Returns the typed summary for scene object `id`, or `null` if not found. */
+  @:readOnly
+  function sceneObject(id:String):Result<Null<EditorSceneObjectSummary>, String>;
+
+  /** Selects scene object `id` in the active scene and requests a redraw. */
+  function selectObject(id:String):Result<Bool, String>;
+
+  /** Highlights the specified scene object IDs in the 3D viewport and requests a redraw. */
+  function highlightObjects(ids:Array<String>):Result<Bool, String>;
+
+  /** Clears active viewport object highlights and requests a redraw. */
+  function clearHighlights():Result<Bool, String>;
 
   /** Returns the active document label, or `""` when no document is attached. */
   @:readOnly
@@ -88,6 +125,48 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
     return Ok(host?.selectedTreeKey() ?? "");
   }
 
+  public function sceneObjectCount():Result<Int, String> {
+    final scene = resolveScene();
+    return Ok(scene == null ? 0 : scene.sceneItems().length);
+  }
+
+  public function listSceneObjects():Result<Array<EditorSceneObjectSummary>, String> {
+    final scene = resolveScene();
+    if (scene == null) return Ok([]);
+    return Ok([for (item in scene.sceneItems()) summarize(item)]);
+  }
+
+  public function sceneObject(id:String):Result<Null<EditorSceneObjectSummary>, String> {
+    final scene = resolveScene();
+    if (scene == null) return Ok(null);
+    final found = scene.sceneObject(id);
+    return Ok(found == null ? null : summarize(found));
+  }
+
+  public function selectObject(id:String):Result<Bool, String> {
+    final scene = resolveScene();
+    if (scene == null) return Ok(false);
+    final selected = scene.select(id);
+    if (selected) activeHost?.invalidateView();
+    return Ok(selected);
+  }
+
+  public function highlightObjects(ids:Array<String>):Result<Bool, String> {
+    final scene = resolveScene();
+    if (scene == null) return Ok(false);
+    scene.highlightObjects(ids.length == 0 ? null : ids.copy());
+    activeHost?.invalidateView();
+    return Ok(true);
+  }
+
+  public function clearHighlights():Result<Bool, String> {
+    final scene = resolveScene();
+    if (scene == null) return Ok(false);
+    scene.highlightObjects(null);
+    activeHost?.invalidateView();
+    return Ok(true);
+  }
+
   public function documentLabel():Result<String, String> {
     final host = activeHost;
     if (host == null) return Ok("");
@@ -120,6 +199,21 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
   /** Dispatches `method` against `EditorExtensionHostService` for this extension instance. */
   public function dispatch(method:String, payload:String):String {
     return PluginHostRouter.dispatchService(coreMethods, method, payload);
+  }
+
+  function resolveScene():Null<SceneSurface> {
+    final host = activeHost;
+    if (host == null) return null;
+    try {
+      return host.sceneSurface;
+    } catch (_:Exception) {
+      return null;
+    }
+  }
+
+  static function summarize(item:SceneItemView):EditorSceneObjectSummary {
+    return EditorSceneObjectSummary(item.id, item.label, item.kind, item.x, item.y, item.z, item.width, item.height,
+      item.depth, item.visible);
   }
 }
 

@@ -171,3 +171,36 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
       Expect.fail('reloaded invokeJson failed: ${err.describe()}');
   }
 }
+
+@:test function starterPartSummaryExtensionRunsHeadless():Void {
+  final cwd = Files.workingDirectory();
+  final candidates = [cwd.join("app/examples/extensions"), cwd.join("../../../app/examples/extensions")];
+  var examplesRoot = candidates[0];
+  for (candidate in candidates) {
+    if (Files.metadata(candidate) is Ok(_)) {
+      examplesRoot = candidate;
+      break;
+    }
+  }
+  final loaded = switch SourceExtensionLoader.loadPath(examplesRoot) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(app/examples/extensions) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+  // Only headless part-summary loads; editor-targeted scene-inspector is skipped.
+  Expect.equal(loaded.length, 1);
+  Expect.equal(loaded[0].id(), "example.part-summary");
+  final emptyInput = JsonValue.Object(JsonObject.of([]));
+  switch loaded[0].invokeCommand("example.part_summary", emptyInput) {
+    case Ok(val):
+      final obj = val.asObject();
+      Expect.equal(obj?.string("extensionId") ?? "", "example.part-summary");
+      Expect.equal(obj?.int("lines") ?? -1, 0);
+    case Err(err):
+      Expect.fail('example.part_summary failed: ${err.describe()}');
+  }
+}

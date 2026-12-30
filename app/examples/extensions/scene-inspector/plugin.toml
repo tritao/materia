@@ -1,0 +1,6 @@
+id = "example.scene-inspector"
+version = "0.1.0"
+apiVersion = 1
+displayName = "Scene Inspector (Example)"
+source = "SceneInspectorExtension.hx"
+targets = ["editor"]

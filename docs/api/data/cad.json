@@ -65430,7 +65430,6 @@
       "CadSceneQueries",
       "CadOverlayScene",
       "ScenePartHooks",
-      "Disposable",
       "Observable"
      ],
      "doc": "The CAD features, sketches, and part projects of one editable scene: their state and the surface CAD tools edit.",
@@ -65555,12 +65554,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(host:SceneAuthoringSurface)"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "hasActivePart",

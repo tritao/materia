@@ -1,9 +1,11 @@
 package app.extensions.tests;
 
+import app.core.editor.ObjectKindRegistry;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.AppPreferences;
 import app.core.ui.SceneSurface;
+import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
@@ -15,19 +17,95 @@ import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
+import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.layout.Column;
+import materia.project.scene.SceneObjectData;
+import materia.scene.GeometryData;
 import std.fs.Files;
 import std.test.Expect;
+
+private class MockSceneItem implements SceneItemView {
+  public var x:Float = 0.0;
+  public var y:Float = 0.0;
+  public var z:Float = 0.0;
+  public var rotation:Null<Array<Float>> = null;
+  public var width:Float = 100.0;
+  public var height:Float = 50.0;
+  public var depth:Float = 25.0;
+  public var red:Float = 0.5;
+  public var green:Float = 0.5;
+  public var blue:Float = 0.5;
+  public var visible:Bool = true;
+  public var hiddenBy:Array<String> = [];
+  public var extensions:Null<Map<String, String>> = null;
+
+  public function new(public final id:String, public var label:String, public var kind:String) {}
+}
+
+private class MockSceneSurface implements SceneSurface {
+  public final extensions = ExtensionMap();
+  public final objectKinds = ObjectKindRegistry();
+  public var selectedId:String {
+    get return currentSelected;
+  }
+  public var highlightedObjects:Null<Array<String>> {
+    get return highlightedValue;
+  }
+  public var diagnosticHighlights:Null<Map<String, String>> {
+    get return diagnosticValue;
+  }
+
+  var currentSelected:String = "";
+  var highlightedValue:Null<Array<String>> = null;
+  var diagnosticValue:Null<Map<String, String>> = null;
+
+  public function new(final items:Array<SceneItemView>) {}
+
+  public function select(id:String):Bool {
+    if (sceneObject(id) == null) return false;
+    currentSelected = id;
+    return true;
+  }
+
+  public function treeSelectionKey():String return currentSelected;
+
+  public function isVisible(id:String):Bool {
+    final item = sceneObject(id);
+    return item != null && item.visible;
+  }
+
+  public function sceneObject(id:String):Null<SceneItemView> {
+    for (item in items) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
+  public function sceneItems():Array<SceneItemView> return items.copy();
+
+  public function records():Array<SceneObjectData> return [];
+
+  public function highlightObjects(ids:Null<Array<String>>):Void highlightedValue = ids;
+
+  public function setDiagnosticHighlights(highlights:Null<Map<String, String>>):Void diagnosticValue = highlights;
+
+  public function replaceGeneratedGeometry(_data:Array<SceneObjectData>,
+      _geometry:Map<String, GeometryData>):Void {}
+
+  public function commonProperties(_id:String, _prefix:String,
+      _kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> return [];
+}
 
 private class MockEditorHost implements WorkbenchHost {
   public var documentSession:DocumentSessionSurface {
     get throw Exception("Mock host has no document");
   }
   public var sceneSurface:SceneSurface {
-    get throw Exception("Mock host has no scene");
+    get return attachedScene ?? throw Exception("Mock host has no scene");
   }
+  public var attachedScene:Null<MockSceneSurface> = null;
   public final extensions = ExtensionMap();
   public final workspace = DockWorkspaceModel();
   public final commands = CommandRegistry();
@@ -64,7 +142,10 @@ private class MockEditorHost implements WorkbenchHost {
   public function lastFailureMessage():Null<String> return failures.length == 0 ? null : failures[failures.length - 1];
   public function viewportWidthPx():Float return 1280.0;
   public function shortcutHint(_commandId:String):String return "";
-  public function selectedTreeKey():Null<String> return selectedKey;
+  public function selectedTreeKey():Null<String> {
+    final scene = attachedScene;
+    return scene != null ? scene.treeSelectionKey() : selectedKey;
+  }
   public function canEditObjects():Bool return true;
   public function isSimulationActive():Bool return false;
   public function isSimulationTransitioning():Bool return false;
@@ -251,4 +332,54 @@ private class MockEditorHost implements WorkbenchHost {
   Expect.equal(host.commands.get("custom.extra") == null, true);
   Expect.equal(host.workspace.get("custom-extra-panel") == null, true);
   Expect.equal(contents.any(c -> c.panelId == "custom-extra-panel"), false);
+}
+
+@:test function starterSceneInspectorExtensionUsesTypedSceneApis():Void {
+  final cwd = Files.workingDirectory();
+  final candidates = [cwd.join("app/examples/extensions"), cwd.join("../../examples/extensions")];
+  var examplesRoot = candidates[0];
+  for (candidate in candidates) {
+    if (Files.metadata(candidate) is Ok(_)) {
+      examplesRoot = candidate;
+      break;
+    }
+  }
+  final loaded = switch SourceEditorExtensionLoader.loadPath(examplesRoot) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(app/examples/extensions) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+  // Only the editor-targeted scene-inspector loads; part-summary (targets=["headless"]) is skipped.
+  Expect.equal(loaded.length, 1);
+  Expect.equal(loaded[0].manifest().id, "example.scene-inspector");
+
+  final bundle = SourceEditorExtensionLoader.applyTo(EditorPluginBundle.empty(), loaded);
+  final registry = bundle.createWorkbenches();
+
+  final bracket = MockSceneItem("obj-1", "Bracket", "cad-part");
+  bracket.width = 120.0;
+  final plate = MockSceneItem("obj-2", "Base Plate", "cad-plate");
+  final scene = MockSceneSurface([bracket, plate]);
+  defer scene.extensions.dispose();
+
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  host.attachedScene = scene;
+  _ = registry.registerCommands(host.commands, host);
+
+  Expect.equal(host.commands.execute("example.inspector.select-next"), true);
+  Expect.equal(scene.selectedId, "obj-1");
+  Expect.equal(host.commands.execute("example.inspector.select-next"), true);
+  Expect.equal(scene.selectedId, "obj-2");
+
+  Expect.equal(host.commands.execute("example.inspector.highlight-all"), true);
+  Expect.equal(scene.highlightedObjects?.join(",") ?? "", "obj-1,obj-2");
+  Expect.equal(host.commands.execute("example.inspector.clear-highlights"), true);
+  Expect.equal(scene.highlightedObjects == null, true);
+
+  Expect.equal(loaded[0].buildPanelView("example-scene-inspector-panel", host) is Column, true);
 }
