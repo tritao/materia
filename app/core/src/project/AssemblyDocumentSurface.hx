@@ -1,6 +1,6 @@
 package app.core.project;
 
-import app.core.project.ProjectEditCoordinator;
+import app.core.editor.ProjectEditCoordinator;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
@@ -26,8 +26,12 @@ interface AssemblyDocumentSurface extends DocumentSessionSurface {
   public var activeVariantId:Null<String> {
     get;
   }
-  public var projectAssemblyDefinition(get, never):Null<AssemblyDefinition>;
-  public var projectAssemblyState(get, never):Null<AssemblyStateRecord>;
+  public var projectAssemblyDefinition:Null<AssemblyDefinition> {
+    get;
+  }
+  public var projectAssemblyState:Null<AssemblyStateRecord> {
+    get;
+  }
   public var liveAssemblyState:Null<AssemblyStateRecord> {
     get;
   }

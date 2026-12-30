@@ -73702,7 +73702,7 @@
       "ExtrusionFrameSessionSurface",
       "Observable"
      ],
-     "doc": "The generated extrusion frame of the open recipe, backed by `DocumentSessionSurface` and `ExtrusionFrameBindings`.",
+     "doc": "The generated extrusion frame of the open recipe, backed by the session's surfaces and `ExtrusionFrameBindings`.",
      "fields": [
       {
        "name": "edits",
@@ -73732,7 +73732,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(session:DocumentSessionSurface, bindings:ExtrusionFrameBindings)"
+       "signature": "(session:AssemblyDocumentSurface, bindings:ExtrusionFrameBindings)"
       },
       {
        "name": "extrusionAssemblyRuntime",
@@ -74452,81 +74452,6 @@
      "file": "manufacturing/machine/ui/src/EditorExtrusionFrameSessionHost.hx",
      "fields": [
       {
-       "name": "assemblyFaceDescriptors",
-       "kind": "var",
-       "signature": ":() -> Map<String, String>"
-      },
-      {
-       "name": "assemblyLocalCenters",
-       "kind": "var",
-       "signature": ":() -> Null<Map<String, Array<Float>>>"
-      },
-      {
-       "name": "assemblyMetresPerUnit",
-       "kind": "var",
-       "signature": ":() -> Float"
-      },
-      {
-       "name": "assemblyRuntime",
-       "kind": "var",
-       "signature": ":() -> Null<AssemblyState>"
-      },
-      {
-       "name": "configureAssembly",
-       "kind": "var",
-       "signature": ":(AssemblyDefinition) -> Void"
-      },
-      {
-       "name": "customMaterials",
-       "kind": "var",
-       "signature": ":() -> Array<MaterialDef>"
-      },
-      {
-       "name": "edits",
-       "kind": "var",
-       "signature": ":() -> ProjectEditCoordinator"
-      },
-      {
-       "name": "extrusionSceneSurface",
-       "kind": "var",
-       "signature": ":() -> ExtrusionSceneSurface"
-      },
-      {
-       "name": "generatedGeometry",
-       "kind": "var",
-       "signature": ":() -> Map<String, GeometryData>"
-      },
-      {
-       "name": "installAssemblyRuntime",
-       "kind": "var",
-       "signature": ":(AssemblyDefinition, AssemblyState, Map<String, Array<Float>>, Float, Null<Array<String>>, Null<Map<String, String>>) -> Void"
-      },
-      {
-       "name": "projectAssemblyDefinition",
-       "kind": "var",
-       "signature": ":() -> Null<AssemblyDefinition>"
-      },
-      {
-       "name": "projectBaseline",
-       "kind": "var",
-       "signature": ":() -> Null<Array<SceneObjectData>>"
-      },
-      {
-       "name": "projectPath",
-       "kind": "var",
-       "signature": ":() -> Null<String>"
-      },
-      {
-       "name": "projectPhysical",
-       "kind": "var",
-       "signature": ":() -> Null<AssemblyPhysicalData>"
-      },
-      {
-       "name": "projectReference",
-       "kind": "var",
-       "signature": ":() -> Null<String>"
-      },
-      {
        "name": "projectSaveData",
        "kind": "var",
        "signature": ":(String) -> ProjectSaveData"
@@ -74537,37 +74462,12 @@
        "signature": ":() -> Null<Document>"
       },
       {
-       "name": "refreshAssemblyProperties",
-       "kind": "var",
-       "signature": ":() -> Void"
-      },
-      {
-       "name": "refreshGenerated",
-       "kind": "var",
-       "signature": ":(Array<SceneObjectData>, Map<String, GeometryData>) -> Void"
-      },
-      {
-       "name": "refreshRecipeScene",
-       "kind": "var",
-       "signature": ":() -> Void"
-      },
-      {
-       "name": "setProjectBaseline",
-       "kind": "var",
-       "signature": ":(Array<SceneObjectData>) -> Void"
-      },
-      {
-       "name": "setProjectPhysical",
-       "kind": "var",
-       "signature": ":(AssemblyPhysicalData) -> Void"
-      },
-      {
        "name": "setRecipeDocument",
        "kind": "var",
        "signature": ":(Null<Document>) -> Void"
       }
      ],
-     "doc": "Narrow session bindings supplying generated extrusion-frame recipe, snapshot, and resize hooks\nto `EditorExtrusionFrameSessionHost` without coupling `app` to `ExtrusionFrameEditing` adapters."
+     "doc": "The recipe and saved-project state of a session that no domain-free contract can name; everything else comes from the\nsession's surfaces and assembly runtime."
     },
     {
      "name": "ExtrusionFrameBindingsRef",
@@ -74978,6 +74878,40 @@
        "name": "properties",
        "kind": "method",
        "signature": "(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor>"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionOccurrenceContributor",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/ExtrusionOccurrenceContributor.hx",
+     "implements": [
+      "AssemblyOccurrenceContributor"
+     ],
+     "doc": "Extrusion frames as assembly occurrences: their placement targets, frame settings, and recipe inputs.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface)"
+      },
+      {
+       "name": "configureScene",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Void",
+       "doc": "Prepares `scene` before its occurrences are declared."
+      },
+      {
+       "name": "occurrenceProperties",
+       "kind": "method",
+       "signature": "(occurrenceId:Null<String>):Array<PropertyDescriptor>",
+       "doc": "Properties listed before the joint properties of an occurrence; null outside the assembly."
+      },
+      {
+       "name": "assemblyInstalled",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Void",
+       "doc": "Called after an assembly runtime is installed over `scene`."
       }
      ]
     },

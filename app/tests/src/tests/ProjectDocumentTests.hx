@@ -98,7 +98,7 @@ class ProjectDocumentTests {
 
   static function testProjectEditCoordinator():Void {
     final document = EditorDocument("compound-test");
-    final coordinator = app.core.project.ProjectEditCoordinator(document);
+    final coordinator = app.core.editor.ProjectEditCoordinator(document);
     var value = 0;
     var failFirstUndo = false;
     final steps = [EditOperation("add one", () -> {

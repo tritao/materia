@@ -3,7 +3,7 @@ package materia.cad.ui;
 import haxeon.ui.hxon.HxonCodeState;
 import std.schema.HxonSourceLinks;
 import std.schema.HxonSourceLinks.HxonSourceLocation;
-import app.core.project.ProjectEditCoordinator;
+import app.core.editor.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.cad.parametric.DocumentHxon.HxonFaceIndex;

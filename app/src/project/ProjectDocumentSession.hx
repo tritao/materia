@@ -23,7 +23,7 @@ import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.core.project.SceneAssemblyDrag;
 import app.core.project.SceneInstallSurface;
 import app.core.ui.SceneEditSurface;
-import app.core.project.ProjectEditCoordinator;
+import app.core.editor.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
@@ -109,21 +109,25 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public var onVariantChanged:Null<(Null<String>) -> Void> = null;
   public private(set) var presentationGeometryFingerprint:String = "";
   public private(set) var navigation:Null<Array<SceneNavigation>> = null;
-  public var presentation(get, never):Null<AssemblyPresentation>;
-  public var projectAssemblyDefinition(get, never):Null<AssemblyDefinition>;
-  public var projectAssemblyState(get, never):Null<AssemblyStateRecord>;
+  public var presentation:Null<AssemblyPresentation> {
+    get return PresentationSessionHosts.of(this).current;
+  }
+  public var projectAssemblyDefinition:Null<AssemblyDefinition> {
+    get return AssemblySessionHosts.of(this).definition;
+  }
+  public var projectAssemblyState:Null<AssemblyStateRecord> {
+    get return AssemblySessionHosts.of(this).state;
+  }
   /**
    * The joint state the scene shows right now: the state a drag in the scene is previewing, else the recorded one.
    */
-  public var liveAssemblyState(get, never):Null<AssemblyStateRecord>;
+  public var liveAssemblyState:Null<AssemblyStateRecord> {
+    get return AssemblySessionHosts.of(this).liveState;
+  }
   /** The pose saved with the design. */
-  public var initialAssemblyState(get, never):Null<AssemblyStateRecord>;
-
-  function get_presentation():Null<AssemblyPresentation> return PresentationSessionHosts.of(this).current;
-  function get_projectAssemblyDefinition():Null<AssemblyDefinition> return AssemblySessionHosts.of(this).definition;
-  function get_projectAssemblyState():Null<AssemblyStateRecord> return AssemblySessionHosts.of(this).state;
-  function get_liveAssemblyState():Null<AssemblyStateRecord> return AssemblySessionHosts.of(this).liveState;
-  function get_initialAssemblyState():Null<AssemblyStateRecord> return AssemblySessionHosts.of(this).initialState;
+  public var initialAssemblyState:Null<AssemblyStateRecord> {
+    get return AssemblySessionHosts.of(this).initialState;
+  }
 
   public private(set) var projectPhysical:Null<AssemblyPhysicalData> = null;
   /** Preview centre in assembly CAD units; multiply by assemblyUnitMetres() for scene metres. */

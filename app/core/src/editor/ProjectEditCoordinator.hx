@@ -1,4 +1,4 @@
-package app.core.project;
+package app.core.editor;
 
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;

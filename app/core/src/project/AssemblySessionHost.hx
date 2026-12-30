@@ -27,14 +27,24 @@ typedef AssemblyInstallation = {
  * An assembly kit registers one per session in `session.extensions`; without it `NoAssemblySessionHost` answers.
  */
 interface AssemblySessionHost {
-  public var definition(get, never):Null<AssemblyDefinition>;
+  public var definition:Null<AssemblyDefinition> {
+    get;
+  }
   /** The recorded configuration. */
-  public var state(get, never):Null<AssemblyStateRecord>;
+  public var state:Null<AssemblyStateRecord> {
+    get;
+  }
   /** The configuration the scene shows: a drag's preview, else the recorded one. */
-  public var liveState(get, never):Null<AssemblyStateRecord>;
-  public var initialState(get, never):Null<AssemblyStateRecord>;
+  public var liveState:Null<AssemblyStateRecord> {
+    get;
+  }
+  public var initialState:Null<AssemblyStateRecord> {
+    get;
+  }
   /** Metres in one unit of the assembly. */
-  public var unitMetres(get, never):Float;
+  public var unitMetres:Float {
+    get;
+  }
 
   /** Preview centres by component definition, in assembly units. */
   public function previewCenters():Null<ReadonlyMap<String, Array<Float>>>;
@@ -80,17 +90,21 @@ class AssemblySessionHosts {
 class NoAssemblySessionHost implements AssemblySessionHost {
   public function new() {}
 
-  public var definition(get, never):Null<AssemblyDefinition>;
-  public var state(get, never):Null<AssemblyStateRecord>;
-  public var liveState(get, never):Null<AssemblyStateRecord>;
-  public var initialState(get, never):Null<AssemblyStateRecord>;
-  public var unitMetres(get, never):Float;
-
-  function get_definition():Null<AssemblyDefinition> return null;
-  function get_state():Null<AssemblyStateRecord> return null;
-  function get_liveState():Null<AssemblyStateRecord> return null;
-  function get_initialState():Null<AssemblyStateRecord> return null;
-  function get_unitMetres():Float return 1.0;
+  public var definition:Null<AssemblyDefinition> {
+    get return null;
+  }
+  public var state:Null<AssemblyStateRecord> {
+    get return null;
+  }
+  public var liveState:Null<AssemblyStateRecord> {
+    get return null;
+  }
+  public var initialState:Null<AssemblyStateRecord> {
+    get return null;
+  }
+  public var unitMetres:Float {
+    get return 1.0;
+  }
 
   public function previewCenters():Null<ReadonlyMap<String, Array<Float>>> return null;
   public function previewCenter(definitionId:String):Null<Array<Float>> return null;
@@ -104,12 +118,13 @@ class NoAssemblySessionHost implements AssemblySessionHost {
   public function jointIsDependent(jointId:String):Bool return false;
   public function savedDependentJoints():Null<Array<String>> return null;
   public function setJointCoordinate(jointId:String, value:Float):Bool
-    throw "This project has no editable assembly state";
-  public function savePoseAsInitial():Bool throw "This project has no assembly pose";
+    throw Exception("This project has no editable assembly state");
+  public function savePoseAsInitial():Bool throw Exception("This project has no assembly pose");
   public function initialJointCoordinate(id:String, fallback:Float):Float return fallback;
   public function beginJointEdit(jointId:String):JointEditHandle
-    throw "This project has no editable assembly state";
-  public function previewJoints(values:Map<String, Float>):Void throw "This project has no assembly state to show";
+    throw Exception("This project has no editable assembly state");
+  public function previewJoints(values:Map<String, Float>):Void
+    throw Exception("This project has no assembly state to show");
   public function applyLiveJogs(jogs:Array<LiveJog>):Void {}
   public function beginDrag(sceneId:String, worldPoint:Array<Float>):Null<SceneAssemblyDrag> return null;
 }

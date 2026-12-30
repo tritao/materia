@@ -3,7 +3,7 @@ package materia.machine.ui;
 import app.headless.SceneArtifactValidators;
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import app.core.project.ProjectEditCoordinator;
+import app.core.editor.ProjectEditCoordinator;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;

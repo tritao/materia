@@ -10,8 +10,12 @@ import materia.project.presentation.PresentationEdits.AuthoredPresentation;
  */
 interface PresentationSessionHost {
   /** The presentation shown: the generated one with the authored edits merged in. */
-  public var current(get, never):Null<AssemblyPresentation>;
-  public var authored(get, never):Null<AuthoredPresentation>;
+  public var current:Null<AssemblyPresentation> {
+    get;
+  }
+  public var authored:Null<AuthoredPresentation> {
+    get;
+  }
 
   public function adoptGenerated(value:Null<AssemblyPresentation>):Void;
   public function adoptAuthored(value:Null<AuthoredPresentation>):Void;
@@ -31,11 +35,12 @@ class PresentationSessionHosts {
 class NoPresentationSessionHost implements PresentationSessionHost {
   public function new() {}
 
-  public var current(get, never):Null<AssemblyPresentation>;
-  public var authored(get, never):Null<AuthoredPresentation>;
-
-  function get_current():Null<AssemblyPresentation> return null;
-  function get_authored():Null<AuthoredPresentation> return null;
+  public var current:Null<AssemblyPresentation> {
+    get return null;
+  }
+  public var authored:Null<AuthoredPresentation> {
+    get return null;
+  }
 
   public function adoptGenerated(value:Null<AssemblyPresentation>):Void {}
   public function adoptAuthored(value:Null<AuthoredPresentation>):Void {}

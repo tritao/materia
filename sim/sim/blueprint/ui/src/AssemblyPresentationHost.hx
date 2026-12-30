@@ -138,8 +138,9 @@ class AssemblyPresentationHost implements ViewportPresentationHost implements Ob
       readOnly: readOnly
     };
     final bound = controller;
-    if (readOnly || bound == null || !bound.matchesSource(input.record, input.definition)) setPresentation(target,
-      input);
+    if (readOnly || bound == null || !bound.matchesSource(input.record, input.definition)) {
+      setPresentation(target, input);
+    }
     if (solveJoints == null || readOnly)
       solveJoints = overrides -> AssemblyPresentationStore.of(context.document()).jointPoses(overrides);
     setGeometryFingerprint(session.presentationGeometryFingerprint);

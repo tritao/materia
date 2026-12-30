@@ -19,8 +19,12 @@ import materia.project.scene.PresentationCopies;
 
 /** Per-session presentation state, authored presentation edits, and isolated procedure pose evaluation. */
 class AssemblyPresentationStore implements PresentationSessionHost implements Observable {
-  public var current(get, never):Null<AssemblyPresentation>;
-  public var authored(get, never):Null<AuthoredPresentation>;
+  public var current:Null<AssemblyPresentation> {
+    get return shown;
+  }
+  public var authored:Null<AuthoredPresentation> {
+    get return edits;
+  }
 
   var generated:Null<AssemblyPresentation> = null;
   var edits:Null<AuthoredPresentation> = null;
@@ -31,9 +35,6 @@ class AssemblyPresentationStore implements PresentationSessionHost implements Ob
   public static function of(session:DocumentSessionSurface):AssemblyPresentationStore
     return PresentationSessionHosts.of(session) as? AssemblyPresentationStore
       ?? throw Exception("Document session is missing AssemblyPresentationStore");
-
-  function get_current():Null<AssemblyPresentation> return shown;
-  function get_authored():Null<AuthoredPresentation> return edits;
 
   public function adoptGenerated(value:Null<AssemblyPresentation>):Void generated = value;
   public function adoptAuthored(value:Null<AuthoredPresentation>):Void edits = value;

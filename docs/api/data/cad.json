@@ -54142,6 +54142,71 @@
      ]
     },
     {
+     "name": "CadAssemblyRuntime",
+     "kind": "interface",
+     "file": "cad/ui/src/CadAssemblyRuntime.hx",
+     "extends": [
+      "AssemblySessionHost"
+     ],
+     "doc": "The kernel-backed side of an `AssemblySessionHost`, for the kits that work with its kinematic state.",
+     "fields": [
+      {
+       "name": "kinematicState",
+       "kind": "method",
+       "signature": "():Null<AssemblyState>",
+       "doc": "The kinematic state shown, or null without an assembly."
+      },
+      {
+       "name": "localCenters",
+       "kind": "method",
+       "signature": "():Null<Map<String, Array<Float>>>"
+      },
+      {
+       "name": "faceDescriptorMap",
+       "kind": "method",
+       "signature": "():Map<String, String>"
+      },
+      {
+       "name": "stateAt",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState",
+       "doc": "A configuration at `record`, independent of the one shown. It shares the shown configuration's compiled model while\nthat is still `definition`'s."
+      },
+      {
+       "name": "installState",
+       "kind": "method",
+       "signature": "(definition:Null<AssemblyDefinition>, next:Null<AssemblyState>, localCenters:Null<Map<String, Array<Float>>>, unit:Float, ?dependentJointIds:Array<String>, ?descriptors:Map<String, String>):Void",
+       "doc": "`install` for a caller that already holds the kinematic state."
+      }
+     ]
+    },
+    {
+     "name": "CadAssemblyRuntimes",
+     "kind": "class",
+     "file": "cad/ui/src/CadAssemblyRuntime.hx",
+     "doc": "The `CadAssemblyRuntime` of a session, when its assembly kit provides one.",
+     "fields": [
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<CadAssemblyRuntime>",
+       "static": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):CadAssemblyRuntime",
+       "static": true
+      },
+      {
+       "name": "stateAt",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CadCommandOptions",
      "kind": "typedef",
      "file": "cad/ui/src/CadCommands.hx",
@@ -64420,6 +64485,35 @@
       }
      ],
      "doc": "The extrusion whose end cap is being pulled: its depth can simply be changed."
+    },
+    {
+     "name": "RecipeInstanceInputSlots",
+     "kind": "class",
+     "file": "cad/ui/src/RecipeInstanceInputs.hx",
+     "doc": "Extension slot of a document session for `RecipeInstanceInputs`.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<RecipeInstanceInputs>",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "RecipeInstanceInputs",
+     "kind": "interface",
+     "file": "cad/ui/src/RecipeInstanceInputs.hx",
+     "doc": "Editable inputs of a recipe's definition instances, offered to kits that show instances outside their workbench.",
+     "fields": [
+      {
+       "name": "instanceInputs",
+       "kind": "method",
+       "signature": "(instance:InstanceElement, apply:(String, () -> Void) -> Void):Array<PropertyDescriptor>",
+       "doc": "The inputs of `instance`; an edit hands its change to `apply`, which records it."
+      }
+     ]
     },
     {
      "name": "SceneCadAdapter",

@@ -28,18 +28,28 @@ private class PreparedAssemblyState implements PreparedAssembly {
 
 /** The assembly runtime of one document, held in its extension slot and replaced with the document. */
 class AssemblySessionRuntime implements CadAssemblyRuntime implements Observable {
-  public var definition(get, never):Null<AssemblyDefinition>;
-  public var state(get, never):Null<AssemblyStateRecord>;
-  public var liveState(get, never):Null<AssemblyStateRecord>;
-  public var initialState(get, never):Null<AssemblyStateRecord>;
-  public var unitMetres(get, never):Float;
+  public var definition:Null<AssemblyDefinition> {
+    get return sourceDefinition;
+  }
+  public var state:Null<AssemblyStateRecord> {
+    get return recordedState;
+  }
+  public var liveState:Null<AssemblyStateRecord> {
+    get return dragPreview ?? recordedState;
+  }
+  public var initialState:Null<AssemblyStateRecord> {
+    get return initial;
+  }
+  public var unitMetres:Float {
+    get return metresPerUnit;
+  }
 
   /** The kinematic state shown, or null without an assembly. */
-  public var runtime(default, null):Null<AssemblyState> = null;
+  public private(set) var runtime:Null<AssemblyState> = null;
   /** Source definition bound to the runtime; compiled models own a separate snapshot. */
-  public var runtimeDefinition(default, null):Null<AssemblyDefinition> = null;
-  public var centers(default, null):Null<Map<String, Array<Float>>> = null;
-  public var faceDescriptors(default, null):Map<String, String> = Map();
+  public private(set) var runtimeDefinition:Null<AssemblyDefinition> = null;
+  public private(set) var centers:Null<Map<String, Array<Float>>> = null;
+  public private(set) var faceDescriptors:Map<String, String> = Map();
 
   var sourceDefinition:Null<AssemblyDefinition> = null;
   var recordedState:Null<AssemblyStateRecord> = null;
@@ -72,12 +82,6 @@ class AssemblySessionRuntime implements CadAssemblyRuntime implements Observable
   public function kinematicState():Null<AssemblyState> return runtime;
   public function localCenters():Null<Map<String, Array<Float>>> return centers;
   public function faceDescriptorMap():Map<String, String> return faceDescriptors;
-
-  function get_definition():Null<AssemblyDefinition> return sourceDefinition;
-  function get_state():Null<AssemblyStateRecord> return recordedState;
-  function get_liveState():Null<AssemblyStateRecord> return dragPreview ?? recordedState;
-  function get_initialState():Null<AssemblyStateRecord> return initial;
-  function get_unitMetres():Float return metresPerUnit;
 
   public function previewCenters():Null<ReadonlyMap<String, Array<Float>>> return centers;
   public function previewCenter(definitionId:String):Null<Array<Float>> return centers?.get(definitionId)?.copy();

@@ -13681,6 +13681,28 @@
      "doc": "Callback that records one BIM mutation in the owning project history."
     },
     {
+     "name": "BimRecipeInstanceInputs",
+     "kind": "class",
+     "file": "aec/bim/ui/src/BimRecipeInstanceInputs.hx",
+     "implements": [
+      "RecipeInstanceInputs"
+     ],
+     "doc": "Offers the BIM inspector's instance inputs to other kits.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "instanceInputs",
+       "kind": "method",
+       "signature": "(instance:InstanceElement, apply:(String, () -> Void) -> Void):Array<PropertyDescriptor>",
+       "doc": "The inputs of `instance`; an edit hands its change to `apply`, which records it."
+      }
+     ]
+    },
+    {
      "name": "BimThumbnailProvider",
      "kind": "class",
      "file": "aec/bim/ui/src/BimThumbnailProvider.hx",
