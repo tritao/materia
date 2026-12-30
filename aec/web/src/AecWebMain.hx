@@ -43,8 +43,8 @@ class AecWebMain {
    * - `{"op": "exportSheet", "presetId": "...", "source": "...", "sheetId": "...", "sheetNumber": "...", "format": "dxf"|"svg"|"pdf"}`
    * - `{"op": "exportIfc", "presetId": "...", "source": "..."}`
    * - `{"op": "inspectIfc", "source": "...", "fileName": "...", "strictWarnings": false}`
-   * - `{"op": "exportMillwork", "presetId": "...", "source": "...", "cncDialect": "grbl"|"linuxcnc"|"fanuc"}`
-   * - `{"op": "exportBundle", "presetId": "...", "source": "...", "cncDialect": "grbl"|"linuxcnc"|"fanuc"}`
+   * - `{"op": "exportMillwork", "presetId": "...", "source": "...", "cncDialect": "grbl"|"linuxcnc"|"fanuc", "cncBores": false, "cncHoldDown": "tabs"|"onion-skin"|"none"}`
+   * - `{"op": "exportBundle", "presetId": "...", "source": "...", "cncDialect": "grbl"|"linuxcnc"|"fanuc", "cncBores": false, "cncHoldDown": "tabs"|"onion-skin"|"none"}`
    * - `{"op": "verify", "presetId": "...", "source": "...", "maxCost": null, "maxMass": null, "strictWarnings": false}`
    *
    * Prints one JSON line to stdout and returns 0 when `ok == true`, else 1.
@@ -126,13 +126,15 @@ class AecWebMain {
         final source = obj.string("source");
         final cncDialect = obj.string("cncDialect");
         final cncBores = obj.bool("cncBores") == true;
-        AecWebConfigurator.exportMillwork(id, source, cncDialect, cncBores);
+        final cncHoldDown = obj.string("cncHoldDown");
+        AecWebConfigurator.exportMillwork(id, source, cncDialect, cncBores, cncHoldDown);
       case "exportBundle":
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");
         final cncDialect = obj.string("cncDialect");
         final cncBores = obj.bool("cncBores") == true;
-        AecWebConfigurator.exportBundle(id, source, cncDialect, cncBores);
+        final cncHoldDown = obj.string("cncHoldDown");
+        AecWebConfigurator.exportBundle(id, source, cncDialect, cncBores, cncHoldDown);
       case "verify":
         final id = obj.string("presetId") ?? "custom";
         final source = obj.string("source");

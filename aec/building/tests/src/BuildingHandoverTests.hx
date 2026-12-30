@@ -1,6 +1,7 @@
 import materia.building.BuildingHandover;
 import materia.building.BuildingHandover.HandoverOptions;
 import materia.building.BuildingHandover.SiteHandoverOptions;
+import materia.building.BuildingMillwork.CncExportOptions;
 import materia.building.BuildingPackage;
 import materia.building.BuildingPackage.BuildingPackageOptions;
 import materia.building.SiteDocument;
@@ -67,8 +68,8 @@ function handoverEstateLoader(path:String):Result<String, String> return switch 
     base.millwork.sheetCount());
   Expect.that(!base.files.exists(f -> f.path.startsWith("millwork/cnc/")));
 
-  // 2. With cncDialect="grbl": adds millwork/cnc/cnc-summary.csv and per-sheet millwork/cnc/*.nc.
-  final grbl = BuildingHandover.assemble(plan, HandoverOptions(cncDialect: "GRBL")).unwrap();
+  // 2. With CncExportOptions(dialect: "GRBL"): adds millwork/cnc/cnc-summary.csv and per-sheet millwork/cnc/*.nc.
+  final grbl = BuildingHandover.assemble(plan, HandoverOptions(cnc: CncExportOptions(dialect: "GRBL"))).unwrap();
   Expect.equal(grbl.cncDialect, "grbl");
   final cncSummary = grbl.file("millwork/cnc/cnc-summary.csv") ?? throw Exception("Missing cnc-summary.csv");
   Expect.that((cncSummary.text ?? "").contains(",grbl,"));
@@ -77,8 +78,25 @@ function handoverEstateLoader(path:String):Result<String, String> return switch 
   Expect.that((ncFiles[0].text ?? "").contains("G21 G90 G17 G61"));
   Expect.equal(grbl.files.length, base.files.length + 1 + grbl.millwork.sheetCount());
 
-  // 3. Invalid CNC dialect fails cleanly before running the pipeline.
-  Expect.that(BuildingHandover.assemble(plan, HandoverOptions(cncDialect: "bogus")).isErr());
+  // 2b. Full vacuum-table onion-skin + multi-tool bores through BuildingHandover.
+  final vacuum = BuildingHandover.assemble(plan,
+    HandoverOptions(cnc: CncExportOptions(dialect: "linuxcnc", bores: true, holdDown: "onion-skin"),
+    includePdf: false, includeDxf: false, includeIfc: false, includeVerify: false)).unwrap();
+  Expect.equal(vacuum.cncDialect, "linuxcnc");
+  final vacNcFiles = [for (f in vacuum.files) if (f.path.startsWith("millwork/cnc/") && f.path.endsWith(".nc")) f];
+  Expect.equal(vacNcFiles.length, vacuum.millwork.sheetCount());
+  Expect.that(vacNcFiles.exists(f -> (f.text ?? "").contains("T2 M6")), "Expected T2 drill tool change");
+  Expect.that(vacNcFiles.exists(f -> (f.text ?? "").contains("T3 M6")), "Expected T3 hinge tool change");
+  final vac18 = vacNcFiles.find(f -> f.path.contains("carcass-18mm"))
+    ?? throw Exception("Missing 18 mm carcass vacuum .nc");
+  Expect.that((vac18.text ?? "").contains("Z-17.7") && (vac18.text ?? "").contains("Z-18.2")
+    && !(vac18.text ?? "").contains("Z-15.5"),
+    "Expected onion-skin 0.3 mm skin rough/skim depths without tab lifts");
+
+  // 3. Invalid CNC dialect or hold-down fails cleanly before running the pipeline.
+  Expect.that(BuildingHandover.assemble(plan, HandoverOptions(cnc: CncExportOptions(dialect: "bogus"))).isErr());
+  Expect.that(BuildingHandover.assemble(plan,
+    HandoverOptions(cnc: CncExportOptions(dialect: "linuxcnc", holdDown: "bogus"))).isErr());
 
   // 4. writeFiles persists both binary PDF and nested millwork/cnc/*.nc files atomically.
   WasmTestFs.ensure();
@@ -93,9 +111,10 @@ function handoverEstateLoader(path:String):Result<String, String> return switch 
   Expect.that(Files.readText(dir.path.join("handover/millwork/cnc/cnc-summary.csv")).unwrap().contains(",grbl,"));
   Expect.that(Files.readText(dir.path.join('handover/${ncFiles[0].path}')).unwrap().contains("G21"));
 
-  // 5. BuildingPackage.build + savePackage wire optional cncDialect cleanly through BuildingHandover.
+  // 5. BuildingPackage.build + savePackage wire optional CncExportOptions cleanly through BuildingHandover.
   final pkg = BuildingPackage.build(plan,
-    BuildingPackageOptions(revision: "R-HANDOVER-CNC", includeSvg: false, cncDialect: "linuxcnc")).unwrap();
+    BuildingPackageOptions(revision: "R-HANDOVER-CNC", includeSvg: false,
+    cnc: CncExportOptions(dialect: "linuxcnc"))).unwrap();
   Expect.that(pkg.file("millwork/cnc/cnc-summary.csv") != null);
   Expect.equal(pkg.files.count(f -> f.name.startsWith("millwork/cnc/") && f.name.endsWith(".nc")),
     pkg.millwork.sheetCount());

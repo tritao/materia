@@ -456,6 +456,7 @@ class AecWebViewerTests {
       asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2","cncDialect":"grbl"}'));
     Expect.that(getBool(mwGrbl, "ok"), 'exportMillwork grbl failed: ${mwGrbl.string("error") ?? ""}');
     Expect.equal(getString(mwGrbl, "cncDialect"), "grbl");
+    Expect.equal(getString(mwGrbl, "cncHoldDown"), "tabs");
     Expect.that(!getBool(mwGrbl, "cncBores"));
     final mwGrblFiles = asList(mwGrbl.field("files") ?? Null);
     final grblSheetCount = getInt(mwGrbl, "sheetCount");
@@ -471,11 +472,12 @@ class AecWebViewerTests {
     Expect.that(firstNc != null, "Expected at least one .nc G-code file");
     Expect.that(getString(asObject(firstNc ?? Null), "content").contains("G21 G90 G17 G61"));
 
-    // 3c. cncBores=true emits multi-tool T2 (5 mm System-32) and T3 (35 mm hinge cup) G-code.
+    // 3c. cncBores=true + cncHoldDown="onion-skin" emits multi-tool T2/T3 and onion-skin rough/skim depths without tabs.
     final mwShop =
-      asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2","cncDialect":"linuxcnc","cncBores":true}'));
-    Expect.that(getBool(mwShop, "ok"), 'exportMillwork cncBores failed: ${mwShop.string("error") ?? ""}');
+      asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2","cncDialect":"linuxcnc","cncBores":true,"cncHoldDown":"onion-skin"}'));
+    Expect.that(getBool(mwShop, "ok"), 'exportMillwork onion-skin failed: ${mwShop.string("error") ?? ""}');
     Expect.that(getBool(mwShop, "cncBores"));
+    Expect.equal(getString(mwShop, "cncHoldDown"), "onion-skin");
     final mwShopFiles = asList(mwShop.field("files") ?? Null);
     Expect.that(mwShopFiles.exists(f -> {
       final o = asObject(f);
@@ -485,10 +487,21 @@ class AecWebViewerTests {
       final o = asObject(f);
       return getString(o, "name").endsWith(".nc") && getString(o, "content").contains("T3 M6");
     }), "Expected T3 35 mm hinge tool change when cncBores=true");
+    Expect.that(mwShopFiles.exists(f -> {
+      final o = asObject(f);
+      final name = getString(o, "name");
+      final content = getString(o, "content");
+      return name.endsWith(".nc") && name.contains("carcass-18mm")
+        && content.contains("Z-17.7") && content.contains("Z-18.2") && !content.contains("Z-15.5");
+    }), "Expected 0.3 mm onion-skin rough/skim depths and zero holding tabs");
 
     final mwBadDialect =
       asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2","cncDialect":"bogus"}'));
     Expect.that(!getBool(mwBadDialect, "ok"), "Expected invalid cncDialect to fail exportMillwork");
+
+    final mwBadHoldDown =
+      asObject(AecWebMain.dispatchJson('{"op":"exportMillwork","presetId":"housing-t2","cncDialect":"linuxcnc","cncHoldDown":"bogus"}'));
+    Expect.that(!getBool(mwBadHoldDown, "ok"), "Expected invalid cncHoldDown to fail exportMillwork");
 
     // 4. Client-side PKZIP handover bundle op for building and site.
     final bundleRes = asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"housing-t2"}'));
@@ -525,11 +538,12 @@ class AecWebViewerTests {
     Expect.equal(zipBytes.get(2), 0x03);
     Expect.equal(zipBytes.get(3), 0x04);
 
-    // 4b. Handover bundle with optional cncDialect="grbl" appends millwork/cnc/cnc-summary.csv + .nc programs.
+    // 4b. Handover bundle with optional cncDialect="grbl" + cncHoldDown="onion-skin" appends millwork/cnc/* programs.
     final cncBundleRes =
-      asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"housing-t2","cncDialect":"grbl"}'));
+      asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"housing-t2","cncDialect":"grbl","cncHoldDown":"onion-skin"}'));
     Expect.that(getBool(cncBundleRes, "ok"), 'cnc exportBundle failed: ${cncBundleRes.string("error") ?? ""}');
     Expect.equal(getString(cncBundleRes, "cncDialect"), "grbl");
+    Expect.equal(getString(cncBundleRes, "cncHoldDown"), "onion-skin");
     final cncZipNames = [for (n in asList(cncBundleRes.field("files") ?? Null)) switch n {
       case Text(t): t;
       default: "";
@@ -544,6 +558,10 @@ class AecWebViewerTests {
     final badCncBundle =
       asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"housing-t2","cncDialect":"bogus"}'));
     Expect.that(!getBool(badCncBundle, "ok"), "Expected invalid cncDialect to fail exportBundle");
+
+    final badHoldDownBundle =
+      asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"housing-t2","cncDialect":"grbl","cncHoldDown":"bogus"}'));
+    Expect.that(!getBool(badHoldDownBundle, "ok"), "Expected invalid cncHoldDown to fail exportBundle");
 
     final siteBundle =
       asObject(AecWebMain.dispatchJson('{"op":"exportBundle","presetId":"plot-two-houses-warehouse"}'));

@@ -202,6 +202,9 @@ import std.rpc.ServiceDispatch;
   @:pattern("^(grbl|linuxcnc|fanuc|GRBL|LINUXCNC|FANUC)$") public final cnc_dialect:Null<String> = null;
   /** When true (with `cnc_dialect`), emit full multi-tool shop-floor boring (`T2` 5 mm shelf pins + `T3` 35 mm hinge cups). */
   public final cnc_bores:Null<Bool> = null;
+  /** Optional CNC hold-down mode (`"tabs"`, `"onion-skin"`, or `"none"`). Defaults to `"tabs"`. */
+  @:pattern("^(tabs|onion-skin|onionskin|vacuum|none|TABS|ONION-SKIN|ONIONSKIN|VACUUM|NONE)$") public final cnc_hold_down:Null<String>
+    = null;
 }
 
 /** Parameters for `aec.export_ifc`. Provide either `path` or `source`, and optionally `output_path`. */
@@ -288,6 +291,9 @@ import std.rpc.ServiceDispatch;
   @:pattern("^(grbl|linuxcnc|fanuc|GRBL|LINUXCNC|FANUC)$") public final cnc_dialect:Null<String> = null;
   /** When true (with `cnc_dialect`), emit full multi-tool shop-floor boring (`T2` 5 mm shelf pins + `T3` 35 mm hinge cups). */
   public final cnc_bores:Null<Bool> = null;
+  /** Optional CNC hold-down mode (`"tabs"`, `"onion-skin"`, or `"none"`). Defaults to `"tabs"`. */
+  @:pattern("^(tabs|onion-skin|onionskin|vacuum|none|TABS|ONION-SKIN|ONIONSKIN|VACUUM|NONE)$") public final cnc_hold_down:Null<String>
+    = null;
 }
 
 /** Structured result returned by `aec.export_millwork`. */

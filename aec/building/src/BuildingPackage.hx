@@ -7,6 +7,7 @@ import materia.arch.RoomSchedule;
 import materia.arch.RoomSchedule.RoomQuery;
 import materia.building.BuildingHandover.HandoverOptions;
 import materia.building.BuildingMillwork.BuildingMillworkReport;
+import materia.building.BuildingMillwork.CncExportOptions;
 import materia.codes.pt.Rule.RuleResult;
 import materia.drawing.Sheet;
 import materia.drawing.SheetPdf;
@@ -32,8 +33,7 @@ struct BuildingPackageOptions {
   public final includeSvg:Bool = true;
   public final includeDxf:Bool = true;
   public final includeIfc:Bool = true;
-  public final cncDialect:String = "";
-  public final cncBores:Bool = false;
+  public final cnc:CncExportOptions = CncExportOptions();
 }
 
 /** Resolved in-memory building delivery bundle ready to inspect or write to disk. */
@@ -60,12 +60,12 @@ class BuildingPackage {
 
   /**
    * Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, BOM,
-   * and millwork (plus optional CNC G-code when `options.cncDialect` is set) in memory from `plan`.
+   * and millwork (plus optional CNC G-code when `options.cnc` is enabled) in memory from `plan`.
    */
   public static function build(plan:Plan, ?options:BuildingPackageOptions):Result<BuildingPackageResult, String> {
     final opts = options ?? BuildingPackageOptions();
     final handover = try BuildingHandover.assemble(plan, HandoverOptions(revision: opts.revision,
-      catalog: opts.catalog, cncDialect: opts.cncDialect, cncBores: opts.cncBores, includePdf: false,
+      catalog: opts.catalog, cnc: opts.cnc, includePdf: false,
       includePerSheetPdf: false, includeSvg: opts.includeSvg, includeDxf: opts.includeDxf,
       includeIfc: opts.includeIfc, includeMillwork: true, includeBudgetCsv: false,
       includeVerify: false, strictSheets: true));
@@ -128,11 +128,10 @@ class BuildingPackage {
       used:Map<String, Bool>):String
     return BuildingHandover.uniqueSheetFileName(number, title, fallbackId, used);
 
-  public static function write(house:String, directory:String, cncDialect:String = "",
-      cncBores:Bool = false):Result<String, String> {
+  public static function write(house:String, directory:String, ?cnc:CncExportOptions):Result<String, String> {
     final plan = try BuildingCli.loadHouse(house);
     final revision = BuildingHandover.computeRevision(plan.binding.document.source);
-    final pkg = try build(plan, BuildingPackageOptions(revision:, cncDialect:, cncBores:));
+    final pkg = try build(plan, BuildingPackageOptions(revision:, cnc: cnc ?? CncExportOptions()));
     final written = try savePackage(pkg, directory);
     return Ok('$revision: ${pkg.sheets.length} sheets and ${written.length} files in $directory');
   }

@@ -36,16 +36,16 @@ export async function loadAecEngine(source) {
     exportIfc: ({ presetId, source } = {}) => send({ op: "exportIfc", presetId, source }),
     inspectIfc: ({ source, fileName = null, strictWarnings = false } = {}) =>
       send({ op: "inspectIfc", source, fileName, strictWarnings }),
-    exportMillwork: ({ presetId, source, cncDialect = null, cncBores = false } = {}) =>
+    exportMillwork: ({ presetId, source, cncDialect = null, cncBores = false, cncHoldDown = "tabs" } = {}) =>
       send(
         cncDialect
-          ? { op: "exportMillwork", presetId, source, cncDialect, cncBores: Boolean(cncBores) }
+          ? { op: "exportMillwork", presetId, source, cncDialect, cncBores: Boolean(cncBores), cncHoldDown }
           : { op: "exportMillwork", presetId, source }
       ),
-    exportBundle: ({ presetId, source, cncDialect = null, cncBores = false } = {}) =>
+    exportBundle: ({ presetId, source, cncDialect = null, cncBores = false, cncHoldDown = "tabs" } = {}) =>
       send(
         cncDialect
-          ? { op: "exportBundle", presetId, source, cncDialect, cncBores: Boolean(cncBores) }
+          ? { op: "exportBundle", presetId, source, cncDialect, cncBores: Boolean(cncBores), cncHoldDown }
           : { op: "exportBundle", presetId, source }
       ),
     verify: ({ presetId, source, maxCost = null, maxMass = null, strictWarnings = false } = {}) =>

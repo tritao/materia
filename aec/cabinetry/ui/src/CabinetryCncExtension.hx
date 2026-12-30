@@ -15,6 +15,7 @@ import haxeon.ui.host.EventPumpScheduler;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyOption;
 import materia.arch.Plan;
 import materia.bim.ui.ArchitectureSession;
 import materia.building.BuildingMillwork;
@@ -28,6 +29,7 @@ import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.process.cnc.StockSimulationSession.StockSimulationVerification;
 import materia.machine.ui.StockSimulationKind;
 import materia.machine.ui.StockSimulationKind.StockSimulationStore;
+import materia.machine.ui.StockSimulationRenderContributor;
 import std.Observable;
 import std.async.Future;
 import std.async.Scheduler;
@@ -82,12 +84,19 @@ class CabinetryCncJobState implements Observable implements std.Disposable {
   public private(set) var running:Bool = false;
   public private(set) var generation:Int = 0;
   public private(set) var disposed:Bool = false;
+  /** Session-scoped CNC hold-down mode (`"tabs"` or `"onion-skin"`). */
+  public var holdDownMode:String = "tabs";
   @:unobservable var cancelFlag:Null<Guarded<Bool>> = null;
   @:unobservable var cachedPlan:Null<Plan> = null;
   @:unobservable var cachedProfile:Null<RouterProfile> = null;
   @:unobservable var cachedNesting:Null<NestingResult> = null;
 
   public function new() {}
+
+  /** Active CNC router profile for this session (`"onion-skin"` -> `vacuumTable`, else `shopFloor`). */
+  public function profile():RouterProfile
+    return holdDownMode == "onion-skin" ? CabinetryCncExtension.vacuumTableProfile()
+      : CabinetryCncExtension.defaultProfile();
 
   /**
    * Returns the CNC-safe `NestingResult` for `(plan, profile)`, reusing the cached result when the
@@ -180,12 +189,13 @@ class CabinetryCncExtension implements EditorExtension {
 
   public function onHostInit(host:WorkbenchHost):Void attachToHost(host);
 
-  /** Registers the `"millwork://"` source resolver and live sheet-switcher inspector property on `scene`. */
+  /** Registers the `"millwork://"` source resolver and live sheet-switcher inspector properties on `scene`. */
   public static function attachToScene(scene:SceneEditSurface, escaping planProvider:() -> Null<Plan>,
       ?jobStateProvider:() -> Null<CabinetryCncJobState>):Void {
+    final fallbackState = jobStateProvider == null ? CabinetryCncJobState() : null;
     final ctx:MillworkSourceContext = {
       planProvider: planProvider,
-      jobStateProvider: jobStateProvider ?? () -> null
+      jobStateProvider: jobStateProvider ?? () -> fallbackState
     };
     final store = scene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
     store.registerSourceResolver(MILLWORK_SCHEME, uri -> resolveMillworkUri(ctx, uri));
@@ -287,6 +297,12 @@ class CabinetryCncExtension implements EditorExtension {
   /** Default desktop 3D verification profile: full shop-floor LinuxCNC (T2 5 mm pins, T3 35 mm hinges, T1 dados). */
   public static function defaultProfile():RouterProfile return RouterProfile.shopFloor("linuxcnc");
 
+  /** Vacuum-table desktop 3D verification profile: 0.3 mm onion-skin + ramped entries + full shop-floor boring. */
+  public static function vacuumTableProfile():RouterProfile return RouterProfile.vacuumTable("linuxcnc");
+
+  static function activeProfile(?jobState:CabinetryCncJobState):RouterProfile
+    return jobState?.profile() ?? defaultProfile();
+
   static function sheetLabel(sheet:NestedSheet):String
     return 'Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm)';
 
@@ -297,7 +313,7 @@ class CabinetryCncExtension implements EditorExtension {
 
   static function findSheet(plan:Plan, sheetNumber:Int, ?profile:RouterProfile,
       ?jobState:CabinetryCncJobState):Null<NestedSheet> {
-    final resolvedProfile = profile ?? defaultProfile();
+    final resolvedProfile = profile ?? activeProfile(jobState);
     final nesting = resolveNesting(plan, resolvedProfile, jobState);
     if (nesting == null || nesting.sheets.length == 0) return null;
     for (sheet in nesting.sheets) {
@@ -310,8 +326,9 @@ class CabinetryCncExtension implements EditorExtension {
     final sheetNumber = parseSheetIndex(uri);
     final plan = ctx.planProvider();
     if (sheetNumber == null || plan == null) return null;
-    final profile = defaultProfile();
-    final sheet = findSheet(plan, sheetNumber, profile, ctx.jobStateProvider());
+    final jobState = ctx.jobStateProvider();
+    final profile = activeProfile(jobState);
+    final sheet = findSheet(plan, sheetNumber, profile, jobState);
     if (sheet == null) return null;
     return switch verifySheet(sheet, profile) {
       case Ok(built): built.session;
@@ -326,7 +343,8 @@ class CabinetryCncExtension implements EditorExtension {
     final currentSheet = parseSheetIndex(source);
     final plan = ctx.planProvider();
     if (currentSheet == null || plan == null) return [];
-    final nesting = resolveNesting(plan, defaultProfile(), ctx.jobStateProvider());
+    final jobState = ctx.jobStateProvider();
+    final nesting = resolveNesting(plan, activeProfile(jobState), jobState);
     if (nesting == null || nesting.sheets.length == 0) return [];
     final sheetCount = nesting.sheets.length;
     final opts = PropertyDescriptorOptions {
@@ -340,7 +358,7 @@ class CabinetryCncExtension implements EditorExtension {
       case PropertyValue.Int(n) if (n >= 1 && n <= sheetCount): null;
       default: 'Millwork sheet must be between 1 and $sheetCount';
     };
-    return [PropertyDescriptor(prefix + "millwork-sheet", "Millwork sheet",
+    final sheetDescriptor = PropertyDescriptor(prefix + "millwork-sheet", "Millwork sheet",
       haxeon.ui.properties.PropertyValue.PropertyType.Int, () -> {
         final liveSource = StockSimulationKind.sourceOf(stockScene.sceneObject(id)?.extensions);
         final liveSheet = liveSource == null ? null : parseSheetIndex(liveSource);
@@ -350,15 +368,41 @@ class CabinetryCncExtension implements EditorExtension {
         switchToSheet(stockScene, id, ctx, nextSheet);
       default:
         throw 'Millwork sheet must be between 1 and $sheetCount';
-    }, opts)];
+    }, opts);
+
+    final holdDownOpts = PropertyDescriptorOptions {
+      category = "Simulation",
+      recordHistory = false
+    };
+    holdDownOpts.options = [
+      PropertyOption("tabs", "Tabs"),
+      PropertyOption("onion-skin", "Vacuum onion-skin")
+    ];
+    holdDownOpts.validator = (_, value) -> switch value {
+      case PropertyValue.Enum("tabs" | "onion-skin"): null;
+      default: 'Hold-down must be "tabs" or "onion-skin"';
+    };
+    final holdDownDescriptor = PropertyDescriptor(prefix + "millwork-hold-down", "Hold-down",
+      haxeon.ui.properties.PropertyValue.PropertyType.Enum,
+      () -> PropertyValue.Enum(ctx.jobStateProvider()?.holdDownMode ?? "tabs"),
+      (_, value) -> switch value {
+        case PropertyValue.Enum(mode) if (mode == "tabs" || mode == "onion-skin"):
+          final state = ctx.jobStateProvider();
+          if (state != null) state.holdDownMode = mode;
+          rebuildActiveSheet(stockScene, id, ctx, currentSheet);
+        default:
+          throw 'Hold-down must be "tabs" or "onion-skin"';
+      }, holdDownOpts);
+    return [sheetDescriptor, holdDownDescriptor];
   }
 
   static function switchToSheet(stockScene:SceneEditSurface, id:String, ctx:MillworkSourceContext,
       sheetNumber:Int):Void {
     final plan = ctx.planProvider();
     if (plan == null) throw "No active building plan for millwork sheet";
-    final profile = defaultProfile();
-    final sheet = findSheet(plan, sheetNumber, profile, ctx.jobStateProvider());
+    final jobState = ctx.jobStateProvider();
+    final profile = activeProfile(jobState);
+    final sheet = findSheet(plan, sheetNumber, profile, jobState);
     if (sheet == null) throw 'Millwork sheet $sheetNumber is not available';
     final built = switch verifySheet(sheet, profile) {
       case Ok(value): value;
@@ -375,6 +419,23 @@ class CabinetryCncExtension implements EditorExtension {
     store.offer(uri, built.session);
     defer store.withdraw(uri);
     _ = StockSimulationKind.setStockSimulationSource(stockScene, id, uri, size, label);
+  }
+
+  static function rebuildActiveSheet(stockScene:SceneEditSurface, id:String, ctx:MillworkSourceContext,
+      fallbackSheet:Int):Void {
+    final plan = ctx.planProvider();
+    if (plan == null) throw "No active building plan for millwork sheet";
+    final liveSource = StockSimulationKind.sourceOf(stockScene.sceneObject(id)?.extensions);
+    final sheetNumber = (liveSource == null ? null : parseSheetIndex(liveSource)) ?? fallbackSheet;
+    final jobState = ctx.jobStateProvider();
+    final profile = activeProfile(jobState);
+    final sheet = findSheet(plan, sheetNumber, profile, jobState);
+    if (sheet == null) throw 'Millwork sheet $sheetNumber is not available';
+    final built = switch verifySheet(sheet, profile) {
+      case Ok(value): value;
+      case Err(reason): throw 'Could not rebuild millwork sheet $sheetNumber: $reason';
+    };
+    StockSimulationRenderContributor.attach(stockScene, id, built.session);
   }
 
   /**
@@ -439,7 +500,7 @@ class CabinetryCncExtension implements EditorExtension {
     final expectedGen = started.generation;
     final cancel = started.cancel;
     final resolved = options ?? CabinetryCncVerifyOptions();
-    final profile = resolved.profile ?? defaultProfile();
+    final profile = resolved.profile ?? jobState.profile();
     final effectiveOptions = CabinetryCncVerifyOptions(previewIndex: resolved.previewIndex, profile:,
       spacing: resolved.spacing);
     final snapshotted = snapshotSheets(plan, resolved.previewIndex, profile, jobState);

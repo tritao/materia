@@ -5,6 +5,7 @@ import materia.arch.Plan;
 import materia.arch.Sheets;
 import materia.bim.IfcExporter;
 import materia.building.BuildingMillwork.BuildingMillworkReport;
+import materia.building.BuildingMillwork.CncExportOptions;
 import materia.building.BuildingVerify.BuildingVerifyOptions;
 import materia.building.BuildingVerify.BuildingVerifyResult;
 import materia.drawing.Sheet;
@@ -51,10 +52,8 @@ struct HandoverOptions {
   public final revision:String = "";
   /** Optional `SupplyCatalog` for catalog-backed pricing. */
   public final catalog:Null<SupplyCatalog> = null;
-  /** Optional CNC router post dialect (`"grbl"`, `"linuxcnc"`, or `"fanuc"`). */
-  public final cncDialect:String = "";
-  /** When true (with `cncDialect`), emit full multi-tool shop-floor CNC (`T2` 5 mm drills + `T3` 35 mm hinge cups). */
-  public final cncBores:Bool = false;
+  /** Optional CNC router export configuration (`dialect`, `bores`, `holdDown`, or custom `profile`). */
+  public final cnc:CncExportOptions = CncExportOptions();
   /** Include combined multi-page PDF/A-2b `drawings.pdf`. */
   public final includePdf:Bool = true;
   /** Include individual per-sheet PDF/A-2b files under `sheets/<stem>.pdf`. */
@@ -158,8 +157,8 @@ class BuildingHandover {
   /** Assemble all requested pure-data handover artifacts in memory for a single `Plan`. */
   public static function assemble(plan:Plan, ?options:HandoverOptions):Result<BuildingHandoverResult, String> {
     final opts = options ?? HandoverOptions();
-    final rawDialect = opts.cncDialect.trim();
-    final resolvedDialect = rawDialect != "" ? try BuildingMillwork.validateCncDialect(rawDialect) : "";
+    final resolvedProfile = try opts.cnc.resolveProfile();
+    final resolvedDialect = resolvedProfile?.dialect ?? "";
 
     final rev = opts.revision.trim() != "" ? opts.revision.trim() : computeRevision(plan.binding.document.source);
     final attached = try FramingPipeline.attach(plan).mapErr(e -> 'Framing/MEP pipeline failed: $e');
@@ -252,7 +251,7 @@ class BuildingHandover {
         "Materials, waste and labour budget by category"));
     }
     if (opts.includeMillwork && millwork.hasMillwork()) {
-      for (mf in BuildingMillwork.exportFiles(millwork, resolvedDialect, null, opts.cncBores)) {
+      for (mf in BuildingMillwork.exportFiles(millwork, opts.cnc)) {
         if (!opts.includeDxf && mf.name.endsWith(".dxf")) continue;
         final fullPath = 'millwork/${mf.name}';
         files.push(HandoverFile.ofText(fullPath, mf.content, mf.mimeType, describeMillworkFile(mf.name)));

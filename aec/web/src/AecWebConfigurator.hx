@@ -54,8 +54,8 @@ class AecWebConfigurator {
    * and optional pure-data CNC router G-code (`cnc/*.nc` + `cnc/cnc-summary.csv`) when `cncDialect` is set.
    */
   public static function exportMillwork(presetId:String, source:Null<String>,
-      cncDialect:Null<String> = null, cncBores:Bool = false):JsonValue {
-    return AecWebExports.exportMillwork(presetId, source, cncDialect, cncBores);
+      cncDialect:Null<String> = null, cncBores:Bool = false, cncHoldDown:Null<String> = null):JsonValue {
+    return AecWebExports.exportMillwork(presetId, source, cncDialect, cncBores, cncHoldDown);
   }
 
   /**
@@ -64,8 +64,8 @@ class AecWebConfigurator {
    * (`millwork/cnc/cnc-summary.csv` and `millwork/cnc/*.nc`) when `cncDialect` is set.
    */
   public static function exportBundle(presetId:String, source:Null<String>,
-      cncDialect:Null<String> = null, cncBores:Bool = false):JsonValue {
-    return AecWebExports.exportBundle(presetId, source, cncDialect, cncBores);
+      cncDialect:Null<String> = null, cncBores:Bool = false, cncHoldDown:Null<String> = null):JsonValue {
+    return AecWebExports.exportBundle(presetId, source, cncDialect, cncBores, cncHoldDown);
   }
 
   /**

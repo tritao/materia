@@ -269,6 +269,11 @@ function renderMillworkPanel(res) {
             <option value="linuxcnc"${state.cncDialect === "linuxcnc" ? " selected" : ""}>+ LinuxCNC G-code (.nc)</option>
             <option value="fanuc"${state.cncDialect === "fanuc" ? " selected" : ""}>+ Fanuc G-code (.nc)</option>
           </select>
+          <select id="mw-cnc-holddown" class="mw-select" title="CNC panel hold-down strategy"${state.cncDialect === "" ? " disabled" : ""}>
+            <option value="tabs"${state.cncHoldDown === "tabs" ? " selected" : ""}>Tabs</option>
+            <option value="onion-skin"${state.cncHoldDown === "onion-skin" ? " selected" : ""}>Vacuum onion-skin</option>
+            <option value="none"${state.cncHoldDown === "none" ? " selected" : ""}>None</option>
+          </select>
           <label class="mw-check" title="Include T2 5 mm System-32 shelf-pin drills and T3 35 mm hinge-cup bores">
             <input id="mw-cnc-bores" type="checkbox"${state.cncBores ? " checked" : ""}${state.cncDialect === "" ? " disabled" : ""} />
             32mm/35mm bores
@@ -306,11 +311,20 @@ function renderMillworkPanel(res) {
   `;
 
   const dialectSelect = el("mw-cnc-dialect");
+  const holdDownSelect = el("mw-cnc-holddown");
   const boresCheck = el("mw-cnc-bores");
   if (dialectSelect) {
     dialectSelect.addEventListener("change", () => {
       state.cncDialect = dialectSelect.value || "";
+      if (holdDownSelect) holdDownSelect.disabled = state.cncDialect === "";
       if (boresCheck) boresCheck.disabled = state.cncDialect === "";
+      const list = el("mw-files-list");
+      if (list && list.children.length > 0) loadAndRenderMillworkFiles();
+    });
+  }
+  if (holdDownSelect) {
+    holdDownSelect.addEventListener("change", () => {
+      state.cncHoldDown = holdDownSelect.value || "tabs";
       const list = el("mw-files-list");
       if (list && list.children.length > 0) loadAndRenderMillworkFiles();
     });
@@ -332,6 +346,8 @@ function loadAndRenderMillworkFiles() {
   if (!state.snapshot || !state.engine) return;
   const dialectEl = el("mw-cnc-dialect");
   if (dialectEl) state.cncDialect = dialectEl.value || "";
+  const holdDownEl = el("mw-cnc-holddown");
+  if (holdDownEl) state.cncHoldDown = holdDownEl.value || "tabs";
   const boresEl = el("mw-cnc-bores");
   if (boresEl) state.cncBores = Boolean(boresEl.checked);
   const t0 = performance.now();
@@ -339,6 +355,7 @@ function loadAndRenderMillworkFiles() {
     ...currentDocument(),
     cncDialect: state.cncDialect || null,
     cncBores: Boolean(state.cncDialect && state.cncBores),
+    cncHoldDown: state.cncHoldDown || "tabs",
   });
   const dt = performance.now() - t0;
   const list = el("mw-files-list");

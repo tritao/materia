@@ -35,6 +35,7 @@ import materia.cabinetry.CabinetUnits.PanelPiece;
 import materia.cabinetry.CabinetUnits.TallCabinetSpec;
 import materia.cabinetry.CabinetUnits.WallCabinetSpec;
 import materia.cabinetry.PanelCnc;
+import materia.cabinetry.PanelCnc.HoldDownStrategy;
 import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelCnc.SheetCncProgram;
 import materia.cabinetry.PanelNesting;
@@ -77,6 +78,56 @@ struct MillworkExportFile {
   public final name:String;
   public final mimeType:String;
   public final content:String;
+}
+
+/** Pure-data CNC router export options shared across CLI, MCP, handover packages, and `aec/web`. */
+struct CncExportOptions implements Equatable {
+  /** Controller post dialect: `""` (no G-code), `"grbl"`, `"linuxcnc"`, or `"fanuc"`. */
+  public final dialect:String = "";
+  /** Enable multi-tool shop-floor boring (`T2` 5 mm System-32 shelf pins + `T3` 35 mm hinge cups) & ramped entries. */
+  public final bores:Bool = false;
+  /** Hold-down mode: `"tabs"` (default), `"onion-skin"` (vacuum table 0.3 mm skin), or `"none"`. */
+  public final holdDown:String = "tabs";
+  /** Optional explicit `RouterProfile` override (takes precedence when supplied). */
+  public final profile:Null<RouterProfile> = null;
+
+  public function enabled():Bool return dialect.trim() != "" || profile != null;
+
+  /** Validate `dialect` and `holdDown` and resolve the concrete `RouterProfile` (or `null` when disabled). */
+  public function resolveProfile():Result<Null<RouterProfile>, String> {
+    final normHoldDown = try BuildingMillwork.validateCncHoldDown(holdDown);
+    if (!enabled()) return Ok(null);
+    final rawDialect = dialect.trim();
+    final normDialect = if (rawDialect != "") {
+      try BuildingMillwork.validateCncDialect(rawDialect);
+    } else {
+      "";
+    };
+    if (profile != null) {
+      final resolvedDialect = normDialect != "" ? normDialect
+        : try BuildingMillwork.validateCncDialect(profile.dialect);
+      var p = profile with {dialect: resolvedDialect};
+      if (bores) p = p with {includeDrilling: true, includeHingeBores: true, includeDados: true};
+      switch normHoldDown {
+        case "onion-skin":
+          p = p with {holdDown: HoldDownStrategy.OnionSkin(0.3)};
+        case "none":
+          p = p with {holdDown: HoldDownStrategy.None};
+        default:
+      }
+      return Ok(p);
+    }
+    return Ok(if (normHoldDown == "onion-skin") {
+      bores ? RouterProfile.vacuumTable(normDialect)
+        : RouterProfile(holdDown: HoldDownStrategy.OnionSkin(0.3), rampLengthMm: 24.0, dialect: normDialect);
+    } else if (bores) {
+      final shop = RouterProfile.shopFloor(normDialect);
+      normHoldDown == "none" ? shop with {holdDown: HoldDownStrategy.None} : shop;
+    } else {
+      RouterProfile(holdDown: normHoldDown == "none" ? HoldDownStrategy.None : HoldDownStrategy.Tabs(2, 12.0, 2.5),
+        dialect: normDialect);
+    });
+  }
 }
 
 /** Package-friendly summary of one cabinetry-vs-MEP coordination finding. */
@@ -326,6 +377,16 @@ class BuildingMillwork {
     return PanelCnc.parseDialect(raw).map(PanelCnc.dialectName);
   }
 
+  /** Validate and normalize a CNC hold-down mode (`"tabs"`, `"onion-skin"`, or `"none"`). */
+  public static function validateCncHoldDown(raw:String):Result<String, String> {
+    return switch raw.trim().toLowerCase() {
+      case "" | "tabs": Ok("tabs");
+      case "onion-skin" | "onionskin" | "vacuum": Ok("onion-skin");
+      case "none": Ok("none");
+      default: Err('Unsupported CNC hold-down "$raw" (expected "tabs", "onion-skin", or "none")');
+    };
+  }
+
   /**
    * Default CNC sheet-stock specification whose kerf and trim margin clear `profile.toolDiameterMm`.
    */
@@ -404,38 +465,34 @@ class BuildingMillwork {
    * `mep-audit.csv`, `part-labels.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or
    * client-side download.
    *
-   * When `cncDialect` is non-empty (`"grbl"`, `"linuxcnc"`, or `"fanuc"`) or `routerProfile` is supplied,
-   * uses CNC-safe router kerf spacing so `part-labels.csv`, DXFs, and `cnc/<filename>` G-code share
-   * identical placements, and appends `cnc/cnc-summary.csv` plus per-sheet `cnc/*.nc` programs (enabling
-   * System-32 5 mm drills and 35 mm hinge cups when `cncBores` is true).
+   * When `cnc` is supplied and enabled (`cnc.dialect` non-empty or `cnc.profile != null`), uses
+   * CNC-safe router kerf spacing so `part-labels.csv`, DXFs, and `cnc/<filename>` G-code share
+   * identical placements, and appends `cnc/cnc-summary.csv` plus per-sheet `cnc/*.nc` programs
+   * configured with `cnc.bores` and `cnc.holdDown` (`"tabs"`, `"onion-skin"`, or `"none"`).
    */
-  public static function exportFiles(report:BuildingMillworkReport, cncDialect:String = "",
-      ?routerProfile:RouterProfile, cncBores:Bool = false):Array<MillworkExportFile> {
+  public static function exportFiles(report:BuildingMillworkReport,
+      ?cnc:CncExportOptions):Array<MillworkExportFile> {
     if (!report.hasMillwork()) return [];
     final files:Array<MillworkExportFile> = [
       MillworkExportFile("cut-list.csv", "text/csv", cutListCsv(report)),
       MillworkExportFile("hardware-bom.csv", "text/csv", hardwareBomCsv(report)),
       MillworkExportFile("mep-audit.csv", "text/csv", mepAuditCsv(report))
     ];
-    final cleanDialect = cncDialect.trim();
-    final hasCnc = cleanDialect != "" || routerProfile != null;
-    if (!hasCnc) {
+    final effectiveProfile = if (cnc != null) {
+      switch cnc.resolveProfile() {
+        case Ok(p): p;
+        case Err(msg): throw Exception(msg);
+      }
+    } else {
+      null;
+    };
+    if (effectiveProfile == null) {
       files.push(MillworkExportFile("part-labels.csv", "text/csv", partLabelsCsv(report, report.nesting)));
       for (sheet in sheetDxfs(report)) {
         files.push(MillworkExportFile(sheet.name.removePrefix("millwork/"), "application/dxf", sheet.dxf));
       }
       return files;
     }
-
-    final effectiveProfile = if (routerProfile != null) {
-      var p = cleanDialect != "" ? routerProfile with {dialect: cleanDialect} : routerProfile;
-      if (cncBores) p = p with {includeDrilling: true, includeHingeBores: true, includeDados: true};
-      p;
-    } else if (cncBores) {
-      RouterProfile.shopFloor(cleanDialect);
-    } else {
-      RouterProfile(dialect: cleanDialect);
-    };
 
     final nesting = cncNesting(report, effectiveProfile);
     files.push(MillworkExportFile("part-labels.csv", "text/csv", partLabelsCsv(report, nesting)));

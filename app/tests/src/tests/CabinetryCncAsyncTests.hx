@@ -1,21 +1,30 @@
 package tests;
 
 import app.core.workbench.ExtensionSlots.ExtensionMap;
+import app.scene.EditorScene;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.EventPumpScheduler;
+import haxeon.ui.properties.PropertyBinding;
+import haxeon.ui.properties.PropertyValue;
 import materia.arch.Plan;
+import materia.building.BuildingMillwork;
 import materia.cabinetry.CabinetUnits;
 import materia.cabinetry.CabinetUnits.BaseCabinetSpec;
+import materia.cabinetry.CabinetUnits.MillworkKind;
 import materia.cabinetry.PanelCnc;
 import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
+import materia.cabinetry.PanelNesting.SheetCuttingMode;
 import materia.cabinetry.PanelTargetMesh;
 import materia.cabinetry.ui.CabinetryCncExtension;
 import materia.cabinetry.ui.CabinetryCncExtension.CabinetryCncJobState;
 import materia.cabinetry.ui.CabinetryCncExtension.CabinetryCncPreviewResult;
 import materia.cabinetry.ui.CabinetryCncExtension.CabinetryCncVerifyOptions;
 import materia.machine.process.cnc.StockSimulationSession;
+import materia.machine.ui.StockSimulationKind;
+import materia.machine.ui.StockSimulationKind.StockSimulationStore;
+import materia.machine.ui.StockSimulationRenderContributor;
 import std.Exception;
 import std.async.Scheduler;
 import std.fs.Files;
@@ -86,6 +95,8 @@ class CabinetryCncAsyncTests {
 
   static function kitchenPlan():Plan return loadPlan(readSource("aec/cabinetry/examples/kitchen.hxon"));
 
+  static function fullKitchenPlan():Plan return loadPlan(readSource("aec/cabinetry/examples/kitchen-full.hxon"));
+
   static function emptyPlan():Plan return loadPlan('Building "Empty" #1 {\n'
     + '  partition = "e1"\n'
     + '  assembly "Wall" #e1 { layer "Core" #e11 { thickness = 100mm } }\n'
@@ -109,7 +120,9 @@ class CabinetryCncAsyncTests {
     testInvalidationDoesNotClobberNewerJob(kitchen);
     testErrorResetAndSyncFallback(kitchen, empty);
     testExtensionMapClearDisposesInFlightSession(kitchen);
+    testHoldDownProfileSwitchingAndLiveInspectorRebuild(kitchen);
     testShopFloor3dStockVerificationPassesWithDadosDrillsAndHingeCups(kitchen);
+    testFullKitchen3dStockVerificationUnderShopFloorAndVacuumTable(fullKitchenPlan());
   }
 
   static function pollUntil(events:EventPump, done:() -> Bool, label:String):Void {
@@ -431,6 +444,129 @@ class CabinetryCncAsyncTests {
         check(v.rapidContacts == 0 && v.collisions == 0 && v.passed,
           'CNC sheet ${sheet.sheetIndex} (${sheet.material}) failed 3D verify: gouge=${v.deepestGougeMm} mm');
       }
+    }
+  }
+
+  static function testHoldDownProfileSwitchingAndLiveInspectorRebuild(kitchen:Plan):Void {
+    final jobState = CabinetryCncJobState();
+    check(jobState.holdDownMode == "tabs", "holdDownMode defaults to tabs");
+    check(jobState.profile() == RouterProfile.shopFloor("linuxcnc"),
+      "tabs holdDownMode resolves to shopFloor(linuxcnc)");
+    jobState.holdDownMode = "onion-skin";
+    check(jobState.profile() == CabinetryCncExtension.vacuumTableProfile()
+      && jobState.profile() == RouterProfile.vacuumTable("linuxcnc"),
+      "onion-skin holdDownMode resolves to vacuumTable(linuxcnc)");
+    jobState.holdDownMode = "tabs";
+    check(jobState.profile() == CabinetryCncExtension.defaultProfile(),
+      "switching back to tabs restores shopFloor(linuxcnc)");
+
+    // Live Inspector "Hold-down" property rebuilds the active sheet session in place on EditorScene.
+    final scene = EditorScene([]);
+    defer scene.dispose();
+    CabinetryCncExtension.attachToScene(scene, () -> kitchen, () -> jobState);
+    final initial = switch CabinetryCncExtension.buildFirstSheetPreview(kitchen, 0, jobState.profile(), 0.004) {
+      case Ok(v): v;
+      case Err(reason): throw Exception('Initial sheet preview failed: $reason');
+    };
+    final uri = CabinetryCncExtension.sheetUri(initial.check.sheet.sheetIndex);
+    final store = scene.extensions.getOrCreate(StockSimulationStore.SCENE_KEY, () -> StockSimulationStore());
+    store.offer(uri, initial.session);
+    defer store.withdraw(uri);
+    check(StockSimulationKind.createStockSimulation(scene, uri, {
+      width: initial.session.width,
+      height: initial.session.height,
+      depth: initial.session.depth
+    }, "Sheet 1"), "create millwork stock simulation");
+    final id = scene.selectedId;
+    final tabsSession = StockSimulationRenderContributor.sessionFor(scene, id);
+
+    var holdDownDesc:Null<haxeon.ui.properties.PropertyDescriptor> = null;
+    for (prop in scene.properties()) {
+      if (prop.label == "Hold-down") {
+        holdDownDesc = prop;
+        break;
+      }
+    }
+    final prop = holdDownDesc ?? throw Exception("Missing Hold-down inspector property");
+    check(PropertyValue.same(prop.readValue(), PropertyValue.Enum("tabs")),
+      "Hold-down property reads initial tabs mode");
+    switch PropertyBinding(prop, scene.context()).apply(PropertyValue.Enum("onion-skin")) {
+      case Applied:
+      case other:
+        throw Exception('Expected Hold-down toggle to apply, got $other');
+    }
+    check(jobState.holdDownMode == "onion-skin", "Hold-down property updates jobState.holdDownMode");
+    check(PropertyValue.same(prop.readValue(), PropertyValue.Enum("onion-skin")),
+      "Hold-down property reads updated onion-skin mode");
+    final vacuumSession = StockSimulationRenderContributor.sessionFor(scene, id);
+    check(vacuumSession != tabsSession, "toggling Hold-down rebuilds the live StockSimulationSession");
+    check(vacuumSession.moveCount() > 0 && vacuumSession.rapidContacts() == 0 && vacuumSession.collisions() == 0,
+      "rebuilt vacuum-table session has valid collision-free moves");
+  }
+
+  static function testFullKitchen3dStockVerificationUnderShopFloorAndVacuumTable(fullKitchen:Plan):Void {
+    final report = BuildingMillwork.analyzeForCnc(fullKitchen, RouterProfile.shopFloor("linuxcnc"));
+    check(report.hasMillwork() && report.units.length == 7,
+      "kitchen-full.hxon has drawer + sink + hob + tall + 2 wall units + countertop");
+    final worktop = report.units.find(u -> u.kind == MillworkKind.Countertop)
+      ?? throw Exception("Missing countertop in kitchen-full.hxon");
+    check(worktop.cutouts.length == 2, "kitchen-full.hxon worktop carries sink and hob cutouts");
+    final worktopBoard = SheetBoardSpec.forMode(SheetCuttingMode.CncRouter, 38.0);
+    final worktopNest = switch PanelNesting.nest(worktop.panels, worktopBoard) {
+      case Ok(n): n;
+      case Err(reason): throw Exception('Failed to nest kitchen-full worktop: $reason');
+    };
+    check(worktopNest.sheets.length == 1, "kitchen-full worktop nests on 1 slab");
+
+    for (entry in [
+      {label: "shopFloor", profile: RouterProfile.shopFloor("linuxcnc")},
+      {label: "vacuumTable", profile: RouterProfile.vacuumTable("linuxcnc")}
+    ]) {
+      final result = CabinetryCncExtension.buildPreviewAndVerifyAll(fullKitchen, 0, entry.profile, 0.002);
+      final preview = switch result {
+        case Ok(v): v;
+        case Err(reason): throw Exception('kitchen-full ${entry.label} 3D verify failed: $reason');
+      };
+      defer preview.session.dispose();
+      check(preview.checks.length >= 3, 'kitchen-full ${entry.label}: expected >= 3 nested sheets');
+      var totalDados = 0;
+      var totalDrills = 0;
+      var totalHinges = 0;
+      for (sheetCheck in preview.checks) {
+        totalDados += sheetCheck.program.summary.dadoCount;
+        totalDrills += sheetCheck.program.summary.drillCount;
+        totalHinges += sheetCheck.program.summary.hingeBoreCount;
+        check(sheetCheck.verification.rapidContacts == 0,
+          'kitchen-full ${entry.label} Sheet ${sheetCheck.sheet.sheetIndex} rapidContacts='
+          + '${sheetCheck.verification.rapidContacts}');
+        check(sheetCheck.verification.collisions == 0,
+          'kitchen-full ${entry.label} Sheet ${sheetCheck.sheet.sheetIndex} collisions='
+          + '${sheetCheck.verification.collisions}');
+        check(sheetCheck.verification.passed,
+          'kitchen-full ${entry.label} Sheet ${sheetCheck.sheet.sheetIndex} failed: ${sheetCheck.summary}');
+      }
+      check(totalDados > 0, 'kitchen-full ${entry.label}: expected back/drawer dados');
+      check(totalDrills > 0, 'kitchen-full ${entry.label}: expected System-32 shelf-pin drills');
+      check(totalHinges > 0, 'kitchen-full ${entry.label}: expected 35 mm hinge-cup bores');
+
+      // Also 3D-verify the 38 mm worktop slab carrying the sink & hob cutouts under the same profile.
+      final wtSheet = worktopNest.sheets[0];
+      final wtProg = PanelCnc.generateSheet(wtSheet, entry.profile);
+      check(wtProg.summary.cutoutCount == 2,
+        'kitchen-full ${entry.label} worktop cutouts=${wtProg.summary.cutoutCount}');
+      final wtTarget = PanelTargetMesh.build(wtSheet, entry.profile);
+      final wtSession = switch StockSimulationSession.fromToolpathProgram(wtProg.program, 0.002, {
+        positions: wtTarget.positions,
+        indices: wtTarget.indices
+      }) {
+        case Ok(s): s;
+        case Err(reason): throw Exception('kitchen-full ${entry.label} worktop sim failed: $reason');
+      };
+      defer wtSession.dispose();
+      final wtVerify = wtSession.verify();
+      check(wtVerify.rapidContacts == 0 && wtVerify.collisions == 0 && wtVerify.passed,
+        'kitchen-full ${entry.label} worktop 3D verify failed: rapid=${wtVerify.rapidContacts}, '
+        + 'collisions=${wtVerify.collisions}, gouge=${wtVerify.deepestGougeMm} mm');
     }
   }
 }

@@ -318,6 +318,7 @@ function downloadBundle() {
     ...currentDocument(),
     cncDialect: state.cncDialect || null,
     cncBores: Boolean(state.cncDialect && state.cncBores),
+    cncHoldDown: state.cncHoldDown || "tabs",
   });
   const dt = performance.now() - t0;
   if (!res || !res.ok) {

@@ -231,6 +231,11 @@ body {
   outline: none;
 }
 
+.mw-select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .mw-check {
   display: inline-flex;
   align-items: center;

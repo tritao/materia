@@ -12,6 +12,7 @@ import materia.bim.IfcReader;
 import materia.building.BuildingBudget;
 import materia.building.BuildingCheck;
 import materia.building.BuildingMillwork;
+import materia.building.BuildingMillwork.CncExportOptions;
 import materia.building.BuildingPackage;
 import materia.building.BuildingPackage.BuildingPackageOptions;
 import materia.building.SiteBudget;
@@ -350,22 +351,17 @@ class AecCommandHandler implements AecCommandService {
   };
 
   public function exportMillwork(request:AecExportMillworkRequest):Result<AecExportMillworkResult, CommandError> {
-    final rawDialect = request.cnc_dialect?.trim() ?? "";
-    final cncDialect = if (rawDialect != "") {
-      try BuildingMillwork.validateCncDialect(rawDialect)
-        .mapErr(msg -> CommandError("invalid_dialect", msg));
-    } else {
-      "";
-    };
+    final cnc = CncExportOptions(dialect: request.cnc_dialect?.trim() ?? "", bores: request.cnc_bores == true,
+      holdDown: request.cnc_hold_down?.trim() ?? "tabs");
+    _ = try cnc.resolveProfile().mapErr(msg -> CommandError("invalid_cnc_options", msg));
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final building = plan.building;
     final report = try analyzeMillwork(plan).mapErr(msg -> CommandError("millwork_failed", msg));
     final outDir = HxonInput.absolutePath(request.output_dir);
     try ensureDir(outDir);
 
-    final cncBores = request.cnc_bores == true;
     final written:Array<String> = [];
-    for (entry in BuildingMillwork.exportFiles(report, cncDialect, null, cncBores)) {
+    for (entry in BuildingMillwork.exportFiles(report, cnc)) {
       final dest = Path.of(outDir).join(entry.name).toString();
       try ensureParentDir(dest);
       try Files.writeAtomicText(dest, entry.content)
@@ -380,13 +376,9 @@ class AecCommandHandler implements AecCommandService {
   }
 
   public function exportPackage(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError> {
-    final rawDialect = request.cnc_dialect?.trim() ?? "";
-    final cncDialect = if (rawDialect != "") {
-      try BuildingMillwork.validateCncDialect(rawDialect)
-        .mapErr(msg -> CommandError("invalid_dialect", msg));
-    } else {
-      "";
-    };
+    final cnc = CncExportOptions(dialect: request.cnc_dialect?.trim() ?? "", bores: request.cnc_bores == true,
+      holdDown: request.cnc_hold_down?.trim() ?? "tabs");
+    _ = try cnc.resolveProfile().mapErr(msg -> CommandError("invalid_cnc_options", msg));
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final catalog = try AecDocumentLoader.catalog(request.catalog_path);
 
@@ -411,9 +403,8 @@ class AecCommandHandler implements AecCommandService {
       }
     }
 
-    final cncBores = request.cnc_bores == true;
     final pkg = try BuildingPackage.build(plan,
-      BuildingPackageOptions(catalog:, includeSvg:, includeDxf:, includeIfc:, cncDialect:, cncBores:))
+      BuildingPackageOptions(catalog:, includeSvg:, includeDxf:, includeIfc:, cnc:))
       .mapErr(msg -> CommandError("package_failed", msg));
     final outDir = HxonInput.absolutePath(request.output_dir);
     final written = try BuildingPackage.savePackage(pkg, outDir, includePdf)

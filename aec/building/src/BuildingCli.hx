@@ -6,6 +6,7 @@ import materia.arch.SheetExport;
 import materia.bim.IfcExporter;
 import materia.building.BuildingBudget.BuildingBudgetConfig;
 import materia.building.BuildingBudget.BuildingBudgetRates;
+import materia.building.BuildingMillwork.CncExportOptions;
 import materia.building.HousingCost.HousingPrices;
 import materia.building.WallLiningBudget.LayerLabourRates;
 import materia.building.WallLiningBudget.WallLiningConfig;
@@ -397,12 +398,13 @@ class BuildingCli {
 
   static function parseCncArgs(args:Array<String>):Result<{
     positional:Array<String>,
-    cncDialect:String,
-    cncBores:Bool
+    cnc:CncExportOptions
   }, String> {
     final positional:Array<String> = [];
     var cncDialect = "";
     var cncBores = false;
+    var cncHoldDown = "tabs";
+    var explicitHoldDown = false;
     var i = 1;
     while (i < args.length) {
       final arg = args[i];
@@ -421,31 +423,42 @@ class BuildingCli {
       } else if (arg == "--cnc-bores") {
         cncBores = true;
         i++;
+      } else if (arg == "--cnc-hold-down") {
+        if (i + 1 >= args.length) {
+          return Err('Missing value for --cnc-hold-down (expected "tabs", "onion-skin", or "none")');
+        }
+        cncHoldDown = try BuildingMillwork.validateCncHoldDown(args[i + 1]);
+        explicitHoldDown = true;
+        i += 2;
+      } else if (arg.startsWith("--cnc-hold-down=")) {
+        cncHoldDown = try BuildingMillwork.validateCncHoldDown(arg.removePrefix("--cnc-hold-down="));
+        explicitHoldDown = true;
+        i++;
       } else {
         positional.push(arg);
         i++;
       }
     }
-    if (cncBores && cncDialect == "") cncDialect = "grbl";
-    return Ok({positional: positional, cncDialect: cncDialect, cncBores: cncBores});
+    if ((cncBores || explicitHoldDown) && cncDialect == "") cncDialect = "grbl";
+    final cnc = CncExportOptions(dialect: cncDialect, bores: cncBores, holdDown: cncHoldDown);
+    _ = try cnc.resolveProfile();
+    return Ok({positional: positional, cnc: cnc});
   }
 
   static function exportPackage(args:Array<String>):Result<Void, String> {
     final parsed = try parseCncArgs(args);
     if (parsed.positional.length != 2)
-      return Err("Usage: --package building.hxon output-directory [--cnc[=grbl|linuxcnc|fanuc]] [--cnc-bores]");
-    println(try BuildingPackage.write(parsed.positional[0], parsed.positional[1], parsed.cncDialect,
-      parsed.cncBores));
+      return Err("Usage: --package building.hxon output-directory [--cnc[=grbl|linuxcnc|fanuc]] [--cnc-bores] [--cnc-hold-down <tabs|onion-skin|none>]");
+    println(try BuildingPackage.write(parsed.positional[0], parsed.positional[1], parsed.cnc));
     return Ok();
   }
 
   static function exportMillwork(args:Array<String>):Result<Void, String> {
     final parsed = try parseCncArgs(args);
     final positional = parsed.positional;
-    final cncDialect = parsed.cncDialect;
-    final cncBores = parsed.cncBores;
+    final cnc = parsed.cnc;
     if (positional.length != 1 && positional.length != 2)
-      return Err("Usage: --millwork building.hxon [output-dir] [--cnc[=grbl|linuxcnc|fanuc]] [--cnc-bores]");
+      return Err("Usage: --millwork building.hxon [output-dir] [--cnc[=grbl|linuxcnc|fanuc]] [--cnc-bores] [--cnc-hold-down <tabs|onion-skin|none>]");
     final plan = try loadHouse(positional[0]);
     final report = BuildingMillwork.analyze(plan);
     if (positional.length == 1) {
@@ -454,10 +467,8 @@ class BuildingCli {
         print(BuildingMillwork.cutListCsv(report));
         print(BuildingMillwork.hardwareBomCsv(report));
         if (report.mepIssues.length > 0) print(BuildingMillwork.mepAuditCsv(report));
-        if (cncDialect != "") {
-          final profile = cncBores
-            ? materia.cabinetry.PanelCnc.RouterProfile.shopFloor(cncDialect)
-            : materia.cabinetry.PanelCnc.RouterProfile(dialect: cncDialect);
+        final profile = try cnc.resolveProfile();
+        if (profile != null) {
           final programs = BuildingMillwork.sheetCncPrograms(report, profile);
           if (programs.length > 0) print(BuildingMillwork.cncSummaryCsv(programs));
         }
@@ -466,7 +477,7 @@ class BuildingCli {
     }
     final outDir = Path.of(positional[1]);
     try BuildingHandover.ensureDirectory(outDir);
-    final files = BuildingMillwork.exportFiles(report, cncDialect, null, cncBores);
+    final files = BuildingMillwork.exportFiles(report, cnc);
     for (file in files) {
       final dest = outDir.join(file.name);
       final parent = dest.parent();
@@ -474,12 +485,13 @@ class BuildingCli {
       try Files.writeAtomicText(dest, file.content)
         .mapErr(e -> 'Cannot write ${dest.toString()}: ${e.describe()}');
     }
-    final cncTag = if (cncDialect == "") {
+    final cncTag = if (!cnc.enabled()) {
       "";
-    } else if (cncBores) {
-      ', CNC=$cncDialect+bores';
     } else {
-      ', CNC=$cncDialect';
+      final parts = [cnc.dialect];
+      if (cnc.bores) parts.push("bores");
+      if (cnc.holdDown != "tabs") parts.push(cnc.holdDown);
+      ', CNC=${parts.join("+")}';
     };
     println(files.length == 0
       ? "No millwork units found; no files written."

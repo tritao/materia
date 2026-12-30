@@ -24,6 +24,8 @@ export const state = {
   cncDialect: "",
   /** Include multi-tool 5 mm System-32 shelf-pin drills and 35 mm hinge-cup bores in exported G-code. */
   cncBores: false,
+  /** Workholding strategy for exported CNC G-code ("tabs" | "onion-skin" | "none"). */
+  cncHoldDown: "tabs",
 };
 
 /** Engine request identifying the evaluated document. */

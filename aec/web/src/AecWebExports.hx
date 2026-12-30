@@ -20,6 +20,7 @@ import materia.building.BuildingHandover.HandoverOptions;
 import materia.building.BuildingHandover.SiteHandoverOptions;
 import materia.building.BuildingMillwork;
 import materia.building.BuildingMillwork.BuildingMillworkReport;
+import materia.building.BuildingMillwork.CncExportOptions;
 import materia.building.BuildingVerify;
 import materia.building.BuildingVerify.BuildingVerifyResult;
 import materia.drawing.SheetPdf;
@@ -181,21 +182,29 @@ internal class AecWebExports {
     ]);
   }
 
+  static function resolveWebCnc(cncDialect:Null<String>, cncBores:Bool,
+      cncHoldDown:Null<String>):Result<{
+        cnc:CncExportOptions,
+        dialect:String,
+        holdDown:String
+      }, String> {
+    final rawDialect = cncDialect?.trim() ?? "";
+    final normHoldDown = try BuildingMillwork.validateCncHoldDown(cncHoldDown ?? "tabs");
+    final cnc = CncExportOptions(dialect: rawDialect, bores: rawDialect != "" && cncBores, holdDown: normHoldDown);
+    final profile = try cnc.resolveProfile();
+    return Ok({cnc: cnc, dialect: profile?.dialect ?? "", holdDown: normHoldDown});
+  }
+
   /**
    * Pure-data millwork export returning `cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`,
    * structured MEP audit summary, nested AutoCAD R12 CNC `sheet-*.dxf` cutting diagrams,
    * and optional pure-data CNC router G-code (`cnc/*.nc` + `cnc/cnc-summary.csv`) when `cncDialect` is set.
    */
   public static function exportMillwork(presetId:String, source:Null<String>,
-      cncDialect:Null<String> = null, cncBores:Bool = false):JsonValue {
-    final rawDialect = cncDialect?.trim() ?? "";
-    final resolvedDialect = if (rawDialect != "") {
-      switch BuildingMillwork.validateCncDialect(rawDialect) {
-        case Ok(d): d;
-        case Err(msg): return errorJson(msg);
-      }
-    } else {
-      "";
+      cncDialect:Null<String> = null, cncBores:Bool = false, cncHoldDown:Null<String> = null):JsonValue {
+    final resolved = switch resolveWebCnc(cncDialect, cncBores, cncHoldDown) {
+      case Ok(v): v;
+      case Err(msg): return errorJson(msg);
     };
     final preset = AecBuildingCatalog.find(presetId);
     final sourcePath = AecWebSource.pathOf(preset);
@@ -211,7 +220,7 @@ internal class AecWebExports {
       case Err(e): return errorJson(e);
     };
     final report = BuildingMillwork.analyze(plan);
-    final exported = BuildingMillwork.exportFiles(report, resolvedDialect, null, cncBores);
+    final exported = BuildingMillwork.exportFiles(report, resolved.cnc);
     final filesJson:Array<JsonValue> = [
       for (f in exported) Object(JsonObject.of([
         JsonField("name", Text(f.name)),
@@ -220,7 +229,7 @@ internal class AecWebExports {
         JsonField("content", Text(f.content))
       ]))
     ];
-    final sheetCount = if (resolvedDialect != "") {
+    final sheetCount = if (resolved.dialect != "") {
       var dxfCount = 0;
       for (f in exported) {
         if (f.name.endsWith(".dxf")) dxfCount++;
@@ -245,9 +254,10 @@ internal class AecWebExports {
       JsonField("audit", millworkAuditToJson(report)),
       JsonField("files", List(filesJson))
     ];
-    if (resolvedDialect != "") {
-      fields.push(JsonField("cncDialect", Text(resolvedDialect)));
-      fields.push(JsonField("cncBores", Bool(cncBores)));
+    if (resolved.dialect != "") {
+      fields.push(JsonField("cncDialect", Text(resolved.dialect)));
+      fields.push(JsonField("cncBores", Bool(resolved.cnc.bores)));
+      fields.push(JsonField("cncHoldDown", Text(resolved.holdDown)));
     }
     return okJson(fields);
   }
@@ -259,15 +269,10 @@ internal class AecWebExports {
    * and per-sheet `millwork/cnc/*.nc` CNC G-code programs alongside the standard handover files.
    */
   public static function exportBundle(presetId:String, source:Null<String>,
-      cncDialect:Null<String> = null, cncBores:Bool = false):JsonValue {
-    final rawDialect = cncDialect?.trim() ?? "";
-    final resolvedDialect = if (rawDialect != "") {
-      switch BuildingMillwork.validateCncDialect(rawDialect) {
-        case Ok(d): d;
-        case Err(msg): return errorJson(msg);
-      }
-    } else {
-      "";
+      cncDialect:Null<String> = null, cncBores:Bool = false, cncHoldDown:Null<String> = null):JsonValue {
+    final resolved = switch resolveWebCnc(cncDialect, cncBores, cncHoldDown) {
+      case Ok(v): v;
+      case Err(msg): return errorJson(msg);
     };
 
     final preset = AecBuildingCatalog.find(presetId);
@@ -285,8 +290,7 @@ internal class AecWebExports {
       case Ok(p): p;
       case Err(e): return errorJson(e);
     };
-    final handover = switch BuildingHandover.assemble(plan, HandoverOptions(cncDialect: resolvedDialect,
-      cncBores: resolvedDialect != "" && cncBores,
+    final handover = switch BuildingHandover.assemble(plan, HandoverOptions(cnc: resolved.cnc,
       includePdf: true, includePerSheetPdf: false, includeSvg: false, includeDxf: true, includeIfc: true,
       includeMillwork: true, includeBudgetCsv: true, includeVerify: true, strictSheets: false)) {
         case Ok(h): h;
@@ -335,7 +339,7 @@ internal class AecWebExports {
       ZipArchive.text("index.md", readme)
     ].concat(entries);
     return bundleJson(fileStem(preset, pipe.plan.building.label, pipe.plan.building.id), allEntries,
-      ifcCheck.summaryJson, resolvedDialect);
+      ifcCheck.summaryJson, resolved.dialect, resolved.holdDown);
   }
 
   static function exportSiteBundle(preset:Null<AecBuildingPreset>, source:String, sourcePath:String):JsonValue {
@@ -375,7 +379,7 @@ internal class AecWebExports {
   }
 
   static function bundleJson(stem:String, entries:Array<ZipEntry>, ?ifcValidation:JsonValue,
-      cncDialect:String = ""):JsonValue {
+      cncDialect:String = "", cncHoldDown:String = "tabs"):JsonValue {
     final zipBytes = ZipArchive.build(entries);
     final fields = [
       JsonField("format", Text("zip")),
@@ -387,7 +391,10 @@ internal class AecWebExports {
       JsonField("files", List([for (e in entries) Text(e.name)]))
     ];
     if (ifcValidation != null) fields.push(JsonField("ifcValidation", ifcValidation));
-    if (cncDialect != "") fields.push(JsonField("cncDialect", Text(cncDialect)));
+    if (cncDialect != "") {
+      fields.push(JsonField("cncDialect", Text(cncDialect)));
+      fields.push(JsonField("cncHoldDown", Text(cncHoldDown)));
+    }
     fields.push(JsonField("content", Text(Base64.encode(zipBytes))));
     return okJson(fields);
   }

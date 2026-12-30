@@ -2,6 +2,7 @@ import materia.arch.Plan;
 import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.building.BuildingBudget;
 import materia.building.BuildingMillwork;
+import materia.building.BuildingMillwork.CncExportOptions;
 import materia.building.BuildingWarnings;
 import materia.building.BuildingWarnings.WarningTarget;
 import materia.building.BuildingCheck;
@@ -376,14 +377,34 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.equal(labelLines[1].split(",").length, 13);
   Expect.equal(partLabels.content, BuildingMillwork.partLabelsCsv(report));
 
-  // Dialect validation helper.
+  // Dialect and hold-down validation helpers + CncExportOptions.resolveProfile().
   Expect.equal(BuildingMillwork.validateCncDialect("GRBL").unwrap(), "grbl");
   Expect.equal(BuildingMillwork.validateCncDialect("linuxcnc").unwrap(), "linuxcnc");
   Expect.equal(BuildingMillwork.validateCncDialect("Fanuc").unwrap(), "fanuc");
   Expect.that(BuildingMillwork.validateCncDialect("bad_dialect").isErr());
 
+  Expect.equal(BuildingMillwork.validateCncHoldDown("").unwrap(), "tabs");
+  Expect.equal(BuildingMillwork.validateCncHoldDown("TABS").unwrap(), "tabs");
+  Expect.equal(BuildingMillwork.validateCncHoldDown("onion-skin").unwrap(), "onion-skin");
+  Expect.equal(BuildingMillwork.validateCncHoldDown("onionskin").unwrap(), "onion-skin");
+  Expect.equal(BuildingMillwork.validateCncHoldDown("vacuum").unwrap(), "onion-skin");
+  Expect.equal(BuildingMillwork.validateCncHoldDown("none").unwrap(), "none");
+  Expect.that(BuildingMillwork.validateCncHoldDown("clamps").isErr());
+
+  final disabledOpts = CncExportOptions();
+  Expect.that(!disabledOpts.enabled());
+  Expect.that(disabledOpts.resolveProfile().unwrap() == null);
+  Expect.that(CncExportOptions(dialect: "grbl", holdDown: "clamps").resolveProfile().isErr());
+  Expect.that(CncExportOptions(holdDown: "clamps").resolveProfile().isErr());
+  final vacProfile = CncExportOptions(dialect: "LINUXCNC", bores: true, holdDown: "vacuum").resolveProfile().unwrap()
+    ?? throw Exception("Expected resolved vacuum profile");
+  Expect.equal(vacProfile, materia.cabinetry.PanelCnc.RouterProfile.vacuumTable("linuxcnc"));
+  final noneProfile = CncExportOptions(dialect: "grbl", holdDown: "none").resolveProfile().unwrap()
+    ?? throw Exception("Expected resolved profile");
+  Expect.equal(noneProfile.holdDown, materia.cabinetry.PanelCnc.HoldDownStrategy.None);
+
   // GRBL export uses CNC-safe kerf (no kerf overlap warnings) and appends cnc/cnc-summary.csv + cnc/sheet-*.nc.
-  final grblFiles = BuildingMillwork.exportFiles(report, "grbl");
+  final grblFiles = BuildingMillwork.exportFiles(report, CncExportOptions(dialect: "grbl"));
   final grblDxfs = [for (f in grblFiles) if (f.name.endsWith(".dxf")) f];
   final grblNcFiles = [for (f in grblFiles) if (f.name.startsWith("cnc/") && f.name.endsWith(".nc")) f];
   Expect.equal(grblNcFiles.length, grblDxfs.length);
@@ -405,12 +426,25 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
     Expect.that(!nc.content.contains("T1 M6"));
   }
 
-  // cncBores=true enables multi-tool shop-floor T2 (5 mm shelf pins) + T3 (35 mm hinge cups) + T1 dados.
-  final shopFiles = BuildingMillwork.exportFiles(report, "linuxcnc", null, true);
+  // bores=true enables multi-tool shop-floor T2 (5 mm shelf pins) + T3 (35 mm hinge cups) + T1 dados.
+  final shopFiles = BuildingMillwork.exportFiles(report, CncExportOptions(dialect: "linuxcnc", bores: true));
   final shopNcFiles = [for (f in shopFiles) if (f.name.startsWith("cnc/") && f.name.endsWith(".nc")) f];
-  Expect.that(shopNcFiles.exists(f -> f.content.contains("T2 M6")), "Expected T2 5 mm drill tool change with cncBores");
+  Expect.that(shopNcFiles.exists(f -> f.content.contains("T2 M6")), "Expected T2 5 mm drill tool change with bores");
   Expect.that(shopNcFiles.exists(f -> f.content.contains("T3 M6")),
-    "Expected T3 35 mm hinge tool change with cncBores");
+    "Expected T3 35 mm hinge tool change with bores");
+
+  // holdDown="onion-skin" emits 0.3 mm onion-skin roughing depth (Z-17.7 on 18 mm board) + skim pass and zero tabs (no Z-15.5 tab lifts).
+  final onionFiles = BuildingMillwork.exportFiles(report,
+    CncExportOptions(dialect: "linuxcnc", bores: true, holdDown: "onion-skin"));
+  final onionCarcassNc = onionFiles.find(f -> f.name.startsWith("cnc/") && f.name.contains("carcass-18mm")
+    && f.name.endsWith(".nc")) ?? throw Exception("Missing 18 mm carcass onion-skin .nc");
+  final tabsCarcassNc = shopNcFiles.find(f -> f.name.contains("carcass-18mm"))
+    ?? throw Exception("Missing 18 mm carcass tabs .nc");
+  Expect.that(tabsCarcassNc.content.contains("Z-15.5"), "Tabs mode should emit 2.5 mm tab bridge height (Z-15.5)");
+  Expect.that(onionCarcassNc.content.contains("Z-17.7"),
+    "Onion-skin mode should rough to 0.3 mm above spoilboard (Z-17.7)");
+  Expect.that(onionCarcassNc.content.contains("Z-18.2"), "Onion-skin mode should skim-cut cleanly through (Z-18.2)");
+  Expect.that(!onionCarcassNc.content.contains("Z-15.5"), "Onion-skin mode must not emit holding tab lifts (Z-15.5)");
 
   // Shop-floor CNC profile enables T2 shelf-pin drills, T3 35 mm hinge cups, and T1 back dados.
   final shopPrograms = BuildingMillwork.sheetCncPrograms(report,
@@ -428,13 +462,13 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.that(totalHinges > 0, "Expected 35 mm hinge-cup bores in shop-floor CNC programs");
 
   // LinuxCNC and Fanuc exports emit dialect-specific G-code cleanly.
-  final linuxNc = BuildingMillwork.exportFiles(report, "linuxcnc")
+  final linuxNc = BuildingMillwork.exportFiles(report, CncExportOptions(dialect: "linuxcnc"))
     .find(f -> f.name.startsWith("cnc/") && f.name.endsWith(".nc"))
     ?? throw Exception("Missing LinuxCNC .nc file");
   Expect.that(linuxNc.content.contains("T1 M6"));
   Expect.that(linuxNc.content.contains("\nM2\n"));
 
-  final fanucNc = BuildingMillwork.exportFiles(report, "fanuc")
+  final fanucNc = BuildingMillwork.exportFiles(report, CncExportOptions(dialect: "fanuc"))
     .find(f -> f.name.startsWith("cnc/") && f.name.endsWith(".nc"))
     ?? throw Exception("Missing Fanuc .nc file");
   Expect.that(fanucNc.content.startsWith("%\nO0001 "));
