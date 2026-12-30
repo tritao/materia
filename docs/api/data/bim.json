@@ -13813,6 +13813,32 @@
      ]
     },
     {
+     "name": "CabinetRunOptions",
+     "kind": "class",
+     "file": "aec/bim/ui/src/CabinetRunView.hx",
+     "doc": "Optional building plan and sheet cutting mode passed to `CabinetRunView`.",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Null<Plan>",
+       "final": true
+      },
+      {
+       "name": "cuttingMode",
+       "kind": "var",
+       "signature": ":SheetCuttingMode",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:Null<Plan> = null, cuttingMode:SheetCuttingMode = CncRouter)",
+       "doc": "Optional building plan and sheet cutting mode passed to `CabinetRunView`."
+      }
+     ]
+    },
+    {
      "name": "CabinetRunView",
      "kind": "class",
      "file": "aec/bim/ui/src/CabinetRunView.hx",
@@ -13867,6 +13893,13 @@
        "doc": "Total hardware piece count summed across `hardware.items`."
       },
       {
+       "name": "cuttingMode",
+       "kind": "var",
+       "signature": ":SheetCuttingMode",
+       "final": true,
+       "doc": "Sheet cutting mode used to compute `nesting` (`CncRouter` = 8 mm kerf, `PanelSaw` = 4 mm kerf)."
+      },
+      {
        "name": "nesting",
        "kind": "var",
        "signature": ":Null<NestingResult>",
@@ -13889,7 +13922,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(storey:Storey, wall:Wall, run:CabinetRun, generation:Int, revision:Int, ?plan:Plan)"
+       "signature": "(storey:Storey, wall:Wall, run:CabinetRun, generation:Int, revision:Int, ?options:CabinetRunOptions)"
       },
       {
        "name": "selected",
@@ -13954,14 +13987,34 @@
        "signature": ":MillworkKind"
       },
       {
-       "name": "boardSpec",
+       "name": "cuttingMode",
        "kind": "var",
-       "signature": ":SheetBoardSpec"
+       "signature": ":SheetCuttingMode"
       },
       {
        "name": "new",
        "kind": "method",
        "signature": "()"
+      },
+      {
+       "name": "boardSpec",
+       "kind": "method",
+       "signature": "():SheetBoardSpec",
+       "doc": "Sheet-stock board specification derived from `cuttingMode` (`CncRouter` = 8 mm, `PanelSaw` = 4 mm)."
+      },
+      {
+       "name": "cuttingModeKey",
+       "kind": "method",
+       "signature": "(mode:SheetCuttingMode):String",
+       "static": true,
+       "doc": "Stable Inspector/UI key for `mode`."
+      },
+      {
+       "name": "parseCuttingMode",
+       "kind": "method",
+       "signature": "(key:String):SheetCuttingMode",
+       "static": true,
+       "doc": "Parse a UI cutting-mode key (`\"cnc\"` or `\"saw\"`), defaulting to `CncRouter`."
       },
       {
        "name": "count",
@@ -13985,7 +14038,7 @@
        "name": "previewSheetCount",
        "kind": "method",
        "signature": "():Int",
-       "doc": "Estimated nested CNC sheet count for the pending cabinet run on `boardSpec`."
+       "doc": "Estimated nested sheet count for the pending cabinet run under `cuttingMode`."
       },
       {
        "name": "clearance",

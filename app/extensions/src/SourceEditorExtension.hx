@@ -61,6 +61,24 @@ struct SourceEditorWorkbenchSpec {
   public final defaultEnabled:Bool;
 }
 
+private class AttachedCommandBinding {
+  public final ids:Array<String>;
+
+  public function new(public final registry:CommandRegistry, public final host:WorkbenchHost,
+      initialIds:Array<String>) {
+    ids = initialIds;
+  }
+}
+
+private class AttachedPanelBinding {
+  public final ids:Array<String>;
+
+  public function new(public final workspace:DockWorkspaceModel, public final contents:Array<DockPanelContent>,
+      public final host:WorkbenchHost, initialIds:Array<String>) {
+    ids = initialIds;
+  }
+}
+
 /**
  * Runtime `.hx` plugin implementing Materia's desktop `EditorExtension` contract on top of
  * `ManagedSourcePlugin` (`haxeon-plugins`).
@@ -82,10 +100,12 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   final managed:ManagedSourcePlugin;
   final instanceHost:SourceEditorInstanceHost;
   final extensionManifest:EditorExtensionManifest;
-  final commandSpecs:Array<SourceEditorCommandSpec>;
-  final panelSpecs:Array<SourceEditorPanelSpec>;
+  var commandSpecs:Array<SourceEditorCommandSpec>;
+  var panelSpecs:Array<SourceEditorPanelSpec>;
   final workbenchSpec:Null<SourceEditorWorkbenchSpec>;
   final contributeTarget:Null<String>;
+  final attachedCommands:Array<AttachedCommandBinding> = [];
+  final attachedPanels:Array<AttachedPanelBinding> = [];
   final logEntries:Array<String> = [];
   var disposed:Bool = false;
 
@@ -179,13 +199,21 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   /** Drives debounced background file watching and hot-reload publication at monotonic timestamp `now` (seconds). */
   public function update(now:Float):Bool {
     if (disposed) return false;
-    return managed.update(now);
+    final published = managed.update(now);
+    if (published) syncDescriptors();
+    return published;
   }
 
   /** Synchronously re-reads source files and live-patches or reloads the extension in place. */
   public function refresh():Result<RefreshOutcome, String> {
     if (disposed) return Err("SourceEditorExtension has been disposed");
-    return managed.plugin.refresh();
+    final outcome = managed.plugin.refresh();
+    switch outcome {
+      case Ok(Patched(_)), Ok(Reloaded(_, _)):
+        syncDescriptors();
+      default:
+    }
+    return outcome;
   }
 
   /** Current compiled revision running inside this extension. */
@@ -201,6 +229,7 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   public function dispose():Void {
     if (disposed) return;
     disposed = true;
+    detachAllBindings();
     instanceHost.activeHost = null;
     managed.dispose();
   }
@@ -244,7 +273,7 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
 
   function handleFrameUpdate(host:WorkbenchHost):Void {
     if (disposed) return;
-    if (autoHotReload && managed.update(Clock.unixTime())) {
+    if (autoHotReload && update(Clock.unixTime())) {
       host.log('Reloaded extension "${extensionManifest.id}" (rev ${managed.revision()})');
       host.invalidateView();
     }
@@ -252,19 +281,113 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   }
 
   function registerCommandsInto(commands:CommandRegistry, host:WorkbenchHost):Void {
+    final registeredIds:Array<String> = [];
     for (spec in commandSpecs) {
       final captured = spec;
       commands.register(Command(captured.id, captured.label, () -> invokeHandler(captured.handler, host)));
+      registeredIds.push(captured.id);
     }
+    for (binding in attachedCommands) {
+      if (binding.registry == commands) {
+        binding.ids.truncate(0);
+        for (id in registeredIds) binding.ids.push(id);
+        return;
+      }
+    }
+    attachedCommands.push(AttachedCommandBinding(commands, host, registeredIds));
   }
 
   function registerPanelsInto(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
       host:WorkbenchHost):Void {
+    final registeredIds:Array<String> = [];
     for (spec in panelSpecs) {
       final captured = spec;
       if (workspace.get(captured.id) == null)
         workspace.register(DockPanelDescriptor(captured.id, captured.title, true, true));
       contents.push(DockPanelContent.observing(captured.id, _ -> renderPanelSpec(captured, host)));
+      registeredIds.push(captured.id);
+    }
+    for (binding in attachedPanels) {
+      if (binding.workspace == workspace && binding.contents == contents) {
+        binding.ids.truncate(0);
+        for (id in registeredIds) binding.ids.push(id);
+        return;
+      }
+    }
+    attachedPanels.push(AttachedPanelBinding(workspace, contents, host, registeredIds));
+  }
+
+  /** Re-parses exported `commands()` and `panels()` after a live reload and syncs attached editor registries. */
+  function syncDescriptors():Void {
+    if (disposed) return;
+    var nextCommands = commandSpecs;
+    var nextPanels = panelSpecs;
+    try {
+      nextCommands = parseCommands(managed.callOptionalString("commands"));
+      nextPanels = parsePanels(managed.callOptionalString("panels"));
+    } catch (error:Exception) {
+      logEntries.push('Descriptor reload skipped: ${error.message}');
+      return;
+    }
+    commandSpecs = nextCommands;
+    panelSpecs = nextPanels;
+
+    for (binding in attachedCommands) {
+      for (oldId in binding.ids) _ = binding.registry.unregister(oldId);
+      binding.ids.truncate(0);
+      for (spec in commandSpecs) {
+        final captured = spec;
+        if (binding.registry.get(captured.id) == null) {
+          binding.registry.register(Command(captured.id, captured.label,
+            () -> invokeHandler(captured.handler, binding.host)));
+          binding.ids.push(captured.id);
+        }
+      }
+    }
+
+    for (binding in attachedPanels) {
+      final nextIds = [for (spec in panelSpecs) spec.id];
+      for (oldId in binding.ids) {
+        if (!nextIds.contains(oldId)) {
+          _ = binding.workspace.unregister(oldId);
+          removePanelContent(binding.contents, oldId);
+        }
+      }
+      binding.ids.truncate(0);
+      for (spec in panelSpecs) {
+        final captured = spec;
+        if (binding.workspace.get(captured.id) == null) {
+          binding.workspace.register(DockPanelDescriptor(captured.id, captured.title, true, true));
+        }
+        removePanelContent(binding.contents, captured.id);
+        binding.contents.push(DockPanelContent.observing(captured.id, _ -> renderPanelSpec(captured, binding.host)));
+        binding.ids.push(captured.id);
+      }
+      binding.host.invalidateView();
+    }
+  }
+
+  function detachAllBindings():Void {
+    for (binding in attachedCommands) {
+      for (id in binding.ids) _ = binding.registry.unregister(id);
+      binding.ids.truncate(0);
+    }
+    attachedCommands.truncate(0);
+    for (binding in attachedPanels) {
+      for (id in binding.ids) {
+        _ = binding.workspace.unregister(id);
+        removePanelContent(binding.contents, id);
+      }
+      binding.ids.truncate(0);
+    }
+    attachedPanels.truncate(0);
+  }
+
+  static function removePanelContent(contents:Array<DockPanelContent>, panelId:String):Void {
+    var index = contents.length - 1;
+    while (index >= 0) {
+      if (contents[index].panelId == panelId) contents.splice(index, 1);
+      index--;
     }
   }
 

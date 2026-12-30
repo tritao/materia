@@ -3025,6 +3025,9 @@
      "name": "SheetBoardSpec",
      "kind": "class",
      "file": "aec/cabinetry/src/PanelNesting.hx",
+     "implements": [
+      "Equatable"
+     ],
      "doc": "Standard sheet-stock board specification for 2D CNC/panel-saw nesting.",
      "fields": [
       {
@@ -3053,7 +3056,7 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Saw blade kerf spacing between adjacent cuts in mm."
+       "doc": "Saw blade or router bit kerf spacing between adjacent cuts in mm."
       },
       {
        "name": "trimMarginMm",
@@ -3068,6 +3071,13 @@
        "signature": ":Bool",
        "final": true,
        "doc": "When true, panels with a declared grain direction cannot be rotated across the sheet grain."
+      },
+      {
+       "name": "forMode",
+       "kind": "method",
+       "signature": "(mode:SheetCuttingMode, thicknessMm:Float = 18.0, grainLocked:Bool = false, ?toolDiameterMm:Float):SheetBoardSpec",
+       "static": true,
+       "doc": "Standard European/Portuguese 2800 x 2070 mm sheet board configured for `mode`\n(`CncRouter` = 8 mm bit kerf or `toolDiameterMm + 2 mm`; `PanelSaw` = 4 mm blade kerf)."
       },
       {
        "name": "euroStandard",
@@ -3231,6 +3241,26 @@
        "kind": "method",
        "signature": "(sheetIndex:Int, material:String, thicknessMm:Float, panelCount:Int, passCount:Int, cutLengthMm:Float, rapidLengthMm:Float, estimatedMinutes:Float, dialect:String, warnings:ReadonlyArray<String>, cutoutCount:Int = 0, dadoCount:Int = 0, drillCount:Int = 0, hingeBoreCount:Int = 0)",
        "doc": "Summary metrics and diagnostics for one generated CNC sheet program."
+      }
+     ]
+    },
+    {
+     "name": "SheetCuttingMode",
+     "kind": "enum",
+     "file": "aec/cabinetry/src/PanelNesting.hx",
+     "doc": "Sheet-stock cutting process controlling default nesting kerf between adjacent panels.",
+     "fields": [
+      {
+       "name": "CncRouter",
+       "kind": "case",
+       "signature": "",
+       "doc": "Nested-based CNC router (8 mm default kerf clearing a 6 mm bit)."
+      },
+      {
+       "name": "PanelSaw",
+       "kind": "case",
+       "signature": "",
+       "doc": "Sliding-table or beam panel saw (4 mm blade kerf)."
       }
      ]
     },

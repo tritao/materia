@@ -94,18 +94,4 @@ class SourceExtensionHost {
       includeGenericCall: true
     }, methods);
   }
-
-  /** Acquires one owner on the shared `PluginHostRouter`. */
-  public static function acquire():Void PluginHostRouter.acquire();
-
-  /** Releases one owner on the shared `PluginHostRouter`. */
-  public static function release():Void PluginHostRouter.release();
-
-  /** Registers an isolated per-extension host under a unique `PluginHostRouter` token. */
-  public static function register(instance:SourceExtensionInstanceHost):String {
-    return PluginHostRouter.registerToken((method, payload) -> instance.dispatch(method, payload));
-  }
-
-  /** Unregisters a previously assigned per-extension host token. */
-  public static function unregister(token:String):Void PluginHostRouter.unregisterToken(token);
 }

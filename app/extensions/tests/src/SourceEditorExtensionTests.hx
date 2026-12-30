@@ -216,4 +216,39 @@ private class MockEditorHost implements WorkbenchHost {
   }
   Expect.equal(host.commands.execute("custom.inspect"), true);
   Expect.equal(host.consoleLog[host.consoleLog.length - 1], "v2:user.custom.workbench:part-42");
+
+  // Structural reload adds a new command and replaces the panel descriptor live without restarting the editor.
+  final benchV3 = [
+    'import materia.EditorHost;',
+    'import materia.EditorUi;',
+    'class ExtraState { public static var marker:Int = 7; }',
+    'function workbench():String return EditorUi.workbench("custom-wb", "Custom WB", "cad", "Demo", true);',
+    'function commands():String return EditorUi.commands([EditorUi.command("custom.inspect", "Inspect Selection", "inspectSelection"), EditorUi.command("custom.extra", "Extra Action", "runExtra")]);',
+    'function panels():String return EditorUi.panels([EditorUi.panel("custom-extra-panel", "Extra Panel", "renderExtra", "right", 14)]);',
+    'function inspectSelection():String { _ = EditorHost.log("v3:" + ExtraState.marker); return "ok"; }',
+    'function runExtra():String { _ = EditorHost.log("extra:" + ExtraState.marker); return "ok"; }',
+    'function renderExtra():String return EditorUi.panelBuilder().text("extra-panel-body").build();',
+    'function main():Void {}',
+  ].join("\n");
+  _ = Files.writeText(benchSourcePath, benchV3);
+  switch loaded[0].refresh() {
+    case Ok(Reloaded(_, _)):
+    case Ok(other): Expect.fail('expected Reloaded, got $other');
+    case Err(err): Expect.fail('structural refresh failed: $err');
+  }
+  Expect.equal(host.commands.get("custom.extra") != null, true);
+  Expect.equal(host.commands.execute("custom.extra"), true);
+  Expect.equal(host.consoleLog[host.consoleLog.length - 1], "extra:7");
+  Expect.equal(host.workspace.get("custom-panel") == null, true);
+  Expect.equal(host.workspace.get("custom-extra-panel") != null, true);
+  Expect.equal(contents.any(c -> c.panelId == "custom-panel"), false);
+  Expect.equal(contents.any(c -> c.panelId == "custom-extra-panel"), true);
+  Expect.equal(loaded[0].buildPanelView("custom-extra-panel", host) is Column, true);
+
+  // Disposing cleanly unregisters all extension-owned commands and panels from the attached host.
+  loaded[0].dispose();
+  Expect.equal(host.commands.get("custom.inspect") == null, true);
+  Expect.equal(host.commands.get("custom.extra") == null, true);
+  Expect.equal(host.workspace.get("custom-extra-panel") == null, true);
+  Expect.equal(contents.any(c -> c.panelId == "custom-extra-panel"), false);
 }
