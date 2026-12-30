@@ -106,8 +106,8 @@ int main() {
     };
     for (unsigned sample=0; sample<1000; ++sample) {
         const auto x=std::sin(sample*1.1), y=std::cos(sample*1.7), z=std::sin(sample*0.3);
-        const auto a=screen(x,y,z), b=screen(x+0.001,y-0.002,z+0.003);
-        assert(std::hypot(b[0]-a[0],b[1]-a[1]) <= bound*std::sqrt(0.000014));
+        const auto p0=screen(x,y,z), p1=screen(x+0.001,y-0.002,z+0.003);
+        assert(std::hypot(p1[0]-p0[0],p1[1]-p0[1]) <= bound*std::sqrt(0.000014));
     }
     // The centre and extent form must give the bound of the eight projected corners.
     unsigned state = 1, finite = 0;
