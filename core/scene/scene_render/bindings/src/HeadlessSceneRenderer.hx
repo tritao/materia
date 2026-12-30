@@ -23,8 +23,12 @@ typedef HeadlessSceneBounds = {
 }
 
 /**
- * Shared headless GPU renderer backed by Materia's real `SceneRenderer.captureRgba8` over
+ * Headless GPU renderer backed by Materia's real `SceneRenderer.captureRgba8` over
  * `Renderer.createHeadless()` (surfaceless EGL on Linux, Metal on macOS, D3D11 on Windows).
+ *
+ * Each instance lazily owns and reuses its own `SceneRenderer` across renders (safe across
+ * unrelated `Scene` snapshots thanks to C++ `scene_id` tracking and per-scene GPU cache reset)
+ * over one refcounted `Renderer` matching `nativekit`'s singleton `sokol_gfx` runtime.
  *
  * Supports both mesh lists (`renderPng`, implementing `ShadedMeshRenderBackend`) and live
  * `SceneSnapshot`s (`renderSceneSnapshot`) with desktop studio PBR lighting, contact AO (SSAO),
@@ -34,19 +38,23 @@ typedef HeadlessSceneBounds = {
 class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Disposable {
   static inline final PERSPECTIVE_FOV_DEG:Float = 35.0;
 
-  @:processWide("shared headless GPU renderer device, reference-counted across live HeadlessSceneRenderer instances")
+  @:processWide("shared headless GPU renderer device; nativekit EGL creates unshared contexts over one global sokol_gfx runtime")
   static final shared:SharedHeadlessGpu = SharedHeadlessGpu();
 
+  var sceneRenderer:Null<SceneRenderer> = null;
   var disposed:Bool = false;
 
   public function new() {
     shared.owners++;
   }
 
-  /** Release this owner's reference to the shared headless GPU context (idempotent). */
+  /** Release this renderer's SceneRenderer and its reference to the shared headless GPU context (idempotent). */
   public function dispose():Void {
     if (disposed) return;
     disposed = true;
+    final sr = sceneRenderer;
+    sceneRenderer = null;
+    sr?.dispose();
     shared.owners--;
     if (shared.owners <= 0) {
       shared.owners = 0;
@@ -54,12 +62,28 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
     }
   }
 
-  function ensureDevice():Result<Renderer, String> {
+  function ensureRenderer():Result<SceneRenderer, String> {
     if (disposed) return Err("HeadlessSceneRenderer has been disposed");
-    return shared.ensureDevice();
+    final existing = sceneRenderer;
+    if (existing != null) return Ok(existing);
+    final device = try shared.ensureDevice();
+    try {
+      final created = SceneRenderer.create(device.nativeHandle());
+      sceneRenderer = created;
+      return Ok(created);
+    } catch (error:Exception) {
+      resetRenderer();
+      return Err('Headless GPU renderer unavailable: ${error.message}');
+    }
   }
 
-  function resetRenderer():Void shared.reset();
+  function resetRenderer():Void {
+    final sr = sceneRenderer;
+    sceneRenderer = null;
+    sr?.dispose();
+    // Reset the shared Renderer only when no sibling instance holds it (one sokol_gfx runtime per process).
+    if (shared.owners <= 1) shared.reset();
+  }
 
   public function renderPng(items:Array<ShadedMeshItem>,
       ?options:ShadedRenderOptions):Result<ShadedRenderResult, String> {
@@ -111,14 +135,7 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
 
   function renderSnapshotWithPlan(snapshot:SceneSnapshot,
       plan:ShadedRenderPlan):Result<ShadedRenderResult, String> {
-    final gpu = try ensureDevice();
-    final sr = try {
-      SceneRenderer.create(gpu.nativeHandle());
-    } catch (error:Exception) {
-      resetRenderer();
-      return Err('Headless GPU renderer unavailable: ${error.message}');
-    }
-    defer sr.dispose();
+    final sr = try ensureRenderer();
 
     try {
       final dx = plan.maxX - plan.minX;
@@ -404,15 +421,6 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
   }
 }
 
-/**
- * Process-wide lazy headless GPU device, reference-counted across live `HeadlessSceneRenderer`
- * instances so disposing one session never calls `eglTerminate` on the singleton `EGLDisplay`
- * out from under another live session.
- *
- * Only the `Renderer` device is cached here; each `renderSnapshotWithPlan` call creates and
- * disposes a fresh `SceneRenderer` so unrelated `Scene` snapshots (which all start at
- * `revision == 1`) never reuse a stale `RenderPlan` or GPU buffer cache.
- */
 private class SharedHeadlessGpu {
   public var gpu:Null<Renderer> = null;
   public var owners:Int = 0;
