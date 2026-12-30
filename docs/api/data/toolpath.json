@@ -851,7 +851,7 @@
        "kind": "method",
        "signature": "(data:SceneArtifactData, job:SceneArtifactMachining):SceneArtifactData",
        "static": true,
-       "doc": "Gives `data` the job and marks the parts it compares the stock with as comparison targets, so that no consumer\nrenders or simulates them as bodies. Answers `data`."
+       "doc": "Returns a copy of `data` with the job attached and the parts it compares the stock with marked as comparison\ntargets, so that no consumer renders or simulates them as bodies."
       },
       {
        "name": "validator",
@@ -6324,7 +6324,7 @@
        "kind": "method",
        "signature": "(data:SceneArtifactData, job:SceneArtifactPrinting):SceneArtifactData",
        "static": true,
-       "doc": "Gives `data` the job, and answers `data`."
+       "doc": "Returns a copy of `data` with the job attached."
       },
       {
        "name": "validator",

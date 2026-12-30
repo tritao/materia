@@ -6010,6 +6010,13 @@
        "doc": "`extensions` with `entry` in place of any record of the same ID."
       },
       {
+       "name": "withExtension",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData, entry:SceneArtifactExtension):SceneArtifactData",
+       "static": true,
+       "doc": "A copy of `data` with `entry` in place of any extension record of the same ID."
+      },
+      {
        "name": "validateWith",
        "kind": "method",
        "signature": "(artifact:SceneArtifactData, validation:SceneArtifactValidation):Void",
