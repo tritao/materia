@@ -2,6 +2,7 @@
 #include "nativekit_scene_render.hpp"
 #include "nativekit_window.h"
 #include "scene_internal.hpp"
+#include "gpu_check.hpp"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -37,26 +38,26 @@ struct Fixture {
 void one_plane_and_picking(nkgpu_renderer renderer) {
     Fixture f;f.box(.8f,-.8f,.8f);f.view.clip_planes.push_back({{{0,0,-1}},0,true});
     NativeKitGpuExecutor gpu(renderer);auto plan=f.plan();std::vector<std::uint8_t> pixels;
-    assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels)==NKGPU_OK);
+    CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels));
     assert(pixels[(48*96+48)*4+3]==255);
-    PickResult pick;assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&pick)==NKGPU_OK);
+    PickResult pick;CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&pick));
     assert(pick.node==f.node);assert(pick.subelement.value==cap_subelement_tag);assert(std::abs(pick.worldPosition.z)<1e-4f);
     // The whole-image readback decodes faces as pick_pixel does: the cap here, background at the corner.
-    std::vector<std::uint32_t> ids,faces;assert(gpu.capture_pick_ids(plan,f.scene->snapshot(),96,96,ids,&faces)==NKGPU_OK);
+    std::vector<std::uint32_t> ids,faces;CHECK_GPU(gpu.capture_pick_ids(plan,f.scene->snapshot(),96,96,ids,&faces));
     assert(ids.size()==96*96&&faces.size()==96*96&&ids[48*96+48]!=0&&faces[48*96+48]==cap_subelement_tag&&ids[2*96+2]==0);
     SceneSpatialIndex spatial(f.scene->snapshot(),&f.view);auto cpu=spatial.pick_ray({{0,0,2},{0,0,-1}});
     assert(cpu.node==f.node&&cpu.subelement.value==cap_subelement_tag&&std::abs(cpu.worldPosition.z)<1e-5f);
     // Cap depth must occlude a later solid whose near surface is behind the cut.
     for(unsigned samples:{1u,4u}) {
-        gpu.set_sample_count(samples);assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels)==NKGPU_OK);
+        gpu.set_sample_count(samples);CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels));
         assert(pixels[(48*96+48)*4+3]==255);
         // No cap or stencil leakage beyond the geometric silhouette, including MSAA samples.
         for(int y=0;y<96;++y)for(int x=0;x<96;++x)if(x<8||x>87||y<8||y>87)assert(pixels[(y*96+x)*4+3]==0);
     }
     // Mirroring reverses winding, not solid membership.
     LocalTransform mirror;mirror.matrix[0]=-1;Transaction edit(f.scene);edit.add_transform(f.node,mirror);ChangeSet changes;assert(f.scene->commit(edit,changes)==NKS_OK);edit.close();plan=f.plan();
-    assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels)==NKGPU_OK);
-    assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&pick)==NKGPU_OK&&pick.subelement.value==cap_subelement_tag);
+    CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels));
+    CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&pick));assert(pick.subelement.value==cap_subelement_tag);
     std::puts("section caps: OnePlane, CapPicking, CapDepth, MSAA and MirroredInstance passed");
 }
 
@@ -66,9 +67,9 @@ void two_plane_corner_both_surface_hits_clipped(nkgpu_renderer renderer) {
     float r=1/std::sqrt(5.f);f.view.camera.view_projection={r,0,-2*r*.5f,0,0,1,0,0,2*r,0,r*.5f,0,-.4f*r,0,0,1};
     f.view.clip_planes={{{{1,0,0}},0,true},{{{0,0,1}},0,true}};
     NativeKitGpuExecutor gpu(renderer);auto plan=f.plan();std::vector<std::uint8_t> pixels;
-    assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels)==NKGPU_OK);
+    CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels));
     assert(pixels[(48*96+48)*4+3]==255);
-    PickResult hit;assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit)==NKGPU_OK);
+    PickResult hit;CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit));
     assert(hit.node==f.node&&(hit.subelement.value&cap_subelement_tag));
     assert(hit.cap_plane()==1&&std::abs(hit.worldPosition.z)<1e-4f);
     SceneSpatialIndex spatial(f.scene->snapshot(),&f.view);auto cpu=spatial.pick_ray({{3,0,-1.3f},{-1,0,.5f}});
@@ -82,10 +83,10 @@ void cavity_in_front_of_back_surface(nkgpu_renderer renderer) {
     f.scene->geometry_store().find(f.geometry)->bounds={{{-.8f,-.8f,-.8f}},{{.8f,.8f,.8f}},true};
     f.view.clip_planes={{{{0,0,-1}},.2f,true}};
     NativeKitGpuExecutor gpu(renderer);auto plan=f.plan();PickResult hit;
-    std::vector<std::uint8_t> pixels;assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels)==NKGPU_OK);
-    assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit)==NKGPU_OK);
+    std::vector<std::uint8_t> pixels;CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels));
+    CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit));
     assert(hit.node==f.node&&!(hit.subelement.value&cap_subelement_tag)&&std::abs(hit.worldPosition.z+.6f)<1e-4f);
-    assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,72,48,&hit)==NKGPU_OK);
+    CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,72,48,&hit));
     assert(hit.node==f.node&&hit.subelement.value==cap_subelement_tag&&std::abs(hit.worldPosition.z-.2f)<1e-4f);
     std::puts("section caps: CavityInFrontOfBackSurface passed");
 }
@@ -105,14 +106,14 @@ void hollow_core(nkgpu_renderer renderer) {
     f.view.clip_planes={{{{0,0,-1}},.2f,true}};NativeKitGpuExecutor gpu(renderer);auto plan=f.plan();
     for(unsigned samples:{1u,4u}) {
         gpu.set_sample_count(samples);std::vector<std::uint8_t> pixels;
-        assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels)==NKGPU_OK);
+        CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels));
         for(int y=38;y<58;++y)for(int x=38;x<58;++x)assert(pixels[(y*96+x)*4+3]==0);
         assert(pixels[(48*96+72)*4+3]==255);
     }
-    PickResult hit;assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit)==NKGPU_OK&&!hit.node.valid());
+    PickResult hit;CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit));assert(!hit.node.valid());
     // AO position prepass must retain the same hole and cap depth.
     f.view.studio_lighting.enabled=true;f.view.studio_lighting.surface_detail={.1f,.5f,.05f,0};plan=f.plan();
-    std::vector<std::uint8_t> ao;assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},ao)==NKGPU_OK);
+    std::vector<std::uint8_t> ao;CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},ao));
     assert(ao[(48*96+48)*4+3]==0&&ao[(48*96+72)*4+3]==255);
     std::puts("section caps: HollowCore and AO passed");
 }
@@ -125,24 +126,24 @@ void occluded_crossings_and_material_exclusions(nkgpu_renderer renderer) {
     auto node=f.scene->reserve_node_id();Transaction create(f.scene);create.add_create(node);ChangeSet changes;assert(f.scene->commit(create,changes)==NKS_OK);create.close();
     Transaction configure(f.scene);configure.add_geometry(node,g);configure.add_material(node,f.material);assert(f.scene->commit(configure,changes)==NKS_OK);configure.close();
     NativeKitGpuExecutor gpu(renderer);auto plan=f.plan();PickResult hit;
-    assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit)==NKGPU_OK&&hit.node==f.node&&hit.subelement.value==cap_subelement_tag);
-    assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,85,48,&hit)==NKGPU_OK&&hit.subelement.value==cap_subelement_tag&&std::abs(hit.worldPosition.z)<1e-5f);
+    CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit));assert(hit.node==f.node&&hit.subelement.value==cap_subelement_tag);
+    CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,85,48,&hit));assert(hit.subelement.value==cap_subelement_tag&&std::abs(hit.worldPosition.z)<1e-5f);
     // Feature edges behind a cap must be occluded by its real plane depth, including at MSAA samples.
     for(unsigned samples:{1u,4u}) {
         gpu.set_sample_count(samples);std::vector<std::uint8_t> plain,edged;
         r.edit_payload().stroke_segments.clear();plan=f.plan();
-        assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},plain)==NKGPU_OK);
+        CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},plain));
         r.edit_payload().stroke_segments.push_back({{-.7f,0,-.3f},{.7f,0,-.3f},0});plan=f.plan();
-        assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},edged)==NKGPU_OK);
+        CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},edged));
         assert(plain==edged);
     }
     // Both-sided and transparent materials show their original surfaces, never a cap.
     f.view.set_visibility_override(node,false);
     auto &material=f.scene->material_store().find(f.material)->edit_state();material.flags|=static_cast<unsigned>(MaterialFlags::DoubleSided);
-    plan=f.plan();assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit)==NKGPU_OK&&!(hit.subelement.value&cap_subelement_tag));
+    plan=f.plan();CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit));assert(!(hit.subelement.value&cap_subelement_tag));
     material.flags=static_cast<unsigned>(MaterialFlags::Opaque);material.alpha_mode=AlphaMode::Blend;material.opacity=.5f;
     f.scene->material_store().find(f.material)->edit_state()=material;plan=f.plan();
-    assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit)==NKGPU_OK&&!(hit.subelement.value&cap_subelement_tag));
+    CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit));assert(!(hit.subelement.value&cap_subelement_tag));
     std::puts("section caps: OccludedCrossings, CapBoundaryDepth, DoubleSided and TransparentExclusions passed");
 }
 
@@ -152,18 +153,18 @@ void overlapping_instances_keep_independent_parity(nkgpu_renderer renderer) {
     Transaction configure(f.scene);configure.add_geometry(node,f.geometry);configure.add_material(node,f.material);
     LocalTransform moved;moved.matrix[12]=.15f;configure.add_transform(node,moved);assert(f.scene->commit(configure,changes)==NKS_OK);configure.close();
     auto plan=f.plan();NativeKitGpuExecutor gpu(renderer);std::vector<std::uint8_t> pixels;
-    assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels)==NKGPU_OK);
+    CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels));
     assert(pixels[(48*96+48)*4+3]==255); // XOR across the batch would incorrectly leave a hole.
-    PickResult hit;assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit)==NKGPU_OK&&hit.cap_plane()==0);
+    PickResult hit;CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit));assert(hit.cap_plane()==0);
     std::puts("section caps: OverlappingInstancesKeepIndependentParity passed");
 }
 
 void open_mesh_is_uncapped(nkgpu_renderer renderer) {
     Fixture f;f.box(.8f,-.8f,.8f);auto &open=f.scene->geometry_store().find(f.geometry)->edit_payload();open.closed=false;open.vertices.resize(open.vertices.size()-6);
     f.view.clip_planes={{{{0,0,-1}},0,true}};NativeKitGpuExecutor gpu(renderer);std::vector<std::uint8_t> pixels;auto plan=f.plan();
-    assert(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels)==NKGPU_OK);
+    CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},pixels));
     assert(pixels[(48*96+48)*4+3]==0);
-    PickResult hit;assert(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit)==NKGPU_OK);assert(!hit.node.valid());
+    PickResult hit;CHECK_GPU(gpu.pick_pixel(plan,f.scene->snapshot(),96,96,48,48,&hit));assert(!hit.node.valid());
     std::puts("section caps: UndeclaredOpenMeshIsUncapped passed");
 }
 
@@ -195,12 +196,12 @@ void touching_facets_do_not_stroke_caps(nkgpu_renderer renderer) {
         f.view.camera.view_projection[11]=perspective?-.25f:0;
         gpu.set_sample_count(samples);std::vector<std::uint8_t> plain,edged;
         mesh.edit_payload().stroke_segments.clear();auto plan=f.plan();
-        assert(gpu.capture_rgba8(plan,f.scene->snapshot(),192,192,{0,0,0,0},plain)==NKGPU_OK);
+        CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),192,192,{0,0,0,0},plain));
         // A retained edge parallel and almost coplanar with the cut exercises
         // constant depth bias even when the plane-distance derivatives are zero.
         mesh.edit_payload().stroke_segments.push_back({{-.2f,0,-1e-8f},{.2f,0,-1e-8f},0});
         for(int i=0;i<12;++i){float a=i*6.2831853f/12;mesh.edit_payload().stroke_segments.push_back({{.45f*std::cos(a),.45f*std::sin(a),-.8f},{.45f*std::cos(a),.45f*std::sin(a),.8f},0});}
-        plan=f.plan();assert(gpu.capture_rgba8(plan,f.scene->snapshot(),192,192,{0,0,0,0},edged)==NKGPU_OK);
+        plan=f.plan();CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),192,192,{0,0,0,0},edged));
         int changed=0;for(size_t i=0;i<plain.size();++i)changed+=plain[i]!=edged[i];
         std::printf("TouchingFacetsCapStrokeTie perspective=%d samples=%u changed channels=%d\n",perspective,samples,changed);std::fflush(stdout);
         for(size_t i=0;i<plain.size();i+=4)if(!std::equal(plain.begin()+i,plain.begin()+i+4,edged.begin()+i))
@@ -208,7 +209,7 @@ void touching_facets_do_not_stroke_caps(nkgpu_renderer renderer) {
         // Picking (and the visible-surface buffer) sees each cut part's cap. The insert's cap steps once overwrote
         // the box cap's subelement and position: a "write nothing" colour mask wrote every channel of the extra targets.
         std::vector<std::uint32_t> ids,subelements;
-        assert(gpu.capture_pick_ids(plan,f.scene->snapshot(),192,192,ids,&subelements)==NKGPU_OK);
+        CHECK_GPU(gpu.capture_pick_ids(plan,f.scene->snapshot(),192,192,ids,&subelements));
         constexpr std::uint32_t cap_tag=0x80000000u;
         for(int x:{30,40,45,50,60,150})
             assert(ids[57*192+x]==1&&(subelements[57*192+x]&cap_tag)&&"the box's cap beside the insert");
@@ -217,14 +218,14 @@ void touching_facets_do_not_stroke_caps(nkgpu_renderer renderer) {
     }
     // Outside caps, an ordinary coplanar surface edge must retain its tie-break.
     f.view.clip_planes.clear();mesh.edit_payload().stroke_segments.clear();auto plan=f.plan();std::vector<std::uint8_t> plain,edged;
-    assert(gpu.capture_rgba8(plan,f.scene->snapshot(),192,192,{0,0,0,0},plain)==NKGPU_OK);
+    CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),192,192,{0,0,0,0},plain));
     mesh.edit_payload().stroke_segments.push_back({{-.2f,0,.8f},{.2f,0,.8f},0});plan=f.plan();
-    assert(gpu.capture_rgba8(plan,f.scene->snapshot(),192,192,{0,0,0,0},edged)==NKGPU_OK);assert(plain!=edged);
+    CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),192,192,{0,0,0,0},edged));assert(plain!=edged);
     std::puts("section caps: TouchingFacetsCapStrokeTie and OrdinaryCoplanarEdgeTie passed");
 }
 
 int main() {
-    nkgpu_renderer renderer{};assert(nkgpu_renderer_create_headless(&renderer)==NKGPU_OK);
+    nkgpu_renderer renderer{};CHECK_GPU(nkgpu_renderer_create_headless(&renderer));
     touching_facets_do_not_stroke_caps(renderer);one_plane_and_picking(renderer);two_plane_corner_both_surface_hits_clipped(renderer);cavity_in_front_of_back_surface(renderer);hollow_core(renderer);occluded_crossings_and_material_exclusions(renderer);overlapping_instances_keep_independent_parity(renderer);open_mesh_is_uncapped(renderer);
-    assert(nkgpu_renderer_destroy(renderer)==NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_destroy(renderer));
 }

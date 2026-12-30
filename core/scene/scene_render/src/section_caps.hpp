@@ -86,7 +86,7 @@ template<class StateT>
 nkgpu_result draw_caps(StateT &state,const RenderPlan &plan,const SceneSnapshot &snapshot,
                        const LightingUniformData &lighting,unsigned samples,bool picking,bool visible_surfaces,GpuExecutionStats &stats) {
     const std::array<float,16> identity{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
-    const auto &set=state.pipelines[pipeline_slot(samples)];
+    const auto &set=state.pass_pipelines(samples);
     const auto surface_axis=surface_space(plan.view_projection()).axis;
     std::size_t cap_index=0;
     for(const auto &cap:state.caps) {

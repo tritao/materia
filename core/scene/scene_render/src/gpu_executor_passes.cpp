@@ -318,7 +318,7 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
         return set_failure(state, stats, NKGPU_ERROR_WRONG_STATE);
     if (!ensure_stroke_pipeline(state, stats, samples, true))
         return false;
-    const auto &stroke_pipeline = state.pipelines[pipeline_slot(samples)].indexed_stroke;
+    const auto &stroke_pipeline = state.pass_pipelines(samples).indexed_stroke;
     const auto width = std::max(state.viewport_width, 1u);
     const auto height = std::max(state.viewport_height, 1u);
     StrokeUniformData viewport{{static_cast<float>(width), static_cast<float>(height), 0.85f, 0.0f}};
@@ -467,7 +467,7 @@ static GpuExecutorState::SurfaceDraw resolve_surface_draw(const GpuExecutorState
                                       snapshot.find_material(batch.key.material));
     draw.element_count = draw.lod ? draw.lod->index_count : draw.original_count;
     draw.indexed = draw.lod || geometry->second.indexed;
-    const auto &set = state.pipelines[pipeline_slot(samples)];
+    const auto &set = state.pass_pipelines(samples);
     draw.pipeline = blended ? (draw.indexed ? set.indexed_blend : set.blend)
                             : (draw.indexed ? set.indexed : set.surface);
     return draw;

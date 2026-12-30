@@ -2,6 +2,7 @@
 #include "nativekit_scene_render.hpp"
 #include "nativekit_window.h"
 #include "scene_internal.hpp"
+#include "gpu_check.hpp"
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -17,7 +18,7 @@
 // cotangent frame from material, filtering, AO and view-dependent highlights.
 int main() {
     nkgpu_renderer renderer{};
-    assert(nkgpu_renderer_create_headless(&renderer)==NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_create_headless(&renderer));
     {
         auto scene=std::make_shared<nkscene::Scene>();
         const auto geometry=scene->reserve_geometry_id();auto &resource=scene->geometry_store().create(geometry);
@@ -54,7 +55,7 @@ int main() {
             assert(scene->commit(move,changes)==NKS_OK);move.close();
             view.camera.view_projection={zoom/world_scale,0,0,0,0,zoom/world_scale,0,0,0,0,-1/world_scale,0,0,0,0,1};
             auto plan=nkscene::compile(scene->snapshot(),view);std::vector<std::uint8_t> result;
-            assert(executor.capture_rgba8(plan,scene->snapshot(),128,128,{0,0,0,0},result)==NKGPU_OK);
+            CHECK_GPU(executor.capture_rgba8(plan,scene->snapshot(),128,128,{0,0,0,0},result));
             return result[(64*128+64)*4];
         };
         const int reference=capture(1,1);assert(reference>20);
@@ -74,7 +75,7 @@ int main() {
             constexpr float near=.01f,far=100.f;
             view.camera.view_projection={1,0,0,0,0,1,0,0,0,0,-(far+near)/(far-near),-1,0,0,-2*far*near/(far-near),0};
             auto plan=nkscene::compile(scene->snapshot(),view);std::vector<std::uint8_t> result;
-            assert(executor.capture_rgba8(plan,scene->snapshot(),128,128,{0,0,0,0},result)==NKGPU_OK);
+            CHECK_GPU(executor.capture_rgba8(plan,scene->snapshot(),128,128,{0,0,0,0},result));
             int brightness=result[(64*128+64)*4];
             largest_difference=std::max(largest_difference,std::abs(brightness-reference));
             std::printf("normal-map perspective depth=%g brightness=%d reference=%d\n",depth,brightness,reference);
@@ -85,5 +86,5 @@ int main() {
         std::fill(degenerate_uv.begin(),degenerate_uv.end(),std::byte{0});
         scene->publish();assert(capture(.001f,1)>20);
     }
-    assert(nkgpu_renderer_destroy(renderer)==NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_destroy(renderer));
 }

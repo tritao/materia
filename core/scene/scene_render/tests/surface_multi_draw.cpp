@@ -4,6 +4,7 @@
 #include "nativekit_window.h"
 #include "scene_internal.hpp"
 
+#include "gpu_check.hpp"
 #include <array>
 #include <cassert>
 #include <chrono>
@@ -124,7 +125,7 @@ struct Rig {
 std::uint64_t draw_calls(nkgpu_renderer renderer) {
     nkgpu_renderer_stats stats{};
     stats.struct_size = sizeof(stats);
-    assert(nkgpu_renderer_get_stats(renderer, &stats) == NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_get_stats(renderer, &stats));
     return stats.draw_calls;
 }
 
@@ -140,11 +141,11 @@ void check(nkgpu_renderer renderer, bool supported) {
         Images images;
         const auto &snapshot = rig.scene->snapshot();
         const auto before = draw_calls(renderer);
-        assert(executor.capture_rgba8(plan, snapshot, side, side, {0, 0, 0, 0}, images.color) == NKGPU_OK);
+        CHECK_GPU(executor.capture_rgba8(plan, snapshot, side, side, {0, 0, 0, 0}, images.color));
         const auto between = draw_calls(renderer);
-        assert(executor.capture_pick_ids(plan, snapshot, side, side, images.ids, &images.faces) == NKGPU_OK);
+        CHECK_GPU(executor.capture_pick_ids(plan, snapshot, side, side, images.ids, &images.faces));
         calls = {between - before, draw_calls(renderer) - between};
-        assert(executor.capture_depth(plan, snapshot, side, side, images.depth) == NKGPU_OK);
+        CHECK_GPU(executor.capture_depth(plan, snapshot, side, side, images.depth));
         return images;
     };
     Images last;
@@ -309,7 +310,7 @@ void check_distinct_scenes_reset_gpu_cache(nkgpu_renderer renderer) {
         return std::array<std::uint8_t, 4>{pixels[off], pixels[off + 1], pixels[off + 2], pixels[off + 3]};
     };
 
-    assert(executor.capture_rgba8(plan, snap_a, w, h, {0, 0, 0, 0}, pixels) == NKGPU_OK);
+    CHECK_GPU(executor.capture_rgba8(plan, snap_a, w, h, {0, 0, 0, 0}, pixels));
     const auto a_left = sample(w / 4, h / 2);
     const auto a_right = sample((3 * w) / 4, h / 2);
     assert(a_left[0] > 180 && a_left[0] > a_left[2] * 2 && a_left[1] < a_left[0] / 2 && a_left[3] == 255);
@@ -318,7 +319,7 @@ void check_distinct_scenes_reset_gpu_cache(nkgpu_renderer renderer) {
     // Refreshing the plan and reusing the same executor across Scene B must render blue on the right.
     const auto refreshed = refresh(plan, snap_b, view);
     assert(refreshed.plan_rebuilt);
-    assert(executor.capture_rgba8(plan, snap_b, w, h, {0, 0, 0, 0}, pixels) == NKGPU_OK);
+    CHECK_GPU(executor.capture_rgba8(plan, snap_b, w, h, {0, 0, 0, 0}, pixels));
     const auto b_left = sample(w / 4, h / 2);
     const auto b_right = sample((3 * w) / 4, h / 2);
     assert(b_left[3] == 0);
@@ -326,7 +327,7 @@ void check_distinct_scenes_reset_gpu_cache(nkgpu_renderer renderer) {
 
     // Freshly compiled plan back on Scene A must reset the executor cache back to Scene A's geometry.
     const auto plan_a2 = compile(snap_a, view);
-    assert(executor.capture_rgba8(plan_a2, snap_a, w, h, {0, 0, 0, 0}, pixels) == NKGPU_OK);
+    CHECK_GPU(executor.capture_rgba8(plan_a2, snap_a, w, h, {0, 0, 0, 0}, pixels));
     const auto a2_left = sample(w / 4, h / 2);
     const auto a2_right = sample((3 * w) / 4, h / 2);
     assert(a2_left[0] > 180 && a2_left[0] > a2_left[2] * 2 && a2_left[1] < a2_left[0] / 2 && a2_left[3] == 255);
@@ -337,15 +338,15 @@ void check_distinct_scenes_reset_gpu_cache(nkgpu_renderer renderer) {
 
 int main() {
     nkgpu_renderer renderer{};
-    assert(nkgpu_renderer_create_headless(&renderer) == NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_create_headless(&renderer));
     nkgpu_renderer_stats before{}, after{};
     before.struct_size = after.struct_size = sizeof(before);
-    assert(nkgpu_renderer_get_stats(renderer, &before) == NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_get_stats(renderer, &before));
     const bool supported = nkgpu_supports_multi_draw_indexed_indirect(renderer);
     std::printf("multi-draw %s\n", supported ? "supported" : "unsupported: checking the fallback");
     check(renderer, supported);
     check_distinct_scenes_reset_gpu_cache(renderer);
-    assert(nkgpu_renderer_get_stats(renderer, &after) == NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_get_stats(renderer, &after));
     assert(before.buffers_live == after.buffers_live);
-    assert(nkgpu_renderer_destroy(renderer) == NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_destroy(renderer));
 }

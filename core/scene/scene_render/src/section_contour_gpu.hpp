@@ -49,7 +49,7 @@ bool draw_contours(StateT &state,const RenderPlan &plan,const SceneSnapshot &sna
         for(std::size_t p=0;p<plan.clip_planes().size();++p)if(p!=cap.plane)
             clips.planes[static_cast<std::size_t>(clips.count[0]++)]=plan.clip_planes()[p];
         const auto color=stroke_color_for(plan,snapshot.find_material(batch.key.material));
-        auto result=nkgpu_apply_pipeline(state.renderer,state.pipelines[pipeline_slot(samples)].stroke);
+        auto result=nkgpu_apply_pipeline(state.renderer,state.pass_pipelines(samples).stroke);
         if(result==NKGPU_OK)result=nkgpu_apply_uniform_data(state.renderer,1,
             reinterpret_cast<const std::uint8_t *>(plan.view_projection().data()),sizeof(float)*16);
         if(result==NKGPU_OK)result=nkgpu_apply_uniform_data(state.renderer,3,reinterpret_cast<const std::uint8_t *>(&viewport),sizeof(viewport));

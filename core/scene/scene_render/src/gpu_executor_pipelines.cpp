@@ -58,7 +58,7 @@ nkgpu_result cap_pipeline_state(nkgpu_pipeline_builder builder,int mode) {
 }
 bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool indexed, bool blended,
                      std::uint32_t samples, int cap_mode) {
-    auto &set = state.pipelines[pipeline_slot(samples)];
+    auto &set = state.pass_pipelines(samples);
     auto &pipeline = cap_mode ? (cap_mode == 2 && indexed ? set.indexed_parity : set.caps[cap_mode-1])
                              : blended ? (indexed ? set.indexed_blend : set.blend) : (indexed ? set.indexed : set.surface);
     if (pipeline.id)
@@ -160,6 +160,11 @@ bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool ind
         (result = nkgpu_pipeline_depth_stencil(pipeline_builder, 1)) != NKGPU_OK ||
         (result = nkgpu_pipeline_cull_mode(pipeline_builder, NKGPU_CULLMODE_NONE, NKGPU_FACEWINDING_CCW)) != NKGPU_OK)
         return set_failure(state, stats, result);
+    // A new pipeline targets the window surface's format. Before the cap write mask, which this would reset.
+    if (!state.window_pass &&
+        (result = nkgpu_pipeline_color_target(pipeline_builder, 0, NKGPU_IMAGEFORMAT_RGBA8, NKGPU_COLORMASK_RGBA,
+                                              nullptr)) != NKGPU_OK)
+        return set_failure(state, stats, result);
     if (blended) {
         nkgpu_depth_state depth{};
         depth.enabled = 1;
@@ -206,7 +211,7 @@ nkgpu_result apply_stroke_surfaces(GpuExecutorState &state, const RenderPlan &pl
     return nkgpu_apply_uniform_data(state.renderer, 4, reinterpret_cast<const std::uint8_t *>(&data), sizeof(data));
 }
 bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, std::uint32_t samples, bool indexed) {
-    auto &set = state.pipelines[pipeline_slot(samples)];
+    auto &set = state.pass_pipelines(samples);
     auto &pipeline = indexed ? set.indexed_stroke : set.stroke;
     if (pipeline.id)
         return true;
@@ -874,7 +879,7 @@ bool ensure_line_layer(GpuExecutorState &state, std::uint32_t width, std::uint32
     return ensure_stroke_pipeline(state, stats, line_layer_samples, true);
 }
 bool ensure_workplane_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, std::uint32_t samples) {
-    auto &pipeline = state.pipelines[pipeline_slot(samples)].workplane;
+    auto &pipeline = state.pass_pipelines(samples).workplane;
     if (pipeline.id)
         return true;
     nkgpu_result result = NKGPU_OK;

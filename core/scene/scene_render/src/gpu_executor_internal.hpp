@@ -434,9 +434,16 @@ struct GpuExecutorState {
     nkgpu_renderer renderer{};
     nkgpu_shader shader{};
     nkgpu_sampler ao_sampler{};
-    /* Slot 0 draws single-sample passes, slot 1 the multisampled capture pass; slot 2 holds only the line layer's stroke
-       pipeline. */
-    std::array<PassPipelines, 3> pipelines{};
+    /* Slot 0 draws single-sample captures, slot 1 the multisampled capture pass; slot 2 holds only the line layer's stroke
+       pipeline; slot 3 draws into the window. A pipeline names its color format, and a window's is the surface's (BGRA8 on
+       D3D11 and Metal) while captures are RGBA8, so the two never share one. */
+    std::array<PassPipelines, 4> pipelines{};
+    /* Set while execute() draws into the window. */
+    bool window_pass = false;
+
+    std::size_t pass_slot(std::uint32_t samples) const { return window_pass ? 3 : pipeline_slot(samples); }
+    PassPipelines &pass_pipelines(std::uint32_t samples) { return pipelines[pass_slot(samples)]; }
+    const PassPipelines &pass_pipelines(std::uint32_t samples) const { return pipelines[pass_slot(samples)]; }
     nkgpu_shader stroke_shader{};
     /* The line layer: strokes and contours drawn apart from the scene, so the composite can limit their density. */
     nkgpu_image line_layer{};

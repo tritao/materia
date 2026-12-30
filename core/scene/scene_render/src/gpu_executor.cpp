@@ -263,6 +263,12 @@ GpuExecutionStats NativeKitGpuExecutor::execute(const RenderPlan &plan,
         return stats;
     }
     prepare_display_detail(*state_, plan, snapshot, false);
+    // Everything below draws into the window; captures and picks go to images with their own formats.
+    struct WindowPass {
+        bool &active;
+        explicit WindowPass(bool &flag) : active(flag) { active = true; }
+        ~WindowPass() { active = false; }
+    } window_pass(state_->window_pass);
     if (!ensure_surface_pipelines(*state_, snapshot, 1, stats))
         return stats;
     // Strokes and contours take their visibility from the visible-surface prepass.
@@ -505,7 +511,7 @@ nkgpu_result NativeKitGpuExecutor::render_offscreen(
         const auto &grid = plan.workplane_grid();
         WorkplaneUniformData data{grid.eye_spacing, grid.forward, grid.right, grid.up};
         if ((result = nkgpu_apply_pipeline(state_->renderer,
-                                            state_->pipelines[pipeline_slot(samples)].workplane)) != NKGPU_OK ||
+                                            state_->pass_pipelines(samples).workplane)) != NKGPU_OK ||
             (result = nkgpu_apply_vertex_buffer(state_->renderer, 0,
                                                  state_->workplane_vertex_buffer, 0)) != NKGPU_OK ||
             (result = nkgpu_apply_uniform_data(state_->renderer, 0,

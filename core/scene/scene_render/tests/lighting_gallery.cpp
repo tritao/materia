@@ -3,6 +3,7 @@
 #include "nativekit_window.h"
 
 #include "scene_internal.hpp"
+#include "gpu_check.hpp"
 
 // Diagnostic capture: runs headlessly via nkgpu_renderer_create_headless() into an existing output directory.
 // Produces eight orbit-*.ppm images. Options: "dark" for the dark material variant, "metal" for brushed
@@ -161,7 +162,7 @@ int main(int argc, char **argv) {
     constexpr int32_t kWidth=768, kHeight=400;
     int status=1;
     do {
-        if (nkgpu_renderer_create_headless(&renderer)!=NKGPU_OK)
+        if (!GPU_SUCCEEDED(nkgpu_renderer_create_headless(&renderer)))
             break;
         auto scene=std::make_shared<nkscene::Scene>();
         Mesh mesh;
@@ -216,8 +217,8 @@ int main(int argc, char **argv) {
             configure_studio(view,yaw,pitch,panels);
             auto plan=nkscene::compile(scene->snapshot(),view);
             std::vector<std::uint8_t> pixels;
-            if (executor.capture_rgba8(plan,scene->snapshot(),kWidth,kHeight,
-                    {0.88f,0.9f,0.92f,1.0f},pixels)!=NKGPU_OK) { status=1; break; }
+            if (!GPU_SUCCEEDED(executor.capture_rgba8(plan,scene->snapshot(),kWidth,kHeight,
+                    {0.88f,0.9f,0.92f,1.0f},pixels))) { status=1; break; }
             const auto path=std::string(argv[1])+"/orbit-"+std::to_string(frame)+".ppm";
             std::ofstream file(path,std::ios::binary);
             file << "P6\n" << kWidth << ' ' << kHeight << "\n255\n";

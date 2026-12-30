@@ -2,6 +2,7 @@
 #include "nativekit_scene_render.hpp"
 #include "nativekit_window.h"
 #include "scene_internal.hpp"
+#include "gpu_check.hpp"
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -18,7 +19,7 @@
 // A flat floor and a raised ledge: only the floor near the ledge should lose indirect light.
 int main(int argc, char **argv) {
     nkgpu_renderer renderer{};
-    assert(nkgpu_renderer_create_headless(&renderer)==NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_create_headless(&renderer));
     {
         auto scene=std::make_shared<nkscene::Scene>();
         const auto geometry=scene->reserve_geometry_id();
@@ -57,7 +58,7 @@ int main(int argc, char **argv) {
             std::vector<std::uint8_t> plain,ao,restored;
             auto capture=[&](std::vector<std::uint8_t> &pixels) {
                 auto plan=nkscene::compile(scene->snapshot(),view);
-                assert(executor.capture_rgba8(plan,scene->snapshot(),128,128,{0,0,0,0},pixels)==NKGPU_OK);
+                CHECK_GPU(executor.capture_rgba8(plan,scene->snapshot(),128,128,{0,0,0,0},pixels));
             };
             view.studio_lighting.surface_detail={};capture(plain);
             view.studio_lighting.surface_detail={.4f,1.f,.08f,0};capture(ao);
@@ -106,7 +107,7 @@ int main(int argc, char **argv) {
             std::vector<std::uint8_t> plain,ao;
             auto capture=[&](std::vector<std::uint8_t> &pixels) {
                 auto plan=nkscene::compile(scene->snapshot(),view);
-                assert(executor.capture_rgba8(plan,scene->snapshot(),size,size,{0,0,0,0},pixels)==NKGPU_OK);
+                CHECK_GPU(executor.capture_rgba8(plan,scene->snapshot(),size,size,{0,0,0,0},pixels));
             };
             view.studio_lighting.surface_detail={};capture(plain);
             view.studio_lighting.surface_detail={.025f,.8f,.08f,0};capture(ao);
@@ -123,10 +124,10 @@ int main(int argc, char **argv) {
         // AO and picking share geometry but not their output representation.
         auto pick_plan=nkscene::compile(scene->snapshot(),view);
         nkscene::PickResult picked;
-        assert(executor.pick_pixel(pick_plan,scene->snapshot(),128,128,64,64,&picked)==NKGPU_OK);
+        CHECK_GPU(executor.pick_pixel(pick_plan,scene->snapshot(),128,128,64,64,&picked));
         assert(picked.node==node);
         assert(std::abs(picked.worldPosition.z-0.1f*picked.worldPosition.x-0.3f*picked.worldPosition.y)<0.001f);
 
     }
-    assert(nkgpu_renderer_destroy(renderer)==NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_destroy(renderer));
 }

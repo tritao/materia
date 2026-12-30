@@ -2,6 +2,7 @@
 #include "nativekit_scene_render.hpp"
 #include "nativekit_window.h"
 #include "scene_internal.hpp"
+#include "gpu_check.hpp"
 #include <algorithm>
 #include <cassert>
 #include <chrono>
@@ -128,7 +129,7 @@ void check_mesh(nkgpu_renderer renderer,Mesh mesh,const char *name,const std::fi
             view.camera.view_direction=unit(view.camera.position);view.camera.view_projection=view_projection(yaw,pitch,1,distance);configure_studio(view,yaw,pitch,true);
             view.studio_lighting.light_radii={.12f,.2f,.12f};
             view.studio_lighting.surface_detail={0,0,0,0}; // Test filtering, without the studio roughness floor.
-            auto plan=compile(scene->snapshot(),view);std::vector<uint8_t> pixels;assert(gpu.capture_rgba8(plan,scene->snapshot(),side,side,{0,0,0,0},pixels)==NKGPU_OK);
+            auto plan=compile(scene->snapshot(),view);std::vector<uint8_t> pixels;CHECK_GPU(gpu.capture_rgba8(plan,scene->snapshot(),side,side,{0,0,0,0},pixels));
             if(!output.empty()&&samples==4&&frame==0) {
                 save(output/(std::string(name)+"-"+std::to_string(distance)+".ppm"),pixels,side);
                 if(std::string(name)=="threaded-nut"&&distance==1.5f) {
@@ -139,7 +140,7 @@ void check_mesh(nkgpu_renderer renderer,Mesh mesh,const char *name,const std::fi
                     configure_studio(closeup,yaw,pitch,true);
                     scene->material_store().find(material)->edit_state().roughness=.34f;scene->publish();
                     auto closeup_plan=compile(scene->snapshot(),closeup);std::vector<uint8_t> detail;
-                    assert(gpu.capture_rgba8(closeup_plan,scene->snapshot(),768,768,{.88f,.9f,.92f,1},detail)==NKGPU_OK);
+                    CHECK_GPU(gpu.capture_rgba8(closeup_plan,scene->snapshot(),768,768,{.88f,.9f,.92f,1},detail));
                     save(output/"threaded-nut-closeup.ppm",detail,768);
                     scene->material_store().find(material)->edit_state().roughness=.06f;scene->publish();
                 }
@@ -173,7 +174,7 @@ void normal_map_variance(nkgpu_renderer renderer) {
     auto node=scene->reserve_node_id();ChangeSet changes;Transaction create(scene);create.add_create(node);assert(scene->commit(create,changes)==NKS_OK);create.close();Transaction config(scene);config.add_geometry(node,geometry);config.add_material(node,material);assert(scene->commit(config,changes)==NKS_OK);config.close();
     SceneView view;view.camera.enabled=true;view.camera.has_view_pose=true;view.camera.orthographic=true;view.camera.view_direction={0,0,1};view.camera.view_projection={1,0,0,0,0,1,0,0,0,0,-1,0,0,0,0,1};
     view.studio_lighting.enabled=true;view.studio_lighting.directions={{{0,0,1,1},{0,0,1,0},{0,0,1,0}}};view.studio_lighting.light_radii={.1f,0,0};view.studio_lighting.environment=true;view.studio_lighting.exposure=.01f;view.studio_lighting.reflection=1;view.studio_lighting.surface_detail={0,0,0,0};view.studio_lighting.ambient_sky={0,0,0,0};view.studio_lighting.ambient_ground={0,0,0,0};
-    NativeKitGpuExecutor gpu(renderer);auto capture=[&](){scene->publish();auto plan=compile(scene->snapshot(),view);std::vector<uint8_t> pixels;assert(gpu.capture_rgba8(plan,scene->snapshot(),64,64,{0,0,0,0},pixels)==NKGPU_OK);return pixels[(32*64+32)*4];};
+    NativeKitGpuExecutor gpu(renderer);auto capture=[&](){scene->publish();auto plan=compile(scene->snapshot(),view);std::vector<uint8_t> pixels;CHECK_GPU(gpu.capture_rgba8(plan,scene->snapshot(),64,64,{0,0,0,0},pixels));return pixels[(32*64+32)*4];};
     int unit=capture();
     auto blurred_image=scene->reserve_image_id();auto &blurred=scene->image_store().create(blurred_image);blurred.width=blurred.height=1;blurred.format=ImageFormat::RGBA8;blurred.data={std::byte{128},std::byte{128},std::byte{191},std::byte{255}};
     auto blurred_texture=scene->reserve_texture_id();scene->texture_store().create(blurred_texture).image=blurred_image;
@@ -184,7 +185,7 @@ void normal_map_variance(nkgpu_renderer renderer) {
 }
 int main(int argc,char **argv) {
     std::filesystem::path output=argc>1?argv[1]:"";if(!output.empty())std::filesystem::create_directories(output);
-    nkgpu_renderer renderer{};assert(nkgpu_renderer_create_headless(&renderer)==NKGPU_OK);
+    nkgpu_renderer renderer{};CHECK_GPU(nkgpu_renderer_create_headless(&renderer));
     normal_map_variance(renderer);check_mesh(renderer,nut(),"threaded-nut",output);check_mesh(renderer,fillet(),"fillet",output);check_mesh(renderer,flat(),"flat",output);
-    assert(nkgpu_renderer_destroy(renderer)==NKGPU_OK);
+    CHECK_GPU(nkgpu_renderer_destroy(renderer));
 }
