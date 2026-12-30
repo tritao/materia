@@ -345,7 +345,7 @@ class ViewportOrientationCube implements std.Disposable {
       final hovered = hoveredId == face.spec.target.id;
       final fill = hovered ? palette.cubeFaceHover
         : Color.rgba(faceRgb[0] * face.shade, faceRgb[1] * face.shade, faceRgb[2] * face.shade,
-          palette.cubeFaceAlpha);
+        palette.cubeFaceAlpha);
       canvas.fillTransient(poly.build(), fill);
       final outline = PathBuilder();
       outline.moveTo(pts[0], pts[1]);

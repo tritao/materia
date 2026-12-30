@@ -1631,6 +1631,12 @@
        "doc": "Executes the last submitted tree through the existing renderer backend."
       },
       {
+       "name": "renderHeadless",
+       "kind": "method",
+       "signature": "(renderer:Renderer, frame:FrameInfo, loadExisting:Bool = false):Void",
+       "doc": "Executes the last submitted tree into a headless offscreen renderer with no window surface."
+      },
+      {
        "name": "renderOverlay",
        "kind": "method",
        "signature": "(renderer:Renderer, surface:Surface, frame:FrameInfo):Void",
@@ -7376,6 +7382,12 @@
        "doc": "Builds, lays out and draws the UI into `surface` for `frame`."
       },
       {
+       "name": "renderHeadless",
+       "kind": "method",
+       "signature": "(renderer:Renderer, frame:FrameInfo):Void",
+       "doc": "Draws the last submitted UI into a headless offscreen renderer with no window surface."
+      },
+      {
        "name": "frameStep",
        "kind": "method",
        "signature": "(renderer:Renderer, acquired:SurfaceFrame, frame:FrameInfo):SurfaceFrameStep",
@@ -10909,6 +10921,66 @@
      ]
     },
     {
+     "name": "HeadlessUiHost",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/host/HeadlessUiHost.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Windowless GPU UI host backed by NativeKit's headless GPU renderer (EGL on Linux, Metal on macOS, D3D11 on Windows).\n\nExposes a live `UiHostContext` with a real `gpuRendererId` so 3D viewports (such as SceneKit) share the same headless\nGPU device, executes queued `SurfaceFrameStep` work synchronously, composites the UI offscreen, and reads back\ntightly packed top-left RGBA8 pixels with zero OS window or display server.",
+     "fields": [
+      {
+       "name": "context",
+       "kind": "var",
+       "signature": ":UiHostContext",
+       "final": true,
+       "doc": "The host context to pass to hosted applications and viewports."
+      },
+      {
+       "name": "frameRequested",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the application called `context.requestFrame()` since the last clear."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(fonts:FontCollection, events:EventPump)",
+       "doc": "Creates and prepares a headless GPU UI host over `fonts` and `events`."
+      },
+      {
+       "name": "runFrameSteps",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Executes any queued `SurfaceFrameStep` work synchronously on the shared headless GPU renderer and returns how\nmany steps ran."
+      },
+      {
+       "name": "render",
+       "kind": "method",
+       "signature": "(ui:UiContext, logicalWidth:Float, logicalHeight:Float, pixelScale:Float = 1.0):Int",
+       "doc": "Renders the last submitted frame of `ui` into this host's offscreen RGBA8 framebuffer, running any queued frame\nsteps first. Returns how many new frame steps custom paints queued during rendering (e.g. a 3D viewport that\nrequested an image render and needs one more submit/render pass to display it)."
+      },
+      {
+       "name": "readRgba",
+       "kind": "method",
+       "signature": "(destination:Bytes):Int",
+       "doc": "Reads back the last rendered frame as tightly packed top-left RGBA8 pixels into `destination`\n(`framebufferWidth * framebufferHeight * 4` bytes), returning the bytes written."
+      },
+      {
+       "name": "captureRgba",
+       "kind": "method",
+       "signature": "(ui:UiContext, logicalWidth:Float, logicalHeight:Float, pixelScale:Float = 1.0, ?buffer:Bytes):Bytes",
+       "doc": "Convenience helper: renders `ui` and reads back tightly packed top-left RGBA8 pixels, reusing `buffer` when its\nlength matches the framebuffer byte size."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Disposes any unconsumed frame steps and releases the headless GPU renderer."
+      }
+     ]
+    },
+    {
      "name": "HostDiagnostics",
      "kind": "class",
      "file": "haxeon/packages/ui/src/host/UiHostOptions.hx",
@@ -12733,6 +12805,13 @@
        "doc": "Help text, or null."
       },
       {
+       "name": "quietDescription",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "When true, `description` holds background provenance shown only while filtering, not under untouched rows."
+      },
+      {
        "name": "restartRequired",
        "kind": "var",
        "signature": ":Bool",
@@ -12864,6 +12943,12 @@
        "kind": "var",
        "signature": ":Null<String>",
        "doc": "Help text."
+      },
+      {
+       "name": "quietDescription",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "When true, `description` holds background provenance shown only while filtering, not under untouched rows."
       },
       {
        "name": "restartRequired",
@@ -15261,6 +15346,22 @@
      "doc": "Lists every command with its shortcuts and lets the user rebind them.\n\nCommands are grouped by the first part of their ID (\"editor.save\" under\nEditor). Clicking a shortcut records the next key chord: Escape cancels,\nand modifier keys alone keep waiting. A chord another command in the same\nscope used is moved to this one, and the panel says so.",
      "fields": [
       {
+       "name": "ShortcutButtonClass",
+       "kind": "var",
+       "signature": ":StyleClass",
+       "static": true,
+       "final": true,
+       "doc": "The class of a quiet shortcut capture button whose keycaps or hint sit on a clean row."
+      },
+      {
+       "name": "Rules",
+       "kind": "var",
+       "signature": ":Array<StyleRule>",
+       "static": true,
+       "final": true,
+       "doc": "The theme's rules for shortcut capture buttons, over its tokens."
+      },
+      {
        "name": "controller",
        "kind": "var",
        "signature": ":Shared<ShortcutsPanelController>",
@@ -15272,7 +15373,7 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Width of each row's shortcut button."
+       "doc": "Preferred width of the recording prompt button."
       },
       {
        "name": "new",
@@ -19278,6 +19379,12 @@
      "doc": "The colors and metrics a theme is built from. Each color says what it means (`accent`, `textPrimary`, `surface`,\n`border` and their kin), not where it is used: the widgets' rules refer to the tokens (`\\ThemeTokens.accent`), and an\napplication restyles one widget with its own rules rather than with a token of that widget.\n\nReads are tracked: a body that reads a token runs again when it changes, and a change to a token a rule refers to\nrestyles what the rule matches.",
      "fields": [
       {
+       "name": "isDark",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether this palette is a dark color scheme."
+      },
+      {
        "name": "accent",
        "kind": "var",
        "signature": ":Color",
@@ -19392,10 +19499,22 @@
        "doc": "Informational status."
       },
       {
+       "name": "infoSurface",
+       "kind": "var",
+       "signature": ":Color",
+       "doc": "Soft tinted fill behind informational badges and status pills."
+      },
+      {
        "name": "success",
        "kind": "var",
        "signature": ":Color",
        "doc": "Success status."
+      },
+      {
+       "name": "successSurface",
+       "kind": "var",
+       "signature": ":Color",
+       "doc": "Soft tinted fill behind success badges and status pills."
       },
       {
        "name": "warning",
@@ -19404,10 +19523,22 @@
        "doc": "Warning status."
       },
       {
+       "name": "warningSurface",
+       "kind": "var",
+       "signature": ":Color",
+       "doc": "Soft tinted fill behind warning badges and status pills."
+      },
+      {
        "name": "danger",
        "kind": "var",
        "signature": ":Color",
        "doc": "Errors and destructive actions."
+      },
+      {
+       "name": "dangerSurface",
+       "kind": "var",
+       "signature": ":Color",
+       "doc": "Soft tinted fill behind error and conflict badges."
       },
       {
        "name": "overlayBackdrop",
@@ -23280,6 +23411,14 @@
        "doc": "The class an icon button adds to `Button.Kind`."
       },
       {
+       "name": "Rules",
+       "kind": "var",
+       "signature": ":Array<StyleRule>",
+       "static": true,
+       "final": true,
+       "doc": "The theme's rules for icon-only utility buttons, over its tokens."
+      },
+      {
        "name": "icon",
        "kind": "var",
        "signature": ":IconName",
@@ -24314,6 +24453,82 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases the scheduler registration and all native drawing resources."
+      }
+     ]
+    },
+    {
+     "name": "StatusBadge",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/controls/StatusBadge.hx",
+     "implements": [
+      "View",
+      "Equatable"
+     ],
+     "doc": "Compact, theme-aware status pill whose foreground and tinted fill come from `ThemeTokens`\n(`info`/`success`/`warning`/`danger` and their `*Surface` fills), guaranteeing WCAG AA contrast in both light and dark themes.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Short status text displayed inside the badge."
+      },
+      {
+       "name": "tone",
+       "kind": "var",
+       "signature": ":StatusTone",
+       "final": true,
+       "doc": "Semantic tone selecting foreground and pill-fill colors from `ThemeTokens`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, tone:StatusTone = StatusTone.Neutral)",
+       "doc": "Creates a status badge with `label` and an optional semantic `tone` (defaults to `StatusTone.Neutral`)."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):ViewRoot",
+       "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
+      }
+     ]
+    },
+    {
+     "name": "StatusTone",
+     "kind": "enum",
+     "file": "haxeon/packages/ui/src/widgets/controls/StatusBadge.hx",
+     "doc": "Semantic tone of a `StatusBadge`, resolved against the active theme's status tokens.",
+     "fields": [
+      {
+       "name": "Neutral",
+       "kind": "case",
+       "signature": "",
+       "doc": "Unaccented secondary-text status with no pill background."
+      },
+      {
+       "name": "Info",
+       "kind": "case",
+       "signature": "",
+       "doc": "Informational status using the theme's `info` / `infoSurface` tokens."
+      },
+      {
+       "name": "Success",
+       "kind": "case",
+       "signature": "",
+       "doc": "Positive/passing status using the theme's `success` / `successSurface` tokens."
+      },
+      {
+       "name": "Warning",
+       "kind": "case",
+       "signature": "",
+       "doc": "Cautionary status using the theme's `warning` / `warningSurface` tokens."
+      },
+      {
+       "name": "Danger",
+       "kind": "case",
+       "signature": "",
+       "doc": "Error/critical status using the theme's `danger` / `dangerSurface` tokens."
       }
      ]
     },

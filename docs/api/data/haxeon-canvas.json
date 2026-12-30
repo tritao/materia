@@ -2502,6 +2502,24 @@
        "doc": "Prepares the native backend and returns its borrowed GPU renderer."
       },
       {
+       "name": "prepareHeadless",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Prepares the native backend for windowless offscreen rendering and returns its borrowed GPU renderer ID."
+      },
+      {
+       "name": "renderFrameHeadless",
+       "kind": "method",
+       "signature": "(list:DisplayList, frame:FrameInfo):Void",
+       "doc": "Draws `list` into this headless renderer's offscreen framebuffer with the sizes `frame` gives."
+      },
+      {
+       "name": "readHeadlessRgba",
+       "kind": "method",
+       "signature": "(destination:Bytes):Int",
+       "doc": "Reads back the last frame rendered by this headless renderer as tightly packed top-left RGBA8 pixels into\n`destination`, returning the number of bytes written."
+      },
+      {
        "name": "render",
        "kind": "method",
        "signature": "(list:DisplayList, surface:Surface):Void",

@@ -128,7 +128,7 @@ class SketchPanel {
     final command = "sketch.tool." + name;
     final button = compact
       ? CommandButton(command, host.commands, style: LayoutStyle {padding = Insets(6.0, 3.0, 6.0, 3.0)},
-        displayLabel: label, classes: [EditorStyles.ToolbarButton])
+      displayLabel: label, classes: [EditorStyles.ToolbarButton])
       : CommandButton(command, host.commands, displayLabel: label);
     return Tooltip(button,
       Text(label + host.shortcutHint(command)), placement: TooltipPlacement.Below);
@@ -448,11 +448,11 @@ class SketchPanel {
     }
     buttons.push(Keyed("sketch-strip-construction",
       Tooltip(CommandButton("sketch.construction", host.commands, style: compactStyle,
-        displayLabel: "Construction", classes: [EditorStyles.ToolbarButton]),
+      displayLabel: "Construction", classes: [EditorStyles.ToolbarButton]),
       Text("Construction" + host.shortcutHint("sketch.construction")), placement: TooltipPlacement.Below)));
     buttons.push(Keyed("sketch-strip-slice",
       Tooltip(CommandButton("sketch.slice", host.commands, style: compactStyle,
-        displayLabel: "Slice", classes: [EditorStyles.ToolbarButton]),
+      displayLabel: "Slice", classes: [EditorStyles.ToolbarButton]),
       Text("Slice model at sketch plane"), placement: TooltipPlacement.Below)));
     return Row(buttons, style);
   }

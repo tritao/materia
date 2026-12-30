@@ -458,13 +458,25 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(?borrowedRendererIdProvider:() -> Int)"
+      },
+      {
+       "name": "setBorrowedRendererIdProvider",
+       "kind": "method",
+       "signature": "(provider:Null<() -> Int>):Void",
+       "doc": "Configures an optional provider supplying a caller-owned host GPU renderer ID (such as the\ndesktop window's `UiHostContext.gpuRendererId`). Pass `null` to use standalone headless GPU\nownership. Disposes any active `SceneRenderer` and releases prior shared ownership cleanly."
+      },
+      {
+       "name": "isBorrowedHostReady",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Returns `true` in standalone headless mode or when the borrowed host provider returns a non-zero ID."
       },
       {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void",
-       "doc": "Release this renderer's SceneRenderer and its reference to the shared headless GPU context (idempotent)."
+       "doc": "Release this renderer's SceneRenderer and any reference to the shared headless GPU context (idempotent)."
       },
       {
        "name": "renderPng",
@@ -1212,6 +1224,11 @@
        "name": "depth",
        "kind": "method",
        "signature": "():Float"
+      },
+      {
+       "name": "nativeValue",
+       "kind": "method",
+       "signature": "():nkscene_render_pick_result"
       }
      ]
     },
@@ -1683,6 +1700,16 @@
        "kind": "method",
        "signature": "(snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):PickRequest",
        "doc": "Starts a non-blocking GPU ID pass and pixel readback."
+      },
+      {
+       "name": "nativeExecutor",
+       "kind": "method",
+       "signature": "():nkscene_render_executor"
+      },
+      {
+       "name": "nativePlan",
+       "kind": "method",
+       "signature": "():nkscene_render_plan"
       },
       {
        "name": "dispose",

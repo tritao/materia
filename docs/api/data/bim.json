@@ -2946,7 +2946,7 @@
       {
        "name": "slotHeightMm",
        "kind": "method",
-       "signature": "(kind:String):Int",
+       "signature": "(kind:CabinetSlotKind):Int",
        "static": true,
        "doc": "Nominal vertical height in millimetres for one cabinet slot `kind`."
       },
@@ -2982,9 +2982,9 @@
       {
        "name": "kind",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":CabinetSlotKind",
        "final": true,
-       "doc": "Unit type: `\"base\"`, `\"drawer\"`, `\"sink\"`, `\"hob\"`, `\"tall\"`, or `\"wall\"`."
+       "doc": "Typed unit kind within the cabinet run."
       },
       {
        "name": "widthMm",
@@ -3007,8 +3007,59 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, kind:String = \"base\", widthMm:Int = 600, drawers:Int = 0, shelves:Int = 1)",
+       "signature": "(id:String, label:String, kind:CabinetSlotKind = CabinetSlotKind.Base, widthMm:Int = 600, drawers:Int = 0, shelves:Int = 1)",
        "doc": "One typed cabinet slot within a straight wall-hosted cabinet run."
+      }
+     ]
+    },
+    {
+     "name": "CabinetSlotKind",
+     "kind": "enum",
+     "file": "aec/bim/core/src/CabinetRun.hx",
+     "doc": "Closed unit kind for one cabinet slot within a straight wall-hosted `CabinetRun`.",
+     "fields": [
+      {
+       "name": "Base",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Drawer",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Sink",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Hob",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Tall",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Wall",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "rawValue",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:String):Null<CabinetSlotKind>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
       }
      ]
     },

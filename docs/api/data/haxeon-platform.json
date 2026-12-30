@@ -1191,6 +1191,12 @@
        "doc": "Takes ownership of `handle`, frame work a module (a GPU batch, a UI renderer) prepared, until SurfaceFrame.submit\nconsumes it or it is disposed."
       },
       {
+       "name": "runHeadless",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Executes this frame step synchronously on the current thread without a window surface, then marks it consumed.\nIntended for headless offscreen hosts sharing a headless NativeKit GPU renderer."
+      },
+      {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void",

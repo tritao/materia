@@ -45,7 +45,13 @@ class ComponentInspector {
       case Nil: " · Default null";
       default: " · Computed default";
     };
-    final prefix = origin == "" ? "Formula" : origin + (field.formula ? " · Formula" : "");
+    final prefix = if (origin == "") {
+      "Formula";
+    } else if (field.formula) {
+      origin + " · Formula";
+    } else {
+      origin;
+    };
     options.description = prefix + fallback;
     return options;
   }

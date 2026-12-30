@@ -5,7 +5,6 @@ import haxeon.image.Images;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.host.HeadlessUiHost;
 import haxeon.ui.host.UiHostContext;
@@ -30,6 +29,39 @@ typedef VisualOptions = {
   final pixelScale:Float;
   final fps:Int;
   final cleanOverlay:Bool;
+}
+
+private typedef RgbaImage = {
+  final bytes:Bytes;
+  final width:Int;
+  final height:Int;
+}
+
+private typedef RgbColor = {
+  final r:Int;
+  final g:Int;
+  final b:Int;
+}
+
+private typedef RingSpec = {
+  final cx:Int;
+  final cy:Int;
+  final radius:Float;
+  final thickness:Float;
+  final alpha:Float;
+  final color:RgbColor;
+}
+
+private typedef StepMetaInput = {
+  final journey:String;
+  final stepName:String;
+  final index:Int;
+  final driver:UiDriver;
+  final fbWidth:Int;
+  final fbHeight:Int;
+  final videoTime:Float;
+  final report:UiAuditReport;
+  final activeFindings:Array<UiFinding>;
 }
 
 private typedef RecordedCue = {
@@ -98,7 +130,6 @@ class VisualRecorder implements std.Disposable {
     "............"
   ];
 
-  public final options:VisualOptions;
   final host:HeadlessUiHost;
   final journeys:Array<RecordedJourney> = [];
 
@@ -124,8 +155,7 @@ class VisualRecorder implements std.Disposable {
   var pointerY:Float = 500.0;
   var hasPointer:Bool = false;
 
-  public function new(fonts:FontCollection, events:EventPump, options:VisualOptions) {
-    this.options = options;
+  public function new(fonts:FontCollection, events:EventPump, public final options:VisualOptions) {
     host = HeadlessUiHost(fonts, events);
     Files.createDirectory(options.outputDir).unwrap();
   }
@@ -197,8 +227,17 @@ class VisualRecorder implements std.Disposable {
     Files.write(pngPath, encoded).unwrap();
 
     final videoTime = currentVideoTime();
-    final metaJson = buildStepMeta(journey, stepName, index, driver, rendered.width, rendered.height,
-      videoTime, report, activeFindings);
+    final metaJson = buildStepMeta({
+      journey: journey,
+      stepName: stepName,
+      index: index,
+      driver: driver,
+      fbWidth: rendered.width,
+      fbHeight: rendered.height,
+      videoTime: videoTime,
+      report: report,
+      activeFindings: activeFindings
+    });
     Files.writeText(metaPath, Json.print(metaJson, "  ") + "\n").unwrap();
 
     currentSteps.push({
@@ -392,7 +431,8 @@ class VisualRecorder implements std.Disposable {
 
     final offsetX = width < videoWidth ? ((videoWidth - width) >> 1) : 0;
     final offsetY = height < videoHeight ? ((videoHeight - height) >> 1) : 0;
-    composeCanvas(canvas, videoWidth, videoHeight, rgba, width, height, offsetX, offsetY);
+    composeCanvas({bytes: canvas, width: videoWidth, height: videoHeight},
+      {bytes: rgba, width: width, height: height}, offsetX, offsetY);
 
     if (hasPointer && !options.cleanOverlay) {
       final px = offsetX + Math.round(pointerX * options.pixelScale);
@@ -410,8 +450,13 @@ class VisualRecorder implements std.Disposable {
     }
   }
 
-  static function composeCanvas(dst:Bytes, dstW:Int, dstH:Int, src:Bytes, srcW:Int, srcH:Int,
-      offsetX:Int, offsetY:Int):Void {
+  static function composeCanvas(dstImage:RgbaImage, srcImage:RgbaImage, offsetX:Int, offsetY:Int):Void {
+    final dst = dstImage.bytes;
+    final dstW = dstImage.width;
+    final dstH = dstImage.height;
+    final src = srcImage.bytes;
+    final srcW = srcImage.width;
+    final srcH = srcImage.height;
     if (srcW == dstW && srcH == dstH && offsetX == 0 && offsetY == 0) {
       dst.blit(0, src, 0, src.length);
       return;
@@ -480,32 +525,46 @@ class VisualRecorder implements std.Disposable {
   // clickStyle: 0 = left click (blue), 1 = right click (amber), 2 = double click (green double ring)
   function drawRipple(canvas:Bytes, width:Int, height:Int, cx:Int, cy:Int, progress:Float,
       clickStyle:Int):Void {
-    final r = clickStyle == 1 ? 245 : (clickStyle == 2 ? 34 : 59);
-    final g = clickStyle == 1 ? 158 : (clickStyle == 2 ? 197 : 130);
-    final b = clickStyle == 1 ? 11 : (clickStyle == 2 ? 94 : 246);
-    drawRing(canvas, width, height, cx, cy, (5.0 + progress * 18.0) * options.pixelScale,
-      2.2 * options.pixelScale, (1.0 - progress * 0.85) * 0.78, r, g, b);
+    final color:RgbColor = switch clickStyle {
+      case 1: {r: 245, g: 158, b: 11};
+      case 2: {r: 34, g: 197, b: 94};
+      default: {r: 59, g: 130, b: 246};
+    };
+    final image:RgbaImage = {bytes: canvas, width: width, height: height};
+    drawRing(image, {
+      cx: cx,
+      cy: cy,
+      radius: (5.0 + progress * 18.0) * options.pixelScale,
+      thickness: 2.2 * options.pixelScale,
+      alpha: (1.0 - progress * 0.85) * 0.78,
+      color: color
+    });
     if (clickStyle == 2) {
-      drawRing(canvas, width, height, cx, cy, (2.0 + progress * 11.0) * options.pixelScale,
-        1.8 * options.pixelScale, (1.0 - progress * 0.8) * 0.65, r, g, b);
+      drawRing(image, {
+        cx: cx,
+        cy: cy,
+        radius: (2.0 + progress * 11.0) * options.pixelScale,
+        thickness: 1.8 * options.pixelScale,
+        alpha: (1.0 - progress * 0.8) * 0.65,
+        color: color
+      });
     }
   }
 
-  static function drawRing(canvas:Bytes, width:Int, height:Int, cx:Int, cy:Int, radius:Float,
-      thickness:Float, alpha:Float, r:Int, g:Int, b:Int):Void {
-    final minX = Math.max(0.0, Math.floor(cx - radius - thickness - 1)).toInt();
-    final maxX = Math.min(width - 1.0, Math.ceil(cx + radius + thickness + 1)).toInt();
-    final minY = Math.max(0.0, Math.floor(cy - radius - thickness - 1)).toInt();
-    final maxY = Math.min(height - 1.0, Math.ceil(cy + radius + thickness + 1)).toInt();
+  static function drawRing(image:RgbaImage, ring:RingSpec):Void {
+    final minX = Math.max(0.0, Math.floor(ring.cx - ring.radius - ring.thickness - 1)).toInt();
+    final maxX = Math.min(image.width - 1.0, Math.ceil(ring.cx + ring.radius + ring.thickness + 1)).toInt();
+    final minY = Math.max(0.0, Math.floor(ring.cy - ring.radius - ring.thickness - 1)).toInt();
+    final maxY = Math.min(image.height - 1.0, Math.ceil(ring.cy + ring.radius + ring.thickness + 1)).toInt();
     for (y in minY...(maxY + 1)) {
-      final dy = y - cy;
+      final dy = y - ring.cy;
       for (x in minX...(maxX + 1)) {
-        final dx = x - cx;
+        final dx = x - ring.cx;
         final dist = Math.sqrt(dx * dx + dy * dy);
-        final delta = Math.abs(dist - radius);
-        if (delta > thickness) continue;
-        final coverage = (1.0 - delta / thickness) * alpha;
-        blendPixel(canvas, width, x, y, r, g, b, coverage);
+        final delta = Math.abs(dist - ring.radius);
+        if (delta > ring.thickness) continue;
+        final coverage = (1.0 - delta / ring.thickness) * ring.alpha;
+        blendPixel(image.bytes, image.width, x, y, ring.color, coverage);
       }
     }
   }
@@ -518,23 +577,22 @@ class VisualRecorder implements std.Disposable {
     canvas.set(o + 3, 255);
   }
 
-  static inline function blendPixel(canvas:Bytes, width:Int, x:Int, y:Int, r:Int, g:Int, b:Int,
+  static inline function blendPixel(canvas:Bytes, width:Int, x:Int, y:Int, color:RgbColor,
       alpha:Float):Void {
     final o = (y * width + x) * 4;
     final inv = 1.0 - alpha;
-    canvas.set(o, Math.round(canvas.get(o) * inv + r * alpha));
-    canvas.set(o + 1, Math.round(canvas.get(o + 1) * inv + g * alpha));
-    canvas.set(o + 2, Math.round(canvas.get(o + 2) * inv + b * alpha));
+    canvas.set(o, Math.round(canvas.get(o) * inv + color.r * alpha));
+    canvas.set(o + 1, Math.round(canvas.get(o + 1) * inv + color.g * alpha));
+    canvas.set(o + 2, Math.round(canvas.get(o + 2) * inv + color.b * alpha));
     canvas.set(o + 3, 255);
   }
 
   // Metadata JSON serialization
 
-  function buildStepMeta(journey:String, stepName:String, index:Int, driver:UiDriver,
-      fbWidth:Int, fbHeight:Int, videoTime:Float, report:UiAuditReport,
-      activeFindings:Array<UiFinding>):JsonValue {
-    final findingList:Array<JsonValue> = [for (finding in activeFindings) findingJson(finding)];
+  function buildStepMeta(input:StepMetaInput):JsonValue {
+    final findingList:Array<JsonValue> = [for (finding in input.activeFindings) findingJson(finding)];
     final widgets:Array<JsonValue> = [];
+    final driver = input.driver;
     driver.tree().walk(node -> {
       final semantics = node.semantics;
       if (semantics == null || !driver.onScreen(node)) return;
@@ -550,18 +608,18 @@ class VisualRecorder implements std.Disposable {
       ])));
     });
     return JsonValue.Object(JsonObject.of([
-      JsonField("journey", JsonValue.Text(journey)),
-      JsonField("step", JsonValue.Text(stepName)),
-      JsonField("index", JsonValue.Integer(index)),
+      JsonField("journey", JsonValue.Text(input.journey)),
+      JsonField("step", JsonValue.Text(input.stepName)),
+      JsonField("index", JsonValue.Integer(input.index)),
       JsonField("logicalWidth", JsonValue.Number(driver.frame.width)),
       JsonField("logicalHeight", JsonValue.Number(driver.frame.height)),
-      JsonField("framebufferWidth", JsonValue.Integer(fbWidth)),
-      JsonField("framebufferHeight", JsonValue.Integer(fbHeight)),
+      JsonField("framebufferWidth", JsonValue.Integer(input.fbWidth)),
+      JsonField("framebufferHeight", JsonValue.Integer(input.fbHeight)),
       JsonField("pixelScale", JsonValue.Number(options.pixelScale)),
       JsonField("theme", JsonValue.Text(options.darkTheme ? "dark" : "light")),
-      JsonField("videoTimeSeconds", JsonValue.Number(videoTime)),
-      JsonField("controlsAudited", JsonValue.Integer(report.controls)),
-      JsonField("textsAudited", JsonValue.Integer(report.texts)),
+      JsonField("videoTimeSeconds", JsonValue.Number(input.videoTime)),
+      JsonField("controlsAudited", JsonValue.Integer(input.report.controls)),
+      JsonField("textsAudited", JsonValue.Integer(input.report.texts)),
       JsonField("findings", JsonValue.List(findingList)),
       JsonField("widgets", JsonValue.List(widgets))
     ]));
@@ -665,7 +723,11 @@ class VisualRecorder implements std.Disposable {
   }
 
   static function pad2(v:Int):String return (v < 10 ? "0" : "") + v;
-  static function pad3(v:Int):String return (v < 10 ? "00" : (v < 100 ? "0" : "")) + v;
+  static function pad3(v:Int):String {
+    if (v < 10) return "00" + v;
+    if (v < 100) return "0" + v;
+    return "" + v;
+  }
 
   function journeyDir(name:String):String return options.outputDir + "/" + name;
 

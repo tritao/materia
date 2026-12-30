@@ -2538,51 +2538,6 @@
    "name": "materia.cad.commands",
    "types": [
     {
-     "name": "BrepEditResult",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "The outcome of an edit of the solid's own faces or edges.",
-     "fields": [
-      {
-       "name": "ok",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The `#id` of the block added."
-      },
-      {
-       "name": "volumeBeforeMm3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "volumeAfterMm3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(ok:Bool, id:String, volumeBeforeMm3:Float, volumeAfterMm3:Float, source:String)",
-       "doc": "The outcome of an edit of the solid's own faces or edges."
-      }
-     ]
-    },
-    {
      "name": "CadBounds",
      "kind": "class",
      "file": "cad/commands/src/CadCommandService.hx",
@@ -2735,10 +2690,22 @@
        "doc": "Returns the `.part.hxon` source of the open parametric part."
       },
       {
-       "name": "inspectHxon",
+       "name": "inspect",
        "kind": "method",
-       "signature": "():Result<CadHxonSummary, CadCommandError>",
-       "doc": "Lists the `.part.hxon` timeline, exported parameters, datums, and active extensions."
+       "signature": "(request:InspectRequest):Result<PartInspection, CadCommandError>",
+       "doc": "Reports the summary, bounds, mass, topology, faces, bodies, feature face counts or fast-preview check of a part\nin one call. Give `path` or `source` to read a part without opening it."
+      },
+      {
+       "name": "editFace",
+       "kind": "method",
+       "signature": "(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>",
+       "doc": "Edits faces or edges: pushes or pulls a face, sketches its offset outline, stretches or deletes faces, or fillets\nwith a shaped radius. Edits the open part as one undo step, or the part given by `path` or `source`."
+      },
+      {
+       "name": "setMaterial",
+       "kind": "method",
+       "signature": "(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>",
+       "doc": "Sets the material of the part or of one body, validated against the material library."
       },
       {
        "name": "editHxonField",
@@ -2765,51 +2732,15 @@
        "doc": "Repeats the change last undone on the open `.part.hxon` document."
       },
       {
-       "name": "measureBounds",
-       "kind": "method",
-       "signature": "(request:CadShapeRequest):Result<CadBounds, CadCommandError>",
-       "doc": "Measures the axis-aligned box around the evaluated solid (or a specific feature ID)."
-      },
-      {
-       "name": "measureMass",
-       "kind": "method",
-       "signature": "(request:CadMassRequest):Result<CadMassProperties, CadCommandError>",
-       "doc": "Measures the mass, volume, centre of mass and inertia of a solid of one density."
-      },
-      {
-       "name": "inspectTopology",
-       "kind": "method",
-       "signature": "(request:CadTopologyRequest):Result<CadTopologySummary, CadCommandError>",
-       "doc": "Inspects B-Rep faces and edges (persistent names, normals, areas, curve kinds, lengths) of the evaluated solid."
-      },
-      {
-       "name": "checkFastPreview",
-       "kind": "method",
-       "signature": "(request:CadFastPreviewRequest):Result<CadFastPreviewCheck, CadCommandError>",
-       "doc": "Verifies whether the open `.part.hxon` lowers to Manifold fast preview and checks volume parity vs OCCT."
-      },
-      {
-       "name": "exportStep",
-       "kind": "method",
-       "signature": "(request:ExportStepRequest):Result<ExportedFile, CadCommandError>",
-       "doc": "Writes the document's evaluated solid to a STEP file."
-      },
-      {
-       "name": "exportStl",
-       "kind": "method",
-       "signature": "(request:ExportStlRequest):Result<ExportedFile, CadCommandError>",
-       "doc": "Writes the evaluated solid as a binary STL mesh."
-      },
-      {
        "name": "export",
        "kind": "method",
        "signature": "(request:CadExportRequest):Result<CadExportResult, CadCommandError>",
        "doc": "Writes the open part, or one given by `path` or `source`, as `step`, `stl`, `flat_dxf` (sheet-metal flat\npattern), `svg_views` (4-view wireframe orthographic SVG), or `png_views` (shaded multi-angle PNG)."
       },
       {
-       "name": "renderViewsSvg",
+       "name": "renderOrthoViewsSvg",
        "kind": "method",
-       "signature": "(request:RenderViewsRequest):Result<RenderedViewsSvg, CadCommandError>",
+       "signature": "(width:Int, height:Int):Result<RenderedViewsSvg, CadCommandError>",
        "doc": "Renders a headless 4-view orthographic SVG (`Front`, `Top`, `Right`, `Isometric`) of the open solid."
       },
       {
@@ -2817,6 +2748,12 @@
        "kind": "method",
        "signature": "(?options:ShadedRenderOptions, ?body:String):Result<ShadedRenderResult, CadCommandError>",
        "doc": "Render headless shaded multi-angle PNG views of the open part (preserving multi-body material colors)."
+      },
+      {
+       "name": "summarizeHxon",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon):CadHxonSummary",
+       "static": true
       }
      ]
     },
@@ -2824,7 +2761,7 @@
      "name": "CadCommandService",
      "kind": "interface",
      "file": "cad/commands/src/CadCommandService.hx",
-     "doc": "Headless parametric `.part.hxon` CAD command surface (validation, inspection, lossless field edits,\ngeometry/topology/mass/fast-preview verification, visual previews, and STEP/STL/sheet-flat exports).",
+     "doc": "Headless parametric `.part.hxon` CAD command surface (validation, inspection, lossless field edits,\ngeometry/topology/mass/fast-preview verification, direct face modeling, visual previews, and STEP/STL/sheet-flat\nexports).",
      "fields": [
       {
        "name": "openHxon",
@@ -2845,18 +2782,6 @@
        "doc": "Returns the `.part.hxon` source of the open parametric part."
       },
       {
-       "name": "inspectHxon",
-       "kind": "method",
-       "signature": "():Result<CadHxonSummary, CadCommandError>",
-       "doc": "Lists the `.part.hxon` timeline, exported parameters, datums, and active extensions."
-      },
-      {
-       "name": "editHxonField",
-       "kind": "method",
-       "signature": "(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError>",
-       "doc": "Updates a field on block `#blockId` in `.part.hxon`, preserving comments/formulas, with atomic rollback on failure."
-      },
-      {
        "name": "saveDocument",
        "kind": "method",
        "signature": "(request:SaveCadDocumentRequest):Result<ExportedFile, CadCommandError>",
@@ -2875,52 +2800,34 @@
        "doc": "Repeats the change last undone on the open `.part.hxon` document."
       },
       {
-       "name": "measureBounds",
+       "name": "inspect",
        "kind": "method",
-       "signature": "(request:CadShapeRequest):Result<CadBounds, CadCommandError>",
-       "doc": "Measures the axis-aligned box around the evaluated solid (or a specific feature ID)."
+       "signature": "(request:InspectRequest):Result<PartInspection, CadCommandError>",
+       "doc": "Reports the summary, bounds, mass, topology, faces, bodies, feature face counts or fast-preview check of a part\nin one call. Give `path` or `source` to read a part without opening it."
       },
       {
-       "name": "measureMass",
+       "name": "editHxonField",
        "kind": "method",
-       "signature": "(request:CadMassRequest):Result<CadMassProperties, CadCommandError>",
-       "doc": "Measures the mass, volume, centre of mass and inertia of a solid of one density."
+       "signature": "(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError>",
+       "doc": "Updates a field on block `#blockId` in `.part.hxon`, preserving comments/formulas, with atomic rollback on failure."
       },
       {
-       "name": "inspectTopology",
+       "name": "editFace",
        "kind": "method",
-       "signature": "(request:CadTopologyRequest):Result<CadTopologySummary, CadCommandError>",
-       "doc": "Inspects B-Rep faces and edges (persistent names, normals, areas, curve kinds, lengths) of the evaluated solid."
+       "signature": "(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>",
+       "doc": "Edits faces or edges: pushes or pulls a face, sketches its offset outline, stretches or deletes faces, or fillets\nwith a shaped radius. Edits the open part as one undo step, or the part given by `path` or `source`."
       },
       {
-       "name": "checkFastPreview",
+       "name": "setMaterial",
        "kind": "method",
-       "signature": "(request:CadFastPreviewRequest):Result<CadFastPreviewCheck, CadCommandError>",
-       "doc": "Verifies whether the open `.part.hxon` lowers to Manifold fast preview and checks volume parity vs OCCT."
-      },
-      {
-       "name": "exportStep",
-       "kind": "method",
-       "signature": "(request:ExportStepRequest):Result<ExportedFile, CadCommandError>",
-       "doc": "Writes the document's evaluated solid to a STEP file."
-      },
-      {
-       "name": "exportStl",
-       "kind": "method",
-       "signature": "(request:ExportStlRequest):Result<ExportedFile, CadCommandError>",
-       "doc": "Writes the evaluated solid as a binary STL mesh."
+       "signature": "(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>",
+       "doc": "Sets the material of the part or of one body, validated against the material library."
       },
       {
        "name": "export",
        "kind": "method",
        "signature": "(request:CadExportRequest):Result<CadExportResult, CadCommandError>",
        "doc": "Writes the open part, or one given by `path` or `source`, as `step`, `stl`, `flat_dxf` (sheet-metal flat\npattern), `svg_views` (4-view wireframe orthographic SVG), or `png_views` (shaded multi-angle PNG)."
-      },
-      {
-       "name": "renderViewsSvg",
-       "kind": "method",
-       "signature": "(request:RenderViewsRequest):Result<RenderedViewsSvg, CadCommandError>",
-       "doc": "Renders a headless 4-view orthographic SVG (`Front`, `Top`, `Right`, `Isometric`) of the open solid."
       }
      ]
     },
@@ -2939,14 +2846,13 @@
      ]
     },
     {
-     "name": "CadDirectCommandHandler",
+     "name": "CadDirectOps",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandHandler.hx",
+     "file": "cad/commands/src/CadDirectOps.hx",
      "implements": [
-      "CadDirectCommandService",
       "Disposable"
      ],
-     "doc": "Carries out `CadDirectCommandService` on the part that `cad` has open, or on one a request gives, which lives in a\nhandler of its own for the call.",
+     "doc": "Inspection, face editing and materials for `CadCommandHandler`, on the part that `cad` has open or on one a request\ngives, which lives in a handler of its own for the call.",
      "fields": [
       {
        "name": "new",
@@ -2962,156 +2868,17 @@
       {
        "name": "inspect",
        "kind": "method",
-       "signature": "(request:InspectRequest):Result<PartInspection, CadCommandError>",
-       "doc": "Reports bounds, mass, topology, faces, bodies and feature face counts of a part in one call. Give `path` or\n`source` to read a part without opening it."
+       "signature": "(request:InspectRequest):Result<PartInspection, CadCommandError>"
       },
       {
        "name": "editFace",
        "kind": "method",
-       "signature": "(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>",
-       "doc": "Edits faces: pushes or pulls one, sketches its offset outline, stretches faces, or deletes them. Edits the open\npart as one undo step, or the part given by `path` or `source`."
-      },
-      {
-       "name": "inspectFaces",
-       "kind": "method",
-       "signature": "(request:InspectFacesRequest):Result<DirectFaceList, CadCommandError>",
-       "doc": "Lists flat and cylindrical faces with persistent names, frames, areas, wall thickness and bore diameters."
-      },
-      {
-       "name": "pushPull",
-       "kind": "method",
-       "signature": "(request:PushPullRequest):Result<PushPullResult, CadCommandError>",
-       "doc": "Pads or pockets a flat face by a distance, cutting through when it reaches the far side of the wall."
-      },
-      {
-       "name": "offsetFace",
-       "kind": "method",
-       "signature": "(request:OffsetFaceRequest):Result<OffsetFaceResult, CadCommandError>",
-       "doc": "Sketches a flat face's outline offset inward or outward, optionally padding or pocketing it in the same edit."
-      },
-      {
-       "name": "deleteFace",
-       "kind": "method",
-       "signature": "(request:DeleteFaceRequest):Result<DeleteFaceResult, CadCommandError>",
-       "doc": "Removes faces, such as a hole or a boss, and closes the solid over them. Works on imported solids."
-      },
-      {
-       "name": "offsetFaceBrep",
-       "kind": "method",
-       "signature": "(request:OffsetFaceBrepRequest):Result<BrepEditResult, CadCommandError>",
-       "doc": "Moves faces out or in and stretches the faces beside them, keeping their angles. Works on imported solids."
-      },
-      {
-       "name": "filletShaped",
-       "kind": "method",
-       "signature": "(request:ShapedFilletRequest):Result<BrepEditResult, CadCommandError>",
-       "doc": "Fillets edges with a radius that varies along them, or rounds a whole face away between its two sides."
-      },
-      {
-       "name": "inspectBodies",
-       "kind": "method",
-       "signature": "(request:InspectBodiesRequest):Result<DirectBodyList, CadCommandError>",
-       "doc": "Lists each named body with its material, volume, mass, centre of mass and bounds."
+       "signature": "(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>"
       },
       {
        "name": "setMaterial",
        "kind": "method",
-       "signature": "(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>",
-       "doc": "Sets the material of the part or of one body, validated against the material library."
-      },
-      {
-       "name": "queryManifoldFeatures",
-       "kind": "method",
-       "signature": "(request:ManifoldFeaturesRequest):Result<ManifoldFeatures, CadCommandError>",
-       "doc": "Meshes the part on Manifold, reusing the last run, and counts the faces each feature contributed."
-      }
-     ]
-    },
-    {
-     "name": "CadDirectCommandService",
-     "kind": "interface",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "Direct modeling of a `.part.hxon` part by naming faces instead of coordinates.",
-     "fields": [
-      {
-       "name": "inspect",
-       "kind": "method",
-       "signature": "(request:InspectRequest):Result<PartInspection, CadCommandError>",
-       "doc": "Reports bounds, mass, topology, faces, bodies and feature face counts of a part in one call. Give `path` or\n`source` to read a part without opening it."
-      },
-      {
-       "name": "editFace",
-       "kind": "method",
-       "signature": "(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>",
-       "doc": "Edits faces: pushes or pulls one, sketches its offset outline, stretches faces, or deletes them. Edits the open\npart as one undo step, or the part given by `path` or `source`."
-      },
-      {
-       "name": "inspectFaces",
-       "kind": "method",
-       "signature": "(request:InspectFacesRequest):Result<DirectFaceList, CadCommandError>",
-       "doc": "Lists flat and cylindrical faces with persistent names, frames, areas, wall thickness and bore diameters."
-      },
-      {
-       "name": "pushPull",
-       "kind": "method",
-       "signature": "(request:PushPullRequest):Result<PushPullResult, CadCommandError>",
-       "doc": "Pads or pockets a flat face by a distance, cutting through when it reaches the far side of the wall."
-      },
-      {
-       "name": "offsetFace",
-       "kind": "method",
-       "signature": "(request:OffsetFaceRequest):Result<OffsetFaceResult, CadCommandError>",
-       "doc": "Sketches a flat face's outline offset inward or outward, optionally padding or pocketing it in the same edit."
-      },
-      {
-       "name": "deleteFace",
-       "kind": "method",
-       "signature": "(request:DeleteFaceRequest):Result<DeleteFaceResult, CadCommandError>",
-       "doc": "Removes faces, such as a hole or a boss, and closes the solid over them. Works on imported solids."
-      },
-      {
-       "name": "offsetFaceBrep",
-       "kind": "method",
-       "signature": "(request:OffsetFaceBrepRequest):Result<BrepEditResult, CadCommandError>",
-       "doc": "Moves faces out or in and stretches the faces beside them, keeping their angles. Works on imported solids."
-      },
-      {
-       "name": "filletShaped",
-       "kind": "method",
-       "signature": "(request:ShapedFilletRequest):Result<BrepEditResult, CadCommandError>",
-       "doc": "Fillets edges with a radius that varies along them, or rounds a whole face away between its two sides."
-      },
-      {
-       "name": "inspectBodies",
-       "kind": "method",
-       "signature": "(request:InspectBodiesRequest):Result<DirectBodyList, CadCommandError>",
-       "doc": "Lists each named body with its material, volume, mass, centre of mass and bounds."
-      },
-      {
-       "name": "setMaterial",
-       "kind": "method",
-       "signature": "(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>",
-       "doc": "Sets the material of the part or of one body, validated against the material library."
-      },
-      {
-       "name": "queryManifoldFeatures",
-       "kind": "method",
-       "signature": "(request:ManifoldFeaturesRequest):Result<ManifoldFeatures, CadCommandError>",
-       "doc": "Meshes the part on Manifold, reusing the last run, and counts the faces each feature contributed."
-      }
-     ]
-    },
-    {
-     "name": "CadDirectCommandService",
-     "kind": "module",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "fields": [
-      {
-       "name": "cadDirectCommands",
-       "kind": "method",
-       "signature": "(service:CadDirectCommandService):Array<ServiceMethodInfo>",
-       "static": true,
-       "doc": "The direct-modeling commands as a table for a registry of commands called by name."
+       "signature": "(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>"
       }
      ]
     },
@@ -3405,9 +3172,16 @@
        "doc": "Replace a file that is already there."
       },
       {
+       "name": "deflection",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "`stl` only: linear tessellation deflection in document units; 0.08 when left out."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, showAxes:Null<Bool> = null, showLabels:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, perspective:Null<Bool> = null, showGrid:Null<Bool> = null, overwrite:Bool = false)",
+       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, showAxes:Null<Bool> = null, showLabels:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, perspective:Null<Bool> = null, showGrid:Null<Bool> = null, overwrite:Bool = false, deflection:Null<Float> = null)",
        "doc": "Parameters of `cad.export`."
       }
      ]
@@ -3553,25 +3327,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(lowered:Bool, watertight:Bool, triangleCount:Int, skippedBrepOps:Int, manifoldVolume:Float, occtVolume:Float, relativeVolumeError:Float, reason:Null<String>)"
-      }
-     ]
-    },
-    {
-     "name": "CadFastPreviewRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadCommandService.hx",
-     "fields": [
-      {
-       "name": "circularSegments",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Circular tessellation segments for Manifold preview (0 uses default 64)."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(circularSegments:Int = 64)"
       }
      ]
     },
@@ -3843,75 +3598,6 @@
      ]
     },
     {
-     "name": "CadMassProperties",
-     "kind": "class",
-     "file": "cad/commands/src/CadCommandService.hx",
-     "fields": [
-      {
-       "name": "massKg",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "volumeM3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "surfaceAreaM2",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "centerOfMass",
-       "kind": "var",
-       "signature": ":CadPoint",
-       "final": true,
-       "doc": "In the document's length unit."
-      },
-      {
-       "name": "inertia",
-       "kind": "var",
-       "signature": ":CadInertia",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(massKg:Float, volumeM3:Float, surfaceAreaM2:Float, centerOfMass:CadPoint, inertia:CadInertia)"
-      }
-     ]
-    },
-    {
-     "name": "CadMassRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadCommandService.hx",
-     "fields": [
-      {
-       "name": "density",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Kilograms per cubic metre: steel is about 7850, aluminium 2700."
-      },
-      {
-       "name": "feature",
-       "kind": "var",
-       "signature": ":Null<Int>",
-       "final": true,
-       "doc": "The feature to measure; the document's result when left out."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(density:Float, feature:Null<Int> = null)"
-      }
-     ]
-    },
-    {
      "name": "CadPoint",
      "kind": "class",
      "file": "cad/commands/src/CadCommandService.hx",
@@ -3938,56 +3624,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(x:Float, y:Float, z:Float)"
-      }
-     ]
-    },
-    {
-     "name": "CadShapeRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadCommandService.hx",
-     "fields": [
-      {
-       "name": "feature",
-       "kind": "var",
-       "signature": ":Null<Int>",
-       "final": true,
-       "doc": "The feature to measure; the document's result when left out."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(feature:Null<Int> = null)"
-      }
-     ]
-    },
-    {
-     "name": "CadTopologyRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadCommandService.hx",
-     "fields": [
-      {
-       "name": "feature",
-       "kind": "var",
-       "signature": ":Null<Int>",
-       "final": true,
-       "doc": "The feature to inspect; the document's result when left out."
-      },
-      {
-       "name": "maxFaces",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "maxEdges",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(feature:Null<Int> = null, maxFaces:Int = 64, maxEdges:Int = 128)"
       }
      ]
     },
@@ -4046,145 +3682,9 @@
      ]
     },
     {
-     "name": "DeleteFaceRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "Parameters of `cad.delete_face`. Name the faces one way: `faces` and `faceIndices`, `feature`, or `select`.",
-     "fields": [
-      {
-       "name": "faces",
-       "kind": "var",
-       "signature": ":Null<Array<String>>",
-       "final": true,
-       "doc": "Persistent face names from `cad.inspect_faces`."
-      },
-      {
-       "name": "faceIndices",
-       "kind": "var",
-       "signature": ":Null<Array<Int>>",
-       "final": true
-      },
-      {
-       "name": "feature",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "The `#id` of a feature; every face it made."
-      },
-      {
-       "name": "select",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "`top`, `bottom`, `front`, `back`, `left`, `right`, `hole`, `boss` or `fillet`."
-      },
-      {
-       "name": "radiusMm",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "With `select` of `hole`, `boss` or `fillet`, only those of this radius."
-      },
-      {
-       "name": "block",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "The `#id` of the block whose solid to edit; the part's result when left out."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "A `.part.hxon` file to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "`.part.hxon` text to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "write",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Write the edited text back to `path`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(faces:Null<Array<String>> = null, faceIndices:Null<Array<Int>> = null, feature:Null<String> = null, select:Null<String> = null, radiusMm:Null<Float> = null, block:Null<String> = null, body:Null<String> = null, path:Null<String> = null, source:Null<String> = null, write:Bool = false)",
-       "doc": "Parameters of `cad.delete_face`. Name the faces one way: `faces` and `faceIndices`, `feature`, or `select`."
-      }
-     ]
-    },
-    {
-     "name": "DeleteFaceResult",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "fields": [
-      {
-       "name": "ok",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "volumeBeforeMm3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "volumeAfterMm3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "faceCountBefore",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "faceCountAfter",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(ok:Bool, id:String, volumeBeforeMm3:Float, volumeAfterMm3:Float, faceCountBefore:Int, faceCountAfter:Int, source:String)"
-      }
-     ]
-    },
-    {
      "name": "DirectBody",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "doc": "One named body of a part. Mass values are null when the body has no known material.",
      "fields": [
       {
@@ -4252,7 +3752,7 @@
     {
      "name": "DirectBodyList",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "fields": [
       {
        "name": "bodies",
@@ -4284,7 +3784,7 @@
     {
      "name": "DirectFace",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "doc": "One face of a part. Vectors are `[x, y, z]` in the part's own frame, lengths in millimetres.",
      "fields": [
       {
@@ -4298,7 +3798,7 @@
        "kind": "var",
        "signature": ":Null<String>",
        "final": true,
-       "doc": "The persistent name to give `cad.push_pull` and `cad.offset_face`, or null for a face without a strong one."
+       "doc": "The persistent name to give `cad.edit_face`, or null for a face without a strong one."
       },
       {
        "name": "readableLabel",
@@ -4383,7 +3883,7 @@
     {
      "name": "DirectFaceList",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "fields": [
       {
        "name": "total",
@@ -4408,8 +3908,8 @@
     {
      "name": "DirectMass",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "The volume and mass of the exported bodies, or of the body asked for.",
+     "file": "cad/commands/src/CadCommandTypes.hx",
+     "doc": "Volume and mass of the exported bodies, or of the body asked for. With a `density` in the request it is that of a\nuniform solid, and carries its surface area and inertia too.",
      "fields": [
       {
        "name": "volumeMm3",
@@ -4422,7 +3922,7 @@
        "kind": "var",
        "signature": ":Null<Float>",
        "final": true,
-       "doc": "Null when one of the bodies has no known material."
+       "doc": "Null when one of the bodies has no known material and no `density` was given."
       },
       {
        "name": "centerOfMassMm",
@@ -4431,18 +3931,31 @@
        "final": true
       },
       {
+       "name": "surfaceAreaM2",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "inertia",
+       "kind": "var",
+       "signature": ":Null<CadInertia>",
+       "final": true,
+       "doc": "Only with `density`."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(volumeMm3:Float, massKg:Null<Float>, centerOfMassMm:Null<CadPoint>)",
-       "doc": "The volume and mass of the exported bodies, or of the body asked for."
+       "signature": "(volumeMm3:Float, massKg:Null<Float>, centerOfMassMm:Null<CadPoint>, surfaceAreaM2:Null<Float> = null, inertia:Null<CadInertia> = null)",
+       "doc": "Volume and mass of the exported bodies, or of the body asked for. With a `density` in the request it is that of a\nuniform solid, and carries its surface area and inertia too."
       }
      ]
     },
     {
      "name": "EditFaceRequest",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "Parameters of `cad.edit_face`. `push_pull` takes `face` or `faceIndex` and `deltaMm`; `offset_sketch` takes `face`\nor `faceIndex` and `offsetMm`; `offset_brep` takes `faces`, `faceIndices` or `select`, and `distanceMm`;\n`delete_face` takes `faces`, `faceIndices`, `feature` or `select`.",
+     "file": "cad/commands/src/CadCommandTypes.hx",
+     "doc": "Parameters of `cad.edit_face`. `push_pull` takes `face` or `faceIndex` and `deltaMm`; `offset_sketch` takes `face`\nor `faceIndex` and `offsetMm`; `offset_brep` takes `faces`, `faceIndices` or `select`, and `distanceMm`;\n`delete_face` takes `faces`, `faceIndices`, `feature` or `select`; `fillet_shaped` takes `edges` with radii or\n`stops`, or `centerFace` and `sideFaces`.",
      "fields": [
       {
        "name": "mode",
@@ -4562,20 +4075,66 @@
        "kind": "var",
        "signature": ":Null<String>",
        "final": true,
-       "doc": "`offset_brep` and `delete_face`: the `#id` of the block whose solid to edit."
+       "doc": "`offset_brep`, `delete_face` and `fillet_shaped`: the `#id` of the block whose solid to edit."
+      },
+      {
+       "name": "edges",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true,
+       "doc": "`fillet_shaped`: persistent edge names from `cad.inspect`, for a variable fillet; every edge when left out."
+      },
+      {
+       "name": "filletMode",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`fillet_shaped`: `variable` or `full_round`; `full_round` when `centerFace` is given."
+      },
+      {
+       "name": "radiusStartMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "radiusEndMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "stops",
+       "kind": "var",
+       "signature": ":Null<Array<FilletStop>>",
+       "final": true
+      },
+      {
+       "name": "centerFace",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`fillet_shaped`: the face a full round replaces."
+      },
+      {
+       "name": "sideFaces",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true,
+       "doc": "`fillet_shaped`: the two faces beside `centerFace`; found when left out."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(mode:String, path:Null<String> = null, source:Null<String> = null, write:Bool = false, body:Null<String> = null, face:Null<String> = null, faceIndex:Null<Int> = null, deltaMm:Null<Float> = null, throughAll:Bool = false, offsetMm:Null<Float> = null, extrudeMm:Null<Float> = null, distanceMm:Null<Float> = null, faces:Null<Array<String>> = null, faceIndices:Null<Array<Int>> = null, feature:Null<String> = null, select:Null<String> = null, radiusMm:Null<Float> = null, block:Null<String> = null)",
-       "doc": "Parameters of `cad.edit_face`. `push_pull` takes `face` or `faceIndex` and `deltaMm`; `offset_sketch` takes `face`\nor `faceIndex` and `offsetMm`; `offset_brep` takes `faces`, `faceIndices` or `select`, and `distanceMm`;\n`delete_face` takes `faces`, `faceIndices`, `feature` or `select`."
+       "signature": "(mode:String, path:Null<String> = null, source:Null<String> = null, write:Bool = false, body:Null<String> = null, face:Null<String> = null, faceIndex:Null<Int> = null, deltaMm:Null<Float> = null, throughAll:Bool = false, offsetMm:Null<Float> = null, extrudeMm:Null<Float> = null, distanceMm:Null<Float> = null, faces:Null<Array<String>> = null, faceIndices:Null<Array<Int>> = null, feature:Null<String> = null, select:Null<String> = null, radiusMm:Null<Float> = null, block:Null<String> = null, edges:Null<Array<String>> = null, filletMode:Null<String> = null, radiusStartMm:Null<Float> = null, radiusEndMm:Null<Float> = null, stops:Null<Array<FilletStop>> = null, centerFace:Null<String> = null, sideFaces:Null<Array<String>> = null)",
+       "doc": "Parameters of `cad.edit_face`. `push_pull` takes `face` or `faceIndex` and `deltaMm`; `offset_sketch` takes `face`\nor `faceIndex` and `offsetMm`; `offset_brep` takes `faces`, `faceIndices` or `select`, and `distanceMm`;\n`delete_face` takes `faces`, `faceIndices`, `feature` or `select`; `fillet_shaped` takes `edges` with radii or\n`stops`, or `centerFace` and `sideFaces`."
       }
      ]
     },
     {
      "name": "EditFaceResult",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "doc": "The outcome of `cad.edit_face`; fields that the mode does not produce are null.",
      "fields": [
       {
@@ -4621,7 +4180,7 @@
        "kind": "var",
        "signature": ":Null<String>",
        "final": true,
-       "doc": "The `#id` of the block added by `offset_brep` or `delete_face`."
+       "doc": "The `#id` of the block added by `offset_brep`, `delete_face` or `fillet_shaped`."
       },
       {
        "name": "faceName",
@@ -4709,65 +4268,6 @@
      ]
     },
     {
-     "name": "ExportStepRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadCommandService.hx",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The file to write, ending in `.step` or `.stp`."
-      },
-      {
-       "name": "overwrite",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Replace a file that is already there."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String, overwrite:Bool = false)"
-      }
-     ]
-    },
-    {
-     "name": "ExportStlRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadCommandService.hx",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The file to write, ending in `.stl`."
-      },
-      {
-       "name": "deflection",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Linear tessellation deflection in document units."
-      },
-      {
-       "name": "overwrite",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Replace a file that is already there."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String, deflection:Float = 0.08, overwrite:Bool = false)"
-      }
-     ]
-    },
-    {
      "name": "ExportedFile",
      "kind": "class",
      "file": "cad/commands/src/CadCommandService.hx",
@@ -4788,7 +4288,7 @@
     {
      "name": "FilletStop",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "doc": "The radius of a variable fillet part of the way along its edges.",
      "fields": [
       {
@@ -4813,85 +4313,9 @@
      ]
     },
     {
-     "name": "InspectBodiesRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "Parameters of `cad.inspect_bodies`.",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "A `.part.hxon` file to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "`.part.hxon` text to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:Null<String> = null, source:Null<String> = null)",
-       "doc": "Parameters of `cad.inspect_bodies`."
-      }
-     ]
-    },
-    {
-     "name": "InspectFacesRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "Parameters of `cad.inspect_faces`.",
-     "fields": [
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "`plane` or `cylinder`; every face when left out."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "A named body of a multi-body part, such as `lid`; every body when left out."
-      },
-      {
-       "name": "limit",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "A `.part.hxon` file to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "`.part.hxon` text to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(kind:Null<String> = null, body:Null<String> = null, limit:Int = 128, path:Null<String> = null, source:Null<String> = null)",
-       "doc": "Parameters of `cad.inspect_faces`."
-      }
-     ]
-    },
-    {
      "name": "InspectRequest",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "doc": "Parameters of `cad.inspect`.",
      "fields": [
       {
@@ -4916,11 +4340,25 @@
        "doc": "A named body to limit the report to; every body when left out."
       },
       {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "A feature ID to measure for `bounds`, `mass` with a `density`, and `topology`; the result when left out."
+      },
+      {
        "name": "include",
        "kind": "var",
        "signature": ":Null<Array<String>>",
        "final": true,
-       "doc": "Any of `bounds`, `mass`, `topology`, `faces`, `bodies`, `manifold`; `bounds`, `bodies` and `faces` when left out."
+       "doc": "Any of `summary`, `bounds`, `mass`, `topology`, `faces`, `bodies`, `manifold`, `fast_preview`; `bounds`, `bodies`\nand `faces` when left out."
+      },
+      {
+       "name": "density",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "A uniform density in kg/m³ for `mass`: steel is about 7850. Body materials are used when left out."
       },
       {
        "name": "faceKind",
@@ -4934,12 +4372,19 @@
        "kind": "var",
        "signature": ":Int",
        "final": true,
-       "doc": "How many faces, and topology faces and edges, to list at most."
+       "doc": "How many faces and topology faces to list at most; twice as many topology edges."
+      },
+      {
+       "name": "circularSegments",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Segments per circle for `manifold` and `fast_preview`; 0 uses 64."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, include:Null<Array<String>> = null, faceKind:Null<String> = null, limit:Int = 128)",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, body:Null<String> = null, feature:Null<Int> = null, include:Null<Array<String>> = null, density:Null<Float> = null, faceKind:Null<String> = null, limit:Int = 128, circularSegments:Int = 64)",
        "doc": "Parameters of `cad.inspect`."
       }
      ]
@@ -4947,7 +4392,7 @@
     {
      "name": "ManifoldFeatures",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "fields": [
       {
        "name": "lowered",
@@ -5013,240 +4458,17 @@
      ]
     },
     {
-     "name": "ManifoldFeaturesRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "Parameters of `cad.query_manifold_features`.",
-     "fields": [
-      {
-       "name": "circularSegments",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Segments per circle; 0 uses 64."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Mesh only this body."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(circularSegments:Int = 64, body:Null<String> = null)",
-       "doc": "Parameters of `cad.query_manifold_features`."
-      }
-     ]
-    },
-    {
-     "name": "OffsetFaceBrepRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "Parameters of `cad.offset_face_brep`. Name the faces by `faces` and `faceIndices`, or by `select`.",
-     "fields": [
-      {
-       "name": "faces",
-       "kind": "var",
-       "signature": ":Null<Array<String>>",
-       "final": true
-      },
-      {
-       "name": "faceIndices",
-       "kind": "var",
-       "signature": ":Null<Array<Int>>",
-       "final": true
-      },
-      {
-       "name": "select",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "distanceMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Positive moves the faces out of the solid; negative moves them in."
-      },
-      {
-       "name": "block",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "The `#id` of the block whose solid to edit; the part's result when left out."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "A `.part.hxon` file to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "`.part.hxon` text to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "write",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Write the edited text back to `path`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(faces:Null<Array<String>> = null, faceIndices:Null<Array<Int>> = null, select:Null<String> = null, distanceMm:Float, block:Null<String> = null, body:Null<String> = null, path:Null<String> = null, source:Null<String> = null, write:Bool = false)",
-       "doc": "Parameters of `cad.offset_face_brep`. Name the faces by `faces` and `faceIndices`, or by `select`."
-      }
-     ]
-    },
-    {
-     "name": "OffsetFaceRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "Parameters of `cad.offset_face`.",
-     "fields": [
-      {
-       "name": "face",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "faceIndex",
-       "kind": "var",
-       "signature": ":Null<Int>",
-       "final": true
-      },
-      {
-       "name": "offsetMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Negative insets the face's outer boundary; positive outsets it."
-      },
-      {
-       "name": "extrudeMm",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "Also pad (positive) or pocket (negative) the offset outline, in the same edit."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "A `.part.hxon` file to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "`.part.hxon` text to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "write",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Write the edited text back to `path`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(face:Null<String> = null, faceIndex:Null<Int> = null, offsetMm:Float, extrudeMm:Null<Float> = null, body:Null<String> = null, path:Null<String> = null, source:Null<String> = null, write:Bool = false)",
-       "doc": "Parameters of `cad.offset_face`."
-      }
-     ]
-    },
-    {
-     "name": "OffsetFaceResult",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "fields": [
-      {
-       "name": "ok",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "faceName",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "offsetMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "sketchId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "extrudeId",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "volumeBeforeMm3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "volumeMm3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Volume of the edited solid afterwards."
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(ok:Bool, faceName:String, offsetMm:Float, sketchId:String, extrudeId:Null<String>, volumeBeforeMm3:Float, volumeMm3:Float, source:String)"
-      }
-     ]
-    },
-    {
      "name": "PartInspection",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "doc": "What `cad.inspect` was asked for; the sections left out are null.",
      "fields": [
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":Null<CadHxonSummary>",
+       "final": true
+      },
       {
        "name": "boundsMm",
        "kind": "var",
@@ -5264,7 +4486,7 @@
        "kind": "var",
        "signature": ":Null<CadTopologySummary>",
        "final": true,
-       "doc": "As `cad.inspect_topology` reports it, in the part's length unit; the part's result when `body` is left out."
+       "doc": "B-Rep faces and edges in the part's length unit; the part's result when `body` and `feature` are left out."
       },
       {
        "name": "faces",
@@ -5285,187 +4507,30 @@
        "final": true
       },
       {
+       "name": "fastPreview",
+       "kind": "var",
+       "signature": ":Null<CadFastPreviewCheck>",
+       "final": true,
+       "doc": "Whether the part lowers to the Manifold fast preview, and its volume parity with OCCT."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(boundsMm:Null<CadBounds> = null, mass:Null<DirectMass> = null, topology:Null<CadTopologySummary> = null, faces:Null<DirectFaceList> = null, bodies:Null<DirectBodyList> = null, manifold:Null<ManifoldFeatures> = null)",
+       "signature": "(summary:Null<CadHxonSummary> = null, boundsMm:Null<CadBounds> = null, mass:Null<DirectMass> = null, topology:Null<CadTopologySummary> = null, faces:Null<DirectFaceList> = null, bodies:Null<DirectBodyList> = null, manifold:Null<ManifoldFeatures> = null, fastPreview:Null<CadFastPreviewCheck> = null)",
        "doc": "What `cad.inspect` was asked for; the sections left out are null."
-      }
-     ]
-    },
-    {
-     "name": "PushPullRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "Parameters of `cad.push_pull`: the face by `face` or `faceIndex`, and how far to move it.",
-     "fields": [
-      {
-       "name": "face",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Persistent face name from `cad.inspect_faces`."
-      },
-      {
-       "name": "faceIndex",
-       "kind": "var",
-       "signature": ":Null<Int>",
-       "final": true
-      },
-      {
-       "name": "deltaMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Positive pads outward along the face normal; negative pockets inward."
-      },
-      {
-       "name": "throughAll",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Cut through the wall behind the face. A pocket at least as deep as the wall does so anyway."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "A `.part.hxon` file to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "`.part.hxon` text to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "write",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Write the edited text back to `path`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(face:Null<String> = null, faceIndex:Null<Int> = null, deltaMm:Float, throughAll:Bool = false, body:Null<String> = null, path:Null<String> = null, source:Null<String> = null, write:Bool = false)",
-       "doc": "Parameters of `cad.push_pull`: the face by `face` or `faceIndex`, and how far to move it."
-      }
-     ]
-    },
-    {
-     "name": "PushPullResult",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "fields": [
-      {
-       "name": "ok",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "mode",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "`pad`, `pocket` or `through_cut`."
-      },
-      {
-       "name": "faceName",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "deltaMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "volumeBeforeMm3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "volumeAfterMm3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "deltaVolumeMm3",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(ok:Bool, mode:String, faceName:String, deltaMm:Float, volumeBeforeMm3:Float, volumeAfterMm3:Float, deltaVolumeMm3:Float, source:String)"
-      }
-     ]
-    },
-    {
-     "name": "RenderViewsRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadCommandService.hx",
-     "fields": [
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(width:Int = 800, height:Int = 600)"
       }
      ]
     },
     {
      "name": "RenderedViewsSvg",
      "kind": "class",
-     "file": "cad/commands/src/CadCommandService.hx",
+     "file": "cad/commands/src/CadCommandHandler.hx",
+     "doc": "The 4-view orthographic SVG of the open solid.",
      "fields": [
       {
        "name": "svg",
        "kind": "var",
        "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
        "final": true
       },
       {
@@ -5483,7 +4548,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(svg:String, width:Int, height:Int, views:Array<String>, edgeCount:Int)"
+       "signature": "(svg:String, views:Array<String>, edgeCount:Int)",
+       "doc": "The 4-view orthographic SVG of the open solid."
       }
      ]
     },
@@ -5516,7 +4582,7 @@
     {
      "name": "SetMaterialRequest",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "doc": "Parameters of `cad.set_material`.",
      "fields": [
       {
@@ -5565,7 +4631,7 @@
     {
      "name": "SetMaterialResult",
      "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
+     "file": "cad/commands/src/CadCommandTypes.hx",
      "fields": [
       {
        "name": "ok",
@@ -5601,100 +4667,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(ok:Bool, material:String, densityKgPerM3:Float, bodies:DirectBodyList, source:String)"
-      }
-     ]
-    },
-    {
-     "name": "ShapedFilletRequest",
-     "kind": "class",
-     "file": "cad/commands/src/CadDirectCommandService.hx",
-     "doc": "Parameters of `cad.fillet_shaped`.",
-     "fields": [
-      {
-       "name": "edges",
-       "kind": "var",
-       "signature": ":Null<Array<String>>",
-       "final": true,
-       "doc": "Persistent edge names from `cad.inspect_topology`, for a variable fillet; every edge when left out."
-      },
-      {
-       "name": "mode",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "`variable` or `full_round`; `full_round` when `centerFace` is given."
-      },
-      {
-       "name": "radiusStartMm",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "radiusEndMm",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "stops",
-       "kind": "var",
-       "signature": ":Null<Array<FilletStop>>",
-       "final": true
-      },
-      {
-       "name": "centerFace",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "The face a full round replaces."
-      },
-      {
-       "name": "sideFaces",
-       "kind": "var",
-       "signature": ":Null<Array<String>>",
-       "final": true,
-       "doc": "The two faces beside `centerFace`; found when left out."
-      },
-      {
-       "name": "block",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "The `#id` of the block whose solid to edit; the part's result when left out."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "A `.part.hxon` file to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "`.part.hxon` text to work on instead of the open part, which is not changed."
-      },
-      {
-       "name": "write",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Write the edited text back to `path`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(edges:Null<Array<String>> = null, mode:Null<String> = null, radiusStartMm:Null<Float> = null, radiusEndMm:Null<Float> = null, stops:Null<Array<FilletStop>> = null, centerFace:Null<String> = null, sideFaces:Null<Array<String>> = null, block:Null<String> = null, body:Null<String> = null, path:Null<String> = null, source:Null<String> = null, write:Bool = false)",
-       "doc": "Parameters of `cad.fillet_shaped`."
       }
      ]
     }
@@ -21468,7 +20440,7 @@
        "kind": "method",
        "signature": "(doc:DocumentHxon, arcSegments:Int = 32):Map<String, SolvedSketchProfile>",
        "static": true,
-       "doc": "Sample every active `ConstrainedSketchFeature` in an evaluated `DocumentHxon` into a\n`Map<blockId, SolvedSketchProfile>` so `tryLowerDocument` lowers constrained-sketch parts\nconsistently across both desktop live-drag preview and headless `cad.check_fast_preview`."
+       "doc": "Sample every active `ConstrainedSketchFeature` in an evaluated `DocumentHxon` into a\n`Map<blockId, SolvedSketchProfile>` so `tryLowerDocument` lowers constrained-sketch parts\nconsistently across both desktop live-drag preview and headless `cad.inspect` (`fast_preview`)."
       },
       {
        "name": "profileFromSolvedSketch",
@@ -68245,7 +67217,7 @@
        "kind": "method",
        "signature": "(host:WorkbenchHost, scene:CadPartSceneSurface, tools:Array<Array<String>>):Null<View>",
        "static": true,
-       "doc": "The tools most used while drawing, as a strip along the top of the viewport."
+       "doc": "The tools most used while drawing, as a grouped floating toolbar strip along the top of the viewport."
       }
      ]
     },

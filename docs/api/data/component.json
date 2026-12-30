@@ -3067,7 +3067,7 @@
       {
        "name": "renderSweepFilmstrip",
        "kind": "method",
-       "signature": "(path:String, outputPath:String, frameCount:Int, ?options:BlueprintMotionRenderOptions, ?params:Array<BlueprintParamOverride>, ?variant:String):Result<{assembly:String, bodyCount:Int, byteSize:Int, clashCount:Int, frameCount:Int, height:Int, jointCount:Int, occurrenceCount:Int, outputPath:String, triangleCount:Int, views:Array<String>, width:Int}, CommandError>",
+       "signature": "(path:String, outputPath:String, frameCount:Int, ?options:ShadedRenderOptions, ?params:Array<BlueprintParamOverride>, ?variant:String):Result<{assembly:String, bodyCount:Int, byteSize:Int, clashCount:Int, frameCount:Int, height:Int, jointCount:Int, occurrenceCount:Int, outputPath:String, triangleCount:Int, views:Array<String>, width:Int}, CommandError>",
        "doc": "Evaluate, sweep kinematic joints across `frameCount` poses, and write a horizontal filmstrip PNG."
       },
       {
@@ -4137,9 +4137,27 @@
        "final": true
       },
       {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String, format:String, assembly:String, slug:String, outputPath:String, occurrenceCount:Int, byteSize:Int, triangleCount:Int, bomLineCount:Int, bodyCount:Int, jointCount:Int, files:Array<BlueprintExportFileInfo>)",
+       "signature": "(kind:String, format:String, assembly:String, slug:String, outputPath:String, occurrenceCount:Int, byteSize:Int, triangleCount:Int, bomLineCount:Int, bodyCount:Int, jointCount:Int, files:Array<BlueprintExportFileInfo>, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null)",
        "doc": "Structured result returned by `blueprint.export`."
       }
      ]
@@ -4961,85 +4979,11 @@
       {
        "name": "renderFilmstripPng",
        "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, keyframes:Array<BlueprintMotionKeyframe>, outputPath:String, ?options:BlueprintMotionRenderOptions, ?backend:ShadedMeshRenderBackend):Result<BlueprintMotionRenderResult, String>",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, keyframes:Array<BlueprintMotionKeyframe>, outputPath:String, ?options:ShadedRenderOptions, ?backend:ShadedMeshRenderBackend):Result<BlueprintMotionRenderResult, String>",
        "static": true,
        "doc": "Render `keyframes` as true per-frame panel tiles and write the PNG atomically to `outputPath`."
       }
      ]
-    },
-    {
-     "name": "BlueprintMotionRenderOptions",
-     "kind": "typedef",
-     "file": "core/component/commands/src/BlueprintMotionRender.hx",
-     "fields": [
-      {
-       "name": "azimuthDeg",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "backend",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "background",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "elevationDeg",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "perspective",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "showAxes",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "showEdges",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "showGrid",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "views",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "optional": true
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      }
-     ],
-     "doc": "Options controlling a horizontal multi-keyframe filmstrip PNG render."
     },
     {
      "name": "BlueprintMotionRenderResult",
@@ -5107,7 +5051,7 @@
       {
        "name": "renderFilmstrip",
        "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, outputPath:String, frameCount:Int, ?options:BlueprintMotionRenderOptions, ?renderBackend:ShadedMeshRenderBackend):Result<{clashCount:Int, jointCount:Int, render:BlueprintMotionRenderResult}, String>",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, outputPath:String, frameCount:Int, ?options:ShadedRenderOptions, ?renderBackend:ShadedMeshRenderBackend):Result<{clashCount:Int, jointCount:Int, render:BlueprintMotionRenderResult}, String>",
        "static": true,
        "doc": "Sample `frameCount` (clamped to `2..8`) evenly spaced poses across all bounded driver joints,\nhighlight any interfering occurrences in alert red, and write a horizontal filmstrip PNG."
       }

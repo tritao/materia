@@ -20,6 +20,23 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 import haxeon.ui.theme.Theme;
 import materia.cad.ui.SceneCadAdapter;
 
+/** Optional launch configuration for `UiDriver`. */
+typedef UiDriverOptions = {
+  final ?document:String;
+  final ?host:UiHostContext;
+  final ?demo:Bool;
+  final ?theme:Theme;
+  final ?recorder:VisualRecorder;
+}
+
+/** Optional configuration for `UiDriver.openPart`. */
+typedef OpenPartOptions = {
+  final ?change:(String) -> String;
+  final ?host:UiHostContext;
+  final ?theme:Theme;
+  final ?recorder:VisualRecorder;
+}
+
 /**
  * Drives the editor the way a person at the desk does: it reads the submitted frame, finds a control by its visible
  * name, and sends pointer, wheel and keyboard input to the UI. It never runs a command or sets editor state itself, so
@@ -57,15 +74,16 @@ import materia.cad.ui.SceneCadAdapter;
    * the sample scene, building and telemetry of `materia --demo`.
    */
   public function new(@:borrowed public final fonts:FontCollection, directory:String, width:Float, height:Float,
-      ?document:String, ?host:UiHostContext, demo:Bool = false, ?theme:Theme, ?recorder:VisualRecorder) {
+      ?options:UiDriverOptions) {
+    final document = options?.document;
     documentPath = document;
-    this.recorder = recorder;
+    recorder = options?.recorder;
     frame = LayoutFrame(width, height);
     frame.deltaSeconds = FRAME_SECONDS;
-    app = EditorApp(fonts, directory + "/workspace.json", theme, {
-      hostContext: host,
+    app = EditorApp(fonts, directory + "/workspace.json", options?.theme, {
+      hostContext: options?.host,
       projectPath: document,
-      demo: demo
+      demo: options?.demo ?? false
     });
     ui = app.context();
     ui.buildContext.environment.reducedMotion = true;
@@ -75,18 +93,23 @@ import materia.cad.ui.SceneCadAdapter;
 
   /**
    * An editor showing a copy in `directory` of the part `example`, a path from the repository root, so that saving never
-   * touches the example. `change` edits the copy's source before it is opened. When `host` is omitted, a detached host
-   * is used (the 3D panel lays out its toolbar and timeline and takes input without drawing a model).
+   * touches the example. `options.change` edits the copy's source before it is opened. When `options.host` is omitted, a
+   * detached host is used (the 3D panel lays out its toolbar and timeline and takes input without drawing a model).
    */
   public static function openPart(fonts:FontCollection, events:EventPump, directory:String, example:String,
-      width:Float, height:Float, ?change:(String) -> String, ?host:UiHostContext, ?theme:Theme,
-      ?recorder:VisualRecorder):UiDriver {
+      width:Float, height:Float, ?options:OpenPartOptions):UiDriver {
     final source = std.fs.Files.readText(materia.project.scene.RepositoryFiles.resolve(example)).unwrap();
     final folder = std.fs.Files.canonical(directory).unwrap().toString();
     final copy = folder + "/" + std.fs.Path.of(example).name();
+    final change = options?.change;
     std.fs.Files.writeText(copy, change == null ? source : change(source)).unwrap();
-    return UiDriver(fonts, directory, width, height, copy, host ?? UiHostContext.detached(fonts, events), false,
-      theme, recorder);
+    return UiDriver(fonts, directory, width, height, {
+      document: copy,
+      host: options?.host ?? UiHostContext.detached(fonts, events),
+      demo: false,
+      theme: options?.theme,
+      recorder: options?.recorder
+    });
   }
 
   /**

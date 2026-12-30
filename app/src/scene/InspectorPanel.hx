@@ -192,7 +192,11 @@ class InspectorPanel {
         final titleRow = Row([
           Keyed("icon", Icon(IconName.Inspect, Length.px(15.0), tokens.textSecondary)),
           Keyed("text", Text("Select an object to edit its properties.", LayoutStyle {width = LayoutAxis.grow()}))
-        ], LayoutStyle {width = LayoutAxis.grow(), childGap = 8.0, childAlignY = LayoutAlignmentY.Center});
+        ], LayoutStyle {
+          width = LayoutAxis.grow(),
+          childGap = 8.0,
+          childAlignY = LayoutAlignmentY.Center
+        });
         final cardItems:Array<Keyed> = [
           Keyed("hint", titleRow),
           Keyed("detail", Text(emptyScene
@@ -200,20 +204,18 @@ class InspectorPanel {
             : "Click an object in the 3D viewport or Scene tree to inspect its parameters.",
             LayoutStyle {width = LayoutAxis.grow()}, tokens.textSecondary, TextStyleOverride.text(Length.px(12.0))))
         ];
-        if (emptyScene && !app.documents.blocked() && !app.simulation.isActive()) {
+        if (emptyScene && !app.documents.blocked() && !app.playback.isActive()) {
           final actionsStyle = EditorStyles.actionRowStyle();
           actionsStyle.childGap = 6.0;
           actionsStyle.rowGap = 6.0;
-          cardItems.push(Keyed("quick-actions", Row([
-            Keyed("open-examples", Button("Open examples", null, () -> {
-              _ = app.commands.execute("workspace.show.start");
-              app.invalidateView();
-            }, true, ButtonVariant.Secondary, leadingIcon: IconName.FolderOpen)),
+          cardItems.push(Keyed("quick-actions", Row([Keyed("open-examples", Button("Open examples", null, () -> {
+            _ = app.commands.execute("workspace.show.start");
+            app.invalidateView();
+          }, true, ButtonVariant.Secondary, leadingIcon: IconName.FolderOpen)),
             Keyed("command-palette", Button("Command palette", null, () -> {
-              _ = app.commands.execute("editor.command-palette");
-              app.invalidateView();
-            }, true, ButtonVariant.Secondary, leadingIcon: IconName.Search))
-          ], actionsStyle)));
+            _ = app.commands.execute("editor.command-palette");
+            app.invalidateView();
+          }, true, ButtonVariant.Secondary, leadingIcon: IconName.Search))], actionsStyle)));
         }
         emptyRows.push(Keyed("empty-card", Column(cardItems, cardStyle)));
       }

@@ -235,7 +235,9 @@ class UiAudit {
       chain.unshift(current);
       current = current.parent;
     }
-    var bgR = 1.0, bgG = 1.0, bgB = 1.0;
+    var bgR = 1.0;
+    var bgG = 1.0;
+    var bgB = 1.0;
     var hasBg = false;
     var overCustom = false;
     for (ancestor in chain) {
@@ -283,7 +285,9 @@ class UiAudit {
 
   static function clampByte(v:Float):Int {
     final n = Math.round(v * 255.0);
-    return n < 0 ? 0 : (n > 255 ? 255 : n);
+    if (n < 0) return 0;
+    if (n > 255) return 255;
+    return n;
   }
 
   static function hexColor(r:Float, g:Float, b:Float):String

@@ -25,7 +25,6 @@ import haxeon.ui.widgets.text.Text;
 import usability.UiAudit.UiAuditReport;
 import usability.UiAudit.UiFinding;
 import usability.UiAudit.UiRule;
-import usability.VisualRecorder.VisualOptions;
 
 /** A finding, and the steps of the journeys it was seen in. */
 private class SeenFinding {
@@ -358,16 +357,14 @@ class UsabilitySuite {
   final findingOrder:Array<String> = [];
   final observations:Array<String> = [];
   final recorder:Null<VisualRecorder>;
-  final darkTheme:Bool;
   var journey = "";
   var audits = 0;
   var workspaces = 0;
   var open:Null<UiDriver> = null;
 
   function new(final fonts:FontCollection, final events:EventPump, final directory:String,
-      ?recorder:VisualRecorder, darkTheme:Bool = false) {
+      ?recorder:VisualRecorder, final darkTheme:Bool = false) {
     this.recorder = recorder;
-    this.darkTheme = darkTheme;
   }
 
   function theme():Null<Theme> return darkTheme ? Theme.dark() : recorder?.theme();
@@ -1133,20 +1130,17 @@ class UsabilitySuite {
 
   /** Each rule reports the mistake it is for, and a correct screen reports nothing. */
   function auditRules():Void {
-    final broken = auditOf(Stack([
-      StackChild("unnamed", Button("", box(60.0, 24.0)), 10.0, 10.0),
+    final broken = auditOf(Stack([StackChild("unnamed", Button("", box(60.0, 24.0)), 10.0, 10.0),
       StackChild("away", Button("Away", box(60.0, 24.0)), 500.0, 10.0, 0, null, null, false),
       StackChild("flat", Button("Flat", box(60.0, 0.0)), 10.0, 50.0),
       StackChild("text", Text("Much too long for its box", box(40.0, 20.0), null,
-        TextStyleOverride.paragraph(TextWrap.None)), 10.0, 80.0),
+      TextStyleOverride.paragraph(TextWrap.None)), 10.0, 80.0),
       StackChild("first", Button("Same", box(60.0, 24.0)), 10.0, 120.0),
       StackChild("second", Button("Same", box(60.0, 24.0)), 100.0, 120.0),
-      StackChild("faint", Text("Hard to read", {
-        final s = box(140.0, 24.0);
-        s.background = Color.rgba(1.0, 1.0, 1.0, 1.0);
-        s;
-      }, Color.rgba(0.82, 0.82, 0.82, 1.0)), 10.0, 160.0)
-    ]));
+      StackChild("faint", Text("Hard to read", {final s = box(140.0, 24.0);
+    s.background = Color.rgba(1.0, 1.0, 1.0, 1.0);
+    s;
+    }, Color.rgba(0.82, 0.82, 0.82, 1.0)), 10.0, 160.0)]));
     for (rule in [UnlabeledControl, OffscreenControl, ZeroSizeControl, DuplicateLabel, LowContrast])
       check(broken.count(rule) == 1, UiAudit.ruleName(rule) + " is reported once in: " + broken.format());
     check([for (finding in broken.findings) if (finding.rule == TextOverflow
@@ -1183,7 +1177,12 @@ class UsabilitySuite {
     final workspace = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(workspace).unwrap();
     final effectiveHost = recorder != null ? recorder.hostContext() : host;
-    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, null, effectiveHost, demo, theme(), recorder);
+    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, {
+      host: effectiveHost,
+      demo: demo,
+      theme: theme(),
+      recorder: recorder
+    });
     open = editor;
     step("launch");
     return editor;
@@ -1193,8 +1192,12 @@ class UsabilitySuite {
   function launchPart(example:String, ?change:(String) -> String):UiDriver {
     final workspace = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(workspace).unwrap();
-    final editor = UiDriver.openPart(fonts, events, workspace, example, 1600.0, 1000.0, change,
-      recorder?.hostContext(), theme(), recorder);
+    final editor = UiDriver.openPart(fonts, events, workspace, example, 1600.0, 1000.0, {
+      change: change,
+      host: recorder?.hostContext(),
+      theme: theme(),
+      recorder: recorder
+    });
     open = editor;
     return editor;
   }
@@ -1205,9 +1208,13 @@ class UsabilitySuite {
     std.fs.Files.createDirectory(workspace).unwrap();
     final path = workspace + "/mill.mtrg";
     MachineFixture.write(path);
-    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, path,
-      recorder != null ? recorder.hostContext() : UiHostContext.detached(fonts, events), false,
-      theme(), recorder);
+    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, {
+      document: path,
+      host: recorder != null ? recorder.hostContext() : UiHostContext.detached(fonts, events),
+      demo: false,
+      theme: theme(),
+      recorder: recorder
+    });
     open = editor;
     editor.waitFor("the machine to open", _ -> editor.visible("MACHINE CONTROL", AccessibilityRole.Text));
     return editor;
@@ -1215,9 +1222,13 @@ class UsabilitySuite {
 
   /** An editor showing the document at `path`, in a workspace folder of its own. */
   function launchDocument(folder:String, path:String):UiDriver {
-    final editor = UiDriver(fonts, folder, 1600.0, 1000.0, path,
-      recorder != null ? recorder.hostContext() : UiHostContext.detached(fonts, events), false,
-      theme(), recorder);
+    final editor = UiDriver(fonts, folder, 1600.0, 1000.0, {
+      document: path,
+      host: recorder != null ? recorder.hostContext() : UiHostContext.detached(fonts, events),
+      demo: false,
+      theme: theme(),
+      recorder: recorder
+    });
     open = editor;
     return editor;
   }

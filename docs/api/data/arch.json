@@ -2493,9 +2493,9 @@
       {
        "name": "setUnitKind",
        "kind": "method",
-       "signature": "(plan:Plan, unitId:String, kind:String):Result<Plan, String>",
+       "signature": "(plan:Plan, unitId:String, kind:CabinetSlotKind):Result<Plan, String>",
        "static": true,
-       "doc": "Changes the unit `kind` (`\"base\"`, `\"drawer\"`, `\"sink\"`, `\"hob\"`, `\"tall\"`, or `\"wall\"`) of an authored slot."
+       "doc": "Changes the unit `kind` of an authored cabinet slot."
       },
       {
        "name": "setUnitWidth",
@@ -2612,7 +2612,7 @@
       {
        "name": "kind",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":CabinetSlotKind",
        "final": true
       },
       {
@@ -2642,7 +2642,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, kind:String, widthMm:Int, elevationMm:Int, overhead:Bool, footprint:CabinetFootprint)",
+       "signature": "(id:String, label:String, kind:CabinetSlotKind, widthMm:Int, elevationMm:Int, overhead:Bool, footprint:CabinetFootprint)",
        "doc": "Plan-view slot metadata for one cabinet unit within a base or overhead wall run."
       }
      ]

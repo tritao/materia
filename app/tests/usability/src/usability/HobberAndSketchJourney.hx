@@ -380,7 +380,13 @@ class HobberAndSketchJourney {
     final initial = editor.app.appearance.dark;
     for (switched in [false, true]) {
       if (switched) toggleDark(!initial);
-      final label = switched ? (initial ? ", light" : ", dark") : "";
+      final label = if (!switched) {
+        "";
+      } else if (initial) {
+        ", light";
+      } else {
+        ", dark";
+      };
       for (size in WINDOWS)
         suite.step(name + label + UsabilitySuite.resizePart(editor, size), repeats);
       _ = UsabilitySuite.resizePart(editor, WINDOWS[0]);

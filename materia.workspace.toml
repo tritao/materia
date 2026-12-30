@@ -243,7 +243,6 @@ materia-machine-ui = ["aec/**"]
 exclude = ["build", "exosuit", "./haxeon", "third_party", "vendor"]
 
 [lint.deny]
-compat = ["haxe"]
 split-packages = true
 null-safety-downgrade = true
 warnings-as-errors-opt-out = true

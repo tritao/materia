@@ -124,7 +124,13 @@ class EditorToolbar {
     // The tiny bar with "View" and both menu arrows needs 303 px; under that they go, so nothing is cut off.
     final cramped = tiny && availableWidth < 310.0;
     final toolPadding = cramped ? 3.0 : padding;
-    final triggerWidth = compact ? (cramped ? 12.0 + 2.0 * toolPadding : toolWidth("", 12.0, 2)) : visibilityWidth;
+    final triggerWidth = if (!compact) {
+      visibilityWidth;
+    } else if (cramped) {
+      12.0 + 2.0 * toolPadding;
+    } else {
+      toolWidth("", 12.0, 2);
+    };
     labelLayout?.dispose();
     final toolStyle = LayoutStyle {padding = Insets(toolPadding, 5.0, toolPadding, 5.0), childGap = buttonGap};
 
@@ -255,10 +261,10 @@ class EditorToolbar {
       StackChild("view-angle", viewAngleButton(app), 10.0, 10.0, 1)
     ];
     final activeViewport = app.perspectiveViewport;
-    if (activeViewport != null && !activeViewport.readOnly && !app.simulation.isActive()
+    if (activeViewport != null && !activeViewport.readOnly && !app.playback.isActive()
       && hudWidth >= ViewportOrientationCube.MIN_VIEWPORT_WIDTH) {
-      final topRightRow = RootModifier {hitTestSelf = false}.modify(
-        Row([Keyed("orientation-cube", ViewportOrientationCubeWidget(activeViewport))], LayoutStyle {
+      final topRightRow = RootModifier {hitTestSelf = false}
+        .modify(Row([Keyed("orientation-cube", ViewportOrientationCubeWidget(activeViewport))], LayoutStyle {
           width = LayoutAxis.grow(),
           height = LayoutAxis.fit(),
           padding = Insets(0.0, 10.0, 4.0, 0.0),

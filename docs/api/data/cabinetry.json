@@ -3618,7 +3618,7 @@
        "kind": "method",
        "signature": "(scene:SceneEditSurface, planProvider:() -> Null<Plan>, ?jobStateProvider:() -> Null<CabinetryCncJobState>):Void",
        "static": true,
-       "doc": "Registers the `\"millwork://\"` source resolver and live sheet-switcher inspector property on `scene`."
+       "doc": "Registers the `\"millwork://\"` source resolver and live sheet-switcher inspector properties on `scene`."
       },
       {
        "name": "defaultProfile",
@@ -3626,6 +3626,13 @@
        "signature": "():RouterProfile",
        "static": true,
        "doc": "Default desktop 3D verification profile: full shop-floor LinuxCNC (T2 5 mm pins, T3 35 mm hinges, T1 dados)."
+      },
+      {
+       "name": "vacuumTableProfile",
+       "kind": "method",
+       "signature": "():RouterProfile",
+       "static": true,
+       "doc": "Vacuum-table desktop 3D verification profile: 0.3 mm onion-skin + ramped entries + full shop-floor boring."
       },
       {
        "name": "buildFirstSheetPreview",
@@ -3714,9 +3721,21 @@
        "signature": "(default, null):Bool"
       },
       {
+       "name": "holdDownMode",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "Session-scoped CNC hold-down mode (`\"tabs\"` or `\"onion-skin\"`)."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
+      },
+      {
+       "name": "profile",
+       "kind": "method",
+       "signature": "():RouterProfile",
+       "doc": "Active CNC router profile for this session (`\"onion-skin\"` -> `vacuumTable`, else `shopFloor`)."
       },
       {
        "name": "nestingFor",
