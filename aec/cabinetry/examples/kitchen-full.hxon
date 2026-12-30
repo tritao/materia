@@ -1,0 +1,32 @@
+Building "Full straight kitchen" #1 {
+  partition = "e1"
+  assembly "Kitchen wall" #e1 {
+    layer "Core" #e11 { thickness = 100mm }
+  }
+  level "Ground" #10 {
+    elevation = 0mm
+    height = 2700mm
+    partition "Kitchen wall host" #a1 {
+      assembly = "e1"
+      startX = 0mm
+      startY = 0mm
+      endX = 3200mm
+      endY = 0mm
+      baseRun "Kitchen base run" #c1 {
+        along = 200mm
+        side = "positive"
+        unit "3-Drawer Base" #u1 { kind = "drawer" width = 600mm drawers = 3 }
+        unit "Sink Base" #u2 { kind = "sink" width = 800mm }
+        unit "Hob Base" #u3 { kind = "hob" width = 600mm shelves = 1 }
+        unit "Fridge Tower" #u4 { kind = "tall" width = 600mm shelves = 4 }
+      }
+      wallRun "Kitchen upper run" #w1 {
+        along = 200mm
+        elevation = 1450mm
+        side = "positive"
+        unit "Upper Left" #uw1 { width = 700mm shelves = 2 }
+        unit "Upper Right" #uw2 { width = 700mm shelves = 2 }
+      }
+    }
+  }
+}

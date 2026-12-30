@@ -207,7 +207,7 @@ class QuantityPanel {
   }
 
   static function hasCabinets(plan:Plan):Bool
-    return plan.building.storeys.exists(storey -> storey.walls.exists(wall -> wall.cabinetRun != null));
+    return plan.building.storeys.exists(storey -> storey.walls.exists(wall -> wall.hasCabinets()));
 
   static function counted(count:Int, thing:String):String return count + " " + thing + (count == 1 ? "" : "s");
 
@@ -221,31 +221,32 @@ class QuantityPanel {
     var panels = 0;
     for (storey in editor.plan.building.storeys) {
       for (wall in storey.walls) {
-        final run = wall.cabinetRun;
-        if (run == null) continue;
-        final parts = BaseCabinets.parts(wall, storey);
-        cabinets += run.count;
-        panels += parts.length;
-        final name = run.label == "" ? "Base run" : run.label;
-        runs.push(Keyed("run:" + run.id, rowButton(name + "  #" + run.id + "  ·  " + storey.label + "  ·  "
-          + counted(run.count, "cabinet") + "  ·  " + counted(parts.length, "panel"), () -> {
-            editor.setTool("Select");
-            editor.selectFloor(storey.id);
-            _ = scene.select("hxon:" + wall.id);
-          })));
-        for (part in parts) {
-          final names = part.component.label.split(" / ");
-          final label = names[names.length - 1] + "   ·   " + number(part.length) + " × " + number(part.width) + " × "
-            + number(part.thickness) + " mm";
-          final size = sizes.find(s -> s.label == label);
-          if (size == null) sizes.push(PanelCount(label, 1));
-          else size.count++;
-          final stock = (part.material == "back" ? "Back board" : "Carcass board") + "   ·   " + number(part.thickness)
-            + " mm";
-          final area = part.length * part.width / 1e6;
-          final board = boards.find(b -> b.label == stock);
-          if (board == null) boards.push(BoardArea(stock, area));
-          else board.m2 += area;
+        for (run in wall.allCabinetRuns()) {
+          final parts = BaseCabinets.partsForRun(wall, storey, run);
+          final slotCount = run.slotCount();
+          cabinets += slotCount;
+          panels += parts.length;
+          final name = if (run.label != "") run.label else if (run.isWallRun()) "Wall run" else "Base run";
+          runs.push(Keyed("run:" + run.id, rowButton(name + "  #" + run.id + "  ·  " + storey.label + "  ·  "
+            + counted(slotCount, "cabinet") + "  ·  " + counted(parts.length, "panel"), () -> {
+              editor.setTool("Select");
+              editor.selectFloor(storey.id);
+              _ = scene.select("hxon:" + wall.id);
+            })));
+          for (part in parts) {
+            final names = part.component.label.split(" / ");
+            final label = names[names.length - 1] + "   ·   " + number(part.length) + " × " + number(part.width) + " × "
+              + number(part.thickness) + " mm";
+            final size = sizes.find(s -> s.label == label);
+            if (size == null) sizes.push(PanelCount(label, 1));
+            else size.count++;
+            final stock = (part.material == "back" ? "Back board" : "Carcass board") + "   ·   "
+              + number(part.thickness) + " mm";
+            final area = part.length * part.width / 1e6;
+            final board = boards.find(b -> b.label == stock);
+            if (board == null) boards.push(BoardArea(stock, area));
+            else board.m2 += area;
+          }
         }
       }
     }

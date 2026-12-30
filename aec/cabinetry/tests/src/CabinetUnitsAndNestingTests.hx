@@ -1,5 +1,13 @@
+import materia.bim.core.Assembly;
+import materia.bim.core.CabinetRun;
+import materia.bim.core.CabinetRun.CabinetSlot;
+import materia.bim.core.Layer;
+import materia.bim.core.Opening;
 import materia.bim.core.ServiceBox;
 import materia.bim.core.ServiceFrame;
+import materia.bim.core.Storey;
+import materia.bim.core.Wall;
+import materia.cabinetry.BaseCabinets;
 import materia.cabinetry.CabinetMepAudit;
 import materia.cabinetry.CabinetModel;
 import materia.cabinetry.CabinetUnits;
@@ -362,4 +370,61 @@ function buildSampleKitchenUnits():Array<MillworkUnit> {
   final saw = SheetBoardSpec.forMode(materia.cabinetry.PanelNesting.SheetCuttingMode.PanelSaw);
   Expect.equal(saw, SheetBoardSpec.euroStandard());
   Expect.equal(saw.kerfMm, 4.0);
+}
+
+@:test function baseCabinetsProjectsMixedSlotsAndElevatedWallRuns():Void {
+  final asm = Assembly("e1", "Wall", 100.0, [Layer("e11", "Core", 100.0)]);
+  final baseRun = CabinetRun("c1", "Kitchen base run", 200, 4, true, [
+    CabinetSlot("u1", "3-Drawer Base", "drawer", 600, 3, 0),
+    CabinetSlot("u2", "Sink Base", "sink", 800, 0, 0),
+    CabinetSlot("u3", "Hob Base", "hob", 600, 0, 1),
+    CabinetSlot("u4", "Fridge Tower", "tall", 600, 0, 4)
+  ], 0);
+  final wallRun = CabinetRun("w1", "Kitchen upper run", 200, 2, true, [
+    CabinetSlot("uw1", "Upper Left", "wall", 700, 0, 2),
+    CabinetSlot("uw2", "Upper Right", "wall", 700, 0, 2)
+  ], 1500);
+  // Low window at [1700, 2100] with sill 850, height 550 (top 1400 mm) clears both hob base [0, 720] and wallRun [1500, 2220].
+  final lowWin = Opening("win1", "Window", "window", 1700, 400, 550, 850, 0, 0);
+  final wall = Wall("a1", "Kitchen Wall", "", "", "", asm, 0, 0, false, 3200, [lowWin], 0, 0, baseRun,
+    wallCabinetRuns: [wallRun]);
+  final storey = Storey("10", "Ground", 0, 2700, 2700, [], [], [], [wall]);
+
+  final baseParts = BaseCabinets.partsForRun(wall, storey, baseRun);
+  final wallParts = BaseCabinets.partsForRun(wall, storey, wallRun);
+  final allParts = BaseCabinets.parts(wall, storey);
+  Expect.equal(allParts.length, baseParts.length + wallParts.length);
+
+  // Tall fridge tower (slot 4) reaches 2100 mm height and starts at cumulative along 200 + 600 + 800 + 600 = 2200 mm.
+  final tallLeft = baseParts.find(p -> p.component.id == "c1/cabinet/4/left")
+    ?? throw Exception("Missing tall tower left gable");
+  Expect.equal(tallLeft.component.along, 2200.0);
+  Expect.equal(tallLeft.component.base + tallLeft.component.height, 2100.0);
+
+  // Sink (slot 2) and hob (slot 3) use open-top front/back stretcher rails instead of a solid top deck.
+  Expect.that(baseParts.exists(p -> p.component.id == "c1/cabinet/2/top_front_rail"));
+  Expect.that(baseParts.exists(p -> p.component.id == "c1/cabinet/3/top_back_rail"));
+  Expect.that(!baseParts.exists(p -> p.component.id == "c1/cabinet/2/top"));
+
+  // Elevated wall run starts at custom elevation 1500 mm, has 320 mm depth, and spans 2 x 700 mm.
+  final upperLeft = wallParts.find(p -> p.component.id == "w1/cabinet/1/left")
+    ?? throw Exception("Missing upper left gable");
+  final upperRight = wallParts.find(p -> p.component.id == "w1/cabinet/2/left")
+    ?? throw Exception("Missing upper right gable");
+  Expect.equal(upperLeft.component.along, 200.0);
+  Expect.equal(upperRight.component.along, 900.0);
+  Expect.equal(upperLeft.component.base, 1500.0);
+  Expect.equal(upperLeft.component.depth, 320.0);
+  Expect.equal(upperLeft.component.height, 720.0);
+
+  // A window overlapping [1500, 2220] horizontally with wallRun throws an intersection error.
+  final clashWin = Opening("win2", "Tall Window", "window", 300, 500, 1000, 900, 0, 0);
+  final clashWall = wall.with(openings: [clashWin]);
+  var threw = false;
+  try {
+    _ = BaseCabinets.partsForRun(clashWall, storey, wallRun);
+  } catch (_:Exception) {
+    threw = true;
+  }
+  Expect.that(threw, "Expected upper wallRun intersecting window to throw");
 }

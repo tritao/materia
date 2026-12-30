@@ -5,6 +5,7 @@ import materia.arch.ServiceLayout;
 import materia.arch.ServiceLayout.ServicePoint;
 import materia.arch.ServiceLayout.ServiceRoutes;
 import materia.bim.core.CabinetRun;
+import materia.bim.core.CabinetRun.CabinetSlot;
 import materia.bim.core.FootprintPart;
 import materia.bim.core.Space;
 import materia.bim.core.Storey;
@@ -18,6 +19,7 @@ import materia.cabinetry.CabinetMepAudit.MepServiceKind;
 import materia.cabinetry.CabinetMepAudit.MepServicePoint;
 import materia.cabinetry.CabinetMepAudit.PlacedMillworkUnit;
 import materia.cabinetry.CabinetModel;
+import materia.cabinetry.CabinetModel.CabinetPlan;
 import materia.cabinetry.CabinetModel.CabinetSpec;
 import materia.cabinetry.CabinetUnits;
 import materia.cabinetry.CabinetUnits.BaseCabinetSpec;
@@ -29,6 +31,8 @@ import materia.cabinetry.CabinetUnits.HardwareSchedule;
 import materia.cabinetry.CabinetUnits.MillworkKind;
 import materia.cabinetry.CabinetUnits.MillworkUnit;
 import materia.cabinetry.CabinetUnits.PanelPiece;
+import materia.cabinetry.CabinetUnits.TallCabinetSpec;
+import materia.cabinetry.CabinetUnits.WallCabinetSpec;
 import materia.cabinetry.PanelCnc;
 import materia.cabinetry.PanelCnc.RouterProfile;
 import materia.cabinetry.PanelCnc.SheetCncProgram;
@@ -175,8 +179,7 @@ class BuildingMillwork {
 
     for (storey in plan.building.storeys) {
       for (wall in storey.walls) {
-        final run = wall.cabinetRun;
-        if (run != null) appendWallCabinetRun(acc, storey, wall, run);
+        for (run in wall.allCabinetRuns()) appendWallCabinetRun(acc, storey, wall, run);
       }
       for (space in storey.spaces) {
         appendSpaceMillwork(acc, plan, storey, space);
@@ -474,94 +477,177 @@ class BuildingMillwork {
     final outUnits:Array<MillworkUnit> = [];
     final outPlaced:Array<PlacedMillworkUnit> = [];
     final outOrigins:Array<MillworkUnitOrigin> = [];
-    if (run.count < 1) return DerivedWallCabinetRun(outUnits, outPlaced, outOrigins);
+    final slots = run.resolvedSlots();
+    if (slots.length < 1) return DerivedWallCabinetRun(outUnits, outPlaced, outOrigins);
 
-    final width = CabinetModel.STANDARD_WIDTH_MM;
-    final depth = CabinetModel.STANDARD_DEPTH_MM;
-    final height = CabinetModel.STANDARD_HEIGHT_MM;
     final alongY = wall.vertical;
     final near = wall.assembly.thickness * 0.5;
     final startAlong = (alongY ? wall.y : wall.x) * 1.0 + run.along;
-
-    var baseX = 0.0;
-    var baseY = 0.0;
-    var facing = "north";
-    var backAtMax = false;
-    if (alongY) {
-      if (run.positiveSide) {
-        baseX = wall.x - near - depth;
-        facing = "west";
-        backAtMax = true;
-      } else {
-        baseX = wall.x + near;
-        facing = "east";
-        backAtMax = false;
-      }
+    final facing = if (alongY)(run.positiveSide ? "west" : "east") else (run.positiveSide ? "north" : "south");
+    final backAtMax = alongY ? run.positiveSide : !run.positiveSide;
+    final runLabel = if (run.label.trim() != "") {
+      run.label.trim();
+    } else if (run.isWallRun()) {
+      'Wall run #${run.id}';
     } else {
-      if (run.positiveSide) {
-        baseY = wall.y + near;
-        facing = "north";
-        backAtMax = false;
-      } else {
-        baseY = wall.y - near - depth;
-        facing = "south";
-        backAtMax = true;
-      }
+      'Cabinet run #${run.id}';
+    };
+    final hostLabel = '${storey.label} / ${wall.label}';
+
+    function wallBaseX(depth:Float):Float {
+      if (!alongY) return 0.0;
+      return run.positiveSide ? wall.x - near - depth : wall.x + near;
     }
 
-    final runLabel = run.label.trim() != "" ? run.label.trim() : 'Cabinet run #${run.id}';
-    final hostLabel = '${storey.label} / ${wall.label}';
-    final modelKind = switch kindOverride {
-      case SinkBase: "sink_base";
-      case HobBase: "hob_base";
-      default: "base";
-    };
-    final spec = CabinetSpec(modelKind, width, depth, height, DEFAULT_PLINTH_MM, CabinetModel.MODULAR_PLINTH_RECESS_MM,
-      CabinetModel.PANEL_THICKNESS_MM, CabinetModel.BACK_THICKNESS_MM, "slab", facing, false, true, true);
-    final cabPlan = CabinetModel.plan(spec);
+    function wallBaseY(depth:Float):Float {
+      if (alongY) return 0.0;
+      return run.positiveSide ? wall.y + near : wall.y - near - depth;
+    }
 
-    for (i in 0...run.count) {
-      final idx = i + 1;
-      final unitId = '${run.id}/cab_$idx';
-      final unitLabel = '$runLabel #$idx';
-      final unit = if (kindOverride == DrawerBase) {
-        switch CabinetUnits.baseCabinet(BaseCabinetSpec(unitId, label: unitLabel, kind: DrawerBase,
-          widthMm: width, depthMm: depth, heightMm: height, plinthHeightMm: DEFAULT_PLINTH_MM, drawerCount: 3)) {
-          case Ok(built): built;
-          case Err(_): CabinetUnits.fromCabinetPlan(unitId, unitLabel, cabPlan);
-        }
-      } else {
-        CabinetUnits.fromCabinetPlan(unitId, unitLabel, cabPlan);
+    // Legacy uniform floor run: keep exact CabinetModel.fromCabinetPlan output for backward compatibility.
+    final isLegacyFloor = run.slots.length == 0 && !run.isWallRun();
+    final legacyCabPlan = if (isLegacyFloor) {
+      final modelKind = switch kindOverride {
+        case SinkBase: "sink_base";
+        case HobBase: "hob_base";
+        default: "base";
       };
-      final ux = alongY ? baseX : startAlong + i * width;
-      final uy = alongY ? startAlong + i * width : baseY;
-      final uz = storey.elevation * 1.0;
+      CabinetModel.plan(CabinetSpec(modelKind, CabinetModel.STANDARD_WIDTH_MM, CabinetModel.STANDARD_DEPTH_MM,
+        CabinetModel.STANDARD_HEIGHT_MM, DEFAULT_PLINTH_MM, CabinetModel.MODULAR_PLINTH_RECESS_MM,
+        CabinetModel.PANEL_THICKNESS_MM, CabinetModel.BACK_THICKNESS_MM, "slab", facing, false, true, true));
+    } else {
+      null;
+    };
+
+    final placedSlots:Array<{slot:CabinetSlot, offsetAlong:Float, widthMm:Float}> = [];
+    var cursorAlong = 0.0;
+    for (i in 0...slots.length) {
+      final slot = slots[i];
+      final idx = i + 1;
+      final slotWidth = slot.widthMm * 1.0;
+      final unitId = run.slots.length > 0 ? '${run.id}/${slot.id}' : '${run.id}/cab_$idx';
+      final unitLabel = run.slots.length > 0 && slot.label.trim() != "" ? slot.label.trim() : '$runLabel #$idx';
+      final unit = buildRunSlotUnit(unitId, unitLabel, slot, run, facing, kindOverride, legacyCabPlan);
+      final ux = alongY ? wallBaseX(unit.depthMm) : startAlong + cursorAlong;
+      final uy = alongY ? startAlong + cursorAlong : wallBaseY(unit.depthMm);
+      final uz = storey.elevation * 1.0 + unit.elevationMm;
       outUnits.push(unit);
       outPlaced.push(PlacedMillworkUnit(unit, ux, uy, uz, alongY, backAtMax));
       outOrigins.push(MillworkUnitOrigin(unitId, unitLabel, storey.id, storey.label, wall.id, hostLabel));
+      placedSlots.push({slot: slot, offsetAlong: cursorAlong, widthMm: slotWidth});
+      cursorAlong += slotWidth;
     }
 
-    final ctId = '${run.id}/worktop';
-    final ctLabel = '$runLabel worktop';
-    final ctSpec = CountertopSpec(ctId, label: ctLabel, runLengthMm: run.count * width, baseDepthMm: depth,
-      thicknessMm: WORKTOP_THICKNESS_MM, elevationMm: WORKTOP_ELEVATION_MM, frontOverhangMm: RUN_OVERHANG_MM,
-      cutouts: []);
-    if (CabinetUnits.countertop(ctSpec) is Ok(ct)) {
-      final ctX = if (alongY) {
-        backAtMax ? baseX - RUN_OVERHANG_MM : baseX;
-      } else {
-        startAlong;
-      };
-      final ctY = if (alongY) {
-        startAlong;
-      } else {
-        backAtMax ? baseY - RUN_OVERHANG_MM : baseY;
-      };
-      outUnits.push(ct);
-      outPlaced.push(PlacedMillworkUnit(ct, ctX, ctY, storey.elevation + WORKTOP_ELEVATION_MM, alongY, backAtMax));
-      outOrigins.push(MillworkUnitOrigin(ctId, ctLabel, storey.id, storey.label, wall.id, hostLabel));
+    // Upper wall runs emit zero countertops. Floor runs group maximal contiguous base-height spans (breaking at tall).
+    if (!run.isWallRun()) {
+      final spans:Array<{startIdx:Int, endIdx:Int}> = [];
+      var idx = 0;
+      while (idx < placedSlots.length) {
+        final kind = placedSlots[idx].slot.kind;
+        if (kind == "tall" || kind == "wall") {
+          idx++;
+          continue;
+        }
+        final startIdx = idx;
+        while (idx + 1 < placedSlots.length) {
+          final nextKind = placedSlots[idx + 1].slot.kind;
+          if (nextKind == "tall" || nextKind == "wall") break;
+          idx++;
+        }
+        spans.push({startIdx: startIdx, endIdx: idx});
+        idx++;
+      }
+
+      final baseDepth = CabinetModel.STANDARD_DEPTH_MM;
+      final totalWorktopDepth = baseDepth + RUN_OVERHANG_MM;
+      for (spanIdx in 0...spans.length) {
+        final span = spans[spanIdx];
+        final spanOffset = placedSlots[span.startIdx].offsetAlong;
+        var spanLength = 0.0;
+        for (j in span.startIdx...(span.endIdx + 1)) spanLength += placedSlots[j].widthMm;
+
+        final cutouts:Array<CountertopCutoutSpec> = [];
+        for (j in span.startIdx...(span.endIdx + 1)) {
+          final entry = placedSlots[j];
+          final cutKind = switch entry.slot.kind {
+            case "sink": "sink";
+            case "hob": "hob";
+            default: "";
+          };
+          if (cutKind == "") continue;
+          final relStart = entry.offsetAlong - spanOffset;
+          final cutW = CabinetModel.round3(Math.min(cutKind == "sink" ? 500.0 : 480.0, entry.widthMm - 120.0));
+          final cutD = CabinetModel.round3(Math.min(cutKind == "sink" ? 440.0 : 460.0, totalWorktopDepth - 120.0));
+          if (cutW < 100.0 || cutD < 100.0) continue;
+          final offX = CabinetModel.round3(relStart + (entry.widthMm - cutW) * 0.5);
+          final offY = CabinetModel.round3((totalWorktopDepth - cutD) * 0.5);
+          cutouts.push(CountertopCutoutSpec('${entry.slot.id}_cutout', cutKind, offX, offY, cutW, cutD));
+        }
+
+        final ctId = spans.length == 1 ? '${run.id}/worktop' : '${run.id}/worktop_${spanIdx + 1}';
+        final ctLabel = spans.length == 1 ? '$runLabel worktop' : '$runLabel worktop ${spanIdx + 1}';
+        final ctSpec = CountertopSpec(ctId, label: ctLabel, runLengthMm: spanLength, baseDepthMm: baseDepth,
+          thicknessMm: WORKTOP_THICKNESS_MM, elevationMm: WORKTOP_ELEVATION_MM, frontOverhangMm: RUN_OVERHANG_MM,
+          cutouts:);
+        if (CabinetUnits.countertop(ctSpec) is Ok(ct)) {
+          final baseX = wallBaseX(baseDepth);
+          final baseY = wallBaseY(baseDepth);
+          final ctX = if (alongY) {
+            backAtMax ? baseX - RUN_OVERHANG_MM : baseX;
+          } else {
+            startAlong + spanOffset;
+          };
+          final ctY = if (alongY) {
+            startAlong + spanOffset;
+          } else {
+            backAtMax ? baseY - RUN_OVERHANG_MM : baseY;
+          };
+          outUnits.push(ct);
+          outPlaced.push(PlacedMillworkUnit(ct, ctX, ctY, storey.elevation + WORKTOP_ELEVATION_MM, alongY, backAtMax));
+          outOrigins.push(MillworkUnitOrigin(ctId, ctLabel, storey.id, storey.label, wall.id, hostLabel));
+        }
+      }
     }
     return DerivedWallCabinetRun(outUnits, outPlaced, outOrigins);
+  }
+
+  static function buildRunSlotUnit(unitId:String, unitLabel:String, slot:CabinetSlot, run:CabinetRun, facing:String,
+      kindOverride:Null<MillworkKind>, legacyCabPlan:Null<CabinetPlan>):MillworkUnit {
+    final width = slot.widthMm * 1.0;
+    if (run.isWallRun() || slot.kind == "wall") {
+      final wallSpec = WallCabinetSpec(unitId, label: unitLabel, widthMm: width,
+        mountElevationMm: run.elevationMm * 1.0, shelfCount: slot.shelves);
+      if (CabinetUnits.wallCabinet(wallSpec) is Ok(built)) return built;
+    }
+    if (slot.kind == "tall") {
+      final tallSpec = TallCabinetSpec(unitId, label: unitLabel, widthMm: width,
+        adjustableShelfCount: slot.shelves > 1 ? slot.shelves : 4, niches: []);
+      if (CabinetUnits.tallCabinet(tallSpec) is Ok(built)) return built;
+    }
+    if (legacyCabPlan != null) {
+      if (kindOverride == DrawerBase) {
+        final drawerSpec = BaseCabinetSpec(unitId, label: unitLabel, kind: DrawerBase, widthMm: width,
+          depthMm: CabinetModel.STANDARD_DEPTH_MM, heightMm: CabinetModel.STANDARD_HEIGHT_MM,
+          plinthHeightMm: DEFAULT_PLINTH_MM, drawerCount: 3);
+        if (CabinetUnits.baseCabinet(drawerSpec) is Ok(built)) return built;
+      }
+      return CabinetUnits.fromCabinetPlan(unitId, unitLabel, legacyCabPlan);
+    }
+    final baseKind:MillworkKind = switch slot.kind {
+      case "drawer": DrawerBase;
+      case "sink": SinkBase;
+      case "hob": HobBase;
+      default: Base;
+    };
+    final drawers = if (baseKind != DrawerBase) 0 else if (slot.drawers > 0) slot.drawers else 3;
+    final baseSpec = BaseCabinetSpec(unitId, label: unitLabel, kind: baseKind, widthMm: width,
+      depthMm: CabinetModel.STANDARD_DEPTH_MM, heightMm: CabinetModel.STANDARD_HEIGHT_MM,
+      plinthHeightMm: DEFAULT_PLINTH_MM, shelfCount: slot.shelves, drawerCount: drawers);
+    if (CabinetUnits.baseCabinet(baseSpec) is Ok(built)) return built;
+    final fallbackSpec = CabinetSpec("base", width, CabinetModel.STANDARD_DEPTH_MM, CabinetModel.STANDARD_HEIGHT_MM,
+      DEFAULT_PLINTH_MM, CabinetModel.MODULAR_PLINTH_RECESS_MM, CabinetModel.PANEL_THICKNESS_MM,
+      CabinetModel.BACK_THICKNESS_MM, "slab", facing, false, true, true);
+    return CabinetUnits.fromCabinetPlan(unitId, unitLabel, CabinetModel.plan(fallbackSpec));
   }
 
   static function appendWallCabinetRun(acc:MillworkAccumulator, storey:Storey, wall:Wall, run:CabinetRun):Void {

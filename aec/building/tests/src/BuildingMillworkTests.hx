@@ -21,6 +21,7 @@ final millworkT3Source = Embed.text("../../../framing/examples/housing-t3.hxon")
 final millworkSerraSource = Embed.text("../../../framing/examples/housing-two-storey-hip.hxon");
 final millworkWarehouseSource = Embed.text("../../examples/warehouse-500.hxon");
 final straightKitchenSource = Embed.text("../../../cabinetry/examples/kitchen.hxon");
+final fullKitchenSource = Embed.text("../../../cabinetry/examples/kitchen-full.hxon");
 
 function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   return FramingPipeline.loadWithImports(source, path -> {
@@ -452,4 +453,82 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   for (sheet in sawNest.sheets) Expect.equal(sheet.kerfMm, 4.0);
   final upgradedNest = BuildingMillwork.cncNesting(sawReport) ?? throw Exception("Missing upgraded CNC nesting");
   for (sheet in upgradedNest.sheets) Expect.equal(sheet.kerfMm, 8.0);
+}
+
+@:test function fullKitchenMultiUnitRunProducesCutoutsTallBreakWallBracketsCncAndMepAudit():Void {
+  final plan = Plan.load(fullKitchenSource).unwrap();
+  final report = BuildingMillwork.analyze(plan);
+
+  Expect.that(report.hasMillwork());
+  // 4 floor units (drawer, sink, hob, tall) + 1 countertop (breaking before tall tower) + 2 wall units (zero countertop) = 7.
+  Expect.equal(report.units.length, 7);
+  Expect.equal(report.units.count(u -> u.kind == MillworkKind.DrawerBase), 1);
+  Expect.equal(report.units.count(u -> u.kind == MillworkKind.SinkBase), 1);
+  Expect.equal(report.units.count(u -> u.kind == MillworkKind.HobBase), 1);
+  Expect.equal(report.units.count(u -> u.kind == MillworkKind.TallPantry), 1);
+  Expect.equal(report.units.count(u -> u.kind == MillworkKind.Wall), 2);
+  Expect.equal(report.units.count(u -> u.kind == MillworkKind.Countertop), 1);
+
+  // Countertop spans only the 3 base-height slots (600 + 800 + 600 = 2000 mm), cleanly broken before the tall tower.
+  final worktop = report.units.find(u -> u.kind == MillworkKind.Countertop)
+    ?? throw Exception("Missing worktop");
+  Expect.equal(worktop.widthMm, 2000.0);
+  Expect.equal(worktop.cutouts.length, 2);
+  Expect.that(worktop.cutouts.exists(c -> c.kind == "sink" && c.id == "u2_cutout"));
+  Expect.that(worktop.cutouts.exists(c -> c.kind == "hob" && c.id == "u3_cutout"));
+
+  // Wall cabinets carry wall brackets (2 sets x 2 units = 4) and drawers carry 3 slide pairs.
+  Expect.equal(report.hardware.wallBracketSets, 4);
+  Expect.equal(report.hardware.drawerSlidePairs, 3);
+  Expect.equal(report.hardware.plinthLegCount, 16); // 4 floor units x 4 legs; wall units add 0 plinth legs
+  Expect.equal(report.mepIssues.length, 0);
+
+  // All nested DXFs round-trip cleanly with 0 warnings.
+  final dxfs = BuildingMillwork.sheetDxfs(report);
+  Expect.that(dxfs.length >= 3);
+  for (entry in dxfs) {
+    final parsed = DxfReader.tryRead(entry.dxf).unwrap();
+    Expect.equal(parsed.warnings.length, 0);
+  }
+
+  // Shop-floor CNC programs include dados + shelf pins + hinge cups with zero kerf warnings.
+  final profile = materia.cabinetry.PanelCnc.RouterProfile.shopFloor("linuxcnc");
+  final sheetPrograms = BuildingMillwork.sheetCncPrograms(report, profile);
+  var totalDados = 0;
+  var totalDrills = 0;
+  var totalHinges = 0;
+  for (prog in sheetPrograms) {
+    totalDados += prog.summary.dadoCount;
+    totalDrills += prog.summary.drillCount;
+    totalHinges += prog.summary.hingeBoreCount;
+    Expect.that(!prog.summary.warnings.exists(w -> w.toLowerCase().contains("kerf")),
+      'Unexpected kerf warning on ${prog.filename}: ${prog.summary.warnings.join("; ")}');
+  }
+  Expect.that(totalDados > 0, "Expected back/drawer dados in full kitchen CNC programs");
+  Expect.that(totalDrills > 0, "Expected System-32 shelf-pin drills in full kitchen CNC programs");
+  Expect.that(totalHinges > 0, "Expected 35 mm hinge-cup bores in full kitchen CNC programs");
+
+  // Worktop CNC program cuts both sink & hob cutouts with zero kerf warnings.
+  final worktopBoard = materia.cabinetry.PanelNesting.SheetBoardSpec
+    .forMode(materia.cabinetry.PanelNesting.SheetCuttingMode.CncRouter, 38.0);
+  final worktopNest = materia.cabinetry.PanelNesting.nest(worktop.panels, worktopBoard).unwrap();
+  final worktopPrograms = materia.cabinetry.PanelCnc.generateAll(worktopNest, profile);
+  Expect.equal(worktopPrograms.length, 1);
+  Expect.equal(worktopPrograms[0].summary.cutoutCount, 2);
+  Expect.that(!worktopPrograms[0].summary.warnings.exists(w -> w.toLowerCase().contains("kerf")));
+
+  // MEP audit on the mixed run: socket behind tall tower (x=2500, z=1500) triggers error; backsplash socket (x=500, z=1150) clears.
+  final mepKitchen = fullKitchenSource.trim().removeSuffix("}")
+    + '  circuit "Kitchen sockets" #cir_fk { code = "01" type = "sockets" group = "A" }\n'
+    + '  servicePoint "Board" #db_fk { device = "board" level = #10 x = 3050mm y = 40mm z = 1500mm }\n'
+    + '  servicePoint "Backsplash Socket" #sp_ok { device = "socket" circuit = "01" level = #10 x = 500mm y = 40mm z = 1150mm }\n'
+    + '  servicePoint "Trapped Fridge Socket" #sp_tall { device = "socket" circuit = "01" level = #10 x = 2500mm y = 40mm z = 1500mm }\n'
+    + '  serviceRun "Kitchen power A" #sr_fk1 { system = "electrical" diameter = 20mm path = [#db_fk, #sp_tall] }\n'
+    + '  serviceRun "Kitchen power B" #sr_fk2 { system = "electrical" diameter = 20mm path = [#db_fk, #sp_ok] }\n'
+    + '}\n';
+  final mepPlan = Plan.load(mepKitchen).unwrap();
+  final mepReport = BuildingMillwork.analyze(mepPlan);
+  Expect.that(mepReport.mepIssues.exists(i -> i.code == CabinetMepAudit.CODE_SERVICE_BEHIND_TALL
+    && i.serviceId == "sp_tall"));
+  Expect.that(!mepReport.mepIssues.exists(i -> i.serviceId == "sp_ok"));
 }

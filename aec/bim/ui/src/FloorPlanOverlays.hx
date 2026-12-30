@@ -536,36 +536,116 @@ class FloorPlanOverlays {
 
   // Cabinets
 
-  /** Base cabinets against their host wall, with a line between neighbouring cabinets. */
+  /** Base/tall cabinets (solid with per-slot widths and subtle sink/hob cues) and upper wall runs (dashed overhead). */
   public function drawCabinets(width:Float, height:Float):Void {
     final frame = view.frame;
     final scale = frame.view.scale;
     for (w in view.level.walls) {
-      final run = w.cabinetRun;
-      final area = PlanDrawing.cabinets(w);
-      if (run == null || area == null) continue;
-      final x = frame.x(area.west);
-      final y = frame.y(area.north);
-      final dx = (area.east - area.west) * scale;
-      final dy = (area.north - area.south) * scale;
-      if (x > width || y > height || x + dx < 0 || y + dy < 0) continue;
-      final box = Rect(x, y, dx, dy);
-      final picked = view.selectedId == "hxon:" + w.id
-        || view.selectedId.startsWith("hxon:" + w.id + ":derived:" + run.id + "/");
-      final active = picked || view.hotId == w.id;
-      canvas.fillRect(box, t.surface);
-      if (picked) canvas.fillRect(box, Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.16));
-      final step = PlanDrawing.CABINET_WIDTH * scale;
-      // Narrower cabinets would merge into a solid block.
-      if (step >= 4) {
-        final line = picked ? Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.55) : t.border;
-        for (i in 1...run.count) {
-          canvas.fillRect(w.vertical ? Rect(x, y + dy - i * step - 0.5, dx, 1)
-            : Rect(x + i * step - 0.5, y, 1, dy), line);
+      final baseRun = w.cabinetRun;
+      if (baseRun != null) {
+        final area = PlanDrawing.cabinetFootprint(w, baseRun);
+        final x = frame.x(area.west);
+        final y = frame.y(area.north);
+        final dx = (area.east - area.west) * scale;
+        final dy = (area.north - area.south) * scale;
+        if (!(x > width || y > height || x + dx < 0 || y + dy < 0)) {
+          final box = Rect(x, y, dx, dy);
+          final picked = view.selectedId == "hxon:" + w.id
+            || view.selectedId.startsWith("hxon:" + w.id + ":derived:" + baseRun.id + "/");
+          final active = picked || view.hotId == w.id;
+          canvas.fillRect(box, t.surface);
+          if (picked) canvas.fillRect(box, Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.16));
+          final line = picked ? Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.55) : t.border;
+          final slots = PlanDrawing.cabinetSlots(w, baseRun);
+          for (i in 0...slots.length) {
+            final slot = slots[i];
+            final sb = slot.footprint;
+            final sx = frame.x(sb.west);
+            final sy = frame.y(sb.north);
+            final sdx = (sb.east - sb.west) * scale;
+            final sdy = (sb.north - sb.south) * scale;
+            if (i > 0 && slot.widthMm * scale >= 4) {
+              canvas.fillRect(w.vertical ? Rect(x, sy + sdy - 0.5, dx, 1) : Rect(sx - 0.5, y, 1, dy), line);
+            }
+            if (sdx >= 10 && sdy >= 10) {
+              if (slot.kind == "sink") {
+                final insetX = sdx * 0.18;
+                final insetY = sdy * 0.2;
+                canvas.drawRectBorder(Rect(sx + insetX, sy + insetY, sdx - insetX * 2, sdy - insetY * 2), 1, line);
+              } else if (slot.kind == "hob") {
+                final insetX = sdx * 0.16;
+                final insetY = sdy * 0.18;
+                final hobRect = Rect(sx + insetX, sy + insetY, sdx - insetX * 2, sdy - insetY * 2);
+                canvas.drawRectBorder(hobRect, 1, line);
+                final r = Math.min(hobRect.width, hobRect.height) * 0.14;
+                if (r >= 1.5) {
+                  for (bx in [0.3, 0.7]) {
+                    for (by in [0.3, 0.7]) {
+                      canvas.fillRoundedRect(Rect(hobRect.x + hobRect.width * bx - r,
+                        hobRect.y + hobRect.height * by - r, r * 2, r * 2),
+                        r, line);
+                    }
+                  }
+                }
+              } else if (slot.kind == "tall") {
+                final cross = PathBuilder();
+                cross.moveTo(sx, sy);
+                cross.lineTo(sx + sdx, sy + sdy);
+                cross.moveTo(sx + sdx, sy);
+                cross.lineTo(sx, sy + sdy);
+                canvas.strokeTransient(cross.build(), line, 1);
+              }
+            }
+          }
+          canvas.drawRectBorder(box, picked ? 2 : 1, active ? t.accent : t.textSecondary);
         }
       }
-      canvas.drawRectBorder(box, picked ? 2 : 1, active ? t.accent : t.textSecondary);
+
+      for (wallRun in w.wallCabinetRuns) {
+        final area = PlanDrawing.cabinetFootprint(w, wallRun);
+        final x = frame.x(area.west);
+        final y = frame.y(area.north);
+        final dx = (area.east - area.west) * scale;
+        final dy = (area.north - area.south) * scale;
+        if (x > width || y > height || x + dx < 0 || y + dy < 0) continue;
+        final picked = view.selectedId == "hxon:" + w.id
+          || view.selectedId.startsWith("hxon:" + w.id + ":derived:" + wallRun.id + "/");
+        final active = picked || view.hotId == w.id;
+        final stroke = active ? t.accent : t.textSecondary;
+        drawDashedRect(x, y, dx, dy, stroke, picked ? 1.5 : 1.0);
+        final slots = PlanDrawing.cabinetSlots(w, wallRun);
+        for (i in 1...slots.length) {
+          final sb = slots[i].footprint;
+          if (slots[i].widthMm * scale < 4) continue;
+          final sx = frame.x(sb.west);
+          final sy = frame.y(sb.north);
+          final sdy = (sb.north - sb.south) * scale;
+          if (w.vertical) drawDashedLine(x, sy + sdy, x + dx, sy + sdy, stroke, 1.0);
+          else drawDashedLine(sx, y, sx, y + dy, stroke, 1.0);
+        }
+      }
     }
+  }
+
+  function drawDashedRect(x:Float, y:Float, dx:Float, dy:Float, color:Color, strokeWidth:Float):Void {
+    drawDashedLine(x, y, x + dx, y, color, strokeWidth);
+    drawDashedLine(x + dx, y, x + dx, y + dy, color, strokeWidth);
+    drawDashedLine(x + dx, y + dy, x, y + dy, color, strokeWidth);
+    drawDashedLine(x, y + dy, x, y, color, strokeWidth);
+  }
+
+  function drawDashedLine(x1:Float, y1:Float, x2:Float, y2:Float, color:Color, strokeWidth:Float):Void {
+    final dx = x2 - x1;
+    final dy = y2 - y1;
+    final length = Math.sqrt(dx * dx + dy * dy);
+    if (length < 1) return;
+    final line = PathBuilder();
+    final count = Math.max(1, Math.floor(length / 8)).toInt();
+    for (i in 0...count) {
+      line.moveTo(x1 + dx * i / count, y1 + dy * i / count);
+      line.lineTo(x1 + dx * (i + 0.55) / count, y1 + dy * (i + 0.55) / count);
+    }
+    canvas.strokeTransient(line.build(), color, strokeWidth);
   }
 
   // Warnings

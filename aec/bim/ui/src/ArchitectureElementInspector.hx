@@ -1,6 +1,7 @@
 package materia.bim.ui;
 
 import haxeon.ui.hxon.HxonSchemaInspector;
+import materia.arch.CabinetEdit;
 import materia.arch.Plan;
 import materia.cabinetry.CabinetMepAudit.MepIssueSeverity;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -335,26 +336,38 @@ class ArchitectureElementInspector {
     final plan = ctx.plan;
     final revision = ctx.revision;
     final result = ctx.result;
-    final run = w.cabinetRun;
-    final cabinets = run == null ? null
-      : CabinetRunView(l, w, run, state.generation(), revision, CabinetRunOptions(plan, state.cabinetTool.cuttingMode));
-    final panel = selected == "hxon:" + id ? null : cabinets?.selected(selected);
-    if (run != null && cabinets != null && panel != null) {
-      final part = panel.part;
-      final at = panel.world;
-      ArchitectureInspector.reading(result, "cabinet.panel", "Panel",
-        part.component.label.split(" / ").pop() ?? "", "Cabinet panel");
-      ArchitectureInspector.reading(result, "cabinet.number", "Cabinet", part.cabinet + " of " + run.count,
-        "Cabinet panel");
-      ArchitectureInspector.reading(result, "cabinet.blank", "Blank",
-        part.length + " × " + part.width + " × " + part.thickness + " mm", "Cabinet panel");
-      ArchitectureInspector.reading(result, "cabinet.material", "Material", part.material, "Cabinet panel");
-      ArchitectureInspector.reading(result, "cabinet.identical", "Identical blanks",
-        cabinets.identical(part) + " in this run", "Cabinet panel");
-      ArchitectureInspector.reading(result, "cabinet.centre", "Centre",
-        [for (v in [at.x, at.y, at.z]) v.roundTo(1)].join(", ") + " mm", "Cabinet panel");
+    final runs = w.allCabinetRuns();
+    final runViews = [
+      for (r in runs) {
+        run: r,
+        view: CabinetRunView(l, w, r, state.generation(), revision,
+          CabinetRunOptions(plan, state.cabinetTool.cuttingMode))
+      }
+    ];
+    if (selected != "hxon:" + id) {
+      for (entry in runViews) {
+        final panel = entry.view.selected(selected);
+        if (panel == null) continue;
+        final part = panel.part;
+        final at = panel.world;
+        ArchitectureInspector.reading(result, "cabinet.panel", "Panel",
+          part.component.label.split(" / ").pop() ?? "", "Cabinet panel");
+        ArchitectureInspector.reading(result, "cabinet.number", "Cabinet",
+          part.cabinet + " of " + entry.run.slotCount(), "Cabinet panel");
+        ArchitectureInspector.reading(result, "cabinet.blank", "Blank",
+          part.length + " × " + part.width + " × " + part.thickness + " mm", "Cabinet panel");
+        ArchitectureInspector.reading(result, "cabinet.material", "Material", part.material, "Cabinet panel");
+        ArchitectureInspector.reading(result, "cabinet.identical", "Identical blanks",
+          entry.view.identical(part) + " in this run", "Cabinet panel");
+        ArchitectureInspector.reading(result, "cabinet.centre", "Centre",
+          [for (v in [at.x, at.y, at.z]) v.roundTo(1)].join(", ") + " mm", "Cabinet panel");
+        break;
+      }
     }
-    if (run != null && cabinets != null) appendCabinetRunSummary(result, state, run, cabinets);
+    for (i in 0...runViews.length) {
+      final entry = runViews[i];
+      appendCabinetRunSummary(result, state, plan, entry.run, entry.view, i == 0);
+    }
     ConstraintInspector.append(state, id, result);
     ConstraintInspector.wallDriver(state, l, w, result);
     final network = l.wallNetwork();
@@ -382,9 +395,10 @@ class ArchitectureElementInspector {
     ArchitectureFieldPolicy.inspectBlock(ctx, w.owner);
     ArchitectureFieldPolicy.inspectBlock(ctx, l.id);
     ArchitectureFieldPolicy.inspectBlock(ctx, w.assembly.id);
-    if (run != null) {
-      // Its cabinets select the wall they stand on, so the run is named among its own properties.
-      final runName = ArchitectureInspector.renameField(state, run.id, "Cabinet run name");
+    for (run in runs) {
+      // Its cabinets select the wall they stand on, so each run is named among its own properties.
+      final runLabel = run.isWallRun() ? "Wall cabinet run name" : "Cabinet run name";
+      final runName = ArchitectureInspector.renameField(state, run.id, runLabel);
       if (runName != null) result.push(runName);
       ArchitectureFieldPolicy.inspectBlock(ctx, run.id);
     }
@@ -405,51 +419,121 @@ class ArchitectureElementInspector {
   }
 
   static function appendCabinetRunSummary(result:Array<PropertyDescriptor>, state:ArchitectureSession,
-      run:materia.bim.core.CabinetRun, view:CabinetRunView):Void {
-    final group = "Millwork & MEP";
+      plan:Plan, run:materia.bim.core.CabinetRun, view:CabinetRunView, primary:Bool):Void {
+    final group = if (primary && !run.isWallRun()) "Millwork & MEP"
+      else if (run.isWallRun()) 'Wall run · ${run.label != "" ? run.label : run.id}'
+      else 'Millwork · ${run.label != "" ? run.label : run.id}';
+    final prefix = primary ? "cabinet" : 'cabinet.${run.id}';
     final hw = view.hardware;
-    ArchitectureInspector.reading(result, "cabinet.units", "Units",
-      '${view.units.length} (${run.count} base + worktop)', group);
-    ArchitectureInspector.reading(result, "cabinet.panels", "Cut panels", '${view.panelCount}', group);
-    final modeOpts = PropertyDescriptorOptions {
-      category = group,
-      recordHistory = false,
-      options = [
-        PropertyOption("cnc", "CNC router (8 mm)"),
-        PropertyOption("saw", "Panel saw (4 mm)")
-      ]
+    final ctCount = view.units.count(u -> u.kind == materia.cabinetry.CabinetUnits.MillworkKind.Countertop);
+    final cabCount = view.units.length - ctCount;
+    final unitSummary = if (run.isWallRun()) {
+      '${view.units.length} ($cabCount wall @ ${run.elevationMm} mm)';
+    } else if (run.slots.length > 0) {
+      final ctText = if (ctCount == 0) "no worktop" else if (ctCount == 1) "worktop" else '$ctCount worktops';
+      '${view.units.length} ($cabCount units + $ctText)';
+    } else {
+      '${view.units.length} (${run.count} base + worktop)';
     };
-    result.push(PropertyDescriptor("cabinet.cuttingMode", "Cutting mode", PropertyType.Enum,
-      () -> PropertyValue.Enum(CabinetToolState.cuttingModeKey(state.cabinetTool.cuttingMode)),
-      (_, value) -> switch value {
-        case PropertyValue.Enum(key): state.cabinetTool.cuttingMode = CabinetToolState.parseCuttingMode(key);
-        default:
-      }, modeOpts));
+    ArchitectureInspector.reading(result, '$prefix.units', "Units", unitSummary, group);
+    if (run.slots.length > 0) {
+      final mix = [for (s in run.slots) '${s.kind} ${s.widthMm}mm'].join(", ");
+      ArchitectureInspector.reading(result, '$prefix.mix', "Unit mix", mix, group);
+    }
+    ArchitectureInspector.reading(result, '$prefix.panels', "Cut panels", '${view.panelCount}', group);
+    if (primary) {
+      final modeOpts = PropertyDescriptorOptions {
+        category = group,
+        recordHistory = false,
+        options = [
+          PropertyOption("cnc", "CNC router (8 mm)"),
+          PropertyOption("saw", "Panel saw (4 mm)")
+        ]
+      };
+      result.push(PropertyDescriptor("cabinet.cuttingMode", "Cutting mode", PropertyType.Enum,
+        () -> PropertyValue.Enum(CabinetToolState.cuttingModeKey(state.cabinetTool.cuttingMode)),
+        (_, value) -> switch value {
+          case PropertyValue.Enum(key): state.cabinetTool.cuttingMode = CabinetToolState.parseCuttingMode(key);
+          default:
+        }, modeOpts));
+    }
     final sheetLabel = view.cuttingMode == SheetCuttingMode.PanelSaw ? "Panel-saw sheets" : "CNC sheets";
     final nest = view.nesting;
     if (nest != null) {
-      ArchitectureInspector.reading(result, "cabinet.sheets", sheetLabel,
+      ArchitectureInspector.reading(result, '$prefix.sheets', sheetLabel,
         '${nest.sheetCount} (${Numbers.fixed(nest.utilizationPercent, 1)}% util.)', group);
     } else if (view.nestingError != null) {
-      ArchitectureInspector.reading(result, "cabinet.sheets", sheetLabel, view.nestingError ?? "", group);
+      ArchitectureInspector.reading(result, '$prefix.sheets', sheetLabel, view.nestingError ?? "", group);
     }
-    ArchitectureInspector.reading(result, "cabinet.hardware", "Hardware", '${view.hardwareCount} pcs', group);
-    ArchitectureInspector.reading(result, "cabinet.fittings", "Hinges / handles",
+    ArchitectureInspector.reading(result, '$prefix.hardware', "Hardware", '${view.hardwareCount} pcs', group);
+    ArchitectureInspector.reading(result, '$prefix.fittings', "Hinges / handles",
       '${hw.hingeCount} / ${hw.handleCount}', group);
-    ArchitectureInspector.reading(result, "cabinet.supports", "Pins / legs",
-      '${hw.shelfPinCount} / ${hw.plinthLegCount}', group);
-    ArchitectureInspector.reading(result, "cabinet.banding", "Edge banding",
+    if (hw.drawerSlidePairs > 0) {
+      ArchitectureInspector.reading(result, '$prefix.slides', "Drawer slides", '${hw.drawerSlidePairs} pairs', group);
+    }
+    if (run.isWallRun() || hw.wallBracketSets > 0) {
+      ArchitectureInspector.reading(result, '$prefix.supports', "Pins / wall brackets",
+        '${hw.shelfPinCount} / ${hw.wallBracketSets} sets', group);
+    } else {
+      ArchitectureInspector.reading(result, '$prefix.supports', "Pins / legs",
+        '${hw.shelfPinCount} / ${hw.plinthLegCount}', group);
+    }
+    ArchitectureInspector.reading(result, '$prefix.banding', "Edge banding",
       '${Numbers.fixed(hw.totalEdgeBandingM, 2)} m', group);
     final errs = view.mepIssues.count(i -> i.severity == MepIssueSeverity.Error);
     final warns = view.mepIssues.count(i -> i.severity != MepIssueSeverity.Error);
     final status = if (errs > 0) '$errs error(s), $warns warning(s)'
       else if (warns > 0) '$warns warning(s)'
       else "Clear";
-    ArchitectureInspector.reading(result, "cabinet.mep", "MEP clearance", status, group);
+    ArchitectureInspector.reading(result, '$prefix.mep', "MEP clearance", status, group);
     final shown = view.mepIssues.length > 4 ? 4 : view.mepIssues.length;
     for (i in 0...shown) {
       final issue = view.mepIssues[i];
-      ArchitectureInspector.reading(result, 'cabinet.mep.$i', issue.code, issue.message, group);
+      ArchitectureInspector.reading(result, '$prefix.mep.$i', issue.code, issue.message, group);
+    }
+    for (slot in run.slots) {
+      final slotGroup = (slot.label != "" ? slot.label : slot.id) + "  #" + slot.id;
+      if (!run.isWallRun()) {
+        final kindOpts = PropertyDescriptorOptions {category = slotGroup,
+          recordHistory = false,
+          readOnly = state.draft != state.accepted,
+          options = [
+            PropertyOption("base", "Base"),
+            PropertyOption("drawer", "Drawer"),
+            PropertyOption("sink", "Sink"),
+            PropertyOption("hob", "Hob"),
+            PropertyOption("tall", "Tall")
+          ],
+          commit = (_, value, _) -> {
+            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
+            return switch value {
+              case Enum(k): state.create(CabinetEdit.setUnitKind(plan, slot.id, k))
+                ? Applied : Rejected(state.message);
+              default: Rejected("Choose a cabinet unit kind");
+            };
+          }
+        };
+        result.push(PropertyDescriptor('cabinet.unit.${slot.id}.kind', "Unit kind", PropertyType.Enum,
+          () -> PropertyValue.Enum(slot.kind), (_, _) -> {}, kindOpts));
+      } else {
+        ArchitectureInspector.reading(result, 'cabinet.unit.${slot.id}.kind', "Unit kind", slot.kind, slotGroup);
+      }
+      final widthOpts = PropertyDescriptorOptions {category = slotGroup,
+        unit = "mm",
+        step = 50,
+        recordHistory = false,
+        readOnly = state.draft != state.accepted,
+        commit = (_, value, _) -> {
+          if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
+          return switch value {
+            case Float(n): state.create(CabinetEdit.setUnitWidth(plan, slot.id, Math.round(n)))
+              ? Applied : Rejected(state.message);
+            default: Rejected("Enter a width in millimetres");
+          };
+        }
+      };
+      result.push(PropertyDescriptor('cabinet.unit.${slot.id}.width', "Width", PropertyType.Float,
+        () -> PropertyValue.Float(slot.widthMm), (_, _) -> {}, widthOpts));
     }
   }
 }

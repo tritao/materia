@@ -64,14 +64,16 @@ class BuildingChecks {
       return level.slabs.find(panel -> panel.space.id == id)?.id;
     }
     for (wall in level.walls) {
-      if (wall.id == id || wall.cabinetRun?.id == id) {
-        final footprint = materia.arch.PlanDrawing.cabinets(wall);
+      final matchedRun = wall.allCabinetRuns().find(r -> r.id == id);
+      if (wall.id == id || matchedRun != null) {
+        final footprint = matchedRun != null ? materia.arch.PlanDrawing.cabinetFootprint(wall, matchedRun)
+          : materia.arch.PlanDrawing.cabinets(wall);
         if (footprint != null) {
           state.camera.locateRegion(footprint.west, footprint.south, footprint.east, footprint.north);
         } else {
           state.camera.locateRegion(wall.left(), wall.bottom(), wall.right(), wall.top());
         }
-        return wall.cabinetRun?.id ?? wall.id;
+        return matchedRun?.id ?? wall.cabinetRun?.id ?? wall.id;
       }
       for (cut in wall.openings) {
         if (cut.id == id) {

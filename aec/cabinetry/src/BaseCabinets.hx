@@ -59,37 +59,100 @@ class BaseCabinets implements WallContribution {
 
   public static function parts(wall:Wall, storey:Storey):Array<CabinetPart> {
     final result:Array<CabinetPart> = [];
-    final run = wall.cabinetRun;
-    if (run == null) return result;
-    final width = CabinetModel.STANDARD_WIDTH_MM;
-    final height = CabinetModel.STANDARD_HEIGHT_MM;
-    final start = run.along - wall.startTrim;
-    final span = run.count * 1.0 * width;
-    if (run.count < 1 || start < 0 || start + span > wall.span() || height > storey.clearHeight)
-      throw Exception('${name(run)} does not fit its host wall');
-    for (opening in wall.openings) {
-      final x = opening.along - wall.startTrim;
-      if (opening.sill < height && x < start + span && x + opening.width > start)
-        throw Exception('${name(run)} intersects opening #${opening.id}');
+    for (run in wall.allCabinetRuns()) {
+      for (part in partsForRun(wall, storey, run)) result.push(part);
     }
+    return result;
+  }
+
+  /** Project one wall-hosted floor or overhead `CabinetRun` into placed CNC `CabinetPart` panel blanks. */
+  public static function partsForRun(wall:Wall, storey:Storey, run:CabinetRun):Array<CabinetPart> {
+    final result:Array<CabinetPart> = [];
+    final slots = run.resolvedSlots();
+    final start = run.along - wall.startTrim;
+    final span = run.spanMm() * 1.0;
+    final maxHeight = run.maxHeightMm() * 1.0;
+    final runTop = run.elevationMm * 1.0 + maxHeight;
+    if (slots.length < 1 || start < 0 || start + span > wall.span() || runTop > storey.clearHeight)
+      throw Exception('${name(run)} does not fit its host wall');
+
+    var cursor = start;
+    for (slot in slots) {
+      final slotEnd = cursor + slot.widthMm;
+      final slotBase = run.elevationMm * 1.0;
+      final slotTop = slotBase + CabinetRun.slotHeightMm(slot.kind);
+      for (opening in wall.openings) {
+        final x = opening.along - wall.startTrim;
+        final oTop = opening.sill * 1.0 + opening.height;
+        if (opening.sill < slotTop && oTop > slotBase && x < slotEnd && x + opening.width > cursor)
+          throw Exception('${name(run)} intersects opening #${opening.id}');
+      }
+      cursor = slotEnd;
+    }
+
     final sign = run.positiveSide ? 1 : -1;
-    final plan = standardPlan();
-    for (i in 0...run.count) {
+    final wallFace = wall.assembly.thickness / 2;
+    if (run.slots.length == 0 && !run.isWallRun()) {
+      final width = CabinetModel.STANDARD_WIDTH_MM;
+      final plan = standardPlan();
+      for (i in 0...run.count) {
+        final id = run.id + "/cabinet/" + (i + 1);
+        appendPlan(result, plan, {
+          cabinet: i + 1,
+          id: id,
+          labelPrefix: run.label + " / " + (i + 1),
+          along: start + i * width,
+          wallFace: wallFace,
+          sign: sign
+        });
+      }
+      return result;
+    }
+
+    final facing = if (wall.vertical) {
+      run.positiveSide ? "west" : "east";
+    } else {
+      run.positiveSide ? "north" : "south";
+    };
+    var along = start;
+    for (i in 0...slots.length) {
+      final slot = slots[i];
+      final isWall = run.isWallRun() || slot.kind == "wall";
+      final modelKind = if (isWall) "wall_unit" else switch slot.kind {
+        case "sink": "sink_base";
+        case "hob": "hob_base";
+        case "tall": "tall";
+        default: "base";
+      };
+      final depthMm = isWall ? 320.0 : CabinetModel.STANDARD_DEPTH_MM;
+      final totalHeightMm = CabinetRun.slotHeightMm(isWall ? "wall" : slot.kind) * 1.0;
+      final plinthMm = isWall ? 0.0 : CabinetModel.STANDARD_TOE_MM;
+      final carcassHeightMm = isWall ? totalHeightMm : totalHeightMm - plinthMm;
+      final spec = CabinetSpec(modelKind, slot.widthMm * 1.0, depthMm, carcassHeightMm, plinthMm,
+        CabinetModel.MODULAR_PLINTH_RECESS_MM, CabinetModel.PANEL_THICKNESS_MM, CabinetModel.BACK_THICKNESS_MM,
+        "slab", facing, false, slot.shelves > 0 && slot.kind != "sink" && slot.kind != "drawer", true,
+        isWall ? run.elevationMm * 1.0 : CabinetModel.WALL_UNIT_ELEVATION_MM);
+      final plan = CabinetModel.plan(spec);
       final id = run.id + "/cabinet/" + (i + 1);
+      final slotLabel = slot.label != "" ? slot.label : '${i + 1}';
       appendPlan(result, plan, {
         cabinet: i + 1,
         id: id,
-        labelPrefix: run.label + " / " + (i + 1),
-        along: start + i * width,
-        wallFace: wall.assembly.thickness / 2,
+        labelPrefix: '${name(run)} / $slotLabel',
+        along: along,
+        wallFace: wallFace,
         sign: sign
       });
+      along += slot.widthMm;
     }
     return result;
   }
 
   /** The run as its author named it, or by its ID when it has no name. */
-  static function name(run:CabinetRun):String return run.label == "" ? 'Base run #${run.id}' : run.label;
+  static function name(run:CabinetRun):String {
+    if (run.label != "") return run.label;
+    return run.isWallRun() ? 'Wall run #${run.id}' : 'Base run #${run.id}';
+  }
 
   /** A single standard cabinet in local coordinates for independent cut schedules. */
   public static function standardParts(id:String, label:String):Array<CabinetPart>

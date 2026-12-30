@@ -1,6 +1,7 @@
 import materia.arch.Authoring;
 import materia.arch.CabinetEdit;
 import materia.arch.Plan;
+import materia.arch.PlanDrawing;
 import materia.bim.core.CabinetRun;
 import materia.cabinetry.BaseCabinets;
 import std.expression.Value;
@@ -12,6 +13,9 @@ function bareWall(vertical:Bool = false):Plan
     {x: 0, y: 0, ex: vertical ? 0 : 5000, ey: vertical ? 5000 : 0}, "e1").unwrap();
 
 function exampleKitchen():Plan return Plan.load(Embed.text("../../../cabinetry/examples/kitchen.hxon")).unwrap();
+
+function exampleFullKitchen():Plan
+  return Plan.load(Embed.text("../../../cabinetry/examples/kitchen-full.hxon")).unwrap();
 
 function runOf(plan:Plan):CabinetRun
   return plan.levels[0].walls[0].cabinetRun ?? throw Exception("Missing cabinet run");
@@ -106,4 +110,117 @@ function refusal(result:Result<Plan, String>):String return switch result {
   final house = Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
   Expect.equal(refusal(CabinetEdit.place(house, house.levels[0].walls[0].id, 2, "positive")),
     "Cabinets need a standalone wall. This one belongs to a room.");
+}
+
+@:test function fullKitchenParsesMixedSlotsAndWallRunWithPlanFootprints():Void {
+  // Legacy kitchen.hxon remains 100% backward compatible.
+  final legacy = exampleKitchen();
+  final legacyWall = legacy.levels[0].walls[0];
+  final legacyRun = legacyWall.cabinetRun ?? throw Exception("Missing legacy baseRun");
+  Expect.equal(legacyRun.slots.length, 0);
+  Expect.equal(legacyRun.resolvedSlots().length, 4);
+  Expect.equal(legacyRun.spanMm(), 2400);
+  Expect.equal(legacyRun.maxHeightMm(), 720);
+  Expect.that(!legacyRun.isWallRun());
+  Expect.equal(legacyWall.wallCabinetRuns.length, 0);
+  Expect.equal(legacyWall.allCabinetRuns().length, 1);
+
+  // Full straight kitchen with mixed base/tall slots + upper wallRun.
+  final full = exampleFullKitchen();
+  final level = full.levels[0];
+  final wall = level.walls[0];
+  final baseRun = wall.cabinetRun ?? throw Exception("Missing baseRun");
+  Expect.equal(baseRun.id, "c1");
+  Expect.equal(baseRun.along, 200);
+  Expect.equal(baseRun.slotCount(), 4);
+  Expect.equal(baseRun.slots.length, 4);
+  Expect.equal(baseRun.spanMm(), 2600);
+  Expect.equal(baseRun.maxHeightMm(), 2100);
+  Expect.that(!baseRun.isWallRun());
+  Expect.equal([for (s in baseRun.slots) '${s.kind}:${s.widthMm}'].join(","),
+    "drawer:600,sink:800,hob:600,tall:600");
+  Expect.equal(baseRun.slots[0].drawers, 3);
+
+  Expect.equal(wall.wallCabinetRuns.length, 1);
+  Expect.equal(wall.allCabinetRuns().length, 2);
+  final wallRun = wall.wallCabinetRuns[0];
+  Expect.equal(wallRun.id, "w1");
+  Expect.equal(wallRun.along, 200);
+  Expect.equal(wallRun.elevationMm, 1450);
+  Expect.that(wallRun.isWallRun());
+  Expect.equal(wallRun.slotCount(), 2);
+  Expect.equal(wallRun.spanMm(), 1400);
+  Expect.equal(wallRun.maxHeightMm(), 720);
+  for (s in wallRun.slots) {
+    Expect.equal(s.kind, "wall");
+    Expect.equal(s.widthMm, 700);
+    Expect.equal(s.shelves, 2);
+  }
+
+  // PlanDrawing footprints honor custom slot widths and overhead depth.
+  final baseBox = PlanDrawing.cabinets(wall) ?? throw Exception("Missing base footprint");
+  Expect.equal(baseBox.west, 200.0);
+  Expect.equal(baseBox.east, 2800.0);
+  Expect.equal(baseBox.south, 50.0);
+  Expect.equal(baseBox.north, 610.0);
+  final baseSlots = PlanDrawing.cabinetSlots(wall, baseRun);
+  Expect.equal(baseSlots.length, 4);
+  Expect.equal(baseSlots[1].kind, "sink");
+  Expect.equal(baseSlots[1].footprint.west, 800.0);
+  Expect.equal(baseSlots[1].footprint.east, 1600.0);
+
+  final upperBoxes = PlanDrawing.wallCabinets(wall);
+  Expect.equal(upperBoxes.length, 1);
+  Expect.equal(upperBoxes[0].west, 200.0);
+  Expect.equal(upperBoxes[0].east, 1600.0);
+  Expect.equal(upperBoxes[0].north - upperBoxes[0].south, PlanDrawing.WALL_CABINET_DEPTH * 1.0);
+  final upperSlots = PlanDrawing.cabinetSlots(wall, wallRun);
+  Expect.equal(upperSlots.length, 2);
+  Expect.that(upperSlots[0].overhead);
+
+  // BaseCabinets generates 3D panels for both runs cleanly.
+  final allParts = BaseCabinets.parts(wall, level);
+  Expect.that(allParts.exists(p -> p.component.id.startsWith("c1/cabinet/4/")));
+  Expect.that(allParts.exists(p -> p.component.id.startsWith("w1/cabinet/2/")));
+}
+
+@:test function wallRunRespectsElevationAwareOpeningClearanceAndAuthoringHelpers():Void {
+  final base = bareWall();
+  final wallId = base.levels[0].walls[0].id;
+
+  // Low window (sill 800, height 600 -> top 1400 mm) clears an upper wallRun at 1450 mm.
+  final lowWin = Authoring.opening(base, wallId, "window", 400, 900, 600, 800).unwrap();
+  final addedClear = CabinetEdit.addWallRun(lowWin, wallId, 0, 3, "positive", 1450).unwrap();
+  final clearRun = addedClear.levels[0].walls[0].wallCabinetRuns[0];
+  Expect.equal(clearRun.along, 0);
+  Expect.equal(clearRun.elevationMm, 1450);
+  Expect.equal(clearRun.count, 3);
+  Expect.that(BaseCabinets.parts(addedClear.levels[0].walls[0], addedClear.levels[0]).length > 0);
+
+  // Tall window (sill 800, height 1000 -> top 1800 mm) overlaps [1450, 2170], pushing wallRun past 1300 mm.
+  final tallWin = Authoring.opening(base, wallId, "window", 400, 900, 1000, 800).unwrap();
+  final addedMoved = CabinetEdit.addWallRun(tallWin, wallId, 0, 3, "positive", 1450).unwrap();
+  final movedRun = addedMoved.levels[0].walls[0].wallCabinetRuns[0];
+  Expect.equal(movedRun.along, 1300);
+  Expect.that(BaseCabinets.parts(addedMoved.levels[0].walls[0], addedMoved.levels[0]).length > 0);
+
+  // Remove works on wallRun as well as baseRun.
+  final removed = CabinetEdit.remove(addedMoved, movedRun.id).unwrap();
+  Expect.equal(removed.levels[0].walls[0].wallCabinetRuns.length, 0);
+
+  // setUnitKind and setUnitWidth edit authored slots and validate bounds/placement.
+  final full = exampleFullKitchen();
+  final widened = CabinetEdit.setUnitWidth(full, "u1", 800).unwrap();
+  Expect.equal(widened.levels[0].walls[0].cabinetRun?.spanMm() ?? 0, 2800);
+  final retyped = CabinetEdit.setUnitKind(widened, "u1", "base").unwrap();
+  final retypedRun = retyped.levels[0].walls[0].cabinetRun ?? throw Exception("Missing retyped run");
+  Expect.equal(retypedRun.slots[0].kind, "base");
+
+  // Validation refusals for out-of-range width, wall kind on baseRun, and exceeding wall length.
+  Expect.that(CabinetEdit.setUnitWidth(full, "u1", 150).isErr());
+  Expect.that(CabinetEdit.setUnitWidth(full, "u1", 1300).isErr());
+  Expect.that(CabinetEdit.setUnitKind(full, "u1", "wall").isErr());
+  Expect.that(CabinetEdit.setUnitKind(full, "uw1", "base").isErr());
+  // Widening u1 from 600 -> 1200 pushes total end to 200 + 3200 = 3400 > 3200 wall length.
+  Expect.that(CabinetEdit.setUnitWidth(full, "u1", 1200).isErr());
 }

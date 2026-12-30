@@ -246,8 +246,10 @@ class Building {
               return Err('Chamfer #${chamfer.id} needs a member and an end');
           }
         }
-        final run = wall.cabinetRun;
-        if (run != null) try register(run.id);
+        for (run in wall.allCabinetRuns()) {
+          try register(run.id);
+          for (slot in run.slots) try register(slot.id);
+        }
         if (!wall.independent()
           && (!spaces.exists(wall.owner) || (wall.neighbor != "" && !spaces.exists(wall.neighbor)))) {
           return Err('Unknown space on wall #${wall.id}');

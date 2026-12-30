@@ -1,5 +1,7 @@
 package materia.bim.core;
 
+import std.collections.ReadonlyArray;
+
 struct Wall {
   public final id:String;
   public final label:String;
@@ -29,6 +31,18 @@ struct Wall {
   public final bearing:String = "auto";
   public final steelTrack:String = "";
   public final studSpacing:Int = 400;
+  public final wallCabinetRuns:ReadonlyArray<CabinetRun> = [];
+
+  /** All cabinet runs hosted on this wall: the floor `cabinetRun` (if any) followed by any `wallCabinetRuns`. */
+  public function allCabinetRuns():Array<CabinetRun> {
+    final result:Array<CabinetRun> = [];
+    if (cabinetRun != null) result.push(cabinetRun);
+    for (run in wallCabinetRuns) result.push(run);
+    return result;
+  }
+
+  /** True when this wall hosts at least one floor or upper cabinet run. */
+  public function hasCabinets():Bool return cabinetRun != null || wallCabinetRuns.length > 0;
 
   /** A standalone baseline belongs to its storey without a room boundary. */
   public function independent():Bool return owner == "" && face == "" && neighbor == "";

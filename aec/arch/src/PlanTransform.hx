@@ -240,7 +240,7 @@ class PlanTransform {
 
   function orientWall(plan:Plan, w:Wall, flipSide:Bool):Result<Void, String> {
     final reverse = reversed(w.vertical);
-    if (w.cabinetRun != null || w.machining != null || w.panelBreak != null || w.backingStuds.length > 0
+    if (w.hasCabinets() || w.machining != null || w.panelBreak != null || w.backingStuds.length > 0
       || w.studOverrides.length > 0) {
       return Err("Cannot reorient a wall with cabinet or fabrication details");
     }

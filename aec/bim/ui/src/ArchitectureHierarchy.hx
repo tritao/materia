@@ -102,21 +102,27 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       }
     }
 
-    /** Groups the panels of a wall's base run by cabinet; `attachDerived` then leaves them where they are. */
+    /** Groups the panels of a wall's cabinet runs by cabinet; `attachDerived` then leaves them where they are. */
     function cabinetParts(wall:Wall, parent:String, path:String):Void {
-      final run = wall.cabinetRun;
       final ids = derivedByHost.get(wall.id);
-      if (run == null || ids == null) return;
-      final prefix = "hxon:" + wall.id + ":derived:" + run.id + "/cabinet/";
-      for (id in ids) {
-        if (!id.startsWith(prefix)) continue;
-        final pair = id.removePrefix(prefix).splitOnce("/");
-        if (pair == null || pair.before == "") continue;
-        final number = pair.before;
-        final name = "Cabinet " + number;
-        final group = "arch:cabinet:" + run.id + ":" + number;
-        ensureGroup(group, name, path + "/" + name, parent, "Cabinet", IconName.Hierarchy);
-        attach(id, group, derivedLeafLabel(id));
+      if (ids == null) return;
+      for (run in wall.allCabinetRuns()) {
+        final prefix = "hxon:" + wall.id + ":derived:" + run.id + "/cabinet/";
+        for (id in ids) {
+          if (!id.startsWith(prefix)) continue;
+          final pair = id.removePrefix(prefix).splitOnce("/");
+          if (pair == null || pair.before == "") continue;
+          final number = pair.before;
+          final idx = Int.parse(number).unwrapOr(0);
+          final slotLabel = if (idx >= 1 && idx <= run.slots.length && run.slots[idx - 1].label != "") {
+            run.slots[idx - 1].label;
+          } else {
+            (run.isWallRun() ? "Wall cabinet " : "Cabinet ") + number;
+          };
+          final group = "arch:cabinet:" + run.id + ":" + number;
+          ensureGroup(group, slotLabel, path + "/" + slotLabel, parent, "Cabinet", IconName.Hierarchy);
+          attach(id, group, derivedLeafLabel(id));
+        }
       }
     }
 

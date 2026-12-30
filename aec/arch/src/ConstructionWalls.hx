@@ -196,13 +196,30 @@ internal class ConstructionWalls {
     if (p.baseRun.length > 1) return Err('Wall #$key supports one base run');
     final cabinetRun = if (p.baseRun.length == 0) null else {
       final baseRun = p.baseRun[0];
-      final runId = try Plan.identity(baseRun.header);
-      if (baseRun.count < 1) return Err('Base run #$runId needs at least one cabinet');
-      if (baseRun.side != "positive" && baseRun.side != "negative")
-        return Err('Base run #$runId side must be positive or negative');
-      materia.bim.core.CabinetRun(runId, baseRun.header.labels[0], try Plan.mm(baseRun.along, runId),
-        baseRun.count, baseRun.side == "positive");
+      try parseCabinetRun({
+        header: baseRun.header,
+        along: baseRun.along,
+        count: baseRun.count,
+        side: baseRun.side,
+        units: baseRun.unit,
+        elevationMm: 0,
+        isWall: false
+      }, document);
     };
+    final wallCabinetRuns:Array<materia.bim.core.CabinetRun> = [];
+    for (wr in p.wallRun) {
+      final runId = try Plan.identity(wr.header);
+      final elevationMm = try Plan.mm(wr.elevation, runId);
+      wallCabinetRuns.push(try parseCabinetRun({
+        header: wr.header,
+        along: wr.along,
+        count: wr.count,
+        side: wr.side,
+        units: wr.unit,
+        elevationMm: elevationMm,
+        isWall: true
+      }, document));
+    }
     return ConstructionSteel.inheritWall(Wall(key, p.header.labels[0], "", "", "", assembly, x.min(ex), y.min(ey),
       x == ex,
       length.toInt(), try ConstructionOpenings.openings(p.door, p.window, length.toInt(), links, solver), 0, 0,
@@ -220,7 +237,50 @@ internal class ConstructionWalls {
       }, framing),
       try ConstructionSteel.bracing(key, p.steelBrace, p.steelBraceWidth, p.steelBraceGauge, p.steelBridgeHeight,
       p.steelBlockHeight,
-      p.steelBlockSpacing), p.bearing, p.steelTrack, try Plan.mm(p.studSpacing, key, true)), key, systems, document);
+      p.steelBlockSpacing), p.bearing, p.steelTrack, try Plan.mm(p.studSpacing, key, true), wallCabinetRuns), key,
+      systems, document);
+  }
+
+  static function parseCabinetRun(spec:{
+    header:std.schema.BlockHeader,
+    along:std.schema.Quantity,
+    count:Int,
+    side:String,
+    units:Array<materia.arch.BuildingRoomInput.CabinetUnitInput>,
+    elevationMm:Int,
+    isWall:Bool
+  }, document:std.document.Document):Result<materia.bim.core.CabinetRun, String> {
+    final runId = try Plan.identity(spec.header);
+    final prefix = spec.isWall ? "Wall run" : "Base run";
+    if (spec.side != "positive" && spec.side != "negative")
+      return Err('$prefix #$runId side must be positive or negative');
+    if (spec.isWall && spec.elevationMm <= 0) return Err('Wall run #$runId needs a positive elevation');
+    if (spec.units.length == 0 && spec.count < 1) return Err('$prefix #$runId needs at least one cabinet');
+    final slots:Array<materia.bim.core.CabinetRun.CabinetSlot> = [];
+    for (u in spec.units) {
+      final unitId = try Plan.identity(u.header);
+      final widthMm = try Plan.mm(u.width, unitId, true);
+      if (widthMm < 200 || widthMm > 1200)
+        return Err('Cabinet unit #$unitId width must be between 200mm and 1200mm');
+      if (u.drawers < 0 || u.shelves < 0)
+        return Err('Cabinet unit #$unitId drawers and shelves cannot be negative');
+      final block = document.byId(unitId);
+      final explicitKind = block != null && (block.field("kind") != null || block.inherited("kind") != null);
+      final kind = spec.isWall && !explicitKind ? "wall" : u.kind;
+      switch kind {
+        case "base" | "drawer" | "sink" | "hob" | "tall" | "wall":
+        default: return Err('Cabinet unit #$unitId has unknown kind "$kind"');
+      }
+      if (spec.isWall && kind != "wall")
+        return Err('Wall run #$runId unit #$unitId must have kind "wall"');
+      if (!spec.isWall && kind == "wall")
+        return Err('Base run #$runId unit #$unitId cannot have kind "wall"');
+      slots.push(materia.bim.core.CabinetRun.CabinetSlot(unitId, u.header.labels[0], kind, widthMm, u.drawers,
+        u.shelves));
+    }
+    final resolvedCount = slots.length > 0 ? slots.length : spec.count;
+    return Ok(materia.bim.core.CabinetRun(runId, spec.header.labels[0], try Plan.mm(spec.along, runId), resolvedCount,
+      spec.side == "positive", slots, spec.elevationMm));
   }
 
   static function exteriorSide(value:String, defaultPositive:Bool):Bool

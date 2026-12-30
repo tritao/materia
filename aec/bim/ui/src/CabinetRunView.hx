@@ -91,7 +91,7 @@ class CabinetRunView {
     final resolved = options ?? CabinetRunOptions();
     final plan = resolved.plan;
     cuttingMode = resolved.cuttingMode;
-    final parts = BaseCabinets.parts(wall, storey);
+    final parts = BaseCabinets.partsForRun(wall, storey, run);
     final blanks:Array<AssemblyComponentDefinition> = [];
     for (part in parts) {
       final blank = segment(part.blank());

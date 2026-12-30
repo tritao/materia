@@ -119,10 +119,11 @@ class ArchitectureSourceLinks {
         for (level in session.plan.levels) {
           for (wall in level.walls) {
             if (wall.id == hostId) {
-              final run = wall.cabinetRun;
-              if (run != null && suffix.startsWith(run.id + "/")) {
-                final resolvedRun = resolveBlockId(session, run.id);
-                if (resolvedRun != null) return resolvedRun;
+              for (run in wall.allCabinetRuns()) {
+                if (suffix.startsWith(run.id + "/")) {
+                  final resolvedRun = resolveBlockId(session, run.id);
+                  if (resolvedRun != null) return resolvedRun;
+                }
               }
             }
           }
@@ -177,19 +178,20 @@ class ArchitectureSourceLinks {
             return true;
           }
         }
-        final run = wall.cabinetRun;
-        if (run != null && run.id == clean) {
-          session.showFloor(i);
-          session.localRoom = "";
-          final cabPrefix = "hxon:" + wall.id + ":derived:" + run.id + "/";
-          final cabRec = docSession.sceneSurface.records().find(r -> r.id.startsWith(cabPrefix));
-          if (cabRec != null) {
-            _ = docSession.sceneSurface.select(cabRec.id);
-            return true;
-          }
-          if (docSession.sceneSurface.sceneObject("hxon:" + wall.id) != null) {
-            _ = docSession.sceneSurface.select("hxon:" + wall.id);
-            return true;
+        for (run in wall.allCabinetRuns()) {
+          if (run.id == clean || run.slots.exists(s -> s.id == clean)) {
+            session.showFloor(i);
+            session.localRoom = "";
+            final cabPrefix = "hxon:" + wall.id + ":derived:" + run.id + "/";
+            final cabRec = docSession.sceneSurface.records().find(r -> r.id.startsWith(cabPrefix));
+            if (cabRec != null) {
+              _ = docSession.sceneSurface.select(cabRec.id);
+              return true;
+            }
+            if (docSession.sceneSurface.sceneObject("hxon:" + wall.id) != null) {
+              _ = docSession.sceneSurface.select("hxon:" + wall.id);
+              return true;
+            }
           }
         }
       }

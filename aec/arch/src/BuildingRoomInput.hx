@@ -172,6 +172,7 @@ struct PartitionInput {
   public final door:Array<DoorInput>;
   public final window:Array<WindowInput>;
   public final baseRun:Array<BaseRunInput>;
+  public final wallRun:Array<WallRunInput>;
   public final steelMachining:Array<SteelMachiningInput>;
   public final panelBreak:Array<PanelBreakInput>;
   public final backingStud:Array<BackingStudInput>;
@@ -224,14 +225,42 @@ struct PartitionInput {
 }
 
 @:Labels(1)
+struct CabinetUnitInput {
+  public final header:BlockHeader;
+  @:Choice("base,drawer,sink,hob,tall,wall")
+  public final kind:String = "base";
+  @:Quantity("length")
+  @:Default("600mm")
+  public final width:QuantityValue;
+  public final drawers:Int = 0;
+  public final shelves:Int = 1;
+}
+
+@:Labels(1)
 struct BaseRunInput {
   public final header:BlockHeader;
   @:Quantity("length")
   @:Default("0mm")
   public final along:QuantityValue;
-  public final count:Int;
+  public final count:Int = 0;
   @:Choice("negative,positive")
   public final side:String = "positive";
+  public final unit:Array<CabinetUnitInput>;
+}
+
+@:Labels(1)
+struct WallRunInput {
+  public final header:BlockHeader;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final along:QuantityValue;
+  @:Quantity("length")
+  @:Default("1450mm")
+  public final elevation:QuantityValue;
+  public final count:Int = 0;
+  @:Choice("negative,positive")
+  public final side:String = "positive";
+  public final unit:Array<CabinetUnitInput>;
 }
 
 @:Labels(1)

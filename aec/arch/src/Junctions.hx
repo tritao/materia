@@ -63,10 +63,7 @@ internal class Junctions {
   }
 
   public static function trimmed(w:Wall, start:Float, end:Float):Wall
-    return start == w.startTrim && end == w.endTrim ? w : Wall(w.id, w.label, w.owner, w.face,
-      w.neighbor, w.assembly, w.x, w.y, w.vertical, w.length, w.openings, start, end, w.cabinetRun, w.machining,
-      w.steelPreset, w.exteriorPositive, w.panelBreak, w.backingStuds, w.studOverrides, w.steelRoofHead, w.steelBase,
-      w.fastening, w.bracing, w.bearing, w.steelTrack, w.studSpacing);
+    return start == w.startTrim && end == w.endTrim ? w : w.with(startTrim: start, endTrim: end);
 
   public static function checkOpenings(w:Wall):Result<Void, String> {
     for (o in w.openings) {

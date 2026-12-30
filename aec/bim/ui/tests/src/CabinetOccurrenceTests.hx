@@ -14,6 +14,7 @@ import std.encoding.Url;
 import std.test.Expect;
 
 final KITCHEN = Embed.text("../../../../cabinetry/examples/kitchen.hxon");
+final FULL_KITCHEN = Embed.text("../../../../cabinetry/examples/kitchen-full.hxon");
 
 function swap(source:String, from:String, to:String):String {
   Expect.that(source.contains(from));
@@ -185,4 +186,32 @@ function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
   final sawView = CabinetRunView(storey, wall, run, 1, 0, CabinetRunOptions(plan, tool.cuttingMode));
   final sawNest = sawView.nesting ?? throw Exception("Missing PanelSaw nesting");
   for (sheet in sawNest.sheets) Expect.equal(sheet.kerfMm, 4.0);
+}
+
+@:test function cabinetRunViewHandlesFullKitchenMixedSlotsAndUpperWallRun():Void {
+  final plan = Plan.load(FULL_KITCHEN).unwrap();
+  final storey = plan.levels[0];
+  final wall = storey.walls[0];
+  final baseRun = wall.cabinetRun ?? throw Exception("Missing base run");
+  Expect.equal(wall.wallCabinetRuns.length, 1);
+  final wallRun = wall.wallCabinetRuns[0];
+
+  final baseView = CabinetRunView(storey, wall, baseRun, 1, 0, CabinetRunOptions(plan, SheetCuttingMode.CncRouter));
+  // 4 floor units + 1 continuous worktop over drawer/sink/hob (broken before tall tower).
+  Expect.equal(baseView.units.length, 5);
+  Expect.equal(baseView.hardware.drawerSlidePairs, 3);
+  Expect.that(baseView.nesting != null && baseView.nesting.sheetCount >= 2);
+  Expect.that(baseView.panels.all(p -> p.id.component.startsWith("c1/")));
+  final worktop = baseView.units.find(u -> u.kind == materia.cabinetry.CabinetUnits.MillworkKind.Countertop)
+    ?? throw Exception("Missing worktop");
+  Expect.equal(worktop.cutouts.length, 2);
+
+  final wallView = CabinetRunView(storey, wall, wallRun, 1, 0, CabinetRunOptions(plan, SheetCuttingMode.CncRouter));
+  // 2 wall cabinets and zero countertops.
+  Expect.equal(wallView.units.length, 2);
+  Expect.equal(wallView.hardware.wallBracketSets, 4);
+  Expect.equal(wallView.hardware.plinthLegCount, 0);
+  Expect.that(wallView.panels.all(p -> p.id.component.startsWith("w1/")));
+  for (panel in wallView.panels) Expect.that(panel.world.z >= 1450.0);
+  Expect.that(wallView.nesting != null && wallView.nesting.sheetCount >= 1);
 }

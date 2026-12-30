@@ -454,11 +454,12 @@ class SheetEdit {
     var run = 0;
     for (l in plan.levels) {
       for (w in l.walls) {
-        final box = PlanDrawing.cabinets(w);
-        if (box == null) continue;
-        run++;
-        if (l.id == level.id)
-          result.push({item: 'K$run', x: (box.west + box.east) * 0.5, y: (box.south + box.north) * 0.5});
+        for (cabRun in w.allCabinetRuns()) {
+          final box = PlanDrawing.cabinetFootprint(w, cabRun);
+          run++;
+          if (l.id == level.id)
+            result.push({item: 'K$run', x: (box.west + box.east) * 0.5, y: (box.south + box.north) * 0.5});
+        }
       }
     }
     return result;

@@ -289,7 +289,7 @@ class SheetInspector {
     final building = plan.building;
     final result:Array<String> = [];
     if (!framed && BuildingIfc.hasFraming(building)) result.push("steel framing");
-    if (building.storeys.exists(s -> s.walls.exists(w -> w.cabinetRun != null))) result.push("cabinets");
+    if (building.storeys.exists(s -> s.walls.exists(w -> w.hasCabinets()))) result.push("cabinets");
     if (building.terrain != null) result.push("terrain");
     return result;
   }

@@ -91,8 +91,14 @@ class ArchitectureDocumentOps {
     final kind = plan.binding.document.byId(id)?.kind ?? "";
     if (kind == "serviceRun" || kind == "servicePoint") return {id: id, kind: kind, next: "scene"};
     for (level in plan.levels) {
-      final wall = PlanHandles.cabinetHost(level, key)
-        ?? level.walls.find(w -> w.cabinetRun != null && w.cabinetRun.id == id);
+      for (wall in level.walls) {
+        for (run in wall.allCabinetRuns()) {
+          if (run.id == id || key.startsWith("hxon:" + wall.id + ":derived:" + run.id + "/")) {
+            return {id: run.id, kind: run.isWallRun() ? "wallRun" : "baseRun", next: "hxon:" + wall.id};
+          }
+        }
+      }
+      final wall = PlanHandles.cabinetHost(level, key);
       final run = wall?.cabinetRun;
       if (wall != null && run != null) return {id: run.id, kind: "baseRun", next: "hxon:" + wall.id};
     }

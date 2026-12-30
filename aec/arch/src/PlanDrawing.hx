@@ -1,5 +1,6 @@
 package materia.arch;
 
+import materia.bim.core.CabinetRun;
 import materia.bim.core.Opening;
 import materia.bim.core.Space;
 import materia.bim.core.Storey;
@@ -14,7 +15,7 @@ struct OpeningSymbol {
   public final side:Int;
 }
 
-/** The plan rectangle of a wall's base cabinets, in building millimetres. */
+/** The plan rectangle of a wall's cabinet run (or one unit slot), in building millimetres. */
 struct CabinetFootprint {
   public final west:Float;
   public final south:Float;
@@ -24,26 +25,68 @@ struct CabinetFootprint {
   public function contains(x:Float, y:Float):Bool return x >= west && x <= east && y >= south && y <= north;
 }
 
+/** Plan-view slot metadata for one cabinet unit within a base or overhead wall run. */
+struct CabinetSlotFootprint {
+  public final id:String;
+  public final label:String;
+  public final kind:String;
+  public final widthMm:Int;
+  public final elevationMm:Int;
+  public final overhead:Bool;
+  public final footprint:CabinetFootprint;
+}
+
 /** Drawing geometry and pick priority in building millimetres. */
 class PlanDrawing {
   /** Width and depth of a standard base cabinet, as `materia.cabinetry.BaseCabinets` builds it. */
   public static inline final CABINET_WIDTH = 600;
   public static inline final CABINET_DEPTH = 560;
+  /** Depth of a standard overhead wall cabinet in plan view. */
+  public static inline final WALL_CABINET_DEPTH = 320;
 
-  /** The floor a wall's cabinet run covers, or null without a run. The run stands against the wall's face. */
+  /** Plan rectangle for any floor or overhead `CabinetRun` standing against `w`'s face. */
+  public static function cabinetFootprint(w:Wall, run:CabinetRun):CabinetFootprint {
+    final start = (w.vertical ? w.y : w.x) * 1.0 + run.along;
+    final end = start + run.spanMm() * 1.0;
+    final depth = run.isWallRun() ? WALL_CABINET_DEPTH : CABINET_DEPTH;
+    return runBox(w, run.positiveSide, start, end, depth);
+  }
+
+  /** Ordered per-slot plan rectangles for `run` along `w`, honoring custom unit widths and overhead depth. */
+  public static function cabinetSlots(w:Wall, run:CabinetRun):Array<CabinetSlotFootprint> {
+    final baseStart = (w.vertical ? w.y : w.x) * 1.0 + run.along;
+    final depth = run.isWallRun() ? WALL_CABINET_DEPTH : CABINET_DEPTH;
+    final overhead = run.isWallRun();
+    final result:Array<CabinetSlotFootprint> = [];
+    var cursor = baseStart;
+    for (slot in run.resolvedSlots()) {
+      final next = cursor + slot.widthMm * 1.0;
+      result.push(CabinetSlotFootprint(slot.id, slot.label, slot.kind, slot.widthMm, run.elevationMm, overhead,
+        runBox(w, run.positiveSide, cursor, next, depth)));
+      cursor = next;
+    }
+    return result;
+  }
+
+  /** The floor a wall's base cabinet run covers, or null without a base run. The run stands against the wall's face. */
   public static function cabinets(w:Wall):Null<CabinetFootprint> {
     final run = w.cabinetRun;
-    if (run == null) return null;
-    final start = (w.vertical ? w.y : w.x) * 1.0 + run.along;
-    final end = start + run.count * 1.0 * CABINET_WIDTH;
+    return run == null ? null : cabinetFootprint(w, run);
+  }
+
+  /** Overhead plan footprints for all upper `wallRun`s hosted on `w`. */
+  public static function wallCabinets(w:Wall):Array<CabinetFootprint>
+    return [for (run in w.wallCabinetRuns) cabinetFootprint(w, run)];
+
+  static function runBox(w:Wall, positiveSide:Bool, start:Float, end:Float, depth:Float):CabinetFootprint {
     final near = w.assembly.thickness / 2;
-    final far = near + CABINET_DEPTH;
+    final far = near + depth;
     // The positive side is to the left of the baseline: north of a horizontal wall, west of a vertical one.
     if (w.vertical) {
-      return run.positiveSide ? CabinetFootprint(w.x - far, start, w.x - near, end)
+      return positiveSide ? CabinetFootprint(w.x - far, start, w.x - near, end)
         : CabinetFootprint(w.x + near, start, w.x + far, end);
     }
-    return run.positiveSide ? CabinetFootprint(start, w.y + near, end, w.y + far)
+    return positiveSide ? CabinetFootprint(start, w.y + near, end, w.y + far)
       : CabinetFootprint(start, w.y - far, end, w.y - near);
   }
 
@@ -217,6 +260,7 @@ class PlanDrawing {
     // Cabinets belong to their host wall. Walls and openings under the pointer come first.
     for (w in level.walls) {
       if (cabinets(w)?.contains(x, y) ?? false) return w.id;
+      if (wallCabinets(w).exists(box -> box.contains(x, y))) return w.id;
     }
     // Floors come last, so what stands in a polygon room can be picked over it.
     for (polygon in level.polygons) {

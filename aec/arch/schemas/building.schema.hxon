@@ -823,7 +823,7 @@ schema "Building" {
   }
   block "partition" {
     labels = 1
-    children = ["door", "window", "baseRun", "steelMachining", "panelBreak", "backingStud", "moveStud", "suppressStud"]
+    children = ["door", "window", "baseRun", "wallRun", "steelMachining", "panelBreak", "backingStud", "moveStud", "suppressStud"]
     field "startX" { type = "quantity:length" }
     field "startY" { type = "quantity:length" }
     field "endX" { type = "quantity:length" }
@@ -863,8 +863,28 @@ schema "Building" {
   }
   block "baseRun" {
     labels = 1
+    children = ["unit"]
     field "along" { type = "quantity:length" default = 0mm }
-    field "count" { type = "Int" }
+    field "count" { type = "Int" default = 0 }
+    field "side" { type = "String" default = "positive" values = ["negative", "positive"] }
+  }
+  block "unit" {
+    labels = 1
+    field "kind" {
+      type = "String"
+      default = "base"
+      values = ["base", "drawer", "sink", "hob", "tall", "wall"]
+    }
+    field "width" { type = "quantity:length" default = 600mm }
+    field "drawers" { type = "Int" default = 0 }
+    field "shelves" { type = "Int" default = 1 }
+  }
+  block "wallRun" {
+    labels = 1
+    children = ["unit"]
+    field "along" { type = "quantity:length" default = 0mm }
+    field "elevation" { type = "quantity:length" default = 1450mm }
+    field "count" { type = "Int" default = 0 }
     field "side" { type = "String" default = "positive" values = ["negative", "positive"] }
   }
   block "space" {

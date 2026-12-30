@@ -19,6 +19,8 @@ struct CabinetSpec {
   public final sideToFloor:Bool;
   public final includeShelves:Bool;
   public final includeDoors:Bool;
+  /** Underside elevation above finished floor for wall-hung cabinets (`kind == "wall_unit"`). */
+  public final mountElevationMm:Float = CabinetModel.WALL_UNIT_ELEVATION_MM;
 }
 
 /** One panel blank in cabinet-local millimetres (X along width, Y from wall forward, Z upward from floor). */
@@ -131,7 +133,7 @@ class CabinetModel {
     final isWall = spec.kind == "wall_unit";
     final isCounterBase = spec.kind == "base" || spec.kind == "sink_base" || spec.kind == "hob_base";
     final effectivePlinth = isWall ? 0.0 : Math.max(0.0, spec.plinthHeightMm);
-    final baseZ = if (isWall) WALL_UNIT_ELEVATION_MM else if (spec.sideToFloor) 0.0 else effectivePlinth;
+    final baseZ = if (isWall) spec.mountElevationMm else if (spec.sideToFloor) 0.0 else effectivePlinth;
     final overallHeight = spec.sideToFloor ? round3(spec.heightMm) : round3(spec.heightMm + effectivePlinth);
     final panelT = spec.panelThicknessMm;
     final backT = spec.backThicknessMm;

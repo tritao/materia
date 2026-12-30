@@ -29,7 +29,7 @@ class PlanHandles {
   /** The wall of the selected cabinet run. Its panels in 3D select the run as the wall itself does. */
   public static function cabinetHost(level:materia.bim.core.Storey, selected:String):Null<materia.bim.core.Wall>
     return level.walls.find(w -> w.cabinetRun != null && (selected == "hxon:" + w.id
-      || selected.startsWith("hxon:" + w.id + ":derived:" + w.cabinetRun.id + "/")));
+      || w.allCabinetRuns().exists(r -> selected.startsWith("hxon:" + w.id + ":derived:" + r.id + "/"))));
 
   /** The grip that slides a run is at its centre, and the one that adds and removes cabinets at its far end. */
   public static function cabinetGrips(frame:PlanFrame, wall:materia.bim.core.Wall):Array<{rect:Rect, resize:Bool}> {
